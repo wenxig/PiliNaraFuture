@@ -1079,4 +1079,51 @@ void main() {
       expect(LivePipOverlayService.isInPipMode, isFalse);
     },
   );
+
+  for (final detached in [false, true]) {
+    for (final restore in [false, true]) {
+      testWidgets(
+        'a live room handoff releases the owner once (detached=$detached, restore=$restore)',
+        (tester) async {
+          final context = await mountHost(tester);
+          final player = PlPlayerController.getInstance(isLive: true);
+          final owner = Object();
+          final released = <bool>[];
+          var closed = 0;
+          LivePipOverlayService.startLivePip(
+            context: context,
+            heroTag: 'live',
+            roomId: 1,
+            plPlayerController: player,
+            controller: owner,
+            fromPop: detached,
+            releaseRoom: released.add,
+            onClose: () => closed++,
+          );
+          await tester.pump();
+          final transferred = LivePipOverlayService.handoff(
+            restoringRoom: restore,
+          );
+          expect(transferred, restore && detached);
+          expect(
+            LivePipOverlayService.handoff(restoringRoom: restore),
+            isFalse,
+          );
+          expect(released, [detached]);
+          expect(closed, 0);
+          expect(LivePipOverlayService.isCurrentOwner(owner), isFalse);
+          expect(PlPlayerController.instanceExists(), restore || !detached);
+          if (restore) {
+            final next = PlPlayerController.getInstance(isLive: true);
+            expect(next, same(player));
+            if (transferred) PlPlayerController.updatePlayCount();
+            next.dispose();
+          }
+          if (!detached) player.dispose();
+          await tester.pump();
+          expect(PlPlayerController.instanceExists(), isFalse);
+        },
+      );
+    }
+  }
 }

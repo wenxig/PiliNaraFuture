@@ -206,38 +206,13 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       widget.roomId,
     );
 
-    bool livePipRefFromPop = false;
-    // 无论是否是同一个房间，既然进入了直播详情页，就关闭现有的小窗
-    if (LivePipOverlayService.isInPipMode) {
-      final savedLive =
-          LivePipOverlayService.getSavedController<LiveRoomController>();
-      livePipRefFromPop = LivePipOverlayService.consumeFromPop();
-      // 本页随后会新建 controller 并自开弹幕流/通知条目，旧 controller 就此退休
-      LivePipOverlayService.cleanupSavedController();
-      if (isReturningFromPip &&
-          LivePipOverlayService.transition.phase == PipPhase.restoring) {
-        // 点击展开（归位动画中）：小窗仍在飞向本页，非销毁式关闭推迟到
-        // 握手完成由协调器触发 _finalizeRestore 执行；本页播放器先透明占位
-        _pipRestoreInFlight = true;
-        _scheduleLivePipRestoreAttach();
-      } else if (isReturningFromPip) {
-        LivePipOverlayService.stopLivePip(callOnClose: false, immediate: true);
-      } else {
-        LivePipOverlayService.stopLivePip(callOnClose: false, immediate: true);
-        final savedPlayer = savedLive?.plPlayerController;
-        if (savedPlayer != null) {
-          if (livePipRefFromPop) {
-            savedPlayer.dispose();
-            if (savedPlayer.videoPlayerController != null &&
-                savedPlayer.isLive) {
-              savedPlayer.pause();
-            }
-          } else if (savedPlayer.isLive) {
-            savedPlayer.pause();
-          }
-        }
-        livePipRefFromPop = false;
-      }
+    final livePipRefFromPop = LivePipOverlayService.handoff(
+      restoringRoom: isReturningFromPip,
+    );
+    if (isReturningFromPip &&
+        LivePipOverlayService.transition.phase == PipPhase.restoring) {
+      _pipRestoreInFlight = true;
+      _scheduleLivePipRestoreAttach();
     }
 
     // 如果有视频小窗也关闭
@@ -838,6 +813,17 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         roomId: liveController.roomId,
         plPlayerController: plPlayerController,
         controller: liveController,
+        refresh: liveController.queryLiveUrl,
+        releaseRoom: (detached) {
+          _isEnteringPipMode = false;
+          liveController.isInPipMode.value = false;
+          if (detached) {
+            liveController.disposeAfterPip();
+          } else {
+            liveController.stopService();
+          }
+          PlPlayerController.releaseOwner(liveController.mediaOwner);
+        },
         // 收起动画源矩形：页面播放器当前屏幕位置；量取失败则无动画直接出现
         sourceRect: _livePlayerRect(),
         fromPop: fromPop,
@@ -997,10 +983,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       return true;
     }
 
-    final savedController =
-        LivePipOverlayService.getSavedController<LiveRoomController>();
     LivePipOverlayService.stopLivePip(
-      callOnClose: !identical(savedController, liveController),
+      callOnClose: !LivePipOverlayService.isCurrentOwner(liveController),
       immediate: true,
     );
     if (_pipRestoreInFlight) {

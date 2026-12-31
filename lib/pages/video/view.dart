@@ -46,7 +46,6 @@ import 'package:pilinarafuture/pages/ai_chat/view.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/danmaku/view.dart';
 import 'package:pilinarafuture/pages/episode_panel/view.dart';
-import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
 import 'package:pilinarafuture/pages/video/chat.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
@@ -362,28 +361,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     // 如果有直播间 PiP 在运行，关闭它（Pop 收起时释放小窗独立持有的 +1 计数，
     // 避免 _playerCount 永久虚高导致后续视频小窗被非自动播放视频抢占时 dispose 早返回漏停播）
-    if (LivePipOverlayService.isInPipMode && !fromPip) {
-      // 关闭小窗并停止直播播放（从列表点击视频应该停止旧的直播播放）
-      final savedLive =
-          LivePipOverlayService.getSavedController<LiveRoomController>();
-      final liveFromPop = LivePipOverlayService.consumeFromPop();
-      // 旧直播 controller 就此退休，关闭其弹幕流/计时器/通知条目防泄漏
-      LivePipOverlayService.cleanupSavedController();
-      LivePipOverlayService.stopLivePip(callOnClose: false, immediate: true);
-      final savedPlayer = savedLive?.plPlayerController;
-      if (savedPlayer != null) {
-        if (liveFromPop) {
-          savedPlayer.dispose();
-          if (savedPlayer.videoPlayerController != null && savedPlayer.isLive) {
-            savedPlayer.pause();
-          }
-        } else if (savedPlayer.isLive) {
-          savedPlayer.pause();
-        }
-      }
-    }
+    if (!fromPip) LivePipOverlayService.handoff();
 
-    // 如果从 PiP 返回或从外部入口点开同视频，尝试恢复保存的控制器
     if (shouldRestoreFromPip && PipOverlayService.isInPipMode) {
       final savedController = restoredController;
       if (savedController != null) {

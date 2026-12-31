@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/pip_mini_video_content.dart';
 import 'package:pilinarafuture/common/widgets/pip_window.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
@@ -43,15 +42,8 @@ class LivePipOverlayService {
   static String? get currentHeroTag => _currentLiveHeroTag;
   static int? get currentRoomId => _currentRoomId;
 
-  static void onReturn() {
-    final callback = _onReturnCallback;
-    _onCloseCallback = null;
-    _onReturnCallback = null;
-    callback?.call();
-  }
-
-  // 保存控制器引用，防止被 GC
-  static dynamic _savedController;
+  static Object? _owner;
+  static void Function(bool detached)? _releaseRoom;
   static PlPlayerController? _savedPlayerController;
 
   /// 当前直播小窗是否来自 Pop 收起（原直播页已离开路由栈，小窗独立持有其 +1 播放器计数）。
@@ -68,7 +60,7 @@ class LivePipOverlayService {
 
   /// 当前直播小窗是否属于指定控制器。
   static bool isCurrentOwner(Object controller) =>
-      _isInPipMode && identical(_savedController, controller);
+      _isInPipMode && identical(_owner, controller);
 
   /// 当 Push 收起产生直播小窗的原直播页被强行移出栈时，将其持有的 +1 计数转交给小窗。
   static void adoptDetachedOwnerRef(Object controller) {
@@ -100,20 +92,37 @@ class LivePipOverlayService {
 
   static bool get isInPipMode => _isInPipMode;
 
-  static T? getSavedController<T>() =>
-      _savedController is T ? _savedController as T : null;
-
-  /// 退休被遗弃的旧直播 controller：其 onClose 在进小窗时因 isInPipMode
-  /// 跳过了清理，路由注销后无人再触发，弹幕 WS 流、开播计时器与媒体通知
-  /// 条目会随每次恢复/接管泄漏。仅在新页面将新建 controller 接管的路径调用；
-  /// didPopNext 归位（页面仍在栈内）复用同一实例，不得调用。
-  static void cleanupSavedController() {
-    final saved = _savedController;
-    if (saved is! LiveRoomController) {
-      return;
+  /// A pushed page still owns its reference. A popped page has transferred
+  /// its reference here. Only a same-room restore can reuse the latter.
+  /// The receiving page balances that reference after acquiring the player.
+  static bool handoff({bool restoringRoom = false}) {
+    if (!_isInPipMode) return false;
+    if (_owner == null) {
+      // A second navigation can interrupt the first destination's restore.
+      if (!restoringRoom) stopLivePip(callOnClose: false, immediate: true);
+      return false;
     }
-    saved.disposeAfterPip();
-    PlPlayerController.releaseOwner(saved.mediaOwner);
+    final detached = consumeFromPop();
+    final player = _savedPlayerController;
+    final release = _releaseRoom;
+    _owner = null;
+    _releaseRoom = null;
+    _onCloseCallback = null;
+    _onReturnCallback = null;
+    try {
+      release?.call(detached);
+    } finally {
+      if (!restoringRoom || transition.phase != PipPhase.restoring) {
+        stopLivePip(callOnClose: false, immediate: true);
+      }
+      if (!restoringRoom && player != null) {
+        if (detached) player.dispose();
+        if (player.isLive && player.videoPlayerController != null) {
+          player.pause();
+        }
+      }
+    }
+    return restoringRoom && detached;
   }
 
   static void startLivePip({
@@ -123,7 +132,9 @@ class LivePipOverlayService {
     required PlPlayerController plPlayerController,
     VoidCallback? onClose,
     VoidCallback? onReturn,
-    dynamic controller,
+    required Object controller,
+    void Function(bool detached)? releaseRoom,
+    Future<void> Function()? refresh,
     Rect? sourceRect,
     bool fromPop = false,
   }) {
@@ -140,7 +151,8 @@ class LivePipOverlayService {
     _currentRoomId = roomId;
     _onCloseCallback = onClose;
     _onReturnCallback = onReturn;
-    _savedController = controller;
+    _owner = controller;
+    _releaseRoom = releaseRoom;
     _savedPlayerController = plPlayerController;
 
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
@@ -162,15 +174,22 @@ class LivePipOverlayService {
           transition: transition,
         ),
         onRefresh: () async {
-          await getSavedController<LiveRoomController>()?.queryLiveUrl();
+          if (identical(_overlayEntry, entry) && isCurrentOwner(controller)) {
+            await refresh?.call();
+          }
         },
         onClose: () {
+          if (!identical(_overlayEntry, entry) || !isCurrentOwner(controller)) {
+            return;
+          }
           stopLivePip(callOnClose: true, immediate: true);
         },
         onTapToReturn: () {
           // 归位相位启动:overlay 保留并飞向页面,导航由回调负责,
           // 引用统一由握手完成后的 _finalizeRestore(stopLivePip)清理
-          if (!transition.beginRestore()) {
+          if (!identical(_overlayEntry, entry) ||
+              !isCurrentOwner(controller) ||
+              !transition.beginRestore()) {
             return;
           }
           _onReturnCallback?.call();
@@ -207,7 +226,10 @@ class LivePipOverlayService {
         _currentLiveHeroTag = null;
         _currentRoomId = null;
         _overlayEntry = null;
-        _savedController = null;
+        _owner = null;
+        _releaseRoom = null;
+        _onCloseCallback = null;
+        _onReturnCallback = null;
         _savedPlayerController = null;
 
         // 通知调用者失败
@@ -239,7 +261,8 @@ class LivePipOverlayService {
 
     _onCloseCallback = null;
     _onReturnCallback = null;
-    _savedController = null;
+    _owner = null;
+    _releaseRoom = null;
     _savedPlayerController = null;
 
     final overlayToRemove = _overlayEntry;
