@@ -12,6 +12,23 @@ export 'package:pilinarafuture/observability/report.dart';
 
 final appPerformance = PerformanceMonitor();
 
+/// A desktop view can be created before the embedder publishes displays.
+/// A zero rate tells Recording to mark the frame's budget as estimated.
+double displayRefreshRate(PlatformDispatcher dispatcher) {
+  final displays = dispatcher.displays;
+  if (displays.isEmpty) return 0;
+  if (displays.singleOrNull case final display?) return display.refreshRate;
+  // During a desktop monitor change, the view may still point to a display
+  // that the embedder has already removed from its map.
+  try {
+    return dispatcher.implicitView?.display.refreshRate ?? 0;
+  } on TypeError {
+    return 0;
+  } on AssertionError {
+    return 0;
+  }
+}
+
 /// Attaches to the engine only between an explicit start and stop. No widget
 /// rebuilds or extra frames are scheduled while the user is recording.
 final class PerformanceMonitor extends ChangeNotifier {
@@ -99,7 +116,7 @@ final class PerformanceMonitor extends ChangeNotifier {
       _recording!.submitted(
         dispatcher.frameData.frameNumber,
         scene,
-        dispatcher.implicitView?.display.refreshRate ?? 0,
+        displayRefreshRate(dispatcher),
       );
       _observeFrame(generation);
     });

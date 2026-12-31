@@ -1,12 +1,32 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show Display, PlatformDispatcher;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/observability/recording.dart';
 
+class _Displays extends Fake implements PlatformDispatcher {
+  _Displays(this.displays);
+
+  @override
+  final List<Display> displays;
+}
+
+class _Display extends Fake implements Display {
+  @override
+  double get refreshRate => 90;
+}
+
 void main() {
+  test('the desktop warm-up frame may have no display or view metrics', () {
+    final dispatcher = _Displays([]);
+    expect(displayRefreshRate(dispatcher), 0);
+    dispatcher.displays.add(_Display());
+    expect(displayRefreshRate(dispatcher), 90);
+  });
+
   test(
     'nearest rank and separate per-frame budgets at changing refresh rates',
     () {
