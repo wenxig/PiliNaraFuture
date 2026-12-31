@@ -9,7 +9,7 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/services/account_service.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/linux_cookie_manager.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
@@ -21,7 +21,7 @@ abstract final class LoginUtils {
   static FutureOr setWebCookie([Account? account]) {
     // Linux initializes its cookie store on demand in the browser.
     if (kIsWeb || (PlatformUtils.isLinux && account == null)) return null;
-    final cookies = (account ?? Accounts.main).cookieJar.toList();
+    final cookies = (account ?? activeAccounts.main).cookieJar.toList();
     if (PlatformUtils.isLinux) {
       final manager = LinuxCookieManager.manager;
       return Future.wait(

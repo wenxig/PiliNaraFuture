@@ -25,7 +25,7 @@ import 'package:pilinarafuture/models_new/music/bgm_detail.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/music/controller.dart';
 import 'package:pilinarafuture/pages/music/video/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
@@ -297,7 +297,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                       count: item.wishCount,
                       status: item.wishListen ?? false,
                       onPressed: () async {
-                        if (!Accounts.main.isLogin) {
+                        if (!activeAccounts.main.isLogin) {
                           SmartDialog.showToast(
                             tr('pages.music.view.showtoast_48144f96'),
                           );

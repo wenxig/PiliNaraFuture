@@ -8,7 +8,7 @@ import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/accounts/api_type.dart';
 import 'package:flutter/services.dart';
@@ -16,7 +16,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
 
 List<SettingsModel> get privacySettings => [
-  if (Accounts.main.isLogin) ...[
+  if (activeAccounts.main.isLogin) ...[
     NormalModel(
       title: tr('pages.setting.models.privacy_settings.title_731c8e5a'),
       leading: const Icon(Icons.person_outline),

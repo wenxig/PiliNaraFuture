@@ -58,7 +58,7 @@ mixin _LiveDMStreamMixin
         LiveMessageStream(
             streamToken: info.token,
             roomId: roomId,
-            uid: Accounts.heartbeat.mid,
+            uid: activeAccounts.heartbeat.mid,
             servers: info.hostList
                 .map((host) => 'wss://${host.host}:${host.wssPort}/sub')
                 .toList(),

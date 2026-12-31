@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'dart:async';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -22,7 +23,7 @@ class AccountService extends GetxService {
   }
 
   void syncMainAccount() {
-    final main = Accounts.main;
+    final main = activeAccounts.main;
     final cache = Pref.userInfoCache;
     userInfo.value = main.isLogin && cache?.mid == main.mid
         ? cache!
@@ -36,10 +37,10 @@ class AccountService extends GetxService {
   }
 
   Future<void> refreshProfile() async {
-    final main = Accounts.main;
+    final main = activeAccounts.main;
     if (!main.isLogin) return;
     final result = await UserHttp.userInfo(account: main);
-    if (!identical(main, Accounts.main)) return;
+    if (!identical(main, activeAccounts.main)) return;
     switch (result) {
       case Success(:final response) when response.isLogin == true:
         if (response.mid != main.mid) return;

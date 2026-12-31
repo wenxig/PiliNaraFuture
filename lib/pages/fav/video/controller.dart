@@ -4,10 +4,10 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 
 class FavController extends CommonListController<FavFolderData, FavFolderInfo> {
-  late final account = Accounts.main;
+  late final account = activeAccounts.main;
 
   @override
   void onInit() {

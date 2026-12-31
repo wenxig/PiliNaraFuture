@@ -15,7 +15,7 @@ import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 part 'grade_card.dart';
@@ -51,7 +51,7 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
         queryParameters: {'type': 1, 'pid': widget.aid, 'oid': widget.cid},
         options: Options(
           responseType: ResponseType.bytes,
-          extra: {'account': Accounts.main},
+          extra: {'account': activeAccounts.main},
         ),
       );
       if (!mounted) return;
@@ -61,7 +61,7 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
         final cue = FeaturedDanmakuCue.parse(
           command,
           submitGrade: (id, score) {
-            if (!Accounts.main.isLogin) {
+            if (!activeAccounts.main.isLogin) {
               return Future.value(
                 Failure(tr('pages.danmaku.featured_overlay.error_18ea8aee')),
               );
@@ -208,7 +208,7 @@ class _VoteCardState extends State<_VoteCard> {
   Future<void> vote(int index) async {
     final cue = widget.cue;
     if (cue.pending || cue.selected != 0) return;
-    if (!Accounts.main.isLogin) {
+    if (!activeAccounts.main.isLogin) {
       SmartDialog.showToast(
         tr('pages.danmaku.featured_overlay.showtoast_41c64e9b'),
       );

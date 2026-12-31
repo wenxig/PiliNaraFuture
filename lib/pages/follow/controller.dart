@@ -6,7 +6,7 @@ import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models/common/follow_order_type.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
 import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -42,7 +42,7 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
   @override
   void onInit() {
     super.onInit();
-    final ownerMid = Accounts.main.mid;
+    final ownerMid = activeAccounts.main.mid;
     final int? mid = userId;
     this.mid = mid ?? ownerMid;
     isOwner = ownerMid == this.mid;

@@ -7,7 +7,7 @@ import 'package:pilinarafuture/models_new/history/data.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:flutter/widgets.dart' show Text;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -27,7 +27,7 @@ class HistorySearchController
     return response.list;
   }
 
-  final account = Accounts.history;
+  final account = activeAccounts.history;
 
   Future<void> onDelHistory(int index, kid, String business) async {
     final res = await UserHttp.delHistory('${business}_$kid', account: account);

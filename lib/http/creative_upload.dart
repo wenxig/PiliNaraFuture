@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart' show PlatformFile;
 import 'package:pilinarafuture/http/upload_chunks.dart';
 
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:dio/dio.dart';
 import 'package:pilinarafuture/http/bili_client.dart';
 
@@ -121,7 +121,7 @@ abstract final class CreativeUpload {
     String source = '',
     required void Function(double) onProgress,
   }) async {
-    final account = Accounts.main;
+    final account = activeAccounts.main;
     if (!account.isLogin) {
       return UploadResult(
         ok: false,

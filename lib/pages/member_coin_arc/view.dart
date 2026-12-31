@@ -9,7 +9,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/controller.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/widgets/item.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:get/get.dart';
@@ -32,7 +32,7 @@ class MemberArcPage extends StatefulWidget {
 }
 
 class _MemberArcPageState extends State<MemberArcPage> {
-  late final mid = Accounts.main.mid;
+  late final mid = activeAccounts.main.mid;
   late final MemberArcController _ctr;
 
   @override

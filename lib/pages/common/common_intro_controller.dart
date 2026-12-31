@@ -17,7 +17,7 @@ import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/triple_mixin.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -53,7 +53,7 @@ abstract class CommonIntroController extends GetxController
   }
 
   @override
-  late final isLogin = Accounts.main.isLogin;
+  late final isLogin = activeAccounts.main.isLogin;
 
   StatDetail? getStat();
 
@@ -243,7 +243,7 @@ mixin FavMixin {
     favIds = null;
     final (rid, type) = getFavRidType;
     final res = await FavHttp.videoInFolder(
-      mid: Accounts.main.mid,
+      mid: activeAccounts.main.mid,
       rid: rid,
       type: type,
     );
@@ -276,7 +276,7 @@ mixin FavMixin {
 
   // 收藏
   void showFavBottomSheet(BuildContext context, {bool isLongPress = false}) {
-    if (!Accounts.main.isLogin) {
+    if (!activeAccounts.main.isLogin) {
       SmartDialog.showToast(
         tr('pages.common.common_intro_controller.showtoast_14a2c5dc'),
       );

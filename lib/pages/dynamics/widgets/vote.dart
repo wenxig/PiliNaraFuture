@@ -16,7 +16,7 @@ import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
 import 'package:pilinarafuture/models_new/followee_votes/vote.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote_decoration.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -48,7 +48,7 @@ class _VotePanelState extends State<VotePanel> {
       _voteInfo.endTime! * 1000 > DateTime.now().millisecondsSinceEpoch;
   late bool _showPercentage = !_enabled;
   late final _maxCnt = _voteInfo.choiceCnt ?? _voteInfo.options.length;
-  final isLogin = Accounts.main.isLogin;
+  final isLogin = activeAccounts.main.isLogin;
   late final followeeVote = Rxn<List<FolloweeVote>>();
 
   @override

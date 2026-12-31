@@ -11,7 +11,7 @@ import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
 import 'package:pilinarafuture/services/account_service.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
@@ -72,7 +72,7 @@ void main() {
     await localBoxes.userInfo.clear();
     requested = Completer();
     release = Completer();
-    Accounts.accountMode[AccountType.main.index] = mainAccount;
+    activeAccounts.apply({AccountType.main: mainAccount}, hasLogin: true);
   });
   tearDown(Get.reset);
   tearDownAll(() async {
@@ -107,7 +107,7 @@ void main() {
       expect(service.userInfo.value.uname, isNull);
       final pending = service.refreshProfile();
       await requested.future;
-      Accounts.accountMode[AccountType.main.index] = AnonymousAccount();
+      activeAccounts.apply({AccountType.main: AnonymousAccount()}, hasLogin: true);
       service.syncMainAccount();
       release.complete();
       await pending;

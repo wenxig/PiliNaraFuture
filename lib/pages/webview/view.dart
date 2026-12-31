@@ -5,7 +5,7 @@ import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/pages/webview/browser_controls.dart';
 import 'package:pilinarafuture/pages/webview/session.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -120,7 +120,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   Future<void>? _checking;
 
   Future<void> _ensureLogin(Uri? uri) async {
-    if (kIsWeb || !isBiliPage(uri) || !Accounts.main.isLogin) return;
+    if (kIsWeb || !isBiliPage(uri) || !activeAccounts.main.isLogin) return;
     await (_checking ??= _syncLogin(uri!));
   }
 
@@ -137,7 +137,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   }
 
   Future<void> _checkCookies(Uri uri) async {
-    final account = Accounts.main;
+    final account = activeAccounts.main;
     final page = PlatformUtils.isLinux
         ? {
             for (final c in await LinuxCookieManager.manager.getCookies(uri))
@@ -150,7 +150,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
               c.name: c.value.toString(),
           };
     if (mounted &&
-        identical(account, Accounts.main) &&
+        identical(account, activeAccounts.main) &&
         needsLoginCookies(account.cookieJar.toJson(), page)) {
       await LoginUtils.setWebCookie(account);
     }
@@ -320,7 +320,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
         break;
       case WebviewMenuItem.resetCookie:
         if (PlatformUtils.isLinux) {
-          await LoginUtils.setWebCookie(Accounts.main);
+          await LoginUtils.setWebCookie(activeAccounts.main);
           _linuxController?.reload();
           SmartDialog.showToast(
             tr('pages.webview.view.showtoast_de0f2e21'),

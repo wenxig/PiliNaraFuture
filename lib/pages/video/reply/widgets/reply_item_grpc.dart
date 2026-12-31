@@ -39,7 +39,7 @@ import 'package:pilinarafuture/pages/video/reply/widgets/reply_action_bar.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_threaded_indent_box.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/zan_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
@@ -1312,7 +1312,7 @@ class ReplyItemGrpc extends StatelessWidget {
     required bool isSubReply,
   }) {
     late final message = item.content.message;
-    final ownerMid = Int64(Accounts.main.mid);
+    final ownerMid = Int64(activeAccounts.main.mid);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final errorColor = colorScheme.error;

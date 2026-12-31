@@ -9,7 +9,7 @@ import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
 import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/services/dynamic_up_read_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -93,7 +93,7 @@ class DynamicsController
     if (item.hasUpdate != true || item.mid <= 0) return;
     item.hasUpdate = false;
     _upRead
-        .markRead(Accounts.main.mid, item.mid)
+        .markRead(activeAccounts.main.mid, item.mid)
         .catchError(
           (Object error, StackTrace stackTrace) =>
               logger.e('保存动态已读状态失败', error: error, stackTrace: stackTrace),
@@ -189,14 +189,14 @@ class DynamicsController
   @override
   Future<void> onChangeAccount(bool isLogin) async {
     _upListGeneration++;
-    final account = Accounts.main.mid;
+    final account = activeAccounts.main.mid;
     loadingState.value = LoadingState<FollowUpModel>.loading();
     try {
       await _upListRequest;
     } on Exception {
       // An in-flight request for the old account need not delay the reload.
     }
-    if (isClosed || account != Accounts.main.mid) return;
+    if (isClosed || account != activeAccounts.main.mid) return;
     await singleRefresh();
   }
 
@@ -207,7 +207,7 @@ class DynamicsController
     }
     if (_showAllUp) {
       return DynamicsHttp.followings(
-        vmid: Accounts.main.mid,
+        vmid: activeAccounts.main.mid,
         pn: _page,
         orderType: 'attention',
         ps: 50,
@@ -220,7 +220,7 @@ class DynamicsController
   @override
   Future<void> queryData([bool isRefresh = true]) async {
     if (isLoading || (!isRefresh && _isEnd)) return;
-    _requestedAccount = Accounts.main.mid;
+    _requestedAccount = activeAccounts.main.mid;
     try {
       await (_upListRequest = super.queryData(isRefresh));
     } finally {
@@ -231,19 +231,19 @@ class DynamicsController
 
   @override
   bool customHandleResponse(bool isRefresh, Success<FollowUpModel> response) {
-    if (_requestedAccount != Accounts.main.mid || isClosed) return true;
+    if (_requestedAccount != activeAccounts.main.mid || isClosed) return true;
     final res = response.response;
     if (isRefresh) _upListGeneration++;
     if (res.upList case final items? when items.isNotEmpty) {
       final generation = _upListGeneration;
-      final account = Accounts.main.mid;
+      final account = activeAccounts.main.mid;
       _upRead.filterRead(
         account,
         items,
         isCurrent: () =>
             !isClosed &&
             generation == _upListGeneration &&
-            account == Accounts.main.mid,
+            account == activeAccounts.main.mid,
         onChange: loadingState.refresh,
       );
     }

@@ -31,7 +31,7 @@ import 'package:pilinarafuture/pages/fav_detail/controller.dart'
     show BaseFavController;
 import 'package:pilinarafuture/pages/group_panel/view.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
@@ -47,7 +47,7 @@ import 'package:material_ui/material_ui.dart';
 
 abstract final class RequestUtils {
   static Future<void> syncHistoryStatus() async {
-    final account = Accounts.history;
+    final account = activeAccounts.history;
     if (!account.isLogin) {
       return;
     }
@@ -76,7 +76,7 @@ abstract final class RequestUtils {
     required Map content,
     String? message,
   }) async {
-    final ownerMid = Accounts.main.mid;
+    final ownerMid = activeAccounts.main.mid;
     final contentRes = await ImGrpc.sendMsg(
       senderUid: ownerMid,
       receiverId: receiverId,

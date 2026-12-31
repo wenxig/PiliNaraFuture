@@ -20,7 +20,7 @@ import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/save_panel/view.dart';
 import 'package:pilinarafuture/pages/setting/dynamics_setting.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -486,7 +486,7 @@ class AuthorPanel extends StatelessWidget {
                 minLeadingWidth: 0,
               ),
 
-              if (kDebugMode || moduleAuthor.mid == Accounts.main.mid) ...[
+              if (kDebugMode || moduleAuthor.mid == activeAccounts.main.mid) ...[
                 ListTile(
                   onTap: () {
                     Get.back();
@@ -730,7 +730,7 @@ class AuthorPanel extends StatelessWidget {
                     ),
                   ),
               ],
-              if (!Accounts.main.isLogin)
+              if (!activeAccounts.main.isLogin)
                 ListTile(
                   title: Text(
                     tr('pages.dynamics.widgets.author_panel.text_5e2a9472'),

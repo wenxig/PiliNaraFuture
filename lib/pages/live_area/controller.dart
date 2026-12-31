@@ -5,14 +5,14 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' show TabController;
 
 class LiveAreaController extends CommonListController<List<AreaList>?, AreaList>
     with GetSingleTickerProviderStateMixin {
-  late final isLogin = Accounts.main.isLogin;
+  late final isLogin = activeAccounts.main.isLogin;
 
   late final isEditing = false.obs;
   late final favInfo = {};

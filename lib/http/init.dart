@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/utils/accounts/api_type.dart';
@@ -46,8 +47,11 @@ final class Request extends RequestExecutor {
   /// 设置cookie
   static void setCookie({required void Function(DioException) onFailure}) {
     final accountManager = AccountManager(
-      resolve: (path) => switch (ApiType.forPath(path)) {
-        final type? => Accounts.get(type),
+      resolve: (path) => switch (ApiType.forPath(
+        path,
+        anonymous: activeAccounts.anonymity.value,
+      )) {
+        final type? => activeAccounts.get(type),
         null => AnonymousAccount(),
       },
       persist: accountRecords.persist,
@@ -82,7 +86,7 @@ final class Request extends RequestExecutor {
     Accounts.refresh();
     LoginUtils.setWebCookie();
 
-    if (Accounts.main.isLogin) {
+    if (activeAccounts.main.isLogin) {
       final coin = Pref.userInfoCache?.money;
       if (coin == null) {
         setCoin();

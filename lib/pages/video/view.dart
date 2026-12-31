@@ -73,7 +73,7 @@ import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart'
     show shutdownTimerService;
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -2107,7 +2107,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         ),
       PopupMenuItem(
         onTap: () {
-          if (!Accounts.main.isLogin) {
+          if (!activeAccounts.main.isLogin) {
             SmartDialog.showToast(tr('pages.video.view.showtoast_14a2c5dc'));
           } else {
             PageUtils.reportVideo(videoDetailController.aid);

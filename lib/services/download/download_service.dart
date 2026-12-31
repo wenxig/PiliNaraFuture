@@ -25,7 +25,7 @@ import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
 import 'package:pilinarafuture/services/download/download_index.dart';
 import 'package:pilinarafuture/services/download/download_manager.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
@@ -632,7 +632,7 @@ class DownloadService extends GetxService {
 
         final subtitles =
             response.subtitle?.subtitles ??
-            (!Accounts.main.isLogin
+            (!activeAccounts.main.isLogin
                 ? DmGrpc.dmViewToSubtitle(
                     (await DmGrpc.dmView(
                       entry.avid,

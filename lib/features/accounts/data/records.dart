@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 
@@ -43,6 +44,41 @@ final class AccountRecords {
       await account.cookieJar.deleteAll();
     } finally {
       _deleting.remove(account);
+    }
+  }
+
+  /// Reconcile against stored roles as a temporary anonymous session does
+  /// not change them. One Hive batch persists all roles and affected records.
+  Future<void> assign(Map<AccountType, Account> changes) async {
+    if (changes.isEmpty) return;
+    for (final account in changes.values) {
+      if (account is NoAccount || account is LoginAccount && !owns(account)) {
+        throw StateError('账号已失效');
+      }
+    }
+    final original = Map<LoginAccount, Set<AccountType>>.identity();
+    for (final account in values) {
+      for (final entry in changes.entries) {
+        final selected = identical(entry.value, account);
+        if (account.type.contains(entry.key) == selected) continue;
+        original.putIfAbsent(account, () => Set.of(account.type));
+        if (selected) {
+          account.type.add(entry.key);
+        } else {
+          account.type.remove(entry.key);
+        }
+      }
+    }
+    if (original.isEmpty) return;
+    try {
+      await _box.putAll({for (final a in original.keys) a.storageKey: a});
+    } catch (_) {
+      for (final entry in original.entries) {
+        entry.key.type
+          ..clear()
+          ..addAll(entry.value);
+      }
+      rethrow;
     }
   }
 

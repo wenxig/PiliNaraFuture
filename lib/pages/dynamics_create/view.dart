@@ -33,7 +33,7 @@ import 'package:pilinarafuture/pages/dynamics_select_topic/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/view.dart';
 import 'package:pilinarafuture/pages/emote/controller.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
@@ -759,7 +759,7 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
 
     final reserveCard = _reserveCard.value;
     final res = await DynamicsHttp.createDynamic(
-      mid: Accounts.main.mid,
+      mid: activeAccounts.main.mid,
       rawText: hasRichText ? null : editController.text,
       pics: pictures,
       publishTime: _publishTime.value != null

@@ -2,7 +2,7 @@ import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:get/get.dart';
 
 abstract class FollowTypeController
@@ -19,7 +19,7 @@ abstract class FollowTypeController
   }
 
   void init() {
-    final ownerMid = Accounts.main.mid;
+    final ownerMid = activeAccounts.main.mid;
     final Map? args = Get.arguments;
     mid = args?['mid'] ?? ownerMid;
     final String? name = args?['name'];

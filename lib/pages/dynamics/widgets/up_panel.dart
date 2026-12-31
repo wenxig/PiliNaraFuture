@@ -7,7 +7,7 @@ import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -130,7 +130,7 @@ class _UpPanelState extends State<UpPanel> {
                   UpItem(
                     uname: '我',
                     face: controller.accountService.face.value,
-                    mid: Accounts.main.mid,
+                    mid: activeAccounts.main.mid,
                   ),
                 ),
               ),

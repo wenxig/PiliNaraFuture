@@ -6,7 +6,7 @@ import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
 import 'package:pilinarafuture/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:pilinarafuture/pages/fav_search/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -44,7 +44,7 @@ class _FavSearchPageState
           isCopy: true,
           ctr: controller,
           mediaId: controller.mediaId,
-          mid: Accounts.main.mid,
+          mid: activeAccounts.main.mid,
         ),
         child: Text(
           tr('pages.fav_search.view.text_63d90d97'),
@@ -58,7 +58,7 @@ class _FavSearchPageState
           isCopy: false,
           ctr: controller,
           mediaId: controller.mediaId,
-          mid: Accounts.main.mid,
+          mid: activeAccounts.main.mid,
         ),
         child: Text(
           tr('pages.fav_search.view.text_fc6bb436'),

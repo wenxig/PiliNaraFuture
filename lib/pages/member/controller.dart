@@ -17,7 +17,7 @@ import 'package:pilinarafuture/models_new/space/space/reservation_card_list.dart
 import 'package:pilinarafuture/models_new/space/space/setting.dart';
 import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/pages/common/common_data_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
@@ -36,7 +36,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
   String? username;
   String? userAvatar;
 
-  late final account = Accounts.main;
+  late final account = activeAccounts.main;
 
   RxString remark = ''.obs;
 

@@ -5,7 +5,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/pages/follow_type/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 
@@ -18,7 +18,7 @@ class FansController extends FollowTypeController {
 
   @override
   void init() {
-    final ownerMid = Accounts.main.mid;
+    final ownerMid = activeAccounts.main.mid;
     final int? mid = userId;
     this.mid = mid ?? ownerMid;
     isOwner = ownerMid == this.mid;

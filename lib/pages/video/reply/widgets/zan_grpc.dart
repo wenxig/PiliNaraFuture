@@ -3,7 +3,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/http/reply.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -106,7 +106,7 @@ class ZanButtonGrpc extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLogin = Accounts.main.isLogin;
+    final isLogin = activeAccounts.main.isLogin;
     final ThemeData theme = Theme.of(context);
     late bool isProcessing = false;
     final action = replyItem.replyControl.action;

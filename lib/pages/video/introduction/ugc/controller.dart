@@ -31,7 +31,7 @@ import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
@@ -753,7 +753,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     int cid,
     int? mid,
   ) async {
-    if (!Accounts.heartbeat.isLogin) {
+    if (!activeAccounts.heartbeat.isLogin) {
       SmartDialog.showToast(
         tr('pages.video.introduction.ugc.controller.showtoast_14a2c5dc'),
       );

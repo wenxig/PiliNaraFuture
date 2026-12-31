@@ -36,14 +36,14 @@ import 'package:pilinarafuture/models_new/live/live_room_play_info/data.dart';
 import 'package:pilinarafuture/models_new/live/live_search/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/data.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
 
 abstract final class LiveHttp {
-  static Account get recommend => Accounts.get(AccountType.recommend);
+  static Account get recommend => activeAccounts.get(AccountType.recommend);
 
   static Future<LoadingState<void>> sendLiveMsg({
     required Object roomId,
@@ -53,7 +53,7 @@ abstract final class LiveHttp {
     int replyMid = 0,
     String replayDmid = '',
   }) async {
-    String csrf = Accounts.main.csrf;
+    String csrf = activeAccounts.main.csrf;
     final res = await Request().post(
       Api.sendLiveMsg,
       queryParameters: await WbiSign.makSign({'web_location': 444.8}),
@@ -325,7 +325,7 @@ abstract final class LiveHttp {
 
   static Future<LoadingState<List<AreaItem>>> getLiveFavTag() async {
     final params = {
-      'access_key': ?Accounts.main.accessKey,
+      'access_key': ?activeAccounts.main.accessKey,
       'actionKey': 'appkey',
       'build': 8430300,
       'channel': 'master',
@@ -358,7 +358,7 @@ abstract final class LiveHttp {
   }) async {
     final data = {
       'tags': ids,
-      'access_key': Accounts.main.accessKey,
+      'access_key': activeAccounts.main.accessKey,
       'actionKey': 'appkey',
       'build': 8430300,
       'channel': 'master',
@@ -463,7 +463,7 @@ abstract final class LiveHttp {
     required String type,
     required int level,
   }) async {
-    final csrf = Accounts.main.csrf;
+    final csrf = activeAccounts.main.csrf;
     final res = await Request().post(
       Api.liveSetSilent,
       data: {
@@ -480,7 +480,7 @@ abstract final class LiveHttp {
   static Future<LoadingState<void>> addShieldKeyword({
     required String keyword,
   }) async {
-    final csrf = Accounts.main.csrf;
+    final csrf = activeAccounts.main.csrf;
     final res = await Request().post(
       Api.addShieldKeyword,
       data: {
@@ -496,7 +496,7 @@ abstract final class LiveHttp {
   static Future<LoadingState<void>> delShieldKeyword({
     required String keyword,
   }) async {
-    final csrf = Accounts.main.csrf;
+    final csrf = activeAccounts.main.csrf;
     final res = await Request().post(
       Api.delShieldKeyword,
       data: {
@@ -514,7 +514,7 @@ abstract final class LiveHttp {
     required Object roomid,
     required int type,
   }) async {
-    final csrf = Accounts.main.csrf;
+    final csrf = activeAccounts.main.csrf;
     final res = await Request().post(
       Api.liveShieldUser,
       data: {
@@ -543,7 +543,7 @@ abstract final class LiveHttp {
         'uid': uid,
         'anchor_id': ?anchorId,
         'web_location': 444.8,
-        'csrf': Accounts.heartbeat.csrf,
+        'csrf': activeAccounts.heartbeat.csrf,
       }),
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -580,7 +580,7 @@ abstract final class LiveHttp {
     required Object ts,
     required Object sign,
   }) async {
-    final csrf = Accounts.main.csrf;
+    final csrf = activeAccounts.main.csrf;
     final data = {
       'id': 0,
       'roomid': roomId,
@@ -624,7 +624,7 @@ abstract final class LiveHttp {
           'platform': 'web',
           'sub_rank_type': board == RoomBoard.hot ? 1 : 2,
         } else
-          'uid': Accounts.main.mid,
+          'uid': activeAccounts.main.mid,
         if (board == RoomBoard.popular) ...{
           'clientType': 'web',
           'rank_type': 1,
@@ -666,7 +666,7 @@ abstract final class LiveHttp {
     required int ts,
     required String token,
   }) async {
-    final csrf = Accounts.main.csrf;
+    final csrf = activeAccounts.main.csrf;
     final res = await Request().post(
       Api.superChatReport,
       data: {
@@ -822,7 +822,7 @@ abstract final class LiveHttp {
     data['client_sign'] = cs;
 
     // AppSign
-    final accessKey = Accounts.heartbeat.accessKey;
+    final accessKey = activeAccounts.heartbeat.accessKey;
     if (accessKey != null) {
       data['access_key'] = accessKey;
     }
@@ -835,7 +835,7 @@ abstract final class LiveHttp {
         data: data,
         options: Options(
           contentType: Headers.formUrlEncodedContentType,
-          extra: {'account': Accounts.heartbeat},
+          extra: {'account': activeAccounts.heartbeat},
           headers: {'user-agent': Constants.userAgent},
         ),
       );
@@ -924,7 +924,7 @@ abstract final class LiveHttp {
   static Future<LoadingState<void>> wearFansMedal({
     required Object medalId,
   }) async {
-    final csrf = Accounts.main.csrf;
+    final csrf = activeAccounts.main.csrf;
     final res = await Request().post(
       Api.wearFansMedal,
       data: {
@@ -940,7 +940,7 @@ abstract final class LiveHttp {
   }
 
   static Future<LoadingState<void>> takeOffFansMedal() async {
-    final csrf = Accounts.main.csrf;
+    final csrf = activeAccounts.main.csrf;
     final res = await Request().post(
       Api.takeOffFansMedal,
       data: {
@@ -957,7 +957,7 @@ abstract final class LiveHttp {
   static Future<LoadingState<void>> delFansMedal({
     required Object medalId,
   }) async {
-    final csrf = Accounts.main.csrf;
+    final csrf = activeAccounts.main.csrf;
     final res = await Request().post(
       Api.delFansMedal,
       data: {
@@ -979,7 +979,7 @@ abstract final class LiveHttp {
     required String key,
     required int status,
   }) async {
-    final csrf = Accounts.main.csrf;
+    final csrf = activeAccounts.main.csrf;
     final res = await Request().post(
       Api.liveEditPlugs,
       data: {

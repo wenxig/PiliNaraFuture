@@ -4,7 +4,7 @@ import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/music/bgm_detail.dart';
 import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
 
@@ -29,7 +29,7 @@ abstract final class MusicHttp {
       data: {
         'music_id': musicId,
         'state': hasLike ? 2 : 1,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );

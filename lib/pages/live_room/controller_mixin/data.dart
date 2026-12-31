@@ -33,8 +33,8 @@ mixin _LiveDataMixin on GetxController {
 
   @override
   void onInit() {
-    final mainAccount = Accounts.main;
-    heartbeat = Accounts.heartbeat;
+    final mainAccount = activeAccounts.main;
+    heartbeat = activeAccounts.heartbeat;
     isMainLogin = mainAccount.isLogin;
     mid = mainAccount.mid;
     super.onInit();

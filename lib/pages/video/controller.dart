@@ -78,7 +78,7 @@ import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/services/thread_ripper/thread_ripper_manager.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_density_trend.dart';
 import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';
@@ -416,7 +416,7 @@ class VideoDetailController extends GetxController
     } catch (_) {}
   }
 
-  final isLoginVideo = Accounts.get(AccountType.video).isLogin;
+  final isLoginVideo = activeAccounts.get(AccountType.video).isLogin;
 
   late final watchProgress = localBoxes.watchProgress;
   void cacheLocalProgress() {
@@ -1359,15 +1359,15 @@ class VideoDetailController extends GetxController
     final revision = _sourceRevision;
     final requestedBvid = bvid;
     final requestedCid = cid.value;
-    final recordingMid = Accounts.get(AccountType.heartbeat).mid;
-    final videoMid = Accounts.get(AccountType.video).mid;
+    final recordingMid = activeAccounts.get(AccountType.heartbeat).mid;
+    final videoMid = activeAccounts.get(AccountType.video).mid;
     bool isCurrent() =>
         _ownsPlayback &&
         revision == _sourceRevision &&
         requestedBvid == bvid &&
         requestedCid == cid.value &&
-        recordingMid == Accounts.get(AccountType.heartbeat).mid &&
-        videoMid == Accounts.get(AccountType.video).mid;
+        recordingMid == activeAccounts.get(AccountType.heartbeat).mid &&
+        videoMid == activeAccounts.get(AccountType.video).mid;
     bool? netIsWiFi;
     if (!_autoPlayNetworkChecked) {
       _autoPlayNetworkChecked = true;
@@ -2058,7 +2058,7 @@ class VideoDetailController extends GetxController
   }
 
   Future<LoadingState<PlayInfoData>> _getPlayInfo() {
-    final mid = Accounts.get(AccountType.heartbeat).mid;
+    final mid = activeAccounts.get(AccountType.heartbeat).mid;
     if (_playInfoMid != mid) _playInfoFuture = null;
     _playInfoMid = mid;
     return _playInfoFuture ??= VideoHttp.playInfo(
@@ -2073,13 +2073,13 @@ class VideoDetailController extends GetxController
     final revision = _sourceRevision;
     final requestedCid = cid.value;
     final requestedBvid = bvid;
-    final recordingMid = Accounts.get(AccountType.heartbeat).mid;
+    final recordingMid = activeAccounts.get(AccountType.heartbeat).mid;
     bool isCurrent() =>
         _ownsPlayback &&
         revision == _sourceRevision &&
         requestedCid == cid.value &&
         requestedBvid == bvid &&
-        recordingMid == Accounts.get(AccountType.heartbeat).mid &&
+        recordingMid == activeAccounts.get(AccountType.heartbeat).mid &&
         plPlayerController.isCurrentVideoSource(
           bvid: requestedBvid,
           cid: requestedCid,
@@ -2141,7 +2141,7 @@ class VideoDetailController extends GetxController
 
       if (response.subtitle?.subtitles case final sub? when (sub.isNotEmpty)) {
         _setSubtitle(sub);
-      } else if (!Accounts.heartbeat.isLogin) {
+      } else if (!activeAccounts.heartbeat.isLogin) {
         final res = await DmGrpc.dmView(aid, cid.value);
         if (!isCurrent()) return;
         if (res case Success(:final response)) {

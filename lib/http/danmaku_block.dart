@@ -3,7 +3,7 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:dio/dio.dart';
 
 abstract final class DanmakuFilterHttp {
@@ -17,7 +17,7 @@ abstract final class DanmakuFilterHttp {
       Api.danmakuFilterDel,
       data: {
         'ids': ids,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -33,7 +33,7 @@ abstract final class DanmakuFilterHttp {
       data: {
         'type': type,
         'filter': filter,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );

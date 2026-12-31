@@ -10,7 +10,7 @@ import 'package:pilinarafuture/pages/ai_chat/models.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
@@ -382,7 +382,7 @@ class AiChatController extends GetxController {
           final subs = response.subtitle?.subtitles;
           if (subs != null && subs.isNotEmpty) {
             subtitleUrl = subs.first.subtitleUrl;
-          } else if (!Accounts.heartbeat.isLogin) {
+          } else if (!activeAccounts.heartbeat.isLogin) {
             final dmRes = await DmGrpc.dmView(_videoCtl.aid, cid);
             if (!_isCurrentRequest(token)) {
               return (

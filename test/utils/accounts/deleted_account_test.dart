@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
 
 import 'dart:async';
@@ -16,6 +18,17 @@ LoginAccount _account() => LoginAccount(
   }),
   'access-key',
   'refresh-token',
+);
+
+LoginAccount _login(String id, Set<AccountType> roles) => LoginAccount(
+  BiliCookieJar.fromJson({
+    'DedeUserID': id,
+    'bili_jct': 'csrf',
+    'SESSDATA': 'session',
+  }),
+  null,
+  null,
+  roles,
 );
 
 void main() {
@@ -119,6 +132,70 @@ void main() {
       await accountRecords.restore({'123': valid});
       expect(accountRecords.owns(current), isFalse);
       expect(accountRecords.values.single.isValid, isTrue);
+    },
+  );
+
+  test('temporary privacy mode leaves saved roles alone, permanent mode survives restore', () async {
+    final session = AccountSelection();
+    final user = _login('123', AccountType.values.toSet());
+    await accountRecords.saveLogin(user);
+    session.restore(accountRecords.values);
+    expect(session.main, same(user));
+    expect(session.anonymity.value, isFalse);
+    expect(session.canRecordSearch(enabled: true), isTrue);
+    expect(session.canRecordSearch(enabled: false), isFalse);
+
+    final change = {AccountType.heartbeat: AnonymousAccount()};
+    session.apply(change, hasLogin: true);
+    expect(session.anonymity.value, isTrue);
+    expect(session.history, same(user));
+    expect(session.canRecordSearch(enabled: true), isFalse);
+    expect(user.type, contains(AccountType.heartbeat));
+    session.restore(accountRecords.values);
+    expect(session.anonymity.value, isFalse);
+
+    session.apply(change, hasLogin: true);
+    await accountRecords.assign(change);
+    final restored = AccountSelection()..restore(accountRecords.values);
+    expect(restored.anonymity.value, isTrue);
+    expect(restored.heartbeat, isA<AnonymousAccount>());
+    expect(restored.video, same(user));
+    expect(restored.get(AccountType.recommend), same(user));
+    expect(user.type, isNot(contains(AccountType.heartbeat)));
+  });
+
+  test(
+    'one role update sees the whole batch and cannot select a stale login',
+    () async {
+      final first = _login('123', AccountType.values.toSet());
+      final second = _login('456', {});
+      await accountRecords.saveLogin(first);
+      await accountRecords.saveLogin(second);
+      final changes = <AccountType, Account>{
+        AccountType.main: second,
+        AccountType.heartbeat: AnonymousAccount(),
+        AccountType.video: second,
+      };
+      final session = AccountSelection()..restore(accountRecords.values);
+      var notifications = 0;
+      session.anonymity.addListener(() {
+        notifications++;
+        expect(session.main, same(second));
+        expect(session.video, same(second));
+        expect(session.get(AccountType.recommend), same(first));
+      });
+      await accountRecords.assign(changes);
+      session.apply(changes, hasLogin: true);
+      expect(notifications, 1);
+      expect(first.type, {AccountType.recommend});
+      expect(second.type, {AccountType.main, AccountType.video});
+      await accountRecords.saveLogin(_login('123', {AccountType.recommend}));
+      await expectLater(
+        accountRecords.assign({AccountType.main: first}),
+        throwsStateError,
+      );
+      expect(second.type, {AccountType.main, AccountType.video});
+      expect(() => session.byUsage.clear(), throwsUnsupportedError);
     },
   );
 

@@ -26,7 +26,7 @@ import 'package:pilinarafuture/pages/member/widget/header_layout_widget.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/pages/member_guard/view.dart';
 import 'package:pilinarafuture/pages/member_upower_rank/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/bili_colors.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
@@ -496,7 +496,7 @@ class UserInfoCard extends StatelessWidget {
           if (!isOwner)
             IconButton.outlined(
               onPressed: () {
-                if (Accounts.main.isLogin) {
+                if (activeAccounts.main.isLogin) {
                   int mid = int.parse(card.mid!);
                   nav.open(
                     RouteId.whisperDetail,

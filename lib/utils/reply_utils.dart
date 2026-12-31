@@ -8,7 +8,7 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
@@ -70,7 +70,7 @@ abstract final class ReplyUtils {
     // biliSendCommAntifraud
     if (PlatformUtils.isAndroid && biliSendCommAntifraud) {
       try {
-        final cookieString = Accounts.main.cookieJar
+        final cookieString = activeAccounts.main.cookieJar
             .toJson()
             .entries
             .map((i) => '${i.key}=${i.value}')

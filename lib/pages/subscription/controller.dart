@@ -6,13 +6,13 @@ import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models_new/sub/sub/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SubController extends CommonListController<SubData, SubItemModel> {
-  late final account = Accounts.main;
+  late final account = activeAccounts.main;
 
   @override
   void onInit() {

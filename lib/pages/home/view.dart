@@ -16,9 +16,8 @@ import 'package:pilinarafuture/pages/common/common_page.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
-import 'package:pilinarafuture/pages/mine/controller.dart';
 import 'package:pilinarafuture/pages/quick_nav/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -29,8 +28,8 @@ import 'package:material_ui/material_ui.dart';
 /// 0.2.0-beta：头像统一直接跳个人档案页，不再只是切到「我的」tab。
 /// 未登录则去登录页；与 MineController.onLogin 的行为一致。
 void openMemberProfile() {
-  if (Accounts.main.isLogin) {
-    nav.space(Accounts.main.mid);
+  if (activeAccounts.main.isLogin) {
+    nav.space(activeAccounts.main.mid);
   } else {
     nav.open(RouteId.loginPage);
   }
@@ -346,8 +345,9 @@ Widget userAvatar({
             Positioned(
               right: -4,
               bottom: -4,
-              child: Obx(
-                () => MineController.anonymity.value
+              child: ValueListenableBuilder(
+                valueListenable: activeAccounts.anonymity,
+                builder: (_, anonymous, _) => anonymous
                     ? IgnorePointer(
                         child: Container(
                           padding: const .all(2),

@@ -46,7 +46,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart'
     show shutdownTimerService, ShutdownPanel;
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
@@ -317,7 +317,7 @@ class HeaderControl extends StatefulWidget {
   State<HeaderControl> createState() => HeaderControlState();
 
   static Future<bool> likeDanmaku(VideoDanmaku extra, int cid) async {
-    if (!Accounts.main.isLogin) {
+    if (!activeAccounts.main.isLogin) {
       SmartDialog.showToast(
         tr('pages.video.widgets.header_control.showtoast_48144f96'),
       );
@@ -370,7 +370,7 @@ class HeaderControl extends StatefulWidget {
     required VideoDanmaku extra,
     required PlPlayerController ctr,
   }) {
-    if (Accounts.main.isLogin) {
+    if (activeAccounts.main.isLogin) {
       return autoWrapReportDialog(
         context,
         mid: () => int.parse(extra.mid),
@@ -406,7 +406,7 @@ class HeaderControl extends StatefulWidget {
     required String msg,
     required LiveDanmaku extra,
   }) {
-    if (Accounts.main.isLogin) {
+    if (activeAccounts.main.isLogin) {
       return autoWrapReportDialog(
         context,
         ReportOptions.liveDanmakuReport,
@@ -1193,7 +1193,7 @@ class HeaderControlState extends State<HeaderControl>
               ListTile(
                 dense: true,
                 onTap: () {
-                  if (!Accounts.main.isLogin) {
+                  if (!activeAccounts.main.isLogin) {
                     SmartDialog.showToast(
                       tr(
                         'pages.video.widgets.header_control.showtoast_14a2c5dc',

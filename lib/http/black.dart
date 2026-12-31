@@ -3,7 +3,7 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/blacklist/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 
 abstract final class BlackHttp {
   static Future<LoadingState<BlackListData>> blackList({
@@ -17,7 +17,7 @@ abstract final class BlackHttp {
         'ps': ps,
         're_version': 0,
         'jsonp': 'jsonp',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
     );
     return res.payload(BlackListData.fromJson);

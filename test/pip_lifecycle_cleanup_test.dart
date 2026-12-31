@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 
 import 'dart:io';
 
@@ -246,7 +246,7 @@ void main() {
               const StandardMessageCodec().encodeMessage(<Object?>[null]),
         );
     // 初始化匿名账号的请求走上面的模拟拦截器，避免在首个组件测试内创建网络定时器。
-    Accounts.heartbeat;
+    activeAccounts.heartbeat;
     player = PlPlayerController.forTesting(_FakePlayer());
   });
 

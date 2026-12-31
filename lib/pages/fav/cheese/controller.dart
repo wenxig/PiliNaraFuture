@@ -5,12 +5,12 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/space/space_cheese/data.dart';
 import 'package:pilinarafuture/models_new/space/space_cheese/item.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 class FavCheeseController
     extends CommonListController<SpaceCheeseData, SpaceCheeseItem> {
-  final mid = Accounts.main.mid;
+  final mid = activeAccounts.main.mid;
 
   @override
   void onInit() {

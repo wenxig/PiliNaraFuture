@@ -8,7 +8,7 @@ import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_media_file_info.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:collection/collection.dart';
@@ -23,7 +23,7 @@ abstract final class DownloadHttp {
     PageInfo? pageData,
     EpInfo? ep,
   }) async {
-    final isLogin = Accounts.get(AccountType.video).isLogin;
+    final isLogin = activeAccounts.get(AccountType.video).isLogin;
     final res = await VideoHttp.videoUrl(
       avid: entry.avid,
       bvid: entry.bvid,

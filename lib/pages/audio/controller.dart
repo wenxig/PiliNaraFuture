@@ -37,7 +37,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
@@ -134,7 +134,7 @@ class AudioController extends GetxController
   late final Rx<PlayRepeat> playMode = Pref.audioPlayMode.obs;
 
   @override
-  late final isLogin = Accounts.main.isLogin;
+  late final isLogin = activeAccounts.main.isLogin;
 
   Duration? _start;
   VideoDetailController? _videoDetailController;

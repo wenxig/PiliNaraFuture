@@ -3,7 +3,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
@@ -256,7 +256,7 @@ abstract final class BangumiRoaming {
   }) async {
     final uri = useApp ? appEndpoint(address, area: area!) : endpoint(address);
     if (uri == null) return const Failure('番剧漫游解析地址无效');
-    final accessKey = useApp ? Accounts.video.accessKey : null;
+    final accessKey = useApp ? activeAccounts.video.accessKey : null;
     if (useApp && (accessKey == null || accessKey.isEmpty)) {
       return const Failure('播放账号缺少访问令牌，请在 PiliNaraFuture 重新登录 B 站账号');
     }

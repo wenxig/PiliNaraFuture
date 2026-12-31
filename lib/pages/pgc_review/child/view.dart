@@ -16,7 +16,7 @@ import 'package:pilinarafuture/models/common/pgc_review_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/list.dart';
 import 'package:pilinarafuture/pages/pgc_review/child/controller.dart';
 import 'package:pilinarafuture/pages/pgc_review/post/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -131,7 +131,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
-          if (author.mid == Accounts.main.mid) ...[
+          if (author.mid == activeAccounts.main.mid) ...[
             DialogOption(
               child: Text(
                 tr('pages.pgc_review.child.view.text_05183656'),

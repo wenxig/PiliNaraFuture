@@ -7,7 +7,7 @@ import 'package:pilinarafuture/models/model_rec_video_item.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/utils/rcmd_quality.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:collection/collection.dart';
@@ -124,7 +124,7 @@ class RcmdController
   }
 
   _RcmdBatchContext _readBatchContext() => (
-    account: Accounts.get(.recommend),
+    account: activeAccounts.get(.recommend),
     sources: List<RcmdSource>.of(rcmdSources),
     filters: <Object?>[
       Pref.banWordForRecommend,

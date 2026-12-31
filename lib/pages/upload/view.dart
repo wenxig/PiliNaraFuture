@@ -3,7 +3,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/http/creative_upload.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:file_picker/file_picker.dart' show FilePicker, PlatformFile;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -104,7 +104,7 @@ class _UploadPageState extends State<UploadPage> {
       SmartDialog.showToast(tr('pages.upload.view.showtoast_6d418413'));
       return;
     }
-    if (!Accounts.main.isLogin) {
+    if (!activeAccounts.main.isLogin) {
       SmartDialog.showToast(tr('pages.upload.view.showtoast_da0f191d'));
       return;
     }

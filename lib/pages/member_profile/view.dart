@@ -15,7 +15,7 @@ import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/models_new/account_myinfo/data.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
 import 'package:pilinarafuture/services/account_service.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
@@ -347,7 +347,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> _update({required ProfileType type, dynamic datum}) async {
-    final accessKey = Accounts.main.accessKey;
+    final accessKey = activeAccounts.main.accessKey;
     if (accessKey == null || accessKey.isEmpty) {
       SmartDialog.showToast(tr('pages.member_profile.view.showtoast_4b746560'));
       return;
@@ -518,7 +518,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           Request()
               .post(
                 '/x/member/web/face/update',
-                queryParameters: {'csrf': Accounts.main.csrf},
+                queryParameters: {'csrf': activeAccounts.main.csrf},
                 data: FormData.fromMap({
                   'dopost': 'save',
                   'DisplayRank': 10000,

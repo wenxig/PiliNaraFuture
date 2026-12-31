@@ -11,7 +11,7 @@ import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
@@ -122,7 +122,7 @@ class PlDanmakuController {
   final bool _mergeDanmaku;
   final bool _isFileSource;
 
-  late final _isLogin = Accounts.main.isLogin;
+  late final _isLogin = activeAccounts.main.isLogin;
 
   final Map<int, List<DanmakuElem>> _dmSegMap = HashMap();
   final Map<int, List<DanmakuElem>> _rawDmSegMap = HashMap();
@@ -582,7 +582,7 @@ class PlDanmakuController {
       }
     }
     final tick = progress ~/ 100;
-    if (Accounts.main.isLogin && _lastLikeWindow != tick ~/ 50) {
+    if (activeAccounts.main.isLogin && _lastLikeWindow != tick ~/ 50) {
       _lastLikeWindow = tick ~/ 50;
       unawaited(_loadLikeWindow(tick).catchError(Utils.reportError));
     }
@@ -602,7 +602,7 @@ class PlDanmakuController {
 
   // Look ahead ten seconds, so seeking doesn't fetch stats for skipped segments.
   Future<void> _loadLikeWindow(int tick) async {
-    final account = Accounts.main;
+    final account = activeAccounts.main;
     final items = <VideoDanmaku>[];
     for (var i = tick; i < tick + 100; i++) {
       final elems = _dmSegMap[i];
@@ -616,10 +616,10 @@ class PlDanmakuController {
     }
     try {
       for (var offset = 0; offset < items.length; offset += 50) {
-        if (_disposed || account != Accounts.main) return;
+        if (_disposed || account != activeAccounts.main) return;
         final batch = items.skip(offset).take(50);
         final stats = await DanmakuHttp.likeStats(_cid, batch.map((e) => e.id));
-        if (_disposed || account != Accounts.main) return;
+        if (_disposed || account != activeAccounts.main) return;
         for (final item in batch) {
           final stat = stats[item.id];
           if (!item.hasLikeStats && stat != null) {

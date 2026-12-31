@@ -30,7 +30,7 @@ import 'package:pilinarafuture/models_new/video/video_note_list/data.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
 import 'package:pilinarafuture/models_new/video/video_relation/data.dart';
 import 'package:pilinarafuture/models_new/video/video_shot/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
@@ -196,7 +196,7 @@ abstract final class VideoHttp {
       queryParameters: params,
       options: Options(
         headers: {
-          'buvid': Accounts.get(.recommend).buvid,
+          'buvid': activeAccounts.get(.recommend).buvid,
           'fp_local': '1111111111111111111111111111111111111111111111111111111111111111',
           'fp_remote': '1111111111111111111111111111111111111111111111111111111111111111',
           'session_id': '11111111',
@@ -506,7 +506,7 @@ abstract final class VideoHttp {
     Object? upid,
     String? referer,
   }) async {
-    final hasAccessKey = !Accounts.main.accessKey.isNullOrEmpty;
+    final hasAccessKey = !activeAccounts.main.accessKey.isNullOrEmpty;
     final options = Options(
       contentType: Headers.formUrlEncodedContentType,
       headers: hasAccessKey
@@ -525,7 +525,7 @@ abstract final class VideoHttp {
         'select_like': selectLike.toString(),
         'avtype': avtype.toString(),
         if (upid != null) 'upid': upid.toString(),
-        if (!hasAccessKey) 'csrf': Accounts.main.csrf,
+        if (!hasAccessKey) 'csrf': activeAccounts.main.csrf,
       },
       options: options,
     );
@@ -539,7 +539,7 @@ abstract final class VideoHttp {
   }) async {
     final res = await Request().post(
       Api.pgcTriple,
-      data: {'ep_id': epId, 'csrf': Accounts.main.csrf},
+      data: {'ep_id': epId, 'csrf': activeAccounts.main.csrf},
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
         headers: {
@@ -565,7 +565,7 @@ abstract final class VideoHttp {
         'ramval': 0,
         'source': 'web_normal',
         'ga': 1,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'spmid': '333.788.0.0',
         'statistics': '{"appId":100,"platform":5}',
       },
@@ -586,7 +586,7 @@ abstract final class VideoHttp {
     required String bvid,
     required bool type,
   }) async {
-    final hasAccessKey = !Accounts.main.accessKey.isNullOrEmpty;
+    final hasAccessKey = !activeAccounts.main.accessKey.isNullOrEmpty;
     final options = Options(
       contentType: Headers.formUrlEncodedContentType,
       headers: hasAccessKey
@@ -604,7 +604,7 @@ abstract final class VideoHttp {
           : {
               'aid': IdUtils.bv2av(bvid).toString(),
               'like': type ? '1' : '2',
-              'csrf': Accounts.main.csrf,
+              'csrf': activeAccounts.main.csrf,
             },
       options: options,
     );
@@ -618,7 +618,7 @@ abstract final class VideoHttp {
     required String bvid,
     required bool type,
   }) async {
-    if (Accounts.main.accessKey.isNullOrEmpty) {
+    if (activeAccounts.main.accessKey.isNullOrEmpty) {
       return const Failure('请退出账号后重新登录');
     }
     final res = await Request().post(
@@ -643,7 +643,7 @@ abstract final class VideoHttp {
     int? reasonId,
     int? feedbackId,
   }) async {
-    if (Accounts.get(AccountType.recommend).accessKey.isNullOrEmpty) {
+    if (activeAccounts.get(AccountType.recommend).accessKey.isNullOrEmpty) {
       return const Failure('请退出账号后重新登录');
     }
     assert((reasonId != null) ^ (feedbackId != null));
@@ -668,7 +668,7 @@ abstract final class VideoHttp {
     int? reasonId,
     int? feedbackId,
   }) async {
-    if (Accounts.get(AccountType.recommend).accessKey.isNullOrEmpty) {
+    if (activeAccounts.get(AccountType.recommend).accessKey.isNullOrEmpty) {
       return const Failure('请退出账号后重新登录');
     }
     final res = await Request().get(
@@ -713,7 +713,7 @@ abstract final class VideoHttp {
         'at_name_to_mid': jsonEncode(atNameToMid), // {"name":uid}
       if (pictures != null) 'pictures': jsonEncode(pictures),
       if (syncToDynamic) 'sync_to_dynamic': 1,
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
     };
     final res = await Request().post(
       Api.replyAdd,
@@ -751,7 +751,7 @@ abstract final class VideoHttp {
         'type': type, //type.index
         'oid': oid,
         'rpid': rpid,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -770,7 +770,7 @@ abstract final class VideoHttp {
     required int reSrc,
   }) async {
     final isBlock = act == 5;
-    if (isBlock && !Accounts.main.isLogin) {
+    if (isBlock && !activeAccounts.main.isLogin) {
       Pref.setBlackMid(mid);
       return const Success(null);
     }
@@ -792,7 +792,7 @@ abstract final class VideoHttp {
           "entity_id": mid,
           'fp': BrowserUa.pc,
         }),
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
@@ -820,7 +820,7 @@ abstract final class VideoHttp {
   static Future<void> roomEntryAction({required Object roomId}) {
     return Request().post(
       Api.roomEntryAction,
-      queryParameters: {'csrf': Accounts.heartbeat.csrf},
+      queryParameters: {'csrf': activeAccounts.heartbeat.csrf},
       data: {'room_id': roomId, 'platform': 'pc'},
     );
   }
@@ -831,7 +831,7 @@ abstract final class VideoHttp {
   }) {
     return Request().post(
       Api.historyReport,
-      data: {'aid': aid, 'type': type, 'csrf': Accounts.heartbeat.csrf},
+      data: {'aid': aid, 'type': type, 'csrf': activeAccounts.heartbeat.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
   }
@@ -858,7 +858,7 @@ abstract final class VideoHttp {
         'type': videoType.type,
         'sub_type': ?subType,
         'played_time': progress,
-        'csrf': Accounts.heartbeat.csrf,
+        'csrf': activeAccounts.heartbeat.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -875,7 +875,7 @@ abstract final class VideoHttp {
         'desc': desc,
         'oid': oid,
         'upper_mid': upperMid,
-        'csrf': Accounts.heartbeat.csrf,
+        'csrf': activeAccounts.heartbeat.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -885,7 +885,7 @@ abstract final class VideoHttp {
   static Future<LoadingState<String>> pgcAdd({int? seasonId}) async {
     final res = await Request().post(
       Api.pgcAdd,
-      data: {'season_id': seasonId, 'csrf': Accounts.main.csrf},
+      data: {'season_id': seasonId, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     return res.mapEnvelope((body) => body['result']['toast']);
@@ -895,7 +895,7 @@ abstract final class VideoHttp {
   static Future<LoadingState<String>> pgcDel({int? seasonId}) async {
     final res = await Request().post(
       Api.pgcDel,
-      data: {'season_id': seasonId, 'csrf': Accounts.main.csrf},
+      data: {'season_id': seasonId, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     return res.mapEnvelope((body) => body['result']['toast']);
@@ -910,7 +910,7 @@ abstract final class VideoHttp {
       data: {
         'season_id': seasonId,
         'status': status,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -1169,7 +1169,7 @@ abstract final class VideoHttp {
     final res = await Request().get(
       Api.archiveNoteList,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'oid': oid,
         'oid_type': 0,
         'pn': page,
@@ -1249,7 +1249,7 @@ abstract final class VideoHttp {
     required int playurlType, // ugc 1, pgc 2
     int? qn,
   }) async {
-    final accessKey = Accounts.get(AccountType.video).accessKey;
+    final accessKey = activeAccounts.get(AccountType.video).accessKey;
     final params = {
       'access_key': ?accessKey,
       'actionKey': 'appkey',

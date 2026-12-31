@@ -24,7 +24,7 @@ import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_vi
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/member/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -54,7 +54,7 @@ class HorizontalMemberPage extends StatefulWidget {
 
 class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
   late final HorizontalMemberPageController _controller;
-  late final account = Accounts.main;
+  late final account = activeAccounts.main;
   late final String _bvid;
   late ColorScheme colorScheme;
   late final _isRefreshing = RxBool(false);

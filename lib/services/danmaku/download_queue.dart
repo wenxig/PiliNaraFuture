@@ -11,7 +11,7 @@ import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 
 class ArchiveFailure implements Exception {
@@ -78,7 +78,7 @@ class DanmakuDownloadQueue extends ChangeNotifier {
             : p.join(appSupportDirPath, 'danmaku.sqlite'),
       ),
       fetch: _get,
-      isLoggedIn: () => Accounts.main.isLogin,
+      isLoggedIn: () => activeAccounts.main.isLogin,
     );
     if (queue.isLoggedIn()) {
       queue.resumeAfterLogin();
@@ -188,7 +188,7 @@ class DanmakuDownloadQueue extends ChangeNotifier {
       extra: cdn
           ? null
           : {
-              'account': Accounts.main,
+              'account': activeAccounts.main,
               RetryInterceptor.skipTransportRetry: true,
             },
     );

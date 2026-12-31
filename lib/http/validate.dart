@@ -2,7 +2,7 @@ import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:dio/dio.dart';
 
 abstract final class ValidateHttp {
@@ -10,7 +10,7 @@ abstract final class ValidateHttp {
     final res = await Request().post(
       Api.gaiaVgateRegister,
       queryParameters: {
-        if (Accounts.main.isLogin) 'csrf': Accounts.main.csrf,
+        if (activeAccounts.main.isLogin) 'csrf': activeAccounts.main.csrf,
       },
       data: {
         'v_voucher': vVoucher,
@@ -31,7 +31,7 @@ abstract final class ValidateHttp {
     final res = await Request().post(
       Api.gaiaVgateValidate,
       queryParameters: {
-        if (Accounts.main.isLogin) 'csrf': Accounts.main.csrf,
+        if (activeAccounts.main.isLogin) 'csrf': activeAccounts.main.csrf,
       },
       data: {
         'challenge': challenge,

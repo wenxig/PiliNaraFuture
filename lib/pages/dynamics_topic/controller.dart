@@ -8,7 +8,7 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/topic_card_list
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/topic_sort_by_conf.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/top_details.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -31,7 +31,7 @@ class DynTopicController
   Rx<LoadingState<TopDetails?>> topState =
       LoadingState<TopDetails?>.loading().obs;
 
-  late final isLogin = Accounts.main.isLogin;
+  late final isLogin = activeAccounts.main.isLogin;
 
   @override
   void onInit() {

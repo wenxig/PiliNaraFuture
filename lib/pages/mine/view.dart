@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/presentation/anonymity.dart';
 import 'package:pilinarafuture/design/theme_option.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -184,23 +186,25 @@ class _MediaPageState extends CommonPageState<MinePage>
               onPressed: () => nav.open(RouteId.myReply),
               icon: const Icon(Icons.message_outlined),
             ),
-          Obx(() {
-            final anonymity = MineController.anonymity.value;
-            return IconButton(
-              iconSize: iconSize,
-              padding: padding,
-              style: style,
-              tooltip: tr('pages.mine.view.tooltip_c20bae9f', [
-                anonymity
-                    ? tr('pages.mine.view.argument_498e1d59')
-                    : tr('pages.mine.view.argument_f88182fc'),
-              ]),
-              onPressed: MineController.onChangeAnonymity,
-              icon: anonymity
-                  ? const Icon(MdiIcons.incognito)
-                  : const Icon(MdiIcons.incognitoOff),
-            );
-          }),
+          ValueListenableBuilder(
+            valueListenable: activeAccounts.anonymity,
+            builder: (_, anonymity, _) {
+              return IconButton(
+                iconSize: iconSize,
+                padding: padding,
+                style: style,
+                tooltip: tr('pages.mine.view.tooltip_c20bae9f', [
+                  anonymity
+                      ? tr('pages.mine.view.argument_498e1d59')
+                      : tr('pages.mine.view.argument_f88182fc'),
+                ]),
+                onPressed: toggleAnonymity,
+                icon: anonymity
+                    ? const Icon(MdiIcons.incognito)
+                    : const Icon(MdiIcons.incognitoOff),
+              );
+            },
+          ),
           IconButton(
             iconSize: iconSize,
             padding: padding,

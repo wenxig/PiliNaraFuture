@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
@@ -22,7 +23,6 @@ import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/staff.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
-import 'package:pilinarafuture/pages/mine/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
@@ -1008,8 +1008,11 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           DateFormatUtils.format(pubdate),
           style: TextStyle(fontSize: 12, color: colorScheme.outline),
         ),
-        if (MineController.anonymity.value)
-          Icon(
+        ValueListenableBuilder(
+          valueListenable: activeAccounts.anonymity,
+          builder: (_, anonymous, child) =>
+              anonymous ? child! : const SizedBox.shrink(),
+          child: Icon(
             MdiIcons.incognito,
             size: 15,
             color: colorScheme.outline,
@@ -1017,6 +1020,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               'pages.video.introduction.ugc.view.semanticlabel_21abaa39',
             ),
           ),
+        ),
         if (introController.isShowOnlineTotal)
           Obx(
             () => Text(

@@ -56,6 +56,16 @@ void main() {
     expect(ApiType.forPath(Api.heartBeat), AccountType.heartbeat);
     expect(ApiType.forPath(Api.ab2c), AccountType.heartbeat);
     expect(ApiType.forPath('/default'), AccountType.main);
+    for (final path in [
+      Api.searchByType,
+      Api.searchAll,
+      Api.searchSuggest,
+      Api.liveSearch,
+    ]) {
+      expect(ApiType.forPath(path), AccountType.recommend);
+      expect(ApiType.forPath(path, anonymous: true), isNull);
+    }
+    expect(ApiType.forPath(Api.likeVideo, anonymous: true), AccountType.main);
     expect(
       AccountDestination.of(Uri.parse(HttpString.appBaseUrl)),
       AccountDestination.app,

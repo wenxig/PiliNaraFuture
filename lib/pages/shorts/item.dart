@@ -4,7 +4,7 @@ import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/pages/danmaku/view.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -463,7 +463,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   void _openShare() {
     showVideoShareDialog(
       context,
-      isLogin: Accounts.main.isLogin,
+      isLogin: activeAccounts.main.isLogin,
       bvid: widget.video.bvid,
       aid: widget.video.aid,
       title: widget.video.title,

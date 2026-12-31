@@ -10,7 +10,7 @@ import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/pgc_timeline.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/result.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:dio/dio.dart';
 
 abstract final class PgcHttp {
@@ -127,7 +127,7 @@ abstract final class PgcHttp {
         'media_id': mediaId,
         'review_type': 2,
         'review_id': reviewId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -144,7 +144,7 @@ abstract final class PgcHttp {
         'media_id': mediaId,
         'review_type': 2,
         'review_id': reviewId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -164,7 +164,7 @@ abstract final class PgcHttp {
         'score': score,
         'content': content,
         if (shareFeed) 'share_feed': 1,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -184,7 +184,7 @@ abstract final class PgcHttp {
         'score': score,
         'content': content,
         'review_id': reviewId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -200,7 +200,7 @@ abstract final class PgcHttp {
       data: {
         'media_id': mediaId,
         'review_id': reviewId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );

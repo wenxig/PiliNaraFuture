@@ -5,7 +5,7 @@ import 'package:pilinarafuture/models/member/info.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:get/get.dart';
 
@@ -46,7 +46,7 @@ class HorizontalMemberPageController
   }
 
   Future<void> getMemberView() async {
-    if (!Accounts.main.isLogin) {
+    if (!activeAccounts.main.isLogin) {
       return;
     }
     final res = await MemberHttp.memberView(mid: mid);

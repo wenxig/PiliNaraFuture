@@ -6,7 +6,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:pilinarafuture/utils/request_utils.dart';
@@ -51,7 +51,7 @@ class ShortsInteraction extends ChangeNotifier with FavMixin {
   }
 
   Future<void> loadRelation() async {
-    if (!Accounts.main.isLogin) return;
+    if (!activeAccounts.main.isLogin) return;
     try {
       final res = await VideoHttp.videoRelation(bvid: video.bvid);
       if (res case Success(:final response)) {
@@ -65,7 +65,7 @@ class ShortsInteraction extends ChangeNotifier with FavMixin {
   }
 
   bool _login() {
-    if (!Accounts.main.isLogin) {
+    if (!activeAccounts.main.isLogin) {
       SmartDialog.showToast(tr('pages.shorts.interaction.showtoast_da0f191d'));
       return false;
     }

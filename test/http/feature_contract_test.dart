@@ -9,7 +9,7 @@ import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/features/video/data/parts.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 
@@ -83,7 +83,7 @@ void main() {
     () async {
       final videoParts = VideoParts(
         Request(),
-        account: () => Accounts.heartbeat,
+        account: () => activeAccounts.heartbeat,
       );
       body = {
         'code': 0,
@@ -100,7 +100,7 @@ void main() {
         videoParts.lookup(aid: 1, part: 2),
       ]);
       expect(requests, hasLength(1));
-      expect(requests.single.extra['account'], same(Accounts.heartbeat));
+      expect(requests.single.extra['account'], same(activeAccounts.heartbeat));
       expect(concurrent.last.data?.cid, 11);
       final first = concurrent.first.data!;
       expect(first.cid, 7);

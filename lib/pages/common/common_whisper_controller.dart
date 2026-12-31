@@ -6,7 +6,7 @@ import 'package:pilinarafuture/grpc/im.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
@@ -59,7 +59,7 @@ abstract class CommonWhisperController<R>
 
   Future<void> onSetMute(Session item, bool isMuted, Int64 talkerUid) async {
     final res = await MsgHttp.setMsgDnd(
-      uid: Accounts.main.mid,
+      uid: activeAccounts.main.mid,
       setting: isMuted ? 0 : 1,
       dndUid: talkerUid,
     );

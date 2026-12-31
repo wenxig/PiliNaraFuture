@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 
 final pendantLookup = PendantLookup(
-  batchSize: () => Accounts.main.isLogin ? 30 : 1,
+  batchSize: () => activeAccounts.main.isLogin ? 30 : 1,
   fetch: (ids) async {
     if (ids.length == 1) {
       final result = await MemberHttp.memberCardInfo(mid: ids.first);

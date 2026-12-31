@@ -13,7 +13,7 @@ import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
 import 'package:pilinarafuture/models_new/msg/msg_dnd/uid_setting.dart';
 import 'package:pilinarafuture/models_new/msg/session_ss/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/widgets.dart' show Text;
 import 'package:get/get.dart';
@@ -103,7 +103,7 @@ class WhisperLinkSettingController extends GetxController {
   Future<void> setMute(bool isMuted) async {
     int setting = isMuted ? 0 : 1;
     final res = await MsgHttp.setMsgDnd(
-      uid: Accounts.main.mid,
+      uid: activeAccounts.main.mid,
       setting: setting,
       dndUid: talkerUid,
     );

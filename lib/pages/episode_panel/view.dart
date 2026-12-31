@@ -32,7 +32,7 @@ import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/page.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
@@ -248,7 +248,7 @@ class EpisodePanelState extends State<EpisodePanel>
         }
         _addUgcListener();
 
-        if (Accounts.main.isLogin) {
+        if (activeAccounts.main.isLogin) {
           _seasonId = _videoDetail.seasonId!;
           final favState = _ugcController.seasonFavState[_seasonId];
           if (favState != null) {
@@ -482,7 +482,7 @@ class EpisodePanelState extends State<EpisodePanel>
     }
   }
 
-  late final _isVip = Accounts.isVideoVip;
+  late final _isVip = activeAccounts.isVideoVip;
   void _onChangeEpisode(
     int tabIndex,
     int index,

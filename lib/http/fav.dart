@@ -14,7 +14,7 @@ import 'package:pilinarafuture/models_new/fav/fav_topic/data.dart';
 import 'package:pilinarafuture/models_new/space/space_cheese/data.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:dio/dio.dart';
 
@@ -24,7 +24,7 @@ abstract final class FavHttp {
       Api.favFavFolder,
       data: {
         'media_id': mediaId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -36,7 +36,7 @@ abstract final class FavHttp {
       Api.unfavFavFolder,
       data: {
         'media_id': mediaId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -80,7 +80,7 @@ abstract final class FavHttp {
             Api.unfavFolder,
             data: {
               'media_id': id,
-              'csrf': Accounts.main.csrf,
+              'csrf': activeAccounts.main.csrf,
             },
             options: Options(contentType: Headers.formUrlEncodedContentType),
           )
@@ -89,7 +89,7 @@ abstract final class FavHttp {
             data: {
               'platform': 'web',
               'season_id': id,
-              'csrf': Accounts.main.csrf,
+              'csrf': activeAccounts.main.csrf,
             },
             options: Options(contentType: Headers.formUrlEncodedContentType),
           );
@@ -136,7 +136,7 @@ abstract final class FavHttp {
       Api.addFavPugv,
       data: {
         'season_id': seasonId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -148,7 +148,7 @@ abstract final class FavHttp {
       Api.delFavPugv,
       data: {
         'season_id': seasonId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -174,7 +174,7 @@ abstract final class FavHttp {
       Api.addFavTopic,
       data: {
         'topic_id': topicId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -186,7 +186,7 @@ abstract final class FavHttp {
       Api.delFavTopic,
       data: {
         'topic_id': topicId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -201,9 +201,9 @@ abstract final class FavHttp {
       Api.likeTopic,
       data: {
         'action': isLike ? 'cancel_like' : 'like',
-        'up_mid': Accounts.main.mid,
+        'up_mid': activeAccounts.main.mid,
         'topic_id': topicId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'business': 'topic',
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -231,7 +231,7 @@ abstract final class FavHttp {
       Api.addFavArticle,
       data: {
         'id': id,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
@@ -247,7 +247,7 @@ abstract final class FavHttp {
       Api.delFavArticle,
       data: {
         'id': id,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
@@ -264,7 +264,7 @@ abstract final class FavHttp {
       queryParameters: {
         'pn': page,
         'ps': 10,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
     );
     if (res.data['code'] == 0) {
@@ -285,7 +285,7 @@ abstract final class FavHttp {
       queryParameters: {
         'pn': page,
         'ps': 10,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
     );
     if (res.data['code'] == 0) {
@@ -306,7 +306,7 @@ abstract final class FavHttp {
       isPublish ? Api.delPublishNote : Api.delNote,
       data: {
         isPublish ? 'cvids' : 'note_ids': noteIds,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
@@ -324,7 +324,7 @@ abstract final class FavHttp {
     final res = await Request().get(
       Api.favPgc,
       queryParameters: {
-        'vmid': mid ?? Accounts.main.mid,
+        'vmid': mid ?? activeAccounts.main.mid,
         'type': type,
         'follow_status': ?followStatus,
         'pn': pn,
@@ -359,7 +359,7 @@ abstract final class FavHttp {
   }) async {
     Map<String, dynamic> data = {
       'sort': sort,
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
     };
     AppSign.appSign(data);
     final res = await Request().post(
@@ -379,7 +379,7 @@ abstract final class FavHttp {
     Map<String, dynamic> data = {
       'media_id': mediaId,
       'sort': sort,
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
     };
     AppSign.appSign(data);
     final res = await Request().post(
@@ -400,7 +400,7 @@ abstract final class FavHttp {
       data: {
         'media_id': mediaId,
         'platform': 'web',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
@@ -417,7 +417,7 @@ abstract final class FavHttp {
       data: {
         'media_ids': mediaIds,
         'platform': 'web',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
@@ -441,7 +441,7 @@ abstract final class FavHttp {
         'intro': intro,
         'privacy': privacy,
         'cover': cover.isNotEmpty ? Uri.encodeFull(cover) : cover,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'media_id': ?mediaId,
       },
       options: Options(
@@ -472,7 +472,7 @@ abstract final class FavHttp {
       data: {
         'platform': 'web',
         'season_id': seasonId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
@@ -519,7 +519,7 @@ abstract final class FavHttp {
     final res = await Request().post(
       Api.communityAction,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       data: {
         "entity": {
@@ -544,7 +544,7 @@ abstract final class FavHttp {
         'resources': resources,
         'add_media_ids': addIds ?? '',
         'del_media_ids': delIds ?? '',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -561,7 +561,7 @@ abstract final class FavHttp {
       data: {
         'rid': rid,
         'type': type,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -590,7 +590,7 @@ abstract final class FavHttp {
         'mid': ?mid,
         'resources': resources,
         'platform': 'web',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );

@@ -20,7 +20,7 @@ import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.da
 import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
 import 'package:pilinarafuture/pages/emote/controller.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -494,7 +494,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
       richContent.addAll(repostContent);
     }
     final res = await DynamicsHttp.createDynamic(
-      mid: Accounts.main.mid,
+      mid: activeAccounts.main.mid,
       dynIdStr: widget.item?.idStr ?? widget.dynIdStr,
       rid: widget.rid,
       dynType: widget.dynType,

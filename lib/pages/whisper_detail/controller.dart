@@ -11,7 +11,7 @@ import 'package:pilinarafuture/grpc/im.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:fixnum/fixnum.dart';
@@ -20,7 +20,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
-  late final account = Accounts.main;
+  late final account = activeAccounts.main;
 
   late final int talkerId;
   late final String name;

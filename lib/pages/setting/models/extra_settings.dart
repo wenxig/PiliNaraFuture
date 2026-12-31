@@ -21,7 +21,7 @@ import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
@@ -483,8 +483,8 @@ void _visitor(Element context) {
 }
 
 Future<void> _showFavDialog(BuildContext context) async {
-  if (Accounts.main.isLogin) {
-    final res = await FavHttp.allFavFolders(Accounts.main.mid);
+  if (activeAccounts.main.isLogin) {
+    final res = await FavHttp.allFavFolders(activeAccounts.main.mid);
     if (res case Success(:final response)) {
       final list = response.list;
       if (list == null || list.isEmpty) {

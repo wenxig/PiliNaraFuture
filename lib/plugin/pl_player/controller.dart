@@ -45,7 +45,7 @@ import 'package:pilinarafuture/router/navigation.dart' show nav;
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/asset_utils.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
@@ -200,7 +200,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   int? width;
   int? height;
 
-  late final tryLook = !Accounts.get(AccountType.video).isLogin && Pref.p1080;
+  late final tryLook = !activeAccounts.get(AccountType.video).isLogin && Pref.p1080;
 
   late DataSource dataSource;
   Media? _lastBackupMedia;
@@ -531,7 +531,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     VideoDanmaku create() =>
         DanmakuBadge(id: id, mid: mid, like: like, isHot: isHot);
     if (id <= 0) return create();
-    final scope = (cid, Accounts.main.mid);
+    final scope = (cid, activeAccounts.main.mid);
     if (_danmakuLikeScope != scope) {
       _videoDanmaku.clear();
       _danmakuLikeScope = scope;
@@ -548,7 +548,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late final fullDanmaku = (prefs.stored(K.fullDanmaku) ?? false).obs;
   final danmakuMergeRevision = 0.obs;
   late final String midHash = getCrc32(
-    ascii.encode(Accounts.main.mid.toString()),
+    ascii.encode(activeAccounts.main.mid.toString()),
     0,
   ).toRadixString(16);
   late final RxDouble danmakuOpacity = Pref.danmakuOpacity.obs;
@@ -920,7 +920,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           .listen(_onOrientationChanged);
     }
 
-    if (!Accounts.heartbeat.isLogin || Pref.historyPause) {
+    if (!activeAccounts.heartbeat.isLogin || Pref.historyPause) {
       enableHeart = false;
     }
 

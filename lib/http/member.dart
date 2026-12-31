@@ -38,7 +38,7 @@ import 'package:pilinarafuture/models_new/space/space_opus/data.dart';
 import 'package:pilinarafuture/models_new/space/space_season_series/item.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/data.dart';
 import 'package:pilinarafuture/models_new/upower_rank/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
@@ -55,7 +55,7 @@ abstract final class MemberHttp {
         'mid': mid,
         'reason': reason,
         'reason_v2': ?reasonV2,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -468,7 +468,7 @@ abstract final class MemberHttp {
   }) async {
     final res = await Request().post(
       isAdd ? Api.addSpecial : Api.delSpecial,
-      data: {'fid': fid, 'csrf': Accounts.main.csrf},
+      data: {'fid': fid, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     return res.acknowledge();
@@ -485,7 +485,7 @@ abstract final class MemberHttp {
       data: {
         'fids': fids,
         'tagids': tagids,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         // 'cross_domain': true
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -533,7 +533,7 @@ abstract final class MemberHttp {
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1387"}',
       },
-      data: {'tag': tagName, 'csrf': Accounts.main.csrf},
+      data: {'tag': tagName, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     return res.mapEnvelope((body) => body['data']['tagid']);
@@ -549,7 +549,7 @@ abstract final class MemberHttp {
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1387"}',
       },
-      data: {'tagid': tagid, 'name': name, 'csrf': Accounts.main.csrf},
+      data: {'tagid': tagid, 'name': name, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     return res.acknowledge();
@@ -562,7 +562,7 @@ abstract final class MemberHttp {
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1387"}',
       },
-      data: {'tagid': tagid, 'csrf': Accounts.main.csrf},
+      data: {'tagid': tagid, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     return res.acknowledge();
@@ -639,7 +639,7 @@ abstract final class MemberHttp {
         'privilege_type': ?privilegeType,
         'mobi_app': 'web',
         'web_location': 333.1196,
-        if (Accounts.main.isLogin) 'csrf': Accounts.main.csrf,
+        if (activeAccounts.main.isLogin) 'csrf': activeAccounts.main.csrf,
       },
     );
     return res.payload(UpowerRankData.fromJson);
@@ -671,7 +671,7 @@ abstract final class MemberHttp {
     required int mid,
   }) async {
     final params = {
-      'access_key': ?Accounts.main.accessKey,
+      'access_key': ?activeAccounts.main.accessKey,
       'actionKey': 'appkey',
       'build': 8430300,
       'mVersion': 309,

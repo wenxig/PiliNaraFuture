@@ -14,7 +14,7 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
 import 'package:pilinarafuture/pages/video/pay_coins/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
@@ -230,7 +230,7 @@ class ArticleController extends CommonDynController
         ..cover ??= _entryCover;
       isLoaded.value = true;
       queryData();
-      if (Accounts.heartbeat.isLogin && !Pref.historyPause) {
+      if (activeAccounts.heartbeat.isLogin && !Pref.historyPause) {
         VideoHttp.historyReport(aid: commentId, type: 5);
       }
     }
@@ -285,7 +285,7 @@ class ArticleController extends CommonDynController
 
   // 投币（专栏 avtype: 2）
   void actionCoin() {
-    if (!Accounts.main.isLogin) {
+    if (!activeAccounts.main.isLogin) {
       SmartDialog.showToast(tr('pages.article.controller.showtoast_14a2c5dc'));
       return;
     }
@@ -298,7 +298,7 @@ class ArticleController extends CommonDynController
       hasCoin: coinNum.value == 1,
       hasCopyright: true,
       // web 端专栏投币接口不支持 select_like，隐藏“同时点赞”
-      showCoinWithLike: !Accounts.main.accessKey.isNullOrEmpty,
+      showCoinWithLike: !activeAccounts.main.accessKey.isNullOrEmpty,
     );
   }
 

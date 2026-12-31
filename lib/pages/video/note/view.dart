@@ -11,7 +11,7 @@ import 'package:pilinarafuture/models_new/video/video_note_list/list.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/note/controller.dart';
 import 'package:pilinarafuture/pages/webview/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:get/get.dart';
@@ -124,7 +124,7 @@ class _NoteListPageState extends State<NoteListPage>
         ],
       ),
     );
-    if (!Accounts.main.isLogin) {
+    if (!activeAccounts.main.isLogin) {
       return child;
     }
     return Column(

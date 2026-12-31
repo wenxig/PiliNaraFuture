@@ -13,7 +13,7 @@ import 'package:pilinarafuture/models_new/pgc/pgc_info_model/section.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     hide EpisodeItem;
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
@@ -84,7 +84,7 @@ class _SectionPanelState extends State<SectionPanel> {
   void initState() {
     super.initState();
     _initIfNeeded();
-    _isVip = Accounts.isVideoVip;
+    _isVip = activeAccounts.isVideoVip;
 
     _scrollController = ScrollController(keepScrollOffset: false);
     _listener = _videoDetailCtr.cid.listen(_onCidChanged);

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/presentation/anonymity.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -10,10 +11,9 @@ import 'package:pilinarafuture/models/home/rcmd/result.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models/model_video.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
-import 'package:pilinarafuture/pages/mine/controller.dart';
 import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -280,7 +280,7 @@ class VideoPopupMenu extends StatelessWidget {
   }
 
   void _showFeedDislikeDialog(BuildContext context) {
-    final account = Accounts.get(.recommend);
+    final account = activeAccounts.get(.recommend);
     if (account.accessKey?.isNotEmpty != true) {
       SmartDialog.showToast(
         account.isLogin
@@ -405,7 +405,7 @@ class VideoPopupMenu extends StatelessWidget {
           const Icon(CustomIcons.identifier_circle, size: 16),
           () => Utils.copyText(videoItem.bvid!),
         ),
-        if (Accounts.main.isLogin)
+        if (activeAccounts.main.isLogin)
           _VideoCustomAction(
             tr('common.widgets.video_popup_menu.videocustomaction_5d2cb017'),
             const Icon(MdiIcons.clockTimeEightOutline, size: 16),
@@ -527,14 +527,14 @@ class VideoPopupMenu extends StatelessWidget {
       ],
       _VideoCustomAction(
         tr('common.widgets.video_popup_menu.videocustomaction_c20bae9f', [
-          MineController.anonymity.value
+          activeAccounts.anonymity.value
               ? tr('common.widgets.video_popup_menu.argument_498e1d59')
               : tr('common.widgets.video_popup_menu.argument_f88182fc'),
         ]),
-        MineController.anonymity.value
+        activeAccounts.anonymity.value
             ? const Icon(MdiIcons.incognitoOff, size: 16)
             : const Icon(MdiIcons.incognito, size: 16),
-        MineController.onChangeAnonymity,
+        toggleAnonymity,
       ),
     ];
   }

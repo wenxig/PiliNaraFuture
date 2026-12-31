@@ -23,7 +23,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -322,7 +322,7 @@ void main() {
       );
 
   VideoDetailController videoPage(VideoType type, {int? progress}) {
-    Accounts.accountMode[AccountType.video.index] = _VideoAccount();
+    activeAccounts.apply({AccountType.video: _VideoAccount()}, hasLogin: true);
     final page = VideoDetailController({'progress': ?progress})
       ..bvid = 'BV1test'
       ..aid = 1

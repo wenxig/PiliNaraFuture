@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -177,7 +178,7 @@ class SSearchController extends GetxController
       return;
     }
 
-    if (recordSearchHistory.value) {
+    if (activeAccounts.canRecordSearch(enabled: recordSearchHistory.value)) {
       final index = historyList.indexOf(text);
       if (index != 0) {
         if (index != -1) historyList.removeAt(index);

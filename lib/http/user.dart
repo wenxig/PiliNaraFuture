@@ -15,7 +15,7 @@ import 'package:pilinarafuture/models_new/space_setting/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub/data.dart';
 import 'package:pilinarafuture/models_new/user_real_name/data.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
@@ -76,7 +76,7 @@ abstract final class UserHttp {
         'max': max ?? 0,
         'view_at': viewAt ?? 0,
       },
-      options: Options(extra: {'account': account ?? Accounts.history}),
+      options: Options(extra: {'account': account ?? activeAccounts.history}),
     );
     return res.payload(HistoryData.fromJson);
   }
@@ -87,7 +87,7 @@ abstract final class UserHttp {
     Account? account,
   }) async {
     // 暂停switchStatus传true 否则false
-    account ??= Accounts.history;
+    account ??= activeAccounts.history;
     final res = await Request().post(
       Api.pauseHistory,
       data: {'switch': switchStatus, 'jsonp': 'jsonp', 'csrf': account.csrf},
@@ -103,14 +103,14 @@ abstract final class UserHttp {
   static Future<LoadingState<bool>> historyStatus({Account? account}) async {
     final res = await Request().get(
       Api.historyStatus,
-      options: Options(extra: {'account': account ?? Accounts.history}),
+      options: Options(extra: {'account': account ?? activeAccounts.history}),
     );
     return res.mapEnvelope((body) => body['data']);
   }
 
   // 清空历史记录
   static Future<LoadingState<void>> clearHistory({Account? account}) async {
-    account ??= Accounts.history;
+    account ??= activeAccounts.history;
     final res = await Request().post(
       Api.clearHistory,
       data: {'jsonp': 'jsonp', 'csrf': account.csrf},
@@ -130,7 +130,7 @@ abstract final class UserHttp {
     assert(aid != null || bvid != null);
     final res = await Request().post(
       Api.toViewLater,
-      data: {'aid': ?aid, 'bvid': ?bvid, 'csrf': Accounts.main.csrf},
+      data: {'aid': ?aid, 'bvid': ?bvid, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     return res.acknowledge();
@@ -139,7 +139,7 @@ abstract final class UserHttp {
   // 移除已观看
   static Future<LoadingState<void>> toViewDel({required Object aids}) async {
     final Map<String, dynamic> params = {
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
       'resources': aids,
     };
     final res = await Request().post(
@@ -154,7 +154,7 @@ abstract final class UserHttp {
   static Future<LoadingState<void>> toViewClear([int? cleanType]) async {
     final res = await Request().post(
       Api.toViewClear,
-      data: {'clean_type': ?cleanType, 'csrf': Accounts.main.csrf},
+      data: {'clean_type': ?cleanType, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     return res.acknowledge();
@@ -165,7 +165,7 @@ abstract final class UserHttp {
     String kid, {
     Account? account,
   }) async {
-    account ??= Accounts.history;
+    account ??= activeAccounts.history;
     final res = await Request().post(
       Api.delHistory,
       data: {'kid': kid, 'jsonp': 'jsonp', 'csrf': account.csrf},
@@ -194,7 +194,7 @@ abstract final class UserHttp {
     final res = await Request().get(
       Api.searchHistory,
       queryParameters: {'pn': pn, 'keyword': keyword, 'business': 'all'},
-      options: Options(extra: {'account': account ?? Accounts.history}),
+      options: Options(extra: {'account': account ?? activeAccounts.history}),
     );
     return res.payload(HistoryData.fromJson);
   }
@@ -286,7 +286,7 @@ abstract final class UserHttp {
   }) async {
     final res = await Request().post(
       Api.dynamicReport,
-      queryParameters: {'csrf': Accounts.main.csrf},
+      queryParameters: {'csrf': activeAccounts.main.csrf},
       data: {
         "accused_uid": mid,
         "dynamic_id": dynId,
@@ -301,7 +301,7 @@ abstract final class UserHttp {
   static Future<LoadingState<SpaceSettingData>> spaceSetting() async {
     final res = await Request().get(
       Api.spaceSetting,
-      queryParameters: {'mid': Accounts.main.mid},
+      queryParameters: {'mid': activeAccounts.main.mid},
     );
     return res.payload(SpaceSettingData.fromJson);
   }
@@ -311,7 +311,7 @@ abstract final class UserHttp {
   ) async {
     final res = await Request().post(
       Api.spaceSettingMod,
-      queryParameters: {'csrf': Accounts.main.csrf},
+      queryParameters: {'csrf': activeAccounts.main.csrf},
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -321,7 +321,7 @@ abstract final class UserHttp {
   static Future<LoadingState<void>> vipExpAdd() async {
     final res = await Request().post(
       Api.vipExpAdd,
-      queryParameters: {'mid': Accounts.main.mid, 'csrf': Accounts.main.csrf},
+      queryParameters: {'mid': activeAccounts.main.mid, 'csrf': activeAccounts.main.csrf},
     );
     return res.acknowledge();
   }
@@ -353,7 +353,7 @@ abstract final class UserHttp {
   static Future<LoadingState<UserRealNameData>> getUserRealName(
     Object mid,
   ) async {
-    final params = {'access_key': Accounts.main.accessKey, 'up_mid': mid};
+    final params = {'access_key': activeAccounts.main.accessKey, 'up_mid': mid};
     AppSign.appSign(params);
     final res = await Request().get(Api.userRealName, queryParameters: params);
     return res.payload(UserRealNameData.fromJson);
@@ -366,7 +366,7 @@ abstract final class UserHttp {
     final res = await Request().get(
       Api.followedUp,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'pn': pn,
         'vmid': mid,
         'web_location': 333.789,
@@ -384,7 +384,7 @@ abstract final class UserHttp {
     final res = await Request().get(
       Api.sameFollowing,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'pn': ?pn,
         'vmid': mid,
         'web_location': 333.789,
@@ -401,7 +401,7 @@ abstract final class UserHttp {
   }) async {
     final res = await Request().post(
       isFollow ? Api.spaceReserveCancel : Api.spaceReserve,
-      data: {'sid': sid, 'csrf': Accounts.main.csrf},
+      data: {'sid': sid, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     return res.acknowledge();

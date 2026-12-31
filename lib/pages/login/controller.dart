@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -814,7 +815,7 @@ class LoginPageController extends GetxController
   }
 
   Future<void> _completeLogin() async {
-    if (Accounts.main.isLogin) {
+    if (activeAccounts.main.isLogin) {
       SmartDialog.showToast(tr('pages.login.controller.showtoast_645b934d'));
     } else {
       SmartDialog.showToast(tr('pages.login.controller.showtoast_155e6725'));
@@ -824,23 +825,25 @@ class LoginPageController extends GetxController
 
   Future<void> _saveAccount(LoginAccount account) async {
     for (final type in AccountType.values) {
-      if (Accounts.get(type).mid == account.mid) {
+      if (activeAccounts.get(type).mid == account.mid) {
         account.type.add(type);
       }
     }
-    await Future.wait([accountRecords.saveLogin(account), AnonymousAccount().reset()]);
-    for (final type in account.type) {
-      if (Accounts.get(type).mid == account.mid) {
-        Accounts.accountMode[type.index] = account;
-      }
-    }
-    if (identical(Accounts.main, account)) {
+    await Future.wait([
+      accountRecords.saveLogin(account),
+      AnonymousAccount().reset(),
+    ]);
+    activeAccounts.apply({
+      for (final type in account.type)
+        if (activeAccounts.get(type).mid == account.mid) type: account,
+    }, hasLogin: true);
+    if (identical(activeAccounts.main, account)) {
       await LoginUtils.onLoginMain();
     }
   }
 
   static Future<void>? switchAccountDialog(BuildContext parentContext) {
-    final selectAccount = List.of(Accounts.accountMode);
+    final selectAccount = List.of(activeAccounts.byUsage);
     final options = {
       AnonymousAccount(): '0',
       ...accountRecords.snapshot().map((k, v) => MapEntry(v, k)),
@@ -972,15 +975,16 @@ class LoginPageController extends GetxController
             TextButton(
               onPressed: () {
                 Get.back();
+                final changes = <AccountType, Account>{};
                 for (final type in AccountType.values) {
-                  final index = type.index;
                   final account = quickSelect
                       ? selectAccount.first
-                      : selectAccount[index];
-                  if (account != Accounts.accountMode[index]) {
-                    Accounts.set(type, account);
+                      : selectAccount[type.index];
+                  if (!identical(account, activeAccounts.get(type))) {
+                    changes[type] = account;
                   }
                 }
+                Accounts.assign(changes);
               },
               child: Text(tr('pages.login.controller.text_fac2a67a')),
             ),

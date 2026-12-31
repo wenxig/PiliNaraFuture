@@ -6,7 +6,7 @@ import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models_new/blacklist/data.dart';
 import 'package:pilinarafuture/models_new/blacklist/list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -21,7 +21,7 @@ class BlackListController
   @override
   void onInit() {
     super.onInit();
-    if (Accounts.main.isLogin) {
+    if (activeAccounts.main.isLogin) {
       queryData();
     } else {
       loadingState.value = Failure(

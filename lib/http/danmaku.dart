@@ -3,7 +3,7 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/danmaku/post.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:dio/dio.dart';
 
 abstract final class DanmakuHttp {
@@ -30,11 +30,11 @@ abstract final class DanmakuHttp {
         'polaris_platform': 5,
         'spmid': '333.788.0.0',
         'from_spmid': '333.788.0.0',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
-        extra: {'account': Accounts.main},
+        extra: {'account': activeAccounts.main},
       ),
     );
 
@@ -88,7 +88,7 @@ abstract final class DanmakuHttp {
       'rnd': DateTime.now().microsecondsSinceEpoch,
       'colorful': ?colorful ? 60001 : null,
       'checkbox_type': ?checkboxType,
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
       // 'access_key': access_key,
     };
 
@@ -108,7 +108,7 @@ abstract final class DanmakuHttp {
     final response = await Request().get(
       Api.danmakuLikeStats,
       queryParameters: {'oid': cid, 'ids': ids.join(',')},
-      options: Options(extra: {'account': Accounts.main}),
+      options: Options(extra: {'account': activeAccounts.main}),
     );
     final result = <int, ({bool liked, int count})>{};
     if (response.data case {'code': 0, 'data': final Map data}) {
@@ -141,7 +141,7 @@ abstract final class DanmakuHttp {
       'spmid': '333.788.0.0',
       'from_spmid': '333.788.0.0',
       'statistics': '{"appId":100,"platform":5,"abtest":"","version":""}',
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
     };
     final res = await Request().post(
       Api.danmakuLike,
@@ -170,7 +170,7 @@ abstract final class DanmakuHttp {
       'spmid': '333.788.0.0',
       'from_spmid': '333.788.0.0',
       'statistics': '{"appId":100,"platform":5,"abtest":"","version":""}',
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
     };
     final res = await Request().post(
       Api.danmakuReport,
@@ -200,7 +200,7 @@ abstract final class DanmakuHttp {
       'dmid': id,
       'cid': cid,
       'type': 1,
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
     };
     final res = await Request().post(
       Api.danmakuRecall,

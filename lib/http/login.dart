@@ -8,7 +8,7 @@ import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/login/captcha_config.dart';
 import 'package:pilinarafuture/models_new/login_devices/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:crypto/crypto.dart';
@@ -472,7 +472,7 @@ abstract final class LoginHttp {
   }
 
   static Future<LoadingState<LoginDevicesData>> loginDevices() async {
-    final account = Accounts.main;
+    final account = activeAccounts.main;
     final params = {
       'local_id': _buvid,
       'buvid': _buvid,

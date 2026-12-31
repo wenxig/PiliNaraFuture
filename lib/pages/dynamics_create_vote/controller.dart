@@ -4,7 +4,7 @@ import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/widgets.dart' show Text;
 import 'package:get/get.dart';
@@ -96,7 +96,7 @@ class CreateVoteController extends GetxController {
       options: options,
       onlyFansLevel: 0,
       choiceCnt: choiceCnt.value,
-      votePublisher: Accounts.main.mid,
+      votePublisher: activeAccounts.main.mid,
       voteId: voteId,
     );
     final res = await (voteId == null

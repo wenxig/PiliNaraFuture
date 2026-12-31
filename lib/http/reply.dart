@@ -8,7 +8,7 @@ import 'package:pilinarafuture/models_new/emote/package.dart';
 import 'package:pilinarafuture/models_new/reply/data.dart';
 import 'package:pilinarafuture/models_new/reply2reply/data.dart';
 import 'package:pilinarafuture/models_new/reply_interaction/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:dio/dio.dart';
 
@@ -68,7 +68,7 @@ abstract final class ReplyHttp {
         'pn': pageNum,
         'type': type,
         'sort': 1,
-        if (isLogin) 'csrf': Accounts.main.csrf,
+        if (isLogin) 'csrf': activeAccounts.main.csrf,
       },
       options: !isLogin ? options : null,
     );
@@ -97,7 +97,7 @@ abstract final class ReplyHttp {
         'oid': oid,
         'rpid': rpid,
         'action': action,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -118,7 +118,7 @@ abstract final class ReplyHttp {
         'oid': oid,
         'rpid': rpid,
         'action': action,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -153,7 +153,7 @@ abstract final class ReplyHttp {
         'type': type,
         'rpid': rpid,
         'action': isUpTop ? 0 : 1,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -171,7 +171,7 @@ abstract final class ReplyHttp {
       Api.replyReport,
       data: {
         'add_blacklist': banUid,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'gaia_source': 'main_h5',
         'oid': oid,
         'platform': 'android',
@@ -213,7 +213,7 @@ abstract final class ReplyHttp {
         'oid': oid,
         'type': type,
         'action': action,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );

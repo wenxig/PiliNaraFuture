@@ -31,7 +31,7 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/topic_card_list
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/top_details.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/models_new/followee_votes/vote.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
 
@@ -125,7 +125,7 @@ abstract final class DynamicsHttp {
     final res = await Request().post(
       Api.thumbDynamic,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       data: {
         'dyn_id_str': dynamicId,
@@ -160,7 +160,7 @@ abstract final class DynamicsHttp {
       Api.createDynamic,
       queryParameters: {
         'platform': 'web',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'x-bili-device-req-json': '{"platform": "web", "device": "pc"}',
         'x-bili-web-req-json': '{"spm_id": "333.999"}',
       },
@@ -243,7 +243,7 @@ abstract final class DynamicsHttp {
         'web_location': '333.1330',
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1330"}',
-        if (!clearCookie && Accounts.main.isLogin) 'csrf': Accounts.main.csrf,
+        if (!clearCookie && activeAccounts.main.isLogin) 'csrf': activeAccounts.main.csrf,
       },
       options: clearCookie ? ReplyHttp.options : null,
     );
@@ -258,7 +258,7 @@ abstract final class DynamicsHttp {
     final res = await Request().post(
       Api.setTopDyn,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       data: {
         'dyn_str': dynamicId,
@@ -273,7 +273,7 @@ abstract final class DynamicsHttp {
     final res = await Request().post(
       Api.rmTopDyn,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       data: {
         'dyn_str': dynamicId,
@@ -346,11 +346,11 @@ abstract final class DynamicsHttp {
     bool anonymous = false,
     int? dynamicId,
   }) async {
-    final csrf = Accounts.main.csrf;
+    final csrf = activeAccounts.main.csrf;
     final data = {
       'vote_id': voteId,
       'votes': votes,
-      'voter_uid': Accounts.main.mid,
+      'voter_uid': activeAccounts.main.mid,
       'status': anonymous ? 1 : 0,
       'op_bit': 0,
       'dynamic_id': dynamicId ?? 0,
@@ -461,7 +461,7 @@ abstract final class DynamicsHttp {
     final res = await Request().post(
       Api.dynReserve,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       data: {
         'reserve_id': ?reserveId,
@@ -524,7 +524,7 @@ abstract final class DynamicsHttp {
   static Future<LoadingState<int?>> createVote(VoteInfo voteInfo) async {
     final res = await Request().post(
       Api.createVote,
-      queryParameters: {'csrf': Accounts.main.csrf},
+      queryParameters: {'csrf': activeAccounts.main.csrf},
       data: {'vote_info': voteInfo.toJson()},
     );
     return res.mapEnvelope((body) => body['data']?['vote_id']);
@@ -533,7 +533,7 @@ abstract final class DynamicsHttp {
   static Future<LoadingState<int?>> updateVote(VoteInfo voteInfo) async {
     final res = await Request().post(
       Api.updateVote,
-      queryParameters: {'csrf': Accounts.main.csrf},
+      queryParameters: {'csrf': activeAccounts.main.csrf},
       data: {'vote_info': voteInfo.toJson()},
     );
     return res.mapEnvelope((body) => body['data']?['vote_id']);
@@ -552,7 +552,7 @@ abstract final class DynamicsHttp {
         'from': 1,
         'title': title,
         'live_plan_start_time': livePlanStartTime,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -574,7 +574,7 @@ abstract final class DynamicsHttp {
         'title': title,
         'live_plan_start_time': livePlanStartTime,
         'id': sid,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -620,7 +620,7 @@ abstract final class DynamicsHttp {
       Api.dynPrivatePubSetting,
       queryParameters: {
         'platform': 'web',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       data: {
         "object_id": jsonEncode({
@@ -647,12 +647,12 @@ abstract final class DynamicsHttp {
     Map? attachCard,
   }) async {
     final uploadId =
-        ClientIds.dynamicRequestId(Accounts.main.mid);
+        ClientIds.dynamicRequestId(activeAccounts.main.mid);
     final res = await Request().post(
       Api.editDyn,
       queryParameters: await WbiSign.makSign({
         'platform': 'web',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1368"}',
         'w_dyn_req.upload_id': uploadId,

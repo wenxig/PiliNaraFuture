@@ -17,7 +17,7 @@ import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
 import 'package:pilinarafuture/pages/common/page_order/page_order_mixin.dart';
 import 'package:pilinarafuture/pages/fav_sort/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -96,7 +96,7 @@ class FavDetailController
   @override
   bool get isOwner => _isOwner.value;
 
-  late final account = Accounts.main;
+  late final account = activeAccounts.main;
 
   late double dx = 0;
   late final RxBool isPlayAll = Pref.enablePlayAll.obs;
