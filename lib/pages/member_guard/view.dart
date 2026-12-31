@@ -14,12 +14,16 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/member_guard/guard_top_list.dart';
 import 'package:pilinarafuture/pages/member_guard/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/member-guard/input.dart';
+import 'package:pilinarafuture/routes/_session/members.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class MemberGuard extends StatefulWidget {
-  const MemberGuard({super.key});
+  final MemberRanking input;
+
+  const MemberGuard({required this.input, super.key});
 
   @override
   State<MemberGuard> createState() => _MemberGuardState();
@@ -29,27 +33,21 @@ class MemberGuard extends StatefulWidget {
     required String name,
     required Object? count,
   }) {
-    return nav.open(
-      RouteId.memberGuard,
-      arguments: {'ruid': mid, 'name': name, 'count': count},
-    );
+    return nav.push(memberGuardTarget((mid: mid, name: name, count: count)));
   }
 }
 
 class _MemberGuardState extends State<MemberGuard> {
-  late final String _userName;
-  late final Object? _count;
+  String get _userName => widget.input.name;
+  Object? get _count => widget.input.count;
   late final MemberGuardController _controller;
 
   @override
   void initState() {
     super.initState();
-    final args = Get.arguments;
-    _userName = args['name'];
-    _count = args['count'];
     _controller = Get.put(
-      MemberGuardController(),
-      tag: args['ruid'].toString(),
+      MemberGuardController(widget.input.mid),
+      tag: widget.input.mid.toString(),
     );
   }
 

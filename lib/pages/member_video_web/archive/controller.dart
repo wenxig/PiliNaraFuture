@@ -14,6 +14,7 @@ class MemberVideoWebCtr
           VListItemModel,
           ArchiveOrderTypeWeb
         > {
+  MemberVideoWebCtr(super.mid);
   int? _totalCount;
   @override
   final Signal<ArchiveOrderTypeWeb> order = Signal(.pubdate);

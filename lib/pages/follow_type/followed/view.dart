@@ -6,30 +6,30 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/follow_type/followed/controller.dart';
 import 'package:pilinarafuture/pages/follow_type/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
+import 'package:pilinarafuture/routes/_session/followed/input.dart';
+import 'package:pilinarafuture/routes/_session/members.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class FollowedPage extends StatefulWidget {
-  const FollowedPage({super.key});
+  final FollowedBy input;
+
+  const FollowedPage({required this.input, super.key});
 
   @override
   State<FollowedPage> createState() => _FollowedPageState();
 
   static void toFollowedPage({dynamic mid, String? name}) {
     if (mid == null) return;
-    nav.open(
-      RouteId.followed,
-      arguments: {'mid': safeToInt(mid), 'name': name},
-    );
+    nav.push(followedTarget((mid: safeToInt(mid), name: name)));
   }
 }
 
 class _FollowedPageState extends FollowTypePageState<FollowedPage> {
   @override
-  final controller = Get.putOrFind(
-    FollowedController.new,
-    tag: Get.arguments?['mid']?.toString() ?? Utils.generateRandomString(8),
+  late final controller = Get.put(
+    FollowedController(widget.input.mid, widget.input.name),
+    tag: Utils.generateRandomString(8),
   );
 
   @override

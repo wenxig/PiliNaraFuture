@@ -1,5 +1,3 @@
-import 'package:get/get.dart';
-
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
@@ -9,32 +7,27 @@ import 'package:pilinarafuture/state/signals.dart';
 
 abstract class FollowTypeController
     extends CommonListController<FollowData, FollowItemModel> {
-  late final int mid;
-  late final Signal<String?> name;
+  FollowTypeController(int? userId, String? userName)
+    : mid = userId ?? activeAccounts.main.mid,
+      isOwner = userId == null || userId == activeAccounts.main.mid,
+      name = signal(userName);
 
-  Signal<int> total = signal(0);
+  final int mid;
+  final bool isOwner;
+  final Signal<String?> name;
+  final total = signal(0);
+  bool get loadName => true;
 
   @override
   void onInit() {
     super.onInit();
-    init();
-  }
-
-  void init() {
-    final ownerMid = activeAccounts.main.mid;
-    final Map? args = Get.arguments;
-    mid = args?['mid'] ?? ownerMid;
-    final String? name = args?['name'];
-    this.name = Signal<String?>(name);
-    if (name == null) {
-      queryUserName();
-    }
+    if (loadName && name.peek() == null) queryUserName();
     queryData();
   }
 
   Future<void> queryUserName() async {
     final res = await MemberHttp.memberCardInfo(mid: mid);
-    name.value = res.dataOrNull?.card?.name;
+    if (!isClosed) name.value = res.dataOrNull?.card?.name;
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/models/common/member/web_ss_type.dart';
 import 'package:pilinarafuture/pages/webview/view.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/route_id.dart';
@@ -10,10 +11,24 @@ import 'package:pilinarafuture/routes/_session/dlna/page.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/page.dart';
 import 'package:pilinarafuture/routes/_session/follow-search/page.dart';
+import 'package:pilinarafuture/routes/_session/followed/input.dart';
+import 'package:pilinarafuture/routes/_session/followed/page.dart';
 import 'package:pilinarafuture/routes/_session/later-search/input.dart';
 import 'package:pilinarafuture/routes/_session/later-search/page.dart';
+import 'package:pilinarafuture/routes/_session/member-guard/input.dart';
+import 'package:pilinarafuture/routes/_session/member-guard/page.dart';
 import 'package:pilinarafuture/routes/_session/msg-like-detail/input.dart';
 import 'package:pilinarafuture/routes/_session/msg-like-detail/page.dart';
+import 'package:pilinarafuture/routes/_session/same-following/input.dart';
+import 'package:pilinarafuture/routes/_session/same-following/page.dart';
+import 'package:pilinarafuture/routes/_session/ss-web/input.dart';
+import 'package:pilinarafuture/routes/_session/ss-web/page.dart';
+import 'package:pilinarafuture/routes/_session/sub-detail/input.dart';
+import 'package:pilinarafuture/routes/_session/sub-detail/page.dart';
+import 'package:pilinarafuture/routes/_session/upower-rank/input.dart';
+import 'package:pilinarafuture/routes/_session/upower-rank/page.dart';
+import 'package:pilinarafuture/routes/_session/video-web/input.dart';
+import 'package:pilinarafuture/routes/_session/video-web/page.dart';
 import 'package:pilinarafuture/routes/_session/webview/page.dart';
 import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
 import 'package:pilinarafuture/routes/_session/whisper-detail/page.dart';
@@ -21,6 +36,34 @@ import 'package:pilinarafuture/settings/bar_order.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 void main() {
+  test(
+    'member destinations carry the owner and selected archive independently',
+    () {
+      const member = (mid: 10, name: 'A');
+      const ranking = (mid: 15, name: 'B', count: null);
+      final first = followedTarget(member);
+      final second = sameFollowingTarget(member);
+      expect(followed(first.input).input, member);
+      expect(sameFollowing(second.input).input, member);
+      expect(() => followed(second.input), throwsFormatException);
+      expect(memberGuard(memberGuardTarget(ranking).input).input, ranking);
+      expect(upowerRank(upowerRankTarget(ranking).input).input, ranking);
+      final video = videoWeb(videoWebTarget(member).input);
+      final series = ssWeb(
+        ssWebTarget((mid: '99', name: 'A', id: 10, type: WebSsType.series))
+            .input,
+      );
+      expect(video.input.mid, 10);
+      expect(series.input.mid, '99');
+      expect(series.input.type, WebSsType.series);
+      final sub = subDetail(
+        subDetailTarget((id: 5, heroTag: null, subInfo: null)).input,
+      );
+      expect(sub.input.id, 5);
+      expect(sub.input.subInfo, isNull);
+    },
+  );
+
   test('private destinations carry typed data without addressable fields', () {
     const data = (
       talkerId: 21,

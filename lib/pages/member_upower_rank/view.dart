@@ -16,10 +16,14 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/upower_rank/rank_info.dart';
 import 'package:pilinarafuture/pages/member_upower_rank/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/members.dart';
+import 'package:pilinarafuture/routes/_session/upower-rank/input.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 
 class UpowerRankPage extends StatefulWidget {
-  const UpowerRankPage({super.key, this.privilegeType});
+  final MemberRanking input;
+
+  const UpowerRankPage({required this.input, super.key, this.privilegeType});
 
   final int? privilegeType;
 
@@ -31,29 +35,20 @@ class UpowerRankPage extends StatefulWidget {
     required String name,
     required Object? count,
   }) {
-    return nav.open(
-      RouteId.upowerRank,
-      arguments: {'mid': mid, 'name': name, 'count': count},
-    );
+    return nav.push(upowerRankTarget((mid: mid, name: name, count: count)));
   }
 }
 
 class _UpowerRankPageState extends State<UpowerRankPage>
     with AutomaticKeepAliveClientMixin {
-  String? _name;
-  Object? _count;
-  late final String _upMid;
+  String get _name => widget.input.name;
+  Object? get _count => widget.input.count;
+  String get _upMid => widget.input.mid.toString();
   late final UpowerRankController _controller;
 
   @override
   void initState() {
     super.initState();
-    final params = Get.arguments;
-    _upMid = params['mid']!.toString();
-    if (widget.privilegeType == null) {
-      _name = params['name'];
-      _count = params['count'];
-    }
     _controller = Get.put(
       UpowerRankController(privilegeType: widget.privilegeType, upMid: _upMid),
       tag: '$_upMid${widget.privilegeType}',
@@ -151,6 +146,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
                                         .skip(1)
                                         .map(
                                           (e) => UpowerRankPage(
+                                            input: widget.input,
                                             privilegeType: e.privilegeType,
                                           ),
                                         ),

@@ -3,8 +3,6 @@ import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/member_guard/data.dart';
 import 'package:pilinarafuture/models_new/member_guard/guard_top_list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/get_navigation.dart';
 
 class MemberGuardController
     extends CommonListController<MemberGuardData, GuardItem> {
@@ -14,7 +12,8 @@ class MemberGuardController
     queryData();
   }
 
-  final Object ruid = Get.arguments['ruid'];
+  MemberGuardController(this.ruid);
+  final Object ruid;
 
   late List<GuardItem> tops;
 

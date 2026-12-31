@@ -1,5 +1,3 @@
-import 'package:get/get.dart';
-
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models/common/member/archive_sort_type_app.dart';
@@ -7,22 +5,19 @@ import 'package:pilinarafuture/models/common/member/web_ss_type.dart';
 import 'package:pilinarafuture/models_new/member/season_web/archive.dart';
 import 'package:pilinarafuture/models_new/member/season_web/data.dart';
 import 'package:pilinarafuture/pages/member_video_web/base/controller.dart';
+import 'package:pilinarafuture/routes/_session/ss-web/input.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 class MemberSSWebCtr
     extends BaseVideoWebCtr<SeasonWebData, SeasonArchive, ArchiveSortTypeApp> {
   @override
   final Signal<ArchiveSortTypeApp> order = Signal(.desc);
-  late final WebSsType _type;
-  late final Object _id;
-
-  @override
-  void onInit() {
-    final args = Get.arguments;
-    _type = args['type'];
-    _id = args['id'];
-    super.onInit();
-  }
+  MemberSSWebCtr(ArchiveSeries input)
+    : _type = input.type,
+      _id = input.id,
+      super(input.mid);
+  final WebSsType _type;
+  final Object _id;
 
   @override
   List<SeasonArchive>? getDataList(SeasonWebData response) {

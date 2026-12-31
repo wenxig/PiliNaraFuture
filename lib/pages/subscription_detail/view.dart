@@ -14,12 +14,15 @@ import 'package:pilinarafuture/pages/common/page_order/page_order_btn_mixin.dart
 import 'package:pilinarafuture/pages/subscription_detail/controller.dart';
 import 'package:pilinarafuture/pages/subscription_detail/widget/sub_video_card.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/sub-detail/input.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class SubDetailPage extends StatefulWidget {
-  const SubDetailPage({super.key});
+  final SubscriptionDetail input;
+
+  const SubDetailPage({required this.input, super.key});
 
   @override
   State<SubDetailPage> createState() => _SubDetailPageState();
@@ -29,9 +32,8 @@ class SubDetailPage extends StatefulWidget {
     String? heroTag,
     SubItemModel? subInfo,
   }) {
-    return nav.open(
-      RouteId.subDetail,
-      arguments: {'id': id, 'subInfo': subInfo, 'heroTag': heroTag},
+    return nav.push(
+      subDetailTarget((id: id, subInfo: subInfo, heroTag: heroTag)),
     );
   }
 }
@@ -47,8 +49,8 @@ class _SubDetailPageState extends State<SubDetailPage>
   void initState() {
     super.initState();
     controller = Get.put(
-      SubDetailController(),
-      tag: Utils.makeHeroTag(Get.parameters['id']),
+      SubDetailController(widget.input),
+      tag: Utils.makeHeroTag(widget.input.id),
     );
   }
 

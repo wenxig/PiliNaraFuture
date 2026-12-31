@@ -1,5 +1,3 @@
-import 'package:get/get.dart';
-
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -10,7 +8,8 @@ const int ps = 30;
 
 abstract class BaseVideoWebCtr<R, T, V> extends CommonListController<R, T>
     with ReloadMixin {
-  final Object mid = Get.arguments['mid'];
+  BaseVideoWebCtr(this.mid);
+  final Object mid;
 
   int? totalPage;
   int? count;
