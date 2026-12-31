@@ -1,11 +1,14 @@
-import 'package:pilinarafuture/http/client_ids.dart';
-import 'package:pilinarafuture/settings/layout_defaults.dart';
-import 'package:pilinarafuture/design/theme_option.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-
 import 'dart:convert';
 
+import 'package:flex_seed_scheme/flex_seed_scheme.dart' show FlexSchemeVariant;
+import 'package:flutter/foundation.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/theme_option.dart';
+import 'package:pilinarafuture/domain/page_motion.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/models/common/bar_hide_type.dart';
 import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart';
@@ -37,20 +40,17 @@ import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/hwdec_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
+import 'package:pilinarafuture/settings/layout_defaults.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:flex_seed_scheme/flex_seed_scheme.dart' show FlexSchemeVariant;
-import 'package:flutter/foundation.dart';
-import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 关键词过滤规则列表的匹配入口，语义等价于逐项独立匹配、命中任一。
 extension RegExpListMatch on List<RegExp> {
@@ -1026,9 +1026,8 @@ abstract final class Pref {
 
   static bool get enableGradientBg => prefs.read(K.enableGradientBg);
 
-  static Transition get pageTransition =>
-      Transition.values[prefs.stored(K.pageTransition) ??
-          Transition.native.index];
+  static PageMotion get pageTransition =>
+      PageMotion.fromIndex(prefs.stored(K.pageTransition));
 
   /// 二级页面侧滑返回（iOS / macOS）。预设开启，改完即时生效。
   /// 直接用字符串字面量做 Hive key，避免与上游 setting key 常量表耦合。

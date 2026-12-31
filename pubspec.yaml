@@ -35,6 +35,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+  animations: ^3.0.0
   anti_deepseek:
     path: packages/anti_deepseek
   app_links: ^7.2.2

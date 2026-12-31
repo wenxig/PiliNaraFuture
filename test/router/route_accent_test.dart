@@ -1,16 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
+
 import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/domain/page_motion.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
 void main() {
   for (final (transition, reduced, sidePanel) in [
-    (Transition.native, false, false),
-    (Transition.native, false, true),
-    (Transition.native, true, false),
-    (Transition.fade, false, false),
+    (PageMotion.native, false, false),
+    (PageMotion.native, false, true),
+    (PageMotion.native, true, false),
+    (PageMotion.fade, false, false),
   ]) {
     testWidgets(
       'page accents follow $transition, reduced=$reduced side=$sidePanel',
@@ -40,7 +43,14 @@ void main() {
         configureNavigation(router);
         await t.pumpWidget(
           GetMaterialApp.router(
-            defaultTransition: transition,
+            defaultTransition: Transition.native,
+            theme: ThemeData(
+              pageTransitionsTheme: pageTransitions(
+                style: transition,
+                predictiveBack: false,
+                swipeBack: true,
+              ),
+            ),
             routerDelegate: router,
             routeInformationParser: const AddressParser(),
           ),
@@ -90,7 +100,7 @@ void main() {
                       .first,
                 )
                 .clipper!;
-            final expected = reduced || transition != Transition.native
+            final expected = reduced || transition != PageMotion.native
                 ? 1.0
                 : AppMotion.move.transform(.5);
             expect(
@@ -98,7 +108,7 @@ void main() {
               closeTo(100 * expected, .1),
             );
           }
-          if (reduced || transition != Transition.native) {
+          if (reduced || transition != PageMotion.native) {
             expect(mid, const Rect.fromLTWH(0, 0, 100, 100));
           } else {
             expect(route.allowSnapshotting, isFalse);

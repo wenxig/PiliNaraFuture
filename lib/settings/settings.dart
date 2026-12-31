@@ -1,51 +1,52 @@
-import 'package:pilinarafuture/models/common/video/video_decode_type.dart'
-    show VideoDecodeFormatType;
-import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart'
-    show UpPanelPosition;
-import 'package:get/get.dart' show Transition;
-import 'package:pilinarafuture/models/common/theme/theme_type.dart'
-    show ThemeType;
-import 'package:pilinarafuture/models/common/super_chat_type.dart'
-    show SuperChatType;
-import 'package:pilinarafuture/models/common/super_chat_time_type.dart'
-    show SuperChatTimeType;
-import 'package:pilinarafuture/models/common/video/subtitle_pref_type.dart'
-    show SubtitlePrefType;
-import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart'
-    show SkipType;
-import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart'
-    show ReplySortType;
-import 'package:pilinarafuture/models/common/nav_bar_config.dart'
-    show NavigationBarType;
-import 'package:pilinarafuture/models/common/msg/msg_unread_type.dart'
-    show MsgUnReadType;
-import 'package:pilinarafuture/models/common/member/tab_type.dart'
-    show MemberTabType;
-import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart'
-    show FullScreenMode;
-import 'package:pilinarafuture/models/common/follow_order_type.dart'
-    show FollowOrderType;
-import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart'
-    show FloatingNavBarStyle;
-import 'package:flex_seed_scheme/flex_seed_scheme.dart' show FlexSchemeVariant;
-import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart'
-    show DynamicsTabType;
-import 'package:pilinarafuture/models/common/dynamic/dynamic_badge_mode.dart'
-    show DynamicBadgeMode;
-import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart'
-    show DanmakuFontSyncMode;
-import 'package:pilinarafuture/models/common/video/cdn_type.dart' as cdn;
-import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.dart'
-    show BtmProgressBehavior;
-import 'package:pilinarafuture/models/common/bar_hide_type.dart'
-    show BarHideType;
-import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:collection/collection.dart';
-import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
+import 'package:flex_seed_scheme/flex_seed_scheme.dart' show FlexSchemeVariant;
 import 'package:hive_ce/hive.dart' show Box;
 import 'package:material_ui/material_ui.dart' show Icons, IconData;
+
+import 'package:pilinarafuture/domain/page_motion.dart';
+import 'package:pilinarafuture/models/common/bar_hide_type.dart'
+    show BarHideType;
+import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart'
+    show DanmakuFontSyncMode;
+import 'package:pilinarafuture/models/common/dynamic/dynamic_badge_mode.dart'
+    show DynamicBadgeMode;
+import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart'
+    show DynamicsTabType;
+import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart'
+    show UpPanelPosition;
+import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart'
+    show FloatingNavBarStyle;
+import 'package:pilinarafuture/models/common/follow_order_type.dart'
+    show FollowOrderType;
+import 'package:pilinarafuture/models/common/member/tab_type.dart'
+    show MemberTabType;
+import 'package:pilinarafuture/models/common/msg/msg_unread_type.dart'
+    show MsgUnReadType;
+import 'package:pilinarafuture/models/common/nav_bar_config.dart'
+    show NavigationBarType;
+import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart'
+    show ReplySortType;
+import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart'
+    show SkipType;
+import 'package:pilinarafuture/models/common/super_chat_time_type.dart'
+    show SuperChatTimeType;
+import 'package:pilinarafuture/models/common/super_chat_type.dart'
+    show SuperChatType;
+import 'package:pilinarafuture/models/common/theme/theme_type.dart'
+    show ThemeType;
+import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
+import 'package:pilinarafuture/models/common/video/cdn_type.dart' as cdn;
+import 'package:pilinarafuture/models/common/video/subtitle_pref_type.dart'
+    show SubtitlePrefType;
+import 'package:pilinarafuture/models/common/video/video_decode_type.dart'
+    show VideoDecodeFormatType;
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
+import 'package:pilinarafuture/models/user/danmaku_rule.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.dart'
+    show BtmProgressBehavior;
+import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart'
+    show FullScreenMode;
+import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 
 part 'catalog.g.dart';

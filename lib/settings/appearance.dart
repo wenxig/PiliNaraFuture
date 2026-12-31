@@ -20,6 +20,7 @@ final appTheme = ThemeController(
         latinFont: Pref.latinFontFamily,
         cjkFont: Pref.cjkFontFamily,
         appFont: Pref.appFont,
+        pageMotion: Pref.pageTransition,
         predictiveBack: Pref.enablePredictiveBack,
         swipeBack: Pref.enableSwipeBack,
         pureBlack: Pref.isPureBlackTheme,

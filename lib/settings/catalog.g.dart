@@ -336,7 +336,7 @@ abstract final class K {
   static const mineCardSort = StoredKey<List<int>>._('mineCardSort', _intList);
   static const memberTab = StoredKey<int>._('memberTab', _scalar<int>, MemberTabType.values);
   static const followOrderType = StoredKey<int>._('followOrderType', _scalar<int>, FollowOrderType.values);
-  static const pageTransition = StoredKey<int>._('pageTransition', _scalar<int>, Transition.values);
+  static const pageTransition = StoredKey<int>._('pageTransition', _scalar<int>, PageMotion.values);
   static const springDescription = StoredKey<List<num>>._('springDescription', _numbers);
   static const refreshDisplacement = StoredKey<num>._('refreshDisplacement', _scalar<num>);
   static const rcmdSources = StoredKey<List<String>>._('rcmdSources', _stringList);

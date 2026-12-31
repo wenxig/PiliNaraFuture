@@ -29,6 +29,7 @@ import 'package:pilinarafuture/common/widgets/simple_app_bar.dart';
 import 'package:pilinarafuture/common/widgets/sliver/video_header.dart';
 import 'package:pilinarafuture/common/widgets/svg/play_icon.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
@@ -2558,8 +2559,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             manualPlayerWidget(height),
             if (widget.args['coverTag'] case final String tag
                 when !isFullScreen &&
-                    !MediaQuery.disableAnimationsOf(context) &&
-                    Get.defaultTransition != Transition.noTransition &&
+                    pageMotionEnabled(context) &&
                     videoDetailController.bvid == widget.args['bvid'])
               Positioned.fill(child: playerCoverTarget(tag)),
 

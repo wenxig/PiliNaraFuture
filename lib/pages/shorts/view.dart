@@ -1,9 +1,9 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/shorts/controller.dart';
 import 'package:pilinarafuture/pages/shorts/item.dart';
@@ -168,9 +168,7 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
             ),
           ),
         ),
-        if (widget.coverTag case final tag?
-            when !MediaQuery.disableAnimationsOf(context) &&
-                Get.defaultTransition != Transition.noTransition)
+        if (widget.coverTag case final tag? when pageMotionEnabled(context))
           Positioned.fill(
             child: SignalBuilder(
               builder: (_) {

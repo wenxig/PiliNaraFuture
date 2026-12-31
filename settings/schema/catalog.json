@@ -329,7 +329,7 @@
         "children": [
           {
             "address": "pageTransition",
-            "enum": "Transition",
+            "enum": "PageMotion",
             "storageType": "int",
             "backup": "standard",
             "legacy": true

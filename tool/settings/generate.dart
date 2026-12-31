@@ -8,9 +8,13 @@ void main(List<String> args) {
     File('settings/schema/catalog.json').readAsStringSync(),
   ) as List;
   final spec = jsonDecode(File('settings/schema-spec.json').readAsStringSync());
-  final actions =
-      (spec[r'$defs']['node']['properties']['action']['enum'] as List)
-          .cast<String>();
+  final properties = spec[r'$defs']['node']['properties'] as Map;
+  final actions = (properties['action']['enum'] as List).cast<String>();
+  final domains = (properties['enum']['enum'] as List).cast<String>().toSet();
+  if (domains.isEmpty ||
+      domains.any((name) => !RegExp(r'^[A-Z][A-Za-z0-9]*$').hasMatch(name))) {
+    throw const FormatException('设置枚举必须是 Dart 类型名');
+  }
   if (actions.isEmpty ||
       actions.toSet().length != actions.length ||
       actions.any((name) => !RegExp(r'^[a-z][a-zA-Z0-9]*$').hasMatch(name))) {
@@ -144,31 +148,7 @@ void main(List<String> args) {
         };
         final domain = n['enum'];
         if (domain != null &&
-            (!const {
-                  'BarHideType',
-                  'BtmProgressBehavior',
-                  'CDNService',
-                  'DanmakuFontSyncMode',
-                  'DynamicBadgeMode',
-                  'DynamicsTabType',
-                  'FlexSchemeVariant',
-                  'FloatingNavBarStyle',
-                  'FollowOrderType',
-                  'FullScreenMode',
-                  'MemberTabType',
-                  'MsgUnReadType',
-                  'NavigationBarType',
-                  'PlayRepeat',
-                  'ReplySortType',
-                  'SkipType',
-                  'SubtitlePrefType',
-                  'SuperChatTimeType',
-                  'SuperChatType',
-                  'ThemeType',
-                  'Transition',
-                  'UpPanelPosition',
-                  'VideoDecodeFormatType',
-                }.contains(domain) ||
+            (!domains.contains(domain) ||
                 !const {
                   'int',
                   'String',

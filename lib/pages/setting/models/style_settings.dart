@@ -21,6 +21,7 @@ import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/seeds.dart';
+import 'package:pilinarafuture/domain/page_motion.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/bar_hide_type.dart';
@@ -832,18 +833,18 @@ Future<void> _showTransitionDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<Transition>(
+  final res = await showDialog<PageMotion>(
     context: context,
-    builder: (context) => SelectDialog<Transition>(
+    builder: (context) => SelectDialog<PageMotion>(
       title: tr('pages.setting.models.style_settings.title_27fdbda5'),
       value: Pref.pageTransition,
-      values: Transition.values.map((e) => (e, e.name)).toList(),
+      values: PageMotion.values.map((e) => (e, e.name)).toList(),
     ),
   );
   if (res != null) {
-    Get.rootController.defaultTransition = res;
     await prefs.write(K.pageTransition.to(res.index));
-    setState();
+    appTheme.refresh();
+    if (context.mounted) setState();
   }
 }
 

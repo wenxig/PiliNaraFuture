@@ -272,7 +272,7 @@ class MyApp extends StatelessWidget {
       supportedLocales: appLocales,
       routerDelegate: nav,
       routeInformationParser: const AddressParser(),
-      defaultTransition: Pref.pageTransition,
+      defaultTransition: Transition.native,
       builder: FlutterSmartDialog.init(
         toastBuilder: CustomToast.new,
         loadingBuilder: LoadingWidget.new,

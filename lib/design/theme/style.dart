@@ -1,8 +1,11 @@
-import 'package:pilinarafuture/common/widgets/press_feedback.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoThemeData;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/common/widgets/press_feedback.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/domain/page_motion.dart';
+import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 
 /// A complete style input. Theme construction never reads disk or navigation.
 @immutable
@@ -12,6 +15,7 @@ final class ThemeStyle {
     this.latinFont,
     this.cjkFont,
     this.appFont,
+    this.pageMotion = PageMotion.native,
     this.predictiveBack = false,
     this.swipeBack = true,
     this.pureBlack = false,
@@ -21,6 +25,7 @@ final class ThemeStyle {
   final String? latinFont;
   final String? cjkFont;
   final String? appFont;
+  final PageMotion pageMotion;
   final bool predictiveBack;
   final bool swipeBack;
   final bool pureBlack;
@@ -196,17 +201,10 @@ final class ThemeStyle {
           shadowColor: WidgetStatePropertyAll(Colors.transparent),
         ),
       ),
-      pageTransitionsTheme: PageTransitionsTheme(
-        builders: {
-          ...const PageTransitionsTheme().builders,
-          TargetPlatform.android: predictiveBack
-              ? const PredictiveBackPageTransitionsBuilder()
-              : const ZoomPageTransitionsBuilder(),
-          if (!swipeBack) ...{
-            TargetPlatform.iOS: const ZoomPageTransitionsBuilder(),
-            TargetPlatform.macOS: const ZoomPageTransitionsBuilder(),
-          },
-        },
+      pageTransitionsTheme: pageTransitions(
+        style: pageMotion,
+        predictiveBack: predictiveBack,
+        swipeBack: swipeBack,
       ),
     );
     if (isDark && pureBlack) {

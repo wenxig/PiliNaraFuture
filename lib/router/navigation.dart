@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/domain/page_motion.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/router/history_scroll.dart';
 import 'package:pilinarafuture/router/route_activity.dart';
@@ -81,7 +83,6 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
 
   bool get hasAccent =>
       !_fade &&
-      Get.defaultTransition == Transition.native &&
       switch (_id) {
         RouteId.search ||
         RouteId.searchResult ||
@@ -93,10 +94,7 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
   // GetX 不会为相邻的原生 GetPageRoute 连接底页动画。
   @override
   bool canTransitionTo(TransitionRoute<dynamic> nextRoute) =>
-      (nextRoute is _AppPageRoute &&
-          !nextRoute._fade &&
-          !_fade &&
-          Get.defaultTransition == Transition.native) ||
+      (nextRoute is _AppPageRoute && !nextRoute._fade && !_fade) ||
       super.canTransitionTo(nextRoute);
 
   // 快照会冻结播放器纹理和跟随路由进度的局部动效。
@@ -153,7 +151,10 @@ class RouteAccent extends StatelessWidget {
   Widget build(BuildContext context) {
     final route = ModalRoute.of(context);
     if (route is! _AppPageRoute) return child;
-    final progress = route.hasAccent && !MediaQuery.disableAnimationsOf(context)
+    final progress =
+        route.hasAccent &&
+            pageMotionOf(context) == PageMotion.native &&
+            !MediaQuery.disableAnimationsOf(context)
         ? route.animation!.drive(
             CurveTween(curve: AppMotion.move),
           )
