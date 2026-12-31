@@ -9,8 +9,8 @@ import 'package:pilinarafuture/i18n/strings.dart';
 class BrowserControls extends StatefulWidget {
   const BrowserControls({
     super.key,
-    required this.expanded,
-    this.desktop = false,
+    required this.fullscreen,
+    this.mobile = false,
     this.nativeOverlay = false,
     required this.onBackHint,
     required this.title,
@@ -19,7 +19,7 @@ class BrowserControls extends StatefulWidget {
     required this.child,
   });
 
-  final bool expanded, desktop, nativeOverlay;
+  final bool fullscreen, mobile, nativeOverlay;
   final VoidCallback onBackHint;
   final Widget title, progress, child;
   final List<Widget> actions;
@@ -32,17 +32,14 @@ class _BrowserControlsState extends State<BrowserControls>
     with TickerProviderStateMixin {
   AnimationController _axis([double value = 0]) =>
       AnimationController.unbounded(vsync: this, value: value);
-  late final _compact = _axis(),
-      _floating = _axis(),
+  late final _floating = _axis(widget.fullscreen ? 1 : 0),
       _fold = _axis(),
       _x = _axis(1),
       _y = _axis();
-  late final _motion = Listenable.merge([_compact, _floating, _fold, _x, _y]);
+  late final _motion = Listenable.merge([_floating, _fold, _x, _y]);
   bool _right = true, _folded = false, _reduce = false;
-  bool? _landscape;
   double _restY = 0;
-  bool get _float => widget.expanded && (widget.desktop || _landscape == true);
-  bool get _confirmBack => !widget.desktop && _float;
+  bool get _confirmBack => widget.mobile && widget.fullscreen;
 
   void _move(AnimationController axis, double end, [double? velocity]) {
     if (_reduce) {
@@ -63,10 +60,11 @@ class _BrowserControlsState extends State<BrowserControls>
   Timer? _backWindow;
 
   void _sync() {
-    if (!_float) _backWindow?.cancel();
-    _move(_compact, widget.expanded ? 1 : 0);
-    _move(_floating, _float ? 1 : 0);
-    if (!_float) _folded = false;
+    if (!widget.fullscreen) {
+      _backWindow?.cancel();
+      _folded = false;
+    }
+    _move(_floating, widget.fullscreen ? 1 : 0);
     _move(_fold, _folded ? 1 : 0);
     _move(_x, _right ? 1 : 0);
     _move(_y, _restY);
@@ -75,11 +73,8 @@ class _BrowserControlsState extends State<BrowserControls>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final landscape =
-        MediaQuery.orientationOf(context) == Orientation.landscape;
     final reduce = MediaQuery.disableAnimationsOf(context);
-    if (_landscape == landscape && _reduce == reduce) return;
-    _landscape = landscape;
+    if (_reduce == reduce) return;
     _reduce = reduce;
     _sync();
   }
@@ -87,13 +82,13 @@ class _BrowserControlsState extends State<BrowserControls>
   @override
   void didUpdateWidget(BrowserControls oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.expanded != widget.expanded) _sync();
+    if (oldWidget.fullscreen != widget.fullscreen) _sync();
   }
 
   @override
   void dispose() {
     _backWindow?.cancel();
-    for (final axis in [_compact, _floating, _fold, _x, _y]) {
+    for (final axis in [_floating, _fold, _x, _y]) {
       axis.dispose();
     }
     super.dispose();
@@ -133,9 +128,7 @@ class _BrowserControlsState extends State<BrowserControls>
             child: widget.child,
             builder: (context, page) {
               final t = _unit(_floating.value);
-              final compact = _unit(_compact.value);
               final fold = _unit(_fold.value);
-              final bar = kToolbarHeight + (36 - kToolbarHeight) * compact;
               final available = math.max(
                 0.0,
                 bounds.maxWidth - safe.horizontal,
@@ -149,7 +142,7 @@ class _BrowserControlsState extends State<BrowserControls>
               final x = _unit(_x.value);
               // GTK composites WebKit above Flutter. Keep its controls in a free strip.
               final y = widget.nativeOverlay ? 0.0 : _unit(_y.value);
-              final height = bar + (48 - bar) * t;
+              final height = kToolbarHeight + (48 - kToolbarHeight) * t;
 
               void settle(Offset speed) {
                 _right = _x.value + speed.dx * .20 / dx >= .5;
@@ -165,7 +158,7 @@ class _BrowserControlsState extends State<BrowserControls>
                     padding:
                         EdgeInsets.fromLTRB(
                               safe.left,
-                              safe.top + bar,
+                              safe.top + kToolbarHeight,
                               safe.right,
                               safe.bottom,
                             ) *
@@ -182,23 +175,25 @@ class _BrowserControlsState extends State<BrowserControls>
                     height: height,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onPanStart: !_float
+                      onPanStart: !widget.fullscreen
                           ? null
                           : (_) {
                               _x.stop();
                               _y.stop();
                             },
-                      onPanUpdate: !_float
+                      onPanUpdate: !widget.fullscreen
                           ? null
                           : (d) {
                               _x.value = _unit(_x.value + d.delta.dx / dx);
                               _y.value = _unit(_y.value + d.delta.dy / dy);
                             },
-                      onPanEnd: !_float
+                      onPanEnd: !widget.fullscreen
                           ? null
                           : (d) => settle(d.velocity.pixelsPerSecond),
-                      onPanCancel: !_float ? null : () => settle(Offset.zero),
-                      child: _toolbar(theme, contrast, t, compact, fold, x),
+                      onPanCancel: !widget.fullscreen
+                          ? null
+                          : () => settle(Offset.zero),
+                      child: _toolbar(theme, contrast, t, fold, x),
                     ),
                   ),
                 ],
@@ -214,7 +209,6 @@ class _BrowserControlsState extends State<BrowserControls>
     ThemeData theme,
     bool contrast,
     double t,
-    double compact,
     double fold,
     double x,
   ) {
@@ -255,7 +249,7 @@ class _BrowserControlsState extends State<BrowserControls>
                           onPressed: () => Navigator.of(context).pop(),
                         ),
                       ),
-                      if (compact < 1)
+                      if (t < 1)
                         Positioned(
                           left: 56,
                           right: 48.0 * widget.actions.length + 4,
@@ -264,7 +258,7 @@ class _BrowserControlsState extends State<BrowserControls>
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: Opacity(
-                              opacity: 1 - compact,
+                              opacity: 1 - t,
                               child: DefaultTextStyle(
                                 style: theme.textTheme.titleLarge!,
                                 child: widget.title,
@@ -288,7 +282,7 @@ class _BrowserControlsState extends State<BrowserControls>
             ),
             if (t > 0)
               Positioned(
-                right: 0,
+                right: -48 * (1 - t),
                 top: 0,
                 bottom: 0,
                 width: 48,

@@ -61,16 +61,6 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   late final bool _appEnvironment;
   late final RxString _title;
   final RxDouble _progress = 1.0.obs;
-  bool _expanded = false;
-  bool _beforeFullscreen = false;
-
-  void _updateFullscreen(bool enabled) {
-    if (enabled == _fullscreen) return;
-    if (enabled) _beforeFullscreen = _expanded;
-    _expanded = enabled || _beforeFullscreen;
-    _fullscreen = enabled;
-  }
-
   bool _changedOrientation = false;
   bool _fullscreen = false;
   bool? _restoreFullscreen;
@@ -90,10 +80,13 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
           ? 'pages.webview.view.exitFullscreen'
           : 'pages.webview.view.fullscreen',
     ),
-    icon: Icon(_fullscreen ? Icons.fullscreen_exit : Icons.fullscreen),
+    icon: Icon(
+      _fullscreen ? Icons.fullscreen_exit : Icons.fullscreen,
+      size: 24,
+    ),
     onPressed: () {
       _restoreFullscreen ??= _fullscreen;
-      setState(() => _updateFullscreen(!_fullscreen));
+      setState(() => _fullscreen = !_fullscreen);
       _applyFullscreen(_fullscreen);
     },
   );
@@ -174,18 +167,18 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     super.initState();
     if (widget.url == null && PlatformUtils.isDesktop) {
       final window = WindowController.instance.window;
-      _updateFullscreen(window?.isFullScreen ?? false);
+      _fullscreen = window?.isFullScreen ?? false;
       _windowListener = window?.addListener((event) {
         if (!mounted) return;
         if (event is WindowEnteredFullScreenEvent ||
             event is WindowExitedFullScreenEvent) {
           setState(
-            () => _updateFullscreen(event is WindowEnteredFullScreenEvent),
+            () => _fullscreen = event is WindowEnteredFullScreenEvent,
           );
         }
       });
     } else if (PlatformUtils.isMobile) {
-      _updateFullscreen(!showSystemBar_);
+      _fullscreen = !showSystemBar_;
     }
     final parameters = Get.parameters;
     _currentUrl = (widget.url ?? parameters['url']!).http2https;
@@ -384,14 +377,6 @@ document.addEventListener('click', function(e) {
         ),
     ];
   }
-
-  Widget get _expandButton => IconButton(
-    tooltip: tr(
-      _expanded ? 'pages.webview.view.restore' : 'pages.webview.view.expand',
-    ),
-    icon: Icon(_expanded ? Icons.unfold_more : Icons.unfold_less),
-    onPressed: () => setState(() => _expanded = !_expanded),
-  );
 
   Widget _buildLinuxView(BuildContext context) {
     return _withControls(
@@ -675,8 +660,8 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
   Widget _withControls(BuildContext context, Widget page) {
     if (widget.url == null && !_isPop) {
       return BrowserControls(
-        expanded: _expanded,
-        desktop: PlatformUtils.isDesktop,
+        fullscreen: _fullscreen,
+        mobile: PlatformUtils.isMobile,
         nativeOverlay: PlatformUtils.isLinux,
         onBackHint: () => SmartDialog.showToast(
           tr('pages.webview.view.backAgain'),
@@ -691,8 +676,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
         ),
         actions: [
           if (PlatformUtils.isMobile) _orientationButton(context),
-          _expandButton,
-          if (!kIsWeb) _fullscreenButton,
+          _fullscreenButton,
           ...PlatformUtils.isLinux ? _linuxActions : _actions,
         ],
         progress: Obx(

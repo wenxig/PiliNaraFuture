@@ -3,18 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/pages/webview/browser_controls.dart';
 
 void main() {
-  testWidgets('only system back in landscape bubble mode needs confirmation', (
+  testWidgets('only system back in mobile fullscreen needs confirmation', (
     tester,
   ) async {
     var hints = 0;
     await tester.pumpWidget(const MaterialApp(home: Scaffold()));
     final nav = tester.state<NavigatorState>(find.byType(Navigator));
-    Future<void> open(bool expanded, {bool desktop = false}) async {
+    Future<void> open(bool fullscreen, {bool desktop = false}) async {
       nav.push(
         MaterialPageRoute<void>(
           builder: (_) => BrowserControls(
-            desktop: desktop,
-            expanded: expanded,
+            mobile: !desktop,
+            fullscreen: fullscreen,
             onBackHint: () => hints++,
             title: const Text('Browser'),
             progress: const SizedBox.shrink(),
@@ -42,6 +42,12 @@ void main() {
     expect(nav.canPop(), isFalse);
     tester.view.physicalSize = const Size(400, 800);
     addTearDown(tester.view.resetPhysicalSize);
+    await open(true);
+    await tester.binding.handlePopRoute();
+    expect(hints, 3);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(nav.canPop(), isFalse);
     await open(true, desktop: true);
     expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
     await tester.binding.handlePopRoute();
@@ -51,7 +57,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(nav.canPop(), isFalse);
-    expect(hints, 2);
+    expect(hints, 3);
   });
 
   testWidgets('mobile browser morphs, docks, reverses and preserves its page', (
@@ -63,7 +69,7 @@ void main() {
     addTearDown(view.resetPhysicalSize);
     addTearDown(view.resetDevicePixelRatio);
     const key = ValueKey('page');
-    Future<void> show(bool expanded, {bool reduced = false}) =>
+    Future<void> show(bool fullscreen, {bool reduced = false}) =>
         tester.pumpWidget(
           MaterialApp(
             home: Builder(
@@ -73,7 +79,7 @@ void main() {
                   disableAnimations: reduced,
                 ),
                 child: BrowserControls(
-                  expanded: expanded,
+                  fullscreen: fullscreen,
                   onBackHint: () {},
                   title: const Text('Browser'),
                   progress: const SizedBox.shrink(),
@@ -96,17 +102,21 @@ void main() {
     double top() => tester.getTopLeft(page).dy;
     expect(top(), 80);
     await show(true);
-    await tester.pumpAndSettle();
-    expect(top(), 60);
-    view.physicalSize = const Size(800, 400);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
-    expect(top(), inExclusiveRange(0, 60));
+    expect(top(), inExclusiveRange(0, 80));
     await tester.pumpAndSettle();
-    expect(tester.getRect(page), Offset.zero & const Size(800, 400));
+    expect(tester.getRect(page), Offset.zero & const Size(400, 800));
+    expect(find.text('Browser'), findsNothing);
     final arrow = find.byIcon(Icons.chevron_right_rounded);
+    expect(arrow.hitTestable(), findsOneWidget);
     await tester.tap(arrow);
     await tester.pumpAndSettle();
+    expect(find.byType(BackButton).hitTestable(), findsNothing);
+    view.physicalSize = const Size(800, 400);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(page), Offset.zero & const Size(800, 400));
+    expect(find.byType(BackButton).hitTestable(), findsNothing);
     expect(tester.getCenter(arrow).dx, greaterThan(760));
     await tester.drag(arrow, const Offset(-600, 100));
     await tester.pumpAndSettle();
@@ -125,7 +135,13 @@ void main() {
     expect(top(), 0);
     view.physicalSize = const Size(400, 800);
     await show(true, reduced: true);
-    expect(top(), 60);
+    expect(top(), 0);
+    await show(false, reduced: true);
+    expect(top(), 80);
+    expect(arrow, findsNothing);
+    expect(find.text('Browser'), findsOneWidget);
+    await show(true, reduced: true);
+    expect(top(), 0);
     expect(tester.element(page), same(element));
   });
 }

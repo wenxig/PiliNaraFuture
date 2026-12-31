@@ -4225,8 +4225,6 @@
   "pages.webview.view.undock": "Show controls",
   "pages.webview.view.landscape": "Landscape",
   "pages.webview.view.portrait": "Portrait",
-  "pages.webview.view.expand": "Expand",
-  "pages.webview.view.restore": "Restore toolbar",
   "pages.webview.view.label_c771248e": "Open",
   "pages.webview.view.showtoast_99d694de": "Saved. Refresh or reopen the page.",
   "pages.webview.view.showtoast_ca7945f0": "Cache cleared and page refreshed",
