@@ -1,4 +1,17 @@
-part of 'package:pilinarafuture/pages/dynamics/widgets/content_panel.dart';
+import 'package:collection/collection.dart' show IterableExtension;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/selection_text.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/dynamics/result.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
+import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 Widget dynTextMenuBuilder(
   SelectableRegionState state,
@@ -12,7 +25,7 @@ Widget dynTextMenuBuilder(
         label: tr('common.widgets.context_menu.dyn_menu_helper.label_dd818618'),
         onPressed: () {
           state.hideAndClear();
-          _showTextDialog(text);
+          _showTextDialog(state.context, text);
         },
       ),
     )
@@ -22,7 +35,7 @@ Widget dynTextMenuBuilder(
         label: tr('common.widgets.context_menu.dyn_menu_helper.label_c762ed73'),
         onPressed: () {
           state.hideAndClear();
-          _showEmoteDialog(moduleDynamic);
+          _showEmoteDialog(state.context, moduleDynamic);
         },
       ),
     );
@@ -42,10 +55,14 @@ void _addDynFilterItem(
     buttonItems.add(
       ContextMenuButtonItem(
         onPressed: () {
-          final escapedText = RegExp.escape(state.selectedText!);
+          if (!state.mounted) return;
+          final selected = state.selectedText;
+          if (selected == null || selected.isEmpty) return;
+          final escapedText = RegExp.escape(selected);
+          state.hideAndClear();
 
           showConfirmDialog(
-            context: Get.context!,
+            context: state.context,
             title: Text(
               tr('common.widgets.context_menu.dyn_menu_helper.text_f2063331'),
             ),
@@ -53,7 +70,7 @@ void _addDynFilterItem(
               escapedText,
               style: const TextStyle(color: Colors.green, fontWeight: .bold),
             ),
-            onConfirm: () {
+            onConfirm: () async {
               final currentStored = Pref.banWordForDyn;
               final existingKeywords = Pref.parseBanWordItems(currentStored);
               if (existingKeywords.contains(escapedText)) {
@@ -65,7 +82,11 @@ void _addDynFilterItem(
                 return;
               }
               final newStored = [...existingKeywords, escapedText].join('\n');
-              prefs.write(K.banWordForDyn.to(newStored));
+              if (!await saveLocalChange(
+                () => prefs.write(K.banWordForDyn.to(newStored)),
+              )) {
+                return;
+              }
               SmartDialog.showToast(
                 tr(
                   'common.widgets.context_menu.dyn_menu_helper.showtoast_1bd91a7d',
@@ -80,24 +101,23 @@ void _addDynFilterItem(
   }
 }
 
-void _showEmoteDialog(ModuleDynamicModel? moduleDynamic) {
+void _showEmoteDialog(BuildContext context, ModuleDynamicModel? moduleDynamic) {
   if (moduleDynamic == null) return;
   final richTextNodes =
       moduleDynamic.desc?.richTextNodes ??
       moduleDynamic.major?.opus?.summary?.richTextNodes;
   if (richTextNodes == null || richTextNodes.isEmpty) return;
-  Map<String, Emoji>? emotes;
-  for (final e in richTextNodes) {
-    if (e.type == 'RICH_TEXT_NODE_TYPE_EMOJI') {
-      emotes ??= <String, Emoji>{};
-      if (!emotes.containsKey(e.origText)) {
-        emotes[e.origText!] = e.emoji!;
-      }
+  final emotes = <String, Emoji>{};
+  for (final node in richTextNodes) {
+    if (node.type == 'RICH_TEXT_NODE_TYPE_EMOJI' &&
+        node.origText != null &&
+        node.emoji != null) {
+      emotes.putIfAbsent(node.origText!, () => node.emoji!);
     }
   }
-  if (emotes == null || emotes.isEmpty) return;
+  if (emotes.isEmpty) return;
   showDialog(
-    context: Get.context!,
+    context: context,
     builder: (context) => Dialog(
       child: Padding(
         padding: const .symmetric(horizontal: 20, vertical: 16),
@@ -106,7 +126,7 @@ void _showEmoteDialog(ModuleDynamicModel? moduleDynamic) {
           child: SingleChildScrollView(
             child: Text.rich(
               TextSpan(
-                children: emotes!.entries.mapIndexed((i, e) {
+                children: emotes.entries.mapIndexed((i, e) {
                   final emoji = e.value;
                   final size = emoji.size * 25.0;
                   return TextSpan(
@@ -134,9 +154,9 @@ void _showEmoteDialog(ModuleDynamicModel? moduleDynamic) {
   );
 }
 
-void _showTextDialog(String text) {
+void _showTextDialog(BuildContext context, String text) {
   showDialog(
-    context: Get.context!,
+    context: context,
     builder: (context) => Dialog(
       child: Padding(
         padding: const .symmetric(horizontal: 20, vertical: 16),

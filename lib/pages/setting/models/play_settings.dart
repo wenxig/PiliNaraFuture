@@ -1,14 +1,16 @@
-import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
+import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
 import 'package:pilinarafuture/models/common/super_chat_type.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
-import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
-import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/models/common/video/subtitle_pref_type.dart';
+import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
@@ -17,7 +19,9 @@ import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
+import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
@@ -26,10 +30,6 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 List<SettingsModel> get playSettings => [
   sliderSetting(
@@ -410,7 +410,6 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.photo_outlined),
     setKey: SettingBoxKey.horizontalPreview,
     defaultVal: true,
-    onChanged: (value) => ImageGridView.horizontalPreview = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_0455de01'),

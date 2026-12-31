@@ -1,27 +1,14 @@
-import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-
-// 内容
-import 'package:collection/collection.dart' show IterableExtension;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/text_more/text_more.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/text_menu.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/rich_node_panel.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-
-part 'package:pilinarafuture/common/widgets/context_menu/dyn_menu_helper.dart';
 
 Widget content(
   BuildContext context, {

@@ -1,12 +1,15 @@
-import 'package:pilinarafuture/design/theme_option.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
+import 'package:pilinarafuture/design/theme_option.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -24,6 +27,21 @@ void main() {
 
   setUp(() async {
     await localBoxes.setting.clear();
+  });
+
+  test('an existing photo follows preference writes and restore', () async {
+    final photo = ImageModel(
+      width: 100,
+      height: 100,
+      url: 'image',
+      liveUrl: 'motion',
+    );
+    await prefs.write(K.enableLivePhoto.to(true));
+    expect(photo.isLivePhoto, isTrue);
+    await prefs.write(K.enableLivePhoto.to(false));
+    expect(photo.isLivePhoto, isFalse);
+    await prefs.reset(K.enableLivePhoto);
+    expect(photo.isLivePhoto, Pref.enableLivePhoto);
   });
 
   test(
@@ -116,7 +134,10 @@ void main() {
 
       await localBoxes.setting.delete(SettingBoxKey.rcmdMode);
       expect(Pref.rcmdSources, [RcmdSource.app]);
-      await localBoxes.setting.put(SettingBoxKey.rcmdSources, ['desktop', 'web']);
+      await localBoxes.setting.put(SettingBoxKey.rcmdSources, [
+        'desktop',
+        'web',
+      ]);
       expect(Pref.rcmdSources, [RcmdSource.desktop, RcmdSource.web]);
     },
   );

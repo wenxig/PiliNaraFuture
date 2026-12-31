@@ -10,8 +10,6 @@ import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show RefreshIndicator, displacement, refreshDragExtent;
-import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart'
-    show ImageGridView, ImageModel;
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -166,7 +164,6 @@ List<SettingsModel> get extraSettings => [
     leading: const Icon(Icons.image_outlined),
     setKey: SettingBoxKey.enableLivePhoto,
     defaultVal: true,
-    onChanged: (value) => ImageModel.enableLivePhoto = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_17516cdf'),
@@ -194,7 +191,6 @@ List<SettingsModel> get extraSettings => [
     leading: const Icon(Icons.menu),
     setKey: SettingBoxKey.enableImgMenu,
     defaultVal: true,
-    onChanged: (value) => ImageGridView.enableImgMenu = value,
   ),
   SwitchModel(
     setKey: SettingBoxKey.feedBackEnable,

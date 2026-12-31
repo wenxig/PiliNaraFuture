@@ -16,8 +16,6 @@
  */
 
 import 'package:flutter/services.dart' show HapticFeedback;
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -33,6 +31,7 @@ import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
+import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -53,15 +52,8 @@ class ImageModel {
   late num height;
   String url;
   String? liveUrl;
-  bool? _isLongPic;
-  bool? _isLivePhoto;
-
-  bool get isLongPic =>
-      _isLongPic ??= (height / width) > Style.imgMaxRatio && width > 100;
-  bool get isLivePhoto =>
-      _isLivePhoto ??= enableLivePhoto && liveUrl?.isNotEmpty == true;
-
-  static bool enableLivePhoto = Pref.enableLivePhoto;
+  bool get isLongPic => width > 100 && height / width > Style.imgMaxRatio;
+  bool get isLivePhoto => liveUrl?.isNotEmpty == true && Pref.enableLivePhoto;
 }
 
 class ImageGridView extends StatelessWidget {
@@ -76,8 +68,11 @@ class ImageGridView extends StatelessWidget {
   final VoidCallback? onViewImage;
   final bool fullScreen;
 
-  static bool horizontalPreview = Pref.horizontalPreview;
-  static final _regex = RegExp(r'/videoV|/dynamicDetail$|/articlePage');
+  static final _inlinePreview = {
+    RouteId.videoV.legacy,
+    RouteId.dynamicDetail.legacy,
+    RouteId.articlePage.legacy,
+  };
 
   void _onTap(BuildContext context, int index) {
     final imgList = picArr.map((item) {
@@ -91,10 +86,10 @@ class ImageGridView extends StatelessWidget {
         isLongPic: item.isLongPic,
       );
     }).toList();
-    if (horizontalPreview &&
+    if (Pref.horizontalPreview &&
         !fullScreen &&
-        Get.currentRoute.startsWith(_regex) &&
-        !(MediaQuery.orientationOf(context) == Orientation.portrait)) {
+        MediaQuery.orientationOf(context) == Orientation.landscape &&
+        _inlinePreview.contains(ModalRoute.settingsOf(context)?.name)) {
       final scaffoldState = MiniScaffold.maybeOf(context);
       if (scaffoldState != null) {
         onViewImage?.call();
@@ -138,8 +133,6 @@ class ImageGridView extends StatelessWidget {
       bottomRight: !hasDown && isRowEnd ? r : Radius.zero,
     );
   }
-
-  static bool enableImgMenu = Pref.enableImgMenu;
 
   void _showMenu(BuildContext context, int index, Offset offset) {
     HapticFeedback.mediumImpact();
@@ -220,6 +213,7 @@ class ImageGridView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final enableImgMenu = Pref.enableImgMenu;
     return Padding(
       padding: const .only(top: 6),
       child: ImageGridBuilder(
