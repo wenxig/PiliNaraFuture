@@ -23,6 +23,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/application/rows.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
+import 'package:pilinarafuture/features/replies/presentation/reveal.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -119,12 +120,10 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final scrollSontroller = PrimaryScrollController.of(context);
-    controller
-      ..didChangeDependencies(context)
-      ..nestedController = scrollSontroller is ExtendedNestedScrollController
-          ? scrollSontroller
-          : null;
+    final primary = PrimaryScrollController.maybeOf(context);
+    _scroll = primary is ExtendedNestedScrollController
+        ? primary
+        : controller.scrollController;
   }
 
   @override
@@ -146,6 +145,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
 
   @override
   void dispose() {
+    _list.dispose();
     _branchMotion.dispose();
     Get.delete<VideoReplyReplyController>(tag: _tag);
     super.dispose();
@@ -215,8 +215,20 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
 
   ReplyInfo? get firstFloor => widget.firstFloor ?? controller.firstFloor.value;
 
-  ScrollController get scrollController =>
-      controller.nestedController ?? controller.scrollController;
+  final _list = ListController();
+  late ScrollController _scroll;
+  final _reveal = ReplyReveal();
+
+  void _locate(BuildContext context, ReplyInfo item, int index) {
+    if (index < 0) return;
+    _reveal.request(
+      position: Scrollable.of(context).position,
+      target: item,
+      indexed: (list: _list, scroll: _scroll, index: index),
+      active: () => mounted && identical(controller.jumpTarget.peek(), item),
+      onEnd: () => controller.jumpTarget.value = null,
+    );
+  }
 
   @override
   Widget buildList() {
@@ -224,8 +236,8 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
       onRefresh: controller.onRefresh,
       isClampingScrollPhysics: widget.isNested,
       child: CustomScrollView(
-        key: ValueKey(scrollController.hashCode),
-        controller: scrollController,
+        key: ObjectKey(_scroll),
+        controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           if (!isDialogue) ...[
@@ -245,7 +257,8 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
             _sortWidget(theme.colorScheme),
           ],
           SignalBuilder(
-            builder: (_) => _buildBody(controller.loadingState.value),
+            builder: (context) =>
+                _buildBody(context, controller.loadingState.value),
           ),
         ],
       ),
@@ -313,6 +326,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 IconButton(
                   visualDensity: .compact,
                   onPressed: () {
+                    controller.jumpTarget.value = null;
                     if (controller.replyTree.peek() != null) {
                       controller
                         ..showReplyTree = !controller.showReplyTree
@@ -427,8 +441,11 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
         });
   }
 
-  Widget _buildBody(LoadingState<List<ReplyInfo>?> loadingState) {
-    final jumpIndex = controller.index.value;
+  Widget _buildBody(
+    BuildContext context,
+    LoadingState<List<ReplyInfo>?> loadingState,
+  ) {
+    final target = controller.jumpTarget.value;
     switch (loadingState) {
       case Loading():
         return const SliverPrototypeExtentList(
@@ -448,8 +465,20 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
           final outgoing = active ? _outgoing : const <ReplyTreeNode>[];
           final first = _branchIndex + 1;
           final last = active ? first + _branchLength : first;
+          if (target != null) {
+            for (final (index, node) in tree.indexed) {
+              if (identical(node.reply, target)) {
+                _locate(
+                  context,
+                  target,
+                  index >= first ? index + outgoing.length : index,
+                );
+                break;
+              }
+            }
+          }
           return SuperSliverList.builder(
-            listController: controller.listController,
+            listController: _list,
             itemCount: tree.length + outgoing.length + 1,
             itemBuilder: (context, slot) {
               final inBranch = slot >= first && slot < last;
@@ -479,13 +508,17 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                     ? null
                     : () => _toggleBranch(tree, index),
                 onScrollLeft: node.depth > 0
-                    ? () => controller.setIndexByTreeNode(index, node.parent)
+                    ? () {
+                        if (node.parent case final parent?) {
+                          controller.jumpTarget.set(parent.reply, force: true);
+                        }
+                      }
                     : null,
               );
               if (inBranch) {
                 return AnimatedBuilder(
                   animation: _branchMotion,
-                  child: child,
+                  child: leaving ? child : _reveal.row(node.reply, child),
                   builder: (_, value) => MorphBody(
                     progress: _branchMotion.value,
                     open: !leaving,
@@ -494,25 +527,26 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                   ),
                 );
               }
-              if (jumpIndex == index) {
-                return controller.colorAnimWrapper(colorScheme, child);
-              }
-              return child;
+              return _reveal.row(node.reply, child);
             },
           );
         } else {
+          if (target != null) {
+            _locate(
+              context,
+              target,
+              response.indexWhere((item) => identical(item, target)),
+            );
+          }
           return SuperSliverList.builder(
-            listController: controller.listController,
+            listController: _list,
             itemBuilder: (context, index) {
               if (index == response.length) {
                 return buildFooter();
               }
 
               final child = _replyItem(context, response[index], index);
-              if (jumpIndex == index) {
-                return controller.colorAnimWrapper(theme.colorScheme, child);
-              }
-              return child;
+              return _reveal.row(response[index], child);
             },
             itemCount: response.length + 1,
           );
@@ -545,7 +579,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
   }
 
   void _onJumpToParent(ReplyInfo replyItem) {
-    if (!controller.setIndexById(replyItem.parent)) {
+    if (!controller.focusReply(replyItem.parent)) {
       SmartDialog.showToast(
         tr('pages.video.reply_reply.view.showtoast_220b7c71'),
       );

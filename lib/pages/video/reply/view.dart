@@ -10,7 +10,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/replies/presentation/highlight.dart';
+import 'package:pilinarafuture/features/replies/presentation/reveal.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -18,7 +18,6 @@ import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_item.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
-import 'package:pilinarafuture/pages/video/reply/locate.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -120,7 +119,8 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                 ),
               ),
               SignalBuilder(
-                builder: (_) => _buildBody(controller.loadingState.value),
+                builder: (context) =>
+                    _buildBody(context, controller.loadingState.value),
               ),
             ],
           ),
@@ -163,31 +163,12 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
     );
   }
 
-  final _targetKey = GlobalKey<ReplyHighlightState>();
-  bool _locating = false;
+  final _reveal = ReplyReveal();
 
-  void _locate(ScrollPosition position) {
-    final id = controller.targetRootRpId;
-    if (id == null || _locating) return;
-    _locating = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      bool active() =>
-          mounted && !controller.isClosed && controller.targetRootRpId == id;
-      try {
-        if (await revealVideoReply(position, _targetKey, active) && active()) {
-          await _targetKey.currentState?.flash();
-        }
-      } finally {
-        if (active()) {
-          controller.clearTargetRootRpId();
-          controller.loadingState.notifyMutation();
-        }
-        _locating = false;
-      }
-    });
-  }
-
-  Widget _buildBody(LoadingState<List<ReplyInfo>?> loadingState) {
+  Widget _buildBody(
+    BuildContext context,
+    LoadingState<List<ReplyInfo>?> loadingState,
+  ) {
     switch (loadingState) {
       case Loading():
         return const SliverPrototypeExtentList(
@@ -209,11 +190,27 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
           final targetIndex = target == null
               ? -1
               : response.indexWhere((item) => item.id == target);
+          if (targetIndex >= 0) {
+            final selected = response[targetIndex];
+            _reveal.request(
+              position: Scrollable.of(context).position,
+              target: selected,
+              active: () =>
+                  mounted &&
+                  !controller.isClosed &&
+                  controller.targetRootRpId == selected.id &&
+                  identical(
+                    response,
+                    controller.loadingState.peek().dataOrNull,
+                  ),
+              onEnd: () {
+                controller.clearTargetRootRpId();
+                controller.loadingState.notifyMutation();
+              },
+            );
+          }
           return SliverList.builder(
             itemBuilder: (context, index) {
-              if (targetIndex >= 0 && !_locating) {
-                _locate(Scrollable.of(context).position);
-              }
               if (hasVote) {
                 if (index == 0) {
                   return buildVoteCard(context, colorScheme, voteCard);
@@ -237,15 +234,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                   onCheckReply: controller.onCheckReply,
                   onToggleTop: controller.onToggleTop,
                 );
-                if (index == targetIndex &&
-                    controller.targetRootRpId == target) {
-                  return ReplyHighlight(
-                    key: _targetKey,
-                    autoStart: false,
-                    child: child,
-                  );
-                }
-                return child;
+                return _reveal.row(item, child);
               }
             },
             itemCount: count,

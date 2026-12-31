@@ -1,11 +1,8 @@
 import 'package:collection/collection.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/colored_box_transition.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -54,45 +51,6 @@ mixin MainReplyLocateMixin on ReplyController<MainListReply> {
 
   void onAnimRootReply(ReplyInfo rootReply) {
     targetRootRpId = rootReply.id;
-  }
-}
-
-mixin ReplyLocateMixin<T>
-    on ReplyController<T>, GetSingleTickerProviderStateMixin {
-  AnimationController? _animController;
-  bool get hasAnimController => _animController != null;
-  AnimationController get colorAnimController =>
-      _animController ??= AnimationController(
-        duration: const Duration(milliseconds: 1000),
-        vsync: this,
-      );
-
-  Animation<Color?>? _colorAnim;
-  Animation<Color?> colorAnim(ColorScheme colorScheme) =>
-      _colorAnim ??= colorAnimController.drive(
-        ColorTween(
-          begin: colorScheme.onInverseSurface,
-          end: colorScheme.surface,
-        ).chain(
-          CurveTween(curve: const Interval(0.8, 1.0, curve: AppMotion.out)),
-        ),
-      );
-
-  Widget colorAnimWrapper(ColorScheme colorScheme, Widget child) =>
-      ColoredBoxTransition(color: colorAnim(colorScheme), child: child);
-
-  @override
-  void didChangeDependencies(BuildContext context) {
-    super.didChangeDependencies(context);
-    _colorAnim = null;
-  }
-
-  @override
-  void onClose() {
-    _colorAnim = null;
-    _animController?.dispose();
-    _animController = null;
-    super.onClose();
   }
 }
 

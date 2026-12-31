@@ -1,10 +1,11 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pilinarafuture/features/replies/presentation/reveal.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, Content;
 import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/pages/video/reply/locate.dart';
 
 void main() {
   ModuleInteractionItem item({int type = 1, String? id}) =>
@@ -68,12 +69,12 @@ void main() {
       ),
     );
     expect(target.currentContext, isNull);
-    final located = revealVideoReply(controller.position, target, () => true);
+    final located = revealReply(controller.position, target, () => true);
     await tester.pumpAndSettle();
     expect(await located, isTrue);
     expect(tester.getTopLeft(find.byKey(target)).dy, inInclusiveRange(0, 400));
     expect(
-      await revealVideoReply(controller.position, target, () => false),
+      await revealReply(controller.position, target, () => false),
       isFalse,
     );
   });

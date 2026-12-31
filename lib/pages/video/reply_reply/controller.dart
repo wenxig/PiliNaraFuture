@@ -1,12 +1,8 @@
 import 'dart:async';
 import 'dart:collection';
 
-import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
-import 'package:get/get.dart';
-import 'package:super_sliver_list/super_sliver_list.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
@@ -23,10 +19,7 @@ import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class VideoReplyReplyController extends ReplyController
-    with
-        GetSingleTickerProviderStateMixin,
-        ReplyLocateMixin,
-        BaseReplyFoldMixin {
+    with BaseReplyFoldMixin {
   VideoReplyReplyController({
     required this.hasRoot,
     this.playback,
@@ -51,9 +44,7 @@ class VideoReplyReplyController extends ReplyController
   bool hasRoot = false;
   final firstFloor = Signal<ReplyInfo?>(null);
 
-  final index = Signal<int?>(null);
-
-  final listController = ListController();
+  final jumpTarget = Signal<ReplyInfo?>(null);
 
   late final horizontalPreview = Pref.horizontalPreview;
 
@@ -93,7 +84,7 @@ class VideoReplyReplyController extends ReplyController
         firstFloor.value ??= data.root;
       }
       if (id != null) {
-        setIndexById(id!, data.root.replies);
+        focusReply(id!, data.root.replies);
         id = null;
       }
 
@@ -108,36 +99,15 @@ class VideoReplyReplyController extends ReplyController
     return false;
   }
 
-  bool setIndexById(Int64 id64, [List<ReplyInfo>? replies]) {
-    final index = (replies ?? loadingState.value.data!).indexWhere(
-      (item) => item.id == id64,
-    );
-    if (index != -1) {
-      this.index.value = index;
-      jumpToItem(index);
-      return true;
+  bool focusReply(Int64 id, [List<ReplyInfo>? replies]) {
+    for (final item
+        in replies ?? loadingState.peek().dataOrNull ?? const <ReplyInfo>[]) {
+      if (item.id == id) {
+        jumpTarget.set(item, force: true);
+        return true;
+      }
     }
     return false;
-  }
-
-  ExtendedNestedScrollController? nestedController;
-
-  @pragma('vm:notify-debugger-on-exception')
-  void jumpToItem(int index) {
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      colorAnimController.forward(from: 0);
-      try {
-        // ignore: invalid_use_of_visible_for_testing_member
-        final offset = listController.getOffsetToReveal(index, 0.25);
-        if (offset.isFinite) {
-          if (nestedController case final nestedController?) {
-            nestedController.nestedPositions.last.localJumpTo(offset);
-          } else {
-            scrollController.jumpTo(offset);
-          }
-        }
-      } catch (_) {}
-    });
   }
 
   @override
@@ -162,7 +132,7 @@ class VideoReplyReplyController extends ReplyController
   @override
   Future<void> onReload() {
     if (loadingState.value.isSuccess) {
-      index.value = null;
+      jumpTarget.value = null;
     }
     return super.onReload();
   }
@@ -295,18 +265,6 @@ class VideoReplyReplyController extends ReplyController
     replyTree
       ..peek()!.toggleCollapse(index)
       ..notifyMutation();
-  }
-
-  bool setIndexByTreeNode(int end, ReplyTreeNode? node) {
-    if (node != null) {
-      final index = replyTree.peek()!.reverseIdentityIndexOf(node, end);
-      if (index != -1) {
-        this.index.value = index;
-        jumpToItem(index);
-        return true;
-      }
-    }
-    return false;
   }
 
   Future<void> onReplyByTreeNode(
