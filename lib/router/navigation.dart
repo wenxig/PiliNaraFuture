@@ -409,11 +409,11 @@ class AppNavigation extends RouterDelegate<RouteInformation>
   Future<bool?>? results(
     String keyword, {
     int tab = 0,
-    String? sourceTag,
+    SearchOrigin? origin,
     bool off = false,
   }) {
     return push(
-      searchResults(keyword, tab: tab, sourceTag: sourceTag),
+      searchResults(keyword, tab: tab, origin: origin),
       off: off,
       preventDuplicates: false,
     );

@@ -2,12 +2,13 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
-import 'package:pilinarafuture/pages/search/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/all/view.dart';
 import 'package:pilinarafuture/pages/search_panel/article/view.dart';
 import 'package:pilinarafuture/pages/search_panel/live/view.dart';
@@ -24,11 +25,11 @@ class SearchResultPage extends StatefulWidget {
     super.key,
     required this.keyword,
     required this.initialIndex,
-    this.sourceTag,
+    this.origin,
   });
   final String keyword;
   final int initialIndex;
-  final String? sourceTag;
+  final SearchOrigin? origin;
 
   @override
   State<SearchResultPage> createState() => _SearchResultPageState();
@@ -39,9 +40,6 @@ class _SearchResultPageState extends State<SearchResultPage>
   late SearchResultController _searchResultController;
   late TabController _tabController;
   final String _tag = DateTime.now().millisecondsSinceEpoch.toString();
-  bool get _isFromSearch => widget.sourceTag != null;
-  SSearchController? sSearchController;
-
   @override
   void initState() {
     super.initState();
@@ -54,21 +52,15 @@ class _SearchResultPageState extends State<SearchResultPage>
       vsync: this,
       initialIndex: widget.initialIndex.clamp(0, SearchType.actives.length - 1),
       length: SearchType.actives.length,
+      animationDuration: AppMotion.reduced ? Duration.zero : null,
     );
 
     _tabController.addListener(listener);
-    if (_isFromSearch) {
-      try {
-        sSearchController = Get.find<SSearchController>(
-          tag: widget.sourceTag,
-        );
-      } catch (_) {}
-    }
   }
 
   void listener() {
     final index = _tabController.index;
-    sSearchController?.initIndex = index;
+    widget.origin?.tab = index;
     nav.updateAddress(
       ModalRoute.of(context)?.settings,
       locationOf(searchResults(widget.keyword, tab: index).input)!,
@@ -96,8 +88,8 @@ class _SearchResultPageState extends State<SearchResultPage>
         ),
         title: GestureDetector(
           onTap: () {
-            if (_isFromSearch) {
-              Get.back(result: true);
+            if (widget.origin != null) {
+              finishRoute(context, true);
             } else {
               nav.open(
                 RouteId.search,

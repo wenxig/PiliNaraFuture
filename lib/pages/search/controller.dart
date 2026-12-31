@@ -1,27 +1,46 @@
 import 'dart:async';
 
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/search/data/history.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/http/transport/request_slot.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/search/suggest.dart';
 import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/data.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/search/results/params.dart';
 import 'package:pilinarafuture/runtime/debounce.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-class BaseSearchController extends GetxController {
+final class SearchInputModel extends ViewModel {
+  SearchInputModel(
+    this.initialText,
+    this.hintText, {
+    required this.routeLink,
+    required this.showResults,
+  });
+  final Future<bool> Function(String text) routeLink;
+  final Future<bool?>? Function(String text, SearchOrigin origin) showResults;
+  final String? initialText;
+  final String? hintText;
+  final origin = SearchOrigin();
+  final searchFocusNode = FocusNode();
+  final controller = TextEditingController();
+  final showUidBtn = signal(false);
+  final _suggestions = RequestSlot();
+  final _recommendations = RequestSlot();
+  late final _input = Debouncer<String>(onValueChanged);
+  late final ListSignal<SearchSuggestItem> searchSuggestList;
+  late final Signal<LoadingState<SearchRcmdData>> recommendData;
+  StreamSubscription<bool>? _historySetting;
+  final _submission = RequestSlot();
   late final Signal<LoadingState<SearchTrendingData>> trendingState;
 
   final recordSearchHistory = signal(Pref.recordSearchHistory);
@@ -29,17 +48,6 @@ class BaseSearchController extends GetxController {
   final enableTrending = Pref.enableTrending;
   final enableSearchRcmd = Pref.enableSearchRcmd;
 
-  @override
-  void onInit() {
-    super.onInit();
-
-    if (enableTrending) {
-      trendingState = signal(LoadingState<SearchTrendingData>.loading());
-      queryTrendingList();
-    }
-  }
-
-  // 获取热搜关键词
   final _trending = RequestSlot();
   Future<void> queryTrendingList() => _trending.run((attempt) async {
     final trending = await SearchHttp.searchTrending(
@@ -50,56 +58,19 @@ class BaseSearchController extends GetxController {
   });
 
   @override
-  void onClose() {
-    _trending.close();
-    super.onClose();
-  }
-}
-
-class SSearchController extends GetxController {
-  late final _input = Debouncer<String>(onValueChanged);
-  SSearchController(this.tag, this.initialText, this.hintText);
-  final String? initialText;
-  final String tag;
-
-  final searchFocusNode = FocusNode();
-  final controller = TextEditingController();
-  final _baseCtr = Get.putOrFind(BaseSearchController.new);
-
-  String? hintText;
-
-  int initIndex = 0;
-
-  // uid
-  final Signal<bool> showUidBtn = signal(false);
-
-  // history
-  Signal<bool> get recordSearchHistory => _baseCtr.recordSearchHistory;
-
-  final _suggestions = RequestSlot();
-  final _recommendations = RequestSlot();
-
-  // suggestion
-  bool get searchSuggestion => _baseCtr.searchSuggestion;
-  late final ListSignal<SearchSuggestItem> searchSuggestList;
-
-  // trending
-  bool get enableTrending => _baseCtr.enableTrending;
-  Signal<LoadingState<SearchTrendingData>> get trendingState =>
-      _baseCtr.trendingState;
-
-  // rcmd
-  bool get enableSearchRcmd => _baseCtr.enableSearchRcmd;
-  late final Signal<LoadingState<SearchRcmdData>> recommendData;
-
-  Future<void> Function() get queryTrendingList => _baseCtr.queryTrendingList;
-
-  @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
+    _historySetting = prefs.watch(K.recordSearchHistory).listen((enabled) {
+      if (!disposed) recordSearchHistory.value = enabled;
+    });
+    if (enableTrending) {
+      trendingState = signal(LoadingState<SearchTrendingData>.loading());
+      queryTrendingList();
+    }
     final text = initialText;
     if (text != null) {
       controller.text = text;
+      validateUid();
     }
 
     if (searchSuggestion) {
@@ -118,6 +89,7 @@ class SSearchController extends GetxController {
   }
 
   void _clearSuggestions() {
+    _submission.invalidate();
     _input.cancel();
     _suggestions.invalidate();
     if (searchSuggestion) searchSuggestList.clear();
@@ -129,50 +101,46 @@ class SSearchController extends GetxController {
     if (searchSuggestion && value.isNotEmpty) _input.schedule(value);
   }
 
-  void onClear() {
-    if (controller.value.text != '') {
-      controller.clear();
-      _clearSuggestions();
-      searchFocusNode.requestFocus();
-      showUidBtn.value = false;
-    } else {
-      Get.back();
-    }
+  bool clearInput() {
+    if (controller.text.isEmpty) return false;
+    controller.clear();
+    _clearSuggestions();
+    searchFocusNode.requestFocus();
+    showUidBtn.value = false;
+    return true;
   }
 
-  // 搜索
-  Future<void> submit() async {
+  Future<void> toggleHistory() =>
+      prefs.write(K.recordSearchHistory.to(!prefs.read(K.recordSearchHistory)));
+
+  Future<void> submit() => _submission.run((attempt) async {
     if (controller.text.isEmpty) {
       if (hintText.isNullOrEmpty) return;
       controller.text = hintText!;
       validateUid();
     }
-
     final text = controller.text;
-
-    if (await nav.links.routeUrl(text, selfHandle: true)) {
-      return;
-    }
-
-    if (isClosed) return;
-    unawaited(
-      searchHistory.record(
-        text,
-        enabled: activeAccounts.canRecordSearch(
-          enabled: recordSearchHistory.value,
+    final actor = activeAccounts.main;
+    if (await routeLink(text)) return;
+    if (!attempt.current || controller.text != text) return;
+    if (identical(actor, activeAccounts.main)) {
+      unawaited(
+        searchHistory.record(
+          text,
+          enabled: activeAccounts.canRecordSearch(
+            enabled: prefs.read(K.recordSearchHistory),
+          ),
         ),
-      ),
-    );
-
+      );
+    }
+    _input.cancel();
+    _suggestions.invalidate();
     searchFocusNode.unfocus();
-    nav.results(text, tab: initIndex, sourceTag: tag)?.then((val) {
-      if (isClosed) return;
-      searchFocusNode.requestFocus();
-      if (val == true && searchSuggestion) {
-        onValueChanged(text);
-      }
-    });
-  }
+    final edit = await showResults(text, origin);
+    if (!attempt.current) return;
+    searchFocusNode.requestFocus();
+    if (edit == true && searchSuggestion) await onValueChanged(text);
+  });
 
   Future<void> queryRecommendList() => _recommendations.run((attempt) async {
     final result = await SearchHttp.searchRecommend(cancelToken: attempt.token);
@@ -189,7 +157,7 @@ class SSearchController extends GetxController {
 
   Future<void> onValueChanged(String value) async {
     if (!searchSuggestion ||
-        isClosed ||
+        disposed ||
         value != controller.text ||
         value.isEmpty) {
       return;
@@ -210,21 +178,16 @@ class SSearchController extends GetxController {
     unawaited(searchHistory.remove(word));
   }
 
-  void onClearHistory() {
-    showConfirmDialog(
-      context: Get.context!,
-      title: Text(tr('pages.search.controller.text_ecf53e95')),
-      onConfirm: searchHistory.clear,
-    );
-  }
-
   @override
-  void onClose() {
+  void release() {
+    _historySetting?.cancel();
+    _submission.close();
+    _trending.close();
     _input.dispose();
     _suggestions.close();
     _recommendations.close();
     searchFocusNode.dispose();
     controller.dispose();
-    super.onClose();
+    super.release();
   }
 }

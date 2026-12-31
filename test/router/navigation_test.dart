@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/app/pages.dart';
 import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
+import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/pages/member/view.dart';
 import 'package:pilinarafuture/pages/search_result/view.dart';
 import 'package:pilinarafuture/pages/video/view.dart';
@@ -13,6 +14,7 @@ import 'package:pilinarafuture/router/history_scroll.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/router/route_input.dart';
+import 'package:pilinarafuture/routes/search/results/params.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 
 Widget _noView(RouteInput _) => throw StateError('Headless navigation');
@@ -140,6 +142,25 @@ void main() {
       expect(locationOf(input).toString(), url);
     }
   });
+  test('search input ownership is per visit and never persists in the URL', () {
+    final origin = SearchOrigin();
+    for (final (index, type) in SearchType.actives.indexed) {
+      origin.tab = index;
+      final input = searchResults('A&B', origin: origin).input;
+      final uri = locationOf(input)!;
+      expect(uri.queryParameters, {
+        'q': 'A&B',
+        if (index > 0) 'tab': type.name,
+      });
+      final live = pageFactories[input.id]!(input) as SearchResultPage;
+      expect(live.origin, same(origin));
+      final cold =
+          pageFactories[input.id]!(parseLocation(uri)) as SearchResultPage;
+      expect(cold.origin, isNull);
+      expect(cold.initialIndex, index);
+    }
+  });
+
   test(
     'cold search, space and playback use real factories without a source page',
     () {
@@ -152,7 +173,7 @@ void main() {
           page('/search/results?q=A%26B&tab=bili_user') as SearchResultPage;
       expect(result.keyword, 'A&B');
       expect(result.initialIndex, 4);
-      expect(result.sourceTag, isNull);
+      expect(result.origin, isNull);
       expect((page('/space/42') as MemberPage).mid, 42);
       final player = page('/video/BV17x411w7KC?cid=2&t=3') as VideoDetailPageV;
       expect(player.args['cid'], 2);

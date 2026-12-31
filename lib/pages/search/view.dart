@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -8,6 +7,8 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/search/data/history.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -16,9 +17,8 @@ import 'package:pilinarafuture/pages/search/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/hot_keyword.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/em.dart' show Em;
-import 'package:pilinarafuture/utils/utils.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key, this.text, this.hintText});
@@ -28,9 +28,8 @@ class SearchPage extends StatefulWidget {
   State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends State<SearchPage> {
-  final _tag = Utils.generateRandomString(6);
-  late final SSearchController _searchController;
+class _SearchPageState extends State<SearchPage> with ModelOwner {
+  late final SearchInputModel _searchController;
   late ThemeData theme;
   late bool isPortrait;
   late EdgeInsets padding;
@@ -38,9 +37,13 @@ class _SearchPageState extends State<SearchPage> {
   @override
   void initState() {
     super.initState();
-    _searchController = Get.put(
-      SSearchController(_tag, widget.text, widget.hintText),
-      tag: _tag,
+    _searchController = own(
+      SearchInputModel(
+        widget.text,
+        widget.hintText,
+        routeLink: (text) => nav.links.routeUrl(text, selfHandle: true),
+        showResults: (text, origin) => nav.results(text, origin: origin),
+      ),
     );
   }
 
@@ -112,7 +115,9 @@ class _SearchPageState extends State<SearchPage> {
       IconButton(
         tooltip: tr('pages.search.view.tooltip_1ef3de06'),
         icon: const Icon(Icons.clear, size: 22),
-        onPressed: _searchController.onClear,
+        onPressed: () {
+          if (!_searchController.clearInput()) finishRoute(context);
+        },
       ),
       IconButton(
         tooltip: tr('pages.search.view.tooltip_44ce7ae9'),
@@ -338,7 +343,13 @@ class _SearchPageState extends State<SearchPage> {
                             .symmetric(horizontal: 10),
                           ),
                         ),
-                        onPressed: _searchController.onClearHistory,
+                        onPressed: () => showConfirmDialog(
+                          context: context,
+                          title: Text(
+                            tr('pages.search.controller.text_ecf53e95'),
+                          ),
+                          onConfirm: searchHistory.clear,
+                        ),
                         icon: Icon(
                           Icons.clear_all_outlined,
                           size: 18,
@@ -382,7 +393,7 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget get _recordBtn => SignalBuilder(
     builder: (_) {
-      bool enable = _searchController.recordSearchHistory.value;
+      final enable = _searchController.recordSearchHistory.value;
       return IconButton(
         iconSize: 22,
         tooltip: enable
@@ -400,11 +411,7 @@ class _SearchPageState extends State<SearchPage> {
           tapTargetSize: .shrinkWrap,
           padding: WidgetStatePropertyAll(.zero),
         ),
-        onPressed: () {
-          enable = !enable;
-          _searchController.recordSearchHistory.value = enable;
-          prefs.write(K.recordSearchHistory.to(enable));
-        },
+        onPressed: _searchController.toggleHistory,
       );
     },
   );
