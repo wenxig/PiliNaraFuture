@@ -9,6 +9,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
+import 'package:pilinarafuture/features/video/presentation/reactions.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
@@ -19,14 +20,13 @@ import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/triple_mixin.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 abstract class CommonIntroController extends GetxController
-    with GetSingleTickerProviderStateMixin, TripleMixin, FavMixin {
+    with TripleMixin, FavMixin {
   CommonIntroController(this.videoDetailCtr);
   String get heroTag => videoDetailCtr.heroTag;
   late final MediaOwner mediaOwner = videoDetailCtr.bindPlaylist((

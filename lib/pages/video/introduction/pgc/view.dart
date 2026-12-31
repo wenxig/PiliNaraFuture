@@ -15,6 +15,7 @@ import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
+import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
@@ -29,6 +30,7 @@ import 'package:pilinarafuture/pages/video/introduction/pgc/widgets/section.dart
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -408,6 +410,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
   }
 
   Widget actionGrid(PgcStat stat, PgcIntroController introController) {
+    final hold = context.watchFeature<TripleInput>();
     return SizedBox(
       height: 48,
       child: Row(
@@ -415,7 +418,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
         children: [
           SignalBuilder(
             builder: (_) => ActionItem(
-              animation: introController.tripleAnimation,
+              animation: hold.progress,
               icon: const Icon(FontAwesomeIcons.thumbsUp),
               selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
               selectStatus: introController.hasLike.value,
@@ -423,13 +426,13 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
                 'pages.video.introduction.pgc.view.semanticslabel_aced5d7f',
               ),
               text: NumUtils.numFormat(stat.like),
-              onStartTriple: introController.onStartTriple,
-              onCancelTriple: introController.onCancelTriple,
+              onStartTriple: hold.start,
+              onCancelTriple: hold.end,
             ),
           ),
           SignalBuilder(
             builder: (_) => ActionItem(
-              animation: introController.tripleAnimation,
+              animation: hold.progress,
               icon: const Icon(FontAwesomeIcons.b),
               selectIcon: const Icon(FontAwesomeIcons.b),
               onTap: () => introController.actionCoinVideo(context),
@@ -442,7 +445,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
           ),
           SignalBuilder(
             builder: (_) => ActionItem(
-              animation: introController.tripleAnimation,
+              animation: hold.progress,
               icon: const Icon(FontAwesomeIcons.star),
               selectIcon: const Icon(FontAwesomeIcons.solidStar),
               onTap: () => introController.showFavBottomSheet(context),

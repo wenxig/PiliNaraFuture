@@ -8,11 +8,13 @@ import 'package:flutter/services.dart'
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/screenshot.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -125,16 +127,14 @@ class PlayerFocus extends StatelessWidget {
         if (plPlayerController.isLive) {
           onRefresh?.call();
         } else {
-          introController!.onStartTriple();
+          context.readFeature<TripleInput>().start();
         }
       } else if (event is KeyUpEvent && !plPlayerController.isLive) {
-        introController!.onCancelTriple(isKeyQ);
+        context.readFeature<TripleInput>().end(isKeyQ);
       }
       return true;
     } else if (event is KeyDownEvent) {
-      if (introController?.isTripling ?? false) {
-        introController!.onCancelTriple();
-      }
+      context.maybeReadFeature<TripleInput>()?.end();
     }
 
     final isArrowUp = key == LogicalKeyboardKey.arrowUp;

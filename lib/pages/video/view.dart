@@ -35,6 +35,7 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/episode_panel_type.dart';
 import 'package:pilinarafuture/models/common/list_order.dart';
@@ -2226,7 +2227,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         ? Theme(data: theme, child: child)
         : child;
     // 页面根参照系：归位目标矩形以此量取（规避路由转场期间的整页偏移）
-    return KeyedSubtree(key: _pageRootKey, child: page);
+    return KeyedSubtree(
+      key: _pageRootKey,
+      child: TriplePress(target: introController, child: page),
+    );
   }
 
   /// 包住 tab 内容区：方向键滚动当前激活 tab 的内容。

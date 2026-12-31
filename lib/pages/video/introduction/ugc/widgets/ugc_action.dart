@@ -2,9 +2,11 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
 
 enum UgcActionType {
   like(
@@ -46,11 +48,12 @@ class UgcAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = tr(type.label);
+    final hold = context.watchFeature<TripleInput>();
     return SignalBuilder(
       builder: (_) => ActionItem(
         overlay: overlay,
         iconSize: overlay ? 26 : null,
-        animation: intro.tripleAnimation,
+        animation: hold.progress,
         icon: Icon(type.icon),
         selectIcon: Icon(type.selectedIcon),
         selectStatus: switch (type) {
@@ -60,8 +63,8 @@ class UgcAction extends StatelessWidget {
         },
         semanticsLabel: label,
         text: overlay ? label : count?.call(),
-        onStartTriple: type == .like ? intro.onStartTriple : null,
-        onCancelTriple: type == .like ? intro.onCancelTriple : null,
+        onStartTriple: type == .like ? hold.start : null,
+        onCancelTriple: type == .like ? hold.end : null,
         onTap: switch (type) {
           .like => null,
           .coin => () => intro.actionCoinVideo(context),

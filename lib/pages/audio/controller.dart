@@ -16,6 +16,7 @@ import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
+import 'package:pilinarafuture/features/video/presentation/reactions.dart';
 import 'package:pilinarafuture/grpc/audio.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
     show
@@ -39,7 +40,6 @@ import 'package:pilinarafuture/pages/main_reply/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/triple_mixin.dart';
 import 'package:pilinarafuture/playback/audio_filters.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/metadata.dart';

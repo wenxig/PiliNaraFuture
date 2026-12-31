@@ -28,6 +28,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/http/danmaku_block.dart';
 import 'package:pilinarafuture/http/live.dart';
@@ -57,6 +58,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show NativePlayer;
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart'
     show shutdownTimerService, ShutdownPanel;
 import 'package:pilinarafuture/settings/settings.dart';
@@ -2279,6 +2281,7 @@ class HeaderControlState extends State<HeaderControl>
 
   @override
   Widget build(BuildContext context) {
+    final hold = context.watchFeature<TripleInput>();
     final isFullScreen = this.isFullScreen;
     final isFSOrPip = isFullScreen || plPlayerController.isDesktopPip;
     final layout = plPlayerController.usesFullscreenLayout
@@ -2311,16 +2314,16 @@ class HeaderControlState extends State<HeaderControl>
             semanticsLabel: tr(
               'pages.video.widgets.header_control.semanticslabel_aced5d7f',
             ),
-            animation: introController.tripleAnimation,
+            animation: hold.progress,
             onStartTriple: () {
               plPlayerController.tripling = true;
-              introController.onStartTriple();
+              hold.start();
             },
             onCancelTriple: ([bool isTapUp = false]) {
               plPlayerController
                 ..tripling = false
                 ..hideTaskControls();
-              introController.onCancelTriple(isTapUp);
+              hold.end(isTapUp);
             },
           ),
         ),
@@ -2331,7 +2334,7 @@ class HeaderControlState extends State<HeaderControl>
         child: SignalBuilder(
           builder: (_) => ActionItem(
             expand: false,
-            animation: introController.tripleAnimation,
+            animation: hold.progress,
             icon: const Icon(FontAwesomeIcons.b, color: Colors.white),
             selectIcon: const Icon(FontAwesomeIcons.b),
             onTap: () => introController.actionCoinVideo(context),
@@ -2348,7 +2351,7 @@ class HeaderControlState extends State<HeaderControl>
         child: SignalBuilder(
           builder: (_) => ActionItem(
             expand: false,
-            animation: introController.tripleAnimation,
+            animation: hold.progress,
             icon: const Icon(FontAwesomeIcons.star, color: Colors.white),
             selectIcon: const Icon(FontAwesomeIcons.solidStar),
             onTap: () => introController.showFavBottomSheet(context),

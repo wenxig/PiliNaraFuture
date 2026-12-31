@@ -27,6 +27,7 @@ import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
@@ -41,6 +42,7 @@ import 'package:pilinarafuture/pages/video/widgets/header_control.dart'
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart';
@@ -715,7 +717,14 @@ class _AudioPageState extends State<AudioPage> {
     );
   }
 
-  Widget _buildActions(DetailItem audioItem) {
+  Widget _buildActions(DetailItem audioItem) => TriplePress(
+    target: _controller,
+    child: Builder(
+      builder: (context) =>
+          _actions(audioItem, context.watchFeature<TripleInput>()),
+    ),
+  );
+  Widget _actions(DetailItem audioItem, TripleInput hold) {
     return SizedBox(
       height: 48,
       child: Row(
@@ -723,19 +732,19 @@ class _AudioPageState extends State<AudioPage> {
         children: [
           SignalBuilder(
             builder: (_) => ActionItem(
-              animation: _controller.tripleAnimation,
+              animation: hold.progress,
               icon: const Icon(FontAwesomeIcons.thumbsUp),
               selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
               selectStatus: _controller.hasLike.value,
               semanticsLabel: tr('pages.audio.view.semanticslabel_aced5d7f'),
               text: NumUtils.numFormat(audioItem.stat.like),
-              onStartTriple: _controller.onStartTriple,
-              onCancelTriple: _controller.onCancelTriple,
+              onStartTriple: hold.start,
+              onCancelTriple: hold.end,
             ),
           ),
           SignalBuilder(
             builder: (_) => ActionItem(
-              animation: _controller.tripleAnimation,
+              animation: hold.progress,
               icon: const Icon(FontAwesomeIcons.b),
               selectIcon: const Icon(FontAwesomeIcons.b),
               onTap: () => _controller.actionCoinVideo(context),
@@ -746,7 +755,7 @@ class _AudioPageState extends State<AudioPage> {
           ),
           SignalBuilder(
             builder: (_) => ActionItem(
-              animation: _controller.tripleAnimation,
+              animation: hold.progress,
               icon: const Icon(FontAwesomeIcons.star),
               selectIcon: const Icon(FontAwesomeIcons.solidStar),
               onTap: () => _controller.showFavBottomSheet(context),
