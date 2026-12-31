@@ -29,7 +29,9 @@ class HomeController extends GetxController
   Signal<bool>? showTopBar;
   late final bool hideTopBar;
 
-  bool enableSearchWord = Pref.enableSearchWord;
+  bool get enableSearchWord => Pref.enableSearchWord;
+  void Function()? _detach;
+  int _suggestion = 0;
   late final Signal<String> defaultSearch = signal('');
   late int lateCheckSearchAt = 0;
 
@@ -62,6 +64,16 @@ class HomeController extends GetxController
       }
     }
 
+    _detach = prefs.observe({
+      K.enableSearchWord: () {
+        _suggestion++;
+        if (enableSearchWord) {
+          querySearchDefault();
+        } else {
+          defaultSearch.value = '';
+        }
+      },
+    });
     if (enableSearchWord) {
       lateCheckSearchAt = DateTime.now().millisecondsSinceEpoch;
       querySearchDefault();
@@ -112,17 +124,21 @@ class HomeController extends GetxController
 
   @override
   void dispose() {
+    _detach?.call();
+    _suggestion++;
     tabController.dispose();
     super.dispose();
   }
 
   Future<void> querySearchDefault() async {
+    if (!enableSearchWord) return;
+    final ticket = ++_suggestion;
     try {
       final res = await biliHttp.get(
         Api.searchDefault,
         queryParameters: await WbiSign.makSign({'web_location': 333.1365}),
       );
-      if (res.data['code'] == 0) {
+      if (ticket == _suggestion && enableSearchWord && res.data['code'] == 0) {
         defaultSearch.value = res.data['data']?['name'] ?? '';
         // defaultSearch.value = res.data['data']?['show_name'] ?? '';
       }

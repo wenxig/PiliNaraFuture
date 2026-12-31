@@ -1,10 +1,10 @@
-import 'package:pilinarafuture/features/accounts/data/records.dart';
-
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
@@ -21,6 +21,35 @@ Future<LocalBoxes> _memory(String name) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(Hive.close);
+
+  test('observers handle nested changes, stored keys and teardown in one subscription per box', () async {
+    final handles = await _memory('subscriptions');
+    final store = Settings(handles);
+    final events = <String>[];
+    final detach = store.observe({
+      K.articleFontSize: () => events.add('font'),
+      K.rcmdSources: () => events.add('sources'),
+      K.saveReply: () => events.add('reply'),
+    });
+    expect(events, isEmpty);
+    await store.write(K.articleFontSize.to(19));
+    await handles.setting.put('articleReadingSettings', {
+      'fontSize': 19,
+      'color': 2,
+    });
+    await store.write(K.rcmdSources.to(['one']));
+    await store.write(K.rcmdSources.to(['one']));
+    await store.write(K.rcmdSources.to(['two']));
+    await store.write(K.saveReply.to(false));
+    await store.write(K.articleFontSize.clear);
+    await Future<void>.delayed(Duration.zero);
+    expect(events, ['font', 'sources', 'sources', 'reply', 'font']);
+    detach();
+    detach();
+    await store.write(K.articleFontSize.to(20));
+    await Future<void>.delayed(Duration.zero);
+    expect(events, hasLength(5));
+  });
 
   test(
     'a settings store and its export only touch the injected boxes',

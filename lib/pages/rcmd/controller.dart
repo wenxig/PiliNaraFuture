@@ -12,6 +12,7 @@ import 'package:pilinarafuture/models/model_rec_video_item.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/rcmd_quality.dart';
@@ -50,9 +51,29 @@ class RcmdController
   @override
   bool get isEnd => false;
 
+  void Function()? _detach;
+
+  @override
+  void onClose() {
+    _detach?.call();
+    super.onClose();
+  }
+
+  void _updateRetention() {
+    enableSaveLastData = Pref.enableSaveLastData;
+    savedRcmdTip = Pref.savedRcmdTip;
+    lastRefreshAt = null;
+    loadingState.notifyMutation();
+  }
+
   @override
   void onInit() {
     super.onInit();
+    _detach = prefs.observe({
+      K.rcmdSources: () => switchSources(Pref.rcmdSources),
+      K.enableSaveLastData: _updateRetention,
+      K.savedRcmdTip: _updateRetention,
+    });
     scrollController.addListener(_loadMoreOnScroll);
     page = 0;
     queryData();

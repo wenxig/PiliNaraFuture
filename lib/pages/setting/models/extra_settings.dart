@@ -3,7 +3,6 @@ import 'dart:io' show Directory;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
@@ -23,7 +22,6 @@ import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
-import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
@@ -229,16 +227,6 @@ List<SettingsModel> get extraSettings => [
     leading: const Icon(Icons.whatshot_outlined),
     setKey: SettingBoxKey.enableSearchWord,
     defaultVal: true,
-    onChanged: (val) {
-      try {
-        final controller = Get.find<HomeController>()..enableSearchWord = val;
-        if (val) {
-          controller.querySearchDefault();
-        } else {
-          controller.defaultSearch.value = '';
-        }
-      } catch (_) {}
-    },
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_ffe396ff'),

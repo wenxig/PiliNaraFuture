@@ -388,6 +388,44 @@ final class Settings {
     ]);
   }
 
+  /// Observe just the selected leaves, including stored keys without defaults.
+  /// A parent map write is not a change to every sibling. No eager callback.
+  void Function() observe(
+    Map<PreferenceKey<Object?>, void Function()> handlers,
+  ) {
+    final bindings = <Box<dynamic>, Map<String, List<void Function()>>>{};
+    for (final entry in handlers.entries) {
+      final field = _locate(entry.key.address);
+      var last = field.read();
+      final box = bindings.putIfAbsent(field.box, () => {});
+      box.putIfAbsent(field.root, () => []).add(() {
+        final current = field.read();
+        if (const DeepCollectionEquality().equals(last, current)) return;
+        last = current;
+        entry.value();
+      });
+    }
+    var closed = false;
+    final subscriptions = [
+      for (final entry in bindings.entries)
+        entry.key.watch().listen((event) {
+          final callbacks = entry.value[event.key];
+          if (callbacks == null) return;
+          for (final run in callbacks) {
+            if (closed) return;
+            run();
+          }
+        }),
+    ];
+    return () {
+      if (closed) return;
+      closed = true;
+      for (final sub in subscriptions) {
+        sub.cancel();
+      }
+    };
+  }
+
   Stream<T> watch<T>(ReadKey<T> key) => Stream<T>.multi((sink) {
     final sub = _locate(key.address).changes.listen(
       (_) => sink.add(read(key)),
