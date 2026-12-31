@@ -1,10 +1,11 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
-import 'package:pilinarafuture/utils/bili_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/features/favorites/presentation/privacy.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 class FavFolderItem extends StatelessWidget {
   const FavFolderItem({super.key, required this.item, required this.onPop});
@@ -57,7 +58,7 @@ class FavFolderItem extends StatelessWidget {
           Text(
             tr('pages.mine.widgets.fav_item.text_52c9ad8e', [
               item.mediaCount,
-              BiliUtils.isPublicFavText(item.attr),
+              folderPrivacy(item.attr),
             ]),
             style: theme.textTheme.labelSmall!.copyWith(
               color: theme.colorScheme.outline,

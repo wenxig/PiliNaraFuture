@@ -1,10 +1,11 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/features/favorites/presentation/privacy.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
-import 'package:pilinarafuture/utils/bili_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FavVideoItem extends StatelessWidget {
   final String heroTag;
@@ -86,7 +87,7 @@ class FavVideoItem extends StatelessWidget {
           ),
           const Spacer(),
           Text(
-            BiliUtils.isPublicFavText(item.attr),
+            folderPrivacy(item.attr),
             style: TextStyle(fontSize: fontSize, color: color),
           ),
         ],

@@ -1,56 +1,44 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:io' show File;
+
+import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:image_cropper/image_cropper.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
-import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/utils/bili_utils.dart';
+import 'package:pilinarafuture/features/favorites/data/folders.dart';
+import 'package:pilinarafuture/features/favorites/presentation/folder_editor.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:image_cropper/image_cropper.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:material_ui/material_ui.dart';
+
+enum _CoverAction { replace, remove }
 
 class CreateFavPage extends StatefulWidget {
-  const CreateFavPage({super.key});
+  const CreateFavPage({super.key, this.mediaId});
+
+  final String? mediaId;
 
   @override
   State<CreateFavPage> createState() => _CreateFavPageState();
 }
 
-class _CreateFavPageState extends State<CreateFavPage> {
-  dynamic _mediaId;
-  late final TextEditingController _titleController;
-  late final TextEditingController _introController;
-  String? _cover;
-  bool _isPublic = true;
+class _CreateFavPageState extends State<CreateFavPage> with ModelOwner {
+  late final _editor = own(FolderEditor(widget.mediaId));
   late final _imagePicker = ImagePicker();
-  String? _errMsg;
-  int? _attr;
   late ThemeData theme;
-
-  @override
-  void initState() {
-    super.initState();
-    _titleController = TextEditingController();
-    _introController = TextEditingController();
-    _mediaId = Get.parameters['mediaId'];
-    if (_mediaId != null) {
-      _getFolderInfo();
-    }
-  }
 
   @override
   void didChangeDependencies() {
@@ -58,184 +46,134 @@ class _CreateFavPageState extends State<CreateFavPage> {
     theme = Theme.of(context);
   }
 
-  void _getFolderInfo() {
-    _errMsg = null;
-    FavHttp.favFolderInfo(mediaId: _mediaId).then((res) {
-      if (res case Success(:final response)) {
-        _titleController.text = response.title;
-        _introController.text = response.intro ?? '';
-        _isPublic = BiliUtils.isPublicFav(response.attr);
-        _cover = response.cover;
-        _attr = response.attr;
-      } else {
-        _errMsg = res.toString();
-      }
-      setState(() {});
-    });
-  }
-
   @override
-  void dispose() {
-    _titleController.dispose();
-    _introController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SimpleScaffold(
-      appBar: AppBar(
-        title: Text(
-          _mediaId != null
-              ? tr('pages.fav_create.view.text_05183656')
-              : tr('pages.fav_create.view.text_cde2cd07'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              if (_titleController.text.isEmpty) {
-                SmartDialog.showToast(
-                  tr('pages.fav_create.view.showtoast_e8365416'),
-                );
-                return;
-              }
-              FavHttp.addOrEditFolder(
-                isAdd: _mediaId == null,
-                mediaId: _mediaId,
-                title: _titleController.text,
-                privacy: _isPublic ? 0 : 1,
-                cover: _cover ?? '',
-                intro: _introController.text,
-              ).then((res) {
-                if (res case Success(:final response)) {
-                  SmartDialog.showToast(
-                    tr('pages.fav_create.view.showtoast_ca3b64a6', [
-                      _mediaId != null
-                          ? tr('pages.fav_create.view.argument_05183656')
-                          : tr('pages.fav_create.view.argument_cde2cd07'),
-                    ]),
-                  );
-                  if (mounted) {
-                    Get.back(result: response);
-                  }
-                } else {
-                  res.toast();
-                }
-              });
-            },
+  Widget build(BuildContext context) => SimpleScaffold(
+    appBar: AppBar(
+      title: Text(
+        widget.mediaId != null
+            ? tr('pages.fav_create.view.text_05183656')
+            : tr('pages.fav_create.view.text_cde2cd07'),
+      ),
+      actions: [
+        SignalBuilder(
+          builder: (_) => TextButton(
+            onPressed: _editor.editable ? _submit : null,
             child: Text(tr('pages.fav_create.view.text_c0b3fbff')),
           ),
-          const SizedBox(width: 16),
-        ],
-      ),
-      body: _mediaId != null
-          ? _titleController.text.isNotEmpty
-                ? _buildBody()
-                : _errMsg?.isNotEmpty == true
-                ? scrollErrorWidget(errMsg: _errMsg, onReload: _getFolderInfo)
-                : m3eLoading
-          : _buildBody(),
-    );
-  }
+        ),
+        const SizedBox(width: 16),
+      ],
+    ),
+    body: SignalBuilder(
+      builder: (_) => switch (_editor.state.value) {
+        Loading() => m3eLoading,
+        Failure error => scrollErrorWidget(
+          errMsg: error.toString(),
+          onReload: _editor.load,
+        ),
+        Success() => _buildBody(),
+      },
+    ),
+  );
 
-  Future<void> _pickImg(BuildContext context) async {
-    try {
-      final pickedFile = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 100,
-        requestFullMetadata: false,
+  Future<void> _submit() async {
+    if (_editor.title.text.isEmpty) {
+      SmartDialog.showToast(tr('pages.fav_create.view.showtoast_e8365416'));
+      return;
+    }
+    final result = await _editor.submit();
+    if (!mounted) return;
+    if (result case Success(:final response)) {
+      SmartDialog.showToast(
+        tr('pages.fav_create.view.showtoast_ca3b64a6', [
+          widget.mediaId != null
+              ? tr('pages.fav_create.view.argument_05183656')
+              : tr('pages.fav_create.view.argument_cde2cd07'),
+        ]),
       );
-      if (pickedFile != null && mounted) {
-        String imgPath = pickedFile.path;
-        if (PlatformUtils.isMobile) {
-          final croppedFile = await ImageCropper.platform.cropImage(
-            sourcePath: imgPath,
-            uiSettings: [
-              AndroidUiSettings(
-                toolbarTitle: tr('pages.fav_create.view.toolbartitle_18450630'),
-                toolbarColor: theme.colorScheme.secondaryContainer,
-                toolbarWidgetColor: theme.colorScheme.onSecondaryContainer,
-                statusBarLight: theme.isLight,
-                aspectRatioPresets: [CropAspectRatioPreset.ratio16x9],
-                lockAspectRatio: true,
-                hideBottomControls: true,
-                initAspectRatio: CropAspectRatioPreset.ratio16x9,
-              ),
-              IOSUiSettings(
-                title: tr('pages.fav_create.view.title_18450630'),
-                // aspectRatioPresets: [CropAspectRatioPreset.ratio16x9],
-                // aspectRatioLockEnabled: false,
-                // resetAspectRatioEnabled: false,
-                // aspectRatioPickerButtonHidden: true,
-              ),
-            ],
-          );
-          if (croppedFile != null) {
-            File(imgPath).tryDel();
-            imgPath = croppedFile.path;
-          }
-        }
-        MsgHttp.uploadImage(
-          path: imgPath,
-          bucket: 'medialist',
-          dir: 'cover',
-        ).then((res) {
-          if (context.mounted) {
-            if (res case Success(:final response)) {
-              _cover = response['location'];
-              (context as Element).markNeedsBuild();
-            } else {
-              res.toast();
-            }
-          }
-          if (PlatformUtils.isMobile) {
-            File(imgPath).tryDel();
-          }
-        });
-      }
-    } catch (e) {
-      SmartDialog.showToast(e.toString());
+      finishRoute(context, response);
+    } else if (result case Failure()) {
+      result.toast();
     }
   }
 
-  final leadingStyle = const TextStyle(fontSize: 14);
+  Future<void> _editCover() async {
+    try {
+      final failure = await _editor.selectCover(_chooseCover);
+      if (mounted) failure?.toast();
+    } catch (e) {
+      if (mounted) SmartDialog.showToast(e.toString());
+    }
+  }
 
-  void _onEditCover(BuildContext context) {
-    if (_cover?.isNotEmpty == true) {
-      showDialog(
+  Future<LoadingState<String>?> _chooseCover() async {
+    if (_editor.cover.peek().isNotEmpty) {
+      final action = await showDialog<_CoverAction>(
         context: context,
-        builder: (_) => SimpleDialog(
+        builder: (context) => SimpleDialog(
           clipBehavior: Clip.hardEdge,
           contentPadding: const .symmetric(vertical: 12),
           children: [
             DialogOption(
-              onPressed: () {
-                Get.back();
-                _pickImg(context);
-              },
+              onPressed: () => finishRoute(context, _CoverAction.replace),
               child: Text(
                 tr('pages.fav_create.view.text_033f84f7'),
-                style: const TextStyle(fontSize: 14),
+                style: leadingStyle,
               ),
             ),
             DialogOption(
-              onPressed: () {
-                Get.back();
-                _cover = null;
-                (context as Element).markNeedsBuild();
-              },
+              onPressed: () => finishRoute(context, _CoverAction.remove),
               child: Text(
                 tr('pages.fav_create.view.text_de2e34c3'),
-                style: const TextStyle(fontSize: 14),
+                style: leadingStyle,
               ),
             ),
           ],
         ),
       );
-    } else {
-      _pickImg(context);
+      if (!mounted || action == null) return null;
+      if (action == _CoverAction.remove) return const Success('');
+    }
+    final file = await _imagePicker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 100,
+      requestFullMetadata: false,
+    );
+    if (file == null || !mounted) return null;
+    if (!PlatformUtils.isMobile) return Folders.upload(file.path);
+    final croppedFile = await ImageCropper.platform.cropImage(
+      sourcePath: file.path,
+      uiSettings: [
+        AndroidUiSettings(
+          toolbarTitle: tr('pages.fav_create.view.toolbartitle_18450630'),
+          toolbarColor: theme.colorScheme.secondaryContainer,
+          toolbarWidgetColor: theme.colorScheme.onSecondaryContainer,
+          statusBarLight: theme.isLight,
+          aspectRatioPresets: [CropAspectRatioPreset.ratio16x9],
+          lockAspectRatio: true,
+          hideBottomControls: true,
+          initAspectRatio: CropAspectRatioPreset.ratio16x9,
+        ),
+        IOSUiSettings(
+          title: tr('pages.fav_create.view.title_18450630'),
+          // aspectRatioPresets: [CropAspectRatioPreset.ratio16x9],
+          // aspectRatioLockEnabled: false,
+          // resetAspectRatioEnabled: false,
+          // aspectRatioPickerButtonHidden: true,
+        ),
+      ],
+    );
+
+    if (croppedFile == null) return null;
+    try {
+      if (!mounted) return null;
+      return await Folders.upload(croppedFile.path);
+    } finally {
+      if (croppedFile.path != file.path) await File(croppedFile.path).tryDel();
     }
   }
+
+  static const leadingStyle = TextStyle(fontSize: 14);
 
   Widget _buildBody() => ViewInsetsSafeArea(
     child: SingleChildScrollView(
@@ -243,19 +181,13 @@ class _CreateFavPageState extends State<CreateFavPage> {
       child: Column(
         spacing: 12,
         children: [
-          if (_attr == null || !BiliUtils.isDefaultFav(_attr!))
-            Builder(
+          if (!_editor.isDefault)
+            SignalBuilder(
               builder: (context) {
                 return ListTile(
                   visualDensity: .standard,
                   tileColor: theme.colorScheme.onInverseSurface,
-                  onTap: () {
-                    EasyThrottle.throttle(
-                      'imagePicker',
-                      const Duration(milliseconds: 500),
-                      () => _onEditCover(context),
-                    );
-                  },
+                  onTap: _editor.editable ? _editCover : null,
                   leading: Text(
                     tr('pages.fav_create.view.text_ccbb5ee6'),
                     style: leadingStyle,
@@ -264,11 +196,11 @@ class _CreateFavPageState extends State<CreateFavPage> {
                     spacing: 10,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (_cover?.isNotEmpty == true)
+                      if (_editor.cover.value.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 5),
                           child: NetworkImgLayer(
-                            src: _cover,
+                            src: _editor.cover.value,
                             height: 55,
                             width: 88,
                             borderRadius: const BorderRadius.all(
@@ -312,11 +244,11 @@ class _CreateFavPageState extends State<CreateFavPage> {
                 Expanded(
                   child: TextField(
                     autofocus: true,
-                    readOnly: _attr != null && BiliUtils.isDefaultFav(_attr!),
-                    controller: _titleController,
+                    readOnly: _editor.isDefault,
+                    controller: _editor.title,
                     style: TextStyle(
                       fontSize: 14,
-                      color: _attr != null && BiliUtils.isDefaultFav(_attr!)
+                      color: _editor.isDefault
                           ? theme.colorScheme.outline
                           : null,
                     ),
@@ -339,7 +271,7 @@ class _CreateFavPageState extends State<CreateFavPage> {
               ],
             ),
           ),
-          if (_attr == null || !BiliUtils.isDefaultFav(_attr!))
+          if (!_editor.isDefault)
             ListTile(
               tileColor: theme.colorScheme.onInverseSurface,
               title: Row(
@@ -359,7 +291,7 @@ class _CreateFavPageState extends State<CreateFavPage> {
                     child: TextField(
                       minLines: 6,
                       maxLines: 6,
-                      controller: _introController,
+                      controller: _editor.intro,
                       style: const TextStyle(fontSize: 14),
                       inputFormatters: [LengthLimitingTextInputFormatter(200)],
                       decoration: InputDecoration(
@@ -380,12 +312,9 @@ class _CreateFavPageState extends State<CreateFavPage> {
                 ],
               ),
             ),
-          Builder(
+          SignalBuilder(
             builder: (context) {
-              void onTap() {
-                _isPublic = !_isPublic;
-                (context as Element).markNeedsBuild();
-              }
+              final onTap = _editor.editable ? _editor.isPublic.invert : null;
 
               return ListTile(
                 onTap: onTap,
@@ -398,8 +327,8 @@ class _CreateFavPageState extends State<CreateFavPage> {
                   alignment: Alignment.centerRight,
                   scale: 0.8,
                   child: Switch(
-                    value: _isPublic,
-                    onChanged: (value) => onTap(),
+                    value: _editor.isPublic.value,
+                    onChanged: onTap == null ? null : (_) => onTap(),
                   ),
                 ),
               );

@@ -1,14 +1,16 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
-import 'package:pilinarafuture/utils/bili_utils.dart';
-import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/domain/folder.dart';
+import 'package:pilinarafuture/features/favorites/presentation/privacy.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
+import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/feed_back.dart';
+import 'package:pilinarafuture/utils/num_utils.dart';
 
 class FavPanel extends StatefulWidget {
   const FavPanel({super.key, required this.ctr, this.scrollController});
@@ -69,7 +71,7 @@ class _FavPanelState extends State<FavPanel> {
                   }
 
                   final isFull =
-                      BiliUtils.isFavFolderFull(item.attr, item.mediaCount) &&
+                      FolderAccess(item.attr).isFull(item.mediaCount) &&
                       !isChecked;
                   TextStyle? textStyle;
                   if (isFull) {
@@ -79,7 +81,7 @@ class _FavPanelState extends State<FavPanel> {
                   return ListTile(
                     onTap: isFull ? null : onTap,
                     dense: true,
-                    leading: BiliUtils.isPublicFav(item.attr)
+                    leading: FolderAccess(item.attr).isPublic
                         ? isFull
                               ? Icon(
                                   Icons.folder_outlined,
@@ -97,7 +99,7 @@ class _FavPanelState extends State<FavPanel> {
                         isFull
                             ? tr('pages.fav_panel.view.argument_3ce3c910')
                             : '',
-                        BiliUtils.isPublicFavText(item.attr),
+                        folderPrivacy(item.attr),
                       ]),
                       style: textStyle,
                     ),

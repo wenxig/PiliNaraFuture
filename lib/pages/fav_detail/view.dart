@@ -5,15 +5,17 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/domain/folder.dart';
+import 'package:pilinarafuture/features/favorites/presentation/privacy.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
@@ -25,7 +27,6 @@ import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/fav_detail/controller.dart';
 import 'package:pilinarafuture/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
@@ -217,7 +218,7 @@ class _FavDetailPageState extends State<FavDetailPage>
       SignalBuilder(
         builder: (_) {
           final attr = controller.folderInfo.value.attr;
-          return attr == -1 || !BiliUtils.isPublicFav(attr)
+          return attr == -1 || !FolderAccess(attr).isPublic
               ? const SizedBox.shrink()
               : IconButton(
                   iconSize: 22,
@@ -278,7 +279,7 @@ class _FavDetailPageState extends State<FavDetailPage>
                     ]),
                   ),
                 ),
-              if (BiliUtils.isPublicFav(folderInfo.attr))
+              if (FolderAccess(folderInfo.attr).isPublic)
                 PopupMenuItem(
                   onTap: () => showModalBottomSheet(
                     context: context,
@@ -300,7 +301,7 @@ class _FavDetailPageState extends State<FavDetailPage>
                   onTap: controller.cleanFav,
                   child: Text(tr('pages.fav_detail.view.text_1a482918')),
                 ),
-                if (!BiliUtils.isDefaultFav(folderInfo.attr)) ...[
+                if (!FolderAccess(folderInfo.attr).isDefault) ...[
                   const PopupMenuDivider(height: 12),
                   PopupMenuItem(
                     onTap: () => showConfirmDialog(
@@ -492,7 +493,7 @@ class _FavDetailPageState extends State<FavDetailPage>
                           Text(
                             tr('pages.fav_detail.view.text_1bcd45dd', [
                               folderInfo.mediaCount,
-                              BiliUtils.isPublicFavText(folderInfo.attr),
+                              folderPrivacy(folderInfo.attr),
                             ]),
                             style: style,
                           ),

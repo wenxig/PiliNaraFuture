@@ -147,6 +147,8 @@
   "common.widgets.context_menu.reply_menu_helper.showtoast_1bd91a7d": "已保存",
   "common.widgets.context_menu.reply_menu_helper.showtoast_b49dda80": "该关键词已在过滤列表中",
   "common.widgets.context_menu.reply_menu_helper.text_f5325548": "是否将以下内容加入评论过滤：",
+  "favorites.private": "私密",
+  "favorites.public": "公开",
   "favorites.status.planned": "想看",
   "favorites.status.watching": "在看",
   "favorites.status.watched": "看过",

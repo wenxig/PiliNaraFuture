@@ -1,17 +1,18 @@
-import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
+import 'package:pilinarafuture/features/favorites/presentation/privacy.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
 import 'package:pilinarafuture/pages/subscription_detail/view.dart';
-import 'package:pilinarafuture/utils/bili_utils.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberFavItem extends StatelessWidget {
   const MemberFavItem({super.key, required this.item, this.onDelete});
@@ -112,7 +113,7 @@ class MemberFavItem extends StatelessWidget {
                               'pages.member_favorite.widget.item.text_5d4b6ba1',
                               [
                                 item.mediaCount ?? '—',
-                                BiliUtils.isPublicFavText(item.attr),
+                                folderPrivacy(item.attr),
                               ],
                             )
                           : item.type == 11
