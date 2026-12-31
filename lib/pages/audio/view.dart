@@ -757,7 +757,7 @@ class _AudioPageState extends State<AudioPage> {
               animation: _controller.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.b),
               selectIcon: const Icon(FontAwesomeIcons.b),
-              onTap: _controller.actionCoinVideo,
+              onTap: () => _controller.actionCoinVideo(context),
               selectStatus: _controller.hasCoin,
               semanticsLabel: tr('pages.audio.view.semanticslabel_9e7e005e'),
               text: NumUtils.numFormat(audioItem.stat.coin),

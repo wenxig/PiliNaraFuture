@@ -12,6 +12,7 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
@@ -637,37 +638,37 @@ class AudioController extends GetxController
   int get copyright => audioItem.value?.arc.copyright ?? 1;
 
   @override
-  Future<void> onPayCoin(int coin, bool coinWithLike) async {
-    final balance = coinBalances.main;
-    final res = await AudioGrpc.audioCoinAdd(
-      oid: oid,
-      subId: subId,
-      itemType: itemType,
-      num: coin,
-      thumbUp: coinWithLike,
-    );
-    if (!identical(balance, coinBalances.main)) return;
-    if (res.isSuccess) {
-      final updateLike = !hasLike.value && coinWithLike;
-      if (updateLike) {
-        hasLike.value = true;
-      }
-      coinNum.value += coin;
-      try {
-        final stat = audioItem.value!.stat
-          ..hasCoin_8 = true
-          ..coin += coin;
-        if (updateLike) {
-          stat
-            ..hasLike_7 = true
-            ..like += 1;
-        }
-        audioItem.notifyMutation();
-      } catch (_) {}
-      balance.spend(coin);
-    } else {
+  Object? get coinTarget =>
+      audioItem.peek() == null ? null : (oid, itemType, subId.firstOrNull);
+
+  @override
+  Future<LoadingState<void>> sendCoins(CoinChoice choice) =>
+      AudioGrpc.audioCoinAdd(
+        oid: oid,
+        subId: List.of(subId),
+        itemType: itemType,
+        num: choice.count,
+        thumbUp: choice.like,
+      );
+
+  @override
+  void showCoinResult(CoinChoice choice, LoadingState<void> res) {
+    if (!res.isSuccess) {
       res.toast();
+      return;
     }
+    final updateLike = !hasLike.peek() && choice.like;
+    final stat = audioItem.peek()!.stat
+      ..hasCoin_8 = true
+      ..coin += choice.count;
+    if (updateLike) {
+      hasLike.value = true;
+      stat
+        ..hasLike_7 = true
+        ..like += 1;
+    }
+    coinNum.value += choice.count;
+    audioItem.notifyMutation();
   }
 
   void showReply() {

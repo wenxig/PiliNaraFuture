@@ -523,7 +523,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
         itemBuilder: (BuildContext context) => <PopupMenuEntry>[
           if (controller.commentType == 12)
             PopupMenuItem(
-              onTap: controller.actionCoin,
+              onTap: () => controller.actionCoin(context),
               child: SignalBuilder(
                 builder: (_) {
                   final color = controller.hasCoin

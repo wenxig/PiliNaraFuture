@@ -2333,7 +2333,7 @@ class HeaderControlState extends State<HeaderControl>
             animation: introController.tripleAnimation,
             icon: const Icon(FontAwesomeIcons.b, color: Colors.white),
             selectIcon: const Icon(FontAwesomeIcons.b),
-            onTap: introController.actionCoinVideo,
+            onTap: () => introController.actionCoinVideo(context),
             selectStatus: introController.hasCoin,
             semanticsLabel: tr(
               'pages.video.widgets.header_control.semanticslabel_9e7e005e',

@@ -23,7 +23,7 @@ class _Intro extends Fake implements UgcIntroController {
   @override
   void onCancelTriple([bool isTapUp = false]) => events.add('up=$isTapUp');
   @override
-  void actionCoinVideo() => events.add('coin');
+  void actionCoinVideo(BuildContext context) => events.add('coin');
   @override
   void showFavBottomSheet(BuildContext context, {bool isLongPress = false}) =>
       events.add('favorite=$isLongPress');

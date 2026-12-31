@@ -1,11 +1,13 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/in_flight.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/articles/data/source.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
@@ -247,7 +249,8 @@ class ArticleController extends CommonDynController
   }
 
   // 投币（专栏 avtype: 2）
-  void actionCoin() {
+  final _coins = CoinAction();
+  void actionCoin(BuildContext context) {
     if (!activeAccounts.main.isLogin) {
       SmartDialog.showToast(tr('pages.article.controller.showtoast_14a2c5dc'));
       return;
@@ -256,32 +259,34 @@ class ArticleController extends CommonDynController
       SmartDialog.showToast(tr('pages.article.controller.showtoast_52f4b9c1'));
       return;
     }
-    PayCoinsPage.toPayCoinsPage(
-      onPayCoin: onPayCoin,
-      hasCoin: coinNum.value == 1,
-      hasCopyright: true,
-      // web 端专栏投币接口不支持 select_like，隐藏“同时点赞”
-      showCoinWithLike: !activeAccounts.main.accessKey.isNullOrEmpty,
+    _coins.run(
+      target: () => disposed || !isLoaded.peek() ? null : commentId,
+      wallet: () => coinBalances.main,
+      read: () => CoinOffer(
+        given: coinNum.peek(),
+        available: coinBalances.main.amount,
+        hasCopyright: true,
+        allowLike: !activeAccounts.main.accessKey.isNullOrEmpty,
+      ),
+      choose: (offer) => chooseCoins(context, offer),
+      send: (choice) => VideoHttp.coinVideo(
+        aid: commentId,
+        multiply: choice.count,
+        selectLike: choice.like ? 1 : 0,
+        avtype: 2,
+        upid: summary.author?.mid,
+        referer: url,
+      ),
+      completed: _coinResult,
     );
   }
 
-  Future<void> onPayCoin(int coin, bool coinWithLike) async {
-    final balance = coinBalances.main;
-    final res = await VideoHttp.coinVideo(
-      aid: commentId,
-      multiply: coin,
-      selectLike: coinWithLike ? 1 : 0,
-      avtype: 2,
-      upid: summary.author?.mid,
-      referer: url,
-    );
-    if (!identical(balance, coinBalances.main)) return;
+  void _coinResult(CoinChoice choice, LoadingState<void> res) {
     if (res.isSuccess) {
       SmartDialog.showToast(tr('pages.article.controller.showtoast_b95df5a5'));
-      coinNum.value += coin;
-      balance.spend(coin);
+      coinNum.value += choice.count;
       final like = stats.value?.like;
-      if (coinWithLike && like != null && like.status != true) {
+      if (choice.like && like != null && like.status != true) {
         like
           ..status = true
           ..count = (like.count ?? 0) + 1;

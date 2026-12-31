@@ -432,7 +432,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               animation: introController.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.b),
               selectIcon: const Icon(FontAwesomeIcons.b),
-              onTap: introController.actionCoinVideo,
+              onTap: () => introController.actionCoinVideo(context),
               selectStatus: introController.hasCoin,
               semanticsLabel: tr(
                 'pages.video.introduction.pgc.view.semanticslabel_9e7e005e',

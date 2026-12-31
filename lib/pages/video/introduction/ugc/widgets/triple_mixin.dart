@@ -5,7 +5,10 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/accounts/application/coins.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/pay_coins/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -25,20 +28,19 @@ mixin TripleMixin on GetxController, TickerProvider {
 
   bool get isLogin;
 
-  bool isHasCopyright(int copyright) {
-    return copyright != 2;
-  }
-
-  bool reachCoinLimit(bool hasCopyRight, num coinNum) {
-    return (!hasCopyRight && coinNum >= 1) || coinNum >= 2;
-  }
-
   int get copyright;
+  final _coins = CoinAction();
+  Object? get coinTarget;
+  Future<LoadingState<void>> sendCoins(CoinChoice choice);
+  void showCoinResult(CoinChoice choice, LoadingState<void> result);
+  CoinOffer _offer() => CoinOffer(
+    given: coinNum.peek(),
+    available: coinBalances.main.amount,
+    hasCopyright: copyright != 2,
+  );
 
-  void onPayCoin(int coin, bool coinWithLike);
-
-  void actionCoinVideo() {
-    if (!isLogin) {
+  void actionCoinVideo(BuildContext context) {
+    if (!isLogin || !activeAccounts.main.isLogin) {
       SmartDialog.showToast(
         tr(
           'pages.video.introduction.ugc.widgets.triple_mixin.showtoast_14a2c5dc',
@@ -47,10 +49,7 @@ mixin TripleMixin on GetxController, TickerProvider {
       return;
     }
 
-    final coinNum = this.coinNum.value;
-    final copyright = this.copyright;
-    final hasCopyright = isHasCopyright(copyright);
-    if (reachCoinLimit(hasCopyright, coinNum)) {
+    if (_offer().atLimit) {
       SmartDialog.showToast(
         tr(
           'pages.video.introduction.ugc.widgets.triple_mixin.showtoast_52f4b9c1',
@@ -68,10 +67,13 @@ mixin TripleMixin on GetxController, TickerProvider {
       // return;
     }
 
-    PayCoinsPage.toPayCoinsPage(
-      onPayCoin: onPayCoin,
-      hasCoin: coinNum == 1,
-      hasCopyright: hasCopyright,
+    _coins.run(
+      wallet: () => coinBalances.main,
+      target: () => isClosed ? null : coinTarget,
+      read: _offer,
+      choose: (offer) => chooseCoins(context, offer),
+      send: sendCoins,
+      completed: showCoinResult,
     );
   }
 

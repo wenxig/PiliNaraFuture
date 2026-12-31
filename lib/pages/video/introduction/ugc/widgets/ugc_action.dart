@@ -64,7 +64,7 @@ class UgcAction extends StatelessWidget {
         onCancelTriple: type == .like ? intro.onCancelTriple : null,
         onTap: switch (type) {
           .like => null,
-          .coin => intro.actionCoinVideo,
+          .coin => () => intro.actionCoinVideo(context),
           .favorite => () => intro.showFavBottomSheet(context),
         },
         onLongPress: type == .favorite

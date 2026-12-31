@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
@@ -190,27 +190,28 @@ abstract class CommonIntroController extends GetxController
   }
 
   @override
-  Future<void> onPayCoin(int coin, bool coinWithLike) async {
-    final stat = getStat();
-    if (stat == null) {
-      return;
-    }
-    final balance = coinBalances.main;
-    final res = await VideoHttp.coinVideo(
-      aid: IdUtils.bv2av(bvid),
-      multiply: coin,
-      selectLike: coinWithLike ? 1 : 0,
-      referer: 'https://www.bilibili.com/video/$bvid',
-    );
-    if (!identical(balance, coinBalances.main)) return;
+  Object? get coinTarget => getStat() == null ? null : (bvid, cid.peek());
+
+  @override
+  Future<LoadingState<void>> sendCoins(CoinChoice choice) =>
+      VideoHttp.coinVideo(
+        aid: IdUtils.bv2av(bvid),
+        multiply: choice.count,
+        selectLike: choice.like ? 1 : 0,
+        referer: 'https://www.bilibili.com/video/$bvid',
+      );
+
+  @override
+  void showCoinResult(CoinChoice choice, LoadingState<void> res) {
     if (res.isSuccess) {
+      final stat = getStat()!;
+      final coin = choice.count;
       SmartDialog.showToast(
         tr('pages.common.common_intro_controller.showtoast_b95df5a5'),
       );
       coinNum.value += coin;
-      balance.spend(coin);
       stat.coin += coin;
-      if (coinWithLike && !hasLike.value) {
+      if (choice.like && !hasLike.value) {
         stat.like++;
         hasLike.value = true;
       }

@@ -297,7 +297,7 @@ class PlayerFocus extends StatelessWidget {
             if (HardwareKeyboard.instance.isMetaPressed) {
               return true;
             }
-            introController?.actionCoinVideo();
+            introController?.actionCoinVideo(context);
             return true;
 
           case LogicalKeyboardKey.keyE:
