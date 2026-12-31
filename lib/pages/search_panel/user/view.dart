@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/search/result.dart';
+import 'package:pilinarafuture/pages/search_panel/filters.dart';
 import 'package:pilinarafuture/pages/search_panel/user/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
@@ -32,6 +33,9 @@ class _SearchUserPanelState
           SearchUserItemModel,
           SearchUserController
         > {
+  @override
+  String? getTitle(SearchUserItemModel item) => item.uname;
+
   @override
   Widget buildHeader() {
     return SliverFloatingHeaderWidget(
@@ -68,11 +72,15 @@ class _SearchUserPanelState
                 style: const ButtonStyle(
                   padding: WidgetStatePropertyAll(EdgeInsets.zero),
                 ),
-                onPressed: () => controller.onShowFilterDialog(context),
-                icon: Icon(
-                  Icons.filter_list_outlined,
-                  size: 18,
-                  color: colorScheme.primary,
+                onPressed: () => showSearchFilters(context, controller),
+                icon: SignalBuilder(
+                  builder: (_) => Icon(
+                    controller.hasKeywordFilter
+                        ? Icons.filter_list
+                        : Icons.filter_list_outlined,
+                    size: 18,
+                    color: colorScheme.primary,
+                  ),
                 ),
               ),
             ),

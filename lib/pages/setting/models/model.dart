@@ -2,10 +2,10 @@ import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart' hide PopupMenuItemSelected;
 
+import 'package:pilinarafuture/design/list_editor_dialog.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
-import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/normal_item.dart';
 import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';

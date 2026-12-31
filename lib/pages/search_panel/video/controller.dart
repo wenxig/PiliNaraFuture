@@ -1,22 +1,14 @@
-import 'dart:math';
-
-import 'package:material_ui/material_ui.dart';
-
-import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/search/domain/query.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show Mode;
 import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/video_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
@@ -131,8 +123,8 @@ class SearchVideoController
               );
             }
           }
-        } catch (e) {
-          debugPrint('Search reply preview: $e');
+        } catch (_) {
+          // A preview is optional and can contain private text.
         }
         return null;
       });
@@ -151,168 +143,20 @@ class SearchVideoController
   bool customPubBeginDate = false;
   bool customPubEndDate = false;
 
-  void onShowFilterDialog(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      constraints: BoxConstraints(
-        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
-      ),
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) {
-          final theme = Theme.of(context);
-          Widget dateWidget([bool isFirst = true]) {
-            final enable =
-                pubTimeType == null &&
-                (isFirst ? customPubBeginDate : customPubEndDate);
-            return SearchText(
-              text: DateFormatUtils.longFormat.format(
-                isFirst ? pubBeginDate : pubEndDate,
-              ),
-              textAlign: TextAlign.center,
-              onTap: (text) {
-                showDatePicker(
-                  context: context,
-                  initialDate: isFirst ? pubBeginDate : pubEndDate,
-                  firstDate: isFirst ? DateTime(2009, 6, 26) : pubBeginDate,
-                  lastDate: isFirst ? pubEndDate : DateTime.now(),
-                ).then((selectedDate) {
-                  if (selectedDate != null) {
-                    if (isFirst) {
-                      customPubBeginDate = true;
-                      pubBeginDate = selectedDate;
-                    } else {
-                      customPubEndDate = true;
-                      pubEndDate = selectedDate;
-                    }
-                    pubTimeType = null;
-                    publication = PublicationRange(pubBeginDate, pubEndDate);
-                    setState(() {});
-                    onSortSearch();
-                  }
-                });
-              },
-              bgColor: enable
-                  ? theme.colorScheme.secondaryContainer
-                  : theme.colorScheme.outline.withValues(alpha: 0.1),
-              textColor: enable
-                  ? theme.colorScheme.onSecondaryContainer
-                  : theme.colorScheme.outline.withValues(alpha: 0.8),
-            );
-          }
+  void selectDate(DateTime value, {required bool first}) {
+    if (first) {
+      customPubBeginDate = true;
+      pubBeginDate = value;
+    } else {
+      customPubEndDate = true;
+      pubEndDate = value;
+    }
+    pubTimeType = null;
+    publication = PublicationRange(pubBeginDate, pubEndDate);
+  }
 
-          return SingleChildScrollView(
-            padding: EdgeInsets.only(
-              top: 20,
-              left: 16,
-              right: 16,
-              bottom: 100 + MediaQuery.viewPaddingOf(context).bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 10),
-                Text(
-                  tr('pages.search_panel.video.controller.text_e8ff4d33'),
-                  style: const TextStyle(fontSize: 16),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: VideoPubTimeType.values.map((e) {
-                    final isCurr = e == pubTimeType;
-                    return SearchText(
-                      text: e.label,
-                      onTap: (text) {
-                        pubTimeType = e;
-                        publication = PublicationRange.preset(
-                          e,
-                          DateTime.now(),
-                        );
-                        if (finishRoute(context)) onSortSearch();
-                      },
-                      bgColor: isCurr
-                          ? theme.colorScheme.secondaryContainer
-                          : null,
-                      textColor: isCurr
-                          ? theme.colorScheme.onSecondaryContainer
-                          : null,
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  spacing: 8,
-                  children: [
-                    Expanded(child: dateWidget()),
-                    Text(
-                      tr('pages.search_panel.video.controller.text_65edbf9f'),
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                    Expanded(child: dateWidget(false)),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  tr('pages.search_panel.video.controller.text_541b7c68'),
-                  style: const TextStyle(fontSize: 16),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: VideoDurationType.values.map((e) {
-                    final isCurr = e == videoDurationType;
-                    return SearchText(
-                      text: e.label,
-                      onTap: (_) {
-                        videoDurationType = e;
-                        if (finishRoute(context)) onSortSearch(label: e.label);
-                      },
-                      bgColor: isCurr
-                          ? theme.colorScheme.secondaryContainer
-                          : null,
-                      textColor: isCurr
-                          ? theme.colorScheme.onSecondaryContainer
-                          : null,
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  tr('pages.search_panel.video.controller.text_c61e3c70'),
-                  style: const TextStyle(fontSize: 16),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: VideoZoneType.values.map((e) {
-                    final isCurr = e == videoZoneType;
-                    return SearchText(
-                      text: e.label,
-                      onTap: (_) {
-                        videoZoneType = e;
-                        if (finishRoute(context)) onSortSearch(label: e.label);
-                      },
-                      bgColor: isCurr
-                          ? theme.colorScheme.secondaryContainer
-                          : null,
-                      textColor: isCurr
-                          ? theme.colorScheme.onSecondaryContainer
-                          : null,
-                    );
-                  }).toList(),
-                ),
-                buildKeywordFilterSection(context, theme, setState),
-              ],
-            ),
-          );
-        },
-      ),
-    );
+  void selectPeriod(VideoPubTimeType value) {
+    pubTimeType = value;
+    publication = PublicationRange.preset(value, DateTime.now());
   }
 }

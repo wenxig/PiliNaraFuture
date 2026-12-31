@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
+import 'package:pilinarafuture/design/list_editor_dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
@@ -21,10 +22,13 @@ import 'package:pilinarafuture/pages/search_panel/all/widgets/activity.dart';
 import 'package:pilinarafuture/pages/search_panel/all/widgets/esports.dart';
 import 'package:pilinarafuture/pages/search_panel/all/widgets/user.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
+import 'package:pilinarafuture/pages/search_panel/keyword_editor.dart';
 import 'package:pilinarafuture/pages/search_panel/pgc/widgets/item.dart';
+import 'package:pilinarafuture/pages/search_panel/user/controller.dart';
+import 'package:pilinarafuture/pages/search_panel/user/view.dart';
+import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/video/view.dart';
 import 'package:pilinarafuture/pages/search_result/controller.dart';
-import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
@@ -33,6 +37,23 @@ SearchResultController _session() {
   final session = SearchResultController('filter-test')..start();
   addTearDown(session.dispose);
   return session;
+}
+
+class _Users extends SearchUserController {
+  _Users() : super(session: _session(), searchType: .bili_user);
+
+  @override
+  Future<LoadingState<SearchUserData>> customGetData() async => Success(
+    SearchUserData(
+      list: [
+        SearchUserItemModel(mid: 100, uname: 'first'),
+        SearchUserItemModel(mid: 101, uname: 'other'),
+      ],
+    ),
+  );
+
+  @override
+  Future<void> onLoadMore() async {}
 }
 
 class _SearchController extends SearchAllController {
@@ -371,20 +392,50 @@ void main() {
     expect(controller.requests, 2);
   });
 
+  testWidgets('用户昵称筛选使用原昵称，清除后恢复全部用户', (tester) async {
+    final users = _Users();
+    await tester.runAsync(() => people.setRemark(101, 'first'));
+    addTearDown(() => people.setRemark(101, ''));
+    users.includeKeywords.add('first');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SearchUserPanel(
+            session: users.session,
+            searchType: .bili_user,
+            create: ({required session, required searchType}) => users,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SearchUserItem>(find.byType(SearchUserItem)).item.mid,
+      100,
+    );
+    await tester.tap(find.byIcon(Icons.filter_list));
+    await tester.pumpAndSettle();
+    expect(find.text('关键词过滤'), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(InputChip),
+        matching: find.byIcon(Icons.clear),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(SearchUserItem), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('编辑器拒绝空标签，标签特殊字符按字面接受，标题仍校验正则', (tester) async {
     final controller = _SearchController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: StatefulBuilder(
-            builder: (context, setState) =>
-                controller.buildKeywordFilterSection(
-                  context,
-                  Theme.of(context),
-                  setState,
-                ),
-          ),
+          body: SearchKeywordEditor(controller),
         ),
       ),
     );

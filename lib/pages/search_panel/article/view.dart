@@ -7,6 +7,7 @@ import 'package:pilinarafuture/models/common/search/article_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/article/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/article/widgets/item.dart';
+import 'package:pilinarafuture/pages/search_panel/filters.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
@@ -73,11 +74,10 @@ class _SearchArticlePanelState
                 style: const ButtonStyle(
                   padding: WidgetStatePropertyAll(EdgeInsets.zero),
                 ),
-                onPressed: () => controller.onShowFilterDialog(context),
+                onPressed: () => showSearchFilters(context, controller),
                 icon: SignalBuilder(
                   builder: (_) => Icon(
-                    controller.includeKeywords.isNotEmpty ||
-                            controller.excludeKeywords.isNotEmpty
+                    controller.hasKeywordFilter
                         ? Icons.filter_list
                         : Icons.filter_list_off,
                     size: 18,

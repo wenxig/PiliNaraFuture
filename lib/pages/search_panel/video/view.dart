@@ -9,6 +9,7 @@ import 'package:pilinarafuture/models/common/search/video_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/pages/search_panel/filters.dart';
 import 'package:pilinarafuture/pages/search_panel/video/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -83,7 +84,7 @@ mixin SearchVideoPanelMixin<
                               : colorScheme.outline,
                           onTap: (_) => controller
                             ..selectedType.value = e
-                            ..onSortSearch(),
+                            ..onReload(),
                         ),
                       ),
                   ],
@@ -100,11 +101,10 @@ mixin SearchVideoPanelMixin<
                 style: const ButtonStyle(
                   padding: WidgetStatePropertyAll(EdgeInsets.zero),
                 ),
-                onPressed: () => controller.onShowFilterDialog(context),
+                onPressed: () => showSearchFilters(context, controller),
                 icon: SignalBuilder(
                   builder: (_) => Icon(
-                    controller.includeKeywords.isNotEmpty ||
-                            controller.excludeKeywords.isNotEmpty
+                    controller.hasKeywordFilter
                         ? Icons.filter_list
                         : Icons.filter_list_off,
                     size: 18,

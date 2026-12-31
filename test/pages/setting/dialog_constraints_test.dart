@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/list_editor_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/dual_slider_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
 
 void main() {
   testWidgets('千条列表滚动和删除前一项后仍保留编辑草稿', (tester) async {
