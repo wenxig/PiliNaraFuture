@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_markdown_plus_latex/flutter_markdown_plus_latex.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart' hide TextField;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -18,30 +17,30 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/chat/application/playback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/ai_chat/models.dart';
 import 'package:pilinarafuture/pages/ai_chat/timestamp_parser.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class AiChatPage extends CommonSlidePage {
-  const AiChatPage({super.key, required this.heroTag});
+  const AiChatPage({super.key, required this.controller});
 
-  final String heroTag;
+  final AiChatController controller;
 
   @override
   State<AiChatPage> createState() => _AiChatPageState();
 }
 
 class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
-  late final AiChatController chatCtl;
+  AiChatController get chatCtl => widget.controller;
   final _inputCtl = RichTextEditingController();
   final _focusNode = FocusNode(onKeyEvent: _handleKeyEvent);
   final _scrollCtl = ScrollController();
@@ -101,7 +100,6 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
   @override
   void initState() {
     super.initState();
-    chatCtl = Get.find<AiChatController>(tag: widget.heroTag);
     _templates = AiChatService.getTemplates();
     _scrollCtl.addListener(_onScroll);
     _ribbonScrollCtl.addListener(_updateRibbonFadeMask);
@@ -1414,60 +1412,27 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
     );
   }
 
-  String _formatSeekTime(int seconds) {
-    final h = seconds ~/ 3600;
-    final m = (seconds % 3600) ~/ 60;
-    final s = seconds % 60;
-    if (h > 0) {
-      return '${h.toString().padLeft(2, '0')}:'
-          '${m.toString().padLeft(2, '0')}:'
-          '${s.toString().padLeft(2, '0')}';
-    }
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-  }
-
   Future<void> _seekToTimestamp(int seconds, {int? partPage}) async {
     try {
-      final videoCtl = Get.find<VideoDetailController>(tag: widget.heroTag);
-      if (partPage != null && chatCtl.isMultiPart) {
-        final targetPart = chatCtl.findPartByPage(partPage);
-        if (targetPart == null) {
-          SmartDialog.showToast(tr('sync.partMissing', [partPage]));
-          return;
-        }
-        if (targetPart.cid != null && targetPart.cid != videoCtl.cid.value) {
-          final partDuration = targetPart.duration;
-          if (partDuration != null &&
-              partDuration > 0 &&
-              seconds > partDuration) {
-            SmartDialog.showToast(tr('sync.partTime', [partPage]));
-            return;
-          }
-          final ugcIntroCtr = Get.find<UgcIntroController>(tag: widget.heroTag);
-          final ok = await ugcIntroCtr.onChangeEpisode(
-            targetPart,
-            manual: true,
-            seekTo: Duration(seconds: seconds),
-          );
-          if (ok) {
-            SmartDialog.showToast(
-              tr('sync.partJump', [partPage, _formatSeekTime(seconds)]),
-            );
-          } else {
-            SmartDialog.showToast(tr('sync.partFailed'));
-          }
-          return;
-        }
-      }
-
-      final duration = videoCtl.plPlayerController.duration.value;
-      if (duration > 0 && seconds > duration) {
-        SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_214e94ce'));
-        return;
-      }
-      videoCtl.plPlayerController.seekTo(Duration(seconds: seconds));
+      final result = await chatCtl.jump(seconds, page: partPage);
+      if (!mounted) return;
+      final notice = switch (result) {
+        ChatJump.moved => null,
+        ChatJump.changedPart => tr('sync.partJump', [
+          partPage,
+          DurationUtils.formatDuration(seconds),
+        ]),
+        ChatJump.missingPart => tr('sync.partMissing', [partPage]),
+        ChatJump.outsidePart => tr('sync.partTime', [partPage]),
+        ChatJump.outsideVideo => tr('pages.ai_chat.view.showtoast_214e94ce'),
+        ChatJump.unableToSwitch => tr('sync.partFailed'),
+        ChatJump.unavailable => tr('pages.ai_chat.view.showtoast_eda742d0'),
+      };
+      if (notice != null) SmartDialog.showToast(notice);
     } catch (_) {
-      SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_eda742d0'));
+      if (mounted) {
+        SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_eda742d0'));
+      }
     }
   }
 
@@ -1667,19 +1632,6 @@ class _PartPickerSheetState extends State<_PartPickerSheet> {
     }
   }
 
-  String _formatDuration(int? seconds) {
-    if (seconds == null || seconds <= 0) return '';
-    final h = seconds ~/ 3600;
-    final m = (seconds % 3600) ~/ 60;
-    final s = seconds % 60;
-    if (h > 0) {
-      return '${h.toString().padLeft(2, '0')}:'
-          '${m.toString().padLeft(2, '0')}:'
-          '${s.toString().padLeft(2, '0')}';
-    }
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1815,10 +1767,12 @@ class _PartPickerSheetState extends State<_PartPickerSheet> {
                   final isLoaded = loadedCtx != null;
                   final isSelected = cid != null && _selectedCids.contains(cid);
                   final isPlaying = cid != null && cid == curCid;
-                  final title = (part.part?.trim().isNotEmpty ?? false)
-                      ? part.part!.trim()
-                      : tr('parts.number', [page]);
-                  final dur = _formatDuration(part.duration);
+                  final title = partTitle(
+                    part,
+                    page,
+                    fallback: tr('parts.number', [page]),
+                  );
+                  final dur = partDuration(part.duration);
 
                   return Material(
                     color: isLoaded

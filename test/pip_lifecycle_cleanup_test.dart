@@ -17,6 +17,7 @@ import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
+import 'package:pilinarafuture/pages/video/chat.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/discussion.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -885,6 +886,8 @@ void main() {
 
       final discussion = videoCtr.bindDiscussion(DetailDiscussion(videoCtr));
       discussion.count.value = 43;
+      final chat = videoCtr.bindChat(DetailChat(videoCtr));
+      chat.hasVideoContext.value = true;
       // 1. Pop 收起后 300ms 内闪电展开：旧注册项尚未被 Route1 删除，
       // 通过 markAsDirty + expectStaleRouteDelete + Get.put 绑定新路由
       videoCtr
@@ -916,6 +919,9 @@ void main() {
         videoCtr.bindDiscussion(DetailDiscussion(videoCtr)),
         same(discussion),
       );
+      expect(videoCtr.bindChat(DetailChat(videoCtr)), same(chat));
+      expect(chat.hasVideoContext.value, isTrue);
+      expect(chat.disposed, isFalse);
       expect(discussion.count.value, 43);
       expect(discussion.disposed, isFalse);
 
@@ -925,6 +931,7 @@ void main() {
 
       expect(videoCtr.isClosed, isTrue);
       expect(discussion.disposed, isTrue);
+      expect(chat.disposed, isTrue);
       expect(videoCtr.replies, isNull);
       expect(introCtr.isClosed, isTrue);
       expect(introCtr.disposedCount, 1);

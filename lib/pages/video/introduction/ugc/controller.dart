@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
@@ -31,7 +30,6 @@ import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/staff.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
-import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
@@ -485,9 +483,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       if (lastBvid != bvid) {
         reload = true;
         aiConclusionResult = null;
-        if (Get.isRegistered<AiChatController>(tag: heroTag)) {
-          Get.find<AiChatController>(tag: heroTag).clearMessages();
-        }
+        videoDetailCtr.clearChat();
 
         if (cover != null && cover.isNotEmpty) {
           videoDetailCtr.cover.value = cover;

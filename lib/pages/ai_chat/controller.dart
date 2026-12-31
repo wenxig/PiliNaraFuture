@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/chat/application/playback.dart';
 import 'package:pilinarafuture/features/subtitles/application/transcript.dart';
 import 'package:pilinarafuture/features/subtitles/data/source.dart';
 import 'package:pilinarafuture/grpc/dm.dart';
@@ -14,13 +14,12 @@ import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/ai_chat/models.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-class AiChatController extends GetxController {
+class AiChatController extends ViewModel {
   final messages = ListSignal(<ChatMessage>[]);
   final isRequesting = signal(false);
   final subtitleWarning = signal(false);
@@ -39,12 +38,14 @@ class AiChatController extends GetxController {
   /// 最近一次追加成功的分P序号集合，用于触发新入队胶囊的弹性入场动效。
   final newlyAddedPartPages = SetSignal(<int>{});
 
-  final String heroTag;
-  late final VideoDetailController _videoCtl;
+  AiChatController(this._playback);
 
-  AiChatController({required this.heroTag});
+  final ChatPlayback _playback;
+  late final _parts = computed(() => ChatParts(_playback.details?.pages));
+  late final _loadedCids = computed(
+    () => {for (final part in loadedParts) part.cid},
+  );
 
-  // --- Dynamic system prompts ---
   static const _systemPromptA =
       '你是一个智能问答助手。当前对话尚未关联任何视频内容。请使用你的通用知识库回答用户的问题。'
       '如果用户的提问明确指向某个特定视频的内容（如"视频里说了什么"），'
@@ -100,24 +101,20 @@ class AiChatController extends GetxController {
   Timer? _subtitleWarningTimer;
 
   @override
-  void onInit() {
-    super.onInit();
-    _videoCtl = Get.find<VideoDetailController>(tag: heroTag);
-  }
-
-  @override
-  void onClose() {
+  void release() {
     cancelRequest();
     _stopReasoningTimer();
     _hideSubtitleWarning();
-    super.onClose();
+    _parts.dispose();
+    _loadedCids.dispose();
+    super.release();
   }
 
   void _showSubtitleWarning() {
     _subtitleWarningTimer?.cancel();
     subtitleWarning.value = true;
     _subtitleWarningTimer = Timer(const Duration(seconds: 4), () {
-      if (!isClosed) subtitleWarning.value = false;
+      if (!disposed) subtitleWarning.value = false;
     });
   }
 
@@ -127,70 +124,24 @@ class AiChatController extends GetxController {
     subtitleWarning.value = false;
   }
 
-  UgcIntroController? get _ugcIntroCtl =>
-      Get.isRegistered<UgcIntroController>(tag: heroTag)
-      ? Get.find<UgcIntroController>(tag: heroTag)
-      : null;
-
-  bool get hasSubtitles => _videoCtl.subtitles.isNotEmpty;
-
-  /// 当前视频的全部分P列表（响应式读取 `videoDetail.value.pages`）。
-  List<Part> get videoParts =>
-      _ugcIntroCtl?.videoDetail.value.pages ?? const [];
-
-  /// 是否为多P视频（严格只在 pages.length > 1 时启用多P UI 与协议）。
+  bool get hasSubtitles => _playback.subtitleUrl?.isNotEmpty ?? false;
+  List<Part> get videoParts => _parts.value.all;
   bool get isMultiPart => videoParts.length > 1;
+  int get currentCid => _playback.cid;
+  Part? get currentPart => _parts.value.current(currentCid);
+  int partPageOf(Part part, [int? fallbackIndex]) =>
+      _parts.value.pageOf(part, fallbackIndex);
+  int get currentPartPage => switch (currentPart) {
+    final part? => partPageOf(part),
+    null => 1,
+  };
+  int get maxPartPage => _parts.value.maxPage;
+  bool isPartLoaded(int? cid) => cid != null && _loadedCids.value.contains(cid);
 
-  /// 当前正在播放的 cid（响应式）。
-  int get currentCid => _videoCtl.cid.value;
-
-  /// 当前正在播放的分P对象。
-  Part? get currentPart {
-    final parts = videoParts;
-    if (parts.isEmpty) return null;
-    final cid = currentCid;
-    return parts.firstWhereOrNull((p) => p.cid == cid) ?? parts.first;
+  Future<ChatJump> jump(int seconds, {int? page}) async {
+    if (disposed) return .unavailable;
+    return _parts.value.jump(_playback, seconds, page: page);
   }
-
-  int partPageOf(Part part, [int? fallbackIndex]) {
-    if (part.page != null && part.page! > 0) return part.page!;
-    if (fallbackIndex != null) return fallbackIndex + 1;
-    final idx = videoParts.indexOf(part);
-    return idx >= 0 ? idx + 1 : 1;
-  }
-
-  int get currentPartPage {
-    final parts = videoParts;
-    if (parts.isEmpty) return 1;
-    final cid = currentCid;
-    final idx = parts.indexWhere((p) => p.cid == cid);
-    if (idx >= 0) return partPageOf(parts[idx], idx);
-    return partPageOf(parts.first, 0);
-  }
-
-  int get maxPartPage {
-    final parts = videoParts;
-    if (parts.isEmpty) return 1;
-    var maxPage = parts.length;
-    for (var i = 0; i < parts.length; i++) {
-      final p = partPageOf(parts[i], i);
-      if (p > maxPage) maxPage = p;
-    }
-    return maxPage;
-  }
-
-  Part? findPartByPage(int page) {
-    final parts = videoParts;
-    if (parts.isEmpty || page < 1) return null;
-    for (var i = 0; i < parts.length; i++) {
-      if (partPageOf(parts[i], i) == page) return parts[i];
-    }
-    if (page <= parts.length) return parts[page - 1];
-    return null;
-  }
-
-  bool isPartLoaded(int? cid) =>
-      cid != null && loadedParts.any((e) => e.cid == cid);
 
   bool get isCurrentPartLoaded {
     if (!isMultiPart) return hasVideoContext.value;
@@ -200,34 +151,17 @@ class AiChatController extends GetxController {
   int get totalLoadedChars =>
       loadedParts.fold<int>(0, (sum, e) => sum + e.charCount);
 
-  String _formatDuration(int? seconds) {
-    if (seconds == null || seconds <= 0) return '';
-    final h = seconds ~/ 3600;
-    final m = (seconds % 3600) ~/ 60;
-    final s = seconds % 60;
-    if (h > 0) {
-      return '${h.toString().padLeft(2, '0')}:'
-          '${m.toString().padLeft(2, '0')}:'
-          '${s.toString().padLeft(2, '0')}';
-    }
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-  }
-
   String _buildVideoInfo() {
-    String info = '';
-    try {
-      final videoDetail = _ugcIntroCtl?.videoDetail.value;
-      final title = videoDetail?.title;
-      final desc = videoDetail?.desc;
-      if (title != null && title.isNotEmpty) {
-        info = '视频标题：$title\n';
-      }
-      if (desc != null && desc.isNotEmpty) {
-        info += '视频简介：$desc\n';
-      }
-      if (info.isNotEmpty) info += '\n';
-    } catch (_) {}
-    return info;
+    final details = _playback.details;
+    final info = StringBuffer();
+    if (details?.title case final title? when title.isNotEmpty) {
+      info.writeln('视频标题：$title');
+    }
+    if (details?.desc case final description? when description.isNotEmpty) {
+      info.writeln('视频简介：$description');
+    }
+    if (info.isNotEmpty) info.writeln();
+    return info.toString();
   }
 
   String _buildMultiPartBaseContext() {
@@ -238,10 +172,8 @@ class AiChatController extends GetxController {
       for (var i = 0; i < parts.length; i++) {
         final p = parts[i];
         final page = partPageOf(p, i);
-        final title = (p.part?.trim().isNotEmpty ?? false)
-            ? p.part!.trim()
-            : '第$page分P';
-        final dur = _formatDuration(p.duration);
+        final title = partTitle(p, page);
+        final dur = partDuration(p.duration);
         sb.writeln(
           dur.isNotEmpty ? '- P$page [$dur] $title' : '- P$page $title',
         );
@@ -289,13 +221,13 @@ class AiChatController extends GetxController {
 
   Future<void> _loadVideoContext(CancelToken token) async {
     final videoInfo = _buildVideoInfo();
-    final hasSubs = hasSubtitles;
+    final url = _playback.subtitleUrl;
+    final hasSubs = url != null && url.isNotEmpty;
     String? subtitleText;
 
     if (hasSubs) {
-      final subtitle = _videoCtl.subtitles.first;
       final body = await subtitleSource.body(
-        subtitle.subtitleUrl!,
+        url,
         cancelToken: token,
       );
       if (!_isCurrentRequest(token)) return;
@@ -344,9 +276,7 @@ class AiChatController extends GetxController {
     })
   >
   _fetchPartSubtitle(Part part, int page, CancelToken token) async {
-    final title = (part.part?.trim().isNotEmpty ?? false)
-        ? part.part!.trim()
-        : '第$page分P';
+    final title = partTitle(part, page);
     final cid = part.cid;
     if (cid == null) {
       return (
@@ -362,11 +292,11 @@ class AiChatController extends GetxController {
 
     try {
       String? subtitleUrl;
-      if (cid == _videoCtl.cid.value && _videoCtl.subtitles.isNotEmpty) {
-        subtitleUrl = _videoCtl.subtitles.first.subtitleUrl;
+      if (cid == currentCid && hasSubtitles) {
+        subtitleUrl = _playback.subtitleUrl;
       } else {
         final playInfoRes = await VideoHttp.playInfo(
-          bvid: _videoCtl.bvid,
+          bvid: _playback.bvid,
           cid: cid,
           cancelToken: token,
         );
@@ -386,7 +316,7 @@ class AiChatController extends GetxController {
           if (subs != null && subs.isNotEmpty) {
             subtitleUrl = subs.first.subtitleUrl;
           } else if (!activeAccounts.heartbeat.isLogin) {
-            final dmRes = await DmGrpc.dmView(_videoCtl.aid, cid);
+            final dmRes = await DmGrpc.dmView(_playback.aid, cid);
             if (!_isCurrentRequest(token)) {
               return (
                 part: part,
@@ -584,7 +514,7 @@ class AiChatController extends GetxController {
       final payloadBuf = StringBuffer();
       for (final item in succeeded) {
         if (payloadBuf.isNotEmpty) payloadBuf.writeln();
-        final dur = _formatDuration(item.part.duration);
+        final dur = partDuration(item.part.duration);
         payloadBuf.writeln(
           dur.isNotEmpty
               ? '### P${item.page}：${item.title}（时长 $dur）'
@@ -738,7 +668,7 @@ class AiChatController extends GetxController {
   }
 
   bool _isCurrentRequest(CancelToken token) =>
-      identical(_requestToken, token) && !token.isCancelled && !isClosed;
+      identical(_requestToken, token) && !token.isCancelled && !disposed;
 
   ({String? apiContent, int? defaultPartPage}) _resolveMultiPartPromptScope(
     String prompt, {
@@ -789,7 +719,7 @@ class AiChatController extends GetxController {
     List<Part>? partsToLoad,
     required String errorPrefix,
   }) async {
-    if (_requestToken != null || isClosed) return;
+    if (_requestToken != null || disposed) return;
     final profile = currentProfile;
     final token = CancelToken();
     _requestToken = token;

@@ -4,11 +4,15 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/features/chat/application/playback.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
+
+class _Playback extends Fake implements ChatPlayback {}
 
 void main() {
   late Directory temp;
@@ -57,10 +61,10 @@ void main() {
         {'name': 'global', 'model': 'global-model'},
         profile,
       ], 0);
-      final first = AiChatController(heroTag: 'first')
+      final first = AiChatController(_Playback())
         ..selectedProfile.value = profile;
       expect(
-        AiChatController(heroTag: 'second').currentProfile['model'],
+        AiChatController(_Playback()).currentProfile['model'],
         'global-model',
       );
       final paths = <String>[];

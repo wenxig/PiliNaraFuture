@@ -22,6 +22,7 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/chat/application/playback.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/features/segments/application/drafts.dart';
@@ -287,6 +288,14 @@ class VideoDetailController extends GetxController
   }
 
   void refreshRelated(String video) => _related?.switchTo(video);
+
+  AiChatController? _chat;
+  AiChatController bindChat(ChatPlayback playback) {
+    if (_resourcesDisposed) throw StateError('Closed playback session');
+    return _chat ??= (AiChatController(playback)..start());
+  }
+
+  void clearChat() => _chat?.clearMessages();
 
   VideoReplyController? _replies;
   VideoReplyController? get replies => _replies;
@@ -597,7 +606,7 @@ class VideoDetailController extends GetxController
       _handleNeedsPlayerInit;
 
   Future<void> _handleNeedsPlayerInit() async {
-    if (!_ownsPlayback) return;
+    if (!ownsPlayback) return;
     if (plPlayerController.isCurrentVideoSource(bvid: bvid, cid: cid.value)) {
       playedTime = plPlayerController.videoPlayerController?.state.position;
     }
@@ -992,7 +1001,7 @@ class VideoDetailController extends GetxController
         cid.peek() == id &&
         bvid == video &&
         identical(player, plPlayerController) &&
-        _ownsPlayback;
+        ownsPlayback;
   }
 
   /// 播放器手动画质菜单使用：接口声明的画质列表中剔除用户屏蔽的档位，
@@ -1053,7 +1062,7 @@ class VideoDetailController extends GetxController
   void updatePlayer() {
     final currentVideoQa = this.currentVideoQa.value;
     if (currentVideoQa == null) return;
-    if (!_ownsPlayback) return;
+    if (!ownsPlayback) return;
     _autoPlay.value = true;
     if (plPlayerController.isCurrentVideoSource(bvid: bvid, cid: cid.value)) {
       playedTime = plPlayerController.videoPlayerController?.state.position;
@@ -1139,7 +1148,7 @@ class VideoDetailController extends GetxController
     bool? autoplay,
     bool autoFullScreenFlag = false,
   }) async {
-    if (!_ownsPlayback) return;
+    if (!ownsPlayback) return;
     if (!isFileSource && (videoUrl == null || audioUrl == null)) {
       if (autoplay != null) _autoPlay.value = autoplay;
       await queryVideoUrl(autoFullScreenFlag: autoFullScreenFlag);
@@ -1154,7 +1163,7 @@ class VideoDetailController extends GetxController
     if (isFileSource) {
       await _loadLocalPlaybackMeta();
     }
-    if (!_ownsPlayback || revision != _sourceRevision) return;
+    if (!ownsPlayback || revision != _sourceRevision) return;
     final seek =
         _playbackResume.pendingTarget ??
         defaultST ??
@@ -1191,7 +1200,7 @@ class VideoDetailController extends GetxController
       pgcType: isUgc ? null : pgcType,
       videoType: videoType,
       onInit: () {
-        if (!_ownsPlayback || revision != _sourceRevision) return;
+        if (!ownsPlayback || revision != _sourceRevision) return;
         videoState.value = true;
         final output = plPlayerController.videoController;
         if (output != null && !firstFrame.value) {
@@ -1200,7 +1209,7 @@ class VideoDetailController extends GetxController
             output: Listenable.merge([output.id, output.rect]),
             sizes: output.player.stream.size,
             hasPicture: () {
-              if (!_ownsPlayback || revision != _sourceRevision) return false;
+              if (!ownsPlayback || revision != _sourceRevision) return false;
               if (kIsWeb) return true;
               final rect = output.rect.value;
               final state = output.player.state;
@@ -1225,7 +1234,7 @@ class VideoDetailController extends GetxController
     // 检查 controller 是否已关闭，如果已关闭则跳过后续的资源加载操作
     // （播放信息、弹幕趋势、SponsorBlock 等），避免已销毁的 controller
     // 触发不必要的异步操作和 UI 更新
-    if (!_ownsPlayback || revision != _sourceRevision) {
+    if (!ownsPlayback || revision != _sourceRevision) {
       if (kDebugMode) {
         debugPrint(
           '[VideoDetail] playerInit: controller is closed, skipping resource loading',
@@ -1285,7 +1294,7 @@ class VideoDetailController extends GetxController
 
   bool isQuerying = false;
 
-  bool get _ownsPlayback =>
+  bool get ownsPlayback =>
       (!isClosed || isEnteringPip) &&
       _mediaOwner != null &&
       identical(PlPlayerController.playOwner, _mediaOwner);
@@ -1382,7 +1391,7 @@ class VideoDetailController extends GetxController
     final recordingMid = activeAccounts.get(AccountType.heartbeat).mid;
     final videoMid = activeAccounts.get(AccountType.video).mid;
     bool isCurrent() =>
-        _ownsPlayback &&
+        ownsPlayback &&
         revision == _sourceRevision &&
         requestedBvid == bvid &&
         requestedCid == cid.value &&
@@ -2035,7 +2044,7 @@ class VideoDetailController extends GetxController
       pages[index],
       seekTo: time > 0 ? Duration(milliseconds: time) : null,
     );
-    if (changed && cid.value == lastCid && _ownsPlayback) {
+    if (changed && cid.value == lastCid && ownsPlayback) {
       SmartDialog.showToast(
         tr('pages.video.controller.showtoast_4d32954f', [index + 1]),
       );
@@ -2078,7 +2087,7 @@ class VideoDetailController extends GetxController
     final requestedBvid = bvid;
     final recordingMid = activeAccounts.get(AccountType.heartbeat).mid;
     bool isCurrent() =>
-        _ownsPlayback &&
+        ownsPlayback &&
         revision == _sourceRevision &&
         requestedCid == cid.value &&
         requestedBvid == bvid &&
@@ -2228,6 +2237,8 @@ class VideoDetailController extends GetxController
   void _disposeOwnedResources() {
     _related?.dispose();
     _related = null;
+    _chat?.dispose();
+    _chat = null;
     _replies?.dispose();
     _replies = null;
     firstFrame.dispose();
@@ -2255,7 +2266,6 @@ class VideoDetailController extends GetxController
     _acceptingAudioSync = false;
     _pendingAudioSyncPosition = null;
     danmakuMaskController.dispose();
-    Get.delete<AiChatController>(tag: heroTag);
   }
 
   /// 退休小窗保活的旧视频详情 controller：路由 pop 时 onClose 因 isEnteringPip

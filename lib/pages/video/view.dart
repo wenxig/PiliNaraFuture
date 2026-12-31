@@ -42,13 +42,13 @@ import 'package:pilinarafuture/models/common/pgc_episode_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode_base.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
-import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/ai_chat/view.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/danmaku/view.dart';
 import 'package:pilinarafuture/pages/episode_panel/view.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
+import 'package:pilinarafuture/pages/video/chat.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/discussion.dart';
 import 'package:pilinarafuture/pages/video/first_frame.dart';
@@ -558,14 +558,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       }
     }
 
-    // introController 是惰性字段（见字段声明），必须在三条赋值路径
-    // 汇合之后才能求值 runtimeType
     _setPlayCallBack();
-
-    // AI chat controller - create if not already registered (PiP reuse)
-    if (!Get.isRegistered<AiChatController>(tag: heroTag)) {
-      Get.put(AiChatController(heroTag: heroTag), tag: heroTag);
-    }
 
     // 必须在 videoDetailController 三条赋值路径（恢复/新建）汇合之后绑定
     videoDetailController.onRequestInAppPip = _enterInAppPipManually;
@@ -2892,7 +2885,11 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   void showAiChatBottomSheet() {
     videoDetailController.childKey.currentState?.showBottomSheet(
       constraints: const BoxConstraints(),
-      (context) => AiChatPage(heroTag: heroTag),
+      (context) => AiChatPage(
+        controller: videoDetailController.bindChat(
+          DetailChat(videoDetailController),
+        ),
+      ),
     );
   }
 

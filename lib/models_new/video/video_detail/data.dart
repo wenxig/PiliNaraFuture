@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
+
+import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/argue_info.dart';
@@ -8,10 +11,10 @@ import 'package:pilinarafuture/models_new/video/video_detail/rights.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/staff.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/ugc_season.dart';
-import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 
+/// A response snapshot may change title, chapters or statistics while the
+/// current CID stays the same. Snapshot identity is distinct from media ID.
 class VideoDetailData {
   String? bvid;
   int? aid;
@@ -134,18 +137,4 @@ class VideoDetailData {
             .toList(),
         redirectUrl: nonNullOrEmptyString(json['redirect_url']),
       );
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) {
-      return true;
-    }
-    if (other is VideoDetailData) {
-      return cid == other.cid;
-    }
-    return false;
-  }
-
-  @override
-  int get hashCode => cid.hashCode;
 }
