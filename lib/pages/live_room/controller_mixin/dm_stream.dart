@@ -226,15 +226,13 @@ mixin _LiveDMStreamMixin
           title.value = obj['data']['title'];
           break;
         case 'MESSAGEBOX_USER_MEDAL_CHANGE':
-          if (kDebugMode) {
-            debugPrint(Utils.jsonEncoder.convert(obj));
-          }
-          if (isMainLogin) {
+          if (isMainLogin && _medals.current) {
             final json = obj['data']['uinfo_medal'];
             final updateRuid = json['ruid'];
             final medalRuid = medal.peek()?.ruid;
             if (medalRuid == updateRuid ||
                 (medalRuid == null && updateRuid == ruid)) {
+              _readMedal++;
               medal.value = .fromJson(json);
             }
           }

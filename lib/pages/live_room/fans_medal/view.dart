@@ -10,6 +10,7 @@ import 'package:pilinarafuture/models_new/live/live_fans_medal/item.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 
 class FansMedalPanel extends StatefulWidget {
@@ -28,20 +29,19 @@ class FansMedalPanel extends StatefulWidget {
   State<FansMedalPanel> createState() => _FansMedalPanelState();
 }
 
-class _FansMedalPanelState extends State<FansMedalPanel> {
+class _FansMedalPanelState extends State<FansMedalPanel> with ModelOwner {
   LiveRoomController get _liveController => widget.liveRoomController;
-  FansMedalController get _medalController => _liveController.medalController;
+  late final _medalController = own(
+    FansMedalController(
+      roomId: _liveController.roomId,
+      targetId: _liveController.ruid,
+    ),
+  );
 
   @override
   void initState() {
     super.initState();
-    _medalController
-      ..roomId = _liveController.roomId
-      ..targetId = _liveController.ruid;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _liveController.getUserMedal();
-      _medalController.onRefresh();
-    });
+    _liveController.getUserMedal();
   }
 
   @override
@@ -269,11 +269,10 @@ class _FansMedalListState extends State<_FansMedalList> {
     setState(() => _acting = true);
     try {
       final isWearing = item.medal.wearingStatus == 1;
-      final ok = isWearing
-          ? await widget.medalController.onTakeOff(item)
-          : await widget.medalController.onWear(item);
-      if (!ok || !mounted) return;
-      final res = await widget.liveRoomController.getUserMedal();
+      final room = widget.liveRoomController;
+      final ok = await widget.medalController.toggle(item);
+      if (!ok || room.isControllerClosed) return;
+      final res = await room.getUserMedal();
       if (!mounted) return;
       if (isWearing) {
         SmartDialog.showToast(

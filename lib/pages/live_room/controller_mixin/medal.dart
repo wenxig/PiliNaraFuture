@@ -1,71 +1,77 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveMedalMixin on GetxController, _LiveDataMixin {
-  late bool hasMedal = false;
-  late final medal = Signal<UinfoMedal?>(null);
-  late final FansMedalController medalController = Get.putOrFind(
-    () => FansMedalController(roomId: roomId, targetId: ruid),
-    tag: heroTag,
-  );
-
-  Future<bool> getUserMedal() async {
-    if (isControllerClosed || ruid == null) return false;
-
-    final res = await LiveHttp.userMedalInfo(uid: mid, upId: ruid!);
-    if (res case Success(:final response)) {
-      _handleMedalInfo(response);
-      return true;
-    } else {
-      return false;
-    }
-  }
-
-  void _handleMedalInfo(Medal response, {bool isInit = false}) {
-    hasMedal = response.hasMedal;
-    final currShow = response.currShow;
-
-    // autoWearMedal
-    if (isInit && Pref.autoWearMedal) {
-      final lookupV2 = response.lookupV2;
-      final currWeared = response.currWearedV2;
-      if (lookupV2 != null && lookupV2.ruid != currWeared?.ruid) {
-        _autoWearMedal(currShow, lookupV2);
-        return;
-      }
-    }
-
-    medal.value = currShow;
-  }
-
-  Future<void> _autoWearMedal(UinfoMedal? currShow, UinfoMedal lookupV2) async {
-    var id = lookupV2.id;
-    if (id == null || id == 0) {
-      final realLookupV2 = (await LiveHttp.userMedalInfo(
-        uid: mid,
-        upId: ruid!,
-      )).dataOrNull?.lookupV2;
-      if (isClosed) return;
-      id = realLookupV2?.id;
-      if (realLookupV2 == null || id == null || id == 0) {
-        medal.value = currShow;
-        return;
-      }
-      lookupV2 = realLookupV2;
-    }
-    final res = await LiveHttp.wearFansMedal(medalId: id);
-    if (isClosed) return;
-    if (res.isSuccess) {
-      medal.value = lookupV2;
-    } else {
-      medal.value = currShow;
-    }
-  }
+  final _ownsMedal = signal(false);
+  bool get hasMedal => _ownsMedal.value;
+  final medal = Signal<UinfoMedal?>(null);
+  late final MedalSession _medals;
+  int _readMedal = 0;
 
   @override
-  void onClose() {
-    if (!isInPipMode.value) {
-      Get.delete<FansMedalController>(tag: heroTag);
+  void onInit() {
+    super.onInit();
+    _medals = activeMedals;
+  }
+
+  Future<bool> getUserMedal() async {
+    final anchor = ruid;
+    if (isControllerClosed || anchor == null || !_medals.current) return false;
+    final target = roomId;
+    final read = ++_readMedal;
+    final revision = _medals.revision;
+    final res = await LiveHttp.userMedalInfo(uid: mid, upId: anchor);
+    if (isControllerClosed ||
+        !_medals.current ||
+        revision != _medals.revision ||
+        target != roomId ||
+        anchor != ruid ||
+        read != _readMedal) {
+      return false;
     }
-    super.onClose();
+    if (res case Success(:final response)) {
+      _applyMedal(response);
+      return true;
+    }
+    return false;
+  }
+
+  void _applyMedal(Medal response) {
+    _ownsMedal.value = response.hasMedal;
+    medal.value = response.currShow;
+  }
+
+  Future<void> _roomMedal(Medal response, int expected) async {
+    if (!_medals.current || _medals.revision != expected) return;
+    _applyMedal(response);
+    if (!Pref.autoWearMedal) return;
+    var candidate = response.lookupV2;
+    final anchor = ruid;
+    if (candidate == null || candidate.ruid == response.currWearedV2?.ruid) {
+      return;
+    }
+    final target = roomId;
+    bool sameRoom() =>
+        !isControllerClosed && roomId == target && anchor == ruid;
+    if ((candidate.id ?? 0) <= 0) {
+      if (anchor == null) return;
+      candidate = (await LiveHttp.userMedalInfo(
+        uid: mid,
+        upId: anchor,
+      )).dataOrNull?.lookupV2;
+    }
+    final id = candidate?.id;
+    if (id == null || id <= 0 || !sameRoom() || !Pref.autoWearMedal) return;
+    final result = await _medals.choose(
+      id,
+      automaticAt: expected,
+      active: sameRoom,
+    );
+    if (result.isSuccess &&
+        sameRoom() &&
+        _medals.current &&
+        _medals.revision == expected + 1) {
+      _readMedal++;
+      medal.value = candidate;
+    }
   }
 }

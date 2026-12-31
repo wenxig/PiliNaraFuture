@@ -1,20 +1,18 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/live/presentation/medal_settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
-import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
 import 'package:pilinarafuture/pages/fans_medal/view.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/fans_medal/view.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
-mixin LiveMedalMixin<T extends StatefulWidget>
-    on State<T>, MedalSettingMixin<T> {
-  ColorScheme get colorScheme;
+mixin LiveMedalMixin<T extends StatefulWidget> on State<T> {
+  ThemeData? get pageTheme => null;
   LiveRoomController get liveController;
 
   Widget? get medalBtn {
@@ -64,10 +62,10 @@ mixin LiveMedalMixin<T extends StatefulWidget>
     return const SizedBox.shrink();
   }
 
-  Future<void> showMedalDialog({bool refresh = true}) async {
+  Future<void> showMedalDialog() async {
     final isPortrait =
         (MediaQuery.orientationOf(context) == Orientation.portrait);
-    showModalBottomSheet(
+    final action = await showModalBottomSheet<_MedalAction>(
       context: context,
       useSafeArea: true,
       clipBehavior: Clip.hardEdge,
@@ -79,23 +77,26 @@ mixin LiveMedalMixin<T extends StatefulWidget>
         heightFactor: PlatformUtils.isMobile && !isPortrait ? 1.0 : 0.5,
         child: FansMedalPanel(
           liveRoomController: liveController,
-          onOpenSetting: () {
-            finishRoute(context);
-            showMedalSettingDialog();
-          },
-          onOpenManage: () {
-            finishRoute(context);
-            Get.key.currentState!
-                .push(
-                  PublishRoute(
-                    motion: PublishMotion.fade,
-                    pageBuilder: (_, _, _) => const FansMedalPage(),
-                  ),
-                )
-                .whenComplete(liveController.getUserMedal);
-          },
+          onOpenSetting: () => finishRoute(context, _MedalAction.settings),
+          onOpenManage: () => finishRoute(context, _MedalAction.manage),
         ),
       ),
     );
+    if (!mounted || action == null || liveController.isControllerClosed) return;
+    switch (action) {
+      case _MedalAction.settings:
+        await showMedalSettings(context, theme: pageTheme);
+      case _MedalAction.manage:
+        final room = liveController;
+        await Navigator.of(context).push(
+          PublishRoute<void>(
+            motion: PublishMotion.fade,
+            pageBuilder: (_, _, _) => const FansMedalPage(),
+          ),
+        );
+        await room.getUserMedal();
+    }
   }
 }
+
+enum _MedalAction { settings, manage }

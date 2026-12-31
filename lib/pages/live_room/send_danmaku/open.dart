@@ -10,8 +10,6 @@ import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_danmaku/danmaku_msg.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
-import 'package:pilinarafuture/pages/fans_medal/controller.dart';
-import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/medal/medal_mixin.dart';
 import 'package:pilinarafuture/pages/live_room/send_danmaku/view.dart';
@@ -99,14 +97,9 @@ class _ComposerMedal extends StatefulWidget {
   State<_ComposerMedal> createState() => _ComposerMedalState();
 }
 
-class _ComposerMedalState extends State<_ComposerMedal>
-    with MedalSettingMixin, LiveMedalMixin {
+class _ComposerMedalState extends State<_ComposerMedal> with LiveMedalMixin {
   @override
   LiveRoomController get liveController => widget.controller;
-  @override
-  FansMedalController get medalController => liveController.medalController;
-  @override
-  ColorScheme get colorScheme => Theme.of(context).colorScheme;
 
   @override
   Widget build(BuildContext context) {

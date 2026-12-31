@@ -32,8 +32,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
 import 'package:pilinarafuture/models_new/live/room_board.dart';
-import 'package:pilinarafuture/pages/fans_medal/controller.dart';
-import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
 import 'package:pilinarafuture/pages/live_room/contribution_rank/controller.dart';
 import 'package:pilinarafuture/pages/live_room/contribution_rank/view.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
@@ -84,12 +82,7 @@ class LiveRoomPage extends StatefulWidget {
 }
 
 class _LiveRoomPageState extends State<LiveRoomPage>
-    with
-        WidgetsBindingObserver,
-        RouteAware,
-        RouteAwareMixin,
-        MedalSettingMixin,
-        LiveMedalMixin {
+    with WidgetsBindingObserver, RouteAware, RouteAwareMixin, LiveMedalMixin {
   late final fullScreenSCWidth = Pref.fullScreenSCWidth;
   PlayOwner get _playOwner => (tag: heroTag, type: null);
   final String heroTag = Utils.generateRandomString(6);
@@ -99,10 +92,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   bool get isFullScreen => plPlayerController.isFullScreen.value;
   @override
   ThemeData get pageTheme => appTheme.darkTheme;
-  @override
   ColorScheme get colorScheme => appTheme.darkTheme.colorScheme;
-  @override
-  FansMedalController get medalController => liveController.medalController;
 
   int _liveResumeEpoch = 0;
   int _liveResumeHandledEpoch = -1;

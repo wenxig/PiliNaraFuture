@@ -18,6 +18,8 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/live/application/medals.dart';
+import 'package:pilinarafuture/features/live/data/medals.dart';
 import 'package:pilinarafuture/features/live/domain/room_rules.dart';
 import 'package:pilinarafuture/features/live/presentation/chat_draft.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
@@ -39,7 +41,6 @@ import 'package:pilinarafuture/models_new/live/live_room_play_info/data.dart';
 import 'package:pilinarafuture/models_new/live/live_room_play_info/stream.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
 import 'package:pilinarafuture/models_new/live/room_board.dart';
-import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
@@ -55,7 +56,6 @@ import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -144,14 +144,13 @@ class LiveRoomController extends GetxController
     }
   }
 
-  /// 退休小窗保活的旧直播 controller：清理定时器、弹幕流、点赞防抖与粉丝牌 controller
+  /// 退休小窗保活的旧直播 controller：清理定时器、弹幕流、点赞防抖
   void disposeAfterPip() {
     isInPipMode.value = false;
     _unbindNeedsPlayerInitIfOwned();
     stopService();
     _flushLikes();
     danmakuController = null;
-    Get.delete<FansMedalController>(tag: heroTag);
   }
 
   @override

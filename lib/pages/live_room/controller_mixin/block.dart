@@ -5,16 +5,13 @@ mixin _LiveBlockMixin on _LiveMedalMixin {
 
   Future<void> _fetchBlockRules() async {
     final room = roomId;
-    medalController
-      ..roomId = room
-      ..targetId = ruid;
-
+    final revision = _medals.revision;
     final apply = _rules.beginRead(room);
     final res = await LiveHttp.getLiveInfoByUser(room);
     if (isControllerClosed || roomId != room) return;
     if (res case Success(:final response)) {
       if (response.medal case final medal?) {
-        _handleMedalInfo(medal, isInit: true);
+        _roomMedal(medal, revision);
       }
       final shield = response.shieldInfo;
       apply(
