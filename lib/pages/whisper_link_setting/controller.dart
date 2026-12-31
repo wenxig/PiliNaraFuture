@@ -4,7 +4,7 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter/widgets.dart' show Text;
 import 'package:get/get.dart';
 
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';

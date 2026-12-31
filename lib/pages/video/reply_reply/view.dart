@@ -8,7 +8,7 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/list_morph.dart';

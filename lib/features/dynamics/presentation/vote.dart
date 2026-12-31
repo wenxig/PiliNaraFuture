@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';

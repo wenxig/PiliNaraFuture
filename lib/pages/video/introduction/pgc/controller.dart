@@ -53,9 +53,7 @@ class PgcIntroController extends CommonIntroController {
   late int seasonId;
   late int epId;
 
-  late final String pgcType = pgcItem.type == 1 || pgcItem.type == 4
-      ? '追番'
-      : '追剧';
+  bool get isAnime => pgcItem.type == 1 || pgcItem.type == 4;
 
   late final bool isPgc;
   late PgcInfoModel pgcItem;

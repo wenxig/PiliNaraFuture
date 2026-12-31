@@ -3,7 +3,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 // 内容
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';

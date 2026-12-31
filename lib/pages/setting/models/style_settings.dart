@@ -10,7 +10,7 @@ import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/widgets/color_palette.dart';
 import 'package:pilinarafuture/common/widgets/custom_toast.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart'
     show enableEmoteTooltip;
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';

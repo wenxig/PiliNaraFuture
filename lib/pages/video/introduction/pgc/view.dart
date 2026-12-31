@@ -9,7 +9,7 @@ import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
@@ -235,6 +235,9 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
         builder: (_) {
           final isFollowed = introController.isFollowed.value;
           final followStatus = introController.followStatus.value;
+          final target = introController.isAnime
+              ? FollowTarget.anime
+              : FollowTarget.series;
           return FilledButton.tonal(
             style: FilledButton.styleFrom(
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -249,7 +252,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
                     if (isFollowed) {
                       showPgcFollowDialog(
                         context: context,
-                        type: introController.pgcType,
+                        target: target,
                         followStatus: followStatus,
                         onUpdateStatus: (followStatus) {
                           if (followStatus == -1) {
@@ -264,11 +267,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
                     }
                   },
             child: Text(
-              isFollowed
-                  ? tr('pages.video.introduction.pgc.view.text_79521caf', [
-                      introController.pgcType,
-                    ])
-                  : introController.pgcType,
+              isFollowed ? target.following : target.follow,
             ),
           );
         },

@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
 import 'package:pilinarafuture/pages/fav/pgc/child_view.dart';
 import 'package:pilinarafuture/pages/fav/pgc/controller.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
@@ -21,7 +21,11 @@ class _FavPgcPageState extends State<FavPgcPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this, initialIndex: 1);
+    _tabController = TabController(
+      length: WatchStatus.values.length,
+      vsync: this,
+      initialIndex: WatchStatus.watching.index,
+    );
   }
 
   @override
@@ -68,15 +72,14 @@ class _FavPgcPageState extends State<FavPgcPage>
                 labelColor: theme.colorScheme.onSecondaryContainer,
                 unselectedLabelColor: theme.colorScheme.outline,
                 tabs: [
-                  Tab(text: tr('pages.fav.pgc.view.text_0396bf15')),
-                  Tab(text: tr('pages.fav.pgc.view.text_a059e92b')),
-                  Tab(text: tr('pages.fav.pgc.view.text_6256bf58')),
+                  for (final status in WatchStatus.values)
+                    Tab(text: status.title),
                 ],
                 onTap: (index) {
                   try {
                     if (!_tabController.indexIsChanging) {
                       Get.find<FavPgcController>(
-                        tag: '${widget.type}${index + 1}',
+                        tag: '${widget.type}${WatchStatus.values[index].code}',
                       ).scrollController.animToTop();
                     }
                   } catch (_) {}
@@ -100,11 +103,10 @@ class _FavPgcPageState extends State<FavPgcPage>
           child: TabBarView(
             controller: _tabController,
             physics: const NeverScrollableScrollPhysics(),
-            children: List.generate(
-              3,
-              (index) =>
-                  FavPgcChildPage(type: widget.type, followStatus: index + 1),
-            ),
+            children: [
+              for (final status in WatchStatus.values)
+                FavPgcChildPage(type: widget.type, followStatus: status.code),
+            ],
           ),
         ),
       ],

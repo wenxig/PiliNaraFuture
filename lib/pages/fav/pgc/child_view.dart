@@ -6,7 +6,7 @@ import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/skeleton/fav_pgc_item.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -122,21 +122,8 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                   ),
                 ),
                 const Spacer(),
-                ...[
-                      (
-                        followStatus: 1,
-                        title: tr('pages.fav.pgc.child_view.title_0396bf15'),
-                      ),
-                      (
-                        followStatus: 2,
-                        title: tr('pages.fav.pgc.child_view.title_a059e92b'),
-                      ),
-                      (
-                        followStatus: 3,
-                        title: tr('pages.fav.pgc.child_view.title_6256bf58'),
-                      ),
-                    ]
-                    .where((item) => item.followStatus != widget.followStatus)
+                ...WatchStatus.values
+                    .where((item) => item.code != widget.followStatus)
                     .map(
                       (item) => Padding(
                         padding: const EdgeInsets.only(left: 25),
@@ -144,7 +131,7 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
                             if (_favPgcController.checkedCount != 0) {
-                              _favPgcController.onUpdateList(item.followStatus);
+                              _favPgcController.onUpdateList(item.code);
                             }
                           },
                           child: Padding(
@@ -197,7 +184,9 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                     onSelect: () => _favPgcController.onSelect(item),
                     onUpdateStatus: () => showPgcFollowDialog(
                       context: context,
-                      type: widget.type == 0 ? '追番' : '追剧',
+                      target: widget.type == 0
+                          ? FollowTarget.anime
+                          : FollowTarget.series,
                       followStatus: widget.followStatus,
                       onUpdateStatus: (followStatus) {
                         if (followStatus == -1) {
