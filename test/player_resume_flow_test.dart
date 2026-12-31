@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -142,7 +141,7 @@ class _Player extends Fake implements NativePlayer {
   }
 }
 
-class _BlockController extends GetxController with BlockMixin {
+class _BlockController with BlockMixin {
   _BlockController(this.controller, this.resume, this.player);
   final pending = <Completer<LoadingState<List<SegmentItemModel>>>>[];
   @override
@@ -597,6 +596,16 @@ void main() {
     await block.handleSBData([row('', 16000), row('', 32000)]);
     expect(block.segmentList.length, 4);
     expect(block.segmentProgressList.length, 4);
+    final abandoned = block.querySponsorBlock(bvid: 'b', cid: 12);
+    block
+      ..closeSegments()
+      ..closeSegments();
+    block.pending.last.complete(Success([row('late', 9000)]));
+    await abandoned;
+    await block.querySponsorBlock(bvid: 'b', cid: 14);
+    expect(block.pending, hasLength(3));
+    expect(block.segmentList, isEmpty);
+    expect(block.segmentProgressList, isEmpty);
   });
 
   testWidgets(

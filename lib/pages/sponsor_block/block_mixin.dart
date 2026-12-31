@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
@@ -41,7 +40,8 @@ mixin BlockConfigMixin {
   Color _getColor(SegmentType segment) => blockColor[segment.index];
 }
 
-mixin BlockMixin on GetxController {
+mixin BlockMixin {
+  bool _segmentsClosed = false;
   static const int _baseCrossWindowMs = 1000;
 
   int? _lastPosMs;
@@ -84,11 +84,11 @@ mixin BlockMixin on GetxController {
     required String bvid,
     required int cid,
   }) async {
-    if (isClosed) return;
+    if (_segmentsClosed) return;
     resetBlock();
     final revision = _segmentRevision;
     final result = await fetchSegments(bvid, cid);
-    if (isClosed || revision != _segmentRevision) return;
+    if (_segmentsClosed || revision != _segmentRevision) return;
     switch (result) {
       case Success<List<SegmentItemModel>>(:final response):
         await handleSBData(response);
@@ -101,13 +101,13 @@ mixin BlockMixin on GetxController {
   }
 
   void initSkip() {
-    if (isClosed) return;
+    if (_segmentsClosed) return;
     final currentPlayer = player;
     if (_segmentList.isEmpty || currentPlayer == null) return;
     cancelBlockListener();
     // buffer 是无重放广播流，离线或已缓冲的视频可能不再发出 buffer 事件。
     _blockListener = currentPlayer.stream.position.listen((position) {
-      if (!isClosed &&
+      if (!_segmentsClosed &&
           identical(player, currentPlayer) &&
           currentPlayer.state.duration > Duration.zero) {
         _onPosChanged(position);
@@ -274,7 +274,7 @@ mixin BlockMixin on GetxController {
     bool? useBlockConfig,
     bool? isBlockSource,
   }) async {
-    if (isClosed) return;
+    if (_segmentsClosed) return;
     if (list.isNotEmpty) {
       try {
         final effectiveIsBlock = isBlockSource ?? isBlock;
@@ -422,7 +422,7 @@ mixin BlockMixin on GetxController {
         Duration(milliseconds: seekTargetMs),
         userInitiated: userInitiated,
       );
-      if (isClosed || revision != _segmentRevision) return;
+      if (_segmentsClosed || revision != _segmentRevision) return;
       if (isSkip) {
         _skipToast(item, extraTracked: mergedItems);
       } else {
@@ -433,7 +433,7 @@ mixin BlockMixin on GetxController {
         );
       }
     } catch (e) {
-      if (isClosed || revision != _segmentRevision) return;
+      if (_segmentsClosed || revision != _segmentRevision) return;
       if (!userInitiated) {
         _clearPendingSkip();
       }
@@ -463,7 +463,7 @@ mixin BlockMixin on GetxController {
     context,
     items: List.unmodifiable(_segmentList),
     canVote: _segmentSourceIsBlock,
-    active: (item) => !isClosed && _segmentList.contains(item),
+    active: (item) => !_segmentsClosed && _segmentList.contains(item),
     color: blockConfig._getColor,
     jump: (item) => onSkip(item, isSkip: item.skipType != SkipType.showOnly),
     vote: SponsorBlock.voteOnSponsorTime,
@@ -523,12 +523,10 @@ mixin BlockMixin on GetxController {
     return null;
   }
 
-  @override
-  void onClose() {
+  void closeSegments() {
+    if (_segmentsClosed) return;
+    _segmentsClosed = true;
     stopSkipTimer();
-    if (blockConfig.enableBlock) {
-      resetBlock();
-    }
-    super.onClose();
+    resetBlock();
   }
 }

@@ -927,6 +927,7 @@ class AudioController extends GetxController
   @override
   void onClose() {
     _activeInstances.remove(this);
+    closeSegments();
     _stopStatusTimer();
     shutdownTimerService
       ..onPause = null

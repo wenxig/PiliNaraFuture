@@ -2243,8 +2243,7 @@ class VideoDetailController extends GetxController
     _replies = null;
     firstFrame.dispose();
     endScreen.dismiss();
-    cancelBlockListener();
-    stopSkipTimer();
+    closeSegments();
     _dmTrendTaskId++;
     _dmFetchTaskId++;
     cid.dispose();
