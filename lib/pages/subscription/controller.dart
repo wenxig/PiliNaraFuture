@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/fav.dart';
@@ -42,7 +43,7 @@ class SubController extends CommonListController<SubData, SubItemModel> {
         content: Text(tr('pages.subscription.controller.text_bdab0310')),
         actions: [
           TextButton(
-            onPressed: Get.back,
+            onPressed: () => finishRoute(context),
             child: Text(
               tr('pages.subscription.controller.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
@@ -64,7 +65,7 @@ class SubController extends CommonListController<SubData, SubItemModel> {
               } else {
                 res.toast();
               }
-              Get.back();
+              if (context.mounted) finishRoute(context);
             },
             child: Text(tr('pages.subscription.controller.text_fac2a67a')),
           ),

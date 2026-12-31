@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -12,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
@@ -151,7 +151,7 @@ class _PopularSeriesPageState extends State<PopularSeriesPage>
                     minTileHeight: 44,
                     enabled: !isCurr,
                     onTap: () {
-                      Get.back();
+                      finishRoute(context);
                       if (!isCurr) {
                         _controller
                           ..number = item.number!

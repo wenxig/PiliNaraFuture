@@ -1,7 +1,7 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart'
@@ -171,14 +171,14 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
         ),
         actions: [
           TextButton(
-            onPressed: Get.back,
+            onPressed: () => finishRoute(context),
             child: Text(
               tr('pages.setting.pages.loudness_setting.text_2cd0f3be'),
               style: TextStyle(color: ColorScheme.of(context).outline),
             ),
           ),
           TextButton(
-            onPressed: () => Get.back(result: textController.text),
+            onPressed: () => finishRoute(context, textController.text),
             child: Text(
               tr('pages.setting.pages.loudness_setting.text_fac2a67a'),
             ),

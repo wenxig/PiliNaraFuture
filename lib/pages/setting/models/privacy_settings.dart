@@ -1,19 +1,21 @@
-import 'package:pilinarafuture/features/accounts/data/records.dart';
-import 'package:pilinarafuture/http/client_ids.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart';
-import 'package:pilinarafuture/pages/whisper_settings/view.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
-import 'package:pilinarafuture/models/common/account_type.dart';
-import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/accounts/api_type.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
+
+import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/data/records.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/account_type.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/pages/whisper_settings/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/accounts/api_type.dart';
 
 List<SettingsModel> get privacySettings => [
   if (activeAccounts.main.isLogin) ...[
@@ -59,7 +61,7 @@ List<SettingsModel> get privacySettings => [
           ),
           actions: [
             TextButton(
-              onPressed: Get.back,
+              onPressed: () => finishRoute(context),
               child: Text(
                 tr('pages.setting.models.privacy_settings.text_36f33ada'),
               ),
@@ -153,7 +155,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
           ),
           actions: [
             TextButton(
-              onPressed: Get.back,
+              onPressed: () => finishRoute(context),
               child: Text(
                 tr('pages.setting.models.privacy_settings.text_2cd0f3be'),
                 style: TextStyle(color: theme.colorScheme.outline),
@@ -161,7 +163,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
             ),
             TextButton(
               onPressed: () {
-                Get.back();
+                finishRoute(context);
                 for (var (account, ctr) in controllers) {
                   if (ctr.text case final text when text.isNotEmpty) {
                     account.buvid = text;

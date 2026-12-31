@@ -1,5 +1,4 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -8,12 +7,13 @@ import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -78,7 +78,7 @@ class _AboutPageState extends State<AboutPage> {
       content: TextField(
         autofocus: true,
         onSubmitted: (value) {
-          Get.back();
+          finishRoute(context);
           if (value.isNotEmpty) {
             PiliScheme.routePushFromUrl(value);
           }
@@ -309,7 +309,7 @@ class _AboutPageState extends State<AboutPage> {
                   children: [
                     DialogOption(
                       onPressed: () async {
-                        Get.back();
+                        finishRoute(context);
                         await prefs.clearAll();
                         SmartDialog.showToast(
                           tr('pages.about.view.showtoast_37193e97'),
@@ -322,7 +322,7 @@ class _AboutPageState extends State<AboutPage> {
                     ),
                     DialogOption(
                       onPressed: () async {
-                        Get.back();
+                        finishRoute(context);
                         await accountActions.clear();
                         await appStorage.clearData();
                         SmartDialog.showToast(

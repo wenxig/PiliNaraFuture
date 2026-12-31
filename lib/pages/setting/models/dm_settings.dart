@@ -1,26 +1,25 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
-
 import 'dart:math' show max;
 
-import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dm_chart_source.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/pages/danmaku_merge_setting.dart';
+import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
+import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 List<SettingsModel> get dmSettings => [
   NormalModel(
@@ -251,7 +250,7 @@ void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => finishRoute(context),
           child: Text(
             tr('pages.setting.models.dm_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -264,7 +263,7 @@ void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
                 1.0,
                 double.parse(danmakuLineHeight).toPrecision(1),
               );
-              Get.back();
+              finishRoute(context);
               await prefs.write(K.danmakuLineHeight.to(val));
               setState();
             } catch (e) {

@@ -1,15 +1,16 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/http/bangumi_roaming.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 List<SettingsModel> get roamingSettings => [
   SwitchModel(
@@ -159,7 +160,7 @@ Future<void> _showRegionServers(
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => finishRoute(context),
           child: Text(
             tr('pages.setting.models.roaming_settings.text_2cd0f3be'),
           ),
@@ -179,7 +180,7 @@ Future<void> _showRegionServers(
           onPressed: () {
             if (formKey.currentState!.validate()) {
               values.removeWhere((area, address) => address.isEmpty);
-              Get.back(result: values);
+              finishRoute(context, values);
             }
           },
           child: Text(
@@ -247,14 +248,14 @@ Future<void> _showBangumiRoamingDialog(
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => finishRoute(context),
           child: Text(
             tr('pages.setting.models.roaming_settings.text_2cd0f3be'),
           ),
         ),
         TextButton(
           onPressed: () {
-            if (formKey.currentState!.validate()) Get.back(result: address);
+            if (formKey.currentState!.validate()) finishRoute(context, address);
           },
           child: Text(
             tr('pages.setting.models.roaming_settings.text_a3030bf8'),

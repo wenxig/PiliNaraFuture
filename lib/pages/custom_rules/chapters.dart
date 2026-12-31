@@ -1,12 +1,14 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/webview/view.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/rules/rule_engine.dart';
 import 'package:pilinarafuture/utils/rules/rule_model.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 选集：按规则的 chapterRoads / chapterResult 解析，点击后交给内置
 /// WebView 或系统播放器（Kazumi 也是「规则只带到播放页」的分工）。
@@ -84,7 +86,7 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
               leading: const Icon(Icons.web_outlined),
               title: Text(tr('pages.custom_rules.chapters.text_f166fcfd')),
               onTap: () {
-                Get.back();
+                finishRoute(ctx);
                 Get.to(() => WebviewPage(url: c.url));
               },
             ),
@@ -92,7 +94,7 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
               leading: const Icon(Icons.copy_outlined),
               title: Text(tr('pages.custom_rules.chapters.text_8e86f9b1')),
               onTap: () {
-                Get.back();
+                finishRoute(ctx);
                 Utils.copyText(c.url);
               },
             ),
@@ -101,7 +103,7 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
                 leading: const Icon(Icons.play_arrow_outlined),
                 title: Text(tr('pages.custom_rules.chapters.text_ac16b88f')),
                 onTap: () {
-                  Get.back();
+                  finishRoute(ctx);
                   LinkOpener.open(c.url);
                 },
               ),

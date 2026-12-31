@@ -1,17 +1,18 @@
-import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/radio_widget.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:pilinarafuture/common/widgets/radio_widget.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/extension/string_ext.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 typedef ReasonCheck = bool Function(int? reasonType);
 
@@ -160,14 +161,14 @@ Future<void> autoWrapReportDialog(
         if (mid != null)
           TextButton(
             onPressed: () {
-              Get.back();
+              finishRoute(context);
               people.block(mid());
               onRemove?.call();
             },
             child: Text(tr('common.widgets.dialog.report.text_384a3e67')),
           ),
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => finishRoute(context),
           child: Text(
             tr('common.widgets.dialog.report.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -188,7 +189,7 @@ Future<void> autoWrapReportDialog(
               );
               SmartDialog.dismiss();
               if (res.isSuccess) {
-                Get.back();
+                if (context.mounted) finishRoute(context);
                 SmartDialog.showToast(
                   tr('common.widgets.dialog.report.showtoast_8927af8e'),
                 );

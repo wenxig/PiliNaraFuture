@@ -7,10 +7,11 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/type.pbenum.dart';
@@ -184,7 +185,7 @@ abstract final class RequestUtils {
             children: [
               DialogOption(
                 onPressed: () async {
-                  Get.back();
+                  finishRoute(context);
                   final res = await MemberHttp.specialAction(
                     fid: mid,
                     isAdd: !isSpecialFollowed,
@@ -202,7 +203,7 @@ abstract final class RequestUtils {
               ),
               DialogOption(
                 onPressed: () async {
-                  Get.back();
+                  finishRoute(context);
                   final result = await showModalBottomSheet<Set<int>>(
                     context: context,
                     useSafeArea: true,
@@ -249,7 +250,7 @@ abstract final class RequestUtils {
               ),
               DialogOption(
                 onPressed: () async {
-                  Get.back();
+                  finishRoute(context);
                   final res = await VideoHttp.relationMod(
                     mid: mid,
                     act: 2,
@@ -326,7 +327,7 @@ abstract final class RequestUtils {
                 if (!isSuccess)
                   TextButton(
                     onPressed: () {
-                      Get.back();
+                      finishRoute(context);
                       Utils.copyText('https://www.bilibili.com/opus/$id');
                       nav.open(
                         RouteId.webview,
@@ -340,7 +341,7 @@ abstract final class RequestUtils {
                   ),
                 if (!isManual)
                   TextButton(
-                    onPressed: Get.back,
+                    onPressed: () => finishRoute(context),
                     child: Text(
                       tr('utils.request_utils.text_3fd47edc'),
                       style: TextStyle(color: colorScheme.outline),
@@ -471,7 +472,7 @@ abstract final class RequestUtils {
               ),
               actions: [
                 TextButton(
-                  onPressed: Get.back,
+                  onPressed: () => finishRoute(context),
                   child: Text(
                     tr('utils.request_utils.text_2cd0f3be'),
                     style: TextStyle(
@@ -523,7 +524,7 @@ abstract final class RequestUtils {
                                   : tr('utils.request_utils.argument_fc6bb436'),
                             ]),
                           );
-                          Get.back();
+                          if (context.mounted) finishRoute(context);
                         } else {
                           SmartDialog.dismiss();
                           res.toast();
@@ -621,7 +622,7 @@ abstract final class RequestUtils {
           content: show ? null : Text(response.rejectPage?.text ?? ''),
           actions: [
             TextButton(
-              onPressed: Get.back,
+              onPressed: () => finishRoute(context),
               child: Text(tr('utils.request_utils.text_3fd47edc')),
             ),
           ],

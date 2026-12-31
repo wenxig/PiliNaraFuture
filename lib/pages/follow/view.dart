@@ -11,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
@@ -244,7 +245,7 @@ class _FollowPageState extends State<FollowPage>
         children: [
           DialogOption(
             onPressed: () {
-              Get.back();
+              finishRoute(context);
               String tagName = item.name!;
               showConfirmDialog(
                 context: context,
@@ -272,7 +273,7 @@ class _FollowPageState extends State<FollowPage>
           ),
           DialogOption(
             onPressed: () {
-              Get.back();
+              finishRoute(context);
               showConfirmDialog(
                 context: context,
                 title: Text(tr('pages.follow.view.text_7605c1d8')),

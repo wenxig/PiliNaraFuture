@@ -1,11 +1,13 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/font_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/font_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// 中英文分别指定全局字体。
 ///
@@ -38,18 +40,18 @@ class _DualFontPageState extends State<DualFontPage> {
         ),
         children: [
           SimpleDialogOption(
-            onPressed: () => Get.back(result: ''),
+            onPressed: () => finishRoute(context, ''),
             child: Text(tr('pages.setting.pages.dual_font_page.text_04b77083')),
           ),
           ...FontUtils.customFonts.keys.map(
             (f) => SimpleDialogOption(
-              onPressed: () => Get.back(result: f),
+              onPressed: () => finishRoute(context, f),
               child: Text(FontUtils.displayName(f)),
             ),
           ),
           ..._fonts.map(
             (f) => SimpleDialogOption(
-              onPressed: () => Get.back(result: f),
+              onPressed: () => finishRoute(context, f),
               child: Text(f, style: TextStyle(fontFamily: f)),
             ),
           ),

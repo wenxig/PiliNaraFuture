@@ -16,6 +16,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show Session, SessionId, SessionPageType;
@@ -95,13 +96,13 @@ class WhisperSessionItem extends StatelessWidget {
           : null,
       onLongPress: () => showDialog(
         context: context,
-        builder: (_) => SimpleDialog(
+        builder: (dialogContext) => SimpleDialog(
           clipBehavior: .hardEdge,
           contentPadding: const .symmetric(vertical: 12),
           children: [
             DialogOption(
               onPressed: () {
-                Get.back();
+                finishRoute(dialogContext);
                 onSetTop(item.isPinned, item.id);
               },
               child: Text(
@@ -114,14 +115,14 @@ class WhisperSessionItem extends StatelessWidget {
               if (kDebugMode || item.hasUnread())
                 DialogOption(
                   onPressed: () {
-                    Get.back();
+                    finishRoute(dialogContext);
                     _updateAck(context);
                   },
                   child: Text(tr('pages.whisper.widgets.item.text_82f35d89')),
                 ),
               DialogOption(
                 onPressed: () {
-                  Get.back();
+                  finishRoute(dialogContext);
                   onSetMute(item.isMuted, item.id.privateId.talkerUid);
                 },
                 child: Text(
@@ -134,7 +135,7 @@ class WhisperSessionItem extends StatelessWidget {
               ),
               DialogOption(
                 onPressed: () {
-                  Get.back();
+                  finishRoute(dialogContext);
                   showConfirmDialog(
                     context: context,
                     title: Text(tr('pages.whisper.widgets.item.text_6a23a130')),

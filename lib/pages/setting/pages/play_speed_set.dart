@@ -1,26 +1,26 @@
-import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart' hide ListTile;
 
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/search.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class PlaySpeedPage extends StatefulWidget {
   const PlaySpeedPage({super.key});
@@ -94,13 +94,13 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
           ),
           actions: [
             TextButton(
-              onPressed: Get.back,
+              onPressed: () => finishRoute(context),
               child: Text(
                 tr('pages.setting.pages.play_speed_set.text_2cd0f3be'),
               ),
             ),
             TextButton(
-              onPressed: () => Get.back(result: selected),
+              onPressed: () => finishRoute(context, selected),
               child: Text(
                 tr('pages.setting.pages.play_speed_set.text_fac2a67a'),
               ),
@@ -223,7 +223,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                   }
                 } catch (_) {}
                 if (!context.mounted) return;
-                Get.back(result: (mid: mid, name: name));
+                finishRoute(context, (mid: mid, name: name));
               }
 
               return AlertDialog(
@@ -283,9 +283,10 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                                 onTap: mid == null || mid <= 0
                                     ? null
                                     : () {
-                                        Get.back(
-                                          result: (mid: mid, name: title),
-                                        );
+                                        finishRoute(context, (
+                                          mid: mid,
+                                          name: title,
+                                        ));
                                       },
                               );
                             },
@@ -312,7 +313,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                 ),
                 actions: [
                   TextButton(
-                    onPressed: Get.back,
+                    onPressed: () => finishRoute(context),
                     child: Text(
                       tr('pages.setting.pages.play_speed_set.text_2cd0f3be'),
                     ),
@@ -367,7 +368,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
         ),
         actions: [
           TextButton(
-            onPressed: Get.back,
+            onPressed: () => finishRoute(context),
             child: Text(
               tr('pages.setting.pages.play_speed_set.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
@@ -382,7 +383,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                     tr('pages.setting.pages.play_speed_set.showtoast_ea200353'),
                   );
                 } else {
-                  Get.back();
+                  finishRoute(context);
                   speedList
                     ..add(val)
                     ..sort();
@@ -421,7 +422,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                     ? false
                     : true,
                 onTap: () {
-                  Get.back();
+                  finishRoute(context);
                   menuAction(index, item.id);
                 },
                 minLeadingWidth: 0,

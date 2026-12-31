@@ -1,22 +1,23 @@
-import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
-import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
-import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
+
+import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
+import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
+import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get replySettings => [
   NormalModel(
@@ -223,7 +224,7 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => finishRoute(context),
           child: Text(
             tr('pages.setting.models.reply_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -233,7 +234,7 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
           onPressed: () async {
             try {
               final val = int.parse(replyLengthLimit);
-              Get.back();
+              finishRoute(context);
               ReplyItemGrpc.replyLengthLimit = val == 0 ? null : val;
               await prefs.write(K.replyLengthLimit.to(val));
               setState();
@@ -288,7 +289,7 @@ Future<void> _showReplyAtBlockDialog(
           child: Text(tr('pages.setting.models.reply_settings.text_7df5c456')),
         ),
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => finishRoute(context),
           child: Text(
             tr('pages.setting.models.reply_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),

@@ -23,6 +23,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -317,7 +318,7 @@ class _AudioPageState extends State<AudioPage> {
                               end: 24.0,
                             ),
                             onTap: () {
-                              Get.back();
+                              finishRoute(context);
                               if (!isCurr) {
                                 _controller.playIndex(index, subId: [e.subId]);
                               }
@@ -362,7 +363,7 @@ class _AudioPageState extends State<AudioPage> {
                       dense: true,
                       minTileHeight: 45,
                       onTap: () {
-                        Get.back();
+                        finishRoute(context);
                         if (!isCurr) {
                           _controller.playIndex(index);
                         }
@@ -434,7 +435,7 @@ class _AudioPageState extends State<AudioPage> {
             child: Column(
               children: [
                 InkWell(
-                  onTap: Get.back,
+                  onTap: () => finishRoute(context),
                   borderRadius: Style.bottomSheetRadius,
                   child: SizedBox(
                     height: 35,
@@ -462,7 +463,7 @@ class _AudioPageState extends State<AudioPage> {
                     bottom: MediaQuery.viewPaddingOf(context).bottom,
                   ),
                   child: InkWell(
-                    onTap: Get.back,
+                    onTap: () => finishRoute(context),
                     child: SizedBox(
                       height: 45,
                       child: Center(
@@ -497,7 +498,7 @@ class _AudioPageState extends State<AudioPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             InkWell(
-              onTap: Get.back,
+              onTap: () => finishRoute(context),
               borderRadius: Style.bottomSheetRadius,
               child: SizedBox(
                 height: 35,
@@ -645,7 +646,7 @@ class _AudioPageState extends State<AudioPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               InkWell(
-                onTap: Get.back,
+                onTap: () => finishRoute(context),
                 borderRadius: Style.bottomSheetRadius,
                 child: SizedBox(
                   height: 35,
@@ -671,7 +672,7 @@ class _AudioPageState extends State<AudioPage> {
                   style: const TextStyle(fontSize: 14),
                 ),
                 onTap: () {
-                  Get.back();
+                  finishRoute(context);
                   PageUtils.reportVideo(_controller.oid.toInt());
                 },
               ),
@@ -684,7 +685,7 @@ class _AudioPageState extends State<AudioPage> {
                     style: const TextStyle(fontSize: 14),
                   ),
                   onTap: () {
-                    Get.back();
+                    finishRoute(context);
                     HeaderControlState.showPlayerInfo(context, player: player);
                   },
                 ),
@@ -696,7 +697,7 @@ class _AudioPageState extends State<AudioPage> {
                     style: const TextStyle(fontSize: 14),
                   ),
                   onTap: () {
-                    Get.back();
+                    finishRoute(context);
                     nav.open(RouteId.loudnessSetting);
                   },
                 ),
@@ -713,7 +714,7 @@ class _AudioPageState extends State<AudioPage> {
                       style: const TextStyle(fontSize: 14),
                     ),
                     onTap: () {
-                      Get.back();
+                      finishRoute(context);
                       showPlayerVolumeDialog(
                         context,
                         () {},

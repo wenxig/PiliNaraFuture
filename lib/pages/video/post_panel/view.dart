@@ -1,15 +1,21 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/action_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
@@ -19,11 +25,6 @@ import 'package:pilinarafuture/pages/video/post_panel/popup_menu_text.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class PostPanel extends CommonSlidePage {
   const PostPanel({
@@ -143,14 +144,14 @@ class PostPanel extends CommonSlidePage {
                       contentPadding: const .fromLTRB(24, 6, 24, 16),
                       actions: [
                         TextButton(
-                          onPressed: Get.back,
+                          onPressed: () => finishRoute(context),
                           child: Text(
                             tr('pages.video.post_panel.view.text_2cd0f3be'),
                             style: TextStyle(color: theme.colorScheme.outline),
                           ),
                         ),
                         TextButton(
-                          onPressed: () => Get.back(result: initV),
+                          onPressed: () => finishRoute(context, initV),
                           child: Text(
                             tr('pages.video.post_panel.view.text_fac2a67a'),
                           ),
@@ -185,7 +186,7 @@ class PostPanel extends CommonSlidePage {
                                   tooltip: tr(
                                     'pages.video.post_panel.view.tooltip_2cd0f3be',
                                   ),
-                                  onPressed: Get.back,
+                                  onPressed: () => finishRoute(context),
                                   iconColor: colorScheme.outline,
                                   bgColor: colorScheme.onInverseSurface,
                                   icon: const Icon(Icons.clear),
@@ -196,7 +197,7 @@ class PostPanel extends CommonSlidePage {
                                   tooltip: tr(
                                     'pages.video.post_panel.view.tooltip_fac2a67a',
                                   ),
-                                  onPressed: () => Get.back(result: initV),
+                                  onPressed: () => finishRoute(context, initV),
                                   iconColor: colorScheme.onSecondaryContainer,
                                   bgColor: colorScheme.secondaryContainer,
                                   icon: const Icon(Icons.check),
@@ -325,7 +326,7 @@ class _PostPanelState extends State<PostPanel>
                     ),
                     actions: [
                       TextButton(
-                        onPressed: Get.back,
+                        onPressed: () => finishRoute(context),
                         child: Text(
                           tr('pages.video.post_panel.view.text_2cd0f3be'),
                           style: TextStyle(color: theme.colorScheme.outline),

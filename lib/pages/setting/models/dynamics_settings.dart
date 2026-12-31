@@ -1,16 +1,18 @@
-import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
-import 'package:pilinarafuture/pages/main/controller.dart';
-import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
+
+import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
+import 'package:pilinarafuture/pages/main/controller.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get dynamicsSettings => [
   SplitModel(
@@ -133,7 +135,7 @@ void _showDynDialog(BuildContext context) {
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => finishRoute(context),
           child: Text(
             tr('pages.setting.models.dynamics_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -143,7 +145,7 @@ void _showDynDialog(BuildContext context) {
           onPressed: () {
             try {
               final val = int.parse(dynamicPeriod);
-              Get.back();
+              finishRoute(context);
               prefs.write(K.dynamicPeriod.to(val));
               Get.find<MainController>().dynamicPeriod = val * 60 * 1000;
             } catch (e) {

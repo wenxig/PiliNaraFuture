@@ -1,12 +1,12 @@
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/http/client_ids.dart';
@@ -88,7 +88,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           _textController.text = _blockLimit.toString();
           showDialog(
             context: context,
-            builder: (_) => AlertDialog(
+            builder: (dialogContext) => AlertDialog(
               title: Text(
                 tr('pages.sponsor_block.view.text_b290f187'),
                 style: titleStyle,
@@ -106,7 +106,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
               ),
               actions: [
                 TextButton(
-                  onPressed: Get.back,
+                  onPressed: () => finishRoute(dialogContext),
                   child: Text(
                     tr('pages.sponsor_block.view.text_2cd0f3be'),
                     style: TextStyle(color: theme.colorScheme.outline),
@@ -116,7 +116,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                   onPressed: () {
                     try {
                       _blockLimit = double.parse(_textController.text);
-                      Get.back();
+                      finishRoute(dialogContext);
                       prefs.write(K.blockLimit.to(_blockLimit));
                       (context as Element).markNeedsBuild();
                     } catch (e) {
@@ -173,7 +173,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           _textController.text = _userId;
           showDialog(
             context: context,
-            builder: (_) {
+            builder: (dialogContext) {
               return AlertDialog(
                 title: Text(
                   tr('pages.sponsor_block.view.text_2b8eac25'),
@@ -199,7 +199,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                 actions: [
                   TextButton(
                     onPressed: () {
-                      Get.back();
+                      finishRoute(dialogContext);
                       _userId = ClientIds.blockUserId();
                       prefs.write(K.blockUserID.to(_userId));
                       (context as Element).markNeedsBuild();
@@ -207,7 +207,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                     child: Text(tr('pages.sponsor_block.view.text_75ca4f92')),
                   ),
                   TextButton(
-                    onPressed: Get.back,
+                    onPressed: () => finishRoute(dialogContext),
                     child: Text(
                       tr('pages.sponsor_block.view.text_2cd0f3be'),
                       style: TextStyle(color: theme.colorScheme.outline),
@@ -216,7 +216,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                   TextButton(
                     onPressed: () {
                       if (key.currentState?.validate() == true) {
-                        Get.back();
+                        finishRoute(dialogContext);
                         _userId = _textController.text;
                         prefs.write(K.blockUserID.to(_userId));
                         (context as Element).markNeedsBuild();

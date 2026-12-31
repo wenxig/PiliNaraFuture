@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -13,6 +12,7 @@ import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/marquee.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
@@ -469,7 +469,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
             return Column(
               children: [
                 InkWell(
-                  onTap: Get.back,
+                  onTap: () => finishRoute(context),
                   borderRadius: Style.bottomSheetRadius,
                   child: SizedBox(
                     height: 35,
@@ -557,7 +557,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                                     onTap: isCurrUrl
                                         ? null
                                         : () {
-                                            Get.back();
+                                            finishRoute(context);
                                             controller.initLiveUrl(
                                               streamIndex: si,
                                               formatIndex: fi,

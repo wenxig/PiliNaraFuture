@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart'
     show ImageGridView, ImageModel;
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
@@ -376,14 +377,14 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
       children: [
         DialogOption(
           onPressed: () {
-            Get.back();
+            finishRoute(context);
             PathUtils.openDir(downloadPath);
           },
           child: Text(tr('pages.setting.models.extra_settings.text_c771248e')),
         ),
         DialogOption(
           onPressed: () {
-            Get.back();
+            finishRoute(context);
             Utils.copyText(downloadPath);
           },
           child: Text(
@@ -393,7 +394,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
         ),
         DialogOption(
           onPressed: () {
-            Get.back();
+            finishRoute(context);
             select(defDownloadPath);
           },
           child: Text(
@@ -403,7 +404,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
         ),
         DialogOption(
           onPressed: () async {
-            Get.back();
+            finishRoute(context);
             final directory = await FilePicker.pickDirectory(
               initialDirectory: Directory(downloadPath).existsSync()
                   ? downloadPath
@@ -437,7 +438,7 @@ void _showTouchSlopDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => finishRoute(context),
           child: Text(
             tr('pages.setting.models.extra_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -447,7 +448,7 @@ void _showTouchSlopDialog(BuildContext context, VoidCallback setState) {
           onPressed: () async {
             try {
               final val = double.parse(initialValue);
-              Get.back();
+              finishRoute(context);
               await prefs.write(K.touchSlopH.to(val));
               setState();
             } catch (e) {
@@ -513,7 +514,7 @@ Future<void> _showFavDialog(BuildContext context) async {
           content: SingleChildScrollView(
             child: RadioGroup(
               onChanged: (value) {
-                Get.back();
+                finishRoute(context);
                 prefs.write(K.quickFavId.optional(value));
                 SmartDialog.showToast(
                   tr('pages.setting.models.extra_settings.showtoast_c48405ac'),
@@ -611,7 +612,7 @@ void _showCacheDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => finishRoute(context),
           child: Text(
             tr('pages.setting.models.extra_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -621,7 +622,7 @@ void _showCacheDialog(BuildContext context, VoidCallback setState) {
           onPressed: () async {
             try {
               final val = num.parse(valueStr);
-              Get.back();
+              finishRoute(context);
               await prefs.write(K.maxCacheSize.to((val * 1024 * 1024).round()));
               setState();
             } catch (e) {

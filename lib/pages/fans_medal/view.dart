@@ -6,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/item.dart';
@@ -358,7 +359,7 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
           ),
           actions: [
             TextButton(
-              onPressed: Get.back,
+              onPressed: () => finishRoute(context),
               child: Text(
                 tr('pages.fans_medal.view.text_2cd0f3be'),
                 style: TextStyle(color: colorScheme.outline),
@@ -366,7 +367,9 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
             ),
             TextButton(
               onPressed: checked
-                  ? () => {Get.back(), _showDelSnackbar(item)}
+                  ? () {
+                      if (finishRoute(context)) _showDelSnackbar(item);
+                    }
                   : null,
               child: Text(tr('pages.fans_medal.view.text_a3ea3c17')),
             ),

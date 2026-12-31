@@ -40,6 +40,7 @@ import 'package:pilinarafuture/common/widgets/image_viewer/viewer.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/viewport.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -598,7 +599,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           if (PlatformUtils.isMobile)
             DialogOption(
               onPressed: () {
-                Get.back();
+                finishRoute(context);
                 ImageUtils.onShareImg(item.url);
               },
               child: Text(
@@ -608,7 +609,7 @@ class _GalleryViewerState extends State<GalleryViewer>
             ),
           DialogOption(
             onPressed: () {
-              Get.back();
+              finishRoute(context);
               Utils.copyText(item.url);
             },
             child: Text(
@@ -618,7 +619,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           ),
           DialogOption(
             onPressed: () {
-              Get.back();
+              finishRoute(context);
               ImageUtils.downloadImg([item.url]);
             },
             child: Text(
@@ -629,7 +630,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           if (PlatformUtils.isDesktop) ...[
             DialogOption(
               onPressed: () {
-                Get.back();
+                finishRoute(context);
                 ImageUtils.copyImg(item.url);
               },
               child: Text(
@@ -639,7 +640,7 @@ class _GalleryViewerState extends State<GalleryViewer>
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                finishRoute(context);
                 PageUtils.launchURL(item.url);
               },
               child: Text(
@@ -651,7 +652,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           if (widget.sources.length > 1)
             DialogOption(
               onPressed: () {
-                Get.back();
+                finishRoute(context);
                 ImageUtils.downloadImg(
                   widget.sources.map((item) => item.url).toList(),
                 );
@@ -664,7 +665,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           if (item.sourceType == SourceType.livePhoto)
             DialogOption(
               onPressed: () {
-                Get.back();
+                finishRoute(context);
                 ImageUtils.downloadLivePhoto(
                   url: item.url,
                   liveUrl: item.liveUrl!,

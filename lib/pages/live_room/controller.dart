@@ -15,6 +15,7 @@ import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -513,11 +514,11 @@ class LiveRoomController extends GetxController
   void _showDialog(String title) {
     showDialog(
       context: Get.context!,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: Text(title),
         actions: [
           TextButton(
-            onPressed: Get.back,
+            onPressed: () => finishRoute(dialogContext),
             child: Text(
               tr('pages.live_room.controller.text_3fd47edc'),
               style: TextStyle(color: appTheme.theme.colorScheme.outline),

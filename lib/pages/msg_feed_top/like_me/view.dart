@@ -13,6 +13,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart'
@@ -213,7 +214,7 @@ class _LikeMePageState extends State<LikeMePage> with ModelOwner {
           children: [
             DialogOption(
               onPressed: () {
-                Get.back();
+                finishRoute(context);
                 showConfirmDialog(
                   context: context,
                   title: Text(
@@ -232,7 +233,7 @@ class _LikeMePageState extends State<LikeMePage> with ModelOwner {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                finishRoute(context);
                 if (isNotice) {
                   showConfirmDialog(
                     context: context,

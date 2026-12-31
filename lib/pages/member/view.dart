@@ -21,6 +21,7 @@ import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -264,7 +265,7 @@ class _MemberPageState extends State<MemberPage> {
             mainAxisSize: .min,
             children: [
               InkWell(
-                onTap: Get.back,
+                onTap: () => finishRoute(context),
                 borderRadius: Style.bottomSheetRadius,
                 child: SizedBox(
                   height: 35,
@@ -690,7 +691,7 @@ class _MemberPageState extends State<MemberPage> {
           content: Text(_cacheFollowTime!),
           actions: [
             TextButton(
-              onPressed: Get.back,
+              onPressed: () => finishRoute(context),
               child: Text(
                 tr('pages.member.view.text_3fd47edc'),
                 style: TextStyle(color: ColorScheme.of(context).outline),

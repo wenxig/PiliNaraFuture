@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/pages/danmaku/controller.dart';
@@ -587,7 +588,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                             plPlayerController,
                             cid,
                           ).catchError(Utils.reportError);
-                          Get.back();
+                          finishRoute(context);
                           nav.open(
                             RouteId.danmakuArchive,
                             parameters: {'cid': '$cid'},
@@ -963,7 +964,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                               ),
                               icon: const Icon(Icons.settings_outlined),
                               onPressed: () {
-                                Get.back();
+                                finishRoute(context);
                                 nav.open(RouteId.loudnessSetting);
                               },
                               iconColor: theme.colorScheme.outline,

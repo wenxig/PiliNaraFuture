@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
@@ -235,7 +236,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
           ),
           actions: [
             TextButton(
-              onPressed: Get.back,
+              onPressed: () => finishRoute(context),
               child: Text(
                 tr('pages.member.controller.text_2cd0f3be'),
                 style: TextStyle(color: theme.colorScheme.outline),
@@ -247,7 +248,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
                 people.setRemark(mid, newRemark);
                 remark.value = newRemark;
                 refreshRemarks();
-                Get.back();
+                finishRoute(context);
               },
               child: Text(tr('pages.member.controller.text_fac2a67a')),
             ),
@@ -275,13 +276,13 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
         actions: [
           TextButton(
             onPressed: () {
-              Get.back();
+              finishRoute(context);
               people.block(mid);
             },
             child: Text(tr('pages.member.controller.text_384a3e67')),
           ),
           TextButton(
-            onPressed: Get.back,
+            onPressed: () => finishRoute(context),
             child: Text(
               tr('pages.member.controller.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
@@ -289,7 +290,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
           ),
           TextButton(
             onPressed: () {
-              Get.back();
+              finishRoute(context);
               _onBlock();
             },
             child: Text(tr('pages.member.controller.text_36f33ada')),

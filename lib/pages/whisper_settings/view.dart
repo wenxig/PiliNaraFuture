@@ -7,6 +7,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show IMSettingType, Setting;
@@ -100,7 +101,7 @@ class _WhisperSettingsPageState extends State<WhisperSettingsPage>
               return DialogOption(
                 onPressed: () async {
                   if (!e.selected) {
-                    Get.back();
+                    finishRoute(context);
                     for (final j in item.redirect.windowSelect.item) {
                       j.selected = false;
                     }

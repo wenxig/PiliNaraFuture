@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
@@ -79,11 +80,11 @@ mixin LiveMedalMixin<T extends StatefulWidget>
         child: FansMedalPanel(
           liveRoomController: liveController,
           onOpenSetting: () {
-            Get.back();
+            finishRoute(context);
             showMedalSettingDialog();
           },
           onOpenManage: () {
-            Get.back();
+            finishRoute(context);
             Get.key.currentState!
                 .push(
                   PublishRoute(

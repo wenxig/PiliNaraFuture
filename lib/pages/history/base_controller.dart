@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -26,7 +27,7 @@ class HistoryBaseController extends GetxController {
         content: Text(tr('pages.history.base_controller.text_b794d2c1')),
         actions: [
           TextButton(
-            onPressed: Get.back,
+            onPressed: () => finishRoute(context),
             child: Text(
               tr('pages.history.base_controller.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
@@ -34,7 +35,7 @@ class HistoryBaseController extends GetxController {
           ),
           TextButton(
             onPressed: () async {
-              Get.back();
+              finishRoute(context);
               SmartDialog.showLoading(
                 msg: tr('pages.history.base_controller.msg_7af78bc8'),
               );
@@ -70,7 +71,7 @@ class HistoryBaseController extends GetxController {
         ),
         actions: [
           TextButton(
-            onPressed: Get.back,
+            onPressed: () => finishRoute(context),
             child: Text(
               tr('pages.history.base_controller.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
@@ -97,7 +98,7 @@ class HistoryBaseController extends GetxController {
               } else {
                 res.toast();
               }
-              Get.back();
+              if (context.mounted) finishRoute(context);
             },
             child: Text(
               pauseStatus

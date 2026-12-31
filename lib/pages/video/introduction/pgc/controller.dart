@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
@@ -177,7 +178,7 @@ class PgcIntroController extends CommonIntroController {
         '${HttpString.baseUrl}/bangumi/play/ep$epId${videoDetailCtr.playedTimePos(false)}';
     showDialog(
       context: context,
-      builder: (_) => SimpleDialog(
+      builder: (dialogContext) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
@@ -187,7 +188,7 @@ class PgcIntroController extends CommonIntroController {
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
+              finishRoute(dialogContext);
               Utils.copyText(videoUrl);
             },
           ),
@@ -197,7 +198,7 @@ class PgcIntroController extends CommonIntroController {
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
+              finishRoute(dialogContext);
               PiliAndroidHelper.openUrl(videoUrl);
             },
           ),
@@ -208,7 +209,7 @@ class PgcIntroController extends CommonIntroController {
             ),
             onPressed: () {
               final item = findEpisode(cid.value);
-              Get.back();
+              finishRoute(dialogContext);
               ShareUtils.shareText(
                 '${pgcItem.title} ${item.showTitle}'
                 ' - $videoUrl',
@@ -222,7 +223,7 @@ class PgcIntroController extends CommonIntroController {
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                Get.back();
+                finishRoute(dialogContext);
                 final item = findEpisode(cid.value);
                 showModalBottomSheet(
                   context: context,
@@ -266,7 +267,7 @@ class PgcIntroController extends CommonIntroController {
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                Get.back();
+                finishRoute(dialogContext);
                 try {
                   final item = findEpisode(cid.value);
                   final title =

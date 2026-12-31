@@ -5,10 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show KeywordBlockingItem;
@@ -191,7 +192,7 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> {
                       ),
                     ),
                     GestureDetector(
-                      onTap: Get.back,
+                      onTap: () => finishRoute(context),
                       behavior: HitTestBehavior.opaque,
                       child: Icon(
                         Icons.clear,

@@ -19,6 +19,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
@@ -38,7 +39,12 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final LoginPageController _loginPageCtr = Get.put(LoginPageController());
+  late final _loginPageCtr = Get.put(LoginPageController(onLoggedIn: _close));
+
+  void _close() {
+    if (mounted) finishRoute(context);
+  }
+
   // 二维码生成时间
   bool showPassword = false;
   GlobalKey globalKey = GlobalKey();
@@ -231,7 +237,7 @@ class _LoginPageState extends State<LoginPage> {
               trailing: IconButton(
                 tooltip: tr('pages.login.view.tooltip_3fd47edc'),
                 icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(false),
+                onPressed: () => finishRoute(context, false),
               ),
             ),
             Expanded(
@@ -245,7 +251,7 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
     if (loggedIn == true && mounted) {
-      Get.back();
+      _close();
     }
   }
 
@@ -333,7 +339,7 @@ class _LoginPageState extends State<LoginPage> {
                         subtitle: Text(tr('pages.login.view.text_30ade2c0')),
                         dense: false,
                         onTap: () {
-                          Get.back();
+                          finishRoute(context);
                           nav.open(
                             RouteId.webview,
                             parameters: {
@@ -350,7 +356,7 @@ class _LoginPageState extends State<LoginPage> {
                         subtitle: Text(tr('pages.login.view.text_99bccaee')),
                         dense: false,
                         onTap: () {
-                          Get.back();
+                          finishRoute(context);
                           nav.open(
                             RouteId.webview,
                             parameters: {
@@ -548,7 +554,7 @@ class _LoginPageState extends State<LoginPage> {
         leading: IconButton(
           tooltip: tr('pages.login.view.tooltip_3fd47edc'),
           icon: const Icon(Icons.close_outlined),
-          onPressed: Get.back,
+          onPressed: _close,
         ),
         title: Row(
           children: [

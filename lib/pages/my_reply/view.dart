@@ -1,14 +1,14 @@
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
@@ -194,7 +194,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             dense: true,
             title: Text(tr('pages.my_reply.view.text_f312d065'), style: style),
             onTap: () {
-              Get.back();
+              finishRoute(context);
               exportToClipBoard(onExport: _onExport);
             },
           ),
@@ -202,7 +202,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             dense: true,
             title: Text(tr('pages.my_reply.view.text_45dd76a1'), style: style),
             onTap: () {
-              Get.back();
+              finishRoute(context);
               exportToLocalFile(
                 onExport: _onExport,
                 localFileName: () => 'reply',
@@ -234,7 +234,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             dense: true,
             title: Text(tr('pages.my_reply.view.text_7eb31818'), style: style),
             onTap: () {
-              Get.back();
+              finishRoute(context);
               importFromClipBoard<List<dynamic>>(
                 context,
                 title: tr('pages.my_reply.view.title_6849b825'),
@@ -248,7 +248,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             dense: true,
             title: Text(tr('pages.my_reply.view.text_1a918ce9'), style: style),
             onTap: () {
-              Get.back();
+              finishRoute(context);
               importFromLocalFile<List<dynamic>>(onImport: _onImport);
             },
           ),

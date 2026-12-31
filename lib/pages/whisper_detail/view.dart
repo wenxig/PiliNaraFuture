@@ -21,6 +21,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg;
 import 'package:pilinarafuture/http/msg.dart';
@@ -264,7 +265,7 @@ class _WhisperDetailPageState
         content: isOwner
             ? ListTile(
                 onTap: () {
-                  Get.back();
+                  finishRoute(context);
                   _whisperDetailController.sendMsg(
                     message: '${item.msgKey}',
 
@@ -280,7 +281,7 @@ class _WhisperDetailPageState
               )
             : ListTile(
                 onTap: () {
-                  Get.back();
+                  finishRoute(context);
                   onReport(item);
                 },
                 dense: true,

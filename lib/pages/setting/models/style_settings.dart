@@ -19,6 +19,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show kSpringDescription;
 import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/seeds.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -773,7 +774,7 @@ void _showSpringDialog(BuildContext context, _) {
       actions: [
         TextButton(
           onPressed: () {
-            Get.back();
+            finishRoute(context);
             prefs.remove(K.springDescription);
             SmartDialog.showToast(
               tr('pages.setting.models.style_settings.showtoast_245040c5'),
@@ -782,7 +783,7 @@ void _showSpringDialog(BuildContext context, _) {
           child: Text(tr('pages.setting.models.style_settings.text_cb5d682b')),
         ),
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => finishRoute(context),
           child: Text(
             tr('pages.setting.models.style_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -795,7 +796,7 @@ void _showSpringDialog(BuildContext context, _) {
                 duration2Physical();
               }
               final res = springDescription.map(double.parse).toList();
-              Get.back();
+              finishRoute(context);
               prefs.write(K.springDescription.to(res));
               kSpringDescription = SpringDescription(
                 mass: res[0],
@@ -919,7 +920,7 @@ void _showSideBarThresholdDialog(BuildContext context) {
           TextButton(
             onPressed: () async {
               await prefs.write(K.sideBarThreshold.to(threshold));
-              Get.back();
+              if (context.mounted) finishRoute(context);
             },
             child: Text(
               tr('pages.setting.models.style_settings.text_fac2a67a'),

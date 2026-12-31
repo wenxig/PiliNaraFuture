@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/presentation/anonymity.dart';
@@ -481,7 +482,7 @@ class VideoPopupMenu extends StatelessWidget {
                 actions: [
                   TextButton(
                     onPressed: () {
-                      Get.back();
+                      finishRoute(context);
                       people.block(videoItem.owner.mid!);
                       onRemove?.call();
                     },
@@ -490,7 +491,7 @@ class VideoPopupMenu extends StatelessWidget {
                     ),
                   ),
                   TextButton(
-                    onPressed: Get.back,
+                    onPressed: () => finishRoute(context),
                     child: Text(
                       tr('common.widgets.video_popup_menu.text_2cd0f3be'),
                       style: TextStyle(color: ColorScheme.of(context).outline),
@@ -498,7 +499,7 @@ class VideoPopupMenu extends StatelessWidget {
                   ),
                   TextButton(
                     onPressed: () async {
-                      Get.back();
+                      finishRoute(context);
                       final res = await VideoHttp.relationMod(
                         mid: videoItem.owner.mid!,
                         act: 5,

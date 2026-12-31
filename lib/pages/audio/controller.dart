@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -707,7 +708,7 @@ class AudioController extends GetxController
         : '${HttpString.baseUrl}/audio/au$oid';
     showDialog(
       context: context,
-      builder: (_) => SimpleDialog(
+      builder: (dialogContext) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
@@ -717,7 +718,7 @@ class AudioController extends GetxController
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
+              finishRoute(dialogContext);
               Utils.copyText(audioUrl);
             },
           ),
@@ -727,7 +728,7 @@ class AudioController extends GetxController
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
+              finishRoute(dialogContext);
               PiliAndroidHelper.openUrl(audioUrl);
             },
           ),
@@ -737,7 +738,7 @@ class AudioController extends GetxController
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
+              finishRoute(dialogContext);
               if (audioItem.value case DetailItem(:final arc, :final owner)) {
                 ShareUtils.shareText(
                   '${arc.title} '
@@ -754,7 +755,7 @@ class AudioController extends GetxController
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                Get.back();
+                finishRoute(dialogContext);
                 if (audioItem.value case DetailItem(:final arc, :final owner)) {
                   showModalBottomSheet(
                     context: context,
@@ -779,7 +780,7 @@ class AudioController extends GetxController
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                Get.back();
+                finishRoute(dialogContext);
                 if (audioItem.value case DetailItem(:final arc, :final owner)) {
                   try {
                     PageUtils.pmShare(

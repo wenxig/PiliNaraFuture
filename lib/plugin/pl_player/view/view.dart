@@ -38,6 +38,7 @@ import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -3030,7 +3031,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             ),
             actions: [
               TextButton(
-                onPressed: Get.back,
+                onPressed: () => finishRoute(context),
                 child: Text(
                   tr('plugin.pl_player.view.view.text_2cd0f3be'),
                   style: TextStyle(color: theme.colorScheme.outline),
@@ -3039,7 +3040,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
               TextButton(
                 onPressed: () {
                   if (segment.first < segment.second) {
-                    Get.back(result: true);
+                    finishRoute(context, true);
                   }
                 },
                 child: Text(tr('plugin.pl_player.view.view.text_fac2a67a')),

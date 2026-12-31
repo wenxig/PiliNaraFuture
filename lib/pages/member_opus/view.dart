@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show OpusFlowItem;
@@ -113,7 +114,7 @@ class _MemberOpusState extends State<MemberOpus>
                                 if (e == _controller.type.value) {
                                   return;
                                 }
-                                Get.back();
+                                finishRoute(context);
                                 _controller
                                   ..type.value = e
                                   ..onReload();

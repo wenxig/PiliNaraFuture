@@ -13,6 +13,7 @@ import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/dial_prefix.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/radio_widget.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -34,6 +35,9 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class LoginPageController extends GetxController
     with GetSingleTickerProviderStateMixin {
+  LoginPageController({required this.onLoggedIn});
+  final VoidCallback onLoggedIn;
+
   final TextEditingController telTextController = TextEditingController();
   final TextEditingController usernameTextController = TextEditingController();
   final TextEditingController passwordTextController = TextEditingController();
@@ -117,7 +121,7 @@ class LoginPageController extends GetxController
               value['data'],
               value['data']['cookie_info']['cookies'],
             );
-            Get.back();
+            onLoggedIn();
           } else if (value['code'] == 86038) {
             t.cancel();
             qrCodeLeftTime.value = 0;
@@ -248,7 +252,7 @@ class LoginPageController extends GetxController
     final saved = await _persistCookieAccount(cookieMap);
     if (saved) {
       await _completeLogin();
-      Get.back();
+      onLoggedIn();
     }
   }
 
@@ -558,7 +562,7 @@ class LoginPageController extends GetxController
                 },
               ),
               TextButton(
-                onPressed: Get.back,
+                onPressed: () => finishRoute(context),
                 child: Text(
                   tr('pages.login.controller.text_2cd0f3be'),
                   style: TextStyle(color: appTheme.theme.colorScheme.outline),
@@ -618,7 +622,7 @@ class LoginPageController extends GetxController
                     );
                     return;
                   }
-                  Get.back();
+                  if (!context.mounted || !finishRoute(context)) return;
                   SmartDialog.showToast(
                     tr('pages.login.controller.showtoast_63f2550e'),
                   );
@@ -627,7 +631,7 @@ class LoginPageController extends GetxController
                     data['token_info'],
                     data['cookie_info']['cookies'],
                   );
-                  Get.back();
+                  onLoggedIn();
                 },
                 child: Text(tr('pages.login.controller.text_36f33ada')),
               ),
@@ -646,7 +650,7 @@ class LoginPageController extends GetxController
       SmartDialog.showToast(tr('pages.login.controller.showtoast_63f2550e'));
       TextInput.finishAutofillContext();
       await setAccount(data['token_info'], data['cookie_info']['cookies']);
-      Get.back();
+      onLoggedIn();
     } else {
       // handle login result
       switch (res['code']) {
@@ -707,7 +711,7 @@ class LoginPageController extends GetxController
       SmartDialog.showToast(tr('pages.login.controller.showtoast_645b934d'));
       final data = res['data'];
       await setAccount(data['token_info'], data['cookie_info']['cookies']);
-      Get.back();
+      onLoggedIn();
     } else {
       SmartDialog.showToast(res['msg']);
     }
@@ -874,7 +878,7 @@ class LoginPageController extends GetxController
                 visualDensity: .compact,
                 tooltip: tr('pages.login.controller.tooltip_1e2df9c3'),
                 onPressed: () async {
-                  Get.back();
+                  finishRoute(context);
                   await nav.open(RouteId.loginPage);
                   if (parentContext.mounted) {
                     switchAccountDialog(parentContext);
@@ -948,7 +952,7 @@ class LoginPageController extends GetxController
           ),
           actions: [
             TextButton(
-              onPressed: Get.back,
+              onPressed: () => finishRoute(context),
               child: Text(
                 tr('pages.login.controller.text_2cd0f3be'),
                 style: TextStyle(color: colorScheme.outline),
@@ -956,7 +960,7 @@ class LoginPageController extends GetxController
             ),
             TextButton(
               onPressed: () {
-                Get.back();
+                finishRoute(context);
                 final changes = <AccountType, Account>{};
                 for (final type in AccountType.values) {
                   final account = quickSelect

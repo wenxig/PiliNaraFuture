@@ -26,6 +26,7 @@ import 'package:pilinarafuture/common/widgets/text_more/text_more.dart';
 import 'package:pilinarafuture/common/widgets/translucent_row.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
@@ -1365,7 +1366,7 @@ class ReplyItemGrpc extends StatelessWidget {
                     ),
                     actions: [
                       TextButton(
-                        onPressed: () => Get.back(result: false),
+                        onPressed: () => finishRoute(context, false),
                         child: Text(
                           tr(
                             'pages.video.reply.widgets.reply_item_grpc.text_2cd0f3be',
@@ -1374,7 +1375,7 @@ class ReplyItemGrpc extends StatelessWidget {
                         ),
                       ),
                       TextButton(
-                        onPressed: () => Get.back(result: true),
+                        onPressed: () => finishRoute(context, true),
                         child: Text(
                           tr(
                             'pages.video.reply.widgets.reply_item_grpc.text_fac2a67a',

@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide PopupMenuItemSelected;
 
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
@@ -572,7 +572,7 @@ SettingsModel getVideoFilterSelectModel({
               ),
               actions: [
                 TextButton(
-                  onPressed: Get.back,
+                  onPressed: () => finishRoute(context),
                   child: Text(
                     tr('pages.setting.models.model.text_2cd0f3be'),
                     style: TextStyle(color: ColorScheme.of(context).outline),
@@ -594,7 +594,7 @@ SettingsModel getVideoFilterSelectModel({
                         return;
                       }
                       result = parsed;
-                      Get.back();
+                      finishRoute(context);
                     } catch (e) {
                       SmartDialog.showToast(e.toString());
                     }

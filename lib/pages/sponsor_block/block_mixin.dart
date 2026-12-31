@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -452,7 +453,7 @@ mixin BlockMixin on GetxController {
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
+              finishRoute(context);
               _doVote(segment.uuid, 1);
             },
           ),
@@ -462,7 +463,7 @@ mixin BlockMixin on GetxController {
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
+              finishRoute(context);
               _doVote(segment.uuid, 0);
             },
           ),
@@ -472,7 +473,7 @@ mixin BlockMixin on GetxController {
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
+              finishRoute(context);
               _showCategoryDialog(segment);
             },
           ),
@@ -508,7 +509,7 @@ mixin BlockMixin on GetxController {
               (choice) => ListTile(
                 dense: true,
                 onTap: () {
-                  Get.back();
+                  finishRoute(context);
                   SponsorBlock.voteOnSponsorTime(
                     uuid: segment.uuid,
                     category: choice.$2,
@@ -566,7 +567,7 @@ mixin BlockMixin on GetxController {
             .map(
               (item) => ListTile(
                 onTap: () {
-                  Get.back();
+                  finishRoute(context);
                   if (_segmentSourceIsBlock) {
                     _showVoteDialog(item);
                   }
@@ -622,7 +623,7 @@ mixin BlockMixin on GetxController {
                                   'pages.sponsor_block.block_mixin.tooltip_151e0f46',
                                 ),
                           onPressed: () {
-                            Get.back();
+                            finishRoute(context);
                             onSkip(
                               item,
                               isSkip: item.skipType != SkipType.showOnly,
