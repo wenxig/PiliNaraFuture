@@ -29,10 +29,8 @@ import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
 import 'package:pilinarafuture/models_new/live/room_board.dart';
-import 'package:pilinarafuture/pages/live_room/contribution_rank/controller.dart';
 import 'package:pilinarafuture/pages/live_room/contribution_rank/view.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/medal/medal_mixin.dart';
@@ -436,12 +434,6 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     if (!_transferredPlayerRefToPip) {
       plPlayerController.dispose();
     }
-    for (final e in LiveContributionRankType.values) {
-      Get.delete<ContributionRankController>(
-        tag: '${liveController.roomId}${e.name}',
-      );
-    }
-
     if (!isInLivePip && !_isEnteringPipMode) {
       Get.delete<LiveRoomController>(tag: heroTag, force: true);
     }
@@ -1304,6 +1296,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         Expanded(
           child: board == null
               ? ContributionRankPanel(
+                  key: ValueKey((anchor, liveController.roomId)),
                   ruid: anchor,
                   roomId: liveController.roomId,
                 )

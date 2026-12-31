@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -16,6 +15,8 @@ import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart'
 import 'package:pilinarafuture/pages/live_room/contribution_rank/controller.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -37,6 +38,7 @@ class ContributionRankPanel extends StatefulWidget {
 class _ContributionRankPanelState extends State<ContributionRankPanel>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  final _tabs = TabChildren<LiveContributionRankType, ScrollController>();
 
   @override
   void initState() {
@@ -69,10 +71,7 @@ class _ContributionRankPanelState extends State<ContributionRankPanel>
             ).colorScheme.outline.withValues(alpha: 0.3),
             onTap: (index) {
               if (!_tabController.indexIsChanging) {
-                Get.find<ContributionRankController>(
-                  tag:
-                      '${widget.roomId}${LiveContributionRankType.values[index].name}',
-                ).scrollController.animToTop();
+                _tabs[LiveContributionRankType.values[index]]?.animToTop();
               }
             },
           ),
@@ -83,6 +82,7 @@ class _ContributionRankPanelState extends State<ContributionRankPanel>
             children: LiveContributionRankType.values
                 .map(
                   (e) => _ContributionRankType(
+                    tabs: _tabs,
                     ruid: widget.ruid,
                     roomId: widget.roomId,
                     type: e,
@@ -97,7 +97,9 @@ class _ContributionRankPanelState extends State<ContributionRankPanel>
 }
 
 class _ContributionRankType extends StatefulWidget {
+  final TabChildren<LiveContributionRankType, ScrollController> tabs;
   const _ContributionRankType({
+    required this.tabs,
     required this.ruid,
     required this.roomId,
     required this.type,
@@ -112,20 +114,20 @@ class _ContributionRankType extends StatefulWidget {
 }
 
 class _ContributionRankTypeState extends State<_ContributionRankType>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, ModelOwner {
   late final ContributionRankController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
+    _controller = own(
       ContributionRankController(
         ruid: widget.ruid,
         roomId: widget.roomId,
         type: widget.type,
       ),
-      tag: '${widget.roomId}${widget.type.name}',
     );
+    onDispose(widget.tabs.attach(widget.type, _controller.scrollController));
   }
 
   @override

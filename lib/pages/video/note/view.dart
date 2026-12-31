@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -17,6 +16,7 @@ import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/note/controller.dart';
 import 'package:pilinarafuture/pages/webview/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 
@@ -24,13 +24,11 @@ class NoteListPage extends CommonSlidePage {
   const NoteListPage({
     super.key,
     super.enableSlide,
-    required this.heroTag,
     required this.oid,
     required this.isStein,
     required this.title,
   });
 
-  final String? heroTag;
   final int oid;
   final bool isStein;
   final String? title;
@@ -39,23 +37,9 @@ class NoteListPage extends CommonSlidePage {
   State<NoteListPage> createState() => _NoteListPageState();
 }
 
-class _NoteListPageState extends State<NoteListPage> with CommonSlideMixin {
-  late final NoteListPageCtr _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = Get.put(
-      NoteListPageCtr(oid: widget.oid),
-      tag: widget.heroTag,
-    );
-  }
-
-  @override
-  void dispose() {
-    Get.delete<NoteListPageCtr>(tag: widget.heroTag);
-    super.dispose();
-  }
+class _NoteListPageState extends State<NoteListPage>
+    with CommonSlideMixin, ModelOwner {
+  late final _controller = own(NoteListPageCtr(oid: widget.oid));
 
   @override
   Widget buildPage() {

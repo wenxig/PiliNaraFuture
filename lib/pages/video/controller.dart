@@ -2531,14 +2531,14 @@ class VideoDetailController extends GetxController
     try {
       title = ugcIntroCtr.videoDetail.value.title;
     } catch (_) {}
-    if (plPlayerController.isFullScreen.value || showVideoSheet) {
-      final child = NoteListPage(
-        oid: aid,
-        enableSlide: false,
-        heroTag: heroTag,
-        isStein: graphVersion != null,
-        title: title,
-      );
+    final routed = plPlayerController.isFullScreen.value || showVideoSheet;
+    final child = NoteListPage(
+      oid: aid,
+      enableSlide: !routed,
+      isStein: graphVersion != null,
+      title: title,
+    );
+    if (routed) {
       showVideoBottomSheet(
         context,
         child: plPlayerController.darkVideoPage
@@ -2548,12 +2548,7 @@ class VideoDetailController extends GetxController
     } else {
       childKey.currentState?.showBottomSheet(
         constraints: const BoxConstraints(),
-        (context) => NoteListPage(
-          oid: aid,
-          heroTag: heroTag,
-          isStein: graphVersion != null,
-          title: title,
-        ),
+        (context) => child,
       );
     }
   }
