@@ -1,9 +1,8 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/services/download/download_folder_service.dart';
 
 /// 新建 / 重命名文件夹的名称输入。
 Future<String?> showDownloadFolderNameDialog({
@@ -54,7 +53,7 @@ Future<List<String>?> showDownloadFolderPickerDialog({
   required BuildContext context,
   String title = '添加到文件夹',
 }) async {
-  final folderService = Get.find<DownloadFolderService>();
+  final folderService = context.downloads.folders;
   await folderService.waitForInitialization;
   if (!context.mounted) {
     return null;

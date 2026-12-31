@@ -1,7 +1,6 @@
 import 'dart:async' show unawaited;
 
 import 'package:collection/collection.dart';
-import 'package:get/get.dart';
 
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
@@ -42,15 +41,17 @@ class ResolvedFolderItem {
 /// 即自动出组；这里只维护用户显式建立的关联。合集与视频页条目只记容器标识，
 /// 成员在读取时实时解析，所以合集新缓存的集数会自己出现在那张卡片里；独立条目
 /// 记 cid，条目被删就要修剪掉。
-class DownloadFolderService extends GetxService {
+class DownloadFolderService {
   static const _version = 2;
 
-  DownloadFolderService(this._downloadService);
+  DownloadFolderService(this._downloadService) {
+    waitForInitialization = _init();
+  }
 
   final DownloadService _downloadService;
   DownloadIndex get _index => _downloadService.index;
 
-  final flagNotifier = SetNotifier();
+  final changes = DownloadChanges();
 
   /// 按用户排出的顺序暴露，UI 直接消费。
   final folders = ListSignal<DownloadFolder>([]);
@@ -60,21 +61,18 @@ class DownloadFolderService extends GetxService {
 
   late final Future<void> waitForInitialization;
 
-  @override
-  void onInit() {
-    super.onInit();
-    waitForInitialization = _init();
-  }
+  bool _closed = false;
 
-  @override
-  void onClose() {
-    _downloadService.flagNotifier.remove(_onDownloadChanged);
-    super.onClose();
+  void dispose() {
+    if (_closed) return;
+    _closed = true;
+    _downloadService.changes.removeListener(_onDownloadChanged);
+    changes.dispose();
   }
 
   Future<void> _init() async {
     await _downloadService.waitForInitialization;
-    if (isClosed) return;
+    if (_closed) return;
     // 新键不存在时才尝试导入旧数据，导入后立即落盘，之后不再重复导入。
     if (!_readFromStorage() && _importLegacy()) {
       await _save();
@@ -82,7 +80,7 @@ class DownloadFolderService extends GetxService {
       _publish();
     }
     await syncWithDownloads(notify: false);
-    if (!isClosed) _downloadService.flagNotifier.add(_onDownloadChanged);
+    if (!_closed) _downloadService.changes.addListener(_onDownloadChanged);
   }
 
   void _onDownloadChanged() => unawaited(syncWithDownloads());
@@ -214,7 +212,7 @@ class DownloadFolderService extends GetxService {
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
     );
     folders.value = ordered;
-    flagNotifier.refresh();
+    changes.publish();
   }
 
   Set<int> _validCids() => _downloadService.downloadList
@@ -571,7 +569,7 @@ class DownloadFolderService extends GetxService {
     if (changed) {
       await _save();
     } else if (notify) {
-      flagNotifier.refresh();
+      changes.publish();
     }
   }
 }

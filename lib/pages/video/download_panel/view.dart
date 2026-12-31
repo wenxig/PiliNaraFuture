@@ -1,14 +1,24 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:super_sliver_list/super_sliver_list.dart';
+
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
-import 'package:pilinarafuture/models/common/badge_type.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart'
@@ -22,21 +32,12 @@ import 'package:pilinarafuture/pages/download/download/view.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/page.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:super_sliver_list/super_sliver_list.dart';
 
 class DownloadPanel extends StatefulWidget {
   const DownloadPanel({
@@ -67,7 +68,7 @@ class DownloadPanel extends StatefulWidget {
 }
 
 class _DownloadPanelState extends State<DownloadPanel> {
-  final DownloadService _downloadService = Get.find<DownloadService>();
+  late final _downloadService = context.downloads.queue;
   final ListController _listController = ListController();
 
   late final cidSet = widget.cidSet;

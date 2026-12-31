@@ -1,21 +1,20 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
     show MultiSelectMixin;
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
@@ -28,7 +27,7 @@ class DownloadingPage extends StatefulWidget {
 
 class _DownloadingPageState extends State<DownloadingPage>
     with MultiSelectMixin<BiliDownloadEntryInfo>, GridMixin {
-  final _downloadService = Get.find<DownloadService>();
+  late final _downloadService = context.downloads.queue;
   late final _waitDownloadQueue = _downloadService.waitDownloadQueue;
   @override
   ListSignal<BiliDownloadEntryInfo> get list => _waitDownloadQueue;
@@ -134,7 +133,7 @@ class _DownloadingPageState extends State<DownloadingPage>
           );
         }
         _downloadService.waitDownloadQueue.removeWhere(allChecked.contains);
-        _downloadService.flagNotifier.refresh();
+        _downloadService.changes.publish();
         if (isDownloading && _downloadService.curDownload.value == null) {
           _downloadService.nextDownload();
         }

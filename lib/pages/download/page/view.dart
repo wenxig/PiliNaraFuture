@@ -1,5 +1,4 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -9,6 +8,8 @@ import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
@@ -22,9 +23,6 @@ import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_export.dart';
 import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
-import 'package:pilinarafuture/services/download/download_folder_service.dart';
-import 'package:pilinarafuture/services/download/download_library_service.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
@@ -52,13 +50,14 @@ class _DownloadPagePageState extends State<DownloadPagePage>
         GridMixin,
         BaseDownloadActionMixin<DownloadPagePage, DownloadPageInfo> {
   final _pages = ListSignal<DownloadPageInfo>([]);
-  final _libraryService = Get.find<DownloadLibraryService>();
+  late final _folders = context.downloads.folders;
+  late final _libraryService = context.downloads.library;
 
   @override
   ListSignal<DownloadPageInfo> get list => _pages;
 
   @override
-  final downloadService = Get.find<DownloadService>();
+  late final downloadService = context.downloads.queue;
 
   @override
   MultiSelectMixin<DownloadPageInfo> get multiSelectCtr => this;
@@ -67,12 +66,12 @@ class _DownloadPagePageState extends State<DownloadPagePage>
   void initState() {
     super.initState();
     _loadList();
-    _libraryService.flagNotifier.add(_loadList);
+    _libraryService.changes.addListener(_loadList);
   }
 
   @override
   void dispose() {
-    _libraryService.flagNotifier.remove(_loadList);
+    _libraryService.changes.removeListener(_loadList);
     super.dispose();
   }
 
@@ -94,7 +93,7 @@ class _DownloadPagePageState extends State<DownloadPagePage>
       _pages.clear();
       // 合集被整块删掉时退出这一层，避免停在空列表上。
       if (hadPages && mounted) {
-        Get.back();
+        finishRoute(context);
       }
       return;
     }
@@ -155,7 +154,7 @@ class _DownloadPagePageState extends State<DownloadPagePage>
     if (folderIds == null || folderIds.isEmpty) {
       return;
     }
-    final added = await Get.find<DownloadFolderService>().addItemsToFolders(
+    final added = await _folders.addItemsToFolders(
       items,
       folderIds,
     );
@@ -170,8 +169,7 @@ class _DownloadPagePageState extends State<DownloadPagePage>
   @override
   void onRemove() {
     confirmDeletePages(
-      context: Get.context!,
-      downloadService: downloadService,
+      context: context,
       pages: allChecked,
     ).then((deleted) {
       if (deleted) {
@@ -271,7 +269,6 @@ class _DownloadPagePageState extends State<DownloadPagePage>
                           }
                           return PageInfoItem(
                             controller: this,
-                            downloadService: downloadService,
                             selectable: page,
                             pageInfo: page,
                             seasonKey: widget.seasonKey,

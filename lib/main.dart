@@ -1,58 +1,57 @@
-import 'package:pilinarafuture/app/lifetime.dart';
-import 'package:pilinarafuture/app/accounts.dart';
-import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/http/browser_relay.dart';
-import 'package:pilinarafuture/http/network_proxy.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-
 import 'dart:async';
-
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/services/danmaku/session.dart';
-
 import 'dart:io';
 
+import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_displaymode/flutter_displaymode.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
+import 'package:window_manager/window_manager.dart';
+
+import 'package:pilinarafuture/app/accounts.dart';
+import 'package:pilinarafuture/app/downloads.dart';
+import 'package:pilinarafuture/app/lifetime.dart';
+import 'package:pilinarafuture/app/routing.dart';
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/back_detector.dart';
 import 'package:pilinarafuture/common/widgets/custom_toast.dart';
-import 'package:pilinarafuture/app/routing.dart';
-import 'package:pilinarafuture/design/viewport.dart';
 import 'package:pilinarafuture/common/widgets/scale_app.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
+import 'package:pilinarafuture/design/viewport.dart';
+import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
+import 'package:pilinarafuture/http/browser_relay.dart';
+import 'package:pilinarafuture/http/network_proxy.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/platform/webview.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/app/downloads.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
+import 'package:pilinarafuture/services/danmaku/session.dart';
+import 'package:pilinarafuture/services/error_reporting.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/desktop/calc_window_position.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
-import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/services/error_reporting.dart';
-import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_displaymode/flutter_displaymode.dart';
-import 'package:pilinarafuture/platform/webview.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
-import 'package:window_manager/window_manager.dart';
 
 Future<void> _initTmpPath() async {
   tmpDirPath = kIsWeb ? '' : (await getTemporaryDirectory()).path;
@@ -170,7 +169,7 @@ void main() async {
 
   configureNavigation(nav);
   final app = hostApplication(
-    child: const MyApp(),
+    child: FeatureScope(value: downloads, child: const MyApp()),
     keyHandler: onAppKeyEvent,
     stopDownloads: downloads.stop,
   );

@@ -1,11 +1,13 @@
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
+
+import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 
 class NormalItem extends StatefulWidget {
   final String? title;
   final ValueGetter<String>? getTitle;
   final String? subtitle;
   final ValueGetter<String>? getSubtitle;
+  final String Function(BuildContext context)? subtitleOf;
   final Widget? leading;
   final Widget Function(ThemeData theme)? getTrailing;
   final void Function(BuildContext context, VoidCallback setState)? onTap;
@@ -17,6 +19,7 @@ class NormalItem extends StatefulWidget {
     this.getTitle,
     this.subtitle,
     this.getSubtitle,
+    this.subtitleOf,
     this.leading,
     this.getTrailing,
     this.onTap,
@@ -34,7 +37,10 @@ class _NormalItemState extends State<NormalItem> {
   Widget build(BuildContext context) {
     late final theme = Theme.of(context);
     Widget? subtitle;
-    if ((widget.subtitle ?? widget.getSubtitle?.call()) case final text?) {
+    if ((widget.subtitle ??
+            widget.subtitleOf?.call(context) ??
+            widget.getSubtitle?.call())
+        case final text?) {
       subtitle = Text(
         text,
         style: theme.textTheme.labelMedium!.copyWith(

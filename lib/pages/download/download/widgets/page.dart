@@ -1,23 +1,24 @@
-import 'package:pilinarafuture/pages/download/widgets/entry_actions.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/download/detail/view.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/pages/download/widgets/entry_actions.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 一个「视频页」的卡片：分P 视频、PGC 一季、或合集里的单个视频。
 ///
@@ -27,7 +28,6 @@ class PageInfoItem<T> extends StatelessWidget {
   const PageInfoItem({
     super.key,
     required this.controller,
-    required this.downloadService,
     required this.selectable,
     required this.pageInfo,
     required this.seasonKey,
@@ -41,7 +41,6 @@ class PageInfoItem<T> extends StatelessWidget {
   });
 
   final MultiSelectMixin<T> controller;
-  final DownloadService downloadService;
   final T selectable;
   final DownloadPageInfo pageInfo;
 
@@ -72,10 +71,9 @@ class PageInfoItem<T> extends StatelessWidget {
           children: [
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 confirmDeletePages(
                   context: menuContext,
-                  downloadService: downloadService,
                   pages: [pageInfo],
                   title: tr(
                     'pages.download.download.widgets.page.title_f1ef73e1',
@@ -89,7 +87,7 @@ class PageInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 updatePageDm(pageInfo);
               },
               child: Text(
@@ -99,7 +97,7 @@ class PageInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 updatePageSeg(pageInfo);
               },
               child: Text(
@@ -108,7 +106,7 @@ class PageInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 updatePageSeasonInfo(pageInfo);
               },
               child: Text(
@@ -117,7 +115,7 @@ class PageInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 updatePageVolume(pageInfo);
               },
               child: Text(
@@ -126,7 +124,7 @@ class PageInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 updatePagePlayInfo(pageInfo);
               },
               child: Text(

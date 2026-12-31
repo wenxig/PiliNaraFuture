@@ -10,6 +10,8 @@ import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
@@ -28,7 +30,6 @@ import 'package:pilinarafuture/pages/download/utils/open_download_entry.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
@@ -56,8 +57,8 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
         MultiSelectMixin<DownloadFolderItem>,
         GridMixin,
         BaseDownloadActionMixin<DownloadFolderPage, DownloadFolderItem> {
-  final _folderService = Get.find<DownloadFolderService>();
-  final _libraryService = Get.find<DownloadLibraryService>();
+  late final _folderService = context.downloads.folders;
+  late final _libraryService = context.downloads.library;
   final _resolved = ListSignal<ResolvedFolderItem>([]);
   final _progress = ChangeNotifier();
 
@@ -69,7 +70,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
   ];
 
   @override
-  final downloadService = Get.find<DownloadService>();
+  late final downloadService = context.downloads.queue;
 
   @override
   MultiSelectMixin<DownloadFolderItem> get multiSelectCtr => this;
@@ -78,13 +79,13 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
   void initState() {
     super.initState();
     _loadList();
-    _folderService.flagNotifier.add(_loadList);
+    _folderService.changes.addListener(_loadList);
   }
 
   @override
   void dispose() {
     _progress.dispose();
-    _folderService.flagNotifier.remove(_loadList);
+    _folderService.changes.removeListener(_loadList);
     super.dispose();
   }
 
@@ -98,7 +99,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
       _resolved.clear();
       // 文件夹被删掉时退出这一层，避免停在空列表上。
       if (hadItems && mounted) {
-        Get.back();
+        finishRoute(context);
       }
       return;
     }
@@ -299,7 +300,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
       folders: [folder],
     );
     if (deleted && mounted) {
-      Get.back();
+      finishRoute(context);
     }
   }
 
@@ -393,7 +394,6 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     if (season != null && seasonInfo != null && season.pages.length > 1) {
       return SeasonInfoItem(
         controller: this,
-        downloadService: downloadService,
         season: season,
         seasonInfo: seasonInfo,
         selectable: item,
@@ -411,7 +411,6 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     if (page != null && page.entries.length > 1) {
       return PageInfoItem(
         controller: this,
-        downloadService: downloadService,
         selectable: item,
         pageInfo: page,
         seasonKey: season?.playlistKey ?? '',
@@ -434,10 +433,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
       controller: this,
       selectionItem: item,
       playContext: DownloadVideoPlayContext.folder(widget.folderId),
-      onDelete: () => deleteLocalEntries(
-        downloadService: downloadService,
-        entries: [entry],
-      ),
+      onDelete: () => _libraryService.deleteEntries([entry]),
       customOnLongPress: () {
         enableMultiSelect.value = true;
         onSelect(item);

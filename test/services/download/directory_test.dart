@@ -3,15 +3,16 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'download_index_test.dart' show entry;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/features/downloads/data/download_directory.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
-
-import 'download_index_test.dart' show entry;
 
 DownloadSnapshot fixture(int id) => DownloadSnapshot(
   completed: [entry(id, id, 1)],
@@ -81,7 +82,7 @@ void main() {
     await library.waitForInitialization;
     final before = library.index;
     final seen = <String>[];
-    library.flagNotifier.add(
+    library.changes.addListener(
       () => seen.add(
         '${library.directory}:${library.downloadList.single.cid}:${library.waitDownloadQueue.single.cid}',
       ),
@@ -139,7 +140,7 @@ void main() {
       scan: (path) async => fixture(path == 'A' ? 1 : 2),
       saveDirectory: (_) async {},
     );
-    final folders = DownloadFolderService(downloads)..onInit();
+    final folders = DownloadFolderService(downloads);
     await folders.waitForInitialization;
     final id = (await folders.createFolder('favorites')).id;
     await folders.addItemsToFolders([DownloadFolderItem.entry(1)], [id]);
@@ -148,15 +149,15 @@ void main() {
     await folders.addItemsToFolders([DownloadFolderItem.entry(2)], [id]);
     await folders.reorderItems(id, [DownloadFolderItem.entry(2)]);
     expect(folders.getFolder(id)!.items.map((e) => e.cid), [2, 1]);
-    folders.onClose();
-    final restored = DownloadFolderService(downloads)..onInit();
+    folders.dispose();
+    final restored = DownloadFolderService(downloads);
     await restored.waitForInitialization;
     await downloads.changeDirectory('A');
     expect(restored.resolveItems(id).single.entry!.cid, 1);
     downloads.downloadList.clear();
     await restored.syncWithDownloads();
     expect(restored.getFolder(id)!.items.map((e) => e.cid), [2]);
-    restored.onClose();
+    restored.dispose();
     await downloads.stop();
   });
 }

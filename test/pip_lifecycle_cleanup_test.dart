@@ -83,8 +83,7 @@ class _FakePlayer extends Fake implements NativePlayer {
   );
 }
 
-class _FakeDownloadLibraryService extends GetxService
-    with Fake
+class _FakeDownloadLibraryService extends Fake
     implements DownloadLibraryService {
   int? lastUpdatedCid;
   int? lastUpdatedProgressMs;
@@ -273,9 +272,6 @@ void main() {
       LivePipOverlayService.stopLivePip(callOnClose: false, immediate: true);
     }
     LivePipOverlayService.transition.reset();
-    if (Get.isRegistered<DownloadLibraryService>()) {
-      Get.delete<DownloadLibraryService>(force: true);
-    }
     while (PlPlayerController.instanceExists()) {
       PlPlayerController.instance!.dispose();
     }
@@ -580,7 +576,6 @@ void main() {
     (tester) async {
       final context = await mountHost(tester);
       final fakeLibrary = _FakeDownloadLibraryService();
-      Get.put<DownloadLibraryService>(fakeLibrary);
 
       final fakeNative = _FakePlayer();
       final offlinePlayer = PlPlayerController.forTesting(fakeNative);
@@ -606,18 +601,19 @@ void main() {
         ),
       );
 
-      final videoCtr = VideoDetailController(<String, dynamic>{})
-        ..bvid = 'BV1offline'
-        ..aid = 100
-        ..cid = signal(1001)
-        ..heroTag = 'offline-pip-test'
-        ..videoType = VideoType.ugc
-        ..isFileSource = true
-        ..entry = entry
-        ..isVertical = signal(false)
-        ..playedTime = const Duration(seconds: 10)
-        ..plPlayerController = offlinePlayer
-        ..tabCtr = TabController(length: 1, vsync: const TestVSync());
+      final videoCtr =
+          VideoDetailController(<String, dynamic>{}, offline: fakeLibrary)
+            ..bvid = 'BV1offline'
+            ..aid = 100
+            ..cid = signal(1001)
+            ..heroTag = 'offline-pip-test'
+            ..videoType = VideoType.ugc
+            ..isFileSource = true
+            ..entry = entry
+            ..isVertical = signal(false)
+            ..playedTime = const Duration(seconds: 10)
+            ..plPlayerController = offlinePlayer
+            ..tabCtr = TabController(length: 1, vsync: const TestVSync());
 
       await offlinePlayer.setDataSource(
         FileSource(

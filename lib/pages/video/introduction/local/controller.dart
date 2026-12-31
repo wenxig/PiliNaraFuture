@@ -4,7 +4,6 @@ import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
     show ExtendedNestedScrollController;
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
-import 'package:get/get.dart';
 
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
@@ -62,7 +61,7 @@ class LocalIntroController extends CommonIntroController {
     videoDetail.value.title = videoDetailCtr.args['title'];
     unawaited(
       _initPlaylist(
-        Get.find<DownloadLibraryService>(),
+        videoDetailCtr.offline,
         DownloadVideoPlayContext.fromArguments(videoDetailCtr.args),
       ),
     );

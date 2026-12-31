@@ -15,6 +15,7 @@ import 'package:pilinarafuture/common/widgets/select_mask.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
@@ -561,6 +562,7 @@ class DetailItem extends StatelessWidget {
                       style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
+                      final library = menuContext.downloads.library;
                       if (!await showDeleteConfirm(
                         context: menuContext,
                         entries: [entry],
@@ -570,10 +572,7 @@ class DetailItem extends StatelessWidget {
                       if (onDelete case final onDelete?) {
                         onDelete();
                       } else {
-                        await deleteLocalEntries(
-                          downloadService: downloadService,
-                          entries: [entry],
-                        );
+                        await library.deleteEntries([entry]);
                       }
                     },
                   ),

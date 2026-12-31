@@ -3,9 +3,8 @@ import 'dart:convert' show jsonDecode, jsonEncode;
 import 'dart:io' show Directory, File;
 
 import 'package:flutter/foundation.dart'
-    show kDebugMode, debugPrint, VoidCallback, ValueChanged;
+    show kDebugMode, debugPrint, ChangeNotifier, ValueChanged;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:path/path.dart' as path;
 import 'package:synchronized/synchronized.dart';
 
@@ -48,7 +47,7 @@ import 'package:pilinarafuture/utils/write_buffer.dart';
 
 // ref https://github.com/10miaomiao/bilimiao2/blob/master/bilimiao-download/src/main/java/cn/a10miaomiao/bilimiao/download/DownloadService.kt
 
-class DownloadService extends GetxService {
+class DownloadService {
   DownloadService({
     required this._directory,
     required this._saveDirectory,
@@ -81,7 +80,7 @@ class DownloadService extends GetxService {
   /// 此锁确保同一时间只有一个视频在下载弹幕，避免总并发超过 _maxDanmakuConcurrency。
   final _danmakuLock = Lock();
 
-  final flagNotifier = SetNotifier();
+  final changes = DownloadChanges();
   final waitDownloadQueue = ListSignal<BiliDownloadEntryInfo>([]);
   final downloadList = <BiliDownloadEntryInfo>[];
   DownloadIndex? _index;
@@ -134,7 +133,7 @@ class DownloadService extends GetxService {
     _curCid = null;
     curDownload.value = null;
     waitDownloadQueue.value = [...snapshot.waiting];
-    flagNotifier.refresh();
+    changes.publish();
   }
 
   /// A slow scan cannot commit over a more recent selection. The old queue
@@ -337,7 +336,7 @@ class DownloadService extends GetxService {
       ..entryDirPath = entryDirPath
       ..status = DownloadStatus.wait;
     waitDownloadQueue.add(entry);
-    flagNotifier.refresh();
+    changes.publish();
     if (curDownload.value?.status.isDownloading != true) {
       queueDownload(entry);
     }
@@ -378,6 +377,7 @@ class DownloadService extends GetxService {
     _revision++;
     await cancelDownload(isDelete: false, downloadNext: false);
     await _entryWrites.flush();
+    changes.dispose();
   }
 
   Future<void> queueDownload(BiliDownloadEntryInfo entry) {
@@ -748,7 +748,7 @@ class DownloadService extends GetxService {
   }
 
   void refreshIfUpdated(bool isSuccess) {
-    if (isSuccess) flagNotifier.refresh();
+    if (isSuccess) changes.publish();
   }
 
   Future<bool> updateUgcSeasonInfo(
@@ -768,7 +768,7 @@ class DownloadService extends GetxService {
                 entry.seasonInfo = response.seasonInfo(indexInSeason);
                 _index = null;
                 await _updateBiliDownloadEntryJson(entry);
-                if (refresh) flagNotifier.refresh();
+                if (refresh) changes.publish();
                 return true;
               }
               indexInSeason++;
@@ -961,7 +961,7 @@ class DownloadService extends GetxService {
     if (!waitDownloadQueue.remove(entry)) return;
     downloadList.insert(0, entry);
     _index = null;
-    flagNotifier.refresh();
+    changes.publish();
     if (!identical(curDownload.value, entry)) return;
     _curCid = null;
     curDownload.value = null;
@@ -1010,7 +1010,7 @@ class DownloadService extends GetxService {
       }
     }
     if (refresh) {
-      flagNotifier.refresh();
+      changes.publish();
     }
   }
 
@@ -1023,7 +1023,7 @@ class DownloadService extends GetxService {
     downloadList.removeWhere((e) => e.pageDirPath == pageDirPath);
     _index = null;
     if (refresh) {
-      flagNotifier.refresh();
+      changes.publish();
     }
   }
 
@@ -1148,12 +1148,17 @@ class DownloadService extends GetxService {
   }
 }
 
-typedef SetNotifier = Set<VoidCallback>;
+/// Subscription changes during dispatch (e.g. a page closing) are supported.
+final class DownloadChanges extends ChangeNotifier {
+  bool _closed = false;
+  void publish() {
+    if (!_closed) notifyListeners();
+  }
 
-extension SetNotifierExt on SetNotifier {
-  void refresh() {
-    for (final i in this) {
-      i();
-    }
+  @override
+  void dispose() {
+    if (_closed) return;
+    _closed = true;
+    super.dispose();
   }
 }

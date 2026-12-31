@@ -139,6 +139,7 @@ class NormalModel extends SettingsModel {
   final String? title;
   final ValueGetter<String>? getTitle;
   final ValueGetter<String>? getSubtitle;
+  final String Function(BuildContext context)? subtitleOf;
   final Widget Function(ThemeData theme)? getTrailing;
   final void Function(BuildContext context, VoidCallback setState)? onTap;
 
@@ -151,6 +152,7 @@ class NormalModel extends SettingsModel {
     this.id,
     this.getTitle,
     this.getSubtitle,
+    this.subtitleOf,
     this.getTrailing,
     this.onTap,
   }) : assert(title != null || getTitle != null);
@@ -164,6 +166,7 @@ class NormalModel extends SettingsModel {
     this.id,
     this.getTitle,
     this.getSubtitle,
+    this.subtitleOf,
     this.getTrailing,
   }) : onTap = null,
        assert(title != null || getTitle != null);
@@ -179,6 +182,7 @@ class NormalModel extends SettingsModel {
     getTitle: getTitle,
     subtitle: subtitle,
     getSubtitle: getSubtitle,
+    subtitleOf: subtitleOf,
     leading: leading,
     getTrailing: getTrailing,
     onTap: onTap,

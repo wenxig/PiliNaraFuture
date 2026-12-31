@@ -2,7 +2,6 @@ import 'dart:async' show unawaited;
 import 'dart:io' show Directory;
 
 import 'package:collection/collection.dart';
-import 'package:get/get.dart';
 
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
@@ -19,17 +18,20 @@ import 'package:pilinarafuture/utils/storage_key.dart';
 /// 分组不落盘：归属由条目自己携带（`season_info` / `seasonId` / `pageData`），
 /// 这里只把它摊成 合集 → 视频/分P 页 → 条目 三层，供页面与播放列表使用。
 /// 因此条目一删就自动出组，不存在需要同步的第二份数据。
-class DownloadLibraryService extends GetxService {
-  DownloadLibraryService(this._downloadService, this._folderService);
+class DownloadLibraryService {
+  DownloadLibraryService(this._downloadService, this._folderService) {
+    waitForInitialization = _init();
+  }
 
   final DownloadService _downloadService;
+  DownloadService get queue => _downloadService;
   final DownloadFolderService _folderService;
 
   /// 起播 5 秒内不记续播；距结束 400ms 内视为已看完。
   static const _minContinueProgressMs = 5000;
   static const _completedThresholdMs = 400;
 
-  final flagNotifier = SetNotifier();
+  final changes = DownloadChanges();
 
   final seasons = ListSignal<DownloadSeasonInfo>([]);
 
@@ -37,42 +39,39 @@ class DownloadLibraryService extends GetxService {
 
   late final Future<void> waitForInitialization;
 
-  @override
-  void onInit() {
-    super.onInit();
-    waitForInitialization = _init();
-  }
+  bool _closed = false;
 
-  @override
-  void onClose() {
-    _downloadService.flagNotifier.remove(_onDownloadChanged);
-    super.onClose();
+  void dispose() {
+    if (_closed) return;
+    _closed = true;
+    _downloadService.changes.removeListener(_onDownloadChanged);
+    changes.dispose();
   }
 
   Future<void> _init() async {
     await _folderService.waitForInitialization;
-    if (isClosed) return;
+    if (_closed) return;
     await loadSeasons(notify: false);
-    if (!isClosed) _downloadService.flagNotifier.add(_onDownloadChanged);
+    if (!_closed) _downloadService.changes.addListener(_onDownloadChanged);
   }
 
   void _onDownloadChanged() => unawaited(loadSeasons());
 
   Future<void> loadSeasons({bool notify = true}) async {
     await _downloadService.waitForInitialization;
-    if (isClosed) {
+    if (_closed) {
       return;
     }
     seasons.value = _downloadService.index.seasons;
     continueTarget.value = resolveLastLocalPlayed();
     if (notify) {
-      flagNotifier.refresh();
+      changes.publish();
     }
   }
 
   Future<void> refreshContinueTarget() async {
     await _downloadService.waitForInitialization;
-    if (isClosed) {
+    if (_closed) {
       return;
     }
     continueTarget.value = resolveLastLocalPlayed();
@@ -141,6 +140,57 @@ class DownloadLibraryService extends GetxService {
       ).toJson(),
     );
   }
+
+  /// One progress update and one library notification for the entire edit.
+  Future<void> _delete(
+    Iterable<BiliDownloadEntryInfo> entries,
+    Future<void> Function() remove,
+  ) async {
+    final ids = entries.map((item) => item.cid).toSet();
+    if (ids.isEmpty || _closed) return;
+    await localBoxes.watchProgress.deleteAll(ids.map((id) => id.toString()));
+    final last = DownloadContinueRecord.fromJson(
+      localBoxes.localCache.get(LocalCacheKey.lastLocalPlayed),
+    );
+    if (last != null && ids.contains(last.cid)) await clearLastLocalPlayed();
+    try {
+      await remove();
+    } finally {
+      queue.changes.publish();
+    }
+  }
+
+  Future<void> deleteEntries(
+    Iterable<BiliDownloadEntryInfo> entries, {
+    bool downloadNext = false,
+  }) {
+    final list = uniqueEntries(entries);
+    return _delete(list, () async {
+      for (final entry in list) {
+        await queue.deleteDownload(
+          entry: entry,
+          removeList: true,
+          refresh: false,
+          downloadNext: downloadNext,
+        );
+      }
+    });
+  }
+
+  Future<void> deletePages(Iterable<DownloadPageInfo> pages) {
+    final list = {for (final page in pages) page.dirPath: page};
+    return _delete(list.values.expand((p) => p.entries), () async {
+      for (final path in list.keys) {
+        await queue.deletePage(pageDirPath: path, refresh: false);
+      }
+    });
+  }
+
+  static List<BiliDownloadEntryInfo> uniqueEntries(
+    Iterable<BiliDownloadEntryInfo> entries,
+  ) =>
+      {for (final entry in entries) entry.cid: entry}.values
+          .toList(growable: false);
 
   Future<void> clearLastLocalPlayed() =>
       localBoxes.localCache.delete(LocalCacheKey.lastLocalPlayed);

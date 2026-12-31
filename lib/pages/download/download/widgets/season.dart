@@ -1,10 +1,14 @@
-import 'package:pilinarafuture/pages/download/widgets/entry_actions.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
@@ -12,11 +16,8 @@ import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/download/page/view.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/pages/download/widgets/entry_actions.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 合集卡片：一个 UGC 合集就是一个合集，PGC 一季走 [PageInfoItem]。
 ///
@@ -26,7 +27,6 @@ class SeasonInfoItem<T> extends StatelessWidget {
   const SeasonInfoItem({
     super.key,
     required this.controller,
-    required this.downloadService,
     required this.season,
     required this.seasonInfo,
     required this.selectable,
@@ -40,7 +40,6 @@ class SeasonInfoItem<T> extends StatelessWidget {
   });
 
   final MultiSelectMixin<T> controller;
-  final DownloadService downloadService;
   final DownloadSeasonInfo season;
   final SeasonInfo seasonInfo;
 
@@ -71,10 +70,9 @@ class SeasonInfoItem<T> extends StatelessWidget {
           children: [
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 confirmDeletePages(
                   context: menuContext,
-                  downloadService: downloadService,
                   pages: season.pages,
                   title: tr(
                     'pages.download.download.widgets.season.title_9ee5b504',
@@ -88,7 +86,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 updateSeasonDm(season);
               },
               child: Text(
@@ -98,7 +96,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 updateSeasonSeg(season);
               },
               child: Text(
@@ -107,7 +105,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 updateSeasonSeasonInfo(season);
               },
               child: Text(
@@ -116,7 +114,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 updateSeasonVolume(season);
               },
               child: Text(
@@ -125,7 +123,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 updateSeasonPlayInfo(season);
               },
               child: Text(

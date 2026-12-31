@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
@@ -30,9 +31,8 @@ import 'package:pilinarafuture/pages/download/utils/open_download_entry.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_card.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/services/download/download_folder_service.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/download/download_index.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -50,15 +50,21 @@ class _DownloadPageState extends State<DownloadPage>
         GridMixin,
         BaseFabMixin<DownloadPage>,
         FabMixin<DownloadPage>,
-        BaseDownloadActionMixin<DownloadPage, DownloadSeasonInfo> {
+        BaseDownloadActionMixin<DownloadPage, DownloadSeasonInfo>,
+        ModelOwner {
   final _progress = ChangeNotifier();
-  final _folderService = Get.find<DownloadFolderService>();
-  final _controller = Get.put(DownloadController());
+  late final _folderService = context.downloads.folders;
+  late final _controller = own(
+    DownloadController(
+      context.downloads,
+      (pages) => confirmDeletePages(context: context, pages: pages),
+    ),
+  );
 
   bool _isOpeningContinue = false;
 
   @override
-  final downloadService = Get.find<DownloadService>();
+  late final downloadService = context.downloads.queue;
 
   @override
   MultiSelectMixin<DownloadSeasonInfo> get multiSelectCtr => _controller;
@@ -542,7 +548,6 @@ class _DownloadPageState extends State<DownloadPage>
                                         pages.length > 1) {
                                       return SeasonInfoItem(
                                         controller: _controller,
-                                        downloadService: downloadService,
                                         season: season,
                                         seasonInfo: seasonInfo,
                                         selectable: season,
@@ -566,10 +571,9 @@ class _DownloadPageState extends State<DownloadPage>
                                         progress: _progress,
                                         downloadService: downloadService,
                                         showTitle: true,
-                                        onDelete: () => deleteLocalEntries(
-                                          downloadService: downloadService,
-                                          entries: [entry],
-                                        ),
+                                        onDelete: () => _controller
+                                            .libraryService
+                                            .deleteEntries([entry]),
                                         controller: _controller,
                                         selectionItem: season,
                                         playContext:
@@ -590,7 +594,6 @@ class _DownloadPageState extends State<DownloadPage>
 
                                     return PageInfoItem(
                                       controller: _controller,
-                                      downloadService: downloadService,
                                       selectable: season,
                                       pageInfo: page,
                                       seasonKey: season.playlistKey,

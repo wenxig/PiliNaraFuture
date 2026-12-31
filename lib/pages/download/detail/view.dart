@@ -1,6 +1,5 @@
 import 'package:collection/collection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -10,6 +9,8 @@ import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
@@ -22,9 +23,6 @@ import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_export.dart';
 import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
-import 'package:pilinarafuture/services/download/download_folder_service.dart';
-import 'package:pilinarafuture/services/download/download_library_service.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -55,13 +53,14 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
         BaseDownloadActionMixin<DownloadDetailPage, BiliDownloadEntryInfo>,
         CommonDownloadActionMixin<DownloadDetailPage> {
   final _downloadItems = ListSignal<BiliDownloadEntryInfo>([]);
-  final _libraryService = Get.find<DownloadLibraryService>();
+  late final _folders = context.downloads.folders;
+  late final _libraryService = context.downloads.library;
 
   @override
   ListSignal<BiliDownloadEntryInfo> get list => _downloadItems;
 
   @override
-  final downloadService = Get.find<DownloadService>();
+  late final downloadService = context.downloads.queue;
 
   @override
   MultiSelectMixin<BiliDownloadEntryInfo> get multiSelectCtr => this;
@@ -70,12 +69,12 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
   void initState() {
     super.initState();
     _loadList();
-    _libraryService.flagNotifier.add(_loadList);
+    _libraryService.changes.addListener(_loadList);
   }
 
   @override
   void dispose() {
-    _libraryService.flagNotifier.remove(_loadList);
+    _libraryService.changes.removeListener(_loadList);
     super.dispose();
   }
 
@@ -94,7 +93,7 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
       _downloadItems.clear();
       // 这一页的缓存被删光时退出，避免停在空列表上。
       if (hadItems && mounted) {
-        Get.back();
+        finishRoute(context);
       }
       return;
     }
@@ -117,7 +116,7 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
     if (folderIds == null || folderIds.isEmpty) {
       return;
     }
-    final added = await Get.find<DownloadFolderService>().addItemsToFolders(
+    final added = await _folders.addItemsToFolders(
       items,
       folderIds,
     );
@@ -132,8 +131,7 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
   @override
   void onRemove() {
     confirmDeleteEntries(
-      context: Get.context!,
-      downloadService: downloadService,
+      context: context,
       entries: allChecked,
     ).then((deleted) {
       if (deleted) {
@@ -213,10 +211,8 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
                               playContext: DownloadVideoPlayContext.season(
                                 widget.seasonKey,
                               ),
-                              onDelete: () => deleteLocalEntries(
-                                downloadService: downloadService,
-                                entries: [entry],
-                              ),
+                              onDelete: () =>
+                                  _libraryService.deleteEntries([entry]),
                               extraMoreItemsBuilder: (menuContext) =>
                                   buildAddEntriesToFolderMenuItems(
                                     context: menuContext,

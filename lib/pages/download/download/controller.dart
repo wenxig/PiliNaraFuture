@@ -1,24 +1,25 @@
-import 'package:get/get.dart';
-
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
     show MultiSelectMixin;
-import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/services/download/session.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 /// 离线缓存首页的多选态与删除。
 ///
 /// 分组结果由 [DownloadLibraryService] 持有，这里不再自己算，避免出现第二份
 /// 需要在删除后同步的分组数据。
-class DownloadController extends GetxController
+class DownloadController extends ViewModel
     with MultiSelectMixin<DownloadSeasonInfo> {
-  final downloadService = Get.find<DownloadService>();
-  final libraryService = Get.find<DownloadLibraryService>();
-  final folderService = Get.find<DownloadFolderService>();
+  DownloadController(DownloadSession session, this._confirm)
+    : libraryService = session.library,
+      folderService = session.folders;
+  final DownloadLibraryService libraryService;
+  final DownloadFolderService folderService;
+  final Future<bool> Function(List<DownloadPageInfo> pages) _confirm;
 
   ListSignal<DownloadSeasonInfo> get seasons => libraryService.seasons;
 
@@ -33,14 +34,8 @@ class DownloadController extends GetxController
     if (checked.isEmpty) {
       return;
     }
-    confirmDeletePages(
-      context: Get.context!,
-      downloadService: downloadService,
-      pages: [for (final season in checked) ...season.pages],
-    ).then((deleted) {
-      if (deleted) {
-        handleSelect();
-      }
+    _confirm([for (final season in checked) ...season.pages]).then((deleted) {
+      if (deleted && !disposed) handleSelect();
     });
   }
 }

@@ -90,7 +90,6 @@ import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     hide Subtitle;
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
@@ -113,7 +112,16 @@ import 'package:pilinarafuture/utils/video_utils.dart';
 class VideoDetailController extends GetxController
     with GetTickerProviderStateMixin, BlockMixin {
   /// 路由传参
-  VideoDetailController(this.args, {this.visitId});
+  VideoDetailController(
+    this.args, {
+    this.visitId,
+    this._offline,
+  });
+
+  final DownloadLibraryService? _offline;
+  DownloadLibraryService get offline =>
+      _offline ??
+      (throw StateError('Offline playback requires a download library.'));
   int? visitId;
   final Map args;
   late String bvid;
@@ -423,7 +431,7 @@ class VideoDetailController extends GetxController
 
   late final watchProgress = localBoxes.watchProgress;
   void cacheLocalProgress() {
-    final libraryService = Get.find<DownloadLibraryService>();
+    final libraryService = offline;
     if (plPlayerController.playerStatus.isCompleted) {
       unawaited(watchProgress.put(cid.value.toString(), entry.totalTimeMilli));
       unawaited(libraryService.clearLastLocalPlayedIfCid(cid.value));
@@ -2625,7 +2633,7 @@ class VideoDetailController extends GetxController
       }
     }
     if (episodes != null && episodes.isNotEmpty) {
-      final downloadService = Get.find<DownloadService>();
+      final downloadService = offline.queue;
       await downloadService.waitForInitialization;
       if (!context.mounted) {
         return;

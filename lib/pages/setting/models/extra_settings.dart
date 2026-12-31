@@ -1,10 +1,11 @@
-import 'package:pilinarafuture/settings/layout_defaults.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:io' show Directory;
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
@@ -12,16 +13,25 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show RefreshIndicator, displacement, refreshDragExtent;
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart'
     show ImageGridView, ImageModel;
-import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
+import 'package:pilinarafuture/http/browser_relay.dart';
+import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/http/network_proxy.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
+import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/settings/layout_defaults.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
@@ -34,16 +44,6 @@ import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:pilinarafuture/http/browser_relay.dart';
-import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:pilinarafuture/http/network_proxy.dart';
-import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 List<SettingsModel> get extraSettings => [
   if (PlatformUtils.isDesktop) ...[
@@ -56,7 +56,8 @@ List<SettingsModel> get extraSettings => [
     ),
     NormalModel(
       title: tr('pages.setting.models.extra_settings.title_1710653c'),
-      getSubtitle: () => Get.find<DownloadService>().directory,
+      getSubtitle: () => Pref.downloadPath ?? defDownloadPath,
+      subtitleOf: (context) => context.downloads.queue.directory,
       leading: const Icon(Icons.storage),
       onTap: _showDownPathDialog,
     ),
@@ -347,7 +348,7 @@ List<SettingsModel> get extraSettings => [
 ];
 
 void _showDownPathDialog(BuildContext context, VoidCallback setState) {
-  final downloads = Get.find<DownloadService>();
+  final downloads = context.downloads.queue;
   final downloadPath = downloads.directory;
 
   Future<void> select(String root) async {

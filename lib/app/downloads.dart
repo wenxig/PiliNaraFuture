@@ -1,12 +1,11 @@
 import 'dart:io';
 
-import 'package:get/get.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
+
 import 'package:pilinarafuture/domain/media_files.dart';
-import 'package:pilinarafuture/services/download/download_folder_service.dart';
-import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/services/download/session.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
@@ -33,22 +32,17 @@ Future<String> resolveDownloadDirectory() async {
   return defDownloadPath;
 }
 
-DownloadService installDownloads(String root) {
-  final downloads = Get.put(
-    DownloadService(
-      directory: root,
-      cachePlayInfo: Pref.cachePlayInfo,
-      saveDirectory: (root) => path.equals(root, defDownloadPath)
-          ? prefs.remove(K.downloadPath)
-          : prefs.write(K.downloadPath.to(root)),
-      onReadFailure: (type) => LoggerUtils.recordDiagnostic(
-        '离线缓存目录读取失败',
-        {'errorType': type.toString()},
-        enabled: Pref.enableLog,
-      ).ignore(),
-    ),
-  );
-  final folders = Get.put(DownloadFolderService(downloads));
-  Get.put(DownloadLibraryService(downloads, folders));
-  return downloads;
-}
+DownloadSession installDownloads(String root) => DownloadSession(
+  DownloadService(
+    directory: root,
+    cachePlayInfo: Pref.cachePlayInfo,
+    saveDirectory: (root) => path.equals(root, defDownloadPath)
+        ? prefs.remove(K.downloadPath)
+        : prefs.write(K.downloadPath.to(root)),
+    onReadFailure: (type) => LoggerUtils.recordDiagnostic(
+      '离线缓存目录读取失败',
+      {'errorType': type.toString()},
+      enabled: Pref.enableLog,
+    ).ignore(),
+  ),
+);
