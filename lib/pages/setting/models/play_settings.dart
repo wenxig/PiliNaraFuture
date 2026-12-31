@@ -427,7 +427,15 @@ List<SettingsModel> get playSettings => [
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_5e7f49d8'),
     leading: const Icon(Icons.local_parking),
+    subtitle: tr('settings.continuePlayingPart.help'),
     setKey: SettingBoxKey.continuePlayingPart,
+    defaultVal: true,
+  ),
+  SwitchModel(
+    title: tr('settings.autoResumePart.title'),
+    subtitle: tr('settings.autoResumePart.help'),
+    leading: const Icon(Icons.skip_next_outlined),
+    setKey: SettingBoxKey.autoResumePart,
     defaultVal: true,
   ),
   SwitchModel(

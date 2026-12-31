@@ -66,6 +66,7 @@ abstract final class K {
   static const autoPlayEnable = BoolKey._('autoPlayEnable', true);
   static const autoPlayWifiOnly = BoolKey._('autoPlayWifiOnly', false);
   static const continuePlayingPart = BoolKey._('continuePlayingPart', true);
+  static const autoResumePart = BoolKey._('autoResumePart', true);
   static const reverseFromFirst = BoolKey._('reverseFromFirst', true);
   static const playRepeat = RepeatKey._('video.playRepeat', PlayRepeat.pause);
   static const tempPlayerConf = BoolKey._('tempPlayerConf', false);
@@ -645,6 +646,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'autoPlayEnable': K.autoPlayEnable,
   'autoPlayWifiOnly': K.autoPlayWifiOnly,
   'continuePlayingPart': K.continuePlayingPart,
+  'autoResumePart': K.autoResumePart,
   'reverseFromFirst': K.reverseFromFirst,
   'video.playRepeat': K.playRepeat,
   'tempPlayerConf': K.tempPlayerConf,
@@ -966,6 +968,7 @@ const policies = <String, BackupPolicy>{
   'autoPlayEnable': BackupPolicy.standard,
   'autoPlayWifiOnly': BackupPolicy.standard,
   'continuePlayingPart': BackupPolicy.standard,
+  'autoResumePart': BackupPolicy.standard,
   'reverseFromFirst': BackupPolicy.standard,
   'pgcSkipType': BackupPolicy.standard,
   'video.playRepeat': BackupPolicy.standard,
@@ -1341,6 +1344,7 @@ const _group7 = Node('group3_0', 'settings.group3_0', children: [
 Node('autoPlayEnable', 'pages.setting.models.play_settings.title_a5a25e88', description: 'pages.setting.models.play_settings.subtitle_f5a5e806', icon: Icons.motion_photos_auto_outlined, field: K.autoPlayEnable),
 Node('autoPlayWifiOnly', 'pages.setting.models.play_settings.title_0fc8b9fd', mobileOnly: true, enabledBy: K.autoPlayEnable, description: 'pages.setting.models.play_settings.subtitle_467f038c', icon: Icons.wifi, field: K.autoPlayWifiOnly),
 Node('continuePlayingPart', 'pages.setting.models.play_settings.title_5e7f49d8', description: 'settings.continuePlayingPart.help', icon: Icons.local_parking, field: K.continuePlayingPart),
+Node('autoResumePart', 'settings.autoResumePart.title', enabledBy: K.continuePlayingPart, description: 'settings.autoResumePart.help', icon: Icons.skip_next_outlined, field: K.autoResumePart),
 Node('tempPlayerConf', 'pages.setting.models.play_settings.title_aaba014c', description: 'pages.setting.models.play_settings.subtitle_efc4e526', icon: Icons.video_settings_outlined, field: K.tempPlayerConf)
 ]);
 const _group8 = Node('group3_1', 'settings.group3_1', children: [

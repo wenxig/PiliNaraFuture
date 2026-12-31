@@ -908,6 +908,18 @@
             "legacy": true
           },
           {
+            "key": "autoResumePart",
+            "type": "bool",
+            "default": true,
+            "title": "settings.autoResumePart.title",
+            "icon": "skip_next_outlined",
+            "description": "settings.autoResumePart.help",
+            "enabledBy": "continuePlayingPart",
+            "address": "autoResumePart",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
             "key": "reverseFromFirst",
             "type": "bool",
             "default": true,

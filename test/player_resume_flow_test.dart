@@ -11,6 +11,10 @@ import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models_new/history/history.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
+import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -29,6 +33,34 @@ import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
+
+class _PartPage extends VideoDetailController {
+  _PartPage() : super({}) {
+    cid = 1.obs;
+  }
+
+  @override
+  void onAddItem(Object item) => listData.add(item);
+}
+
+class _PartIntro extends UgcIntroController {
+  _PartIntro(super.videoDetailCtr) {
+    videoDetail.value.pages = [Part(cid: 1), Part(cid: 2)];
+  }
+
+  final changes = <(int?, Duration?)>[];
+
+  @override
+  Future<bool> onChangeEpisode(
+    BaseEpisodeItem episode, {
+    bool isStein = false,
+    bool manual = false,
+    Duration? seekTo,
+  }) async {
+    changes.add((episode.cid, seekTo));
+    return true;
+  }
+}
 
 class _VideoAccount extends Fake implements LoginAccount {
   @override
@@ -217,6 +249,58 @@ void main() {
   tearDownAll(() async {
     Request.dio.close(force: true);
     await Hive.close();
+  });
+
+  group('跨分 P 续播', () {
+    final info = PlayInfoData.fromJson({
+      'last_play_cid': 2,
+      'last_play_time': 12345,
+    });
+
+    tearDown(() async {
+      await GStorage.setting.deleteAll([
+        SettingBoxKey.autoResumePart,
+        SettingBoxKey.continuePlayingPart,
+      ]);
+    });
+
+    test('默认只跳转一次并保留毫秒进度', () async {
+      final page = _PartPage();
+      final intro = _PartIntro(page);
+      expect(await page.resumeLastPart(intro, info), isTrue);
+      expect(await page.resumeLastPart(intro, info), isFalse);
+      expect(intro.changes, [(2, const Duration(milliseconds: 12345))]);
+      expect(page.listData, isEmpty);
+    });
+
+    test('关闭自动跳转时仅提示，关闭总开关时不提示也不跳转', () async {
+      await GStorage.setting.put(SettingBoxKey.autoResumePart, false);
+      final page = _PartPage();
+      final intro = _PartIntro(page);
+      await page.resumeLastPart(intro, info);
+      expect(page.listData, [1]);
+      expect(intro.changes, isEmpty);
+      await GStorage.setting.put(SettingBoxKey.continuePlayingPart, false);
+      await GStorage.setting.put(SettingBoxKey.autoResumePart, true);
+      final disabled = _PartPage();
+      final other = _PartIntro(disabled);
+      await disabled.resumeLastPart(other, info);
+      expect(disabled.listData, isEmpty);
+      expect(other.changes, isEmpty);
+    });
+
+    test('忽略当前分 P、无效或已移除的分 P', () async {
+      for (final cid in [null, 0, 1, 3]) {
+        final page = _PartPage();
+        final intro = _PartIntro(page);
+        await page.resumeLastPart(
+          intro,
+          PlayInfoData.fromJson({'last_play_cid': cid}),
+        );
+        expect(intro.changes, isEmpty);
+        expect(page.listData, isEmpty);
+      }
+    });
   });
 
   Future<void> mount(WidgetTester tester) => tester.pumpWidget(

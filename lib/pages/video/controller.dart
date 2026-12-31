@@ -1443,6 +1443,8 @@ class VideoDetailController extends GetxController
 
       if (!_initialProgressSelected) {
         final progress = args.remove('progress');
+        _explicitStart =
+            progress != null || defaultST != null || playedTime != null;
         if (progress != null) {
           defaultST = Duration(milliseconds: progress);
         } else if (defaultST == null && playedTime == null) {
@@ -1985,7 +1987,53 @@ class VideoDetailController extends GetxController
     }
   }
 
-  late bool continuePlayingPart = Pref.continuePlayingPart;
+  late final bool continuePlayingPart = Pref.continuePlayingPart;
+  bool _partResumeChecked = false;
+  bool _explicitStart = false;
+  VoidCallback? _pendingPartResume;
+
+  void onPartsLoaded() {
+    final resume = _pendingPartResume;
+    _pendingPartResume = null;
+    resume?.call();
+  }
+
+  Future<bool> resumeLastPart(
+    UgcIntroController intro,
+    PlayInfoData info,
+  ) async {
+    if (_partResumeChecked || !continuePlayingPart) return false;
+    _partResumeChecked = true;
+    final lastCid = info.lastPlayCid;
+    final pages = intro.videoDetail.value.pages;
+    if (lastCid == null ||
+        lastCid <= 0 ||
+        lastCid == cid.value ||
+        pages == null ||
+        pages.length < 2) {
+      return false;
+    }
+    final index = pages.indexWhere((part) => part.cid == lastCid);
+    if (index < 0) return false;
+    if (!prefs.read(K.autoResumePart) ||
+        _explicitStart ||
+        _playbackResume.hasUserTarget) {
+      onAddItem(index);
+      return false;
+    }
+
+    final time = info.lastPlayTime ?? 0;
+    final changed = await intro.onChangeEpisode(
+      pages[index],
+      seekTo: time > 0 ? Duration(milliseconds: time) : null,
+    );
+    if (changed && cid.value == lastCid && _ownsPlayback) {
+      SmartDialog.showToast(
+        tr('pages.video.controller.showtoast_4d32954f', [index + 1]),
+      );
+    }
+    return changed;
+  }
 
   Duration? _resolvePlayUrlStartTime({
     required int lastPlayTime,
@@ -2061,19 +2109,18 @@ class VideoDetailController extends GetxController
         }
       }
 
-      if (isUgc && continuePlayingPart) {
-        continuePlayingPart = false;
-        final lastCid = response.lastPlayCid;
-        if (lastCid != null && lastCid != 0 && lastCid != cid.value) {
-          try {
-            final pages = ugcIntroCtr.videoDetail.value.pages;
-            if (pages != null && pages.length > 1) {
-              final index = pages.indexWhere((item) => item.cid == lastCid);
-              if (index != -1) {
-                onAddItem(index);
-              }
-            }
-          } catch (_) {}
+      if (isUgc &&
+          continuePlayingPart &&
+          !_partResumeChecked &&
+          Get.isRegistered<UgcIntroController>(tag: heroTag)) {
+        // 播放信息和分 P 列表并行加载，等两者都就绪再决定是否切换。
+        if (ugcIntroCtr.videoDetail.value.pages == null) {
+          _pendingPartResume = () {
+            if (isCurrent()) unawaited(resumeLastPart(ugcIntroCtr, response));
+          };
+        } else if (await resumeLastPart(ugcIntroCtr, response) ||
+            !isCurrent()) {
+          return;
         }
       }
 
@@ -2250,6 +2297,8 @@ class VideoDetailController extends GetxController
     _acceptingAudioSync = false;
     _pendingAudioSyncPosition = null;
     _sourceRevision++;
+    _partResumeChecked = true;
+    _pendingPartResume = null;
     isQuerying = false;
     _playInfoFuture = null;
     _initialProgressSelected = false;

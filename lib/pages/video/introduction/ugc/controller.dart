@@ -154,6 +154,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
         }
       } catch (_) {}
       queryUserStat(response.staff);
+      videoDetailCtr.onPartsLoaded();
     } else {
       res.toast();
       status.value = false;
