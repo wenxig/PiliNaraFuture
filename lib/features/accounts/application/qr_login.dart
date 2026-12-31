@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:pilinarafuture/domain/elapsed.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -16,12 +17,7 @@ final class QrLogin {
     required this._poll,
     required this._accept,
     Duration Function()? now,
-  }) : _now = now ?? _clock();
-
-  static Duration Function() _clock() {
-    final watch = Stopwatch()..start();
-    return () => watch.elapsed;
-  }
+  }) : _now = now ?? elapsedTime;
 
   static const _seconds = 180;
   final Duration Function() _now;
