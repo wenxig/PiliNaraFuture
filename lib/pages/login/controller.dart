@@ -1,10 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart' as web;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,18 +9,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/dial_prefix.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/features/accounts/application/qr_login.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/data/cookie_login.dart';
 import 'package:pilinarafuture/features/accounts/presentation/switcher.dart';
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/login.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/login/captcha_config.dart';
 import 'package:pilinarafuture/models/login/model.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
-import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -43,11 +39,7 @@ class LoginPageController extends GetxController
   late final qr = QrLogin(
     issue: LoginHttp.getHDcode,
     poll: LoginHttp.codePoll,
-    accept: (account) async {
-      if (isClosed) return;
-      await _save(account);
-      if (!isClosed) onLoggedIn();
-    },
+    accept: (account) => complete(account, propagate: true),
   );
 
   late final TabController tabController;
@@ -61,13 +53,8 @@ class LoginPageController extends GetxController
   // 定时器
   Timer? smsSendCooldownTimer;
 
-  bool _isImportingWebLogin = false;
-
-  static const Set<String> _requiredWebLoginCookies = {
-    'SESSDATA',
-    'DedeUserID',
-    'bili_jct',
-  };
+  bool _importing = false;
+  bool _saving = false;
   bool _isVerifyingCaptcha = false;
 
   @override
@@ -172,188 +159,36 @@ class LoginPageController extends GetxController
     if (succeeded && !isClosed) onSuccess();
   }
 
-  static String validateCookie(String cookie) {
-    return cookie
-        .split(';')
-        .where((e) {
-          try {
-            Cookie.fromSetCookieValue(e.trim());
-          } catch (_) {
-            return false;
-          }
-          return true;
-        })
-        .join(';');
-  }
-
-  // cookie登录
   Future<void> loginByCookie() async {
-    if (cookieTextController.text.isEmpty) {
+    if (isClosed || _importing || _saving) return;
+    final text = cookieTextController.text;
+    if (text.isEmpty) {
       SmartDialog.showToast(tr('pages.login.controller.showtoast_030933f9'));
       return;
     }
-    final cookieMap = _cookieMapFromText(cookieTextController.text);
-    final verified = await _verifyCookieAccount(
-      cookieMap,
-      invalidToast: tr('pages.login.controller.invalidtoast_48d57ba4'),
-      requestErrorToast: tr(
-        'pages.login.controller.requesterrortoast_24ca4b1c',
-      ),
-    );
-    if (!verified) {
-      return;
-    }
-    final saved = await _persistCookieAccount(cookieMap);
-    if (saved) {
-      await _completeLogin();
-      onLoggedIn();
-    }
-  }
-
-  static Map<String, String> _cookieMapFromText(String cookieText) {
-    final map = <String, String>{};
-    for (final item in validateCookie(cookieText).split(';')) {
-      final trimmed = item.trim();
-      if (trimmed.isEmpty) {
-        continue;
-      }
-      final cookie = Cookie.fromSetCookieValue(trimmed);
-      if (cookie.value.isNotEmpty) {
-        map[cookie.name] = cookie.value;
-      }
-    }
-    return map;
-  }
-
-  static String _cookieHeader(Map<String, String> cookieMap) {
-    return cookieMap.entries
-        .map((entry) => '${entry.key}=${entry.value}')
-        .join('; ');
-  }
-
-  Future<bool> _verifyCookieAccount(
-    Map<String, String> cookieMap, {
-    required String invalidToast,
-    required String requestErrorToast,
-    bool appendRequestError = false,
-  }) async {
-    if (cookieMap.isEmpty) {
-      SmartDialog.showToast(invalidToast);
-      return false;
-    }
+    _importing = true;
+    final tab = tabController.index;
     try {
-      final result = await biliHttp.get(
-        Api.memberWebAccount,
-        options: Options(
-          headers: {"cookie": _cookieHeader(cookieMap)},
-          extra: {'account': AnonymousAccount()},
-        ),
-      );
-      if (result.data['code'] == 0) {
-        return true;
+      final result = await const CookieLogin().verify(CookieLogin.parse(text));
+      if (isClosed ||
+          tabController.index != tab ||
+          cookieTextController.text != text) {
+        return;
       }
-      SmartDialog.showToast(invalidToast);
-    } catch (e) {
-      SmartDialog.showToast(
-        appendRequestError ? '$requestErrorToast: $e' : requestErrorToast,
-      );
-    }
-    return false;
-  }
-
-  Future<bool> _persistCookieAccount(
-    Map<String, String> cookieMap, {
-    String saveErrorToast = '登录失败',
-  }) async {
-    try {
-      await accountActions.acceptLogin(
-        LoginAccount(BiliCookieJar.fromJson(cookieMap), null, null),
-      );
-      return true;
-    } catch (e) {
-      SmartDialog.showToast('$saveErrorToast: $e');
-      return false;
-    }
-  }
-
-  Future<bool> importWebLoginAccount({bool showResultToast = false}) async {
-    if (!PlatformUtils.isAndroid || _isImportingWebLogin) {
-      return false;
-    }
-    _isImportingWebLogin = true;
-    try {
-      final cookieManager = web.CookieManager.instance(
-        webViewEnvironment: webViewEnvironment,
-      );
-      final cookiesByName = <String, web.Cookie>{};
-      for (final url in const [
-        'https://www.bilibili.com',
-        'https://passport.bilibili.com',
-        'https://api.bilibili.com',
-      ]) {
-        final cookies = await cookieManager.getCookies(url: web.WebUri(url));
-        for (final cookie in cookies) {
-          if (_webCookieValue(cookie).isNotEmpty) {
-            cookiesByName[cookie.name] = cookie;
-          }
-        }
-      }
-      return await _importWebLoginAccountFromCookies(
-        cookiesByName.values.toList(),
-        showResultToast: showResultToast,
-      );
-    } catch (e) {
-      if (showResultToast) {
+      if (result case Success(:final response)) {
+        await complete(response);
+      } else if (result case Failure(:final kind)) {
         SmartDialog.showToast(
-          tr('pages.login.controller.showtoast_a8811799', [e]),
+          kind == FailureKind.network || kind == FailureKind.timeout
+              ? tr('pages.login.controller.requesterrortoast_24ca4b1c')
+              : tr('pages.login.controller.invalidtoast_48d57ba4'),
         );
       }
-      return false;
     } finally {
-      _isImportingWebLogin = false;
+      _importing = false;
     }
   }
 
-  Future<bool> _importWebLoginAccountFromCookies(
-    List<web.Cookie> cookies, {
-    required bool showResultToast,
-  }) async {
-    final cookieMap = {
-      for (final cookie in cookies)
-        if (_webCookieValue(cookie).isNotEmpty)
-          cookie.name: _webCookieValue(cookie),
-    };
-    final missing = _requiredWebLoginCookies.difference(cookieMap.keys.toSet());
-    if (missing.isNotEmpty) {
-      if (showResultToast) {
-        SmartDialog.showToast(tr('pages.login.controller.showtoast_581c5bfa'));
-      }
-      return false;
-    }
-
-    final verified = await _verifyCookieAccount(
-      cookieMap,
-      invalidToast: tr('pages.login.controller.invalidtoast_581c5bfa'),
-      requestErrorToast: tr(
-        'pages.login.controller.requesterrortoast_e4343921',
-      ),
-      appendRequestError: true,
-    );
-    if (!verified) {
-      return false;
-    }
-    final saved = await _persistCookieAccount(cookieMap);
-    if (saved) {
-      await _completeLogin();
-      return true;
-    }
-    return false;
-  }
-
-  static String _webCookieValue(web.Cookie cookie) =>
-      cookie.value?.toString() ?? '';
-
-  // app端密码登录
   Future<void> loginByPassword() async {
     String username = usernameTextController.text;
     String password = passwordTextController.text;
@@ -765,6 +600,20 @@ class LoginPageController extends GetxController
 
   Future<void> setAccount(Map tokenInfo, List cookieInfo) =>
       _save(LoginAccount.fromSession(tokenInfo, cookieInfo));
+
+  Future<void> complete(LoginAccount account, {bool propagate = false}) async {
+    if (isClosed || _saving) return;
+    _saving = true;
+    try {
+      await _save(account);
+      if (!isClosed) onLoggedIn();
+    } catch (_) {
+      if (!isClosed) SmartDialog.showToast(tr('people.saveFailed'));
+      if (propagate) rethrow;
+    } finally {
+      _saving = false;
+    }
+  }
 
   Future<void> _save(LoginAccount account) async {
     if (isClosed) return;

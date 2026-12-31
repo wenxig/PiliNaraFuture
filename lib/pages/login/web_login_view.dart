@@ -1,13 +1,17 @@
 import 'dart:collection';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/data/cookie_login.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/login/controller.dart';
+import 'package:pilinarafuture/platform/web_cookies.dart';
 import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -15,11 +19,9 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 class WebLoginView extends StatefulWidget {
   const WebLoginView({
     super.key,
-    required this.controller,
     required this.padding,
   });
 
-  final LoginPageController controller;
   final EdgeInsets padding;
 
   @override
@@ -132,14 +134,36 @@ class _WebLoginViewState extends State<WebLoginView>
     }
   }
 
+  bool _checking = false;
+  bool _report = false;
+
   Future<void> _detectLoginStatus({bool showResultToast = false}) async {
-    final isLoggedIn = await widget.controller.importWebLoginAccount(
-      showResultToast: showResultToast,
-    );
-    if (!mounted || !isLoggedIn) {
-      return;
+    if (!mounted || !PlatformUtils.isAndroid) return;
+    _report |= showResultToast;
+    if (_checking) return;
+    _checking = true;
+    try {
+      final cookies = await WebCookies.readLogin();
+      if (!mounted) return;
+      final result = await const CookieLogin().verify(cookies);
+      if (!mounted) return;
+      if (result case Success(:final response)) {
+        finishRoute(context, response);
+      } else if (_report) {
+        SmartDialog.showToast(
+          tr('pages.login.controller.invalidtoast_581c5bfa'),
+        );
+      }
+    } catch (_) {
+      if (mounted && _report) {
+        SmartDialog.showToast(
+          tr('pages.login.controller.requesterrortoast_e4343921'),
+        );
+      }
+    } finally {
+      _checking = false;
+      _report = false;
     }
-    Navigator.of(context).pop(true);
   }
 
   @override

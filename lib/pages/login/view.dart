@@ -26,6 +26,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
 import 'package:pilinarafuture/pages/login/web_login_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
@@ -259,7 +260,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _openWebLogin() async {
-    final loggedIn = await showModalBottomSheet<bool>(
+    final account = await showModalBottomSheet<LoginAccount>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -273,12 +274,11 @@ class _LoginPageState extends State<LoginPage> {
               trailing: IconButton(
                 tooltip: tr('pages.login.view.tooltip_3fd47edc'),
                 icon: const Icon(Icons.close),
-                onPressed: () => finishRoute(context, false),
+                onPressed: () => finishRoute(context),
               ),
             ),
             Expanded(
               child: WebLoginView(
-                controller: _loginPageCtr,
                 padding: MediaQuery.viewPaddingOf(context).copyWith(top: 0),
               ),
             ),
@@ -286,8 +286,8 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
     );
-    if (loggedIn == true && mounted) {
-      _close();
+    if (account != null && mounted) {
+      await _loginPageCtr.complete(account);
     }
   }
 
