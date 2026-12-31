@@ -1,16 +1,15 @@
-import 'package:pilinarafuture/features/people/presentation/remarks.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
-import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
-
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
+import 'package:path/path.dart' as path;
+
 import 'package:pilinarafuture/common/widgets/color_palette.dart';
 import 'package:pilinarafuture/common/widgets/custom_toast.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart'
     show enableEmoteTooltip;
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -19,6 +18,10 @@ import 'package:pilinarafuture/common/widgets/scale_app.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show kSpringDescription;
 import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/theme/seeds.dart';
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/bar_hide_type.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamic_badge_mode.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
@@ -28,8 +31,9 @@ import 'package:pilinarafuture/models/common/member/tab_type.dart';
 import 'package:pilinarafuture/models/common/mine_tab_type.dart';
 import 'package:pilinarafuture/models/common/msg/msg_unread_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
-import 'package:pilinarafuture/design/theme_color_type.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
+import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
+import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
@@ -39,6 +43,9 @@ import 'package:pilinarafuture/pages/setting/widgets/ordered_multi_select_dialog
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -46,13 +53,6 @@ import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/settings/appearance.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
-import 'package:path/path.dart' as path;
 
 List<SettingsModel> get styleSettings => [
   NormalModel(
@@ -1095,9 +1095,7 @@ Widget _themeTrailing(ThemeData theme) {
   if (Pref.dynamicColor) {
     return Icon(Icons.color_lens_rounded, color: theme.colorScheme.primary);
   }
-  final customColor = Pref.customColor;
-  final color =
-      colorThemeTypes.elementAtOrNull(customColor)?.color ?? Color(customColor);
+  final color = ThemeSeed(Pref.customColor).color;
   return SizedBox.square(
     dimension: 20,
     child: ColorPalette(

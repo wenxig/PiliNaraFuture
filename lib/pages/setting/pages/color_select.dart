@@ -1,8 +1,6 @@
-import 'package:collection/collection.dart';
 import 'package:flex_seed_scheme/flex_seed_scheme.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -12,7 +10,7 @@ import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/color_palette.dart';
 import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/design/theme_color_type.dart';
+import 'package:pilinarafuture/design/theme/seeds.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
@@ -35,25 +33,21 @@ class ColorSelectPage extends StatefulWidget {
   State<ColorSelectPage> createState() => _ColorSelectPageState();
 }
 
-class Item {
-  Item({
-    required this.expandedValue,
-    required this.headerValue,
-    this.isExpanded = false,
-  });
-
-  String expandedValue;
-  String headerValue;
-  bool isExpanded;
-}
-
 class _ColorSelectPageState extends State<ColorSelectPage> {
-  final ctr = Get.put(_ColorSelectController());
+  final _dynamic = signal(Pref.dynamicColor);
+  final _color = signal(Pref.customColor);
+  int _request = 0;
+  bool? _pending;
   FlexSchemeVariant _dynamicSchemeVariant = Pref.schemeVariant;
 
   Future<void> _onChanged([bool? val]) async {
-    val ??= !ctr.dynamicColor.value;
-    if (val && !await appTheme.prepareSystemPalette()) {
+    final target = val ?? !(_pending ?? _dynamic.peek());
+    final request = ++_request;
+    _pending = target;
+    final available = !target || await appTheme.prepareSystemPalette();
+    if (!mounted || request != _request) return;
+    _pending = null;
+    if (!available) {
       SmartDialog.showToast(
         tr('pages.setting.pages.color_select.showtoast_2dabd824'),
       );
@@ -61,9 +55,16 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
         return;
       }
     }
-    ctr.dynamicColor.value = val;
-    await prefs.write(K.dynamicColor.to(val));
+    if (target == _dynamic.peek()) return;
+    _dynamic.value = target;
+    await prefs.write(K.dynamicColor.to(target));
     appTheme.refresh();
+  }
+
+  void _selectColor(int value) {
+    if (!mounted || _color.peek() == value) return;
+    _color.value = value;
+    prefs.write(K.customColor.to(value)).whenComplete(appTheme.refresh);
   }
 
   late ThemeData theme;
@@ -118,7 +119,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
           ),
           SignalBuilder(
             builder: (_) => PopupListTile<FlexSchemeVariant>(
-              enabled: !ctr.dynamicColor.value,
+              enabled: !_dynamic.value,
               leading: const Icon(Icons.palette_outlined),
               title: Text(tr('pages.setting.pages.color_select.text_33806efd')),
               value: () =>
@@ -144,7 +145,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
                 ),
                 leading: ExcludeFocus(
                   child: Checkbox(
-                    value: ctr.dynamicColor.value,
+                    value: _dynamic.value,
                     onChanged: _onChanged,
                     materialTapTargetSize: .shrinkWrap,
                     visualDensity: const .new(horizontal: -4, vertical: -4),
@@ -164,9 +165,9 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
   }
 
   Widget _buildColorPanel() {
-    final currentColor = ctr.currentColor.value;
+    final seed = ThemeSeed(_color.value);
     return ListMorph(
-      open: !ctr.dynamicColor.value,
+      open: !_dynamic.value,
       origin: Alignment.topLeft,
       child: Wrap(
         spacing: 22,
@@ -175,10 +176,8 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
         children: [
           Builder(
             builder: (context) {
-              final isCurr = currentColor > colorThemeTypes.length;
-              final color = isCurr
-                  ? Color(currentColor)
-                  : colorThemeTypes[currentColor].color;
+              final isCurr = seed.custom;
+              final color = seed.color;
               return GestureDetector(
                 behavior: .opaque,
                 onTap: () {
@@ -193,13 +192,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
                       content: SlideColorPicker(
                         color: color,
                         onChanged: (Color? color) {
-                          if (color != null) {
-                            final res = color.toARGB32();
-                            ctr.currentColor.value = res;
-                            prefs
-                                .write(K.customColor.to(res))
-                                .whenComplete(appTheme.refresh);
-                          }
+                          if (color != null) _selectColor(color.toARGB32());
                         },
                       ),
                     ),
@@ -229,15 +222,12 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               );
             },
           ),
-          ...colorThemeTypes.mapIndexed((i, e) {
+          ...SeedPreset.values.map((e) {
             final color = e.color;
-            final isCurr = currentColor == i;
+            final isCurr = seed.stored == e.index;
             return GestureDetector(
               behavior: .opaque,
-              onTap: () {
-                ctr.currentColor.value = i;
-                prefs.write(K.customColor.to(i)).whenComplete(appTheme.refresh);
-              },
+              onTap: () => _selectColor(e.index),
               child: Column(
                 spacing: 3,
                 children: [
@@ -263,11 +253,6 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
       ),
     );
   }
-}
-
-class _ColorSelectController extends GetxController {
-  final Signal<bool> dynamicColor = signal(Pref.dynamicColor);
-  final Signal<int> currentColor = signal(Pref.customColor);
 }
 
 class _Preview extends StatelessWidget {

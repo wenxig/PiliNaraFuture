@@ -1,8 +1,7 @@
-import 'package:pilinarafuture/design/theme_option.dart';
-import 'package:material_ui/material_ui.dart' show Color;
 import 'package:pilinarafuture/design/theme/controller.dart';
+import 'package:pilinarafuture/design/theme/seeds.dart';
 import 'package:pilinarafuture/design/theme/style.dart';
-import 'package:pilinarafuture/design/theme_color_type.dart';
+import 'package:pilinarafuture/design/theme_option.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/platform/palette.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -11,12 +10,9 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 final appTheme = ThemeController(
   loadSystemPalette: readSystemPalette,
   read: () {
-    final indexOrColor = Pref.customColor;
     return (
       mode: Pref.themeMode,
-      seed:
-          colorThemeTypes.elementAtOrNull(indexOrColor)?.color ??
-          Color(indexOrColor),
+      seed: ThemeSeed(Pref.customColor).color,
       variant: Pref.schemeVariant,
       dynamicColor: Pref.dynamicColor,
       style: ThemeStyle(

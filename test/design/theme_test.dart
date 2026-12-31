@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/design/theme/controller.dart';
+import 'package:pilinarafuture/design/theme/seeds.dart';
 import 'package:pilinarafuture/design/theme/style.dart';
 import 'package:pilinarafuture/http/web_theme.dart';
 
@@ -21,6 +23,23 @@ ThemePreferences options({bool dynamic = false, bool black = false}) => (
 );
 
 void main() {
+  test('stored seed indices and custom ARGB values share one decoder', () {
+    expect(SeedPreset.values.length, 19);
+    expect(const ThemeSeed(0).color.toARGB32(), 0xFF5CB67B);
+    expect(const ThemeSeed(1).color.toARGB32(), 0xFFFF7299);
+    for (final preset in SeedPreset.values) {
+      final seed = ThemeSeed(preset.index);
+      expect(seed.custom, isFalse);
+      expect(seed.color, preset.color);
+      expect(preset.label, isNot(startsWith('models.')));
+    }
+    for (final argb in [SeedPreset.values.length, 0xff223344, -1]) {
+      final seed = ThemeSeed(argb);
+      expect(seed.custom, isTrue);
+      expect(seed.color, Color(argb));
+    }
+  });
+
   test('both themes share one snapshot and survive mode changes', () {
     var reads = 0, updates = 0;
     var black = false;
