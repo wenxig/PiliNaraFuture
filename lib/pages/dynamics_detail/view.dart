@@ -26,6 +26,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart'
 import 'package:pilinarafuture/common/widgets/tap_region_surface.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -90,7 +91,12 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
     }
     final stat = item.modules.moduleStat;
     controller = Get.putOrFind<DynamicDetailController>(
-      () => DynamicDetailController(count: stat?.comment?.count ?? -1),
+      () => DynamicDetailController(
+        dynItem: item,
+        onUpdate: args['onUpdate'],
+        startAt: ReplyStart.from(args),
+        count: stat?.comment?.count ?? -1,
+      ),
       tag: id,
     );
     _repostController = Get.putOrFind<DynRepostController>(

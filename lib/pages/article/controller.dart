@@ -57,7 +57,7 @@ class ArticleController extends CommonDynController
   ArticleViewData? articleData;
   final stats = Signal<ModuleStatModel?>(null);
 
-  ArticleController(this.params);
+  ArticleController(this.params, {super.startAt});
   final Map<String, String> params;
   // 投币数量（0/1/2）
   final Signal<int> coinNum = signal(0);

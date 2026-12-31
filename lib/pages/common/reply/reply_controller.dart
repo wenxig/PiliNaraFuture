@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/colored_box_transition.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo, SubjectControl, Mode, CursorReply;
 import 'package:pilinarafuture/http/reply.dart';
@@ -20,32 +21,26 @@ import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/video/reply_new/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/reply_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 mixin MainReplyLocateMixin on ReplyLocateMixin<MainListReply> {
-  final Map args = Get.arguments ?? const {};
+  bool _located = false;
 
   Int64? targetRootRpId; // highlight
   void clearTargetRootRpId() {
-    args.remove(rootRpIdKey);
+    _located = true;
     targetRootRpId = null;
-  }
-
-  @override
-  void onInit() {
-    rootRpId = commentId(args[rootRpIdKey]?.toString());
-    super.onInit();
   }
 
   @override
   bool customHandleResponse(bool isRefresh, Success<MainListReply> response) {
     final flag = super.customHandleResponse(isRefresh, response);
-    if (isRefresh && rootRpId != null && args.containsKey(rootRpIdKey)) {
+    if (isRefresh && rootRpId != null && !_located) {
       final replies = response.response.replies;
       final rootReply = replies.firstWhereOrNull((e) => e.id == rootRpId);
       if (rootReply != null) {
+        _located = true;
         onAnimRootReply(rootReply);
       }
     }
@@ -55,9 +50,13 @@ mixin MainReplyLocateMixin on ReplyLocateMixin<MainListReply> {
   void onAnimRootReply(ReplyInfo rootReply) {
     targetRootRpId = rootRpId;
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => colorAnimController
-          .forward(from: 0)
-          .whenComplete(clearTargetRootRpId),
+      (_) {
+        if (!isClosed) {
+          colorAnimController
+              .forward(from: 0)
+              .whenComplete(clearTargetRootRpId);
+        }
+      },
     );
   }
 }
@@ -102,12 +101,14 @@ mixin ReplyLocateMixin<T>
 }
 
 abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
-  ReplyController({int count = -1}) : count = Signal<int>(count);
+  ReplyController({int count = -1, this.startAt = const ReplyStart()})
+    : count = Signal<int>(count);
 
   int get oid;
   int get replyType;
 
-  Int64? rootRpId;
+  final ReplyStart startAt;
+  Int64? get rootRpId => startAt.root;
   late final Signal<int> count;
 
   late final Signal<ReplySortType> sortType;

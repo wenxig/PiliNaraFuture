@@ -21,7 +21,6 @@ import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 
 class VideoReplyController extends ReplyController<MainListReply>
     with
@@ -34,6 +33,7 @@ class VideoReplyController extends ReplyController<MainListReply>
   VideoReplyController({
     required this.heroTag,
     this.standalone,
+    super.startAt,
   });
   // 独立面板没有详情页播放器，楼中楼由面板自己的 MiniScaffold 承载。
   final ({int aid, GlobalKey<MiniScaffoldState> sheetKey})? standalone;
@@ -84,18 +84,19 @@ class VideoReplyController extends ReplyController<MainListReply>
   @override
   dynamic get sourceId => IdUtils.av2bv(aid);
 
+  late VideoReplyPreview? _preview = startAt.preview;
+
   @override
-  ReplySortType get prefSortType => args[replyPreviewKey] is VideoReplyPreview
-      ? ReplySortType.hot
-      : super.prefSortType;
+  ReplySortType get prefSortType =>
+      _preview != null ? ReplySortType.hot : super.prefSortType;
 
   @override
   Future<void> queryData([bool isRefresh = true]) async {
     if (isLoading) return;
-    final preview = isRefresh ? args[replyPreviewKey] : null;
+    final preview = isRefresh ? _preview : null;
     await super.queryData(isRefresh);
-    if (preview is! VideoReplyPreview || isClosed) return;
-    args.remove(replyPreviewKey);
+    if (preview == null || isClosed || !identical(preview, _preview)) return;
+    _preview = null;
     if (preview.mid == null || preview.text.trim().isEmpty) return;
 
     // 无评论 ID 时先展示首屏，再最多补查两页热评。
@@ -121,10 +122,12 @@ class VideoReplyController extends ReplyController<MainListReply>
 
   @override
   void onAnimRootReply(ReplyInfo rootReply) {
-    if (commentId(args[secondRpIdKey]?.toString()) case final secondRpId?) {
+    if (startAt.secondary case final secondRpId?) {
       clearTargetRootRpId();
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _openReply(rootReply, secondRpId),
+        (_) {
+          if (!isClosed) _openReply(rootReply, secondRpId);
+        },
       );
     } else {
       targetRootRpId = rootReply.id;

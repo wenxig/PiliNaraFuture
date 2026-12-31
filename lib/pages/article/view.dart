@@ -25,6 +25,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
@@ -57,7 +58,8 @@ import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class ArticlePage extends StatefulWidget {
-  const ArticlePage({super.key, required this.params});
+  const ArticlePage({super.key, required this.params, required this.startAt});
+  final ReplyStart startAt;
   final Map<String, String> params;
 
   @override
@@ -119,7 +121,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
   void initState() {
     final params = widget.params;
     controller = Get.putOrFind(
-      () => ArticleController(params),
+      () => ArticleController(params, startAt: widget.startAt),
       tag: params['type']! + params['id']!,
     );
     if (params.containsKey('viewComment') || controller.rootRpId != null) {

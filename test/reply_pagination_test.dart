@@ -1,18 +1,76 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo;
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
+import 'package:pilinarafuture/pages/video/reply/controller.dart';
+import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 
 class _Controller extends MainReplyController {
+  _Controller() : super((oid: 1, replyType: 1, heroTag: null));
   late MainListReply result;
 
   @override
   Future<LoadingState<MainListReply>> customGetData() async => Success(result);
 }
 
+class _Focused extends VideoReplyController {
+  _Focused(ReplyStart start) : super(heroTag: 'offline', startAt: start);
+  final highlights = <Int64>[];
+  @override
+  void onAnimRootReply(ReplyInfo rootReply) => highlights.add(rootReply.id);
+}
+
 void main() {
+  test('each list consumes a reply anchor once without changing the route', () {
+    const preview = VideoReplyPreview(text: 'hello');
+    const original = {
+      rootRpIdKey: '9223372036854775807',
+      secondRpIdKey: '8',
+      replyPreviewKey: preview,
+    };
+    final target = ReplyStart.from(original);
+    expect(target.root, Int64.MAX_VALUE);
+    expect(target.secondary, Int64(8));
+    expect(target.preview, same(preview));
+    for (final controller in [
+      _Focused(target),
+      _Focused(ReplyStart.from(original)),
+    ]) {
+      controller.customHandleResponse(true, Success(MainListReply()));
+      expect(controller.highlights, isEmpty);
+      for (var i = 0; i < 2; i++) {
+        final page = MainListReply(replies: [ReplyInfo(id: Int64.MAX_VALUE)]);
+        controller
+          ..customHandleResponse(true, Success(page))
+          ..clearTargetRootRpId();
+      }
+      expect(controller.highlights, [Int64.MAX_VALUE]);
+      expect(controller.rootRpId, Int64.MAX_VALUE);
+    }
+    expect(original, hasLength(3));
+  });
+
+  test(
+    'malformed anchors and unrelated arguments do not trigger navigation',
+    () {
+      expect(ReplyStart.from(null).root, isNull);
+      expect(ReplyStart.from(4).root, isNull);
+      final target = ReplyStart.from({
+        rootRpIdKey: '9223372036854775808',
+        secondRpIdKey: '-1',
+        replyPreviewKey: 42,
+      });
+      expect(target.root, isNull);
+      expect(target.secondary, isNull);
+      expect(target.preview, isNull);
+    },
+  );
+
   test('置顶、页内和跨页重复保留首次出现的评论，重复页后可以继续加载和刷新', () async {
     final controller = _Controller();
     ReplyInfo reply(int id) => ReplyInfo(id: Int64(id));

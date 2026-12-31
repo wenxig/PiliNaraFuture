@@ -26,15 +26,20 @@ class DynamicDetailController extends CommonDynController
         MainReplyLocateMixin,
         DynReplyLocateMixin {
   static const String _kWebLinkPlaceholder = '网页链接';
-  DynamicDetailController({super.count});
+  DynamicDetailController({
+    required this.dynItem,
+    this._onUpdate,
+    super.count,
+    super.startAt,
+  });
 
   @override
   late int oid;
   @override
   late int replyType;
-  late DynamicItemModel dynItem;
+  DynamicItemModel dynItem;
   final Signal<int> detailVersion = signal(0);
-  ValueChanged<DynamicItemModel>? _onUpdate;
+  final ValueChanged<DynamicItemModel>? _onUpdate;
 
   @override
   MentionItem? get mentionItem => dynItem.modules.moduleAuthor?.mentionItem;
@@ -45,8 +50,6 @@ class DynamicDetailController extends CommonDynController
   @override
   void onInit() {
     super.onInit();
-    dynItem = args['item'];
-    _onUpdate = args['onUpdate'];
     final commentType = dynItem.basic?.commentType;
     final commentIdStr = dynItem.basic?.commentIdStr;
     if (commentType != null &&

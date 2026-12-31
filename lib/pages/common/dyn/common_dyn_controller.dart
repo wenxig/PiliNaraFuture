@@ -8,7 +8,6 @@ import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
 import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_mixin.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 mixin DynReplyLocateMixin on MainReplyLocateMixin {
@@ -16,8 +15,7 @@ mixin DynReplyLocateMixin on MainReplyLocateMixin {
 
   @override
   void onAnimRootReply(ReplyInfo rootReply) {
-    if (commentId(args[secondRpIdKey]?.toString()) case final secondRpId?) {
-      args.remove(rootRpIdKey);
+    if (startAt.secondary case final secondRpId?) {
       targetRootRpId = rootRpId;
       targetSecondRpId = secondRpId;
     } else {
@@ -28,7 +26,7 @@ mixin DynReplyLocateMixin on MainReplyLocateMixin {
 
 abstract class CommonDynController extends ReplyController<MainListReply>
     with ReplyVoteMixin, BaseReplyFoldMixin<MainListReply>, ReplyFoldMixin {
-  CommonDynController({super.count});
+  CommonDynController({super.count, super.startAt});
 
   MentionItem? get mentionItem => null;
 

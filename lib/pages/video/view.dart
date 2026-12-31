@@ -30,6 +30,7 @@ import 'package:pilinarafuture/common/widgets/sliver/video_header.dart';
 import 'package:pilinarafuture/common/widgets/svg/play_icon.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/episode_panel_type.dart';
 import 'package:pilinarafuture/models/common/list_order.dart';
@@ -505,7 +506,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         _logSponsorBlock('Restored VideoReplyController from PiP');
       } else {
         _videoReplyController = Get.put(
-          VideoReplyController(heroTag: heroTag),
+          VideoReplyController(
+            heroTag: heroTag,
+            startAt: ReplyStart.from(widget.args),
+          ),
           tag: heroTag,
         );
       }

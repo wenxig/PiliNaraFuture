@@ -23,13 +23,16 @@ import 'package:pilinarafuture/pages/main_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/main-reply/input.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class MainReplyPage extends StatefulWidget {
-  const MainReplyPage({super.key});
+  final ReplySubject input;
+
+  const MainReplyPage({required this.input, super.key});
 
   @override
   State<MainReplyPage> createState() => _MainReplyPageState();
@@ -39,9 +42,8 @@ class MainReplyPage extends StatefulWidget {
     required int replyType,
     String? heroTag,
   }) {
-    nav.open(
-      RouteId.mainReply,
-      arguments: {'oid': oid, 'replyType': replyType, 'heroTag': heroTag},
+    nav.push(
+      mainReplyTarget((oid: oid, replyType: replyType, heroTag: heroTag)),
     );
   }
 }
@@ -53,8 +55,8 @@ class _MainReplyPageState extends State<MainReplyPage>
         FabMixin,
         ReplyFooterMixin<MainReplyPage, MainListReply> {
   @override
-  final MainReplyController controller = Get.put(
-    MainReplyController(),
+  late final MainReplyController controller = Get.put(
+    MainReplyController(widget.input),
     tag: Utils.generateRandomString(8),
   );
 

@@ -1,18 +1,23 @@
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply;
 import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/routes/_session/main-reply/input.dart';
 
 class MainReplyController extends ReplyController<MainListReply>
     with BaseReplyFoldMixin<MainListReply>, ReplyFoldMixin {
+  MainReplyController(ReplySubject input)
+    : oid = input.oid,
+      replyType = input.replyType,
+      heroTag = input.heroTag;
+
   @override
-  late final int oid;
+  final int oid;
   @override
-  late final int replyType;
-  late final String? heroTag;
+  final int replyType;
+  final String? heroTag;
 
   @override
   int get sourceId => oid;
@@ -20,11 +25,6 @@ class MainReplyController extends ReplyController<MainListReply>
   @override
   void onInit() {
     super.onInit();
-    final args = Get.arguments;
-    oid = args['oid'];
-    replyType = args['replyType'];
-    heroTag = args['heroTag'];
-
     queryData();
   }
 
