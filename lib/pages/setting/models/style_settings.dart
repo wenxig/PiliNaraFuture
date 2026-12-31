@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
 import 'package:path/path.dart' as path;
@@ -14,11 +13,11 @@ import 'package:pilinarafuture/common/widgets/emote_tooltip.dart'
     show enableEmoteTooltip;
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/common/widgets/scale_app.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show kSpringDescription;
 import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/seeds.dart';
 import 'package:pilinarafuture/domain/page_motion.dart';
@@ -549,18 +548,22 @@ void _showQualityDialog({
   });
 }
 
-void _showUiScaleDialog(BuildContext context, VoidCallback setState) {
-  const minUiScale = 0.5;
-  const maxUiScale = 2.0;
+Future<void> _showUiScaleDialog(
+  BuildContext context,
+  VoidCallback setState,
+) async {
+  const minUiScale = Pref.minUiScale;
+  const maxUiScale = Pref.maxUiScale;
 
   double uiScale = Pref.uiScale;
   final textController = TextEditingController(
     text: uiScale.toStringAsFixed(2),
   );
 
-  showDialog(
+  final selection = await showDialog<({double? scale})>(
     context: context,
     builder: (context) => AlertDialog(
+      scrollable: true,
       title: Text(tr('pages.setting.models.style_settings.text_3a3ebd8a')),
       contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
       content: StatefulBuilder(
@@ -612,14 +615,9 @@ void _showUiScaleDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: () {
-            Navigator.pop(context);
-            prefs.reset(K.uiScale).whenComplete(() {
-              setState();
-              Get.appUpdate();
-              ScaledWidgetsFlutterBinding.instance.scaleFactor = 1.0;
-            });
-          },
+          onPressed: () => finishRoute(context, (
+            scale: null,
+          )),
           child: Text(tr('pages.setting.models.style_settings.text_cb5d682b')),
         ),
         TextButton(
@@ -630,21 +628,23 @@ void _showUiScaleDialog(BuildContext context, VoidCallback setState) {
           ),
         ),
         TextButton(
-          onPressed: () {
-            Navigator.pop(context);
-            prefs.write(K.uiScale.to(uiScale)).whenComplete(
-              () {
-                setState();
-                Get.appUpdate();
-                ScaledWidgetsFlutterBinding.instance.scaleFactor = uiScale;
-              },
-            );
-          },
+          onPressed: () => finishRoute(context, (
+            scale: uiScale,
+          )),
           child: Text(tr('pages.setting.models.style_settings.text_fac2a67a')),
         ),
       ],
     ),
   );
+  if (selection == null) return;
+  final scale = selection.scale;
+  if (await saveLocalChange(
+    () => scale == null
+        ? prefs.reset(K.uiScale)
+        : prefs.write(K.uiScale.to(scale)),
+  )) {
+    setState();
+  }
 }
 
 void _showSpringDialog(BuildContext context, _) {

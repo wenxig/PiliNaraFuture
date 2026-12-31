@@ -22,7 +22,6 @@ import 'package:pilinarafuture/common/widgets/back_detector.dart';
 import 'package:pilinarafuture/common/widgets/custom_toast.dart';
 import 'package:pilinarafuture/common/widgets/scale_app.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
-import 'package:pilinarafuture/design/viewport.dart';
 import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/http/browser_relay.dart';
@@ -41,6 +40,7 @@ import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/viewport.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -256,7 +256,7 @@ void onAppBack() {
     return;
   }
 
-  Get.key.currentState?.maybePop();
+  nav.navigatorKey.currentState?.maybePop();
 }
 
 class MyApp extends StatelessWidget {
@@ -293,10 +293,10 @@ class MyApp extends StatelessWidget {
 
   static Widget _builder(BuildContext context, Widget? child) => BackDetector(
     onBack: onAppBack,
-    child: AppViewport(
+    child: ViewportPreferences(
       android: PlatformUtils.isAndroid,
-      scale: Pref.uiScale,
-      textScale: Pref.defaultTextScale,
+      applyScale: (scale) =>
+          ScaledWidgetsFlutterBinding.instance.scaleFactor = scale,
       child: child!,
     ),
   );

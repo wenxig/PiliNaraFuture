@@ -350,8 +350,8 @@ class _FontSettingPageState extends State<FontSettingPage> {
                     child: Slider(
                       padding: .zero,
                       value: _selectedScale,
-                      min: 0.85,
-                      max: 1.6,
+                      min: Pref.minTextScale,
+                      max: Pref.maxTextScale,
                       divisions: 15,
                       secondaryTrackValue: 1,
                       label: _selectedScale == 1.0

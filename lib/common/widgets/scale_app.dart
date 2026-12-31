@@ -23,8 +23,6 @@ class ScaledWidgetsFlutterBinding extends WidgetsFlutterBinding {
     handleMetricsChanged();
   }
 
-  double devicePixelRatioScaled = 0;
-
   static ScaledWidgetsFlutterBinding? _binding;
 
   static ScaledWidgetsFlutterBinding get instance => _binding!;
@@ -42,9 +40,9 @@ class ScaledWidgetsFlutterBinding extends WidgetsFlutterBinding {
   /// * [TestWidgetsFlutterBinding.createViewConfiguration]
   @override
   ViewConfiguration createViewConfigurationFor(RenderView renderView) {
+    if (_scaleFactor == 1) return super.createViewConfigurationFor(renderView);
     final view = renderView.flutterView;
-    final devicePixelRatio = view.devicePixelRatio;
-    devicePixelRatioScaled = devicePixelRatio * _scaleFactor;
+    final devicePixelRatioScaled = view.devicePixelRatio * _scaleFactor;
     final BoxConstraints physicalConstraints =
         BoxConstraints.fromViewConstraints(view.physicalConstraints);
     return ViewConfiguration(
@@ -58,7 +56,16 @@ class ScaledWidgetsFlutterBinding extends WidgetsFlutterBinding {
   @override
   void initInstances() {
     super.initInstances();
-    platformDispatcher.onPointerDataPacket = _handlePointerDataPacket;
+    // Let Flutter own unscaled packets. Only a user-selected scale needs
+    // conversion because the engine view still reports its native ratio.
+    final handle = platformDispatcher.onPointerDataPacket!;
+    platformDispatcher.onPointerDataPacket = (packet) {
+      if (_scaleFactor == 1) {
+        handle(packet);
+      } else {
+        _handlePointerDataPacket(packet);
+      }
+    };
   }
 
   @override
@@ -96,7 +103,10 @@ class ScaledWidgetsFlutterBinding extends WidgetsFlutterBinding {
     }
   }
 
-  double _devicePixelRatioForView(int viewId) => devicePixelRatioScaled;
+  double? _devicePixelRatioForView(int viewId) {
+    final view = platformDispatcher.view(id: viewId);
+    return view == null ? null : view.devicePixelRatio * _scaleFactor;
+  }
 
   /// Dispatch a [PointerCancelEvent] for the given pointer soon.
   ///
@@ -104,6 +114,10 @@ class ScaledWidgetsFlutterBinding extends WidgetsFlutterBinding {
   /// before the end of the microtask but not within this function call.
   @override
   void cancelPointer(int pointer) {
+    if (_scaleFactor == 1) {
+      super.cancelPointer(pointer);
+      return;
+    }
     if (_pendingPointerEvents.isEmpty && !locked) {
       scheduleMicrotask(_flushPointerEventQueue);
     }

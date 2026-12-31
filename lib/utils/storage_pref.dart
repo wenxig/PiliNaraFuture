@@ -961,9 +961,18 @@ abstract final class Pref {
 
   static bool get enableVerticalExpand => prefs.read(K.enableVerticalExpand);
 
-  static double get defaultTextScale => prefs.read(K.defaultTextScale);
+  static const minTextScale = .85;
+  static const maxTextScale = 1.6;
+  static const minUiScale = .5;
+  static const maxUiScale = 2.0;
 
-  static double get uiScale => prefs.read(K.uiScale);
+  static double _scale(double value, double min, double max) =>
+      value.isFinite && value >= min && value <= max ? value : 1.0;
+  static double get defaultTextScale =>
+      _scale(prefs.read(K.defaultTextScale), minTextScale, maxTextScale);
+
+  static double get uiScale =>
+      _scale(prefs.read(K.uiScale), minUiScale, maxUiScale);
 
   static bool get dynamicsWaterfallFlow =>
       prefs.stored(K.dynamicsWaterfallFlow) ?? horizontalScreen;
