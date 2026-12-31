@@ -35,25 +35,33 @@ const biliAppEnvironment =
   }
 
   // B站 H5 SDK owns BiliJsBridge and installs biliCallbackReceived itself.
-  // V1 puts callbackId inside data, V2 puts it at the top level.
-  function bridge() {
+  // V1 callbacks consume raw arrays/objects. V2 wraps results in {code, data}.
+  function bridge(v2) {
     return {
       postMessage(raw) {
         let request;
         try { request = typeof raw === 'string' ? JSON.parse(raw) : raw; }
         catch (_) { return; }
-        const id = request?.callbackId ?? request?.data?.callbackId;
+        let data = request?.data;
+        if (!v2 && typeof data === 'string') {
+          try { data = JSON.parse(data); } catch (_) { return; }
+        }
+        const id = v2 ? request?.callbackId : data?.callbackId ?? request?.callbackId;
         if (id == null) return;
         let reply;
         switch (request.method) {
-          case 'global.getAllSupport':
-            reply = {code: 0, data: {methods: ['global.getContainerInfo']}};
+          case 'global.getAllSupport': {
+            const methods = ['global.getContainerInfo'];
+            reply = v2 ? {code: 0, data: {methods}} : methods;
             break;
-          case 'global.getContainerInfo':
-            reply = {code: 0, data: {
+          }
+          case 'global.getContainerInfo': {
+            const info = {
               platform: 'android', device: 'phone', mobiApp: 'android', version, build
-            }};
+            };
+            reply = v2 ? {code: 0, data: info} : {...info, mobi_app: info.mobiApp};
             break;
+          }
           default:
             reply = {code: 404, msg: 'Unsupported method', data: {}};
         }
@@ -61,7 +69,7 @@ const biliAppEnvironment =
       }
     };
   }
-  window.biliInject ??= bridge();
-  window.biliInjectV2 ??= bridge();
+  window.biliInject ??= bridge(false);
+  window.biliInjectV2 ??= bridge(true);
 })();
 ''';

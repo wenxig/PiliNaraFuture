@@ -50,16 +50,35 @@ function open(hostname, protocol = 'https:', frame = false) {
     assert.ok(w.navigator.userAgent.includes('BiliApp/' + process.argv[2]));
     assert.ok(w.navigator.userAgent.includes('mobi_app/android'));
     for (const b of [w.biliInject, w.biliInjectV2]) {
-      async function call(method) {
+      const v2 = b === w.biliInjectV2;
+      async function call(method, nestedJson = false) {
         let reply;
         b.biliCallbackReceived = (id, value) => {assert.equal(id, 17); reply = value;};
         const id = {callbackId: 17};
-        b.postMessage(JSON.stringify({method, ...(b === w.biliInject ? {data:id} : id)}));
+        b.postMessage(nestedJson
+          ? {method, data: JSON.stringify(id)}
+          : JSON.stringify({method, ...(v2 ? id : {data:id})}));
         await Promise.resolve();
         return reply;
       }
-      assert.equal((await call('global.getAllSupport')).data.methods.join(), 'global.getContainerInfo');
-      assert.equal((await call('global.getContainerInfo')).data.version, process.argv[3]);
+      const support = await call('global.getAllSupport');
+      const container = await call('global.getContainerInfo');
+      if (v2) {
+        assert.equal(support.code, 0);
+        assert.equal(support.data.methods.join(), 'global.getContainerInfo');
+        assert.equal(container.code, 0);
+        assert.equal(container.data.version, process.argv[3]);
+        assert.equal(container.data.mobiApp, 'android');
+      } else {
+        // Digital-card H5 uses both array methods directly on the V1 callback.
+        assert.ok(Array.isArray(support));
+        assert.equal(support.indexOf('global.getContainerInfo'), 0);
+        assert.ok(support.includes('global.getContainerInfo'));
+        assert.ok((await call('global.getAllSupport', true)).includes('global.getContainerInfo'));
+        assert.equal(container.version, process.argv[3]);
+        assert.equal(container.mobi_app, 'android');
+        assert.equal(container.build, Number(process.argv[2]));
+      }
       assert.notEqual((await call('auth.getUserInfo')).code, 0);
     }
   }
