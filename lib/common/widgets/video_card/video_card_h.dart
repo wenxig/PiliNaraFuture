@@ -45,14 +45,15 @@ class VideoCardH extends StatelessWidget {
   final VoidCallback? onRemove;
   final bool adaptive;
 
-  void onLongPress() => imageSaveDialog(
-    bvid: videoItem.bvid,
-    title: videoItem.title,
-    cover: videoItem.cover,
-  );
-
   @override
   Widget build(BuildContext context) {
+    void onLongPress() => imageSaveDialog(
+      context,
+      bvid: videoItem.bvid,
+      title: videoItem.title,
+      cover: videoItem.cover,
+    );
+
     final theme = Theme.of(context);
     final flight = VideoCardFlight(context, videoItem.cover);
     return routeLink(

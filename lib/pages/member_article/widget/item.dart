@@ -19,6 +19,7 @@ class MemberArticleItem extends StatelessWidget {
     final theme = Theme.of(context);
     final outline = theme.colorScheme.outline;
     void onLongPress() => imageSaveDialog(
+      context,
       title: item.title,
       cover: item.originImageUrls?.firstOrNull,
     );

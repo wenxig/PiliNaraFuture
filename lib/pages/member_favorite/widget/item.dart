@@ -23,7 +23,8 @@ class MemberFavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    void onLongPress() => imageSaveDialog(title: item.title, cover: item.cover);
+    void onLongPress() =>
+        imageSaveDialog(context, title: item.title, cover: item.cover);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(

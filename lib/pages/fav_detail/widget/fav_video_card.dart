@@ -74,6 +74,7 @@ class FavVideoCardH extends StatelessWidget {
               ..onSelect(item);
           }
         : () => imageSaveDialog(
+            context,
             title: item.title,
             cover: item.cover,
             bvid: item.bvid,

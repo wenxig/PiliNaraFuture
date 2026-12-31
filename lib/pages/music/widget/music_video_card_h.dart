@@ -28,6 +28,7 @@ class MusicVideoCardH extends StatelessWidget {
   Widget build(BuildContext context) {
     final flight = VideoCardFlight(context, videoItem.cover);
     void onLongPress() => imageSaveDialog(
+      context,
       title: videoItem.title,
       cover: videoItem.cover,
       bvid: videoItem.bvid,

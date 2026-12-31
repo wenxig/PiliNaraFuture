@@ -16,13 +16,14 @@ class SearchPgcItem extends StatelessWidget {
 
   final SearchPgcItemModel item;
 
-  void onLongPress() => showPgcCover(
-    title: item.title.map((item) => item.text).join(),
-    cover: item.cover,
-  );
-
   @override
   Widget build(BuildContext context) {
+    void onLongPress() => showPgcCover(
+      context,
+      title: item.title.map((item) => item.text).join(),
+      cover: item.cover,
+    );
+
     final flight = VideoCardFlight(context, item.cover);
     final ThemeData theme = Theme.of(context);
     const TextStyle style = TextStyle(fontSize: 13);

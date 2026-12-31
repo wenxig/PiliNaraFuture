@@ -76,7 +76,8 @@ class MemberCheeseItem extends StatelessWidget {
         ],
       );
     }
-    void onLongPress() => imageSaveDialog(title: item.title, cover: item.cover);
+    void onLongPress() =>
+        imageSaveDialog(context, title: item.title, cover: item.cover);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(

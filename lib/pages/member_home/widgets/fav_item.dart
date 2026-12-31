@@ -1,12 +1,13 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberFavItem extends StatelessWidget {
   const MemberFavItem(this.item, {super.key});
@@ -15,7 +16,8 @@ class MemberFavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void onLongPress() => imageSaveDialog(title: item.title, cover: item.cover);
+    void onLongPress() =>
+        imageSaveDialog(context, title: item.title, cover: item.cover);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(

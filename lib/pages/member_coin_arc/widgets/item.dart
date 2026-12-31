@@ -25,8 +25,12 @@ class MemberCoinLikeItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final flight = VideoCardFlight(context, item.cover);
-    void onLongPress() =>
-        imageSaveDialog(title: item.title, cover: item.cover, aid: item.param);
+    void onLongPress() => imageSaveDialog(
+      context,
+      title: item.title,
+      cover: item.cover,
+      aid: item.param,
+    );
     return Card(
       child: InkWell(
         onTap: flight.tap(() async {

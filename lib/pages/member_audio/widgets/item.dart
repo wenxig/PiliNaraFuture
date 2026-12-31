@@ -1,16 +1,17 @@
-import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
-import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
 import 'package:pilinarafuture/pages/audio/view.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberAudioItem extends StatelessWidget {
   const MemberAudioItem(this.item, {super.key});
@@ -21,7 +22,8 @@ class MemberAudioItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hasStat = item.statistic != null;
-    void onLongPress() => imageSaveDialog(title: item.title, cover: item.cover);
+    void onLongPress() =>
+        imageSaveDialog(context, title: item.title, cover: item.cover);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(

@@ -211,7 +211,7 @@ class DynamicPanel extends StatelessWidget {
         morePanel(context);
         return;
     }
-    imageSaveDialog(title: title, cover: cover, bvid: bvid);
+    imageSaveDialog(context, title: title, cover: cover, bvid: bvid);
   }
 
   Widget _buildFoldItem(ThemeData theme, ModuleFold moduleFold) {

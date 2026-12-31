@@ -570,7 +570,7 @@ class EpisodePanelState extends State<EpisodePanel>
 
     void onLongPress() {
       if (cover?.isNotEmpty == true) {
-        imageSaveDialog(title: title, cover: cover, bvid: bvid);
+        imageSaveDialog(context, title: title, cover: cover, bvid: bvid);
       }
     }
 

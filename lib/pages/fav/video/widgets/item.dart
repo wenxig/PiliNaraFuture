@@ -31,7 +31,11 @@ class FavVideoItem extends StatelessWidget {
             onLongPress ??
             (onTap == null
                 ? null
-                : () => imageSaveDialog(title: item.title, cover: item.cover)),
+                : () => imageSaveDialog(
+                    context,
+                    title: item.title,
+                    cover: item.cover,
+                  )),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           child: Row(

@@ -559,6 +559,7 @@ class _AudioPageState extends State<AudioPage> {
                         .take(4)
                         .map(
                           (e) => _playModeWidget(
+                            context,
                             colorScheme: colorScheme,
                             playMode: e,
                           ),
@@ -592,7 +593,8 @@ class _AudioPageState extends State<AudioPage> {
     );
   }
 
-  Widget _playModeWidget({
+  Widget _playModeWidget(
+    BuildContext sheet, {
     required ColorScheme colorScheme,
     required PlayRepeat playMode,
   }) {
@@ -601,7 +603,7 @@ class _AudioPageState extends State<AudioPage> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        Get.back();
+        if (!finishRoute(sheet)) return;
         if (!isCurr) {
           _controller.playMode.value = playMode;
           prefs.write(K.audioPlayMode.to(playMode.index));

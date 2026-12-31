@@ -19,6 +19,7 @@ class LiveCardVSearch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void onLongPress() => imageSaveDialog(
+      context,
       title: item.title,
       cover: item.cover,
     );

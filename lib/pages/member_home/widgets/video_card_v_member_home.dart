@@ -74,6 +74,7 @@ class VideoCardVMemberHome extends StatelessWidget {
   Widget build(BuildContext context) {
     final flight = VideoCardFlight(context, videoItem.cover);
     void onLongPress() => imageSaveDialog(
+      context,
       title: videoItem.title,
       cover: videoItem.cover,
       aid: videoItem.param,

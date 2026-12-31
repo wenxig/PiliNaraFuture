@@ -89,6 +89,7 @@ Widget forwardPanel(
     }
     if (cover != null) {
       imageSaveDialog(
+        context,
         title: title,
         cover: cover,
         bvid: bvid,

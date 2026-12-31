@@ -46,7 +46,7 @@ class ReplySearchItem extends StatelessWidget {
         cover = article.covers.firstOrNull ?? '';
         upNickname = article.upNickname;
     }
-    void onLongPress() => imageSaveDialog(title: title, cover: cover);
+    void onLongPress() => imageSaveDialog(context, title: title, cover: cover);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(

@@ -1,5 +1,4 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/style.dart';
@@ -31,6 +30,7 @@ class LiveCardVApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     void onLongPress() => imageSaveDialog(
+      context,
       title: item.title,
       cover: showFirstFrame ? item.systemCover : item.cover,
     );
@@ -81,10 +81,13 @@ class LiveCardVApp extends StatelessWidget {
             child: IconButton(
               padding: .zero,
               onPressed: () {
-                Widget actionButton(Reason r) => SearchText(
+                Widget actionButton(
+                  BuildContext dialog,
+                  Reason r,
+                ) => SearchText(
                   text: r.name!,
                   onTap: (_) async {
-                    Get.back();
+                    if (!finishRoute(dialog)) return;
                     SmartDialog.showLoading(
                       msg: tr('pages.live.widgets.live_item_app.msg_6b70462d'),
                     );
@@ -135,7 +138,9 @@ class LiveCardVApp extends StatelessWidget {
                           Wrap(
                             spacing: 8.0,
                             runSpacing: 8.0,
-                            children: i.reasons!.map(actionButton).toList(),
+                            children: i.reasons!
+                                .map((reason) => actionButton(context, reason))
+                                .toList(),
                           ),
                         ],
                         const Divider(),

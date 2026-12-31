@@ -16,8 +16,11 @@ class LiveCardVFollow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void onLongPress() =>
-        imageSaveDialog(title: liveItem.title, cover: liveItem.roomCover);
+    void onLongPress() => imageSaveDialog(
+      context,
+      title: liveItem.title,
+      cover: liveItem.roomCover,
+    );
     return Card(
       child: InkWell(
         onTap: () => nav.live(liveItem.roomid),

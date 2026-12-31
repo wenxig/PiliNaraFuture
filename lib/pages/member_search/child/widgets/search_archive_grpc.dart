@@ -39,7 +39,7 @@ class SearchArchiveGrpc extends StatelessWidget {
     final regTitle = Em.regTitle(arc.title);
     final titleStr = regTitle.map((e) => e.text).join();
     void onLongPress() =>
-        imageSaveDialog(bvid: bvid, title: titleStr, cover: arc.pic);
+        imageSaveDialog(context, bvid: bvid, title: titleStr, cover: arc.pic);
     return Material(
       type: MaterialType.transparency,
       child: Stack(

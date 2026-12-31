@@ -18,6 +18,7 @@ class LiveItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     void onLongPress() => imageSaveDialog(
+      context,
       title: liveItem.title.map((item) => item.text).join(),
       cover: liveItem.cover,
     );

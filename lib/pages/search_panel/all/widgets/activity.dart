@@ -18,7 +18,8 @@ class SearchActivityItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final flight = VideoCardFlight(context, item.cover);
     final colorScheme = ColorScheme.of(context);
-    void onLongPress() => imageSaveDialog(title: item.title, cover: item.cover);
+    void onLongPress() =>
+        imageSaveDialog(context, title: item.title, cover: item.cover);
     return Material(
       type: .transparency,
       child: Column(

@@ -90,6 +90,7 @@ class VideoCardV extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void onLongPress() => imageSaveDialog(
+      context,
       title: videoItem.title,
       cover: videoItem.cover,
       bvid: videoItem.bvid,

@@ -38,6 +38,7 @@ class VideoCardHMemberVideo extends StatelessWidget {
     final flight = VideoCardFlight(context, videoItem.cover);
     final theme = Theme.of(context);
     void onLongPress() => imageSaveDialog(
+      context,
       title: videoItem.title,
       cover: videoItem.cover,
       bvid: videoItem.bvid,

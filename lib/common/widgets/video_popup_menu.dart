@@ -1,5 +1,4 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,7 +36,7 @@ class _VideoCustomAction {
 
 class _DialogChipAction {
   final String label;
-  final VoidCallback onPressed;
+  final ValueChanged<BuildContext> onPressed;
   const _DialogChipAction({required this.label, required this.onPressed});
 }
 
@@ -141,7 +140,7 @@ class VideoPopupMenu extends StatelessWidget {
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
-        onTap: action.onPressed,
+        onTap: () => action.onPressed(context),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
           child: Text(
@@ -157,7 +156,8 @@ class VideoPopupMenu extends StatelessWidget {
     required BuildContext context,
     required String title,
     required List<_DialogSection> sections,
-    required List<Widget> actions,
+    required String actionLabel,
+    ValueChanged<BuildContext>? action,
   }) {
     showDialog(
       context: context,
@@ -192,7 +192,18 @@ class VideoPopupMenu extends StatelessWidget {
               ],
             ),
           ),
-          actions: actions,
+          actions: [
+            TextButton(
+              onPressed: () {
+                if (action == null) {
+                  finishRoute(context);
+                } else {
+                  action(context);
+                }
+              },
+              child: Text(actionLabel),
+            ),
+          ],
         );
       },
     );
@@ -213,8 +224,8 @@ class VideoPopupMenu extends StatelessWidget {
               label: tr('common.widgets.video_popup_menu.label_441efeee', [
                 ownerName,
               ]),
-              onPressed: () {
-                Get.back();
+              onPressed: (dialog) {
+                if (!finishRoute(dialog)) return;
                 _addBlockedUser();
               },
             ),
@@ -223,8 +234,8 @@ class VideoPopupMenu extends StatelessWidget {
                 label: tr('common.widgets.video_popup_menu.label_0c99c91b', [
                   title,
                 ]),
-                onPressed: () {
-                  Get.back();
+                onPressed: (dialog) {
+                  if (!finishRoute(dialog)) return;
                   _appendKeyword(
                     key: K.banWordForRecommend,
                     value: title,
@@ -244,14 +255,14 @@ class VideoPopupMenu extends StatelessWidget {
                       zoneName,
                     ])
                   : tr('common.widgets.video_popup_menu.label_9d3a614f'),
-              onPressed: () {
+              onPressed: (dialog) {
                 if (zoneName?.isNotEmpty != true) {
                   SmartDialog.showToast(
                     tr('common.widgets.video_popup_menu.showtoast_9443aba2'),
                   );
                   return;
                 }
-                Get.back();
+                if (!finishRoute(dialog)) return;
                 _appendKeyword(
                   key: K.banWordForZone,
                   value: zoneName!,
@@ -268,12 +279,7 @@ class VideoPopupMenu extends StatelessWidget {
           ],
         ),
       ],
-      actions: [
-        TextButton(
-          onPressed: Get.back,
-          child: Text(tr('common.widgets.video_popup_menu.text_2cd0f3be')),
-        ),
-      ],
+      actionLabel: tr('common.widgets.video_popup_menu.text_2cd0f3be'),
     );
   }
 
@@ -324,8 +330,12 @@ class VideoPopupMenu extends StatelessWidget {
       );
     }
 
-    Future<void> submit({Reason? reason, bool feedback = false}) async {
-      Get.back();
+    Future<void> submit(
+      BuildContext dialog, {
+      Reason? reason,
+      bool feedback = false,
+    }) async {
+      if (!finishRoute(dialog)) return;
       SmartDialog.showLoading(
         msg: tr('common.widgets.video_popup_menu.msg_6b70462d'),
       );
@@ -370,7 +380,7 @@ class VideoPopupMenu extends StatelessWidget {
               for (final reason in list)
                 _DialogChipAction(
                   label: reason.name!,
-                  onPressed: () => submit(reason: reason),
+                  onPressed: (dialog) => submit(dialog, reason: reason),
                 ),
             ],
           ),
@@ -381,17 +391,14 @@ class VideoPopupMenu extends StatelessWidget {
               for (final reason in list)
                 _DialogChipAction(
                   label: reason.name!,
-                  onPressed: () => submit(reason: reason, feedback: true),
+                  onPressed: (dialog) =>
+                      submit(dialog, reason: reason, feedback: true),
                 ),
             ],
           ),
       ],
-      actions: [
-        TextButton(
-          onPressed: submit,
-          child: Text(tr('common.widgets.video_popup_menu.text_926a50b9')),
-        ),
-      ],
+      action: submit,
+      actionLabel: tr('common.widgets.video_popup_menu.text_926a50b9'),
     );
   }
 

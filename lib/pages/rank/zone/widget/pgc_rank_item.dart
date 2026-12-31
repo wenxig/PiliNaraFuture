@@ -15,10 +15,11 @@ class PgcRankItem extends StatelessWidget {
 
   final PgcRankItemModel item;
 
-  void onLongPress() => showPgcCover(title: item.title, cover: item.cover);
-
   @override
   Widget build(BuildContext context) {
+    void onLongPress() =>
+        showPgcCover(context, title: item.title, cover: item.cover);
+
     final flight = VideoCardFlight(context, item.cover);
     return Material(
       type: MaterialType.transparency,

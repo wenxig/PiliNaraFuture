@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -15,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
 import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -119,7 +119,7 @@ class _BlackListPageState extends State<BlackListPage>
     );
   }
 
-  void _onAddMid(String mid) {
+  Future<void> _onAddMid(String mid) async {
     if (mid.isEmpty) return;
     int intMid;
     try {
@@ -128,7 +128,13 @@ class _BlackListPageState extends State<BlackListPage>
       SmartDialog.showToast(e.toString());
       return;
     }
-    people.block(intMid);
+    try {
+      await people.block(intMid);
+    } catch (_) {
+      SmartDialog.showToast(tr("people.saveFailed"));
+      return;
+    }
+    if (!mounted) return;
     SmartDialog.showToast(tr('pages.blacklist.view.showtoast_e04041df'));
     setState(() {});
   }
@@ -138,19 +144,21 @@ class _BlackListPageState extends State<BlackListPage>
     showConfirmDialog(
       context: context,
       title: Text(tr('pages.blacklist.view.text_50808ea5')),
-      content: TextField(
-        autofocus: true,
-        textInputAction: .done,
-        keyboardType: .number,
-        onChanged: (value) => text = value,
-        onSubmitted: (value) {
-          Get.back();
-          _onAddMid(value);
-        },
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        decoration: InputDecoration(
-          labelText: tr('pages.blacklist.view.labeltext_f77523a8'),
-          border: const OutlineInputBorder(),
+      content: Builder(
+        builder: (dialog) => TextField(
+          autofocus: true,
+          textInputAction: .done,
+          keyboardType: .number,
+          onChanged: (value) => text = value,
+          onSubmitted: (value) {
+            text = value;
+            finishRoute(dialog, true);
+          },
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(
+            labelText: tr('pages.blacklist.view.labeltext_f77523a8'),
+            border: const OutlineInputBorder(),
+          ),
         ),
       ),
       onConfirm: () => _onAddMid(text),
