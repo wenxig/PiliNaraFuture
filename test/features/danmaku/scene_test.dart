@@ -94,4 +94,85 @@ void main() {
       expect(FullDanmakuPainter(scene, clock).shouldRepaint(before), isTrue);
     },
   );
+  for (final scale in [1.0, 2.0, 2.625, 3.0]) {
+    test(
+      'packed labels match isolated sprites at ${scale}x including fractional DPR',
+      () async {
+        const area = Size(320, 130);
+        const opts = DanmakuOption(fontSize: 15);
+        final many = [
+          for (var i = 0; i < 32; i++)
+            DanmakuElem(
+              idStr: i.toString().padLeft(2, '0'),
+              content: '测试文 $i',
+              fontsize: 25,
+              color: 0xbb0000 + i,
+              mode: 1 + i % 6,
+            ),
+        ];
+        final recorder = PictureRecorder();
+        final reference = Canvas(recorder);
+        for (final item in many) {
+          final scene = FullDanmakuScene(opts, atlasScale: scale)
+            ..replace([item])
+            ..paint(reference, area, 2500);
+          addTearDown(scene.dispose);
+        }
+        final picture = recorder.endRecording();
+        final image = await picture.toImage(
+          area.width.toInt(),
+          area.height.toInt(),
+        );
+        final expected = (await image.toByteData())!.buffer.asUint8List();
+        image.dispose();
+        picture.dispose();
+        final batched = FullDanmakuScene(opts, atlasScale: scale)
+          ..replace(many);
+        addTearDown(batched.dispose);
+        final seen = <String>[];
+        final actual = await pixels(batched, 2500, seen, size: area);
+        expect(seen, many.map((e) => e.idStr));
+        var largest = 0;
+        var total = 0;
+        for (var i = 0; i < actual.length; i++) {
+          final delta = (actual[i] - expected[i]).abs();
+          if (delta > largest) largest = delta;
+          total += delta;
+        }
+        // Different texture coordinates can round a sampled channel by one.
+        expect(largest, lessThanOrEqualTo(1));
+        expect(total / actual.length, lessThan(.02));
+      },
+    );
+  }
+  test('texture pressure keeps actual glyphs, IDs and lateral movement inside the budget', () async {
+    const budget = 1536 * 1024;
+    final items = [
+      for (var i = 0; i < 80; i++)
+        DanmakuElem(
+          idStr: '$i',
+          content: 'Label $i',
+          mode: 1,
+          color: 0xffffff,
+          fontsize: 25,
+        ),
+    ];
+    final scene = FullDanmakuScene(options, atlasScale: 3, atlasBudget: budget)
+      ..replace(items);
+    addTearDown(scene.dispose);
+    final seen = <String>[];
+    final frame = await pixels(scene, 2500, seen);
+    expect(scene.atlasBytes, inInclusiveRange(1, budget));
+    expect(scene.renderingStats['minimumScale'], inInclusiveRange(1, 2.875));
+    expect(scene.renderingStats['paragraphs'], 0);
+    expect(seen, unorderedEquals(items.map((e) => e.idStr)));
+    expect(frame.where((c) => c > 100).length, greaterThan(300));
+    final later = await pixels(scene, 4500, []);
+    expect(later.where((c) => c > 100).length, greaterThan(300));
+    expect(later, isNot(equals(frame)));
+    expect(await pixels(scene, 2500, []), frame);
+    scene.replace([items.last]);
+    await pixels(scene, 2500, []);
+    expect(scene.atlasBytes, lessThanOrEqualTo(budget));
+  });
 }

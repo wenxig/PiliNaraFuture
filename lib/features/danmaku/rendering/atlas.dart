@@ -1,9 +1,9 @@
-import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:pilinarafuture/observability/performance.dart';
 
 import 'package:pilinarafuture/features/danmaku/rendering/labels.dart';
+import 'package:pilinarafuture/features/danmaku/rendering/packing.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/timeline.dart';
 
 typedef LabelSprite = ({
@@ -12,9 +12,8 @@ typedef LabelSprite = ({
   double width,
   double height,
   double padding,
+  double scale,
 });
-
-typedef _Pending = ({LabelStyle style, LabelLayout layout, Rect rect});
 
 /// One bounded atlas per scene. A page may be shared by multiple IDs with
 /// identical text. A full atlas falls back to native paragraphs without
@@ -29,6 +28,11 @@ final class TextAtlas {
   final _sprites = <LabelStyle, LabelSprite>{};
   int _bytes = 0;
   int get bytes => _bytes;
+  int get pageCount => _pages.length;
+  double get minimumScale => _sprites.values.fold(
+    scale,
+    (current, row) => current < row.scale ? current : row.scale,
+  );
   LabelSprite? operator [](LabelStyle style) => _sprites[style];
 
   void _evict(Image image) {
@@ -84,77 +88,71 @@ final class TextAtlas {
     Set<Image> reserved,
     LabelCache labels,
   ) {
-    final padding = stroke / 2 + 1 / scale;
-    final at = Offset(padding, padding);
-    var x = 0, y = 0, row = 0, width = 0;
-    final pending = <_Pending>[];
-    bool seal() {
-      if (pending.isEmpty) return true;
-      final height = y + row;
-      final cost = width * height * 4;
-      if (cost > budget) return false;
-      if (_bytes + cost > budget) {
-        for (final page in _pages.keys.toList()) {
-          if (!reserved.contains(page)) _evict(page);
-          if (_bytes + cost <= budget) break;
+    final available =
+        budget -
+        reserved.fold<int>(0, (sum, p) => sum + p.width * p.height * 4);
+    if (available <= 0) return;
+    final temporary = <LabelLayout>[];
+    try {
+      final rows = labels.shape(missing, temporary);
+      final packing = LabelPacking.fit(
+        missing,
+        rows,
+        scale: scale,
+        stroke: stroke,
+        budget: available,
+      );
+      for (final page in packing.pages) {
+        if (page.bytes > budget) break;
+        if (_bytes + page.bytes > budget) {
+          for (final previous in _pages.keys.toList()) {
+            if (!reserved.contains(previous)) _evict(previous);
+            if (_bytes + page.bytes <= budget) break;
+          }
         }
+        if (_bytes + page.bytes > budget) break;
+        reserved.add(_render(page, packing));
       }
-      if (_bytes + cost > budget) return false;
-      final recorder = PictureRecorder();
-      final canvas = Canvas(recorder);
-      for (final item in pending) {
-        canvas
-          ..save()
-          ..translate(item.rect.left, item.rect.top)
-          ..scale(scale);
-        item.layout.draw(canvas, at);
-        canvas.restore();
+    } finally {
+      for (final layout in temporary) {
+        layout.dispose();
       }
-      final picture = recorder.endRecording();
-      final image = picture.toImageSync(width, height);
-      picture.dispose();
-      reserved.add(image);
-      _pages[image] = [for (final item in pending) item.style];
-      _bytes += cost;
-      for (final item in pending) {
-        _sprites[item.style] = (
-          rect: item.rect,
-          image: image,
-          padding: padding,
-          width: item.layout.width,
-          height: item.layout.height,
-        );
-      }
-      pending.clear();
-      x = y = row = width = 0;
-      return true;
     }
+  }
 
-    for (final style in missing) {
-      final layout = labels.resolve(style);
-      final w = ((layout.width + 2 * padding) * scale).ceil();
-      final h = ((layout.height + 2 * padding) * scale).ceil();
-      if (w > 2048 || h > 1024 || w <= 0 || h <= 0) continue;
-      if (x + w > 2048) {
-        x = 0;
-        y += row;
-        row = 0;
+  Image _render(LabelPage page, LabelPacking packing) {
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    final padding = packing.padding;
+    for (final cell in page.cells) {
+      final dst = cell.destination;
+      final row = cell.source;
+      canvas.save();
+      if (row.bounds.height != row.layout.height) {
+        canvas.clipRect(dst, doAntiAlias: false);
       }
-      if (y + h > 1024 && !seal()) return;
-      pending.add((
-        style: style,
-        layout: layout,
-        rect: Rect.fromLTWH(
-          x.toDouble(),
-          y.toDouble(),
-          w.toDouble(),
-          h.toDouble(),
-        ),
-      ));
-      x += w;
-      width = math.max(width, x);
-      row = math.max(row, h);
+      canvas
+        ..translate(dst.left, dst.top)
+        ..scale(packing.scale);
+      row.layout.draw(canvas, Offset(padding, padding - row.bounds.top));
+      canvas.restore();
     }
-    seal();
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(page.width, page.height);
+    picture.dispose();
+    final keys = _pages[image] = [];
+    _bytes += page.bytes;
+    for (final cell in page.cells) {
+      keys.add(cell.style);
+      _sprites[cell.style] = (
+        rect: cell.destination,
+        image: image,
+        padding: padding,
+        scale: packing.scale,
+        width: cell.source.bounds.width,
+        height: cell.source.bounds.height,
+      );
+    }
+    return image;
   }
 }

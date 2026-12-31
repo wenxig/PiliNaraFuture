@@ -232,6 +232,7 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     final result = <String, Object?>{
       'renderer': renderer,
       'atlasBytes': scene.atlasBytes,
+      if (!baseline) 'rendering': scene.renderingStats,
       'sample': sample,
       'startMs': start,
       'expected': items.length,

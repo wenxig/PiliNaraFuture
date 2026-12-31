@@ -29,6 +29,12 @@ final class FullDanmakuScene {
 
   int get activeCount => _timeline.active.length;
   int get atlasBytes => _atlas.bytes;
+  Map<String, num> get renderingStats => {
+    'pages': _atlas.pageCount,
+    'minimumScale': _atlas.minimumScale,
+    'batches': _plan.batchCount,
+    'paragraphs': _plan.paragraphCount,
+  };
 
   void replace(Iterable<DanmakuElem> records) {
     appPerformance.measureSync(Operation.danmakuIndex, () {

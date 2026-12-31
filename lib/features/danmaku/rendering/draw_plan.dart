@@ -16,6 +16,8 @@ typedef DrawObserver = void Function(String id);
 final class DrawPlan {
   final _commands = <_Command>[];
   final pinned = <LabelLayout>{};
+  int get paragraphCount => _commands.whereType<_Label>().length;
+  int get batchCount => _commands.length - paragraphCount;
 
   void clear() {
     _commands.clear();
@@ -38,7 +40,7 @@ final class DrawPlan {
       final lane = (cue.lane % lanes) * line;
       if (sprite != null) {
         if (batch == null || batch.image != sprite.image) {
-          batch = _Batch(sprite.image, 1 / atlas.scale);
+          batch = _Batch(sprite.image, 1 / sprite.scale);
           _commands.add(batch);
         }
         batch.append(cue, sprite, size, lane);

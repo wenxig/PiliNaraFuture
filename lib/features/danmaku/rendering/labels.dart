@@ -28,6 +28,8 @@ final class LabelLayout {
   }
 }
 
+typedef LabelRow = ({LabelLayout layout, ui.Rect bounds});
+
 final class LabelCache {
   LabelCache(this.options);
 
@@ -58,16 +60,23 @@ final class LabelCache {
       ..shader = shader,
   );
 
-  LabelLayout _shape(LabelStyle style) {
-    // Limit style caches even on a stream with unbounded custom colors.
+  ui.ParagraphStyle _font(double scale) {
     if (_fonts.length >= 64) _fonts.clear();
-    if (_colors.length >= 256) _colors.clear();
-    final font = _fonts[style.scale] ??= ui.ParagraphStyle(
+    return _fonts[scale] ??= ui.ParagraphStyle(
       textDirection: ui.TextDirection.ltr,
       fontFamily: options.fontFamily,
       fontWeight: ui.FontWeight.values[options.fontWeight],
-      fontSize: options.fontSize * style.scale,
+      fontSize: options.fontSize * scale,
     );
+  }
+
+  ui.TextStyle _color(int color) {
+    if (_colors.length >= 256) _colors.clear();
+    return _colors[color] ??= ui.TextStyle(color: ui.Color(0xff000000 | color));
+  }
+
+  LabelLayout _shape(LabelStyle style) {
+    final font = _font(style.scale);
     ui.Paragraph build(ui.TextStyle textStyle) {
       final builder = ui.ParagraphBuilder(font)
         ..pushStyle(textStyle)
@@ -76,11 +85,7 @@ final class LabelCache {
         ..layout(const ui.ParagraphConstraints(width: double.infinity));
     }
 
-    final fill = build(
-      _colors[style.color] ??= ui.TextStyle(
-        color: ui.Color(0xff000000 | style.color),
-      ),
-    );
+    final fill = build(_color(style.color));
     ui.Paragraph? stroke;
     if (options.strokeWidth > 0) {
       stroke = build(
@@ -96,6 +101,113 @@ final class LabelCache {
       );
     }
     return LabelLayout(fill, stroke, style.text.length);
+  }
+
+  static final _hardBreak = RegExp(r'[\r\n\v\f\u0085\u2028\u2029]');
+
+  /// Batch native shaping without imposing the paragraph's geometry or order
+  /// on the texture packer. Lines in a group share typography, never identity.
+  Map<LabelStyle, LabelRow> shape(
+    Set<LabelStyle> missing,
+    List<LabelLayout> temporary,
+  ) {
+    final results = <LabelStyle, LabelRow>{};
+    final byScale = <double, List<LabelStyle>>{};
+    final gap = (options.strokeWidth + 3).ceilToDouble();
+    void single(LabelStyle style) {
+      final label = resolve(style);
+      results[style] = (
+        layout: label,
+        bounds: ui.Rect.fromLTWH(0, 0, label.width, label.height),
+      );
+    }
+
+    void flush(List<LabelStyle> group) {
+      final column = group.length < 2 ? null : _column(group, gap);
+      if (column == null) {
+        group.forEach(single);
+      } else {
+        temporary.add(column.content);
+        for (final (style, rect) in column.rows) {
+          results[style] = (layout: column.content, bounds: rect);
+        }
+      }
+      group.clear();
+    }
+
+    for (final style in missing) {
+      final text = style.text;
+      if (missing.length < 8 ||
+          style.colorful ||
+          text.isEmpty ||
+          text.trimRight().length != text.length ||
+          _hardBreak.hasMatch(text) ||
+          contains(style)) {
+        single(style);
+        continue;
+      }
+      final group = (byScale[style.scale] ??= [])..add(style);
+      if (group.length == 8) flush(group);
+    }
+    for (final group in byScale.values) {
+      if (group.isNotEmpty) flush(group);
+    }
+    return results;
+  }
+
+  /// Build a short column of compatible, independent lines in two native
+  /// layouts (fill and outline). A spacer line leaves the stroke and texture
+  /// filtering guard band intact. Complex or ambiguous metrics use the
+  /// ordinary single-label path instead.
+  ({LabelLayout content, List<(LabelStyle, ui.Rect)> rows})? _column(
+    List<LabelStyle> rows,
+    double gap,
+  ) {
+    final font = _font(rows.first.scale);
+    final spacer = ui.TextStyle(fontSize: gap);
+    ui.Paragraph build({required bool stroke}) {
+      final builder = ui.ParagraphBuilder(font);
+      for (var i = 0; i < rows.length; i++) {
+        if (i > 0) {
+          builder
+            ..pushStyle(spacer)
+            ..addText('\n\n')
+            ..pop();
+        }
+        final row = rows[i];
+        builder
+          ..pushStyle(stroke ? _outline : _color(row.color))
+          ..addText(row.text)
+          ..pop();
+      }
+      return builder.build()
+        ..layout(const ui.ParagraphConstraints(width: double.infinity));
+    }
+
+    final fill = build(stroke: false);
+    final lines = fill.computeLineMetrics();
+    final rects = <ui.Rect>[];
+    var y = 0.0;
+    for (final (i, line) in lines.indexed) {
+      if (i.isOdd) {
+        if (line.height < gap || line.width != 0) break;
+      } else {
+        if (line.width <= 0 || line.left != 0) break;
+        rects.add(ui.Rect.fromLTWH(0, y, line.width, line.height));
+      }
+      y += line.height;
+    }
+    if (rects.length != rows.length ||
+        lines.length != rows.length * 2 - 1 ||
+        (y - fill.height).abs() > 0.01) {
+      fill.dispose();
+      return null;
+    }
+    final stroke = options.strokeWidth > 0 ? build(stroke: true) : null;
+    return (
+      content: LabelLayout(fill, stroke, 0),
+      rows: [for (var i = 0; i < rows.length; i++) (rows[i], rects[i])],
+    );
   }
 
   void trim(Set<LabelLayout> pinned) {
