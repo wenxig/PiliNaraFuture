@@ -343,26 +343,19 @@ void main() {
       router = AppNavigation(
         builder: (input) {
           if (input.id != RouteId.searchResult) return const SizedBox();
-          return Builder(
-            builder: (context) {
-              final owner = ModalRoute.of(context)!.settings;
-              return ValueListenableBuilder<bool>(
-                valueListenable: ready,
-                builder: (context, loaded, _) => HistoryScroll(
-                  controller: scroll,
-                  ready: loaded,
-                  read: () => router.scrollOffset(owner, 'bili_user'),
-                  save: (offset) =>
-                      router.saveOffset(owner, 'bili_user', offset),
-                  child: ListView.builder(
-                    controller: scroll,
-                    itemExtent: 50,
-                    itemCount: loaded ? 100 : 1,
-                    itemBuilder: (_, i) => Text('row $i'),
-                  ),
-                ),
-              );
-            },
+          return ValueListenableBuilder<bool>(
+            valueListenable: ready,
+            builder: (context, loaded, _) => HistoryScroll(
+              controller: scroll,
+              ready: loaded,
+              tab: 'bili_user',
+              child: ListView.builder(
+                controller: scroll,
+                itemExtent: 50,
+                itemCount: loaded ? 100 : 1,
+                itemBuilder: (_, i) => Text('row $i'),
+              ),
+            ),
           );
         },
       )..observers = [];

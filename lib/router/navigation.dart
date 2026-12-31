@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/history_scroll.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/router/route_activity.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
@@ -259,7 +260,8 @@ class _Entry extends Page<dynamic> {
 }
 
 class AppNavigation extends RouterDelegate<RouteInformation>
-    with ChangeNotifier, PopNavigatorRouterDelegateMixin<RouteInformation> {
+    with ChangeNotifier, PopNavigatorRouterDelegateMixin<RouteInformation>
+    implements ScrollHistory {
   AppNavigation({required this.builder, this.resolve = _identity});
 
   static Future<RouteInput> _identity(RouteInput input) =>
@@ -292,9 +294,11 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     );
   }
 
+  @override
   double scrollOffset(RouteSettings? owner, String tab) =>
       owner is _Entry ? owner.visit.offsets[tab] ?? 0 : 0;
 
+  @override
   void saveOffset(RouteSettings? owner, String tab, double pixels) {
     if (owner is! _Entry ||
         owner != _pages.last ||

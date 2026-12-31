@@ -1,6 +1,5 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/history_scroll.dart';
-import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -54,8 +53,6 @@ abstract class CommonSearchPanelState<
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final owner = ModalRoute.of(context)?.settings;
-    final tab = widget.searchType.name;
     final list = refreshIndicator(
       onRefresh: controller.onRefresh,
       child: CustomScrollView(
@@ -76,8 +73,7 @@ abstract class CommonSearchPanelState<
       () => HistoryScroll(
         controller: controller.scrollController,
         ready: controller.loadingState.value is Success,
-        read: () => nav.scrollOffset(owner, tab),
-        save: (offset) => nav.saveOffset(owner, tab, offset),
+        tab: widget.searchType.name,
         loadMore: () async {
           if (controller.isEnd || controller.isLoading) return false;
           final before = controller.page;
