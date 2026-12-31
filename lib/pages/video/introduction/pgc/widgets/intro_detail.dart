@@ -1,20 +1,22 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/pgc_review/view.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class PgcIntroPanel extends CommonSlidePage {
   final PgcInfoModel item;
@@ -110,7 +112,10 @@ class _IntroDetailState extends State<PgcIntroPanel>
       horizontalDragGestureRecognizer: horizontalDragGestureRecognizer,
       children: [
         KeepAliveWrapper(child: _buildInfo()),
-        PgcReviewPage(name: widget.item.title!, mediaId: widget.item.mediaId),
+        if (widget.item.mediaId case final id?)
+          PgcReviewPage(name: widget.item.title ?? '', mediaId: id)
+        else
+          const HttpError(isSliver: false),
       ],
     );
   }
@@ -133,7 +138,10 @@ class _IntroDetailState extends State<PgcIntroPanel>
         bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
       ),
       children: [
-        SelectionText(widget.item.title!, style: const TextStyle(fontSize: 16)),
+        SelectionText(
+          widget.item.title ?? '',
+          style: const TextStyle(fontSize: 16),
+        ),
         const SizedBox(height: 4),
         Row(
           spacing: 6,

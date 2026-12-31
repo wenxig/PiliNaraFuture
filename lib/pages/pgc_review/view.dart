@@ -5,6 +5,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
+import 'package:pilinarafuture/pages/pgc_review/child/controller.dart';
 import 'package:pilinarafuture/pages/pgc_review/child/view.dart';
 import 'package:pilinarafuture/pages/pgc_review/post/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -16,7 +17,7 @@ class PgcReviewPage extends StatefulWidget {
   const PgcReviewPage({super.key, required this.name, required this.mediaId});
 
   final String name;
-  final dynamic mediaId;
+  final int mediaId;
 
   @override
   State<PgcReviewPage> createState() => _PgcReviewPageState();
@@ -24,7 +25,7 @@ class PgcReviewPage extends StatefulWidget {
 
 class _PgcReviewPageState extends State<PgcReviewPage>
     with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
-  final _tabs = TabChildren<PgcReviewType, ScrollController>();
+  final _tabs = TabChildren<PgcReviewType, PgcReviewController>();
   late final TabController _tabController;
 
   @override
@@ -77,7 +78,8 @@ class _PgcReviewPageState extends State<PgcReviewPage>
             tabs: PgcReviewType.values.map((e) => Tab(text: e.label)).toList(),
             onTap: (index) {
               if (!_tabController.indexIsChanging) {
-                _tabs[PgcReviewType.values[index]]?.animToTop();
+                _tabs[PgcReviewType.values[index]]?.scrollController
+                    .animToTop();
               }
             },
           ),
@@ -118,19 +120,16 @@ class _PgcReviewPageState extends State<PgcReviewPage>
                     tr('pages.pgc_review.view.text_61575424'),
                     style: const TextStyle(fontSize: 14),
                   ),
-                  onPressed: () {
+                  onPressed: () async {
                     if (!finishRoute(dialog)) return;
-                    showModalBottomSheet(
-                      context: context,
-                      useSafeArea: true,
-                      isScrollControlled: true,
-                      builder: (context) {
-                        return PgcReviewPostPanel(
-                          name: widget.name,
-                          mediaId: widget.mediaId,
-                        );
-                      },
+                    final saved = await editReview(
+                      context,
+                      name: widget.name,
+                      mediaId: widget.mediaId,
                     );
+                    if (mounted && saved) {
+                      _tabs[PgcReviewType.short]?.onRefresh();
+                    }
                   },
                 ),
                 DialogOption(
