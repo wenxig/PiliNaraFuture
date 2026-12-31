@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/app/network_feedback.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/http/browser_relay.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
@@ -165,7 +166,7 @@ void main() async {
   }
 
   Request();
-  Request.setCookie();
+  Request.setCookie(onFailure: showNetworkFailure);
   RequestUtils.syncHistoryStatus();
   if (kIsWeb) {
     // A different tab can own the exclusive archive lock for its lifetime.

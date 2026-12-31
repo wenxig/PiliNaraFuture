@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/executor.dart';
 import 'package:pilinarafuture/http/performance_interceptor.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 
@@ -25,9 +26,9 @@ import 'package:dio/dio.dart';
 import 'package:pilinarafuture/http/bili_client.dart';
 import 'package:dio/io.dart';
 import 'package:dio_http2_adapter/dio_http2_adapter.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, listEquals;
+import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 
-class Request {
+final class Request extends RequestExecutor {
   static final gzip = ZLibDecoder(gzip: true);
   static const brotli = BrotliDecoder();
 
@@ -35,17 +36,25 @@ class Request {
   static late AccountManager accountManager;
   static final _enableHttp2 = !kIsWeb && Pref.enableHttp2;
   static late final Dio dio;
-  static Dio? _resourceDio;
   static bool _initialized = false;
 
   /// Dedicated resource pool, including arbitrary user-selected CDN hosts.
-  static Dio get resourceDio => _resourceDio ??= _cloneResourceDio();
+  static Dio get resourceDio => _instance.resources;
   factory Request() => _instance;
 
   /// 设置cookie
-  static void setCookie() {
+  static void setCookie({required void Function(DioException) onFailure}) {
     accountManager = AccountManager();
-    dio.interceptors.add(accountManager);
+    dio.interceptors
+      ..add(accountManager)
+      ..add(
+        InterceptorsWrapper(
+          onError: (error, handler) {
+            handler.next(error);
+            onFailure(error);
+          },
+        ),
+      );
     unawaited(AnonymousAccount().refreshCookies());
     Accounts.refresh();
     LoginUtils.setWebCookie();
@@ -226,7 +235,9 @@ class Request {
   /*
    * config it and create
    */
-  Request._internal() {
+  Request._internal() : super(_buildApi(), resources: _cloneResourceDio);
+
+  static Dio _buildApi() {
     //BaseOptions、Options、RequestOptions 都可以配置参数，优先级别依次递增，且可以根据优先级别覆盖参数
     BaseOptions options = BaseOptions(
       //请求基地址,可以包含子路径
@@ -279,17 +290,6 @@ class Request {
       ),
     );
 
-    // 日志拦截器 输出请求、响应内容
-    if (kDebugMode) {
-      dio.interceptors.add(
-        LogInterceptor(
-          request: false,
-          requestHeader: false,
-          responseHeader: false,
-        ),
-      );
-    }
-
     dio
       ..transformer = BackgroundTransformer()
       ..options.validateStatus = (int? status) {
@@ -298,122 +298,7 @@ class Request {
 
     _initialized = true;
     if (!kIsWeb) _watchConnectivity();
-  }
-
-  /*
-   * get请求
-   */
-  Future<Response> get<T>(
-    String url, {
-    Map<String, dynamic>? queryParameters,
-    Options? options,
-    CancelToken? cancelToken,
-    bool resource = false,
-  }) async {
-    try {
-      return await (resource ? resourceDio : dio).get<T>(
-        url,
-        queryParameters: queryParameters,
-        options: options,
-        cancelToken: cancelToken,
-      );
-    } on DioException catch (e) {
-      return Response(
-        data: {
-          'message': await AccountManager.dioError(e),
-        }, // 将自定义 Map 数据赋值给 Response 的 data 属性
-        statusCode: e.response?.statusCode ?? -1,
-        requestOptions: e.requestOptions,
-      );
-    }
-  }
-
-  /*
-   * post请求
-   */
-  Future<Response> post<T>(
-    String url, {
-    Object? data,
-    Map<String, dynamic>? queryParameters,
-    Options? options,
-    CancelToken? cancelToken,
-  }) async {
-    // if (kDebugMode) debugPrint('post-data: $data');
-    try {
-      return await dio.post<T>(
-        url,
-        data: data,
-        queryParameters: queryParameters,
-        options: options,
-        cancelToken: cancelToken,
-      );
-    } on DioException catch (e) {
-      AccountManager.toast(e);
-      return Response(
-        data: {
-          'message': await AccountManager.dioError(e),
-        }, // 将自定义 Map 数据赋值给 Response 的 data 属性
-        statusCode: e.response?.statusCode ?? -1,
-        requestOptions: e.requestOptions,
-      );
-    }
-  }
-
-  Future<Response> request<T>(
-    String url, {
-    Map<String, dynamic>? queryParameters,
-    Object? data,
-    Options? options,
-    CancelToken? cancelToken,
-  }) async {
-    try {
-      return await dio.request<T>(
-        url,
-        data: data,
-        queryParameters: queryParameters,
-        options: options,
-        cancelToken: cancelToken,
-      );
-    } on DioException catch (e) {
-      return Response(
-        data: {
-          'message': await AccountManager.dioError(e),
-        }, // 将自定义 Map 数据赋值给 Response 的 data 属性
-        statusCode: e.response?.statusCode ?? -1,
-        requestOptions: e.requestOptions,
-      );
-    }
-  }
-
-  /*
-   * 下载文件
-   */
-  Future<Response> downloadFile(
-    String urlPath,
-    String savePath, {
-    CancelToken? cancelToken,
-  }) async {
-    try {
-      return await resourceDio.download(
-        urlPath,
-        savePath,
-        cancelToken: cancelToken,
-        // onReceiveProgress: (int count, int total) {
-        // 进度
-        // if (kDebugMode) debugPrint("$count $total");
-        // },
-      );
-      // if (kDebugMode) debugPrint('downloadFile success: ${response.data}');
-    } on DioException catch (e) {
-      // if (kDebugMode) debugPrint('downloadFile error: $e');
-      return Response(
-        data: {
-          'message': await AccountManager.dioError(e),
-        },
-        statusCode: e.response?.statusCode ?? -1,
-        requestOptions: e.requestOptions,
-      );
-    }
+    return dio;
   }
 
   static List<int> responseBytesDecoder(

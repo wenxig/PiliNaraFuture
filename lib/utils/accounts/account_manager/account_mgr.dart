@@ -1,5 +1,4 @@
 // edit from package:dio_cookie_manager
-import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:io';
 
@@ -11,13 +10,8 @@ import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/accounts/api_type.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
 
 final _setCookieReg = RegExp('(?<=)(,)(?=[^;]+?=)');
 
@@ -138,8 +132,6 @@ class AccountManager extends Interceptor {
       return handler.next(err);
     }
 
-    if (options.method != 'POST') toast(err);
-
     if (err.response case final res?) {
       if (_boundRequestAccount(options) case final account?) {
         _saveCookies(account, res).then(
@@ -152,28 +144,6 @@ class AccountManager extends Interceptor {
       }
     }
     return handler.next(err);
-  }
-
-  static void toast(DioException err) {
-    const skipShow = [
-      'heartbeat',
-      'history/report',
-      'roomEntryAction',
-      'seg.so',
-      'online/total',
-      'github',
-      'hdslb.com',
-      'biliimg.com',
-      'site/getCoin',
-    ];
-    String url = err.requestOptions.uri.toString();
-    if (kDebugMode) debugPrint('🌹🌹ApiInterceptor: $url\n$err');
-    if (skipShow.any(url.contains) ||
-        (url.contains('skipSegments') && err.requestOptions.method == 'GET')) {
-      // skip
-    } else {
-      dioError(err).then((res) => SmartDialog.showToast(res + url));
-    }
   }
 
   static Future<void> _saveCookies(Account account, Response response) async {
@@ -238,58 +208,4 @@ class AccountManager extends Interceptor {
     }
     return account;
   }
-
-  static Future<String> dioError(DioException error) async {
-    switch (error.type) {
-      case .badCertificate:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_fef9f174',
-        );
-      case .badResponse:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_c3149306',
-        );
-      case .cancel:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_13df49d6',
-        );
-      case .connectionError:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_17c55ab1',
-        );
-      case .connectionTimeout:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_bea7efff',
-        );
-      case .receiveTimeout:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_000497b3',
-        );
-      case .sendTimeout:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_9fd81298',
-        );
-      case .transformTimeout:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_168bf54f',
-        );
-      case .unknown:
-        String desc;
-        try {
-          desc = PlatformUtils.isMobile
-              ? (await Connectivity().checkConnectivity()).first.desc
-              : '';
-        } catch (_) {
-          desc = '';
-        }
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_ede0d271',
-          [desc, error.error],
-        );
-    }
-  }
-}
-
-extension _ConnectivityResultExt on ConnectivityResult {
-  String get desc => const ['蓝牙', 'Wi-Fi', '局域', '流量', '无', '代理', '其他'][index];
 }
