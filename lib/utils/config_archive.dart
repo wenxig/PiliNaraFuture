@@ -9,17 +9,15 @@ import 'dart:typed_data';
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/features/replies/data/archive.dart';
-import 'package:pilinarafuture/pages/search/controller.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/features/search/data/history.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:archive/archive.dart';
-import 'package:get/get.dart';
 import 'package:path/path.dart' as path;
 
 class ImportResult {
@@ -50,7 +48,6 @@ abstract final class ConfigArchive {
   static const int _minorVersion = 0x0000;
 
   /// 搜索历史的存储 key
-  static const String _searchCacheKey = 'cacheList';
 
   /// 解压后总大小上限
   static const int _maxTotalBytes = 64 * 1024 * 1024;
@@ -77,7 +74,7 @@ abstract final class ConfigArchive {
     }
 
     zip
-      ..add(ArchiveFile.string(searchFileName, exportSearch()))
+      ..add(ArchiveFile.string(searchFileName, searchHistory.exportList()))
       ..add(ArchiveFile.string(metaFileName, _buildMeta()))
       ..endEncode();
     return;
@@ -144,7 +141,7 @@ abstract final class ConfigArchive {
     await apply(accountFileName, accountActions.importJsonAccount);
     await apply(blacklistFileName, _importBlacklist);
     await apply(replyFileName, savedReplies.restore);
-    await apply(searchFileName, importSearch);
+    await apply(searchFileName, searchHistory.restore);
 
     // 字体文件按扩展名存放，先在归档里找带字体后缀的那一项
     final fontEntry = archive.files.cast<ArchiveFile?>().firstWhere(
@@ -226,11 +223,6 @@ abstract final class ConfigArchive {
       ? jsonEncode(savedReplies.read().map((e) => e.toProto3Json()).toList())
       : null;
 
-  static String exportSearch() {
-    final list = localBoxes.historyWord.get(_searchCacheKey);
-    return jsonEncode(list ?? const <String>[]);
-  }
-
   static String _buildMeta() => jsonEncode({
     'type': _type,
     'formatVersion': const VersionCode.fromMajorMinor(
@@ -264,33 +256,6 @@ abstract final class ConfigArchive {
       ..clear()
       ..addAll(Set<int>.from(list));
     Pref.blackMids = set;
-  }
-
-  static List<String> decodeSearch(dynamic data) {
-    final list = switch (data) {
-      {'historyWord': {'cacheList': final List words}} => words,
-      {'historyWord': final Map box} when box.isEmpty => const [],
-      final List words => words,
-      _ => throw const FormatException('搜索记录格式无效'),
-    };
-    return List<String>.from(list);
-  }
-
-  static String exportSearchArchive() => jsonEncode({
-    '_format': 'piliplay_search_history',
-    'historyWord': {
-      'cacheList':
-          localBoxes.historyWord.get(_searchCacheKey) ?? const <String>[],
-    },
-  });
-
-  static Future<void> importSearch(dynamic data) async {
-    final history = decodeSearch(data);
-    await localBoxes.historyWord.put(_searchCacheKey, history);
-    // 同步刷新内存单例，避免被旧列表覆盖
-    if (Get.isRegistered<BaseSearchController>()) {
-      Get.find<BaseSearchController>().historyList.assignAll(history);
-    }
   }
 }
 

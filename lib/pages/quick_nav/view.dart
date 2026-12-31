@@ -4,7 +4,7 @@ import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/utils/default_settings.dart';
-import 'package:pilinarafuture/utils/config_archive.dart';
+import 'package:pilinarafuture/features/search/data/history.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
@@ -74,8 +74,8 @@ class QuickNavSheet extends StatelessWidget {
                         context,
                         title: tr('pages.quick_nav.view.title_72c1c6e2'),
                         localFileName: () => 'search_history',
-                        onExport: ConfigArchive.exportSearchArchive,
-                        onImport: ConfigArchive.importSearch,
+                        onExport: searchHistory.exportArchive,
+                        onImport: searchHistory.restore,
                       ),
                     ),
                     ListTile(

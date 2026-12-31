@@ -14,7 +14,7 @@ import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/features/search/data/history.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -56,10 +56,6 @@ abstract class DebounceStreamState<T extends StatefulWidget, S> extends State<T>
 }
 
 class BaseSearchController extends GetxController {
-  final historyList = List<String>.from(
-    localBoxes.historyWord.get('cacheList') ?? const <String>[],
-  ).obs;
-
   late final Rx<LoadingState<SearchTrendingData>> trendingState;
 
   final recordSearchHistory = Pref.recordSearchHistory.obs;
@@ -102,7 +98,6 @@ class SSearchController extends GetxController
 
   // history
   RxBool get recordSearchHistory => _baseCtr.recordSearchHistory;
-  RxList<String> get historyList => _baseCtr.historyList;
 
   // suggestion
   bool get searchSuggestion => _baseCtr.searchSuggestion;
@@ -178,14 +173,15 @@ class SSearchController extends GetxController
       return;
     }
 
-    if (activeAccounts.canRecordSearch(enabled: recordSearchHistory.value)) {
-      final index = historyList.indexOf(text);
-      if (index != 0) {
-        if (index != -1) historyList.removeAt(index);
-        historyList.insert(0, text);
-        localBoxes.historyWord.put('cacheList', historyList);
-      }
-    }
+    if (isClosed) return;
+    unawaited(
+      searchHistory.record(
+        text,
+        enabled: activeAccounts.canRecordSearch(
+          enabled: recordSearchHistory.value,
+        ),
+      ),
+    );
 
     searchFocusNode.unfocus();
     nav.results(text, tab: initIndex, sourceTag: tag)?.then((val) {
@@ -220,18 +216,14 @@ class SSearchController extends GetxController
   }
 
   void onLongSelect(String word) {
-    historyList.remove(word);
-    localBoxes.historyWord.put('cacheList', historyList);
+    unawaited(searchHistory.remove(word));
   }
 
   void onClearHistory() {
     showConfirmDialog(
       context: Get.context!,
       title: Text(tr('pages.search.controller.text_ecf53e95')),
-      onConfirm: () {
-        historyList.clear();
-        localBoxes.historyWord.delete('cacheList');
-      },
+      onConfirm: searchHistory.clear,
     );
   }
 
