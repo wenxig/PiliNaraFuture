@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 import 'dart:async';
@@ -424,7 +425,10 @@ class ReplyFilter extends ChangeNotifier {
             time < baseline) {
           rule = ReplyRule.baseline;
         }
-        final verdict = await _infer(sample, snapshot, review, rule, manual);
+        final verdict = await appPerformance.measure(
+          Operation.commentFilter,
+          () => _infer(sample, snapshot, review, rule, manual),
+        );
         final sampleKey = _key(sample);
         if (verdict['origin'] == 'ai' && !isAcquitted(sampleKey)) {
           // A storage read failure must not make review processing fail.

@@ -285,7 +285,7 @@ class AudioController extends GetxController
     if (kDebugMode) debugPrint('AudioController: onSeek to $duration');
     _videoDetailController?.syncPositionFromAudio(duration);
     _updatePlaybackState(position: duration);
-    return player?.seek(duration);
+    return player?.seekMedia(duration);
   }
 
   void _updateCurrItem(DetailItem item) {
@@ -430,7 +430,7 @@ class AudioController extends GetxController
       // mpv cannot clear referer option
       headers: {'Referer': ?referer},
     );
-    await activePlayer.open(
+    await activePlayer.openMedia(
       Media(url, start: _start, extras: NetworkProxy.mediaOptions(url)),
       play: false,
     );

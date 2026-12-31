@@ -227,7 +227,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         referer: HttpString.baseUrl,
       );
       if (_muted) await player.setVolume(0);
-      await player.open(
+      await player.openMedia(
         kIsWeb
             ? Media(
                 source.video,
@@ -265,7 +265,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
           _lastLoopAt = now;
           try {
             player
-              ..seek(Duration.zero)
+              ..seekMedia(Duration.zero)
               ..play();
           } catch (_) {}
         }),
@@ -406,7 +406,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     _position.value = Duration(milliseconds: ms);
     if (_scrubbing) return;
     try {
-      player.seek(Duration(milliseconds: ms));
+      player.seekMedia(Duration(milliseconds: ms));
     } catch (_) {}
   }
 
@@ -933,7 +933,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
             onHorizontalDragEnd: (_) {
               if (!_scrubbing) return;
               _scrubbing = false;
-              _player?.seek(_position.value);
+              _player?.seekMedia(_position.value);
             },
             onHorizontalDragUpdate: (d) {
               if (_scrubbing) _seekTo(d.localPosition.dx / width, width);

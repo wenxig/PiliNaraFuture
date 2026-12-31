@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/observability/performance.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +32,8 @@ class FirstFrameCover extends StatelessWidget {
 class FirstFrame extends ValueNotifier<bool> {
   FirstFrame() : super(false);
 
+  final _picture = appPerformance.begin(Operation.firstPicture);
+
   VoidCallback? _detach;
   int _revision = 0;
 
@@ -46,7 +49,9 @@ class FirstFrame extends ValueNotifier<bool> {
     rendered.then((_) {
       if (_revision != revision) return;
       void check() {
-        if (_revision == revision && hasPicture()) finish();
+        if (_revision == revision && hasPicture()) {
+          _finish(Outcome.success);
+        }
       }
 
       output.addListener(check);
@@ -65,13 +70,17 @@ class FirstFrame extends ValueNotifier<bool> {
     _detach = null;
   }
 
-  void finish() {
+  void finish() => _finish(Outcome.cancelled);
+
+  void _finish(Outcome outcome) {
+    _picture?.end(outcome);
     _stop();
     value = true;
   }
 
   @override
   void dispose() {
+    _picture?.end(Outcome.cancelled);
     _stop();
     super.dispose();
   }

@@ -178,7 +178,7 @@ class _MotionCoverState extends State<_MotionCover> {
       await player.setVolume(0);
       if (!mounted) return;
       final url = widget.image.video!;
-      await player.open(
+      await player.openMedia(
         Media(url, extras: NetworkProxy.mediaOptions(url)),
         play: false,
       );

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/observability/performance.dart';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -43,7 +44,10 @@ class FullDanmakuScene {
               : options.durationInMilliseconds)
           .round();
 
-  void replace(Iterable<DanmakuElem> records) {
+  void replace(Iterable<DanmakuElem> records) =>
+      appPerformance.measureSync(Operation.danmakuIndex, () => _index(records));
+
+  void _index(Iterable<DanmakuElem> records) {
     final unique = <String, _Cue>{};
     for (final e in records) {
       final id = danmakuId(e);
@@ -378,6 +382,18 @@ class _TextAtlas {
       }
     }
     if (missing.isEmpty) return;
+    appPerformance.measureSync(
+      Operation.danmakuLayout,
+      () => _populate(missing, layout, scale, stroke),
+    );
+  }
+
+  void _populate(
+    Set<_Style> missing,
+    _Layout Function(_Style) layout,
+    double scale,
+    double stroke,
+  ) {
     final padding = stroke / 2 + 1 / scale;
     var x = 0, y = 0, row = 0, width = 0;
     final pending = <(_Style, Rect)>[];

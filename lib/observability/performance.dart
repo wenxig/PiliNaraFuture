@@ -37,6 +37,19 @@ final class PerformanceMonitor extends ChangeNotifier {
   TraceSpan? begin(Operation operation) =>
       recording ? _recording!.begin(operation, scene) : null;
 
+  T measureSync<T>(Operation operation, T Function() task) {
+    final span = begin(operation);
+    if (span == null) return task();
+    try {
+      final result = task();
+      span.end();
+      return result;
+    } catch (_) {
+      span.end(Outcome.failed);
+      rethrow;
+    }
+  }
+
   Future<T> measure<T>(
     Operation operation,
     Future<T> Function() task, {

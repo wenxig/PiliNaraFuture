@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -204,6 +205,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   int _backupSourceIndex = 0;
   Stopwatch? _startupTimer;
   Stopwatch? _bufferingTimer;
+  TraceSpan? _bufferingSpan;
+
+  void _endBuffering(Outcome outcome) {
+    _bufferingSpan?.end(outcome);
+    _bufferingSpan = null;
+    _bufferingTimer = null;
+  }
   Duration _diagnosticStartPosition = Duration.zero;
   String? _lastDiagnosticError;
   bool _switchingBackupSource = false;
@@ -1348,7 +1356,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       this.height = height;
       this.dataSource = dataSource;
       _startupTimer = null;
-      _bufferingTimer = null;
+      _endBuffering(Outcome.cancelled);
       _lastDiagnosticError = null;
       _lastBackupMedia = null;
       _backupSourceIndex = 0;
@@ -1635,7 +1643,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       );
     }
     try {
-      await player.open(media, play: false);
+      await player.openMedia(media, play: false);
       if (openTimer != null && identical(this.dataSource, dataSource)) {
         PlaybackDiagnostics.record(
           '媒体打开调用完成 · ${openTimer.elapsedMilliseconds} ms',
@@ -1662,7 +1670,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           start: _playbackResume?.pendingTarget ?? ctr.state.position,
         );
       }
-      return ctr.open(media, play: true);
+      return ctr.openMedia(media, play: true);
     }
     return null;
   }
@@ -1713,7 +1721,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         },
       );
       _lastBackupMedia = nextMedia;
-      await player.open(nextMedia, play: true);
+      await player.openMedia(nextMedia, play: true);
     } catch (_) {
       if (identical(dataSource, failedSource)) {
         PlaybackDiagnostics.record('备用 CDN 打开失败');
@@ -1874,9 +1882,10 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           final timer = _bufferingTimer;
           if (buffering && timer == null) {
             _bufferingTimer = Stopwatch()..start();
+            _bufferingSpan = appPerformance.begin(Operation.buffering);
             PlaybackDiagnostics.record('开始缓冲');
           } else if (!buffering && timer != null) {
-            _bufferingTimer = null;
+            _endBuffering(Outcome.success);
             PlaybackDiagnostics.record(
               '缓冲结束 · ${timer.elapsedMilliseconds} ms',
             );
@@ -2024,7 +2033,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
     danmakuController?.clear();
     try {
-      await _videoPlayerController?.seek(position);
+      await _videoPlayerController?.seekMedia(position);
       _updateIOSPip(position);
     } catch (e) {
       if (kDebugMode) debugPrint('seek failed: $e');
@@ -3168,7 +3177,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
     try {
       final shouldResumePlayback = player.state.playing;
-      await player.open(
+      await player.openMedia(
         player.current.last.copyWith(
           start: _playbackResume?.pendingTarget ?? player.state.position,
         ),
@@ -3311,6 +3320,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
 
     _playerCount = 0;
+    _endBuffering(Outcome.cancelled);
     if (removeSafeArea) {
       showSystemBar();
     }
