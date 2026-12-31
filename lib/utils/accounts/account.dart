@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/init.dart';
@@ -192,7 +193,7 @@ class AnonymousAccount extends Account {
   Future<void> refreshCookies() async {
     try {
       final res = await Request().get(
-        '/x/frontend/finger/spi',
+        Api.guestIdentity,
         options: Options(extra: {'account': const NoAccount()}),
       );
       final resData = res.data;

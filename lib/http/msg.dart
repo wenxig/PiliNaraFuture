@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
@@ -176,7 +175,7 @@ abstract final class MsgHttp {
       'csrf': csrf,
     });
     final res = await Request().post(
-      HttpString.tUrl + Api.createTextDynamic,
+      Api.createTextDynamic,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -216,7 +215,7 @@ abstract final class MsgHttp {
       'csrf': csrf,
     });
     final res = await Request().post(
-      HttpString.tUrl + Api.removeMsg,
+      Api.removeMsg,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -248,7 +247,7 @@ abstract final class MsgHttp {
   ) async {
     String csrf = activeAccounts.main.csrf;
     final res = await Request().post(
-      HttpString.messageBaseUrl + Api.delSysMsg,
+      Api.delSysMsg,
       queryParameters: {
         'mobi_app': 'android',
         'csrf': csrf,
@@ -279,7 +278,7 @@ abstract final class MsgHttp {
       'csrf': csrf,
     });
     final res = await Request().post(
-      HttpString.tUrl + Api.setTop,
+      Api.setTop,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/http/endpoint.dart';
+import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -373,7 +375,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     AppSign.appSign(data);
     Request()
         .post(
-          '/x/member/app/${type.name}/update',
+          type.updatePath,
           data: data,
           options: Options(contentType: Headers.formUrlEncodedContentType),
         )
@@ -517,7 +519,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         if (imagePath != null) {
           Request()
               .post(
-                '/x/member/web/face/update',
+                Api.updateFace,
                 queryParameters: {'csrf': activeAccounts.main.csrf},
                 data: FormData.fromMap({
                   'dopost': 'save',

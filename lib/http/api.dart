@@ -613,17 +613,21 @@ abstract final class Api {
   static const String reportMember =
       '${HttpString.spaceBaseUrl}/ajax/report/add';
 
-  static const String removeMsg = '/session_svr/v1/session_svr/remove_session';
+  static const String removeMsg =
+      '${HttpString.tUrl}/session_svr/v1/session_svr/remove_session';
 
-  static const String delSysMsg = '/x/sys-msg/del_notify_list';
+  static const String delSysMsg =
+      '${HttpString.messageBaseUrl}/x/sys-msg/del_notify_list';
 
   static const String delMsgfeed = '/x/msgfeed/del';
 
-  static const String setTop = '/session_svr/v1/session_svr/set_top';
+  static const String setTop =
+      '${HttpString.tUrl}/session_svr/v1/session_svr/set_top';
 
   static const String createDynamic = '/x/dynamic/feed/create/dyn';
 
-  static const String createTextDynamic = '/dynamic_svr/v1/dynamic_svr/create';
+  static const String createTextDynamic =
+      '${HttpString.tUrl}/dynamic_svr/v1/dynamic_svr/create';
 
   // static const String removeDynamic = '${HttpString.tUrl}/dynamic_svr/v1/dynamic_svr/rm_dynamic';
 
@@ -794,8 +798,6 @@ abstract final class Api {
 
   static const String favFavFolder = '/x/v3/fav/folder/fav';
 
-  static const String unfavFavFolder = '/x/v3/fav/folder/unfav';
-
   static const String coinArc = '${HttpString.appBaseUrl}/x/v2/space/coinarc';
 
   static const String likeArc = '${HttpString.appBaseUrl}/x/v2/space/likearc';
@@ -949,9 +951,6 @@ abstract final class Api {
   static const String liveMasterInfo =
       '${HttpString.liveBaseUrl}/live_user/v1/Master/info';
 
-
-
-
   static const String _fansMedal =
       '${HttpString.liveBaseUrl}/xlive/app-ucenter/v1/fansMedal';
 
@@ -970,4 +969,17 @@ abstract final class Api {
 
   static const String liveEditPlugs =
       '${HttpString.liveBaseUrl}/xlive/web-ucenter/v1/labs/EditPlugs';
+  // 账号、互动视频、弹幕归档和投稿共用同一份地址声明。
+  static const String guestIdentity = '/x/frontend/finger/spi';
+  static const String storyEdge = '/x/stein/edgeinfo_v2';
+  static const String danmakuView = '/x/v2/dm/web/view';
+  static const String danmakuSnapshot = '/x/v2/dm/web/history/seg.so';
+  static const String preUpload = 'https://member.bilibili.com/preupload';
+  static const String submitVideo =
+      'https://member.bilibili.com/x/vu/web/add/v3';
+  static const String updateFace = '/x/member/web/face/update';
+  static const String updateUname = '/x/member/app/uname/update';
+  static const String updateSign = '/x/member/app/sign/update';
+  static const String updateSex = '/x/member/app/sex/update';
+  static const String updateBirthday = '/x/member/app/birthday/update';
 }

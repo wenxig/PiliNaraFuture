@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/models/common/member/profile_type.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
 import 'package:pilinarafuture/models/common/member/web_ss_type.dart';
@@ -44,4 +45,13 @@ extension PlaybackEndpoint on VideoType {
 
 extension SearchEndpoint on SearchType {
   String get api => this == SearchType.all ? Api.searchAll : Api.searchByType;
+}
+
+extension ProfileEndpoint on ProfileType {
+  String get updatePath => switch (this) {
+    .uname => Api.updateUname,
+    .sign => Api.updateSign,
+    .sex => Api.updateSex,
+    .birthday => Api.updateBirthday,
+  };
 }

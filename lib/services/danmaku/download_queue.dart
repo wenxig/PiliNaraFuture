@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/api.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -224,7 +225,7 @@ class DanmakuDownloadQueue extends ChangeNotifier {
           if (!isLoggedIn()) throw const ArchiveFailure(-101, '等待登录');
           if (task['manifest'] == 0) {
             final bytes = await fetch(
-              '/x/v2/dm/web/view',
+              Api.danmakuView,
               query: {'type': 1, 'oid': cid},
             );
             final manifest = DmWebViewReply.fromBuffer(bytes);
@@ -257,7 +258,7 @@ class DanmakuDownloadQueue extends ChangeNotifier {
             final day = task['cursor'] as String;
             final bytes = url == null
                 ? await fetch(
-                    '/x/v2/dm/web/history/seg.so',
+                    Api.danmakuSnapshot,
                     query: {'type': 1, 'oid': cid, 'date': day},
                   )
                 : await fetch(url, cdn: true);

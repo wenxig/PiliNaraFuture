@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -47,7 +48,7 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
   Future<void> load() async {
     try {
       final response = await Request().get(
-        '/x/v2/dm/web/view',
+        Api.danmakuView,
         queryParameters: {'type': 1, 'pid': widget.aid, 'oid': widget.cid},
         options: Options(
           responseType: ResponseType.bytes,

@@ -33,7 +33,7 @@ abstract final class FavHttp {
 
   static Future<LoadingState<void>> unfavFavFolder(Object mediaId) async {
     final res = await Request().post(
-      Api.unfavFavFolder,
+      Api.unfavFolder,
       data: {
         'media_id': mediaId,
         'csrf': activeAccounts.main.csrf,
@@ -75,24 +75,16 @@ abstract final class FavHttp {
     required int id,
     required int type,
   }) async {
-    final res = type == 11
-        ? await Request().post(
-            Api.unfavFolder,
-            data: {
-              'media_id': id,
-              'csrf': activeAccounts.main.csrf,
-            },
-            options: Options(contentType: Headers.formUrlEncodedContentType),
-          )
-        : await Request().post(
-            Api.unfavSeason,
-            data: {
-              'platform': 'web',
-              'season_id': id,
-              'csrf': activeAccounts.main.csrf,
-            },
-            options: Options(contentType: Headers.formUrlEncodedContentType),
-          );
+    if (type == 11) return unfavFavFolder(id);
+    final res = await Request().post(
+      Api.unfavSeason,
+      data: {
+        'platform': 'web',
+        'season_id': id,
+        'csrf': activeAccounts.main.csrf,
+      },
+      options: Options(contentType: Headers.formUrlEncodedContentType),
+    );
     return res.acknowledge();
   }
 

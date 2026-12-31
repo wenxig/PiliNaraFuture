@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/http/fav.dart';
+
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -39,6 +41,20 @@ void main() {
     await temp.delete(recursive: true);
   });
 
+  test(
+    'both folder actions preserve the same form while seasons stay distinct',
+    () async {
+      body = {'code': 0};
+      await FavHttp.cancelSub(id: 5, type: 11);
+      await FavHttp.unfavFavFolder(5);
+      expect(requests.map((o) => o.path), everyElement(Api.unfavFolder));
+      expect(requests.first.data, requests.last.data);
+      expect(requests.first.data['media_id'], 5);
+      await FavHttp.cancelSub(id: 6, type: 1);
+      expect(requests.last.path, Api.unfavSeason);
+      expect(requests.last.data['season_id'], 6);
+    },
+  );
   test(
     'watch later preserves the request values and surfaces the real error',
     () async {

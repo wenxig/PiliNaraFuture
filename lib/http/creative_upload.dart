@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:convert';
@@ -129,7 +130,7 @@ abstract final class CreativeUpload {
       );
     }
     final cookies = await account.cookieJar.loadForRequest(
-      Uri.https('member.bilibili.com', '/preupload'),
+      Uri.parse(Api.preUpload),
     );
     final cookie = cookies.map((c) => '${c.name}=${c.value}').join('; ');
     if (cookie.isEmpty) {
@@ -171,7 +172,7 @@ abstract final class CreativeUpload {
     try {
       // ① preupload
       final pre = await dio.get<dynamic>(
-        'https://member.bilibili.com/preupload',
+        Api.preUpload,
         queryParameters: <String, dynamic>{
           'name': fileName,
           'size': size,
@@ -367,7 +368,7 @@ abstract final class CreativeUpload {
         },
       ]);
       final submit = await dio.post<dynamic>(
-        'https://member.bilibili.com/x/vu/web/add/v3',
+        Api.submitVideo,
         queryParameters: <String, dynamic>{'csrf': csrf},
         data: <String, dynamic>{
           'copyright': copyright,

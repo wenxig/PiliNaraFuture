@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/observability/performance.dart';
@@ -1973,7 +1974,7 @@ class VideoDetailController extends GetxController
     steinEdgeInfo = null;
     try {
       final res = await Request().get(
-        '/x/stein/edgeinfo_v2',
+        Api.storyEdge,
         queryParameters: {
           'bvid': bvid,
           'graph_version': graphVersion,
