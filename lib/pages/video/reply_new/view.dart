@@ -16,6 +16,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
@@ -293,10 +294,15 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
         children: [
           item(
             onTap: () async {
-              final ({String title, String url})? res = await Get.to(
-                ReplySearchPage(type: widget.replyType, oid: widget.oid),
-              );
-              if (res != null) {
+              final ({String title, String url})? res =
+                  await openPage<({String title, String url})>(
+                    context,
+                    (_) => ReplySearchPage(
+                      type: widget.replyType,
+                      oid: widget.oid,
+                    ),
+                  );
+              if (mounted && res != null) {
                 onInsertText(
                   '${res.title} ',
                   RichTextType.common,

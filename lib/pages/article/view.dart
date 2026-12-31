@@ -26,6 +26,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -493,8 +494,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
             SmartDialog.showToast(tr('pages.article.view.showtoast_7ce2af29'));
             return;
           }
-          Get.to(
-            () => ArticleListeningPage(
+          openPage<void>(
+            context,
+            (_) => ArticleListeningPage(
               chunks: chunks,
               collectionId: controller.opusData?.modules.moduleCollection?.id,
               articleId: controller.commentId,

@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
@@ -32,8 +32,10 @@ List<SettingsModel> get privacySettings => [
       NormalModel(
         title: title,
         leading: const Icon(Icons.notifications_outlined),
-        onTap: (context, setState) =>
-            Get.to(() => WhisperSettingsPage(imSettingType: type)),
+        onTap: (context, setState) => openPage<void>(
+          context,
+          (_) => WhisperSettingsPage(imSettingType: type),
+        ),
       ),
   ],
 

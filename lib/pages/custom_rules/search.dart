@@ -1,11 +1,12 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/custom_rules/chapters.dart';
 import 'package:pilinarafuture/utils/rules/rule_engine.dart';
 import 'package:pilinarafuture/utils/rules/rule_repo.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 多源并发搜索：把所有已导入规则同时跑一遍，按来源分组展示。
 class RuleSearchPage extends StatefulWidget {
@@ -149,8 +150,9 @@ class _RuleSearchPageState extends State<RuleSearchPage> {
                           style: const TextStyle(fontSize: 11),
                         ),
                         trailing: const Icon(Icons.chevron_right, size: 18),
-                        onTap: () => Get.to(
-                          () => RuleChaptersPage(
+                        onTap: () => openPage<void>(
+                          context,
+                          (_) => RuleChaptersPage(
                             rule: it.rule,
                             name: it.name,
                             url: it.url,

@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
@@ -257,8 +258,9 @@ class _MemberHomeState extends State<MemberHome>
                   _ctr.tabController?.animateTo(index);
                 } else {
                   if (param == 'coinArchive' || param == 'likeArchive') {
-                    Get.to(
-                      MemberArcPage(
+                    openPage<void>(
+                      context,
+                      (_) => MemberArcPage(
                         type: param == 'coinArchive'
                             ? MemberArcType.coins
                             : MemberArcType.likes,

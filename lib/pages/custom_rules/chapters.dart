@@ -1,7 +1,7 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/webview/view.dart';
@@ -87,7 +87,7 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
               title: Text(tr('pages.custom_rules.chapters.text_f166fcfd')),
               onTap: () {
                 finishRoute(ctx);
-                Get.to(() => WebviewPage(url: c.url));
+                openPage<void>(context, (_) => WebviewPage(url: c.url));
               },
             ),
             ListTile(

@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -10,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart'
     show IMSettingType;
@@ -40,8 +40,9 @@ class _ReplyMePageState extends State<ReplyMePage> with ModelOwner {
         title: Text(tr('pages.msg_feed_top.reply_me.view.text_44e50567')),
         actions: [
           IconButton(
-            onPressed: () => Get.to(
-              const WhisperSettingsPage(
+            onPressed: () => openPage<void>(
+              context,
+              (_) => const WhisperSettingsPage(
                 imSettingType: IMSettingType.SETTING_TYPE_OLD_REPLY_ME,
               ),
             ),

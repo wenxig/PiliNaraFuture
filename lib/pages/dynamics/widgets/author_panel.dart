@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/translucent_row.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -449,8 +450,9 @@ class AuthorPanel extends StatelessWidget {
                 leading: const Icon(Icons.filter_alt_outlined, size: 19),
                 onTap: () {
                   finishRoute(context1);
-                  Get.to(
-                    () => const DynamicsSetting(autoOpenKeywordFilter: true),
+                  openPage<void>(
+                    context,
+                    (_) => const DynamicsSetting(autoOpenKeywordFilter: true),
                   );
                 },
                 minLeadingWidth: 0,

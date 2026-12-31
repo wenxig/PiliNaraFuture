@@ -1,6 +1,5 @@
 import 'package:collection/collection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -10,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
@@ -398,8 +398,11 @@ class _DownloadPageState extends State<DownloadPage>
                     ),
                     onPressed: () async {
                       await downloadService.waitForInitialization;
-                      if (!mounted) return;
-                      await Get.to(const DownloadSearchPage());
+                      if (!context.mounted) return;
+                      await openPage<void>(
+                        context,
+                        (_) => const DownloadSearchPage(),
+                      );
                     },
                     icon: const Icon(Icons.search),
                   ),

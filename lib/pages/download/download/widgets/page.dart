@@ -1,5 +1,3 @@
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/style.dart';
@@ -7,6 +5,7 @@ import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
@@ -142,8 +141,9 @@ class PageInfoItem<T> extends StatelessWidget {
             controller.onSelect(selectable);
             return;
           }
-          Get.to(
-            DownloadDetailPage(
+          openPage<void>(
+            context,
+            (_) => DownloadDetailPage(
               seasonKey: seasonKey,
               pageId: pageInfo.pageId,
               title: pageInfo.title,

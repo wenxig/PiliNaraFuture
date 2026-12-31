@@ -21,6 +21,7 @@ import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
@@ -569,8 +570,10 @@ class _MemberPageState extends State<MemberPage> {
               ),
             ),
             PopupMenuItem(
-              onTap: () =>
-                  Get.to(() => const LogPage(create: LoginLogController.new)),
+              onTap: () => openPage<void>(
+                context,
+                (_) => const LogPage(create: LoginLogController.new),
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -581,8 +584,10 @@ class _MemberPageState extends State<MemberPage> {
               ),
             ),
             PopupMenuItem(
-              onTap: () =>
-                  Get.to(() => const LogPage(create: CoinLogController.new)),
+              onTap: () => openPage<void>(
+                context,
+                (_) => const LogPage(create: CoinLogController.new),
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -593,8 +598,10 @@ class _MemberPageState extends State<MemberPage> {
               ),
             ),
             PopupMenuItem(
-              onTap: () =>
-                  Get.to(() => const LogPage(create: ExpLogController.new)),
+              onTap: () => openPage<void>(
+                context,
+                (_) => const LogPage(create: ExpLogController.new),
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

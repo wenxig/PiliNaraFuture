@@ -1,5 +1,3 @@
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/style.dart';
@@ -7,6 +5,7 @@ import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
@@ -141,8 +140,9 @@ class SeasonInfoItem<T> extends StatelessWidget {
             controller.onSelect(selectable);
             return;
           }
-          Get.to(
-            DownloadPagePage(seasonKey: season.playlistKey),
+          openPage<void>(
+            context,
+            (_) => DownloadPagePage(seasonKey: season.playlistKey),
           );
         },
         onLongPress: onLongPress,
