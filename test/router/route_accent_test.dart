@@ -79,6 +79,25 @@ void main() {
 
           await t.pump(route.transitionDuration ~/ 2);
           final mid = rect();
+          if (id == RouteId.search) {
+            final clip = t
+                .widget<ClipRect>(
+                  find
+                      .ancestor(
+                        of: item,
+                        matching: find.byType(ClipRect),
+                      )
+                      .first,
+                )
+                .clipper!;
+            final expected = reduced || transition != Transition.native
+                ? 1.0
+                : AppMotion.move.transform(.5);
+            expect(
+              clip.getClip(const Size(100, 100)).height,
+              closeTo(100 * expected, .1),
+            );
+          }
           if (reduced || transition != Transition.native) {
             expect(mid, const Rect.fromLTWH(0, 0, 100, 100));
           } else {
