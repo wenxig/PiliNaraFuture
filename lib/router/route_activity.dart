@@ -1,4 +1,5 @@
 import 'package:flutter/scheduler.dart';
+
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/router/route_id.dart';
 
@@ -31,6 +32,7 @@ final class RouteActivity {
       RouteId.dynTopic ||
       RouteId.dynTopicRcmd ||
       RouteId.memberDynamics => Scene.dynamics,
+      RouteId.replyThread ||
       RouteId.mainReply ||
       RouteId.myReply ||
       RouteId.subDetail ||

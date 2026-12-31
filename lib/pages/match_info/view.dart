@@ -15,7 +15,8 @@ import 'package:pilinarafuture/models_new/match/match_info/contest.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/match_info/controller.dart';
 import 'package:pilinarafuture/pages/match_info/widgets/match_info_item.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 
@@ -82,28 +83,14 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
 
   @override
   void replyReply(BuildContext context, ReplyInfo replyItem, Int64? id) {
-    Get.to(
-      SimpleScaffold(
-        appBar: AppBar(
-          title: Text(tr('pages.match_info.view.text_f7b44156')),
-          shape: Border(
-            bottom: BorderSide(
-              color: theme.colorScheme.outline.withValues(alpha: 0.1),
-            ),
-          ),
+    nav.push(
+      threadTarget(
+        ThreadInput.from(
+          replyItem,
+          type: controller.replyType,
+          rpId: id,
+          share: shareReply,
         ),
-        body: ViewSafeArea(
-          child: VideoReplyReplyPanel(
-            enableSlide: false,
-            id: id,
-            oid: replyItem.oid.toInt(),
-            rpid: replyItem.id,
-            isVideoDetail: false,
-            replyType: controller.replyType,
-            firstFloor: replyItem,
-            share: shareReply,
-          ),
-        ).constraintWidth(),
       ),
     );
   }

@@ -17,10 +17,10 @@ import 'package:pilinarafuture/pages/fan/view.dart';
 import 'package:pilinarafuture/pages/follow/view.dart';
 import 'package:pilinarafuture/pages/follow_type/followed/view.dart';
 import 'package:pilinarafuture/pages/subscription_detail/view.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
 import 'package:pilinarafuture/router/links.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/bubble/input.dart';
+import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
@@ -242,22 +242,25 @@ final class AppLinkHandler extends LinkNavigation {
                     secondRpId: secondRpId,
                   );
                 } else {
-                  // TODO:
                   final enterUri = queryParams['enterUri'];
-                  VideoReplyReplyPanel.toReply(
-                    oid: int.parse(oid),
-                    rootId: rootRpId,
-                    rpId: secondRpId,
-                    type: type,
-                    uri: enterUri != null
-                        ? Uri.parse(enterUri)
-                        : const [11, 16, 17].contains(type)
-                        ? Uri(
-                            scheme: 'bilibili',
-                            host: 'following',
-                            path: 'detail/$oid',
-                          )
-                        : null,
+                  nav.push(
+                    threadTarget(
+                      ThreadInput.link(
+                        oid: int.parse(oid),
+                        rootId: rootRpId,
+                        rpId: secondRpId,
+                        type: type,
+                        uri: enterUri != null
+                            ? Uri.parse(enterUri)
+                            : const [11, 16, 17].contains(type)
+                            ? Uri(
+                                scheme: 'bilibili',
+                                host: 'following',
+                                path: 'detail/$oid',
+                              )
+                            : null,
+                      ),
+                    ),
                   );
                 }
               }

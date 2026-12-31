@@ -1,3 +1,4 @@
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
@@ -24,6 +25,8 @@ import 'package:pilinarafuture/routes/_session/member-guard/input.dart';
 import 'package:pilinarafuture/routes/_session/member-guard/page.dart';
 import 'package:pilinarafuture/routes/_session/msg-like-detail/input.dart';
 import 'package:pilinarafuture/routes/_session/msg-like-detail/page.dart';
+import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
+import 'package:pilinarafuture/routes/_session/reply-thread/page.dart';
 import 'package:pilinarafuture/routes/_session/same-following/input.dart';
 import 'package:pilinarafuture/routes/_session/same-following/page.dart';
 import 'package:pilinarafuture/routes/_session/ss-web/input.dart';
@@ -41,6 +44,26 @@ import 'package:pilinarafuture/settings/bar_order.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 void main() {
+  test('a discussion visit never serializes identifiers or the source URI', () {
+    final requested = ThreadInput.link(
+      oid: 7,
+      type: 14,
+      rootId: Int64.MAX_VALUE,
+      rpId: Int64.ONE,
+      uri: Uri.parse('https://example.org/private'),
+    );
+    final entry = threadTarget(requested).input;
+    expect(entry.params, isEmpty);
+    expect(locationOf(entry), isNull);
+    expect(replyThread(entry).input, same(requested));
+    expect(
+      () => replyThread(
+        const RouteInput(RouteId.replyThread, arguments: 'private'),
+      ),
+      throwsFormatException,
+    );
+  });
+
   test(
     'audio captures a private playlist and never shares the source list',
     () {

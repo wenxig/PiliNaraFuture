@@ -13,10 +13,8 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/simple_colored_box.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
-import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -33,9 +31,7 @@ import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
-import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -66,43 +62,6 @@ class VideoReplyReplyPanel extends CommonSlidePage {
   final ReplyPlayback? playback;
   final ValueGetter<ReplyShare>? share;
   final Int64? upMid;
-
-  static Future<void>? toReply({
-    required int oid,
-    required Int64 rootId,
-    Int64? rpId,
-    required int type,
-    Uri? uri,
-  }) {
-    return Get.to(
-      () => SimpleScaffold(
-        appBar: AppBar(
-          title: Text(tr('pages.video.reply_reply.view.text_f7b44156')),
-          actions: [
-            IconButton(
-              tooltip: tr('pages.video.reply_reply.view.tooltip_fa96079c'),
-              onPressed: uri == null
-                  ? null
-                  : () => nav.links.routeUri(uri, businessId: type),
-              icon: const Icon(Icons.open_in_browser),
-            ),
-          ],
-        ),
-        body: ViewSafeArea(
-          child: VideoReplyReplyPanel(
-            enableSlide: false,
-            oid: oid,
-            share: () => ReplyShare(enterUri: uri?.toString()),
-            rpid: rootId,
-            isVideoDetail: false,
-            replyType: type,
-            firstFloor: null,
-            id: rpId,
-          ),
-        ).constraintWidth(),
-      ),
-    );
-  }
 
   @override
   State<VideoReplyReplyPanel> createState() => _VideoReplyReplyPanelState();
@@ -192,7 +151,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                           isDialogue
                               ? tr('pages.video.reply_reply.view.text_3cbd2c1e')
                               : tr(
-                                  'pages.video.reply_reply.view.text_f7b44156',
+                                  'replies.thread',
                                 ),
                         ),
                         IconButton(

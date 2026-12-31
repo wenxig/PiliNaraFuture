@@ -1,6 +1,5 @@
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -11,7 +10,6 @@ import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -28,6 +26,8 @@ import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_item.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
@@ -275,53 +275,40 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
   }
 
   void replyReply(BuildContext context, ReplyInfo replyItem, Int64? id) {
-    Widget replyReplyPage({bool showBackBtn = true}) {
-      final child = ViewSafeArea(
-        left: showBackBtn,
-        right: showBackBtn,
-        child: VideoReplyReplyPanel(
-          enableSlide: false,
-          id: id,
-          oid: replyItem.oid.toInt(),
-          rpid: replyItem.id,
-          isVideoDetail: !showBackBtn,
-          replyType: controller.replyType,
-          firstFloor: replyItem,
-          share: shareReply,
-          upMid: controller.upMid,
+    final sheet = isPortrait ? null : MiniScaffold.maybeOf(context);
+    if (sheet != null) {
+      hideFab();
+      sheet.showBottomSheet(
+        constraints: const BoxConstraints(),
+        (context) => ViewSafeArea(
+          left: false,
+          right: false,
+          child: VideoReplyReplyPanel(
+            enableSlide: false,
+            id: id,
+            oid: replyItem.oid.toInt(),
+            rpid: replyItem.id,
+            isVideoDetail: true,
+            replyType: controller.replyType,
+            firstFloor: replyItem,
+            share: shareReply,
+            upMid: controller.upMid,
+          ),
         ),
       );
-      if (showBackBtn) {
-        return SimpleScaffold(
-          appBar: AppBar(
-            title: Text(tr('pages.common.dyn.common_dyn_page.text_f7b44156')),
-            shape: Border(
-              bottom: BorderSide(
-                color: theme.colorScheme.outline.withValues(alpha: 0.1),
-              ),
-            ),
-          ),
-          body: child,
-        );
-      }
-      return child;
+      return;
     }
-
-    if (!isPortrait) {
-      final scaffoldState = MiniScaffold.maybeOf(context);
-      if (scaffoldState != null) {
-        hideFab();
-        scaffoldState.showBottomSheet(
-          constraints: const BoxConstraints(),
-          (context) => replyReplyPage(showBackBtn: false),
-        );
-        return;
-      }
-    }
-
-    Get.to(
-      replyReplyPage,
-      routeName: 'dynamicDetail-Copy',
+    nav.push(
+      threadTarget(
+        ThreadInput.from(
+          replyItem,
+          type: controller.replyType,
+          rpId: id,
+          share: shareReply,
+          upMid: controller.upMid,
+          constrainWidth: false,
+        ),
+      ),
     );
   }
 

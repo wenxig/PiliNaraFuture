@@ -12,7 +12,6 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
-import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
@@ -22,9 +21,9 @@ import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/main-reply/input.dart';
+import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -213,31 +212,16 @@ class _MainReplyPageState extends State<MainReplyPage>
   }
 
   void replyReply(ReplyInfo replyItem, int? id) {
-    Get.to(
-      SimpleScaffold(
-        appBar: AppBar(
-          title: Text(tr('pages.main_reply.view.text_f7b44156')),
-          shape: Border(
-            bottom: BorderSide(
-              color: colorScheme.outline.withValues(alpha: 0.1),
-            ),
-          ),
+    nav.push(
+      threadTarget(
+        ThreadInput.from(
+          replyItem,
+          type: controller.replyType,
+          rpId: id == null ? null : Int64(id),
+          playback: controller.playback,
+          upMid: controller.upMid,
         ),
-        body: ViewSafeArea(
-          child: VideoReplyReplyPanel(
-            enableSlide: false,
-            id: id == null ? null : Int64(id),
-            oid: replyItem.oid.toInt(),
-            rpid: replyItem.id,
-            isVideoDetail: false,
-            replyType: controller.replyType,
-            firstFloor: replyItem,
-            playback: controller.playback,
-            upMid: controller.upMid,
-          ),
-        ).constraintWidth(),
       ),
-      routeName: 'dynamicDetail-Copy',
     );
   }
 }

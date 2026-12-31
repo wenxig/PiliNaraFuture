@@ -16,8 +16,8 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
@@ -146,12 +146,15 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             secondRpId: secondRpId,
           );
         } else {
-          // TODO:
-          VideoReplyReplyPanel.toReply(
-            oid: replyInfo.oid.toInt(),
-            rootId: rootRpId,
-            rpId: secondRpId,
-            type: type,
+          nav.push(
+            threadTarget(
+              ThreadInput.link(
+                oid: replyInfo.oid.toInt(),
+                rootId: rootRpId,
+                rpId: secondRpId,
+                type: type,
+              ),
+            ),
           );
         }
     }

@@ -16,6 +16,7 @@ enum RouteId {
   memberCollection('/_session/member-collection'),
   memberGuard('/_session/member-guard'),
   msgLikeDetail('/_session/msg-like-detail'),
+  replyThread('/_session/reply-thread'),
   sameFollowing('/_session/same-following'),
   ssWeb('/_session/ss-web'),
   subDetail('/_session/sub-detail'),
