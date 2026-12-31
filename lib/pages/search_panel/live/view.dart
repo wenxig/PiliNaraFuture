@@ -1,3 +1,5 @@
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -6,14 +8,17 @@ import 'package:pilinarafuture/pages/search_panel/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/live/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
-class SearchLivePanel extends CommonSearchPanel {
+class SearchLivePanel
+    extends
+        CommonSearchPanel<
+          SearchPanelController<SearchLiveData, SearchLiveItemModel>
+        > {
   const SearchLivePanel({
     super.key,
-    required super.keyword,
-    required super.tag,
+    required super.session,
+    super.create =
+        SearchPanelController<SearchLiveData, SearchLiveItemModel>.new,
     required super.searchType,
   });
 
@@ -26,25 +31,9 @@ class _SearchLivePanelState
         CommonSearchPanelState<
           SearchLivePanel,
           SearchLiveData,
-          SearchLiveItemModel
+          SearchLiveItemModel,
+          SearchPanelController<SearchLiveData, SearchLiveItemModel>
         > {
-  @override
-  late final SearchPanelController<SearchLiveData, SearchLiveItemModel>
-  controller;
-
-  @override
-  void initState() {
-    super.initState();
-    controller = Get.put(
-      SearchPanelController<SearchLiveData, SearchLiveItemModel>(
-        keyword: widget.keyword,
-        searchType: widget.searchType,
-        tag: widget.tag,
-      ),
-      tag: widget.searchType.name + widget.tag,
-    );
-  }
-
   late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
     maxCrossAxisExtent: Grid.smallCardWidth,
     crossAxisSpacing: Style.cardSpace,

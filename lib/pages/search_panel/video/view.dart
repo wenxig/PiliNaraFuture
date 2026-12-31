@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -16,11 +15,11 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
-class SearchVideoPanel extends CommonSearchPanel {
+class SearchVideoPanel extends CommonSearchPanel<SearchVideoController> {
   const SearchVideoPanel({
     super.key,
-    required super.keyword,
-    required super.tag,
+    required super.session,
+    super.create = SearchVideoController.new,
     required super.searchType,
   });
 
@@ -33,33 +32,20 @@ class _SearchVideoPanelState
         CommonSearchPanelState<
           SearchVideoPanel,
           SearchVideoData,
-          SearchVideoItemModel
+          SearchVideoItemModel,
+          SearchVideoController
         >
-    with GridMixin, SearchVideoPanelMixin<SearchVideoPanel> {
-  @override
-  late final SearchVideoController controller;
+    with
+        GridMixin,
+        SearchVideoPanelMixin<SearchVideoPanel, SearchVideoController> {}
 
-  @override
-  void initState() {
-    super.initState();
-    controller = Get.put(
-      SearchVideoController(
-        keyword: widget.keyword,
-        searchType: widget.searchType,
-        tag: widget.tag,
-      ),
-      tag: widget.searchType.name + widget.tag,
-    );
-  }
-}
-
-mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
+mixin SearchVideoPanelMixin<
+  S extends CommonSearchPanel<M>,
+  M extends SearchVideoController
+>
     on
-        CommonSearchPanelState<S, SearchVideoData, SearchVideoItemModel>,
+        CommonSearchPanelState<S, SearchVideoData, SearchVideoItemModel, M>,
         GridMixin {
-  @override
-  SearchVideoController get controller;
-
   @override
   String? getTitle(SearchVideoItemModel item) => item.title;
 
@@ -98,7 +84,7 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
                           onTap: (_) => controller
                             ..order = e == .totalrank ? '' : e.name
                             ..selectedType.value = e
-                            ..onSortSearch(getBack: false),
+                            ..onSortSearch(),
                         ),
                       ),
                   ],

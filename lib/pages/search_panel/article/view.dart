@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -10,11 +9,11 @@ import 'package:pilinarafuture/pages/search_panel/article/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
-class SearchArticlePanel extends CommonSearchPanel {
+class SearchArticlePanel extends CommonSearchPanel<SearchArticleController> {
   const SearchArticlePanel({
     super.key,
-    required super.keyword,
-    required super.tag,
+    required super.session,
+    super.create = SearchArticleController.new,
     required super.searchType,
   });
 
@@ -27,28 +26,13 @@ class _SearchArticlePanelState
         CommonSearchPanelState<
           SearchArticlePanel,
           SearchArticleData,
-          SearchArticleItemModel
+          SearchArticleItemModel,
+          SearchArticleController
         >
     with GridMixin {
   @override
-  late final SearchArticleController controller;
-
-  @override
   String? getTitle(SearchArticleItemModel item) =>
       item.title.map((e) => e.text).join();
-
-  @override
-  void initState() {
-    super.initState();
-    controller = Get.put(
-      SearchArticleController(
-        keyword: widget.keyword,
-        searchType: widget.searchType,
-        tag: widget.tag,
-      ),
-      tag: widget.searchType.name + widget.tag,
-    );
-  }
 
   @override
   Widget buildHeader() {

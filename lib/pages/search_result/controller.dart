@@ -1,15 +1,17 @@
 import 'dart:async';
 
-import 'package:get/get.dart';
-
 import 'package:pilinarafuture/models/common/search/search_type.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
-class SearchResultController extends GetxController {
+class SearchResultController extends ViewModel {
   SearchResultController(this.keyword);
-  String keyword;
-
-  final count = ListSignal(List.filled(SearchType.actives.length, -1));
+  final String keyword;
+  final _counts = {for (final type in SearchType.values) type: signal(-1)};
+  int countOf(SearchType type) => _counts[type]!.value;
+  void publishCount(SearchType type, int count) {
+    if (!disposed) _counts[type]!.value = count;
+  }
 
   final _reselect = StreamController<int>.broadcast(sync: true);
   Stream<int> get reselected => _reselect.stream;
@@ -19,8 +21,8 @@ class SearchResultController extends GetxController {
   }
 
   @override
-  void onClose() {
+  void release() {
     _reselect.close();
-    super.onClose();
+    super.release();
   }
 }

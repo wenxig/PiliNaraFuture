@@ -1,3 +1,6 @@
+import 'package:material_ui/material_ui.dart'
+    hide SliverGridDelegateWithMaxCrossAxisExtent;
+
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/search/search_esports.dart';
 import 'package:pilinarafuture/pages/search_panel/all/controller.dart';
@@ -8,15 +11,12 @@ import 'package:pilinarafuture/pages/search_panel/pgc/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/video/view.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
 
-class SearchAllPanel extends SearchVideoPanel {
+class SearchAllPanel extends CommonSearchPanel<SearchAllController> {
   const SearchAllPanel({
     super.key,
-    required super.keyword,
-    required super.tag,
+    required super.session,
+    super.create = SearchAllController.new,
     required super.searchType,
   });
 
@@ -29,25 +29,10 @@ class _SearchAllPanelState
         CommonSearchPanelState<
           SearchAllPanel,
           SearchVideoData,
-          SearchVideoItemModel
+          SearchVideoItemModel,
+          SearchAllController
         >
-    with GridMixin, SearchVideoPanelMixin<SearchAllPanel> {
-  @override
-  late final SearchAllController controller;
-
-  @override
-  void initState() {
-    super.initState();
-    controller = Get.put(
-      SearchAllController(
-        keyword: widget.keyword,
-        searchType: widget.searchType,
-        tag: widget.tag,
-      ),
-      tag: widget.searchType.name + widget.tag,
-    );
-  }
-
+    with GridMixin, SearchVideoPanelMixin<SearchAllPanel, SearchAllController> {
   @override
   Widget buildSuccess(List<SearchVideoItemModel>? response) {
     final activities = controller.searchActivity ?? const <SearchActivity>[];
@@ -60,20 +45,25 @@ class _SearchAllPanelState
     }
 
     final filteredVideos = controller.filterKeywords(
-      response ?? const <SearchVideoItemModel>[], getTitle,
+      response ?? const <SearchVideoItemModel>[],
+      getTitle,
       getTags: getTags,
     );
     final filteredActivities = controller.filterKeywords(
-      activities, (item) => item.title,
+      activities,
+      (item) => item.title,
     );
     final filteredUsers = controller.filterKeywords(
-      users, (item) => item.uname,
+      users,
+      (item) => item.uname,
     );
     final filteredMedia = controller.filterKeywords(
-      media, (item) => item.title.map((e) => e.text).join(),
+      media,
+      (item) => item.title.map((e) => e.text).join(),
     );
     final filteredEsports = controller.filterKeywords(
-      [if (hasEsports) esports], (item) => item.contest.first.season?.title,
+      [if (hasEsports) esports],
+      (item) => item.contest.first.season?.title,
     );
     return buildResults(
       filteredVideos,

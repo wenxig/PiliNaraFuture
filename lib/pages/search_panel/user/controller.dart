@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/user_search_type.dart';
@@ -14,22 +15,20 @@ import 'package:pilinarafuture/utils/recommend_filter.dart';
 class SearchUserController
     extends SearchPanelController<SearchUserData, SearchUserItemModel> {
   SearchUserController({
-    required super.keyword,
+    required super.session,
     required super.searchType,
-    required super.tag,
   });
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     userType = signal(UserType.all);
     userOrderType = signal(UserOrderType.def);
   }
 
   @override
   bool customHandleResponse(bool isRefresh, Success<SearchUserData> response) {
-    searchResultController?.count[searchType.index] =
-        response.response.numResults ?? 0;
+    session.publishCount(searchType, response.response.numResults ?? 0);
     final list = response.response.list;
     if (list != null) {
       list.removeWhere(
@@ -77,7 +76,7 @@ class SearchUserController
                     onTap: (_) {
                       userOrderType!.value = e;
                       order = e.order;
-                      onSortSearch(label: e.label);
+                      if (finishRoute(context)) onSortSearch(label: e.label);
                     },
                     bgColor: isCurr
                         ? theme.colorScheme.secondaryContainer
@@ -103,7 +102,7 @@ class SearchUserController
                     text: e.label,
                     onTap: (_) {
                       userType!.value = e;
-                      onSortSearch(label: e.label);
+                      if (finishRoute(context)) onSortSearch(label: e.label);
                     },
                     bgColor: isCurr
                         ? theme.colorScheme.secondaryContainer

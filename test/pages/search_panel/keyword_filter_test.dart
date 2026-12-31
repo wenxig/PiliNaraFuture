@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,16 +22,22 @@ import 'package:pilinarafuture/pages/search_panel/all/widgets/esports.dart';
 import 'package:pilinarafuture/pages/search_panel/all/widgets/user.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/pgc/widgets/item.dart';
-import 'package:pilinarafuture/pages/search_panel/video/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/video/view.dart';
+import 'package:pilinarafuture/pages/search_result/controller.dart';
 import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
 
+SearchResultController _session() {
+  final session = SearchResultController('filter-test')..start();
+  addTearDown(session.dispose);
+  return session;
+}
+
 class _SearchController extends SearchAllController {
   _SearchController({super.searchType = SearchType.all})
-    : super(keyword: 'filter-test', tag: 'test');
+    : super(session: _session());
 
   final responses = <LoadingState<SearchVideoData>>[];
   bool loadMoreEnabled = false;
@@ -56,8 +61,7 @@ class _SearchController extends SearchAllController {
 
 class _PagingController
     extends SearchPanelController<SearchVideoData, SearchVideoItemModel> {
-  _PagingController({required super.searchType})
-    : super(keyword: 'filter-test', tag: 'paging');
+  _PagingController({required super.searchType}) : super(session: _session());
 
   final responses = <SearchVideoData>[];
   int requests = 0;
@@ -126,24 +130,19 @@ Future<void> _pumpPanel(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final isAll = controller.searchType == SearchType.all;
-  if (isAll) {
-    Get.put<SearchAllController>(controller, tag: 'alltest');
-  } else {
-    Get.put<SearchVideoController>(controller, tag: 'videotest');
-  }
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
         body: isAll
-            ? const SearchAllPanel(
-                keyword: 'filter-test',
+            ? SearchAllPanel(
+                session: controller.session,
+                create: ({required session, required searchType}) => controller,
                 searchType: SearchType.all,
-                tag: 'test',
               )
-            : const SearchVideoPanel(
-                keyword: 'filter-test',
+            : SearchVideoPanel(
+                session: controller.session,
+                create: ({required session, required searchType}) => controller,
                 searchType: SearchType.video,
-                tag: 'test',
               ),
       ),
     ),
@@ -173,19 +172,7 @@ void main() {
     PendantAvatar.showDecorate = false;
   });
 
-  late bool previousTestMode;
-
-  setUp(() {
-    previousTestMode = Get.testMode;
-    Get.testMode = true;
-  });
-
-  tearDown(() async {
-    await people.setRemark(100, '');
-    Get
-      ..reset()
-      ..testMode = previousTestMode;
-  });
+  tearDown(() => people.setRemark(100, ''));
 
   tearDownAll(() async {
     PendantAvatar.showDecorate = previousShowDecorate;
@@ -195,7 +182,7 @@ void main() {
 
   test('关键词沿用正则 OR、忽略大小写、排除优先和 null 放行', () {
     final controller = _SearchController();
-    addTearDown(controller.onClose);
+    addTearDown(controller.dispose);
     final titles = <String?>['CAT', 'dog 2', 'cat ad', 'fish', null];
     expect(controller.filterKeywords(titles, (title) => title), same(titles));
     controller.includeKeywords.addAll(['cat', r'^dog \d$']);
@@ -216,7 +203,7 @@ void main() {
 
   test('标签按字面子串匹配，忽略大小写，不跨标签或匹配标题', () {
     final controller = _SearchController();
-    addTearDown(controller.onClose);
+    addTearDown(controller.dispose);
     final items = [
       (title: '普通标题', tags: ['世界历史', 'C++入门', '[VLOG]']),
       (title: '历史 C++ [vlog]', tags: ['生活']),
@@ -242,7 +229,7 @@ void main() {
 
   test('标题和标签包含项为 OR，任一排除项命中均隐藏', () {
     final controller = _SearchController();
-    addTearDown(controller.onClose);
+    addTearDown(controller.dispose);
     final items = [
       (title: '教程 1', tags: <String>[]),
       (title: '应用展示', tags: ['Flutter实战']),
@@ -265,7 +252,7 @@ void main() {
 
   test('无标签视频不命中标签规则，非视频忽略标签，空标题仍参与标签过滤', () {
     final controller = _SearchController();
-    addTearDown(controller.onClose);
+    addTearDown(controller.dispose);
     final items = <({String? title, List<String>? tags})>[
       (title: '视频', tags: []),
       (title: null, tags: ['世界历史']),
@@ -289,7 +276,7 @@ void main() {
 
   test('转义井号仍匹配标题，不读取标签', () {
     final controller = _SearchController();
-    addTearDown(controller.onClose);
+    addTearDown(controller.dispose);
     controller.includeKeywords.add(r'\#历史');
     expect(
       controller.filterKeywords(['#历史故事', '历史故事'], (title) => title),
@@ -386,7 +373,7 @@ void main() {
 
   testWidgets('编辑器拒绝空标签，标签特殊字符按字面接受，标题仍校验正则', (tester) async {
     final controller = _SearchController();
-    addTearDown(controller.onClose);
+    addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -615,7 +602,7 @@ void main() {
     test('$type 公共分页未启用关键词时也通知空尾页，不丢数据或重复请求', () async {
       final video = _video('视频');
       final controller = _PagingController(searchType: type);
-      addTearDown(controller.onClose);
+      addTearDown(controller.dispose);
       controller.responses.addAll([
         SearchVideoData(list: [video]),
         SearchVideoData(list: []),

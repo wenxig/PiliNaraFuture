@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show Mode;
@@ -26,8 +27,8 @@ mixin SearchVideoMixin on SearchVideoController {
   late bool _hasJump2Video = false;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     _jump2Video();
   }
 
@@ -51,9 +52,11 @@ mixin SearchVideoMixin on SearchVideoController {
 
   Future<void> _jump2Video() async {
     if (IdUtils.avRegexExact.hasMatch(keyword)) {
+      final aid = int.tryParse(keyword.substring(2));
+      if (aid == null || aid <= 0) return;
       _hasJump2Video = true;
       nav.links.video(
-        int.parse(keyword.substring(2)),
+        aid,
         null,
         showDialog: false,
       );
@@ -63,7 +66,7 @@ mixin SearchVideoMixin on SearchVideoController {
     } else if (_b23Regex.hasMatch(keyword)) {
       _hasJump2Video = true;
       final redirectUrl = await UrlUtils.parseRedirectUrl(keyword);
-      if (redirectUrl != null) {
+      if (!disposed && redirectUrl != null) {
         final matchRes = IdUtils.matchAvorBv(input: redirectUrl);
         final aid = matchRes.av;
         String? bvid = matchRes.bv;
@@ -79,14 +82,13 @@ mixin SearchVideoMixin on SearchVideoController {
 class SearchVideoController
     extends SearchPanelController<SearchVideoData, SearchVideoItemModel> {
   SearchVideoController({
-    required super.keyword,
+    required super.session,
     required super.searchType,
-    required super.tag,
   });
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     videoDurationType = .all;
     videoZoneType = .all;
     DateTime now = DateTime.now();
@@ -208,7 +210,7 @@ class SearchVideoController
                         ).millisecondsSinceEpoch ~/
                         1000;
                     setState(() {});
-                    onSortSearch(getBack: false);
+                    onSortSearch();
                   }
                 });
               },
@@ -278,7 +280,7 @@ class SearchVideoController
                               ).millisecondsSinceEpoch ~/
                               1000;
                         }
-                        onSortSearch();
+                        if (finishRoute(context)) onSortSearch();
                       },
                       bgColor: isCurr
                           ? theme.colorScheme.secondaryContainer
@@ -316,7 +318,7 @@ class SearchVideoController
                       text: e.label,
                       onTap: (_) {
                         videoDurationType = e;
-                        onSortSearch(label: e.label);
+                        if (finishRoute(context)) onSortSearch(label: e.label);
                       },
                       bgColor: isCurr
                           ? theme.colorScheme.secondaryContainer
@@ -342,7 +344,7 @@ class SearchVideoController
                       text: e.label,
                       onTap: (_) {
                         videoZoneType = e;
-                        onSortSearch(label: e.label);
+                        if (finishRoute(context)) onSortSearch(label: e.label);
                       },
                       bgColor: isCurr
                           ? theme.colorScheme.secondaryContainer

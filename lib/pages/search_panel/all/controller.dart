@@ -5,9 +5,8 @@ import 'package:pilinarafuture/pages/search_panel/video/controller.dart';
 
 class SearchAllController extends SearchVideoController with SearchVideoMixin {
   SearchAllController({
-    required super.keyword,
+    required super.session,
     required super.searchType,
-    required super.tag,
   });
 
   List<SearchUser>? searchUser;

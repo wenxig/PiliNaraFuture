@@ -1,10 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/pages/search_result/controller.dart';
 
 void main() {
+  test('two visits and each category keep independent counts', () {
+    final a = SearchResultController('same')..start();
+    final b = SearchResultController('same')..start();
+    addTearDown(a.dispose);
+    addTearDown(b.dispose);
+    a
+      ..publishCount(SearchType.all, 21)
+      ..publishCount(SearchType.video, 200);
+    b.publishCount(SearchType.all, 1);
+    expect(a.countOf(SearchType.all), 21);
+    expect(a.countOf(SearchType.video), 200);
+    expect(b.countOf(SearchType.all), 1);
+    expect(b.countOf(SearchType.video), -1);
+    a
+      ..dispose()
+      ..publishCount(SearchType.all, 42);
+    expect(a.countOf(SearchType.all), 21);
+  });
   test('every tab reselection is delivered only to mounted panels', () async {
-    final results = SearchResultController('test')..reselect(2);
+    final results = SearchResultController('test')
+      ..start()
+      ..reselect(2);
     final events = <int>[];
     final panel = results.reselected.listen(events.add);
     results
@@ -17,7 +38,7 @@ void main() {
     final latePanel = results.reselected.toList();
     results
       ..reselect(3)
-      ..onClose()
+      ..dispose()
       ..reselect(3);
     expect(await latePanel, [3]);
   });

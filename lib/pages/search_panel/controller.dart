@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -12,21 +11,20 @@ import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/common/search/user_search_type.dart';
 import 'package:pilinarafuture/models/common/search/video_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/pages/search_result/controller.dart';
 import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
 class SearchPanelController<R extends SearchNumData<T>, T>
-    extends CommonListController<R, T> {
+    extends ListPageModel<R, T> {
   SearchPanelController({
-    required this.keyword,
+    required this.session,
     required this.searchType,
-    required this.tag,
   });
-  final String tag;
-  final String keyword;
+  final SearchResultController session;
+  String get keyword => session.keyword;
   final SearchType searchType;
   SearchType get searchType_ => searchType;
 
@@ -49,8 +47,6 @@ class SearchPanelController<R extends SearchNumData<T>, T>
 
   // article
   Signal<ArticleZoneType>? articleZoneType; // int? categoryId;
-
-  SearchResultController? searchResultController;
 
   // client-side keyword filter
   final ListSignal<String> includeKeywords = ListSignal(<String>[]);
@@ -303,36 +299,24 @@ class SearchPanelController<R extends SearchNumData<T>, T>
     }
   }
 
-  void onSortSearch({bool getBack = true, String? label}) {
-    if (getBack) Get.back();
-    SmartDialog.dismiss();
+  void onSortSearch({String? label}) {
+    if (disposed) return;
     if (label != null) {
       SmartDialog.showToast(
         tr('pages.search_panel.controller.showtoast_97aaea86', [label]),
       );
     }
-    SmartDialog.showLoading(msg: 'loading');
-    onReload().whenComplete(SmartDialog.dismiss);
+    onReload();
   }
 
   StreamSubscription<int>? _listener;
 
-  void cancelListener() {
-    _listener?.cancel();
-    _listener = null;
-  }
-
   @override
-  void onInit() {
-    super.onInit();
-    try {
-      searchResultController = Get.find<SearchResultController>(tag: tag);
-      _listener = searchResultController!.reselected.listen((index) {
-        if (index == searchType.index) {
-          scrollController.animToTop();
-        }
-      });
-    } catch (_) {}
+  void initialize() {
+    super.initialize();
+    _listener = session.reselected.listen((index) {
+      if (!disposed && index == searchType.index) scrollController.animToTop();
+    });
     queryData();
   }
 
@@ -344,8 +328,7 @@ class SearchPanelController<R extends SearchNumData<T>, T>
   @override
   bool customHandleResponse(bool isRefresh, Success<R> response) {
     if (isRefresh) {
-      searchResultController?.count[searchType.index] =
-          response.response.numResults ?? 0;
+      session.publishCount(searchType, response.response.numResults ?? 0);
     }
     return false;
   }
@@ -392,8 +375,8 @@ class SearchPanelController<R extends SearchNumData<T>, T>
   }
 
   @override
-  void onClose() {
-    cancelListener();
-    super.onClose();
+  void release() {
+    _listener?.cancel();
+    super.release();
   }
 }

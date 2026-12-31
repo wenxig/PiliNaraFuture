@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/article_search_type.dart';
@@ -15,14 +16,13 @@ import 'package:pilinarafuture/utils/recommend_filter.dart';
 class SearchArticleController
     extends SearchPanelController<SearchArticleData, SearchArticleItemModel> {
   SearchArticleController({
-    required super.keyword,
+    required super.session,
     required super.searchType,
-    required super.tag,
   });
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     articleZoneType = signal(ArticleZoneType.all);
     jump2Article();
   }
@@ -34,6 +34,7 @@ class SearchArticleController
     ).matchAsPrefix(keyword)?.group(2);
     if (cvid != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (disposed) return;
         nav.open(RouteId.articlePage, parameters: {'id': cvid, 'type': 'read'});
       });
     }
@@ -48,8 +49,7 @@ class SearchArticleController
     bool isRefresh,
     Success<SearchArticleData> response,
   ) {
-    searchResultController?.count[searchType.index] =
-        response.response.numResults ?? 0;
+    session.publishCount(searchType, response.response.numResults ?? 0);
     final list = response.response.list;
     if (list != null) {
       list.removeWhere(
@@ -100,7 +100,7 @@ class SearchArticleController
                       onTap: (_) {
                         articleOrderType.value = e;
                         order = e.order;
-                        onSortSearch(label: e.label);
+                        if (finishRoute(context)) onSortSearch(label: e.label);
                       },
                       bgColor: isCurr
                           ? theme.colorScheme.secondaryContainer
@@ -126,7 +126,7 @@ class SearchArticleController
                       text: e.label,
                       onTap: (_) {
                         articleZoneType!.value = e;
-                        onSortSearch(label: e.label);
+                        if (finishRoute(context)) onSortSearch(label: e.label);
                       },
                       bgColor: isCurr
                           ? theme.colorScheme.secondaryContainer

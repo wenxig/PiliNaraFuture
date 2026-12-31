@@ -8,29 +8,44 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
+import 'package:pilinarafuture/pages/search_result/controller.dart';
 import 'package:pilinarafuture/router/history_scroll.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
-abstract class CommonSearchPanel extends StatefulWidget {
+typedef SearchPanelFactory<M> = M Function({
+  required SearchResultController session,
+  required SearchType searchType,
+});
+
+abstract class CommonSearchPanel<M extends ViewModel> extends StatefulWidget {
   const CommonSearchPanel({
     super.key,
-    required this.keyword,
+    required this.session,
     required this.searchType,
-    required this.tag,
+    required this.create,
   });
-
-  final String keyword;
+  final SearchResultController session;
   final SearchType searchType;
-  final String tag;
+  final SearchPanelFactory<M> create;
 }
 
 abstract class CommonSearchPanelState<
-  S extends CommonSearchPanel,
+  S extends CommonSearchPanel<M>,
   R extends SearchNumData<T>,
-  T
+  T,
+  M extends SearchPanelController<R, T>
 >
     extends State<S>
-    with AutomaticKeepAliveClientMixin {
-  SearchPanelController<R, T> get controller;
+    with AutomaticKeepAliveClientMixin, ModelOwner {
+  late final M controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = own(
+      widget.create(session: widget.session, searchType: widget.searchType),
+    );
+  }
 
   bool _isLoadingMore = false;
 
@@ -44,12 +59,6 @@ abstract class CommonSearchPanelState<
 
   @override
   bool get wantKeepAlive => true;
-
-  @override
-  void dispose() {
-    controller.cancelListener();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {

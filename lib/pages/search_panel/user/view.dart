@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -13,11 +12,11 @@ import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
-class SearchUserPanel extends CommonSearchPanel {
+class SearchUserPanel extends CommonSearchPanel<SearchUserController> {
   const SearchUserPanel({
     super.key,
-    required super.keyword,
-    required super.tag,
+    required super.session,
+    super.create = SearchUserController.new,
     required super.searchType,
   });
 
@@ -30,24 +29,9 @@ class _SearchUserPanelState
         CommonSearchPanelState<
           SearchUserPanel,
           SearchUserData,
-          SearchUserItemModel
+          SearchUserItemModel,
+          SearchUserController
         > {
-  @override
-  late final SearchUserController controller;
-
-  @override
-  void initState() {
-    super.initState();
-    controller = Get.put(
-      SearchUserController(
-        keyword: widget.keyword,
-        searchType: widget.searchType,
-        tag: widget.tag,
-      ),
-      tag: widget.searchType.name + widget.tag,
-    );
-  }
-
   @override
   Widget buildHeader() {
     return SliverFloatingHeaderWidget(
