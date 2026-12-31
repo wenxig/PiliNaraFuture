@@ -4,7 +4,7 @@ import 'dart:async';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models/user/info.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -28,6 +28,7 @@ class AccountService extends GetxService {
     userInfo.value = main.isLogin && cache?.mid == main.mid
         ? cache!
         : UserInfoData(mid: main.isLogin ? main.mid : null);
+    GlobalData().coins = userInfo.value.money;
     face.value = userInfo.value.face ?? '';
     if (main.isLogin && isLogin.value) {
       isLogin.refresh();
@@ -51,7 +52,7 @@ class AccountService extends GetxService {
           await localBoxes.userInfo.put('userInfoCache', response);
         }
       case Success() || Failure(code: -101):
-        await Accounts.deleteAll({main});
+        await accountActions.deleteAll({main});
       default:
         SmartDialog.showToast(result.toString());
     }

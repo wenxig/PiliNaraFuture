@@ -4937,6 +4937,7 @@
   "performance.scene.other": "Other",
   "performance.op.startup": "Startup to first frame submission",
   "performance.op.storage": "Storage initialization",
+  "performance.op.accountChange": "Account changes",
   "performance.op.fontLoad": "Custom font loading",
   "performance.op.navigation": "Page change to first frame submission",
   "performance.op.pointerToFrame": "Press to next frame submission",

@@ -22,6 +22,7 @@ final class AccountRecords {
   bool get isEmpty => _box.isEmpty;
   bool get isNotEmpty => _box.isNotEmpty;
   Iterable<LoginAccount> get values => _box.values;
+  LoginAccount? lookup(String key) => _box.get(key);
   Map<String, LoginAccount> snapshot() =>
       _box.toMap().cast<String, LoginAccount>();
 
@@ -36,14 +37,17 @@ final class AccountRecords {
     if (account is LoginAccount && owns(account)) await saveLogin(account);
   }
 
-  Future<void> remove(LoginAccount account) async {
-    if (!owns(account)) return;
-    _deleting.add(account);
+  Future<void> remove(LoginAccount account) => removeAll([account]);
+
+  Future<void> removeAll(Iterable<LoginAccount> accounts) async {
+    final owned = accounts.where(owns).toList(growable: false);
+    if (owned.isEmpty) return;
+    _deleting.addAll(owned);
     try {
-      await _box.delete(account.storageKey);
-      await account.cookieJar.deleteAll();
+      await _box.deleteAll(owned.map((a) => a.storageKey));
+      await Future.wait(owned.map((a) => a.cookieJar.deleteAll()));
     } finally {
-      _deleting.remove(account);
+      _deleting.removeAll(owned);
     }
   }
 
@@ -56,8 +60,18 @@ final class AccountRecords {
         throw StateError('账号已失效');
       }
     }
+    await _writeRoles(changes, const {});
+  }
+
+  Future<void> _writeRoles(
+    Map<AccountType, Account> changes,
+    Map<String, LoginAccount> imported,
+  ) async {
     final original = Map<LoginAccount, Set<AccountType>>.identity();
-    for (final account in values) {
+    for (final account
+        in values
+            .where((a) => !imported.containsKey(a.storageKey))
+            .followedBy(imported.values)) {
       for (final entry in changes.entries) {
         final selected = identical(entry.value, account);
         if (account.type.contains(entry.key) == selected) continue;
@@ -69,9 +83,12 @@ final class AccountRecords {
         }
       }
     }
-    if (original.isEmpty) return;
+    if (original.isEmpty && imported.isEmpty) return;
     try {
-      await _box.putAll({for (final a in original.keys) a.storageKey: a});
+      await _box.putAll({
+        ...imported,
+        for (final a in original.keys) a.storageKey: a,
+      });
     } catch (_) {
       for (final entry in original.entries) {
         entry.key.type
@@ -91,7 +108,12 @@ final class AccountRecords {
       }
       records[account.storageKey] = account;
     }
-    await _box.putAll(records);
+    // Preserve unmentioned roles of other accounts. When restoring older
+    // backups with duplicate roles the last owner wins, just as on startup.
+    await _writeRoles({
+      for (final record in records.values)
+        for (final role in record.type) role: record,
+    }, records);
   }
 
   Future<void> quarantineInvalid() async {

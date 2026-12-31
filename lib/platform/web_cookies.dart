@@ -1,0 +1,68 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_inappwebview/flutter_inappwebview.dart' as web;
+import 'package:pilinarafuture/platform/webview.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/linux_cookie_manager.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:synchronized/synchronized.dart';
+import 'package:webview_platform_interface/webview_platform_interface.dart'
+    show WebViewCookie;
+
+/// Native browsers share one cookie jar. A slow write from the previous
+/// account must finish before the next write or logout can start.
+abstract final class WebCookies {
+  static final _lock = Lock();
+
+  static Future<void> sync(Account account, {bool onDemand = false}) {
+    if (kIsWeb || (PlatformUtils.isLinux && !onDemand)) return Future.value();
+    return _lock.synchronized(() => _write(account));
+  }
+
+  static Future<void> clear() => _lock.synchronized(() async {
+    if (kIsWeb) return;
+    if (PlatformUtils.isLinux) {
+      await LinuxCookieManager.deleteAllCookies();
+    } else {
+      await web.CookieManager.instance(webViewEnvironment: webViewEnvironment)
+          .deleteAllCookies();
+    }
+  });
+
+  static Future<void> _write(Account account) async {
+    final cookies = account.cookieJar.toList();
+    if (PlatformUtils.isLinux) {
+      final manager = LinuxCookieManager.manager;
+      await Future.wait(
+        cookies.map(
+          (cookie) => manager.setCookie(
+            WebViewCookie(
+              name: cookie.name,
+              value: cookie.value,
+              domain: '.bilibili.com',
+              path: '/',
+              isSecure: cookie.secure,
+              isHttpOnly: cookie.httpOnly,
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    final webManager = web.CookieManager.instance(
+      webViewEnvironment: webViewEnvironment,
+    );
+    await Future.wait(
+      cookies.map(
+        (cookie) => webManager.setCookie(
+          url: web.WebUri('https://www.bilibili.com/'),
+          name: cookie.name,
+          value: cookie.value,
+          path: cookie.path ?? '/',
+          domain: '.bilibili.com',
+          isSecure: cookie.secure,
+          isHttpOnly: cookie.httpOnly,
+        ),
+      ),
+    );
+  }
+}

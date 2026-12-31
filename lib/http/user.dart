@@ -268,8 +268,11 @@ abstract final class UserHttp {
     return res.payload(MediaListData.fromJson);
   }
 
-  static Future<LoadingState<num?>> getCoin() async {
-    final res = await Request().get(Api.getCoin);
+  static Future<LoadingState<num?>> getCoin({required Account account}) async {
+    final res = await Request().get(
+      Api.getCoin,
+      options: Options(extra: {'account': account}),
+    );
     return res.mapEnvelope((body) => body['data']?['money']);
   }
 
@@ -321,7 +324,10 @@ abstract final class UserHttp {
   static Future<LoadingState<void>> vipExpAdd() async {
     final res = await Request().post(
       Api.vipExpAdd,
-      queryParameters: {'mid': activeAccounts.main.mid, 'csrf': activeAccounts.main.csrf},
+      queryParameters: {
+        'mid': activeAccounts.main.mid,
+        'csrf': activeAccounts.main.csrf,
+      },
     );
     return res.acknowledge();
   }

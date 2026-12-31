@@ -9,7 +9,7 @@ import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/http/login.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
 import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -136,7 +136,7 @@ class _SettingPageState extends State<SettingPage> {
   }
 
   Future<void> _removeAccounts(Set<LoginAccount> accounts) async {
-    await Accounts.deleteAll(accounts);
+    await accountActions.deleteAll(accounts);
     if (mounted) _noAccount.value = accountRecords.isEmpty;
   }
 

@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/app/network_feedback.dart';
+import 'package:pilinarafuture/app/accounts.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/http/browser_relay.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
@@ -19,10 +19,8 @@ import 'package:pilinarafuture/app/routing.dart';
 import 'package:pilinarafuture/design/viewport.dart';
 import 'package:pilinarafuture/common/widgets/scale_app.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
-import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
@@ -40,7 +38,6 @@ import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
@@ -143,7 +140,6 @@ void main() async {
     CacheManager.ensureInitialized(),
     FontUtils.init(),
   ]);
-  Get.lazyPut(AccountService.new);
   final downloads = Get.put(DownloadService());
   final folders = Get.put(DownloadFolderService(downloads));
   Get.put(DownloadLibraryService(downloads, folders));
@@ -165,9 +161,7 @@ void main() async {
     await setupServiceLocator();
   }
 
-  Request();
-  Request.setCookie(onFailure: showNetworkFailure);
-  RequestUtils.syncHistoryStatus();
+  installAccountSession();
   if (kIsWeb) {
     // A different tab can own the exclusive archive lock for its lifetime.
     unawaited(DanmakuDownloadQueue.ready.catchError(Utils.reportError));

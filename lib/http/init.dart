@@ -1,9 +1,6 @@
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/accounts/data/records.dart';
-import 'package:pilinarafuture/features/accounts/data/device_credentials.dart';
-import 'package:pilinarafuture/utils/accounts/api_type.dart';
 import 'package:pilinarafuture/http/transport/executor.dart';
 import 'package:pilinarafuture/http/performance_interceptor.dart';
+import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 
 import 'dart:async';
@@ -12,15 +9,6 @@ import 'dart:io';
 
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/retry_interceptor.dart';
-import 'package:pilinarafuture/http/user.dart';
-import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/accounts/account_manager/account_mgr.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:pilinarafuture/utils/login_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:brotli/brotli.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -43,72 +31,8 @@ final class Request extends RequestExecutor {
   static Dio get resourceDio => _instance.resources;
   factory Request() => _instance;
 
-  /// 设置cookie
-  static void setCookie({required void Function(DioException) onFailure}) {
-    final accountManager = AccountManager(
-      resolve: (path) => switch (ApiType.forPath(
-        path,
-        anonymous: activeAccounts.anonymity.value,
-      )) {
-        final type? => activeAccounts.get(type),
-        null => AnonymousAccount(),
-      },
-      persist: accountRecords.persist,
-      onCookieFailure: () => unawaited(
-        LoggerUtils.recordDiagnostic(
-          '账号 Cookie 保存失败',
-          const {},
-          enabled: Pref.enableLog,
-        ),
-      ),
-    );
-    dio.interceptors.addAll([
-      accountManager,
-      RetryInterceptor(dio, Pref.retryCount, Pref.retryDelay),
-      InterceptorsWrapper(
-        onError: (error, handler) {
-          if (error.type != DioExceptionType.cancel && Pref.enableLog) {
-            unawaited(
-              LoggerUtils.recordDiagnostic('网络请求失败', {
-                'method': error.requestOptions.method,
-                'statusCode': error.response?.statusCode,
-                'errorType': error.type.name,
-              }),
-            );
-          }
-          handler.next(error);
-          onFailure(error);
-        },
-      ),
-    ]);
-    deviceCredentials = DeviceCredentials(
-      _instance,
-      AnonymousAccount(),
-      onRejected: (status) => LoggerUtils.recordDiagnostic(
-        '账号设备激活被拒绝',
-        {'statusCode': status},
-        enabled: Pref.enableLog,
-      ),
-    );
-    unawaited(deviceCredentials.refreshGuest());
-    Accounts.refresh();
-    LoginUtils.setWebCookie();
-
-    if (activeAccounts.main.isLogin) {
-      final coin = Pref.userInfoCache?.money;
-      if (coin == null) {
-        setCoin();
-      } else {
-        GlobalData().coins = coin;
-      }
-    }
-  }
-
-  static Future<void> setCoin() async {
-    final res = await UserHttp.getCoin();
-    if (res case Success(:final response)) {
-      GlobalData().coins = response;
-    }
+  void installInterceptors(List<Interceptor> interceptors) {
+    api.interceptors.addAll(interceptors);
   }
 
   static Dio _cloneResourceDio() {

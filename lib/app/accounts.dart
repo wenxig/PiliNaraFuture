@@ -1,0 +1,129 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:get/get.dart';
+import 'package:pilinarafuture/app/network_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/actions.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/data/device_credentials.dart';
+import 'package:pilinarafuture/features/accounts/data/records.dart';
+import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/retry_interceptor.dart';
+import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/platform/web_cookies.dart';
+import 'package:pilinarafuture/services/account_service.dart';
+import 'package:pilinarafuture/services/danmaku/download_queue.dart';
+import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/accounts/account_manager/account_mgr.dart';
+import 'package:pilinarafuture/utils/accounts/api_type.dart';
+import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/utils/request_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+
+/// Restore the selection synchronously, before any feature can issue a request.
+void installAccountSession() {
+  final client = Request();
+  final accountManager = AccountManager(
+    resolve: (path) => switch (ApiType.forPath(
+      path,
+      anonymous: activeAccounts.anonymity.value,
+    )) {
+      final type? => activeAccounts.get(type),
+      null => AnonymousAccount(),
+    },
+    persist: accountRecords.persist,
+    onCookieFailure: () => unawaited(
+      LoggerUtils.recordDiagnostic(
+        '账号 Cookie 保存失败',
+        const {},
+        enabled: Pref.enableLog,
+      ),
+    ),
+  );
+  client.installInterceptors([
+    accountManager,
+    RetryInterceptor(client.api, Pref.retryCount, Pref.retryDelay),
+    InterceptorsWrapper(
+      onError: (error, handler) {
+        if (error.type != DioExceptionType.cancel && Pref.enableLog) {
+          unawaited(
+            LoggerUtils.recordDiagnostic('网络请求失败', {
+              'method': error.requestOptions.method,
+              'statusCode': error.response?.statusCode,
+              'errorType': error.type.name,
+            }),
+          );
+        }
+        handler.next(error);
+        showNetworkFailure(error);
+      },
+    ),
+  ]);
+  final devices = DeviceCredentials(
+    client,
+    AnonymousAccount(),
+    onRejected: (status) => LoggerUtils.recordDiagnostic(
+      '账号设备激活被拒绝',
+      {'statusCode': status},
+      enabled: Pref.enableLog,
+    ),
+  );
+
+  accountActions = AccountActions(
+    records: accountRecords,
+    selection: activeAccounts,
+    activate: devices.activate,
+    resetGuest: () => devices.refreshGuest(reset: true),
+    onMainChanged: _changeMain,
+  );
+  unawaited(accountActions.start());
+  Get.lazyPut(AccountService.new);
+  unawaited(devices.refreshGuest());
+  unawaited(_syncBrowser(activeAccounts.main, startup: true));
+  unawaited(RequestUtils.syncHistoryStatus());
+  unawaited(_restoreCoins(activeAccounts.main));
+}
+
+Future<void> _restoreCoins(Account account) async {
+  if (!account.isLogin) return;
+  final cache = Pref.userInfoCache;
+  if (cache?.mid == account.mid && cache?.money != null) {
+    GlobalData().coins = cache!.money;
+    return;
+  }
+  final res = await UserHttp.getCoin(account: account);
+  if (!identical(account, activeAccounts.main)) return;
+  if (res case Success(:final response)) {
+    GlobalData().coins = response;
+  }
+}
+
+Future<void> _syncBrowser(Account account, {bool startup = false}) async {
+  try {
+    await (account.isLogin || startup
+        ? WebCookies.sync(account)
+        : WebCookies.clear());
+  } catch (error) {
+    await LoggerUtils.recordDiagnostic('浏览器登录状态同步失败', {
+      'errorType': error.runtimeType.toString(),
+    }, enabled: Pref.enableLog);
+  }
+}
+
+Future<void> _changeMain(Account account) async {
+  final service = Get.find<AccountService>()..syncMainAccount();
+  final browser = _syncBrowser(account);
+  if (!account.isLogin) {
+    await Future.wait([browser, localBoxes.userInfo.delete('userInfoCache')]);
+    return;
+  }
+  DanmakuDownloadQueue.instance?.resumeAfterLogin();
+  await Future.wait([
+    browser,
+    RequestUtils.syncHistoryStatus(),
+    service.refreshProfile(),
+  ]);
+}

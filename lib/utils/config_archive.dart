@@ -12,7 +12,7 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/pages/my_reply/view.dart';
 import 'package:pilinarafuture/pages/search/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
@@ -143,7 +143,7 @@ abstract final class ConfigArchive {
     }
 
     await apply(settingFileName, onSettings ?? _importSettings);
-    await apply(accountFileName, Accounts.importJsonAccount);
+    await apply(accountFileName, accountActions.importJsonAccount);
     await apply(blacklistFileName, _importBlacklist);
     await apply(replyFileName, _importReply);
     await apply(searchFileName, importSearch);

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/features/accounts/data/records.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -31,7 +33,9 @@ void main() {
       await second.write(K.articleFontSize.to(22));
       expect(first.read(K.articleFontSize), 19);
       expect(second.read(K.articleFontSize), 22);
-      final output = jsonDecode(LocalStorage(a).exportAllSettings());
+      final output = jsonDecode(
+        LocalStorage(a, AccountRecords()).exportAllSettings(),
+      );
       expect(output['setting']['articleReadingSettings']['fontSize'], 19);
       await first.clearAll();
       expect(second.read(K.articleFontSize), 22);

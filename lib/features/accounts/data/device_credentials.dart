@@ -9,8 +9,6 @@ import 'package:pilinarafuture/http/transport/executor.dart';
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 
-late final DeviceCredentials deviceCredentials;
-
 /// Device negotiation belongs to the transport session. Reading an account
 /// never starts a request. A replaced login has its own activation lifetime.
 final class DeviceCredentials {

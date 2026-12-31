@@ -20,6 +20,7 @@ enum Operation {
   startup,
   storage,
   fontLoad,
+  accountChange,
   navigation,
   pointerToFrame,
   page,

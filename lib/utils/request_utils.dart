@@ -52,8 +52,9 @@ abstract final class RequestUtils {
       return;
     }
     final res = await UserHttp.historyStatus(account: account);
+    if (!identical(account, activeAccounts.history)) return;
     if (res case Success(:final response)) {
-      prefs.write(K.historyPause.to(response));
+      await prefs.write(K.historyPause.to(response));
     }
   }
 

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 
 void toggleAnonymity() {
@@ -94,11 +94,11 @@ void toggleAnonymity() {
       },
     ).then((res) {
       if (res == true && revision == activeAccounts.revision) {
-        Accounts.assign({AccountType.heartbeat: AnonymousAccount()});
+        accountActions.assign({AccountType.heartbeat: AnonymousAccount()});
       }
     });
   } else {
-    Accounts.assign({AccountType.heartbeat: activeAccounts.main});
+    accountActions.assign({AccountType.heartbeat: activeAccounts.main});
     SmartDialog.dismiss(result: false);
     SmartDialog.show(
       clickMaskDismiss: false,

@@ -13,7 +13,6 @@ import 'package:pilinarafuture/settings/restore.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule_adapter.dart';
 import 'package:pilinarafuture/models/user/info.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account_adapter.dart';
 import 'package:pilinarafuture/utils/accounts/account_type_adapter.dart';
 import 'package:pilinarafuture/utils/accounts/cookie_jar_adapter.dart';
@@ -26,10 +25,11 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:hive_ce/hive.dart';
 import 'package:path/path.dart' as path;
 
-final appStorage = LocalStorage(localBoxes);
+final appStorage = LocalStorage(localBoxes, accountRecords);
 
 final class LocalStorage {
-  LocalStorage(this._boxes);
+  LocalStorage(this._boxes, this._accounts);
+  final AccountRecords _accounts;
   final LocalBoxes _boxes;
   static const _json = JsonEncoder.withIndent('    ');
 
@@ -85,7 +85,7 @@ final class LocalStorage {
       ).then((res) => _boxes.historyWord = res),
       // 视频设置
       Hive.openBox('video').then((res) => _boxes.video = BufferedBox(res)),
-      accountRecords.open(),
+      _accounts.open(),
       Hive.openBox<int>(
         'watchProgress',
         keyComparator: _intStrDescKeyComparator,
@@ -97,7 +97,7 @@ final class LocalStorage {
 
     await (await _batch()).recover();
     try {
-      await accountRecords.quarantineInvalid();
+      await _accounts.quarantineInvalid();
     } catch (error) {
       await LoggerUtils.recordDiagnostic(
         '损坏的登录记录隔离失败',
@@ -367,7 +367,7 @@ final class LocalStorage {
       _boxes.localCache.compact(),
       _boxes.setting.compact(),
       _boxes.video.compact(),
-      accountRecords.compact(),
+      _accounts.compact(),
       _boxes.watchProgress.compact(),
       ?_boxes.reply?.compact(),
     ]);
@@ -381,20 +381,19 @@ final class LocalStorage {
       _boxes.localCache.close(),
       _boxes.setting.close(),
       _boxes.video.close(),
-      accountRecords.close(),
+      _accounts.close(),
       _boxes.watchProgress.close(),
       ?_boxes.reply?.close(),
     ]);
   }
 
-  Future<List<void>> clear() {
+  Future<List<void>> clearData() {
     return Future.wait([
       _boxes.userInfo.clear(),
       _boxes.historyWord.clear(),
       _boxes.localCache.clear(),
       _boxes.setting.clear(),
       _boxes.video.clear(),
-      Accounts.clear(),
       _boxes.watchProgress.clear(),
       ?_boxes.reply?.clear(),
     ]);

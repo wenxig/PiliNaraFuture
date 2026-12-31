@@ -15,7 +15,7 @@ import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
@@ -266,7 +266,7 @@ class _AboutPageState extends State<AboutPage> {
               localFileName: () => 'account',
               onExport: () =>
                   Utils.jsonEncoder.convert(accountRecords.snapshot()),
-              onImport: Accounts.importJsonAccount,
+              onImport: accountActions.importJsonAccount,
             ),
           ),
           ListTile(
@@ -321,7 +321,8 @@ class _AboutPageState extends State<AboutPage> {
                     DialogOption(
                       onPressed: () async {
                         Get.back();
-                        await appStorage.clear();
+                        await accountActions.clear();
+                        await appStorage.clearData();
                         SmartDialog.showToast(
                           tr('pages.about.view.showtoast_37193e97'),
                         );

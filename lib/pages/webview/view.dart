@@ -27,7 +27,7 @@ import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/linux_cookie_manager.dart';
-import 'package:pilinarafuture/utils/login_utils.dart';
+import 'package:pilinarafuture/platform/web_cookies.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
@@ -152,7 +152,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     if (mounted &&
         identical(account, activeAccounts.main) &&
         needsLoginCookies(account.cookieJar.toJson(), page)) {
-      await LoginUtils.setWebCookie(account);
+      await WebCookies.sync(account,onDemand:true);
     }
   }
 
@@ -320,14 +320,14 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
         break;
       case WebviewMenuItem.resetCookie:
         if (PlatformUtils.isLinux) {
-          await LoginUtils.setWebCookie(activeAccounts.main);
+          await WebCookies.sync(activeAccounts.main,onDemand:true);
           _linuxController?.reload();
           SmartDialog.showToast(
             tr('pages.webview.view.showtoast_de0f2e21'),
             alignment: Alignment.topCenter,
           );
         } else {
-          await LoginUtils.setWebCookie();
+          await WebCookies.sync(activeAccounts.main,onDemand:true);
           SmartDialog.showToast(tr('pages.webview.view.showtoast_99d694de'));
         }
         break;

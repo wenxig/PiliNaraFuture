@@ -1,4 +1,3 @@
-import 'package:pilinarafuture/features/accounts/data/device_credentials.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
@@ -20,9 +19,8 @@ import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/login/captcha_config.dart';
 import 'package:pilinarafuture/models/login/model.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/login_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:dio/dio.dart';
@@ -308,7 +306,7 @@ class LoginPageController extends GetxController
     String saveErrorToast = '登录失败',
   }) async {
     try {
-      await _saveAccount(
+      await accountActions.acceptLogin(
         LoginAccount(BiliCookieJar.fromJson(cookieMap), null, null),
       );
       return true;
@@ -811,7 +809,7 @@ class LoginPageController extends GetxController
       tokenInfo['access_token'],
       tokenInfo['refresh_token'],
     );
-    await _saveAccount(account);
+    await accountActions.acceptLogin(account);
     await _completeLogin();
   }
 
@@ -821,25 +819,6 @@ class LoginPageController extends GetxController
     } else {
       SmartDialog.showToast(tr('pages.login.controller.showtoast_155e6725'));
       await switchAccountDialog(Get.context!);
-    }
-  }
-
-  Future<void> _saveAccount(LoginAccount account) async {
-    for (final type in AccountType.values) {
-      if (activeAccounts.get(type).mid == account.mid) {
-        account.type.add(type);
-      }
-    }
-    await Future.wait([
-      accountRecords.saveLogin(account),
-      deviceCredentials.refreshGuest(reset:true),
-    ]);
-    activeAccounts.apply({
-      for (final type in account.type)
-        if (activeAccounts.get(type).mid == account.mid) type: account,
-    }, hasLogin: true);
-    if (identical(activeAccounts.main, account)) {
-      await LoginUtils.onLoginMain();
     }
   }
 
@@ -985,7 +964,7 @@ class LoginPageController extends GetxController
                     changes[type] = account;
                   }
                 }
-                Accounts.assign(changes);
+                accountActions.assign(changes);
               },
               child: Text(tr('pages.login.controller.text_fac2a67a')),
             ),
