@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/models/dynamics/up.dart';
+import 'package:pilinarafuture/models/dynamics/up_item.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 
 class FollowItemModel extends UpItem {

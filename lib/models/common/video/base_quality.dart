@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 
-import 'package:pilinarafuture/models/video/play/url.dart';
+import 'package:pilinarafuture/models/video/play/format.dart';
 
 part 'audio_quality.dart';
 part 'live_quality.dart';

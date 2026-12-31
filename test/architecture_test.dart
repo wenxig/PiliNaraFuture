@@ -17,6 +17,23 @@ void main() {
     expect(graph.violations, everyElement(contains('Models cannot import')));
   });
 
+  test('models reject transitive UI imports and mutual record definitions', () {
+    final graph = Architecture({
+      'models/a.dart': Source('models/a.dart', "import '../utils/types.dart';"),
+      'utils/types.dart': Source('utils/types.dart', '''
+        export '../models/a.dart';
+        import 'package:flutter/widgets.dart';
+      '''),
+    });
+    expect(
+      graph.violations,
+      unorderedEquals([
+        contains('utils/types.dart -> package:flutter/widgets.dart'),
+        contains('Dependency cycle: models/a.dart, utils/types.dart'),
+      ]),
+    );
+  });
+
   test('conditional exports and bracketed routes resolve to actual files', () {
     final graph = Architecture({
       'router/entry.dart': Source('router/entry.dart', '''

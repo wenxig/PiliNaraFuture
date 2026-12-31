@@ -1,9 +1,12 @@
 import 'dart:math' show max, min;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
+import 'package:pilinarafuture/models/video/play/format.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
+
+export 'package:pilinarafuture/models/video/play/format.dart';
 
 class PlayUrlModel {
   PlayUrlModel({
@@ -93,7 +96,11 @@ class PlayUrlModel {
     if (qualitys != null &&
         qualitys.isNotEmpty &&
         preferredQuality <= curHighestVideoQa) {
-      return _selectFromCandidates(qualitys, preferredQuality, blockedQualities);
+      return _selectFromCandidates(
+        qualitys,
+        preferredQuality,
+        blockedQualities,
+      );
     }
     if (qualitys != null &&
         blockedQualities.isNotEmpty &&
@@ -408,30 +415,6 @@ extension BaseItemExt<T extends BaseItem> on List<T> {
   }
 
   Set<int> get availableVideoQualities => map((i) => i.id).toSet();
-}
-
-class FormatItem {
-  FormatItem({
-    this.quality,
-    this.format,
-    this.newDesc,
-    this.displayDesc,
-    this.codecs,
-  });
-
-  int? quality;
-  String? format;
-  String? newDesc;
-  String? displayDesc;
-  List<String>? codecs;
-
-  FormatItem.fromJson(Map<String, dynamic> json) {
-    quality = json['quality'];
-    format = json['format'];
-    newDesc = json['new_description'];
-    displayDesc = json['display_desc'];
-    codecs = (json['codecs'] as List?)?.fromCast<String>();
-  }
 }
 
 class Volume {

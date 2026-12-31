@@ -1,41 +1,15 @@
-import 'package:pilinarafuture/models/common/badge_type.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/episode_base.dart';
 import 'package:pilinarafuture/models/common/episode_panel_type.dart';
 import 'package:pilinarafuture/models/common/pgc_episode_type.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/arc.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 
+export 'package:pilinarafuture/models_new/video/video_detail/episode_base.dart';
+
 typedef ShowEpisodes = void Function({
   required EpisodeType? type,
   PgcEpisodeType? episodeType,
 });
-
-class BaseEpisodeItem {
-  int? id;
-  int? aid;
-  int? cid;
-  int? epId;
-  String? bvid;
-  String? badge;
-  String? title;
-  String? cover;
-
-  PBadgeType get badgeType => switch (badge) {
-    '预告' => .gray,
-    '限免' => .free,
-    _ => .primary,
-  };
-
-  BaseEpisodeItem({
-    this.id,
-    this.aid,
-    this.cid,
-    this.epId,
-    this.bvid,
-    this.badge,
-    this.title,
-    this.cover,
-  });
-}
 
 class EpisodeItem extends BaseEpisodeItem {
   int? seasonId;

@@ -1,16 +1,18 @@
 import 'dart:convert';
 
-import 'package:pilinarafuture/models/video_reply_preview.dart';
-import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart';
+import 'package:pilinarafuture/models/dynamics/emoji.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
+import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/watched_show.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/parse_bool.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
+import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
+
+export 'package:pilinarafuture/models/dynamics/emoji.dart';
 
 class DynamicsDataModel {
   bool? hasMore;
@@ -1090,21 +1092,6 @@ class RichTextNodeItem {
     pics = (json['pics'] as List?)
         ?.map((e) => OpusPicModel.fromJson(e))
         .toList();
-    jumpUrl = json['jump_url'];
-  }
-}
-
-class Emoji {
-  String? url;
-  late num size;
-  String? jumpUrl;
-
-  Emoji.fromJson(Map<String, dynamic> json) {
-    url =
-        nonNullOrEmptyString(json['webp_url']) ??
-        nonNullOrEmptyString(json['gif_url']) ??
-        nonNullOrEmptyString(json['icon_url']);
-    size = json['size'] ?? 1;
     jumpUrl = json['jump_url'];
   }
 }

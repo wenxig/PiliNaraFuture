@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/episode_base.dart';
 
 class Part extends BaseEpisodeItem {
   int? page;

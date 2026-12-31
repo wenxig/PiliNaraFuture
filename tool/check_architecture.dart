@@ -121,7 +121,54 @@ final class Architecture {
         if (from.compareTo(to) < 0 && graph[to]!.contains(from)) [from, to],
   ];
 
+  static const _models = {'models', 'models_new'};
+
+  // Check the whole dependency closure, including helper libraries and exports.
+  // Stop at the first prohibited edge so a mistake reports its actual source.
+  Iterable<String> _modelViolations() sync* {
+    final work = sources.keys
+        .where((f) => _models.contains(moduleOf(f)))
+        .toList();
+    final seen = <String>{};
+    while (work.isNotEmpty) {
+      final file = work.removeLast();
+      if (!seen.add(file)) continue;
+      for (final target in sources[file]!.dependencies.keys) {
+        final destination = moduleOf(target);
+        if (_models.contains(destination) ||
+            const {'domain', 'utils'}.contains(destination) ||
+            target == 'i18n/strings.dart') {
+          if (sources.containsKey(target)) work.add(target);
+          continue;
+        }
+        if (target.startsWith('grpc/bilibili/') ||
+            const {
+              'package:collection',
+              'package:fixnum',
+              'package:hive_ce',
+              'package:meta',
+              'package:path',
+            }.contains(destination) ||
+            const {
+              'dart:async',
+              'dart:collection',
+              'dart:convert',
+              'dart:math',
+              'dart:typed_data',
+              'dart:ui',
+              'package:flutter/foundation.dart',
+            }.contains(target) ||
+            file == 'i18n/strings.dart' &&
+                target == 'package:flutter/services.dart') {
+          continue;
+        }
+        yield 'Models cannot import presentation or application services: $file -> $target';
+      }
+    }
+  }
+
   Iterable<String> get violations sync* {
+    yield* _modelViolations();
     for (final MapEntry(key: file, value: src) in sources.entries) {
       final module = moduleOf(file);
       for (final target in src.dependencies.keys) {
@@ -135,33 +182,6 @@ final class Architecture {
         if (target == 'main.dart' ||
             destination == 'app' && module != 'app' && file != 'main.dart') {
           yield 'Application assembly is private: $file -> $target';
-        }
-        if ((module == 'models' || module == 'models_new') &&
-            (const {
-                  'app',
-                  'pages',
-                  'router',
-                  'routes',
-                  'common',
-                  'design',
-                  'plugin',
-                  'http',
-                  'services',
-                  'settings',
-                  'package:flutter_smart_dialog',
-                  'playback',
-                  'package:material_ui',
-                  'package:get',
-                }.contains(destination) ||
-                const {
-                  'utils/utils.dart',
-                  'utils/global_data.dart',
-                  'utils/storage_pref.dart',
-                  'package:flutter/widgets.dart',
-                  'package:flutter/material.dart',
-                  'package:flutter/cupertino.dart',
-                }.contains(target))) {
-          yield 'Models cannot import presentation or application services: $file -> $target';
         }
         if (module == 'router' &&
             const {'pages', 'http', 'grpc'}.contains(destination)) {
@@ -179,7 +199,8 @@ final class Architecture {
     }
     for (final cycle in cycles) {
       if (cycle.any(
-        (f) => const {'domain', 'observability'}.contains(moduleOf(f)),
+        (f) =>
+            const {..._models, 'domain', 'observability'}.contains(moduleOf(f)),
       )) {
         yield 'Dependency cycle: ${cycle.join(", ")}';
       }

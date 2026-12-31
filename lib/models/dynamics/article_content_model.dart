@@ -5,7 +5,7 @@ import 'package:pilinarafuture/models/dynamics/eva3_toy.dart';
 import 'package:pilinarafuture/models/dynamics/eva3_user.dart';
 import 'package:pilinarafuture/models/dynamics/eva3_video.dart';
 import 'package:pilinarafuture/models/dynamics/eva3_vote.dart';
-import 'package:pilinarafuture/models/dynamics/result.dart';
+import 'package:pilinarafuture/models/dynamics/emoji.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
