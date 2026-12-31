@@ -253,7 +253,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
       replyReply: (item, id) => throttleReplyReply(context, item, id),
       onReply: (item) => controller.onReply(context, item),
       share: shareReply,
-      onDelete: (item, subIndex) => controller.onRemove(index, item, subIndex),
+      onDelete: controller.onRemove,
       upMid: controller.upMid,
       onViewImage: hideFab,
       onCheckReply: controller.onCheckReply,

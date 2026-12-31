@@ -472,8 +472,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 reason: node.reason,
                 onReply: (reply) =>
                     controller.onReplyByTreeNode(context, index, reply),
-                onDelete: (reply, _) =>
-                    controller.onRemoveByTreeNode(index, reply),
+                onDelete: controller.onRemove,
                 collapsed: node.collapsed,
                 toggleCollapse: node.isLeaf
                     ? null
@@ -528,7 +527,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
       replyLevel: isDialogue ? 3 : 2,
       onReply: (replyItem) =>
           controller.onReply(context, replyItem, index: index),
-      onDelete: (item, subIndex) => controller.onRemove(index, item, subIndex),
+      onDelete: controller.onRemove,
       upMid: controller.upMid,
       dialogueCallback: isDialogue
           ? _onJumpToParent

@@ -348,15 +348,10 @@ class VideoReplyReplyController extends ReplyController
     }
   }
 
-  void onRemoveByTreeNode(int index, ReplyInfo replyItem) {
-    replyTree
-      ..peek()!.remove(index)
-      ..notifyMutation();
-
-    final data = loadingState.peek().dataOrNull;
-    if (data != null) {
-      final index = data.reverseIdentityIndexOf(replyItem);
-      onRemove(index, replyItem, null);
+  @override
+  void onRootRemoved(ReplyInfo item) {
+    if (replyTree.peek()?.removeReply(item) ?? false) {
+      replyTree.notifyMutation();
     }
   }
 }

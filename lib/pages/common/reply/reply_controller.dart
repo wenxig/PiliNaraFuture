@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/application/drafts.dart';
+import 'package:pilinarafuture/features/replies/application/rows.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
@@ -321,17 +322,29 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
     loadingState.notifyMutation();
   }
 
-  void onRemove(int index, ReplyInfo item, int? subIndex) {
-    if (subIndex == null) {
-      loadingState.value.data!.removeAt(index);
+  /// An action can finish after a refresh, a reorder or another removal.
+  /// Only the current instance (or its stable non-zero ID) may be removed.
+  void onRemove(ReplyInfo root, ReplyInfo? child) {
+    if (isClosed) return;
+    final rows = loadingState.peek().dataOrNull;
+    if (rows == null) return;
+    final index = replyIndex(rows, root);
+    if (index < 0) return;
+    final current = rows[index];
+    if (child == null) {
+      rows.removeAt(index);
+      onRootRemoved(current);
     } else {
-      item
-        ..count -= 1
-        ..replies.removeAt(subIndex);
+      final nested = replyIndex(current.replies, child);
+      if (nested < 0) return;
+      current.replies.removeAt(nested);
+      if (current.count > 0) current.count -= 1;
     }
-    count.value -= 1;
+    if (count.peek() > 0) count.value -= 1;
     loadingState.notifyMutation();
   }
+
+  void onRootRemoved(ReplyInfo item) {}
 
   void onCheckReply(ReplyInfo replyInfo, {bool isManual = true}) {
     ReplyUtils.onCheckReply(

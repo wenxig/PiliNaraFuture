@@ -1,10 +1,10 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:collection';
 
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart';
 import 'package:collection/collection.dart';
 import 'package:fixnum/fixnum.dart';
+
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 
 /// 无法显示父评论的原因分类
 enum ReasonType {
@@ -367,6 +367,41 @@ extension type ReplyTree._(List<ReplyTreeNode> _vis)
     return insertIndex;
   }
 
+  /// The originating row can move or become hidden before a mutation returns.
+  /// An inner collapsed branch contributes one row to its parent, so removing
+  /// a hidden leaf changes only its nearest collapsed ancestor's count.
+  bool removeReply(ReplyInfo reply) {
+    final index = _vis.indexWhere((node) => identical(node.reply, reply));
+    if (index >= 0) {
+      remove(index);
+      return true;
+    }
+    final stack = [
+      for (final node in _vis)
+        if (node.collapsed > 0) ...?node._children,
+    ];
+    while (stack.isNotEmpty) {
+      final node = stack.removeLast();
+      if (!identical(node.reply, reply)) {
+        if (node._children case final children?) stack.addAll(children);
+        continue;
+      }
+      if (node.hasChildren) {
+        node.reason = ReasonType.deleted;
+      } else {
+        _detach(node);
+        for (var parent = node.parent; parent != null; parent = parent.parent) {
+          if (parent.collapsed > 0) {
+            parent.collapsed--;
+            break;
+          }
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
   /// 删除 [index] 处的评论。
   ///
   /// - 有后代：使用「已删除」占位，结构不动（保留子树可见性）。
@@ -386,6 +421,12 @@ extension type ReplyTree._(List<ReplyTreeNode> _vis)
 
     _vis.removeAt(index);
 
+    _detach(node);
+
+    return node;
+  }
+
+  static void _detach(ReplyTreeNode node) {
     if (node.parent case final p?) {
       if (p._children case final kids?) {
         final kidsIdx = kids.reverseIdentityIndexOf(node);
@@ -396,8 +437,6 @@ extension type ReplyTree._(List<ReplyTreeNode> _vis)
         }
       }
     }
-
-    return node;
   }
 
   bool isParentFirstChild(int index) {

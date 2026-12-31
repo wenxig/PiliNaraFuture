@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/replies/application/rows.dart';
 import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
@@ -101,7 +102,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
                         needDivider: false,
                         replyItem: _replies[index],
                         replyReply: _replyReply,
-                        onDelete: (_, _) => _onDelete(index),
+                        onDelete: (reply, _) => _onDelete(reply),
                         onCheckReply: _onCheckReply,
                       ),
                     ),
@@ -156,7 +157,10 @@ class _MyReplyState extends State<MyReply> with DynMixin {
     }
   }
 
-  void _onDelete(int index) {
+  void _onDelete(ReplyInfo reply) {
+    if (!mounted) return;
+    final index = replyIndex(_replies, reply);
+    if (index < 0) return;
     _replies.removeAt(index);
     setState(() {});
   }

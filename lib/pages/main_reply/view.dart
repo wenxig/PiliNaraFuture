@@ -153,8 +153,7 @@ class _MainReplyPageState extends State<MainReplyPage>
                     replyLevel: 1,
                     replyReply: throttleReplyReply,
                     onReply: (item) => controller.onReply(context, item),
-                    onDelete: (item, subIndex) =>
-                        controller.onRemove(index, item, subIndex),
+                    onDelete: controller.onRemove,
                     upMid: controller.upMid,
                     onCheckReply: controller.onCheckReply,
                     onToggleTop: (item) => controller.onToggleTop(

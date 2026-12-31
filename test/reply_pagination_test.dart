@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,6 +10,7 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
+import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 
 class _Controller extends MainReplyController {
@@ -26,6 +29,67 @@ class _Focused extends VideoReplyController {
 }
 
 void main() {
+  test('删除按主题和评论 ID 匹配刷新后的行，重复回执不会扣减计数', () {
+    ReplyInfo row(int id, {int subject = 1}) =>
+        ReplyInfo(id: Int64(id), oid: Int64(subject), type: Int64.ONE);
+    final old = row(9);
+    final child = row(22);
+    final current = row(9)
+      ..count = Int64(2)
+      ..replies.addAll([row(25), row(22)]);
+    final rows = [row(9, subject: 2), row(0), current];
+    final controller = _Controller()
+      ..loadingState.value = Success(rows)
+      ..count.value = 4
+      ..onRemove(old, child)
+      ..onRemove(old, child);
+    expect(current.replies.single.id, Int64(25));
+    expect(current.count, Int64.ONE);
+    expect(controller.count.value, 3);
+    controller
+      ..onRemove(old, null)
+      ..onRemove(old, null)
+      ..onRemove(row(0), null);
+    expect(rows.map((r) => r.oid), [Int64(2), Int64.ONE]);
+    expect(controller.count.value, 2);
+    controller
+      ..count.value = -1
+      ..onRemove(rows.last, null);
+    expect(rows.single.oid, Int64(2));
+    expect(controller.count.value, -1);
+  });
+
+  test('树中行被多次折叠后删除隐藏叶子，只有最近折叠层的数量变化', () {
+    ReplyInfo row(int id, int parent) => ReplyInfo(
+      id: Int64(id),
+      parent: Int64(parent),
+      dialog: Int64(2),
+      root: Int64.ONE,
+    );
+    final rows = [row(2, 1), row(3, 2), row(4, 3), row(5, 2)];
+    final tree = ReplyTree.build(
+      data: rows,
+      seen: HashSet<Int64>.of(rows.map((r) => r.id)),
+      rootId: Int64.ONE,
+      removed: {},
+    );
+    expect(tree.map((n) => n.reply.id.toInt()), [2, 3, 4, 5]);
+    expect(tree.toggleCollapse(1), 1);
+    expect(tree.toggleCollapse(0), 2);
+    expect(tree.removeReply(rows[2]), isTrue);
+    expect(tree.removeReply(rows[2]), isFalse);
+    expect(tree[0].collapsed, 2);
+    expect(tree.removeReply(rows[3]), isTrue);
+    expect(tree[0].collapsed, 1);
+    expect(tree.toggleCollapse(0), 1);
+    expect(tree[1].collapsed, 0);
+    expect(tree[1].isLeaf, isTrue);
+    expect(tree.map((n) => n.reply.id.toInt()), [2, 3]);
+    expect(tree.removeReply(rows.first), isTrue);
+    expect(tree.first.reason, ReasonType.deleted);
+    expect(tree.length, 2);
+  });
+
   test('each list consumes a reply anchor once without changing the route', () {
     const preview = VideoReplyPreview(text: 'hello');
     const original = {

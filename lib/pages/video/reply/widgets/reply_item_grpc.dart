@@ -391,7 +391,7 @@ class ReplyItemGrpc extends StatelessWidget {
   final void Function(ReplyInfo replyItem, int? rpid)? replyReply;
   final bool needDivider;
   final ValueChanged<ReplyInfo>? onReply;
-  final void Function(ReplyInfo replyItem, int? subIndex)? onDelete;
+  final void Function(ReplyInfo root, ReplyInfo? child)? onDelete;
   final Int64? upMid;
   final ValueChanged<ReplyInfo>? dialogueCallback;
   final ValueGetter<Iterable<ReplyInfo>>? getReplyChain;
@@ -857,7 +857,6 @@ class ReplyItemGrpc extends StatelessWidget {
             context: context,
             colorScheme: colorScheme,
             childReply: replies[order[i]],
-            sourceIndex: order[i],
             index: i,
             length: length,
           ),
@@ -872,7 +871,6 @@ class ReplyItemGrpc extends StatelessWidget {
     required ColorScheme colorScheme,
     required ReplyInfo childReply,
     required int index,
-    required int sourceIndex,
     required int length,
   }) {
     final (padding, borderRadius) = _subReplyDecoration(index, length);
@@ -889,7 +887,7 @@ class ReplyItemGrpc extends StatelessWidget {
         item: childReply,
         onDelete: onDelete == null
             ? null
-            : () => onDelete!(replyItem, sourceIndex),
+            : () => onDelete!(replyItem, childReply),
         isSubReply: true,
       ),
     );

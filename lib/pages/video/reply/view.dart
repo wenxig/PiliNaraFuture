@@ -230,8 +230,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                   replyLevel: widget.replyLevel,
                   replyReply: controller.replyReply,
                   onReply: (item) => controller.onReply(context, item),
-                  onDelete: (item, subIndex) =>
-                      controller.onRemove(index, item, subIndex),
+                  onDelete: controller.onRemove,
                   upMid: controller.upMid,
                   playback: controller.playback,
                   share: controller.shareReply,
