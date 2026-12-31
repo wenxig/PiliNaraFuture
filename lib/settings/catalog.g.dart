@@ -25,6 +25,7 @@ enum SettingAction {
   webdavSetting,
   about,
   playbackDiagnostics,
+  performance,
 }
 
 abstract final class K {
@@ -1562,6 +1563,7 @@ _group42,
 _group43,
 _group44,
 Node('about', 'settings.open.about', description: 'settings.open.about.help', icon: Icons.info_outline, action: SettingAction.about),
+Node('performance', 'settings.open.performance', description: 'settings.open.performance.help', icon: Icons.speed, action: SettingAction.performance),
 Node('playbackDiagnostics', 'settings.open.playbackDiagnostics', description: 'settings.open.playbackDiagnostics.help', icon: Icons.troubleshoot, action: SettingAction.playbackDiagnostics),
 Node('extraSetting', 'settings.open.extraSetting', description: 'settings.open.extraSetting.help', icon: Icons.settings_outlined, action: SettingAction.extraSetting)
 ]);

@@ -3958,6 +3958,12 @@
         "icon": "info_outline"
       },
       {
+        "action": "performance",
+        "title": "settings.open.performance",
+        "description": "settings.open.performance.help",
+        "icon": "speed"
+      },
+      {
         "action": "playbackDiagnostics",
         "title": "settings.open.playbackDiagnostics",
         "description": "settings.open.playbackDiagnostics.help",

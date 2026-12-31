@@ -276,6 +276,7 @@ class _CatalogTileState extends State<CatalogTile> {
         SettingAction.customRules => RouteId.customRules,
         SettingAction.webdavSetting => RouteId.webdavSetting,
         SettingAction.about => RouteId.about,
+        SettingAction.performance => RouteId.performance,
         SettingAction.playbackDiagnostics => RouteId.playbackDiagnostics,
         SettingAction.clearCache => throw StateError(n.id),
       };

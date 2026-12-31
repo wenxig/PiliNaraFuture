@@ -12,10 +12,10 @@ import 'package:pilinarafuture/routes/opus/[id]/params.dart' as p63;
 import 'package:pilinarafuture/routes/search/params.dart' as p72;
 import 'package:pilinarafuture/routes/search/results/params.dart' as p73;
 import 'package:pilinarafuture/routes/settings/params.dart' as p85;
-import 'package:pilinarafuture/routes/shorts/params.dart' as p99;
-import 'package:pilinarafuture/routes/space/[mid]/params.dart' as p101;
-import 'package:pilinarafuture/routes/space/[mid]/search/params.dart' as p102;
-import 'package:pilinarafuture/routes/video/[bvid]/params.dart' as p107;
+import 'package:pilinarafuture/routes/shorts/params.dart' as p100;
+import 'package:pilinarafuture/routes/space/[mid]/params.dart' as p102;
+import 'package:pilinarafuture/routes/space/[mid]/search/params.dart' as p103;
+import 'package:pilinarafuture/routes/video/[bvid]/params.dart' as p108;
 
 const contracts = <RouteId, RouteContract<dynamic>>{
   RouteId.articlePage: p27.contract,
@@ -29,8 +29,8 @@ const contracts = <RouteId, RouteContract<dynamic>>{
   RouteId.search: p72.contract,
   RouteId.searchResult: p73.contract,
   RouteId.setting: p85.contract,
-  RouteId.shorts: p99.contract,
-  RouteId.member: p101.contract,
-  RouteId.memberSearch: p102.contract,
-  RouteId.videoV: p107.contract,
+  RouteId.shorts: p100.contract,
+  RouteId.member: p102.contract,
+  RouteId.memberSearch: p103.contract,
+  RouteId.videoV: p108.contract,
 };

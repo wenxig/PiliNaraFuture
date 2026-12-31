@@ -85,6 +85,7 @@ enum RouteId {
   dualFont('/settings/fonts'),
   loudnessSetting('/settings/loudness'),
   setting('/settings'),
+  performance('/settings/performance'),
   fullscreenSetting('/settings/play/fullscreen'),
   playSetting('/settings/play'),
   playbackDiagnostics('/settings/playback-diagnostics'),

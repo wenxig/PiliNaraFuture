@@ -62,7 +62,8 @@
             "customRules",
             "webdavSetting",
             "about",
-            "playbackDiagnostics"
+            "playbackDiagnostics",
+            "performance"
           ]
         },
         "confirm": {

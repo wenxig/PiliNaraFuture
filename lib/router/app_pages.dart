@@ -87,29 +87,30 @@ import 'package:pilinarafuture/routes/settings/font/page.dart' as p82;
 import 'package:pilinarafuture/routes/settings/fonts/page.dart' as p83;
 import 'package:pilinarafuture/routes/settings/loudness/page.dart' as p84;
 import 'package:pilinarafuture/routes/settings/page.dart' as p85;
-import 'package:pilinarafuture/routes/settings/play/fullscreen/page.dart' as p86;
-import 'package:pilinarafuture/routes/settings/play/page.dart' as p87;
-import 'package:pilinarafuture/routes/settings/playback-diagnostics/page.dart' as p88;
-import 'package:pilinarafuture/routes/settings/privacy/page.dart' as p89;
-import 'package:pilinarafuture/routes/settings/recommend/page.dart' as p90;
-import 'package:pilinarafuture/routes/settings/reply/page.dart' as p91;
-import 'package:pilinarafuture/routes/settings/roaming/page.dart' as p92;
-import 'package:pilinarafuture/routes/settings/rules/page.dart' as p93;
-import 'package:pilinarafuture/routes/settings/seek/page.dart' as p94;
-import 'package:pilinarafuture/routes/settings/space/page.dart' as p95;
-import 'package:pilinarafuture/routes/settings/style/page.dart' as p96;
-import 'package:pilinarafuture/routes/settings/video/page.dart' as p97;
-import 'package:pilinarafuture/routes/settings/webdav/page.dart' as p98;
-import 'package:pilinarafuture/routes/shorts/page.dart' as p99;
-import 'package:pilinarafuture/routes/space/[mid]/dynamics/page.dart' as p100;
-import 'package:pilinarafuture/routes/space/[mid]/page.dart' as p101;
-import 'package:pilinarafuture/routes/space/[mid]/search/page.dart' as p102;
-import 'package:pilinarafuture/routes/sponsor-block/page.dart' as p103;
-import 'package:pilinarafuture/routes/subscription/page.dart' as p104;
-import 'package:pilinarafuture/routes/sys-msg/page.dart' as p105;
-import 'package:pilinarafuture/routes/topic/[id]/page.dart' as p106;
-import 'package:pilinarafuture/routes/video/[bvid]/page.dart' as p107;
-import 'package:pilinarafuture/routes/whisper/page.dart' as p108;
+import 'package:pilinarafuture/routes/settings/performance/page.dart' as p86;
+import 'package:pilinarafuture/routes/settings/play/fullscreen/page.dart' as p87;
+import 'package:pilinarafuture/routes/settings/play/page.dart' as p88;
+import 'package:pilinarafuture/routes/settings/playback-diagnostics/page.dart' as p89;
+import 'package:pilinarafuture/routes/settings/privacy/page.dart' as p90;
+import 'package:pilinarafuture/routes/settings/recommend/page.dart' as p91;
+import 'package:pilinarafuture/routes/settings/reply/page.dart' as p92;
+import 'package:pilinarafuture/routes/settings/roaming/page.dart' as p93;
+import 'package:pilinarafuture/routes/settings/rules/page.dart' as p94;
+import 'package:pilinarafuture/routes/settings/seek/page.dart' as p95;
+import 'package:pilinarafuture/routes/settings/space/page.dart' as p96;
+import 'package:pilinarafuture/routes/settings/style/page.dart' as p97;
+import 'package:pilinarafuture/routes/settings/video/page.dart' as p98;
+import 'package:pilinarafuture/routes/settings/webdav/page.dart' as p99;
+import 'package:pilinarafuture/routes/shorts/page.dart' as p100;
+import 'package:pilinarafuture/routes/space/[mid]/dynamics/page.dart' as p101;
+import 'package:pilinarafuture/routes/space/[mid]/page.dart' as p102;
+import 'package:pilinarafuture/routes/space/[mid]/search/page.dart' as p103;
+import 'package:pilinarafuture/routes/sponsor-block/page.dart' as p104;
+import 'package:pilinarafuture/routes/subscription/page.dart' as p105;
+import 'package:pilinarafuture/routes/sys-msg/page.dart' as p106;
+import 'package:pilinarafuture/routes/topic/[id]/page.dart' as p107;
+import 'package:pilinarafuture/routes/video/[bvid]/page.dart' as p108;
+import 'package:pilinarafuture/routes/whisper/page.dart' as p109;
 
 const pageFactories = <RouteId, Widget Function(RouteInput)>{
   RouteId.audio: p1.audio,
@@ -197,27 +198,28 @@ const pageFactories = <RouteId, Widget Function(RouteInput)>{
   RouteId.dualFont: p83.dualFont,
   RouteId.loudnessSetting: p84.loudnessSetting,
   RouteId.setting: p85.setting,
-  RouteId.fullscreenSetting: p86.fullscreenSetting,
-  RouteId.playSetting: p87.playSetting,
-  RouteId.playbackDiagnostics: p88.playbackDiagnostics,
-  RouteId.privacySetting: p89.privacySetting,
-  RouteId.recommendSetting: p90.recommendSetting,
-  RouteId.replySetting: p91.replySetting,
-  RouteId.roamingSetting: p92.roamingSetting,
-  RouteId.customRules: p93.customRules,
-  RouteId.doubleTapSeekZoneSetting: p94.doubleTapSeekZoneSetting,
-  RouteId.spaceSetting: p95.spaceSetting,
-  RouteId.styleSetting: p96.styleSetting,
-  RouteId.videoSetting: p97.videoSetting,
-  RouteId.webdavSetting: p98.webdavSetting,
-  RouteId.shorts: p99.shorts,
-  RouteId.memberDynamics: p100.memberDynamics,
-  RouteId.member: p101.member,
-  RouteId.memberSearch: p102.memberSearch,
-  RouteId.sponsorBlock: p103.sponsorBlock,
-  RouteId.subscription: p104.subscription,
-  RouteId.sysMsg: p105.sysMsg,
-  RouteId.dynTopic: p106.dynTopic,
-  RouteId.videoV: p107.videoV,
-  RouteId.whisper: p108.whisper,
+  RouteId.performance: p86.performance,
+  RouteId.fullscreenSetting: p87.fullscreenSetting,
+  RouteId.playSetting: p88.playSetting,
+  RouteId.playbackDiagnostics: p89.playbackDiagnostics,
+  RouteId.privacySetting: p90.privacySetting,
+  RouteId.recommendSetting: p91.recommendSetting,
+  RouteId.replySetting: p92.replySetting,
+  RouteId.roamingSetting: p93.roamingSetting,
+  RouteId.customRules: p94.customRules,
+  RouteId.doubleTapSeekZoneSetting: p95.doubleTapSeekZoneSetting,
+  RouteId.spaceSetting: p96.spaceSetting,
+  RouteId.styleSetting: p97.styleSetting,
+  RouteId.videoSetting: p98.videoSetting,
+  RouteId.webdavSetting: p99.webdavSetting,
+  RouteId.shorts: p100.shorts,
+  RouteId.memberDynamics: p101.memberDynamics,
+  RouteId.member: p102.member,
+  RouteId.memberSearch: p103.memberSearch,
+  RouteId.sponsorBlock: p104.sponsorBlock,
+  RouteId.subscription: p105.subscription,
+  RouteId.sysMsg: p106.sysMsg,
+  RouteId.dynTopic: p107.dynTopic,
+  RouteId.videoV: p108.videoV,
+  RouteId.whisper: p109.whisper,
 };
