@@ -1,5 +1,4 @@
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -13,6 +12,7 @@ import 'package:pilinarafuture/models_new/space/space_shop/item.dart';
 import 'package:pilinarafuture/pages/member_shop/controller.dart';
 import 'package:pilinarafuture/pages/member_shop/widgets/item.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
@@ -31,16 +31,13 @@ class MemberShop extends StatefulWidget {
 }
 
 class _MemberShopState extends State<MemberShop>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, ModelOwner {
   late final MemberShopController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      MemberShopController(widget.mid),
-      tag: widget.heroTag,
-    );
+    _controller = own(MemberShopController(widget.mid));
   }
 
   @override

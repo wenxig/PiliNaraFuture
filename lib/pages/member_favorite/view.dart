@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -13,6 +12,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/data.dart';
 import 'package:pilinarafuture/pages/member_favorite/controller.dart';
 import 'package:pilinarafuture/pages/member_favorite/widget/item.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
@@ -27,7 +27,7 @@ class MemberFavorite extends StatefulWidget {
 }
 
 class _MemberFavoriteState extends State<MemberFavorite>
-    with AutomaticKeepAliveClientMixin, GridMixin {
+    with AutomaticKeepAliveClientMixin, GridMixin, ModelOwner {
   @override
   bool get wantKeepAlive => true;
 
@@ -36,10 +36,7 @@ class _MemberFavoriteState extends State<MemberFavorite>
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      MemberFavoriteCtr(mid: widget.mid),
-      tag: widget.heroTag,
-    );
+    _controller = own(MemberFavoriteCtr(mid: widget.mid));
   }
 
   @override

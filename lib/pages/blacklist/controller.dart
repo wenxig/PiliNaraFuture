@@ -10,17 +10,16 @@ import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/blacklist/data.dart';
 import 'package:pilinarafuture/models_new/blacklist/list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 
-class BlackListController
-    extends CommonListController<BlackListData, BlackListItem> {
+class BlackListController extends ListPageModel<BlackListData, BlackListItem> {
   int? _total;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     if (activeAccounts.main.isLogin) {
       queryData();
     } else {
@@ -52,7 +51,7 @@ class BlackListController
     if (confirm) {
       final result = await VideoHttp.relationMod(mid: mid, act: 6, reSrc: 11);
       if (result.isSuccess) {
-        if (isClosed) return true;
+        if (disposed) return true;
         final items = loadingState.value.dataOrNull;
         if (items == null) return true;
         items.removeWhere((item) => item.mid == mid);
@@ -72,8 +71,8 @@ class BlackListController
       BlackHttp.blackList(pn: page);
 
   @override
-  void onClose() {
-    super.onClose();
+  void release() {
+    super.release();
     if (loadingState.value case Success(:final response?)) {
       people.mergeBlocked(response.map((e) => e.mid).whereType<int>());
     }

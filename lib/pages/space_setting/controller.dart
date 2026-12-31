@@ -3,13 +3,13 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models_new/space_setting/data.dart';
 import 'package:pilinarafuture/models_new/space_setting/privacy.dart';
-import 'package:pilinarafuture/pages/common/common_data_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
 class SpaceSettingController
-    extends CommonDataController<SpaceSettingData, Privacy?> {
+    extends DetailPageModel<SpaceSettingData, Privacy?> {
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

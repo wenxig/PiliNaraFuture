@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -13,6 +12,7 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart'
 import 'package:pilinarafuture/pages/dynamics_select_topic/widgets/item.dart';
 import 'package:pilinarafuture/pages/dynamics_topic_rcmd/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class DynTopicRcmdPage extends StatefulWidget {
   const DynTopicRcmdPage({super.key});
@@ -21,8 +21,8 @@ class DynTopicRcmdPage extends StatefulWidget {
   State<DynTopicRcmdPage> createState() => _DynTopicRcmdPageState();
 }
 
-class _DynTopicRcmdPageState extends State<DynTopicRcmdPage> {
-  final DynTopicRcmdController _controller = Get.put(DynTopicRcmdController());
+class _DynTopicRcmdPageState extends State<DynTopicRcmdPage> with ModelOwner {
+  late final DynTopicRcmdController _controller = own(DynTopicRcmdController());
 
   @override
   Widget build(BuildContext context) {

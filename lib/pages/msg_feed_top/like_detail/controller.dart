@@ -3,11 +3,11 @@ import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like_detail/card.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like_detail/data.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like_detail/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/routes/_session/msg-like-detail/input.dart';
 
 class LikeDetailController
-    extends CommonListController<MsgLikeDetailData, MsgLikeDetailItem> {
+    extends ListPageModel<MsgLikeDetailData, MsgLikeDetailItem> {
   LikeDetailController(LikeDetail input)
     : cardId = input.cardId,
       uri = input.uri,
@@ -20,8 +20,8 @@ class LikeDetailController
   int lastMid = 0;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

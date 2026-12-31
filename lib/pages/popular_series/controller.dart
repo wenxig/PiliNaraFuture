@@ -6,12 +6,12 @@ import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_list/list.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_one/config.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_one/data.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 
 class PopularSeriesController
-    extends CommonListController<PopularSeriesOneData, HotVideoItemModel>
+    extends ListPageModel<PopularSeriesOneData, HotVideoItemModel>
     with ReloadMixin {
   late int number;
 
@@ -20,8 +20,8 @@ class PopularSeriesController
   List<PopularSeriesListItem>? seriesList;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     _getSeriesList();
   }
 

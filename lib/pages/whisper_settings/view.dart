@@ -13,6 +13,7 @@ import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
 import 'package:pilinarafuture/pages/whisper_settings/controller.dart';
 import 'package:pilinarafuture/pages/whisper_settings/widgets/item.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 class WhisperSettingsPage extends StatefulWidget {
@@ -29,14 +30,14 @@ class WhisperSettingsPage extends StatefulWidget {
   State<WhisperSettingsPage> createState() => _WhisperSettingsPageState();
 }
 
-class _WhisperSettingsPageState extends State<WhisperSettingsPage> {
+class _WhisperSettingsPageState extends State<WhisperSettingsPage>
+    with ModelOwner {
   late final WhisperSettingsController _controller;
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
+    _controller = own(
       WhisperSettingsController(imSettingType: widget.imSettingType),
-      tag: widget.imSettingType.name,
     );
   }
 

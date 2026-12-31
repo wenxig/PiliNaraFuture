@@ -5,16 +5,15 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msg_sys/data.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
-class SysMsgController
-    extends CommonListController<List<MsgSysItem>?, MsgSysItem> {
+class SysMsgController extends ListPageModel<List<MsgSysItem>?, MsgSysItem> {
   int? cursor;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

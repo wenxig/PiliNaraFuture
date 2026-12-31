@@ -12,6 +12,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/widgets/item.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
 class SelectTopicPanel extends StatefulWidget {
@@ -53,8 +54,9 @@ class SelectTopicPanel extends StatefulWidget {
 }
 
 class _SelectTopicPanelState
-    extends DebouncedInputState<SelectTopicPanel, String> {
-  final _controller = Get.put(SelectTopicController());
+    extends DebouncedInputState<SelectTopicPanel, String>
+    with ModelOwner {
+  late final _controller = own(SelectTopicController());
   @override
   Duration get duration => const Duration(milliseconds: 300);
 

@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -14,8 +13,8 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/controller.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/widgets/item.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 class MemberArcPage extends StatefulWidget {
   const MemberArcPage({
@@ -33,17 +32,14 @@ class MemberArcPage extends StatefulWidget {
   State<MemberArcPage> createState() => _MemberArcPageState();
 }
 
-class _MemberArcPageState extends State<MemberArcPage> {
+class _MemberArcPageState extends State<MemberArcPage> with ModelOwner {
   late final mid = activeAccounts.main.mid;
   late final MemberArcController _ctr;
 
   @override
   void initState() {
     super.initState();
-    _ctr = Get.put(
-      MemberArcController(mid: widget.mid, type: widget.type),
-      tag: Utils.makeHeroTag(widget.mid),
-    );
+    _ctr = own(MemberArcController(mid: widget.mid, type: widget.type));
   }
 
   @override

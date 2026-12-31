@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -8,6 +7,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/space/space_article/item.dart';
 import 'package:pilinarafuture/pages/member_article/controller.dart';
 import 'package:pilinarafuture/pages/member_article/widget/item.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class MemberArticle extends StatefulWidget {
@@ -25,7 +25,7 @@ class MemberArticle extends StatefulWidget {
 }
 
 class _MemberArticleState extends State<MemberArticle>
-    with AutomaticKeepAliveClientMixin, GridMixin {
+    with AutomaticKeepAliveClientMixin, GridMixin, ModelOwner {
   @override
   bool get wantKeepAlive => true;
 
@@ -34,10 +34,7 @@ class _MemberArticleState extends State<MemberArticle>
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      MemberArticleCtr(mid: widget.mid),
-      tag: widget.heroTag,
-    );
+    _controller = own(MemberArticleCtr(mid: widget.mid));
   }
 
   @override

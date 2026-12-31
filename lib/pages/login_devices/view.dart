@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/login_devices/device.dart';
 import 'package:pilinarafuture/pages/login_devices/controller.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 
 class LoginDevicesPage extends StatefulWidget {
@@ -20,8 +20,8 @@ class LoginDevicesPage extends StatefulWidget {
   State<LoginDevicesPage> createState() => LoginDevicesPageState();
 }
 
-class LoginDevicesPageState extends State<LoginDevicesPage> {
-  final _controller = Get.put(LoginDevicesController());
+class LoginDevicesPageState extends State<LoginDevicesPage> with ModelOwner {
+  late final _controller = own(LoginDevicesController());
 
   @override
   Widget build(BuildContext context) {

@@ -1,5 +1,4 @@
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -11,8 +10,8 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/member_dynamics/controller.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
 class MemberDynamicsPage extends StatefulWidget {
@@ -30,7 +29,7 @@ class MemberDynamicsPage extends StatefulWidget {
 }
 
 class _MemberDynamicsPageState extends State<MemberDynamicsPage>
-    with AutomaticKeepAliveClientMixin, DynMixin {
+    with AutomaticKeepAliveClientMixin, DynMixin, ModelOwner {
   late MemberDynamicsController _memberDynamicController;
   late int mid;
 
@@ -41,11 +40,7 @@ class _MemberDynamicsPageState extends State<MemberDynamicsPage>
   void initState() {
     super.initState();
     mid = widget.mid;
-    final String heroTag = Utils.makeHeroTag(mid);
-    _memberDynamicController = Get.put(
-      MemberDynamicsController(mid),
-      tag: heroTag,
-    );
+    _memberDynamicController = own(MemberDynamicsController(mid));
   }
 
   @override

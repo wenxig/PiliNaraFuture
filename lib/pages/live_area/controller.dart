@@ -1,6 +1,6 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' show TabController;
+import 'package:material_ui/material_ui.dart'
+    show TabController, TickerProvider;
 
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -9,21 +9,22 @@ import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
-class LiveAreaController extends CommonListController<List<AreaList>?, AreaList>
-    with GetSingleTickerProviderStateMixin {
+class LiveAreaController extends ListPageModel<List<AreaList>?, AreaList> {
   late final isLogin = activeAccounts.main.isLogin;
 
   late final isEditing = signal(false);
   late final favInfo = {};
 
+  LiveAreaController(this.vsync);
+  final TickerProvider vsync;
   TabController? tabController;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     if (isLogin) {
       queryFavTags();
     }
@@ -40,10 +41,11 @@ class LiveAreaController extends CommonListController<List<AreaList>?, AreaList>
 
   @override
   bool customHandleResponse(bool isRefresh, Success<List<AreaList>?> response) {
-    assert(tabController == null);
+    tabController?.dispose();
+    tabController = null;
     final length = response.response?.length;
     if (length != null && length != 0) {
-      tabController = TabController(length: length, vsync: this);
+      tabController = TabController(length: length, vsync: vsync);
     }
     return super.customHandleResponse(isRefresh, response);
   }
@@ -87,9 +89,9 @@ class LiveAreaController extends CommonListController<List<AreaList>?, AreaList>
   }
 
   @override
-  void onClose() {
+  void release() {
     tabController?.dispose();
     tabController = null;
-    super.onClose();
+    super.release();
   }
 }

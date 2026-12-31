@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -17,6 +16,7 @@ import 'package:pilinarafuture/models_new/article/article_list/list.dart';
 import 'package:pilinarafuture/pages/article_list/controller.dart';
 import 'package:pilinarafuture/pages/article_list/widgets/item.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -30,11 +30,9 @@ class ArticleListPage extends StatefulWidget {
   State<ArticleListPage> createState() => _ArticleListPageState();
 }
 
-class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
-  late final _controller = Get.put(
-    ArticleListController(widget.id),
-    tag: widget.id,
-  );
+class _ArticleListPageState extends State<ArticleListPage>
+    with GridMixin, ModelOwner {
+  late final _controller = own(ArticleListController(widget.id));
 
   bool _reverse = false;
   late EdgeInsets padding;

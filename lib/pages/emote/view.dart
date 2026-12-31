@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -16,6 +15,7 @@ import 'package:pilinarafuture/models_new/emote/emote.dart';
 import 'package:pilinarafuture/models_new/emote/package.dart';
 import 'package:pilinarafuture/pages/emote/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 
 class EmotePanel extends StatefulWidget {
@@ -28,9 +28,9 @@ class EmotePanel extends StatefulWidget {
 }
 
 class _EmotePanelState extends State<EmotePanel>
-    with AutomaticKeepAliveClientMixin {
-  final EmotePanelController _emotePanelController = Get.put(
-    EmotePanelController(),
+    with AutomaticKeepAliveClientMixin, TickerProviderStateMixin, ModelOwner {
+  late final EmotePanelController _emotePanelController = own(
+    EmotePanelController(this),
   );
 
   @override

@@ -1,7 +1,6 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -30,12 +29,12 @@ import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_create/view.dart';
 import 'package:pilinarafuture/pages/dynamics_topic/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
 class DynTopicPage extends StatefulWidget {
@@ -48,12 +47,16 @@ class DynTopicPage extends StatefulWidget {
 }
 
 class _DynTopicPageState extends State<DynTopicPage>
-    with DynMixin, SingleTickerProviderStateMixin, BaseFabMixin, FabMixin {
+    with
+        DynMixin,
+        SingleTickerProviderStateMixin,
+        BaseFabMixin,
+        FabMixin,
+        ModelOwner {
   late EdgeInsets padding;
   late ColorScheme colorScheme;
-  late final DynTopicController _controller = Get.put(
+  late final DynTopicController _controller = own(
     DynTopicController(widget.id, widget.name),
-    tag: Utils.generateRandomString(8),
   );
 
   @override

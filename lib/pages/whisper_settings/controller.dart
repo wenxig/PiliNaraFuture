@@ -5,11 +5,11 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show GetImSettingsReply, IMSettingType, Setting;
 import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/pages/common/common_data_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 class WhisperSettingsController
-    extends CommonDataController<GetImSettingsReply, PbMap<int, Setting>> {
+    extends DetailPageModel<GetImSettingsReply, PbMap<int, Setting>> {
   WhisperSettingsController({
     required this.imSettingType,
   });
@@ -19,8 +19,8 @@ class WhisperSettingsController
   final Signal<String> title = signal('');
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -15,9 +14,9 @@ import 'package:pilinarafuture/pages/subscription_detail/controller.dart';
 import 'package:pilinarafuture/pages/subscription_detail/widget/sub_video_card.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/sub-detail/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 class SubDetailPage extends StatefulWidget {
   final SubscriptionDetail input;
@@ -41,17 +40,15 @@ class SubDetailPage extends StatefulWidget {
 class _SubDetailPageState extends State<SubDetailPage>
     with
         GridMixin,
-        PageOrderBtnMixin<SubDetailPage, SubDetailData, SubDetailItemModel> {
+        PageOrderBtnMixin<SubDetailPage, SubDetailData, SubDetailItemModel>,
+        ModelOwner {
   @override
   late final SubDetailController controller;
 
   @override
   void initState() {
     super.initState();
-    controller = Get.put(
-      SubDetailController(widget.input),
-      tag: Utils.makeHeroTag(widget.input.id),
-    );
+    controller = own(SubDetailController(widget.input));
   }
 
   @override

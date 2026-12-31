@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -7,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/log_table/controller.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 
 class LogPage<T> extends StatefulWidget {
@@ -17,8 +17,8 @@ class LogPage<T> extends StatefulWidget {
   State<LogPage<T>> createState() => _LogPageState<T>();
 }
 
-class _LogPageState<T> extends State<LogPage<T>> {
-  late final _controller = Get.put<LogController<dynamic, T>>(widget.create());
+class _LogPageState<T> extends State<LogPage<T>> with ModelOwner {
+  late final _controller = own(widget.create());
 
   @override
   Widget build(BuildContext context) {

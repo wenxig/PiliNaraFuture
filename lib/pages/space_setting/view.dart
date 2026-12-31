@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -10,6 +9,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space_setting/privacy.dart';
 import 'package:pilinarafuture/pages/space_setting/controller.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class SpaceSettingPage extends StatefulWidget {
   const SpaceSettingPage({super.key});
@@ -18,8 +18,8 @@ class SpaceSettingPage extends StatefulWidget {
   State<SpaceSettingPage> createState() => _SpaceSettingPageState();
 }
 
-class _SpaceSettingPageState extends State<SpaceSettingPage> {
-  final _controller = Get.put(SpaceSettingController());
+class _SpaceSettingPageState extends State<SpaceSettingPage> with ModelOwner {
+  late final _controller = own(SpaceSettingController());
 
   @override
   Widget build(BuildContext context) {

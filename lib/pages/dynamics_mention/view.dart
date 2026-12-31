@@ -18,6 +18,7 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_mention/group.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/widgets/item.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
@@ -67,9 +68,9 @@ class DynMentionPanel extends StatefulWidget {
   State<DynMentionPanel> createState() => _DynMentionPanelState();
 }
 
-class _DynMentionPanelState
-    extends DebouncedInputState<DynMentionPanel, String> {
-  final _controller = Get.put(DynMentionController());
+class _DynMentionPanelState extends DebouncedInputState<DynMentionPanel, String>
+    with ModelOwner {
+  late final _controller = own(DynMentionController());
   @override
   Duration get duration => const Duration(milliseconds: 300);
 

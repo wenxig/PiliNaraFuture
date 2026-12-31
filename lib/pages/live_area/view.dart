@@ -1,5 +1,4 @@
 import 'package:flutter_sortable_wrap/sortable_wrap.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -19,6 +18,7 @@ import 'package:pilinarafuture/models_new/live/live_area_list/area_list.dart';
 import 'package:pilinarafuture/pages/live_area/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 
@@ -41,8 +41,9 @@ class LiveAreaPage extends StatefulWidget {
   State<LiveAreaPage> createState() => _LiveAreaPageState();
 }
 
-class _LiveAreaPageState extends State<LiveAreaPage> {
-  final _controller = Get.put(LiveAreaController());
+class _LiveAreaPageState extends State<LiveAreaPage>
+    with TickerProviderStateMixin, ModelOwner {
+  late final _controller = own(LiveAreaController(this));
 
   @override
   Widget build(BuildContext context) {

@@ -2,17 +2,16 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/data.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
-class MemberShopController
-    extends CommonListController<SpaceShopData, SpaceShopItem> {
+class MemberShopController extends ListPageModel<SpaceShopData, SpaceShopItem> {
   MemberShopController(this.mid);
 
   final int mid;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

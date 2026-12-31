@@ -2,13 +2,13 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/login.dart';
 import 'package:pilinarafuture/models_new/login_devices/data.dart';
 import 'package:pilinarafuture/models_new/login_devices/device.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
 class LoginDevicesController
-    extends CommonListController<LoginDevicesData, LoginDevice> {
+    extends ListPageModel<LoginDevicesData, LoginDevice> {
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

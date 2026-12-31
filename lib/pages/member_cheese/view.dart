@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -8,6 +7,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/space/space_cheese/item.dart';
 import 'package:pilinarafuture/pages/member_cheese/controller.dart';
 import 'package:pilinarafuture/pages/member_cheese/widgets/item.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class MemberCheese extends StatefulWidget {
@@ -25,16 +25,13 @@ class MemberCheese extends StatefulWidget {
 }
 
 class _MemberCheeseState extends State<MemberCheese>
-    with AutomaticKeepAliveClientMixin, GridMixin {
+    with AutomaticKeepAliveClientMixin, GridMixin, ModelOwner {
   late final MemberCheeseController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      MemberCheeseController(widget.mid),
-      tag: widget.heroTag,
-    );
+    _controller = own(MemberCheeseController(widget.mid));
   }
 
   @override

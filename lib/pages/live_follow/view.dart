@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -13,6 +12,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_follow/item.dart';
 import 'package:pilinarafuture/pages/live_follow/controller.dart';
 import 'package:pilinarafuture/pages/live_follow/widgets/live_item_follow.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class LiveFollowPage extends StatefulWidget {
@@ -22,8 +22,8 @@ class LiveFollowPage extends StatefulWidget {
   State<LiveFollowPage> createState() => _LiveFollowPageState();
 }
 
-class _LiveFollowPageState extends State<LiveFollowPage> {
-  final _controller = Get.put(LiveFollowController());
+class _LiveFollowPageState extends State<LiveFollowPage> with ModelOwner {
+  late final _controller = own(LiveFollowController());
 
   @override
   Widget build(BuildContext context) {

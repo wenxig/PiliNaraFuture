@@ -13,6 +13,7 @@ import 'package:pilinarafuture/models_new/space/space_season_series/season.dart'
 import 'package:pilinarafuture/pages/member_season_series/controller.dart';
 import 'package:pilinarafuture/pages/member_season_series/widget/season_series_card.dart';
 import 'package:pilinarafuture/pages/member_video/view.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class SeasonSeriesPage extends StatefulWidget {
@@ -30,16 +31,13 @@ class SeasonSeriesPage extends StatefulWidget {
 }
 
 class _SeasonSeriesPageState extends State<SeasonSeriesPage>
-    with AutomaticKeepAliveClientMixin, GridMixin {
+    with AutomaticKeepAliveClientMixin, GridMixin, ModelOwner {
   late final SeasonSeriesController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      SeasonSeriesController(widget.mid),
-      tag: widget.heroTag,
-    );
+    _controller = own(SeasonSeriesController(widget.mid));
   }
 
   @override

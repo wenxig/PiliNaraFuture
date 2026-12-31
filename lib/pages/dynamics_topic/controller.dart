@@ -10,12 +10,11 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/item.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/topic_card_list.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/topic_sort_by_conf.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/top_details.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
-class DynTopicController
-    extends CommonListController<TopicCardList?, TopicCardItem> {
+class DynTopicController extends ListPageModel<TopicCardList?, TopicCardItem> {
   final String topicId;
   String topicName;
   DynTopicController(this.topicId, String? name) : topicName = name ?? '';
@@ -36,8 +35,8 @@ class DynTopicController
   late final isLogin = activeAccounts.main.isLogin;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryTop();
     queryData();
   }

@@ -32,11 +32,11 @@ import 'package:pilinarafuture/pages/whisper_detail/widget/chat_item.dart';
 import 'package:pilinarafuture/pages/whisper_link_setting/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 const _kMaxExtent = 625.0;
 const _kConstraints = BoxConstraints(maxWidth: _kMaxExtent);
@@ -55,7 +55,8 @@ class WhisperDetailPage extends CommonRichTextPubPage {
 }
 
 class _WhisperDetailPageState
-    extends CommonRichTextPubPageState<WhisperDetailPage> {
+    extends CommonRichTextPubPageState<WhisperDetailPage>
+    with ModelOwner {
   int _revision = 0;
   @override
   void onChanged(String value) {
@@ -63,9 +64,8 @@ class _WhisperDetailPageState
     super.onChanged(value);
   }
 
-  late final _whisperDetailController = Get.put(
+  late final _whisperDetailController = own(
     WhisperDetailController(widget.input),
-    tag: Utils.makeHeroTag(widget.input.talkerId),
   );
 
   @override

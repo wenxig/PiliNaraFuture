@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -12,6 +11,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
 import 'package:pilinarafuture/pages/member_audio/controller.dart';
 import 'package:pilinarafuture/pages/member_audio/widgets/item.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class MemberAudio extends StatefulWidget {
@@ -25,16 +25,13 @@ class MemberAudio extends StatefulWidget {
 }
 
 class _MemberAudioState extends State<MemberAudio>
-    with AutomaticKeepAliveClientMixin, GridMixin {
+    with AutomaticKeepAliveClientMixin, GridMixin, ModelOwner {
   late final MemberAudioController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      MemberAudioController(widget.mid),
-      tag: widget.heroTag,
-    );
+    _controller = own(MemberAudioController(widget.mid));
   }
 
   @override

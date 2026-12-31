@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -16,6 +15,7 @@ import 'package:pilinarafuture/pages/member_guard/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/member-guard/input.dart';
 import 'package:pilinarafuture/routes/_session/members.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -37,7 +37,7 @@ class MemberGuard extends StatefulWidget {
   }
 }
 
-class _MemberGuardState extends State<MemberGuard> {
+class _MemberGuardState extends State<MemberGuard> with ModelOwner {
   String get _userName => widget.input.name;
   Object? get _count => widget.input.count;
   late final MemberGuardController _controller;
@@ -45,10 +45,7 @@ class _MemberGuardState extends State<MemberGuard> {
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      MemberGuardController(widget.input.mid),
-      tag: widget.input.mid.toString(),
-    );
+    _controller = own(MemberGuardController(widget.input.mid));
   }
 
   @override

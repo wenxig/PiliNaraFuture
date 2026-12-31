@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -15,9 +14,9 @@ import 'package:pilinarafuture/models_new/msg/msg_like_detail/item.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/like_detail/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/msg-like-detail/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 class LikeDetailPage extends StatefulWidget {
   final LikeDetail input;
@@ -28,10 +27,9 @@ class LikeDetailPage extends StatefulWidget {
   State<LikeDetailPage> createState() => _LikeDetailPageState();
 }
 
-class _LikeDetailPageState extends State<LikeDetailPage> {
-  late final LikeDetailController _controller = Get.put(
+class _LikeDetailPageState extends State<LikeDetailPage> with ModelOwner {
+  late final LikeDetailController _controller = own(
     LikeDetailController(widget.input),
-    tag: Utils.generateRandomString(8),
   );
 
   @override

@@ -7,18 +7,18 @@ import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 class MemberDynamicsController
-    extends CommonListController<DynamicsDataModel, DynamicItemModel> {
+    extends ListPageModel<DynamicsDataModel, DynamicItemModel> {
   MemberDynamicsController(this.mid);
   int mid;
   String offset = '';
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

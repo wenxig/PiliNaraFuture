@@ -7,13 +7,13 @@ import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like/data.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like/item.dart';
-import 'package:pilinarafuture/pages/common/common_data_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 
 class LikeMeController
     extends
-        CommonDataController<
+        DetailPageModel<
           MsgLikeData,
           Pair<List<MsgLikeItem>, List<MsgLikeItem>>
         > {
@@ -23,8 +23,8 @@ class LikeMeController
   bool isEnd = false;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
