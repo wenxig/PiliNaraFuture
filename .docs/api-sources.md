@@ -23,5 +23,19 @@
 - 历史弹幕在 bpi-rs 的[日期](https://github.com/Yuelioi/bpi-rs/blob/6d96bf86e550f2d4d8ec0a0e486a1e2760bbe1e3/tests/contracts/danmaku/json-read/history-dates/contract.json)与[快照](https://github.com/Yuelioi/bpi-rs/blob/6d96bf86e550f2d4d8ec0a0e486a1e2760bbe1e3/tests/contracts/danmaku/non-json-read/web-history-seg/contract.json)里都能找到 GET、未登录和成功样本。与[本项目一周实测](full-danmaku-benchmark.md)相互印证。该窗口没有验证全部历史日期。
 - Web 推荐在 [Rust 契约](https://github.com/Yuelioi/bpi-rs/blob/6d96bf86e550f2d4d8ec0a0e486a1e2760bbe1e3/tests/contracts/video/player-read/homepage-recommendations/contract.json)、[Python 定义](https://github.com/laowumdzz/bilibili-api-python/blob/ce0541cce762b47791a582942f34a5ea7872bec0/bilibili_api/data/api/homepage.json)与[另一份调用实现](https://github.com/cv-cat/BilibiliApis/blob/0234d8188b40314d011358d60424bb88fd291a1f/apis/bili_apis.py)中均为 GET。App 推荐走另外一个域名。直播弹幕连接信息有 [Rust 契约](https://github.com/Yuelioi/bpi-rs/tree/6d96bf86e550f2d4d8ec0a0e486a1e2760bbe1e3/tests/contracts/live/room-interaction-read/danmu-info)，同一索引未命中完整直播播放地址。后者可在 [Python 直播定义](https://github.com/laowumdzz/bilibili-api-python/blob/ce0541cce762b47791a582942f34a5ea7872bec0/bilibili_api/data/api/live.json)核对。
 - 弹幕撤回是本轮发现的明确方法分歧。[较早定义](https://github.com/nooblong/bilibili-api/blob/4789508a93f3a39b7d3c896273309db892a9cc8b/bilibili_api/data/api/video.json)标成 GET，[维护版的更正](https://github.com/laowumdzz/bilibili-api-python/commit/9310760e75483a651b9f0dc6e3b30f44f40c3144)与应用现用 POST 一致。只核对源码，没有执行写操作。
+- 私信已读回执的应用实现用 GET，[维护版的定义](https://github.com/laowumdzz/bilibili-api-python/blob/ce0541cce762b47791a582942f34a5ea7872bec0/bilibili_api/data/api/session.json)列出 POST。Apifox 未收录。保留旧请求方法，不使用真实账号尝试两种写入。
 
 以上第三方样本均归原项目。没有运行外部项目，也没有向任何资料仓库或第三方服务提供用户凭据。
+
+## 离线校验
+
+地址集中后将 11 个既有字面量纳入清单，并合并了一个重复地址，合计 319 项。合并前的 309 项统计保持原口径。清单不包含客户端自身的发布查询。执行以下命令即可复核。
+
+```sh
+.fvm/flutter_sdk/bin/dart tool/check_architecture.dart
+./tool/test.sh --no-pub test/api_contracts_test.dart test/http/endpoint_test.dart
+```
+
+[调用清单](../tool/contracts/bilibili.tsv) 按字段、请求方法、完整静态地址、来源四列保存。`legacy` 仅限已存在的调用，横线标识只参与请求分类的常量。Apifox 末列编号可直接拼为 `https://bacnext.apifox.cn/<编号>.md`。变更须核对页面中的服务器、方法、路径、认证、参数及响应结构，登记对应编号并更新离线用例。
+
+检查器在解析依赖时复用语法树。它会拒绝缺失或变更的地址、直接调用的方法不符以及直接以 B 站地址字面量调用常规 HTTP 方法的情况。它不会联网，也不验证页面编号的内容。通过变量、封装函数或枚举动态选择的请求、签名参数、响应解析及跨平台浏览器桥接仍需专项测试。

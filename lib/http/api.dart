@@ -1,4 +1,3 @@
-import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/constants.dart';
 
 abstract final class Api {
@@ -410,10 +409,6 @@ abstract final class Api {
 
   // 黑名单
   static const String blackList = '/x/relation/blacks';
-
-  // github 获取最新版
-  static const String latestApp =
-      'https://api.github.com/repos/${Constants.repository}/releases';
 
   // 多少人在看
   // https://api.bilibili.com/x/player/online/total?aid=913663681&cid=1203559746&bvid=BV1MM4y1s7NZ&ts=56427838
@@ -969,6 +964,7 @@ abstract final class Api {
 
   static const String liveEditPlugs =
       '${HttpString.liveBaseUrl}/xlive/web-ucenter/v1/labs/EditPlugs';
+
   // 账号、互动视频、弹幕归档和投稿共用同一份地址声明。
   static const String guestIdentity = '/x/frontend/finger/spi';
   static const String storyEdge = '/x/stein/edgeinfo_v2';

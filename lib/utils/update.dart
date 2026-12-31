@@ -7,7 +7,6 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:collection/collection.dart';
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -133,7 +132,7 @@ abstract final class Update {
     try {
       final includePreRelease = prefs.read(K.preReleaseUpdate);
       final res = await Request().get(
-        includePreRelease ? Api.latestApp : '${Api.latestApp}/latest',
+        includePreRelease ? Constants.releasesApi : '${Constants.releasesApi}/latest',
         options: Options(
           headers: {'user-agent': BrowserUa.mob},
           extra: {'account': const NoAccount()},

@@ -1,6 +1,7 @@
 abstract final class Constants {
   static const appName = 'PiliNaraFuture';
   static const repository = 'wenxig/PiliNaraFuture';
+  static const releasesApi = 'https://api.github.com/repos/$repository/releases';
   static const sourceCodeUrl = 'https://github.com/$repository';
   static const upstreamCodeUrl = 'https://github.com/Starfallan/PiliNara';
     

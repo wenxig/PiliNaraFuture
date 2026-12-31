@@ -169,6 +169,7 @@ Future<void> build(String target, List<String> options) async {
     'packages/anti_deepseek',
     'packages/canvas_danmaku',
     'tool/check_architecture.dart',
+    'tool/contracts',
     'tool/performance',
     'tool/full_danmaku_benchmark.dart',
     'tool/test.sh',

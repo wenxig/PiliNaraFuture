@@ -5,13 +5,16 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:collection/collection.dart';
 
+import 'contracts/api.dart';
+
 const _prefix = 'package:pilinarafuture/';
 
 /// Count distinct file pairs, not individual show/hide clauses. Include every
 /// conditional target so an import used only on Web cannot bypass the check.
 final class Source {
-  Source(String path, String content) {
+  Source(String path, String content, {ApiAudit? audit}) {
     final unit = parseString(content: content, path: path).unit;
+    audit?.add(path, unit);
     final base = Uri.parse('$_prefix$path');
     void add(StringLiteral literal, String reason) {
       final uri = base.resolve(literal.stringValue!).toString();
@@ -259,9 +262,10 @@ void main(List<String> args) {
           .where((p) => p.endsWith('.dart') && !p.startsWith('grpc/bilibili/'))
           .toList()
         ..sort();
+  final audit = ApiAudit(File('tool/contracts/bilibili.tsv').readAsLinesSync());
   final app = Architecture({
     for (final file in files)
-      file: Source(file, File('lib/$file').readAsStringSync()),
+      file: Source(file, File('lib/$file').readAsStringSync(), audit: audit),
   });
   final output = File(args.isEmpty ? 'build/architecture.json' : args.single);
   output.parent.createSync(recursive: true);
@@ -271,7 +275,7 @@ void main(List<String> args) {
     'cyclic components ${app.cycles.map((c) => c.length).join(", ")}',
   );
   stdout.writeln(output.path);
-  for (final violation in app.violations) {
+  for (final violation in app.violations.followedBy(audit.violations)) {
     stderr.writeln(violation);
     exitCode = 1;
   }
