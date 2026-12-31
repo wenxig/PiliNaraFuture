@@ -215,7 +215,7 @@ class _SearchReveal extends CustomClipper<Rect> {
       oldClipper.progress != progress;
 }
 
-class _Entry extends Page<dynamic> {
+class _Entry extends Page<dynamic> implements AppPageSettings {
   _Entry(
     this.input,
     this.number, {
@@ -233,10 +233,10 @@ class _Entry extends Page<dynamic> {
          arguments: input.arguments,
        );
   final PageFactory builder;
+  @override
   final RouteInput input;
   final bool fade;
-  bool get isPlayback =>
-      input.id == RouteId.videoV || input.id == RouteId.liveRoom;
+  bool get isPlayback => input.id.isPlayback;
 
   // History can replay the same entry after its old player was disposed.
   final int number;

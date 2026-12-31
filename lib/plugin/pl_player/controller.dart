@@ -6,9 +6,9 @@ import 'dart:ui' as ui;
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:easy_debounce/easy_throttle.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart'
     show DeviceOrientation, HapticFeedback, KeyDownEvent;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -66,9 +66,12 @@ import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/router/navigation.dart' show nav;
+import 'package:pilinarafuture/router/route_id.dart';
+import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
+import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/state/signals.dart';
@@ -442,17 +445,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late bool _isAutoEnterPip = false;
   bool get isAutoEnterPip => _isAutoEnterPip;
 
-  static bool get _isCurrVideoPage {
-    final routing = Get.routing;
-    if (routing.route is! GetPageRoute) {
-      return false;
-    }
-    return _isVideoPage(routing.current);
-  }
-
-  static bool _isVideoPage(String routeName) {
-    return routeName == '/videoV' || routeName == '/liveRoom';
-  }
+  static bool get _isCurrVideoPage => routeStackObserver.exposedPage.isPlayback;
 
   bool get _isInInAppPip {
     return PipOverlayService.isInPipMode || LivePipOverlayService.isInPipMode;
@@ -2993,7 +2986,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (isPipMode) return false;
     if (_autoAudioState == AutoAudioOnlyState.manualAudioOnly) return false;
     if (_autoAudioState == AutoAudioOnlyState.autoAudioOnly) return false;
-    if (Get.currentRoute == '/audio') return false;
+    if (routeStackObserver.currentPage == RouteId.audio) return false;
     // 点播有独立音轨才可切；直播没有音轨限制
     if (!isLive && !_hasIndependentAudioTrack) return false;
     return true;

@@ -21,8 +21,8 @@ void configureNavigation(AppNavigation nav) {
     ..observers = [
       GetObserver(null, Get.routing),
       RouteActivityObserver(nav.activity),
-      routeObserver,
       routeStackObserver,
+      routeObserver,
       RouteRestoreService.instance,
       FlutterSmartDialog.observer,
     ];

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/pip_mini_video_content.dart';
@@ -10,7 +9,9 @@ import 'package:pilinarafuture/common/widgets/pip_window.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
+import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
@@ -75,10 +76,6 @@ class LivePipOverlayService {
     if (isCurrentOwner(controller)) {
       _isFromPop = true;
     }
-  }
-
-  static bool _isVideoLikeRoute(String route) {
-    return route.startsWith('/video') || route.startsWith('/liveRoom');
   }
 
   static void _setSystemAutoPipEnabled(
@@ -147,6 +144,7 @@ class LivePipOverlayService {
     _savedController = controller;
     _savedPlayerController = plPlayerController;
 
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
     late final OverlayEntry entry;
     _overlayEntry = entry = OverlayEntry(
       builder: (context) => PipWindow(
@@ -182,13 +180,16 @@ class LivePipOverlayService {
     );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_isInPipMode || !identical(_overlayEntry, entry)) return;
       try {
-        final overlayContext = Get.overlayContext ?? context;
-        Overlay.of(overlayContext).insert(_overlayEntry!);
+        if (overlay == null || !overlay.mounted) {
+          throw StateError('The mini player lost its overlay');
+        }
+        overlay.insert(entry);
 
         // 允许应用内小窗继续使用 Auto-PiP 手势
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!_isInPipMode) return;
+          if (!_isInPipMode || !identical(_overlayEntry, entry)) return;
           _setSystemAutoPipEnabled(plPlayerController, true);
         });
       } catch (e) {
@@ -246,8 +247,7 @@ class LivePipOverlayService {
     _overlayEntry = null;
 
     // 小窗结束后，仅在视频/直播详情页中保留系统 Auto-PiP，其余场景立即关闭防止误触发
-    final currentRoute = Get.currentRoute;
-    final keepAutoPip = _isVideoLikeRoute(currentRoute);
+    final keepAutoPip = routeStackObserver.currentPage.isPlayback;
     _setSystemAutoPipEnabled(playerController, keepAutoPip);
 
     void removeAndCallback() {

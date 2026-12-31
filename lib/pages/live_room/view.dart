@@ -56,6 +56,7 @@ import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
+import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
@@ -799,7 +800,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   }
 
   /// [manual] 为三点菜单手动触发：不受设置开关约束
-  bool _shouldStartLivePip({bool manual = false}) {
+  bool _shouldStartLivePip({bool fromPop = false, bool manual = false}) {
     if (!manual && !Pref.enableInAppPip) {
       return false;
     }
@@ -816,14 +817,15 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       return false;
     }
     // 如果即将进入听视频界面，不开启小窗(没啥用，直播间没有相关入口，但还是留着吧？)
-    if (Get.currentRoute == '/audio') {
-      return false;
-    }
-    return true;
+    return routeStackObserver.allowsMiniPlayer(
+      owner: observedPage,
+      popping: fromPop,
+      manual: manual,
+    );
   }
 
   void _startLivePipIfNeeded({bool fromPop = false, bool manual = false}) {
-    if (!_shouldStartLivePip(manual: manual)) {
+    if (!_shouldStartLivePip(fromPop: fromPop, manual: manual)) {
       return;
     }
     // 设置小窗模式标志

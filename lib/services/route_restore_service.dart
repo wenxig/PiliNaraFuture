@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:get/get.dart';
 
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
@@ -12,6 +11,7 @@ import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -86,14 +86,16 @@ class RouteRestoreService extends NavigatorObserver {
     if (pending != null && topRoute.settings.name == '/') {
       _page = pending;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (Get.currentRoute == '/' && Pref.enableAndroidRouteRestore) {
+        if (identical(_topPage, topRoute) &&
+            topRoute.isCurrent &&
+            Pref.enableAndroidRouteRestore) {
           _restore(pending);
         }
       });
     } else {
       _page = snapshot(
         topRoute.settings,
-        parameters: topRoute is GetPageRoute ? topRoute.parameter : null,
+        parameters: RouteStackObserver.inputOf(topRoute.settings)?.params,
       );
     }
     unawaited(_save());

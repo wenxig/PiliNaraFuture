@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/pip_window.dart';
@@ -9,7 +8,7 @@ import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
@@ -17,37 +16,6 @@ import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-
-class VideoStackManager {
-  static int _videoPageCount = 0;
-
-  static void increment() {
-    _videoPageCount++;
-    _log('increment: count = $_videoPageCount');
-  }
-
-  static void decrement() {
-    if (_videoPageCount > 0) {
-      _videoPageCount--;
-      _log('decrement: count = $_videoPageCount');
-    }
-  }
-
-  static int getCount() => _videoPageCount;
-
-  static bool isReturningToVideo() {
-    final result = _videoPageCount > 1;
-    if (result) {
-      _log('isReturningToVideo check: true (count = $_videoPageCount)');
-    }
-    return result;
-  }
-
-  static void _log(String msg) {
-    if (!kDebugMode) return;
-    logger.i('[VideoStackManager] $msg');
-  }
-}
 
 class PipOverlayService {
   static bool isVertical = false;
@@ -117,19 +85,14 @@ class PipOverlayService {
     }
   }
 
-  static bool isVideoLikeRoute(String route) {
-    return route.startsWith('/video') || route.startsWith('/liveRoom');
-  }
-
   /// 静默移除 [context] 所在路由正下方连续的视频/直播播放页，返回移除数量。
   /// 手动进小窗前调用：这些页面若留在栈内，当前页 pop 后会作为新顶层收到
   /// didPopNext，发现小窗里不是自己的内容而把小窗关掉。removeRoute 只发
   /// didRemove，RouteObserver 不会据此触发 didPopNext；被移除的页面按普通
   /// 离栈语义 dispose（下一帧），最终由小窗独占播放器。
-  /// 这里是破坏性删除，用精确路由名而非 isVideoLikeRoute 的前缀匹配：
-  /// /videoWeb（UP 主投稿页）等同前缀的非播放页不能被误删
+  /// 只允许明确声明为播放页的路由，保留作者投稿等其他页面。
   static int removeNestedVideoLikeRoutesBelow(BuildContext context) {
-    final navigator = Get.key.currentState;
+    final navigator = nav.navigatorKey.currentState;
     final current = ModalRoute.of(context);
     if (navigator == null || current == null) {
       return 0;
@@ -395,6 +358,7 @@ class PipOverlayService {
       _savedControllers.addAll(additionalControllers);
     }
 
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
     late final OverlayEntry overlayEntry;
     _overlayEntry = overlayEntry = OverlayEntry(
       builder: (context) => PipWindow(
@@ -430,12 +394,14 @@ class PipOverlayService {
         return;
       }
       try {
-        final overlayContext = Get.overlayContext ?? context;
-        Overlay.of(overlayContext).insert(overlayEntry);
+        if (overlay == null || !overlay.mounted) {
+          throw StateError('The mini player lost its overlay');
+        }
+        overlay.insert(overlayEntry);
 
         // 允许应用内小窗继续使用 Auto-PiP 手势
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!isInPipMode) return;
+          if (!isInPipMode || !identical(_overlayEntry, overlayEntry)) return;
           _setSystemAutoPipEnabled(plPlayerController, true);
         });
       } catch (e) {
@@ -555,8 +521,7 @@ class PipOverlayService {
     _overlayEntry = null;
 
     // 小窗结束后，仅在视频/直播详情页中保留系统 Auto-PiP，其余场景立即关闭防止误触发
-    final currentRoute = Get.currentRoute;
-    final keepAutoPip = isVideoLikeRoute(currentRoute);
+    final keepAutoPip = routeStackObserver.currentPage.isPlayback;
     _setSystemAutoPipEnabled(playerController, keepAutoPip);
 
     // 如果需要清理，先停止播放器

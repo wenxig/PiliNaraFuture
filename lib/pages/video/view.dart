@@ -86,6 +86,7 @@ import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
+import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart'
     show shutdownTimerService;
@@ -326,7 +327,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   @override
   void initState() {
     super.initState();
-    VideoStackManager.increment(); // 追踪视频页面层级
     final bool fromPip = widget.args['fromPip'] ?? false;
     final String? targetContextKey = PipOverlayService.contextKeyFromArgs(
       widget.args,
@@ -909,7 +909,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   @override
   void dispose() {
-    VideoStackManager.decrement(); // 减少视频页面层级追踪
     // 仍是 owner 才释放；被下层页面在 didPopNext 收回后这里不能再清
     final wasPageOwner = identical(videoDetailController.pageOwner, this);
     if (wasPageOwner) {
@@ -3054,7 +3053,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }
 
   void _onPopInvokedWithResult(bool didPop, result) {
-    final returningToVideoPage = _isReturningToVideoPageInStack();
+    final returningToVideoPage =
+        routeStackObserver.afterPop(observedPage) == RouteId.videoV;
     if (didPop && PlatformUtils.isAndroid) {
       // 参考上游逻辑：返回时立即强制清空 Auto-PiP 状态，切断系统自动进入的时机，防止误触
       plPlayerController?.disableAutoEnterPip();
@@ -3108,19 +3108,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     );
   }
 
-  bool _isReturningToVideoPageInStack() {
-    final previousRoute = Get.previousRoute;
-    return VideoStackManager.getCount() > 1 &&
-        previousRoute.startsWith('/video');
-  }
-
-  /// [manual] 为三点菜单手动触发：不受设置开关约束；嵌套的视频/直播页在
-  /// 触发前已被静默移除，且 didRemove 会把 Get.previousRoute 改写成被移除页
-  /// 的名字，栈判断在此路径下既无必要也不可信
   bool _shouldStartInAppPip({bool fromPop = false, bool manual = false}) {
-    _logSponsorBlock(
-      'Checking PiP: count=${VideoStackManager.getCount()}, previousRoute=${Get.previousRoute}, manual=$manual',
-    );
     if (videoDetailController.plPlayerController.isCloseAll) return false;
     if (!manual && !Pref.enableInAppPip) {
       _logSponsorBlock('Reject PiP: in-app PiP is disabled in settings');
@@ -3151,27 +3139,11 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       return false;
     }
 
-    // 如果即将进入听视频界面，不开启小窗
-    if (Get.currentRoute == '/audio') {
-      _logSponsorBlock('Reject PiP: Navigating to audio page');
-      return false;
-    }
-    final prevRoute = Get.previousRoute;
-    if (!manual && VideoStackManager.isReturningToVideo()) {
-      // 如果返回的页面不是视频或直播详情页，允许开启小窗
-      if (!prevRoute.startsWith('/video') &&
-          !prevRoute.startsWith('/liveRoom')) {
-        _logSponsorBlock(
-          'Allowing PiP: Returning to non-video page ($prevRoute)',
-        );
-      } else {
-        _logSponsorBlock(
-          'Reject PiP: isReturningToVideo is true (Stack Count = ${VideoStackManager.getCount()}, Previous = $prevRoute)',
-        );
-        return false;
-      }
-    }
-    return true;
+    return routeStackObserver.allowsMiniPlayer(
+      owner: observedPage,
+      popping: fromPop,
+      manual: manual,
+    );
   }
 
   /// 三点菜单「应用内画中画」：不依赖设置开关，把当前视频临时收进小窗。
