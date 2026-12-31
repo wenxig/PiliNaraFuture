@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/http/browser_relay.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -110,7 +111,7 @@ void configureNavigation(AppNavigation nav) {
     ..onAddressChanged = RouteRestoreService.instance.addressChanged
     ..observers = [
       GetObserver(null, Get.routing),
-      RouteParametersObserver(),
+      RouteParametersObserver(nav.activity),
       routeObserver,
       routeStackObserver,
       RouteRestoreService.instance,
@@ -120,12 +121,17 @@ void configureNavigation(AppNavigation nav) {
 
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
+  if (const bool.fromEnvironment('pili.captureStartup')) {
+    appPerformance.start();
+  }
+  final startup = appPerformance.begin(Operation.startup);
   await loadAppStrings(WidgetsBinding.instance.platformDispatcher.locales);
   initializeMediaPlayback();
   await _initAppPath();
   try {
-    await GStorage.init();
+    await appPerformance.measure(Operation.storage, GStorage.init);
   } catch (e) {
+    startup?.end(Outcome.failed);
     await LoggerUtils.recordDiagnostic('应用存储初始化失败', {
       'errorType': e.runtimeType.toString(),
     });
@@ -230,6 +236,9 @@ void main() async {
   await RouteRestoreService.instance.load();
 
   configureNavigation(nav);
+  if (startup != null) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => startup.end());
+  }
   if (Pref.enableLog) {
     // 异常捕获 logo记录
     final customParameters = {

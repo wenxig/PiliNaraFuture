@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/router/route_activity.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/routes/space/[mid]/params.dart'
@@ -28,8 +30,14 @@ export 'package:pilinarafuture/router/targets.dart';
 final nav = AppNavigation();
 
 class RouteParametersObserver extends NavigatorObserver {
+  RouteParametersObserver([this.activity]);
+  final RouteActivity? activity;
+
   @override
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    if (topRoute is _AppPageRoute && previousTopRoute is! PopupRoute) {
+      activity?.show(topRoute._id);
+    }
     if (topRoute is GetPageRoute) {
       Get.parameters = topRoute.parameter ?? <String, String>{};
     }
@@ -253,6 +261,7 @@ class _Entry extends Page<dynamic> {
 class AppNavigation extends RouterDelegate<RouteInformation>
     with ChangeNotifier, PopNavigatorRouterDelegateMixin<RouteInformation> {
   AppNavigation({this.builder, this.resolve = resolveLocation});
+  final activity = RouteActivity(appPerformance);
   final Future<RouteInput> Function(RouteInput) resolve;
   final Widget Function(RouteInput)? builder;
   late final _pages = [

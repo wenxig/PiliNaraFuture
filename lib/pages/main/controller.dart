@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -107,6 +108,7 @@ class MainController extends GetxController
       (tab) => tab.name == restoredTab,
     );
     if (restoredIndex >= 0) selectedIndex.value = restoredIndex;
+    _selectScene(navigationBars[selectedIndex.value]);
 
     controller = mainTabBarView
         ? _MainTabController(
@@ -333,12 +335,22 @@ class MainController extends GetxController
     }
   }
 
+  void _selectScene(NavigationBarType tab) {
+    nav.activity.selectRoot(switch (tab) {
+      NavigationBarType.home => Scene.home,
+      NavigationBarType.dynamics => Scene.dynamics,
+      NavigationBarType.shorts => Scene.shorts,
+      NavigationBarType.mine => Scene.member,
+    });
+  }
+
   void setIndex(int value, {bool report = true}) {
     feedBack();
 
     final currentNav = navigationBars[value];
     if (value != selectedIndex.value) {
       selectedIndex.value = value;
+      _selectScene(currentNav);
       RouteRestoreService.instance.updateTabs(main: currentNav.name);
       if (report) {
         nav.selectTab(
