@@ -253,6 +253,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   StreamSubscription? _controlsListener;
   StreamSubscription? _layoutListener;
   void _onControlChanged(bool val) {
+    _tapGestureRecognizer.cancelPendingTap();
     final visible = val && !plPlayerController.controlsLock.value;
     if (!visible && PlatformUtils.isDesktop) {
       plPlayerController.hideDesktopProgressPreview();
@@ -1596,9 +1597,11 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           plPlayerController.triggerFullScreen(status: !isFullScreen);
         }
       default:
-        // 第二次按下时先撤回单击反馈，再由双击动作决定最终状态。
+        // 快速双击取消等待，较慢的双击撤回已显示的单击反馈。
         if (_tapGestureRecognizer.handledEarly) {
           plPlayerController.controls = _controlsBeforeTap;
+        } else {
+          _tapGestureRecognizer.cancelPendingTap();
         }
         onDoubleTapDownMobile(details);
     }

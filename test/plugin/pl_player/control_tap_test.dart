@@ -5,7 +5,7 @@ import 'package:pilinarafuture/common/widgets/gesture/immediate_tap_gesture_reco
 import 'package:pilinarafuture/common/widgets/gesture/player_gesture_recognizer.dart';
 
 void main() {
-  testWidgets('抬手立即反馈，双击可撤回，长按和拖动不触发', (tester) async {
+  testWidgets('单击短暂等待，快速双击不闪动，慢双击可撤回，长按和拖动不触发', (tester) async {
     var visible = false;
     late bool beforeTap;
     final events = <String>[];
@@ -21,6 +21,8 @@ void main() {
         if (tap.handledEarly) {
           visible = beforeTap;
           events.add('undo');
+        } else {
+          tap.cancelPendingTap();
         }
       }
       ..onDoubleTap = () => events.add('double');
@@ -47,6 +49,9 @@ void main() {
     final first = await tester.startGesture(point);
     await first.moveBy(const Offset(5, 0));
     await first.up();
+    await tester.pump(const Duration(milliseconds: 119));
+    expect(events, isEmpty);
+    await tester.pump(const Duration(milliseconds: 1));
     expect(events, ['show']);
     await tester.pump(kDoubleTapTimeout);
     expect(events, ['show']);
@@ -54,14 +59,23 @@ void main() {
       events.clear();
       final action = initial ? 'hide' : 'show';
       await tester.tapAt(point);
-      expect(visible, !initial);
+      expect(visible, initial);
       await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(point);
+      await tester.pump(kDoubleTapTimeout);
+      expect(events, ['double']);
+      expect(visible, initial);
+      events.clear();
+      await tester.tapAt(point);
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(visible, !initial);
       await tester.tapAt(point);
       expect(visible, initial);
       await tester.pump(kDoubleTapTimeout);
       expect(events, [action, 'undo', 'double']);
       events.clear();
       await tester.tapAt(point);
+      await tester.pump(const Duration(milliseconds: 120));
       expect(visible, !initial);
       await tester.pump(kDoubleTapTimeout);
       expect(events, [action]);
