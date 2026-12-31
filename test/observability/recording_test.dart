@@ -1,0 +1,142 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/observability/recording.dart';
+
+void main() {
+  test(
+    'nearest rank and separate per-frame budgets at changing refresh rates',
+    () {
+      final r = Recording()
+        ..submitted(12, Scene.home, 60)
+        ..submitted(13, Scene.video, 120)
+        ..submitted(14, Scene.video, 90)
+        ..rendered(11, 99999, 99999, 99999)
+        ..rendered(12, 15000, 15000, 31000)
+        ..rendered(13, 8334, 2000, 11000)
+        ..rendered(13, 9000, 2000, 11000)
+        ..rendered(14, 2000, 11112, 14000);
+      final report = r.report();
+      expect(report.frameStats.overBudget, 2);
+      expect(report.frameStats.count, 3);
+      expect(report.frameStats.build.percentile(50), 8334);
+      expect(report.scenes[Scene.home]!.overBudget, 0);
+      expect(report.scenes[Scene.video]!.overBudget, 2);
+      expect(report.frameStats.total.percentile(99), 31000);
+      expect(Distribution([]).percentile(99), isNull);
+      expect(Distribution(List.generate(100, (i) => i + 1)).percentile(95), 95);
+      expect(() => Distribution([1]).percentile(0), throwsRangeError);
+    },
+  );
+
+  test('ending a recording drains only previously submitted frames', () {
+    var now = 0;
+    final r = Recording(nowUs: () => now, maxFrames: 2, maxSpans: 1);
+    final span = r.begin(Operation.page, Scene.comments)!;
+    r
+      ..submitted(1, Scene.comments, double.nan)
+      ..submitted(2, Scene.comments, 90)
+      ..submitted(3, Scene.comments, 120);
+    expect(r.begin(Operation.page, Scene.home), isNull);
+    now = 100;
+    r.stop();
+    now = 300;
+    span.end();
+    r
+      ..submitted(4, Scene.home, 120)
+      ..rendered(4, 2000, 5000, 8000)
+      ..rendered(1, 2000, 5000, 8000);
+    final report = r.report();
+    expect(report.durationUs, 100);
+    expect(report.frames.single.scene, Scene.comments);
+    expect(report.frames.single.hz, 60);
+    expect(report.estimatedRefreshRates, 1);
+    expect(report.unreportedFrames, 1);
+    expect(report.omittedFrames, 1);
+    expect(report.omittedSpans, 1);
+    expect(report.spans.single.outcome, Outcome.incomplete);
+    expect(report.spans.single.durationUs, 100);
+    expect(report.operations[Operation.page]!.duration.count, 0);
+    r.rendered(2, 1, 2, 3);
+    expect(report.frames, hasLength(1));
+  });
+
+  test(
+    'parallel traces retain lineage and never capture errors or payloads',
+    () async {
+      final r = Recording();
+      const secret = 'https://example.test/?token=PRIVATE';
+      final gate = Completer<void>();
+      final first = r.measure(Operation.page, Scene.video, () async {
+        await gate.future;
+        return r.measure(Operation.api, Scene.video, () async => secret);
+      });
+      final error = StateError(secret);
+      await expectLater(
+        r.measure(Operation.page, Scene.search, () {
+          return r.measure(
+            Operation.api,
+            Scene.search,
+            () async => throw error,
+          );
+        }),
+        throwsA(same(error)),
+      );
+      gate.complete();
+      expect(await first, secret);
+      final report = r.report();
+      expect(report.spans.map((s) => s.parent), [null, null, 1, 0]);
+      expect(report.operations[Operation.api]!.outcomes[Outcome.failed], 1);
+      expect(report.operations[Operation.api]!.duration.count, 1);
+      expect(jsonEncode(report), isNot(contains('PRIVATE')));
+    },
+  );
+
+  testWidgets('disabled monitoring is passive and stopping is idempotent', (
+    tester,
+  ) async {
+    final monitor = PerformanceMonitor();
+    addTearDown(monitor.dispose);
+    final future = Future.value(42);
+    expect(monitor.measure(Operation.page, () => future), same(future));
+    expect(monitor.begin(Operation.page), isNull);
+    monitor
+      ..start()
+      ..start();
+    await tester.pumpWidget(const SizedBox.expand());
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    final stop = monitor.stop();
+    if (monitor.finishing) expect(monitor.stop(), same(stop));
+    await tester.pump(const Duration(seconds: 2));
+    await stop;
+    expect(monitor.report, isNotNull);
+    monitor.clear();
+    expect(monitor.report, isNull);
+    expect(monitor.recording, isFalse);
+  });
+
+  testWidgets('clear and restart ignore queued callbacks and stale spans', (
+    tester,
+  ) async {
+    final monitor = PerformanceMonitor(limit: const Duration(seconds: 1));
+    addTearDown(monitor.dispose);
+    monitor.start();
+    final stale = monitor.begin(Operation.api)!;
+    await tester.pump();
+    final old = monitor.stop();
+    monitor
+      ..clear()
+      ..start();
+    await old;
+    stale.end();
+    monitor.begin(Operation.page)!.end();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 2));
+    expect(monitor.recording, isFalse);
+    expect(monitor.report!.spans.single.operation, Operation.page);
+  });
+}

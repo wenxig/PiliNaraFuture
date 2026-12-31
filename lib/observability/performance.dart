@@ -1,0 +1,150 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:pilinarafuture/observability/recording.dart';
+import 'package:pilinarafuture/observability/report.dart';
+
+export 'package:pilinarafuture/observability/recording.dart' show TraceSpan;
+export 'package:pilinarafuture/observability/report.dart';
+
+final appPerformance = PerformanceMonitor();
+
+/// Attaches to the engine only between an explicit start and stop. No widget
+/// rebuilds or extra frames are scheduled while the user is recording.
+final class PerformanceMonitor extends ChangeNotifier {
+  PerformanceMonitor({
+    this.limit = const Duration(minutes: 5),
+    this.flushTimeout = const Duration(milliseconds: 1250),
+  });
+
+  final Duration limit;
+  final Duration flushTimeout;
+
+  Scene scene = Scene.startup;
+  Recording? _recording;
+  PerformanceReport? _report;
+  Timer? _timer;
+  Completer<void>? _draining;
+  int _generation = 0;
+  final _pointers = <int, TraceSpan>{};
+
+  PerformanceReport? get report => _report;
+  bool get recording => _recording != null && !finishing;
+  bool get finishing => _draining != null;
+
+  TraceSpan? begin(Operation operation) =>
+      recording ? _recording!.begin(operation, scene) : null;
+
+  Future<T> measure<T>(
+    Operation operation,
+    Future<T> Function() task, {
+    Outcome Function(T)? classify,
+  }) => recording
+      ? _recording!.measure(operation, scene, task, classify: classify)
+      : task();
+
+  void start() {
+    if (_recording != null) return;
+    _report = null;
+    _recording = Recording();
+    _timer = Timer(limit, stop);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_pointer);
+    SchedulerBinding.instance.addTimingsCallback(_timings);
+    _observeFrame(++_generation);
+    notifyListeners();
+  }
+
+  void _pointer(PointerEvent event) {
+    if (event is PointerDownEvent) {
+      final span = begin(Operation.pointerToFrame);
+      if (span != null) _pointers[event.pointer] = span;
+    } else if (event is PointerCancelEvent) {
+      _pointers.remove(event.pointer)?.end(Outcome.cancelled);
+    }
+  }
+
+  void _observeFrame(int generation) {
+    final binding = SchedulerBinding.instance;
+    binding.addPostFrameCallback((_) {
+      if (generation != _generation || !recording) return;
+      for (final span in _pointers.values) {
+        span.end();
+      }
+      _pointers.clear();
+      final dispatcher = binding.platformDispatcher;
+      _recording!.submitted(
+        dispatcher.frameData.frameNumber,
+        scene,
+        dispatcher.implicitView?.display.refreshRate ?? 0,
+      );
+      _observeFrame(generation);
+    });
+  }
+
+  void _timings(List<FrameTiming> batch) {
+    final active = _recording;
+    if (active == null) return;
+    for (final timing in batch) {
+      active.rendered(
+        timing.frameNumber,
+        timing.buildDuration.inMicroseconds,
+        timing.rasterDuration.inMicroseconds,
+        timing.totalSpan.inMicroseconds,
+      );
+    }
+    if (finishing && !active.awaitingFrames) _finish();
+  }
+
+  Future<void> stop() {
+    if (_draining case final pending?) return pending.future;
+    final active = _recording;
+    if (active == null) return Future.value();
+    final drained = _draining = Completer<void>();
+    active.stop();
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_pointer);
+    _pointers.clear();
+    _timer?.cancel();
+    if (active.awaitingFrames) {
+      _timer = Timer(flushTimeout, _finish);
+      notifyListeners();
+    } else {
+      _finish();
+    }
+    return drained.future;
+  }
+
+  void _finish() {
+    _report = _recording!.report();
+    _detach();
+    notifyListeners();
+  }
+
+  void _detach() {
+    _timer?.cancel();
+    _timer = null;
+    if (_recording == null) return;
+    if (recording) {
+      GestureBinding.instance.pointerRouter.removeGlobalRoute(_pointer);
+    }
+    _pointers.clear();
+    SchedulerBinding.instance.removeTimingsCallback(_timings);
+    _generation++;
+    _recording = null;
+    _draining?.complete();
+    _draining = null;
+  }
+
+  void clear() {
+    _detach();
+    _report = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _detach();
+    super.dispose();
+  }
+}
