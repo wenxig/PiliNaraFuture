@@ -22,8 +22,6 @@ import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
 import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
-import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
-import 'package:pilinarafuture/pages/emote/controller.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
@@ -112,9 +110,6 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
   @override
   void dispose() {
     _sheet.dispose();
-    Get
-      ..delete<EmotePanelController>()
-      ..delete<DynMentionController>();
     super.dispose();
   }
 

@@ -316,15 +316,10 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
       onCachePos: (offset) => _mentionOffset = offset,
       top: topMentionItem,
     );
-    if (res != null) {
-      if (res is MentionItem) {
-        _onInsertUser(res, fromClick);
-      } else if (res is Set<MentionItem>) {
-        for (final e in res) {
-          _onInsertUser(e, fromClick);
-          fromClick = true;
-        }
-      }
+    if (!mounted || res == null) return;
+    for (final item in res) {
+      _onInsertUser(item, fromClick);
+      fromClick = true;
     }
   }
 

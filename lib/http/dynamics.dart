@@ -1,18 +1,20 @@
-import 'package:pilinarafuture/http/client_ids.dart';
-import 'package:pilinarafuture/http/transport/response.dart';
-import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
-import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
-
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
+import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
 import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
-import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/common/reply/reply_option_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
@@ -31,9 +33,7 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/topic_card_list
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/top_details.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/models_new/followee_votes/vote.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:dio/dio.dart';
 
 abstract final class DynamicsHttp {
   @pragma('vm:notify-debugger-on-exception')
@@ -476,10 +476,12 @@ abstract final class DynamicsHttp {
   }
 
   static Future<LoadingState<List<MentionGroup>?>> dynMention({
+    CancelToken? cancelToken,
     String? keyword,
   }) async {
     final res = await biliHttp.get(
       Api.dynMention,
+      cancelToken: cancelToken,
       queryParameters: {
         if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
         'web_location': 333.1365,

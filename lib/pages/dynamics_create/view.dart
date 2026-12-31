@@ -35,10 +35,7 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_reserve_info/data.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
 import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
-import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
-import 'package:pilinarafuture/pages/dynamics_select_topic/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/view.dart';
-import 'package:pilinarafuture/pages/emote/controller.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -125,10 +122,6 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
   void dispose() {
     _sheet.dispose();
     _titleEditCtr.dispose();
-    Get
-      ..delete<EmotePanelController>()
-      ..delete<SelectTopicController>()
-      ..delete<DynMentionController>();
     super.dispose();
   }
 
@@ -815,7 +808,7 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
       offset: _topicOffset,
       onCachePos: (offset) => _topicOffset = offset,
     );
-    if (res != null) {
+    if (mounted && res != null) {
       _topic.value = Pair(first: res.id, second: res.name);
     }
   }
