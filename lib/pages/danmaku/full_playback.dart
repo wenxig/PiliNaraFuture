@@ -11,6 +11,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
+import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class FullDanmakuPlayback extends StatefulWidget {
@@ -60,12 +61,12 @@ class _FullState extends State<FullDanmakuPlayback>
     player
       ..addPositionListener(_sync)
       ..addStatusLister(_status);
-    queue = DanmakuDownloadQueue.instance;
+    queue = archiveSession.current;
     queue?.archiveRevision.addListener(_onRevision);
     if (queue == null) {
-      DanmakuDownloadQueue.ready.then((_) {
+      archiveSession.ready.then((_) {
         if (!mounted) return;
-        queue = DanmakuDownloadQueue.instance;
+        queue = archiveSession.current;
         queue?.archiveRevision.addListener(_onRevision);
         _archiveChanged();
       }, onError: (Object _) {});

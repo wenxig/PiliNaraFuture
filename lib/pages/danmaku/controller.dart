@@ -5,7 +5,7 @@ import 'dart:math' show log;
 
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/grpc/dm.dart';
-import 'package:pilinarafuture/services/danmaku/download_queue.dart';
+import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
@@ -46,7 +46,7 @@ Future<LoadingState<DmSegMobileReply>> originalSegment(
       .then(
         (result) {
           if (result case Success(:final response)) {
-            DanmakuDownloadQueue.instance?.collectSegment(cid, response.elems);
+            archiveSession.current?.collectSegment(cid, response.elems);
           } else {
             discard();
           }
@@ -72,7 +72,7 @@ Future<List<DanmakuElem>> readLocalDanmaku(FileSource source) async {
 
 Future<void> collectCachedSegments(PlPlayerController player, int cid) async {
   if (player.dataSource case final FileSource file) {
-    DanmakuDownloadQueue.instance?.collectSegment(
+    archiveSession.current?.collectSegment(
       cid,
       await readLocalDanmaku(file),
     );
@@ -83,7 +83,7 @@ Future<void> collectCachedSegments(PlPlayerController player, int cid) async {
   for (final entry in cache.entries.where((e) => e.key.$1 == cid).toList()) {
     final result = await entry.value;
     if (result case Success(:final response)) {
-      DanmakuDownloadQueue.instance?.collectSegment(cid, response.elems);
+      archiveSession.current?.collectSegment(cid, response.elems);
     }
   }
 }

@@ -10,7 +10,7 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:pilinarafuture/services/danmaku/download_queue.dart';
+import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -32,7 +32,7 @@ class DanmakuArchivePage extends StatelessWidget {
   final int? cid;
   @override
   Widget build(BuildContext context) => FutureBuilder<void>(
-    future: DanmakuDownloadQueue.ready,
+    future: archiveSession.ready,
     builder: (_, state) {
       if (state.connectionState == ConnectionState.done && !state.hasError) {
         return _ArchiveContent(cid);
@@ -61,7 +61,7 @@ class _ArchiveContent extends StatefulWidget {
 }
 
 class _ArchiveState extends State<_ArchiveContent> {
-  final queue = DanmakuDownloadQueue.instance!;
+  final queue = archiveSession.current!;
   final selected = <int>{};
   bool exporting = false;
 

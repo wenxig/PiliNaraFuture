@@ -1,124 +1,35 @@
-import 'package:pilinarafuture/http/transport/codec.dart';
-import 'package:pilinarafuture/http/api.dart';
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
-import 'package:dio/dio.dart';
-import 'package:pilinarafuture/http/bili_client.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path/path.dart' as p;
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
-    hide Response;
-import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/http/retry_interceptor.dart';
+import 'package:pilinarafuture/features/danmaku/domain/archive_request.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
-
-class ArchiveFailure implements Exception {
-  const ArchiveFailure(this.code, this.message, [this.retryAfter]);
-  final int code;
-  final String message;
-  final Duration? retryAfter;
-  bool get limited => const {-352, -412, -509, 412, 429}.contains(code);
-  @override
-  String toString() => message;
-}
-
-List<int> archivePayload(Response response, {bool cdn = false}) {
-  final status = response.statusCode ?? 0;
-  if (status != 200) {
-    final retry = response.headers.value('retry-after');
-    Duration? delay;
-    if (retry != null) {
-      final seconds = int.tryParse(retry);
-      if (seconds != null) {
-        delay = Duration(seconds: seconds);
-      } else {
-        try {
-          delay = HttpDate.parse(retry).difference(DateTime.now());
-        } on FormatException {
-          /* use backoff */
-        }
-      }
-    }
-    throw ArchiveFailure(status, '请求失败（HTTP $status）', delay);
-  }
-  final raw = response.data;
-  final type = response.headers.value('content-type')?.toLowerCase() ?? '';
-  if (raw is! List<int>) throw const FormatException('弹幕响应格式错误');
-  // 主客户端关闭了自动解压，Dio 的 bytes 模式也会跳过 responseDecoder。
-  // CDN 使用默认客户端，浏览器传输层同样已经解压。
-  final data = cdn || kIsWeb
-      ? raw
-      : WireCodec.bytes(raw, response.headers.map);
-  if (type.contains('json') || (data.isNotEmpty && data.first == 123)) {
-    final json = jsonDecode(utf8.decode(data));
-    throw ArchiveFailure(
-      json['code'] as int? ?? -1,
-      json['message']?.toString() ?? '历史弹幕请求失败',
-    );
-  }
-  if (!type.contains('octet-stream') && !type.contains('protobuf')) {
-    throw const FormatException('需要 protobuf 弹幕响应');
-  }
-  return data;
-}
 
 class DanmakuDownloadQueue extends ChangeNotifier {
-  static DanmakuDownloadQueue? _instance;
-  static DanmakuDownloadQueue? get instance => _instance;
-  static final Future<void> ready = _initialize();
-
-  static Future<void> _initialize() async {
-    await initializeArchiveDatabase();
-    final queue = _instance = DanmakuDownloadQueue(
-      DanmakuArchive(
-        kIsWeb
-            ? '/danmaku.sqlite'
-            : p.join(appSupportDirPath, 'danmaku.sqlite'),
-      ),
-      fetch: _get,
-      isLoggedIn: () => activeAccounts.main.isLogin,
-    );
-    if (queue.isLoggedIn()) {
-      queue.resumeAfterLogin();
-    } else {
-      unawaited(queue.start());
-    }
-  }
-
   DanmakuDownloadQueue(
     this.archive, {
     required this.fetch,
     required this.isLoggedIn,
     this.now = DateTime.now,
-    this.sleep = Future<void>.delayed,
+    this.sleep,
+    this.cancel,
   });
   final DanmakuArchive archive;
-  final Future<List<int>> Function(
-    String path, {
-    Map<String, dynamic>? query,
-    bool cdn,
-  })
-  fetch;
+  final Future<List<int>> Function(ArchiveRequest) fetch;
+  final void Function()? cancel;
   final bool Function() isLoggedIn;
   final DateTime Function() now;
-  final Future<void> Function(Duration) sleep;
+  final Future<void> Function(Duration)? sleep;
   final archiveRevision = ValueNotifier<int?>(null);
   void _refreshArchive(int cid) {
     archiveRevision.value = null;
     archiveRevision.value = cid;
   }
 
-  static final _cdn = createResourceClient(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 30),
-    ),
-  );
-  bool _running = false;
+  Completer<void>? _active;
+  Future<void>? _closing;
+  Timer? _timer;
+  Completer<void>? _delay;
   int? activeCid;
   int _epoch = 0;
   int get until =>
@@ -129,12 +40,14 @@ class DanmakuDownloadQueue extends ChangeNotifier {
   String get today => beijingDate(now());
 
   void enqueue(int cid, String title, String part) {
+    if (_closing != null) return;
     archive.enqueue(cid, title, part, today);
     notifyListeners();
     start();
   }
 
   void collectSegment(int cid, List<DanmakuElem> items) {
+    if (_closing != null) return;
     if (items.isEmpty ||
         archive.db.select(
           "SELECT 1 FROM tasks WHERE cid=? AND state IN ('queued','login')",
@@ -149,6 +62,7 @@ class DanmakuDownloadQueue extends ChangeNotifier {
   }
 
   void resumeAfterLogin() {
+    if (_closing != null) return;
     archive.db.execute(
       "UPDATE tasks SET state='queued',failures=0,error='' WHERE state='login'",
     );
@@ -157,6 +71,7 @@ class DanmakuDownloadQueue extends ChangeNotifier {
   }
 
   void change(int cid, String state) {
+    if (_closing != null) return;
     if (activeCid == cid) _epoch++;
     archive.db.execute(
       "UPDATE tasks SET state=?,error='',failures=0 WHERE cid=?",
@@ -167,51 +82,70 @@ class DanmakuDownloadQueue extends ChangeNotifier {
   }
 
   void update(int cid) {
+    if (_closing != null) return;
     archive.update(cid, today);
     notifyListeners();
     start();
   }
 
   void remove(int cid) {
+    if (_closing != null) return;
     if (activeCid == cid) _epoch++;
     archive.db.execute('DELETE FROM tasks WHERE cid=?', [cid]);
     _refreshArchive(cid);
     notifyListeners();
   }
 
-  static Future<List<int>> _get(
-    String path, {
-    Map<String, dynamic>? query,
-    bool cdn = false,
-  }) async {
-    final options = Options(
-      responseType: ResponseType.bytes,
-      validateStatus: (_) => true,
-      extra: cdn
-          ? null
-          : {
-              'account': activeAccounts.main,
-              RetryInterceptor.skipTransportRetry: true,
-            },
-    );
-    final response = cdn
-        ? await _cdn.get(path, options: options)
-        : await biliHttp.get(path, options: options, queryParameters: query);
-    return archivePayload(response, cdn: cdn);
+  Future<void> _sleep(Duration duration) {
+    if (sleep case final wait?) return wait(duration);
+    final delay = _delay = Completer<void>();
+    _timer = Timer(duration, _wake);
+    return delay.future;
+  }
+
+  void _wake() {
+    _timer?.cancel();
+    _timer = null;
+    _delay?.complete();
+    _delay = null;
+  }
+
+  /// Invalidate the current request before cancelling it. A late reply must
+  /// neither move a cursor nor consume the retry budget of a queued task.
+  Future<void> close() {
+    if (_closing case final pending?) return pending;
+    final done = Completer<void>();
+    _closing = done.future;
+    done.complete(_shutdown());
+    return done.future;
+  }
+
+  Future<void> _shutdown() async {
+    _epoch++;
+    _wake();
+    try {
+      cancel?.call();
+    } finally {
+      await _active?.future;
+      archive.db.close();
+      archiveRevision.dispose();
+      dispose();
+    }
   }
 
   Future<void> start() async {
-    if (_running) return;
-    _running = true;
+    if (_closing != null) return;
+    if (_active case final work?) return work.future;
+    final active = _active = Completer<void>();
     try {
-      while (true) {
+      while (_closing == null) {
         final tasks = archive.db.select(
           "SELECT * FROM tasks WHERE state='queued' ORDER BY updated,cid LIMIT 1",
         );
         if (tasks.isEmpty) break;
         final wait = until - now().millisecondsSinceEpoch;
         if (wait > 0) {
-          await sleep(
+          await _sleep(
             Duration(milliseconds: wait.clamp(1, 30000)),
           );
           continue;
@@ -223,14 +157,12 @@ class DanmakuDownloadQueue extends ChangeNotifier {
         notifyListeners();
         var delay = const Duration(seconds: 2);
         try {
+          if (epoch != _epoch) continue;
           if (!isLoggedIn()) throw const ArchiveFailure(-101, '等待登录');
           if (task['manifest'] == 0) {
-            final bytes = await fetch(
-              Api.danmakuView,
-              query: {'type': 1, 'oid': cid},
-            );
-            final manifest = DmWebViewReply.fromBuffer(bytes);
+            final bytes = await fetch(ArchiveManifest(cid));
             if (epoch != _epoch) continue;
+            final manifest = DmWebViewReply.fromBuffer(bytes);
             archive.transaction(() {
               for (final raw in manifest.specialDms) {
                 final url = Uri.parse(
@@ -257,12 +189,9 @@ class DanmakuDownloadQueue extends ChangeNotifier {
             );
             final url = packs.firstOrNull?['url'] as String?;
             final day = task['cursor'] as String;
-            final bytes = url == null
-                ? await fetch(
-                    Api.danmakuSnapshot,
-                    query: {'type': 1, 'oid': cid, 'date': day},
-                  )
-                : await fetch(url, cdn: true);
+            final bytes = await fetch(
+              url == null ? ArchiveSnapshot(cid, day) : ArchivePack(cid, url),
+            );
             if (epoch != _epoch) continue;
             archive.ingest(
               cid,
@@ -303,11 +232,12 @@ class DanmakuDownloadQueue extends ChangeNotifier {
             now().add(delay).millisecondsSinceEpoch,
           ]);
           activeCid = null;
-          notifyListeners();
+          if (_closing == null) notifyListeners();
         }
       }
     } finally {
-      _running = false;
+      _active = null;
+      active.complete();
     }
   }
 }

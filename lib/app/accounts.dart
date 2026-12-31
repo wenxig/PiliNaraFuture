@@ -15,7 +15,7 @@ import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/platform/web_cookies.dart';
 import 'package:pilinarafuture/services/account_service.dart';
-import 'package:pilinarafuture/services/danmaku/download_queue.dart';
+import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -97,7 +97,7 @@ Future<void> _changeMain(Account account) async {
     await Future.wait([browser, localBoxes.userInfo.delete('userInfoCache')]);
     return;
   }
-  DanmakuDownloadQueue.instance?.resumeAfterLogin();
+  archiveSession.current?.resumeAfterLogin();
   await Future.wait([
     browser,
     RequestUtils.syncHistoryStatus(),

@@ -11,11 +11,81 @@ import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
     hide Response;
 import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
+import 'package:pilinarafuture/features/danmaku/data/archive_client.dart';
+import 'package:pilinarafuture/features/danmaku/domain/archive_request.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:xml/xml.dart';
 
 void main() {
+  test('退出会唤醒限流等待并保留服务端要求的恢复时间', () async {
+    final temp = Directory.systemTemp.createTempSync();
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final store = DanmakuArchive('${temp.path}/sleep.sqlite');
+    final queue = DanmakuDownloadQueue(
+      store,
+      isLoggedIn: () => true,
+      fetch: (_) => fail('限流中不应发起请求'),
+    );
+    final until = DateTime.now()
+        .add(const Duration(minutes: 5))
+        .millisecondsSinceEpoch;
+    store
+      ..enqueue(1, '标题', 'P1', queue.today)
+      ..db.execute('UPDATE scheduler SET until_ms=?', [until]);
+    final worker = queue.start();
+    final close = queue.close();
+    expect(queue.close(), same(close));
+    await Future.wait([worker, close]).timeout(const Duration(seconds: 2));
+    final opened = DanmakuArchive(store.path);
+    addTearDown(opened.db.close);
+    expect(
+      opened.db.select('SELECT until_ms FROM scheduler').single['until_ms'],
+      until,
+    );
+    expect(
+      opened.db.select('SELECT state FROM tasks').single['state'],
+      'queued',
+    );
+  });
+
+  for (final failed in [false, true]) {
+    test('退出时取消请求，迟到的${failed ? '异常' : '清单'}不改变游标或重试次数', () async {
+      final temp = Directory.systemTemp.createTempSync();
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final store = DanmakuArchive('${temp.path}/active.sqlite');
+      final pending = Completer<List<int>>();
+      var stops = 0;
+      final queue = DanmakuDownloadQueue(
+        store,
+        isLoggedIn: () => true,
+        fetch: (request) {
+          expect(request, isA<ArchiveManifest>());
+          return pending.future;
+        },
+        cancel: () {
+          stops++;
+          if (failed) {
+            pending.completeError(const ArchiveFailure(500, 'failed'));
+          } else {
+            pending.complete(DmWebViewReply().writeToBuffer());
+          }
+        },
+      );
+      store.enqueue(1, '标题', 'P1', queue.today);
+      final before = Map.of(queue.entries.single);
+      final worker = queue.start();
+      expect(queue.activeCid, 1);
+      await Future.wait([queue.close(), worker, queue.close()]);
+      expect(stops, 1);
+      queue.resumeAfterLogin();
+      await queue.start();
+      final opened = DanmakuArchive(store.path);
+      addTearDown(opened.db.close);
+      expect(opened.db.select('SELECT * FROM tasks').single, before);
+    });
+  }
+
   test('全弹幕按 2/3 绘制字号 18，禁用时与字号 25 一致', () async {
     Future<List<int>> pixels(int size, DanmakuOption options) async {
       final scene = FullDanmakuScene(options)
@@ -177,7 +247,7 @@ void main() {
         sleeps.add(delay);
         time = time.add(delay);
       },
-      fetch: (path, {query, cdn = false}) async {
+      fetch: (request) async {
         attempts++;
         if (attempts == 1) {
           throw const ArchiveFailure(429, '限流', Duration(seconds: 90));
@@ -245,10 +315,9 @@ void main() {
       sleep: (delay) async {
         time = time.add(delay);
       },
-      fetch: (path, {query, cdn = false}) async {
-        final cid = query!['oid'];
-        final day = query['date'];
-        if (day == null) return DmWebViewReply().writeToBuffer();
+      fetch: (request) async {
+        if (request is ArchiveManifest) return DmWebViewReply().writeToBuffer();
+        final ArchiveSnapshot(:cid, :day) = request as ArchiveSnapshot;
         calls.add('$cid/$day');
         if (cid == 1 && day == '2014-02-01') {
           if (offline) throw const SocketException('offline');

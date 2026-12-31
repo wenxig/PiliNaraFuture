@@ -5,7 +5,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/danmaku/controller.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/services/danmaku/download_queue.dart';
+import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
@@ -571,7 +571,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                           tr('pages.video.widgets.header_mixin.text_e176ef9d'),
                         ),
                         onTap: () {
-                          final queue = DanmakuDownloadQueue.instance;
+                          final queue = archiveSession.current;
                           if (queue == null) {
                             SmartDialog.showToast(
                               tr(
