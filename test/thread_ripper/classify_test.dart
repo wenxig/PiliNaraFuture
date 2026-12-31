@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/services/thread_ripper/classify.dart';
-import 'package:pilinarafuture/services/thread_ripper/contracts.dart' show ContentRange;
+import 'package:pilinarafuture/domain/content_range.dart';
 import 'package:pilinarafuture/services/thread_ripper/outcome.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -246,41 +246,6 @@ void main() {
       for (final outcome in MediaOutcome.values) {
         expect(isRetryable(outcome), !notRetryable.contains(outcome), reason: outcome.name);
       }
-    });
-  });
-
-  group('parseContentRange', () {
-    test('parses bytes a-b/total', () {
-      final cr = parseContentRange('bytes 0-1011/2097152');
-      expect(cr, isNotNull);
-      expect(cr!.start, 0);
-      expect(cr.end, 1011);
-      expect(cr.total, 2097152);
-    });
-
-    test('case-insensitive with surrounding whitespace', () {
-      expect(parseContentRange('  BYTES 5-9/100 ')!.total, 100);
-    });
-
-    test('wildcard total', () {
-      final cr = parseContentRange('bytes 0-9/*');
-      expect(cr, isNotNull);
-      expect(cr!.total, isNull);
-      expect(cr.end, 9);
-    });
-
-    test('total <= end is invalid', () {
-      expect(parseContentRange('bytes 0-9/9'), isNull);
-      expect(parseContentRange('bytes 0-9/5'), isNull);
-    });
-
-    test('garbage is null', () {
-      expect(parseContentRange(null), isNull);
-      expect(parseContentRange(''), isNull);
-      expect(parseContentRange('bytes 0-'), isNull);
-      expect(parseContentRange('bytes -5/10'), isNull);
-      expect(parseContentRange('bytes 10-0/100'), isNull);
-      expect(parseContentRange('items 0-9/100'), isNull);
     });
   });
 

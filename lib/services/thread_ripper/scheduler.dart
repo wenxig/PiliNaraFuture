@@ -18,6 +18,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'package:pilinarafuture/domain/content_range.dart';
 import 'package:pilinarafuture/services/thread_ripper/classify.dart';
 import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 import 'package:pilinarafuture/services/thread_ripper/host_model.dart';

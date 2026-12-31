@@ -12,10 +12,6 @@ import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 
 final RegExp _rangeHeaderRegex = RegExp(r'^bytes=(.*)$', caseSensitive: false);
 final RegExp _rangeSpecRegex = RegExp(r'^(\d*)-(\d*)$');
-final RegExp _contentRangeRegex = RegExp(
-  r'^bytes (\d+)-(\d+)/(\d+|\*)$',
-  caseSensitive: false,
-);
 
 /// 解析播放器的 `Range` 请求头。
 ///
@@ -59,22 +55,3 @@ String contentRangeHeader(int first, int last, int total) =>
 
 /// 416 响应的 `Content-Range` 头值。
 String unsatisfiableContentRange(int total) => 'bytes */$total';
-
-/// 解析上游响应的 `Content-Range` 头；total 为 `*` 时 [ContentRange.total]
-/// 为 null。形态非法、end < start 或 total <= end（同上游 classify 语义）
-/// 返回 null。
-ContentRange? parseContentRange(String? value) {
-  if (value == null) return null;
-  final match = _contentRangeRegex.firstMatch(value.trim());
-  if (match == null) return null;
-  final start = int.tryParse(match.group(1)!);
-  final end = int.tryParse(match.group(2)!);
-  if (start == null || end == null || end < start) return null;
-  final totalStr = match.group(3)!;
-  if (totalStr == '*') {
-    return ContentRange(start: start, end: end);
-  }
-  final total = int.tryParse(totalStr);
-  if (total == null || total <= end) return null;
-  return ContentRange(start: start, end: end, total: total);
-}

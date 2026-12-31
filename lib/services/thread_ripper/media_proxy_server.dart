@@ -16,6 +16,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'package:pilinarafuture/domain/content_range.dart';
 import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 import 'package:pilinarafuture/services/thread_ripper/direct_fetcher.dart';
 import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';

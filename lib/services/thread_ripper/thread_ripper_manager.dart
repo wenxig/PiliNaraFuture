@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/content_range.dart';
 import 'package:pilinarafuture/domain/in_flight.dart';
 import 'dart:async';
 

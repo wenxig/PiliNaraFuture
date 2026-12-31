@@ -99,21 +99,6 @@ class RangeRequest {
   }
 }
 
-/// Parsed `Content-Range: bytes start-end/total` of an upstream response.
-class ContentRange {
-  const ContentRange({
-    required this.start,
-    required this.end,
-    this.total,
-  });
-
-  final int start;
-  final int end;
-
-  /// Total file size, null when the host sent `*`.
-  final int? total;
-}
-
 /// Different sources returned conflicting bytes. A partially delivered
 /// response cannot safely be continued on another host.
 class MediaIntegrityError extends StateError {

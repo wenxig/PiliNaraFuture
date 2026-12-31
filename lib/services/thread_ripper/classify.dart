@@ -3,7 +3,7 @@
 /// parts of `src/core/player/cdn-classify.ts` the engine needs.
 library;
 
-import 'package:pilinarafuture/services/thread_ripper/contracts.dart' show ContentRange;
+import 'package:pilinarafuture/domain/content_range.dart';
 import 'package:pilinarafuture/services/thread_ripper/outcome.dart';
 
 /// Thrown by a [MediaTransport] when a request was canceled from outside the
@@ -115,35 +115,6 @@ bool isRetryable(MediaOutcome outcome) {
       outcome != MediaOutcome.canceled &&
       outcome != MediaOutcome.integrity &&
       outcome != MediaOutcome.eofClamp;
-}
-
-// ---- Content-Range (ported from src/core/player/range.ts) ----
-
-final RegExp _contentRangeRegex = RegExp(r'^bytes (\d+)-(\d+)\/(\d+|\*)$', caseSensitive: false);
-
-/// Parses `Content-Range: bytes start-end/total`; `*` for an unknown total.
-/// Returns null for garbage and for a total that is not above [end].
-ContentRange? parseContentRange(String? value) {
-  if (value == null) {
-    return null;
-  }
-  final match = _contentRangeRegex.firstMatch(value.trim());
-  if (match == null) {
-    return null;
-  }
-  final start = int.parse(match.group(1)!);
-  final end = int.parse(match.group(2)!);
-  if (end < start) {
-    return null;
-  }
-  if (match.group(3) == '*') {
-    return ContentRange(start: start, end: end);
-  }
-  final total = int.parse(match.group(3)!);
-  if (total <= end) {
-    return null;
-  }
-  return ContentRange(start: start, end: end, total: total);
 }
 
 // ---- URL / domain helpers (ported from cdn-classify.ts) ----
