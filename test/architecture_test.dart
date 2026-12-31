@@ -3,6 +3,20 @@ import 'package:flutter_test/flutter_test.dart';
 import '../tool/check_architecture.dart';
 
 void main() {
+  test('data cannot import screens or routes, including conditional exports', () {
+    final graph = Architecture({
+      'models/a.dart': Source('models/a.dart', "import '../router/main.dart';"),
+      'models_new/b.dart': Source(
+        'models_new/b.dart',
+        "export '../models/a.dart' if (dart.library.io) '../pages/menu.dart';",
+      ),
+      'router/main.dart': Source('router/main.dart', ''),
+      'pages/menu.dart': Source('pages/menu.dart', ''),
+    });
+    expect(graph.violations, hasLength(2));
+    expect(graph.violations, everyElement(contains('Models cannot import')));
+  });
+
   test('conditional exports and bracketed routes resolve to actual files', () {
     final graph = Architecture({
       'router/entry.dart': Source('router/entry.dart', '''

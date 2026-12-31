@@ -92,7 +92,7 @@ class DownloadLibraryService extends GetxService {
             pageId: pageId,
             seasonInfo: seasonInfo,
             pages: [
-              entry.toDownloadPageInfo(pageId, sortKey: seasonInfo?.index),
+              DownloadPageInfo.fromEntry(entry, sortKey: seasonInfo?.index),
             ],
           ),
         );
@@ -101,7 +101,7 @@ class DownloadLibraryService extends GetxService {
       final page = season.pages.firstWhereOrNull((e) => e.pageId == pageId);
       if (page == null) {
         season.pages.add(
-          entry.toDownloadPageInfo(pageId, sortKey: seasonInfo!.index),
+          DownloadPageInfo.fromEntry(entry, sortKey: seasonInfo!.index),
         );
         continue;
       }

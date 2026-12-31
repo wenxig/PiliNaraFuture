@@ -11,6 +11,19 @@ class DownloadPageInfo {
   final int? seasonType;
   final List<BiliDownloadEntryInfo> entries;
 
+  factory DownloadPageInfo.fromEntry(
+    BiliDownloadEntryInfo entry, {
+    int? sortKey,
+  }) => DownloadPageInfo(
+    pageId: entry.pageId,
+    dirPath: entry.pageDirPath,
+    title: entry.title,
+    cover: entry.cover,
+    sortKey: sortKey ?? entry.sortKey,
+    seasonType: entry.ep?.seasonType,
+    entries: [entry],
+  );
+
   DownloadPageInfo({
     required this.pageId,
     required this.dirPath,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/download/widgets/entry_actions.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';

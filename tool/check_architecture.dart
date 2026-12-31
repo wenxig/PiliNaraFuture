@@ -136,6 +136,10 @@ final class Architecture {
             destination == 'app' && module != 'app' && file != 'main.dart') {
           yield 'Application assembly is private: $file -> $target';
         }
+        if ((module == 'models' || module == 'models_new') &&
+            const {'app', 'pages', 'router', 'routes'}.contains(destination)) {
+          yield 'Models cannot import screens or navigation: $file -> $target';
+        }
         if (module == 'router' &&
             const {'pages', 'http', 'grpc'}.contains(destination)) {
           yield 'Navigation needs an injected builder or resolver: $file -> $target';
