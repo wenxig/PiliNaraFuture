@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 
 import 'package:pilinarafuture/app/accounts.dart';
@@ -74,7 +73,6 @@ void main() {
     release = Completer();
     activeAccounts.apply({AccountType.main: mainAccount}, hasLogin: true);
   });
-  tearDown(Get.reset);
   tearDownAll(() async {
     await Hive.close();
     await temp.delete(recursive: true);
@@ -85,7 +83,8 @@ void main() {
     () async {
       final service = createMainProfile();
       final cached = localBoxes.userInfo.watch(key: 'userInfoCache').first;
-      final mine = Get.put(MineController(profile: service));
+      final mine = MineController(profile: service)..start();
+      addTearDown(mine.dispose);
       expect(service.isLogin.value, isTrue);
       expect(mine.userInfo.value.mid, 123);
       await requested.future;

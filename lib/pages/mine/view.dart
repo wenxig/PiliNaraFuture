@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -30,9 +27,9 @@ import 'package:pilinarafuture/pages/mine/widgets/later_item.dart';
 import 'package:pilinarafuture/pages/mine/widgets/sub_item.dart';
 import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -46,13 +43,13 @@ class MinePage extends StatefulWidget {
 }
 
 class _MediaPageState extends CommonPageState<MinePage>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, ModelOwner {
   @override
   NavigationBarType get destination => .mine;
   @override
   RefreshTarget get actions => controller;
 
-  final MineController controller = Get.putOrFind(MineController.new);
+  late final controller = own(MineController(profile: shell.profile));
   late ThemeData theme;
 
   @override
@@ -458,10 +455,11 @@ class _MediaPageState extends CommonPageState<MinePage>
     );
   }
 
-  void _autoRefresh(MineRefreshMixin tabCtr) => Timer(
-    const Duration(milliseconds: 150),
-    () => tabCtr.onRefresh(isManual: false),
-  );
+  void _autoRefresh(MineRefreshMixin tab) {
+    if (mounted && controller.isLogin && !tab.disposed) {
+      tab.onRefresh(isManual: false);
+    }
+  }
 
   Widget _buildFav() {
     return _buildTab(

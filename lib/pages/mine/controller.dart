@@ -1,9 +1,6 @@
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide RefreshIndicatorState;
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
-    show RefreshIndicatorState;
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/profile.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -23,16 +20,15 @@ import 'package:pilinarafuture/models_new/later/data.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/models_new/sub/sub/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
-import 'package:pilinarafuture/pages/common/common_controller.dart'
-    show ScrollOrRefreshMixin;
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-class MineController extends GetxController
-    with ProfileListener, ScrollOrRefreshMixin {
+class MineController extends ViewModel
+    with ProfileBinding, ScrollOrRefreshMixin, RefreshImplMixin {
   MineController({AccountProfile? profile}) : profile = profile ?? mainProfile;
 
   @override
@@ -41,17 +37,15 @@ class MineController extends GetxController
   @override
   final ScrollController scrollController = ScrollController();
 
-  @override
-  final GlobalKey<RefreshIndicatorState> refreshKey =
-      GlobalKey<RefreshIndicatorState>();
+  int _statsRequest = 0;
 
   @override
-  Future<void> showRefresh() => refreshKey.currentState?.show() ?? onRefresh();
-
-  @override
-  void onClose() {
+  void release() {
+    for (final section in tabCtr()) {
+      section.dispose();
+    }
     scrollController.dispose();
-    super.onClose();
+    super.release();
   }
 
   // 用户信息 头像、昵称、lv
@@ -117,20 +111,20 @@ class MineController extends GetxController
     for (final tab in mineTabs) {
       switch (tab) {
         case .favorite:
-          favCtr = FavCtr();
+          favCtr = FavCtr()..start();
         case .history:
-          historyCtr = HistoryCtr();
+          historyCtr = HistoryCtr()..start();
         case .later:
-          laterCtr = LaterCtr();
+          laterCtr = LaterCtr()..start();
         case .sub:
-          subCtr = SubCtr();
+          subCtr = SubCtr()..start();
       }
     }
   }
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     _initTabs();
     if (isLogin) {
       profile.refreshProfile();
@@ -142,9 +136,14 @@ class MineController extends GetxController
   bool get isLogin => profile.isLogin.value;
 
   Future<void> queryUserStatOwner() async {
+    final version = ++_statsRequest;
     final main = activeAccounts.main;
     final res = await UserHttp.userStatOwner();
-    if (!identical(main, activeAccounts.main)) return;
+    if (disposed ||
+        version != _statsRequest ||
+        !identical(main, activeAccounts.main)) {
+      return;
+    }
     if (res case Success(:final response)) {
       userStat.value = response;
     }
@@ -167,7 +166,7 @@ class MineController extends GetxController
 
   @override
   Future<void> onRefresh({bool isManual = true}) {
-    if (!profile.isLogin.value) {
+    if (disposed || !profile.isLogin.value) {
       return Future.syncValue(null);
     }
     return Future.wait([
@@ -179,21 +178,25 @@ class MineController extends GetxController
 
   @override
   void onChangeAccount(bool isLogin) {
+    _statsRequest++;
     userStat.value = const UserStat();
-    if (isLogin) {
-      onRefresh(isManual: false);
-    } else {
-      tabCtr().forEach(
-        (ctr) => ctr.loadingState.value = LoadingState.loading(),
-      );
+    for (final section in tabCtr()) {
+      section.resetAccount();
     }
+    if (isLogin) onRefresh(isManual: false);
   }
 }
 
 const _ps = 20;
 
-mixin MineRefreshMixin<R, T> on CommonListController<R, T> {
+mixin MineRefreshMixin<R, T> on ListPageModel<R, T> {
   int? count;
+
+  void resetAccount() {
+    pageRead.invalidate();
+    count = null;
+    loadingState.value = LoadingState.loading();
+  }
 
   @override
   void checkIsEnd(int length) {
@@ -206,13 +209,15 @@ mixin MineRefreshMixin<R, T> on CommonListController<R, T> {
   Future<void> onRefresh({bool isManual = true}) {
     count = null;
     if (isManual) {
-      return super.onRefresh().whenComplete(scrollController.jumpToTop);
+      return super.onRefresh().whenComplete(() {
+        if (!disposed) scrollController.jumpToTop();
+      });
     }
     return super.onRefresh();
   }
 }
 
-class FavCtr extends CommonListController<FavFolderData, FavFolderInfo>
+class FavCtr extends ListPageModel<FavFolderData, FavFolderInfo>
     with MineRefreshMixin {
   @override
   List<FavFolderInfo>? getDataList(FavFolderData response) {
@@ -226,7 +231,7 @@ class FavCtr extends CommonListController<FavFolderData, FavFolderInfo>
       FavHttp.userfavFolder(pn: page, ps: _ps, mid: activeAccounts.main.mid);
 }
 
-class HistoryCtr extends CommonListController<HistoryData, HistoryItemModel>
+class HistoryCtr extends ListPageModel<HistoryData, HistoryItemModel>
     with MineRefreshMixin {
   int? viewAt;
   int? max;
@@ -262,7 +267,7 @@ class HistoryCtr extends CommonListController<HistoryData, HistoryItemModel>
   }
 }
 
-class LaterCtr extends CommonListController<LaterData, LaterItemModel>
+class LaterCtr extends ListPageModel<LaterData, LaterItemModel>
     with MineRefreshMixin {
   @override
   List<LaterItemModel>? getDataList(LaterData response) {
@@ -275,7 +280,7 @@ class LaterCtr extends CommonListController<LaterData, LaterItemModel>
       UserHttp.seeYouLater(page: page, ps: _ps, viewed: LaterViewType.all.type);
 }
 
-class SubCtr extends CommonListController<SubData, SubItemModel>
+class SubCtr extends ListPageModel<SubData, SubItemModel>
     with MineRefreshMixin {
   @override
   List<SubItemModel>? getDataList(SubData response) {
