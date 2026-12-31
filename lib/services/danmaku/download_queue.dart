@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/codec.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -51,7 +52,7 @@ List<int> archivePayload(Response response, {bool cdn = false}) {
   // CDN 使用默认客户端，浏览器传输层同样已经解压。
   final data = cdn || kIsWeb
       ? raw
-      : Request.responseBytesDecoder(raw, response.headers.map);
+      : WireCodec.bytes(raw, response.headers.map);
   if (type.contains('json') || (data.isNotEmpty && data.first == 123)) {
     final json = jsonDecode(utf8.decode(data));
     throw ArchiveFailure(

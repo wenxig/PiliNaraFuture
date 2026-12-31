@@ -8,51 +8,26 @@ import 'package:pilinarafuture/grpc/bilibili/rpc.pb.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:archive/archive.dart';
+import 'package:pilinarafuture/grpc/framing.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, compute;
 import 'package:protobuf/protobuf.dart' show GeneratedMessage;
 
 abstract final class GrpcReq {
   static const _isolateSize = 256 * 1024;
-  static const _gzipMinLength = 64;
 
   static final options = Options(
     contentType: 'application/grpc',
     responseType: ResponseType.bytes,
   );
 
-  static Uint8List compressProtobuf(Uint8List proto) {
-    final compress = proto.length > _gzipMinLength;
-    if (compress) {
-      proto = const GZipEncoder().encodeBytes(proto);
-    }
-    return Uint8List(5 + proto.length)
-      ..[0] = compress ? 1 : 0
-      ..buffer.asByteData(1, 4).setInt32(0, proto.length, Endian.big)
-      ..setAll(5, proto);
-  }
+  static T _parse<T>((Uint8List, T Function(Uint8List)) args) =>
+      args.$2(GrpcFrame.decode(args.$1));
 
-  static Uint8List decompressProtobuf(Uint8List data) {
-    final length = ByteData.sublistView(data, 1, 5).getInt32(0, Endian.big);
-
-    if (data[0] == 1) {
-      return Request.gzip.convert(Uint8List.sublistView(data, 5, length + 5))
-          as Uint8List;
-    } else {
-      return Uint8List.sublistView(data, 5, length + 5);
-    }
-  }
-
-  static LoadingState<T> _parse<T>((Uint8List, T Function(Uint8List)) args) {
-    try {
-      final data = decompressProtobuf(args.$1);
-      final grpcResponse = args.$2(data);
-      return Success(grpcResponse);
-    } catch (e) {
-      return Failure(e.toString());
-    }
-  }
+  static Failure _invalid() =>
+      Failure(tr('http.response.invalid'), kind: FailureKind.malformed);
 
   static Future<LoadingState<T>> request<T extends GeneratedMessage>(
     String url,
@@ -72,23 +47,28 @@ abstract final class GrpcReq {
   ) async {
     final response = await Request().post<Uint8List>(
       HttpString.appBaseUrl + url,
-      data: compressProtobuf(request.writeToBuffer()),
+      data: GrpcFrame.encode(request.writeToBuffer()),
       options: options,
     );
 
+    if (response case TransportFailure(:final failure)) return failure;
     if (response.data case final Map map) {
       return Failure(map['message']);
     }
 
     if (response.headers.value('Grpc-Status') == '0') {
       final data = response.data;
-      if (data is Uint8List) {
-        return isolate && data.length > _isolateSize
-            ? compute(_parse, (data, grpcParser))
-            : _parse((data, grpcParser));
-      } else {
-        return Failure('grpc: ${data.runtimeType} is not Uint8List');
-      }
+      if (data is! Uint8List) return _invalid();
+      return observeLoad(Operation.decode, () async {
+        try {
+          final value = isolate && data.length > _isolateSize
+              ? await compute(_parse<T>, (data, grpcParser))
+              : _parse<T>((data, grpcParser));
+          return Success(value);
+        } catch (_) {
+          return _invalid();
+        }
+      });
     } else {
       try {
         int? code;
@@ -116,8 +96,8 @@ abstract final class GrpcReq {
           }
         }
         return Failure(msg, code: code);
-      } catch (e) {
-        return Failure(e.toString());
+      } catch (_) {
+        return _invalid();
       }
     }
   }

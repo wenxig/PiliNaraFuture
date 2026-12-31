@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/codec.dart';
 import 'dart:typed_data' show Uint8List;
 
 import 'package:pilinarafuture/common/constants.dart';
@@ -89,8 +90,6 @@ abstract final class SubtitleUtils {
       ),
     );
     if (res.statusCode != 200) return null;
-    return Uint8List.fromList(
-      Request.responseBytesDecoder(res.data!, res.headers.map),
-    );
+    return WireCodec.bytes(res.data!, res.headers.map);
   }
 }

@@ -1,11 +1,10 @@
+import 'package:pilinarafuture/http/transport/codec.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -155,8 +154,6 @@ class LiveMessageStream {
     required this.servers,
   });
 
-  static final _zlib = ZLibDecoder();
-
   bool _active = true;
   WebSocketChannel? _channel;
   StreamSubscription? _socketSubscription;
@@ -281,7 +278,7 @@ class LiveMessageStream {
       if (header.operationCode == 8) {
         _heartBeat();
       }
-      final List<int> decompressedData;
+      final Uint8List decompressedData;
       try {
         switch (header.protocolVer) {
           case 0:
@@ -289,21 +286,20 @@ class LiveMessageStream {
             _processingData(data);
             return;
           case 2:
-            decompressedData = _zlib.convert(Uint8List.sublistView(data, 0x10));
+            decompressedData = WireCodec.zlib.decodeBytes(
+              Uint8List.sublistView(data, 0x10),
+              throwOnError: true,
+            );
             break;
           case 3:
-            decompressedData = Request.brotli.convert(
+            decompressedData = WireCodec.brotli(
               Uint8List.sublistView(data, 0x10),
             );
           //debugPrint('Body: ${utf8.decode()}');
           default:
             return;
         }
-        _processingData(
-          decompressedData is Uint8List
-              ? decompressedData
-              : Uint8List.fromList(decompressedData),
-        );
+        _processingData(decompressedData);
       } catch (_) {}
     }
   }

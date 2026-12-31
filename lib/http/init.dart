@@ -1,16 +1,15 @@
+import 'package:pilinarafuture/http/transport/codec.dart';
 import 'package:pilinarafuture/http/transport/executor.dart';
 import 'package:pilinarafuture/http/performance_interceptor.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:brotli/brotli.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:pilinarafuture/http/bili_client.dart';
@@ -19,9 +18,6 @@ import 'package:dio_http2_adapter/dio_http2_adapter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 
 final class Request extends RequestExecutor {
-  static final gzip = ZLibDecoder(gzip: true);
-  static const brotli = BrotliDecoder();
-
   static final Request _instance = Request._internal();
   static final _enableHttp2 = !kIsWeb && Pref.enableHttp2;
   static late final Dio dio;
@@ -151,7 +147,7 @@ final class Request extends RequestExecutor {
               if (!_enableHttp2) 'connection': 'keep-alive',
               'accept-encoding': 'br,gzip',
             },
-      responseDecoder: _responseDecoder, // Http2Adapter没有自动解压
+      responseDecoder: WireCodec.text, // Http2Adapter没有自动解压
       persistentConnection: true,
     );
 
@@ -173,22 +169,4 @@ final class Request extends RequestExecutor {
     if (!kIsWeb) _watchConnectivity();
     return dio;
   }
-
-  static List<int> responseBytesDecoder(
-    List<int> responseBytes,
-    Map<String, List<String>> headers,
-  ) => switch (headers['content-encoding']?.firstOrNull) {
-    'gzip' => gzip.convert(responseBytes),
-    'br' => brotli.convert(responseBytes),
-    _ => responseBytes,
-  };
-
-  static String _responseDecoder(
-    List<int> responseBytes,
-    RequestOptions options,
-    ResponseBody responseBody,
-  ) => utf8.decode(
-    responseBytesDecoder(responseBytes, responseBody.headers),
-    allowMalformed: true,
-  );
 }
