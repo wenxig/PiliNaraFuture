@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/setting/sections.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/models/common/setting_type.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';

@@ -1,3 +1,8 @@
+import 'package:pilinarafuture/pages/hot/controller.dart';
+import 'package:pilinarafuture/pages/live/controller.dart';
+import 'package:pilinarafuture/pages/pgc/controller.dart';
+import 'package:pilinarafuture/pages/rank/controller.dart';
+import 'package:pilinarafuture/pages/rcmd/controller.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -28,7 +33,16 @@ class HomeController extends GetxController
   late final RxString defaultSearch = ''.obs;
   late int lateCheckSearchAt = 0;
 
-  ScrollOrRefreshMixin get controller => tabs[tabController.index].ctr();
+  ScrollOrRefreshMixin get controller {
+    final active = tabs[tabController.index];
+    return switch (active) {
+      .live => Get.find<LiveController>(),
+      .rcmd => Get.find<RcmdController>(),
+      .hot => Get.find<HotController>(),
+      .rank => Get.find<RankController>(),
+      .bangumi || .cinema => Get.find<PgcController>(tag: active.name),
+    };
+  }
 
   @override
   ScrollController get scrollController => controller.scrollController;

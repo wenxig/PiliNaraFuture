@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/later/child_view.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -144,7 +145,7 @@ class _LaterPageState extends State<LaterPage>
                     horizontalDragGestureRecognizer:
                         CustomHorizontalDragGestureRecognizer.new,
                     children: LaterViewType.values
-                        .map((item) => item.page)
+                        .map((item) => LaterViewChildPage(laterViewType: item))
                         .toList(),
                   ),
                 ),

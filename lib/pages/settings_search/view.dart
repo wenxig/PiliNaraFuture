@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/setting/sections.dart';
 import 'package:pilinarafuture/models/common/setting_type.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
@@ -34,9 +35,6 @@ class _SettingsSearchPageState
     final ids = {for (final (n, _) in generated) n.id};
     final models = <SettingsModel>[];
     for (final type in SettingType.values) {
-      if (type == SettingType.about || type == SettingType.webdavSetting) {
-        continue;
-      }
       for (final item in type.settings) {
         if (item is SwitchModel && ids.contains(item.setKey)) continue;
         if (item is PopupModel<ShortsBackgroundMode>) continue;

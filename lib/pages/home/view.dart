@@ -1,3 +1,8 @@
+import 'package:pilinarafuture/pages/hot/view.dart';
+import 'package:pilinarafuture/pages/live/view.dart';
+import 'package:pilinarafuture/pages/pgc/view.dart';
+import 'package:pilinarafuture/pages/rank/view.dart';
+import 'package:pilinarafuture/pages/rcmd/view.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
@@ -116,7 +121,16 @@ class _HomePageState extends CommonPageState<HomePage>
             child: onBuild(
               tabBarView(
                 controller: _homeController.tabController,
-                children: _homeController.tabs.map((e) => e.page).toList(),
+                children: [
+                  for (final tab in _homeController.tabs)
+                    switch (tab) {
+                      .live => const LivePage(),
+                      .rcmd => const RcmdPage(),
+                      .hot => const HotPage(),
+                      .rank => const RankPage(),
+                      .bangumi || .cinema => PgcPage(tabType: tab),
+                    },
+                ],
               ),
             ),
           ),

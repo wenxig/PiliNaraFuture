@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/pages/dynamics/view.dart';
+import 'package:pilinarafuture/pages/mine/view.dart';
+import 'package:pilinarafuture/pages/main/destination_icons.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/http/init.dart';
@@ -100,7 +103,8 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
       CoalescingWriter.flushAll();
     }
     if (state == AppLifecycleState.resumed) {
@@ -313,16 +317,18 @@ class _MainAppState extends PopScopeState<MainApp>
       Widget child;
       final pages = [
         for (final type in _mainController.navigationBars)
-          if (type == NavigationBarType.shorts)
-            ShortsPage(
+          switch (type) {
+            .home => const HomePage(),
+            .dynamics => const DynamicsPage(),
+            .mine => const MinePage(),
+            .shorts => ShortsPage(
               active:
                   _mainController.navigationBars[_mainController
                       .selectedIndex
                       .value] ==
                   type,
-            )
-          else
-            type.page,
+            ),
+          },
       ];
       if (_mainController.mainTabBarView) {
         child = TabBarView(

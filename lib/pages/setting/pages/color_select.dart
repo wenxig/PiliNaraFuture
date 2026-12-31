@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/main/destination_icons.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -233,9 +234,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               behavior: .opaque,
               onTap: () {
                 ctr.currentColor.value = i;
-                prefs
-                    .write(K.customColor.to(i))
-                    .whenComplete(appTheme.refresh);
+                prefs.write(K.customColor.to(i)).whenComplete(appTheme.refresh);
               },
               child: Column(
                 spacing: 3,

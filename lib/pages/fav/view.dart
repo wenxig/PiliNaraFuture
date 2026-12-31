@@ -1,3 +1,9 @@
+import 'package:pilinarafuture/pages/fav/article/view.dart';
+import 'package:pilinarafuture/pages/fav/cheese/view.dart';
+import 'package:pilinarafuture/pages/fav/note/view.dart';
+import 'package:pilinarafuture/pages/fav/pgc/view.dart';
+import 'package:pilinarafuture/pages/fav/topic/view.dart';
+import 'package:pilinarafuture/pages/fav/video/view.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/routes/favorites/params.dart';
@@ -174,7 +180,18 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
             Expanded(
               child: tabBarView(
                 controller: _tabController,
-                children: FavTabType.values.map((item) => item.page).toList(),
+                children: [
+                  for (final tab in FavTabType.values)
+                    switch (tab) {
+                      .video => const FavVideoPage(),
+                      .bangumi => const FavPgcPage(type: 1),
+                      .cinema => const FavPgcPage(type: 2),
+                      .article => const FavArticlePage(),
+                      .note => const FavNotePage(),
+                      .topic => const FavTopicPage(),
+                      .cheese => const FavCheesePage(),
+                    },
+                ],
               ),
             ),
           ],
