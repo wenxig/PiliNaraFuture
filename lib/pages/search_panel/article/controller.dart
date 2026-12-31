@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/search/domain/query.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/article_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
@@ -22,7 +23,6 @@ class SearchArticleController
   @override
   void initialize() {
     super.initialize();
-    articleZoneType = signal(ArticleZoneType.all);
     jump2Article();
   }
 
@@ -39,9 +39,11 @@ class SearchArticleController
     }
   }
 
-  Signal<ArticleOrderType> articleOrderType = signal(
-    ArticleOrderType.totalrank,
-  );
+  final articleOrderType = signal<ArticleOrderType?>(null);
+  final articleZoneType = signal(ArticleZoneType.all);
+  @override
+  ArticleOptions get options =>
+      ArticleOptions(articleOrderType.peek(), articleZoneType.peek());
 
   @override
   List<SearchArticleItemModel>? getDataList(SearchArticleData response) =>
@@ -86,12 +88,13 @@ class SearchArticleController
                   spacing: 8,
                   runSpacing: 8,
                   children: ArticleOrderType.values.map((e) {
-                    final isCurr = e == articleOrderType.value;
+                    final isCurr =
+                        e ==
+                        (articleOrderType.value ?? ArticleOrderType.totalrank);
                     return SearchText(
                       text: e.label,
                       onTap: (_) {
                         articleOrderType.value = e;
-                        order = e.order;
                         if (finishRoute(context)) onSortSearch(label: e.label);
                       },
                       bgColor: isCurr
@@ -113,11 +116,11 @@ class SearchArticleController
                   spacing: 8,
                   runSpacing: 8,
                   children: ArticleZoneType.values.map((e) {
-                    final isCurr = e == articleZoneType!.value;
+                    final isCurr = e == articleZoneType.value;
                     return SearchText(
                       text: e.label,
                       onTap: (_) {
-                        articleZoneType!.value = e;
+                        articleZoneType.value = e;
                         if (finishRoute(context)) onSortSearch(label: e.label);
                       },
                       bgColor: isCurr

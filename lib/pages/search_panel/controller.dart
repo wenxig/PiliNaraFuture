@@ -5,12 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/search/domain/filter.dart';
+import 'package:pilinarafuture/features/search/domain/query.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/search/article_search_type.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
-import 'package:pilinarafuture/models/common/search/user_search_type.dart';
-import 'package:pilinarafuture/models/common/search/video_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/search_result/controller.dart';
@@ -28,27 +26,11 @@ class SearchPanelController<R extends SearchNumData<T>, T>
   final SearchResultController session;
   String get keyword => session.keyword;
   final SearchType searchType;
-  SearchType get searchType_ => searchType;
+  SearchOptions? get options => null;
+  bool _initialRequest = true;
 
   @override
   bool get hasFooter => true;
-
-  // sort
-  // common
-  String order = '';
-
-  // video
-  VideoDurationType? videoDurationType; // int duration
-  VideoZoneType? videoZoneType; // int? tids;
-  int? pubBegin;
-  int? pubEnd;
-
-  // user
-  Signal<UserOrderType>? userOrderType;
-  Signal<UserType>? userType;
-
-  // article
-  Signal<ArticleZoneType>? articleZoneType; // int? categoryId;
 
   // client-side keyword filter
   final ListSignal<String> includeKeywords = ListSignal(<String>[]);
@@ -298,20 +280,16 @@ class SearchPanelController<R extends SearchNumData<T>, T>
   }
 
   @override
-  Future<LoadingState<R>> customGetData() => SearchHttp.searchByType<R>(
-    searchType: searchType_,
-    keyword: keyword,
-    page: page,
-    order: order,
-    duration: videoDurationType?.index,
-    tids: videoZoneType?.tids,
-    orderSort: userOrderType?.value.orderSort,
-    userType: userType?.value.index,
-    categoryId: articleZoneType?.value.categoryId,
-    pubBegin: pubBegin,
-    pubEnd: pubEnd,
-    cancelToken: pageRead.token,
-  );
+  Future<LoadingState<R>> customGetData() {
+    // The existing first request omits all optional filters. Subsequent
+    // refreshes and pages include the category-specific defaults.
+    final selected = _initialRequest ? null : options;
+    _initialRequest = false;
+    return SearchHttp.searchByType<R>(
+      query: SearchQuery(searchType, keyword, page, options: selected),
+      cancelToken: pageRead.token,
+    );
+  }
 
   @override
   Future<void> onReload() {

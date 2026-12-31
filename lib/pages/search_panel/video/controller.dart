@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/domain/query.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show Mode;
 import 'package:pilinarafuture/grpc/reply.dart';
@@ -86,15 +86,17 @@ class SearchVideoController
     required super.searchType,
   });
 
+  VideoDurationType videoDurationType = .all;
+  VideoZoneType videoZoneType = .all;
+  PublicationRange? publication;
+
   @override
-  void initialize() {
-    super.initialize();
-    videoDurationType = .all;
-    videoZoneType = .all;
-    DateTime now = DateTime.now();
-    pubBeginDate = DateTime(now.year, now.month, 1, 0, 0, 0);
-    pubEndDate = DateTime(now.year, now.month, now.day, 23, 59, 59);
-  }
+  VideoOptions get options => VideoOptions(
+    order: selectedType.peek(),
+    duration: videoDurationType,
+    zone: videoZoneType,
+    publication: publication,
+  );
 
   @override
   List<SearchVideoItemModel>? getDataList(SearchVideoData response) => response
@@ -139,8 +141,13 @@ class SearchVideoController
     ArchiveFilterType.totalrank,
   );
   VideoPubTimeType? pubTimeType = VideoPubTimeType.all;
-  late DateTime pubBeginDate;
-  late DateTime pubEndDate;
+  late final _openedAt = DateTime.now();
+  late DateTime pubBeginDate = DateTime(_openedAt.year, _openedAt.month);
+  late DateTime pubEndDate = DateTime(
+    _openedAt.year,
+    _openedAt.month,
+    _openedAt.day + 1,
+  ).subtract(const Duration(seconds: 1));
   bool customPubBeginDate = false;
   bool customPubEndDate = false;
 
@@ -180,27 +187,7 @@ class SearchVideoController
                       pubEndDate = selectedDate;
                     }
                     pubTimeType = null;
-                    SmartDialog.dismiss();
-                    pubBegin =
-                        DateTime(
-                          pubBeginDate.year,
-                          pubBeginDate.month,
-                          pubBeginDate.day,
-                          0,
-                          0,
-                          0,
-                        ).millisecondsSinceEpoch ~/
-                        1000;
-                    pubEnd =
-                        DateTime(
-                          pubEndDate.year,
-                          pubEndDate.month,
-                          pubEndDate.day,
-                          23,
-                          59,
-                          59,
-                        ).millisecondsSinceEpoch ~/
-                        1000;
+                    publication = PublicationRange(pubBeginDate, pubEndDate);
                     setState(() {});
                     onSortSearch();
                   }
@@ -241,37 +228,10 @@ class SearchVideoController
                       text: e.label,
                       onTap: (text) {
                         pubTimeType = e;
-                        DateTime now = DateTime.now();
-                        if (e == VideoPubTimeType.all) {
-                          pubBegin = null;
-                          pubEnd = null;
-                        } else {
-                          pubBegin =
-                              DateTime(
-                                now.year,
-                                now.month,
-                                now.day -
-                                    (e == VideoPubTimeType.day
-                                        ? 0
-                                        : e == VideoPubTimeType.week
-                                        ? 6
-                                        : 179),
-                                0,
-                                0,
-                                0,
-                              ).millisecondsSinceEpoch ~/
-                              1000;
-                          pubEnd =
-                              DateTime(
-                                now.year,
-                                now.month,
-                                now.day,
-                                23,
-                                59,
-                                59,
-                              ).millisecondsSinceEpoch ~/
-                              1000;
-                        }
+                        publication = PublicationRange.preset(
+                          e,
+                          DateTime.now(),
+                        );
                         if (finishRoute(context)) onSortSearch();
                       },
                       bgColor: isCurr

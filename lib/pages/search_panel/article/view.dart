@@ -3,6 +3,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/search/article_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/article/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/article/widgets/item.dart';
@@ -45,7 +46,9 @@ class _SearchArticlePanelState
             SignalBuilder(
               builder: (_) => Text(
                 tr('pages.search_panel.article.view.text_82bb152f', [
-                  controller.articleOrderType.value.label,
+                  (controller.articleOrderType.value ??
+                          ArticleOrderType.totalrank)
+                      .label,
                 ]),
                 maxLines: 1,
                 style: TextStyle(color: colorScheme.outline),
@@ -55,7 +58,7 @@ class _SearchArticlePanelState
             SignalBuilder(
               builder: (_) => Text(
                 tr('pages.search_panel.article.view.text_0b4d4ff4', [
-                  controller.articleZoneType!.value.label,
+                  controller.articleZoneType.value.label,
                 ]),
                 maxLines: 1,
                 style: TextStyle(color: colorScheme.outline),

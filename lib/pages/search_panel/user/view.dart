@@ -43,7 +43,7 @@ class _SearchUserPanelState
             SignalBuilder(
               builder: (_) => Text(
                 tr('pages.search_panel.user.view.text_82bb152f', [
-                  controller.userOrderType!.value.label,
+                  controller.userOrderType.value.label,
                 ]),
                 maxLines: 1,
                 style: TextStyle(color: colorScheme.outline),
@@ -53,7 +53,7 @@ class _SearchUserPanelState
             SignalBuilder(
               builder: (_) => Text(
                 tr('pages.search_panel.user.view.text_f3a550cc', [
-                  controller.userType!.value.label,
+                  controller.userType.value.label,
                 ]),
                 maxLines: 1,
                 style: TextStyle(color: colorScheme.outline),

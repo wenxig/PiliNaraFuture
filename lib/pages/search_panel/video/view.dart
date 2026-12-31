@@ -82,7 +82,6 @@ mixin SearchVideoPanelMixin<
                               ? colorScheme.primary
                               : colorScheme.outline,
                           onTap: (_) => controller
-                            ..order = e == .totalrank ? '' : e.name
                             ..selectedType.value = e
                             ..onSortSearch(),
                         ),

@@ -9,10 +9,10 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/domain/query.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
@@ -170,9 +170,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                 });
                 try {
                   final res = await SearchHttp.searchByType<SearchUserData>(
-                    searchType: SearchType.bili_user,
-                    keyword: keyword,
-                    page: 1,
+                    query: SearchQuery(.bili_user, keyword, 1),
                   );
                   if (!context.mounted) return;
                   if (res case Success(:final response)) {

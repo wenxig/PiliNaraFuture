@@ -1,22 +1,24 @@
+import 'package:dio/dio.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/http/transport/response.dart';
-import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/features/search/data/query.dart';
+import 'package:pilinarafuture/features/search/domain/query.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/endpoint.dart';
+import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models/common/search/search_type.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/http/endpoint.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/search/suggest.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_pub_search/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/data.dart';
-import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:dio/dio.dart';
+import 'package:pilinarafuture/utils/wbi_sign.dart';
 
 abstract final class SearchHttp {
   // 获取搜索建议
@@ -41,20 +43,12 @@ abstract final class SearchHttp {
 
   // 分类搜索
   static Future<LoadingState<R>> searchByType<R extends SearchNumData>({
-    required SearchType searchType,
-    required String keyword,
-    required page,
-    String? order,
-    int? duration,
-    int? tids,
-    int? orderSort,
-    int? userType,
-    int? categoryId,
-    int? pubBegin,
-    int? pubEnd,
+    required SearchQuery query,
     String? gaiaVtoken,
     CancelToken? cancelToken,
   }) async {
+    final searchType = query.category;
+    final keyword = query.keyword;
     final area = switch (searchType) {
       .taiwanBangumi => 'tw',
       .hongKongBangumi => 'hk',
@@ -69,7 +63,7 @@ abstract final class SearchHttp {
             : Pref.bangumiRegionServers[area] ?? '',
         area: area,
         keyword: keyword,
-        page: page.toString(),
+        page: query.page.toString(),
         cancelToken: cancelToken,
       );
       return switch (result) {
@@ -78,23 +72,9 @@ abstract final class SearchHttp {
         _ => const Failure('外番搜索失败'),
       };
     }
-    final params = await WbiSign.makSign({
-      'search_type': searchType.name,
-      'keyword': keyword,
-      'page': page,
-      if (order != null && order.isNotEmpty) 'order': order,
-      'duration': ?duration,
-      'tids': ?tids,
-      'order_sort': ?orderSort,
-      'user_type': ?userType,
-      'category_id': ?categoryId,
-      'pubtime_begin_s': ?pubBegin,
-      'pubtime_end_s': ?pubEnd,
-      'page_size': 20,
-      'platform': 'pc',
-      'web_location': 1430654,
-      'gaia_vtoken': ?gaiaVtoken,
-    });
+    final params = await WbiSign.makSign(
+      query.parameters(gaiaVtoken: gaiaVtoken),
+    );
     final res = await biliHttp.get(
       searchType.api,
       cancelToken: cancelToken,

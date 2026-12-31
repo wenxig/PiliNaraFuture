@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/search/domain/query.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/user_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
@@ -18,12 +19,11 @@ class SearchUserController
     required super.searchType,
   });
 
+  final userType = signal(UserType.all);
+  final userOrderType = signal(UserOrderType.def);
   @override
-  void initialize() {
-    super.initialize();
-    userType = signal(UserType.all);
-    userOrderType = signal(UserOrderType.def);
-  }
+  CreatorOptions get options =>
+      CreatorOptions(userOrderType.peek(), userType.peek());
 
   @override
   List<SearchUserItemModel>? getDataList(SearchUserData response) => response
@@ -65,12 +65,11 @@ class SearchUserController
                 spacing: 8,
                 runSpacing: 8,
                 children: UserOrderType.values.map((e) {
-                  final isCurr = e == userOrderType!.value;
+                  final isCurr = e == userOrderType.value;
                   return SearchText(
                     text: e.label,
                     onTap: (_) {
-                      userOrderType!.value = e;
-                      order = e.order;
+                      userOrderType.value = e;
                       if (finishRoute(context)) onSortSearch(label: e.label);
                     },
                     bgColor: isCurr
@@ -92,11 +91,11 @@ class SearchUserController
                 spacing: 8,
                 runSpacing: 8,
                 children: UserType.values.map((e) {
-                  final isCurr = e == userType!.value;
+                  final isCurr = e == userType.value;
                   return SearchText(
                     text: e.label,
                     onTap: (_) {
-                      userType!.value = e;
+                      userType.value = e;
                       if (finishRoute(context)) onSortSearch(label: e.label);
                     },
                     bgColor: isCurr
