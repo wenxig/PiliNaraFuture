@@ -14,7 +14,6 @@ import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/up_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_create/view.dart';
 import 'package:pilinarafuture/pages/dynamics_tab/view.dart';
-import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -29,7 +28,6 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
     with AutomaticKeepAliveClientMixin {
   final _dynamicsController = Get.putOrFind(DynamicsController.new);
   UpPanelPosition get upPanelPosition => _dynamicsController.upPanelPosition;
-  late final MainController _mainController = Get.find<MainController>();
 
   @override
   bool get wantKeepAlive => true;
@@ -95,8 +93,7 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
   }
 
   bool get checkPage =>
-      _mainController.navigationBars[0] != .dynamics &&
-      _mainController.selectedIndex.value == 0;
+      shell.navigationBars[0] != .dynamics && shell.selectedIndex.value == 0;
 
   @override
   bool onNotificationType1(UserScrollNotification notification) {

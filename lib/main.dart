@@ -24,6 +24,7 @@ import 'package:pilinarafuture/common/widgets/scale_app.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
 import 'package:pilinarafuture/design/viewport.dart';
 import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
+import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/http/browser_relay.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -169,7 +170,10 @@ void main() async {
 
   configureNavigation(nav);
   final app = hostApplication(
-    child: FeatureScope(value: downloads, child: const MyApp()),
+    child: FeatureScope(
+      value: downloads,
+      child: const ShellHost(child: MyApp()),
+    ),
     keyHandler: onAppKeyEvent,
     stopDownloads: downloads.stop,
   );

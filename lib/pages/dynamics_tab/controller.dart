@@ -12,19 +12,18 @@ import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
-import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
 class DynamicsTabController
     extends CommonListController<DynamicsDataModel, DynamicItemModel>
     with ProfileListener, RefreshImplMixin {
-  DynamicsTabController({required this.dynamicsType});
+  DynamicsTabController({required this.dynamicsType, required this.onFeedRead});
+  final void Function() onFeedRead;
   final DynamicsTabType dynamicsType;
 
   String? offset;
 
-  late final mainController = Get.find<MainController>();
   final dynamicsController = Get.find<DynamicsController>();
 
   @override
@@ -36,7 +35,7 @@ class DynamicsTabController
   @override
   Future<void> onRefresh() {
     if (dynamicsType == .all) {
-      mainController.badges.feed.clear(visited: true);
+      onFeedRead();
     }
     offset = null;
     return super.onRefresh();

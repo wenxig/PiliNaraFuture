@@ -1,11 +1,12 @@
-import 'package:pilinarafuture/pages/main/controller.dart';
-import 'package:pilinarafuture/pages/rank/rank_tabs.dart';
-import 'package:pilinarafuture/models/common/rank_type.dart';
-import 'package:pilinarafuture/pages/rank/controller.dart';
-import 'package:pilinarafuture/pages/rank/zone/view.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/features/shell/presentation/session.dart';
+import 'package:pilinarafuture/models/common/rank_type.dart';
+import 'package:pilinarafuture/pages/rank/controller.dart';
+import 'package:pilinarafuture/pages/rank/rank_tabs.dart';
+import 'package:pilinarafuture/pages/rank/zone/view.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class RankPage extends StatefulWidget {
   const RankPage({super.key});
@@ -46,11 +47,11 @@ class _RankPageState extends State<RankPage>
   }
 
   Widget _buildTab() {
-    final main = Get.find<MainController>();
+    final main = context.shell;
     return RankTabs(
       controller: _rankController.tabController,
       centerOffset: () =>
-          main.useBottomNav &&
+          main.bottomAt(context) &&
               switch (main.barHideType) {
                 .instant => main.showBottomBar?.value ?? true,
                 .sync => (main.barOffset?.value ?? 0) == 0,

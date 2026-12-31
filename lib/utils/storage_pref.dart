@@ -1034,7 +1034,7 @@ abstract final class Pref {
   static bool get enableSwipeBack => prefs.read(K.enableSwipeBack);
 
   /// 横屏 / 宽屏仍然使用底部悬浮胶囊栏，而不是自动切成左侧边栏。
-  /// 预设开启；改完由 MainController.navLayoutTick 即时生效，不用重启。
+  /// 由主导航订阅配置变化，即时生效。
   static bool get alwaysBottomNav => prefs.read(K.alwaysBottomNav);
 
   static bool get enableQuickDouble => prefs.read(K.enableQuickDouble);

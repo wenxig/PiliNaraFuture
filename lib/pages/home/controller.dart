@@ -4,13 +4,13 @@ import 'dart:math';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
 import 'package:pilinarafuture/pages/hot/controller.dart';
 import 'package:pilinarafuture/pages/live/controller.dart';
-import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/pgc/controller.dart';
 import 'package:pilinarafuture/pages/rank/controller.dart';
 import 'package:pilinarafuture/pages/rcmd/controller.dart';
@@ -23,11 +23,11 @@ import 'package:pilinarafuture/utils/wbi_sign.dart';
 
 class HomeController extends GetxController
     with GetSingleTickerProviderStateMixin, ScrollOrRefreshMixin {
-  late List<HomeTabType> tabs;
-  late TabController tabController;
-
-  Signal<bool>? showTopBar;
-  late final bool hideTopBar;
+  HomeController(this.shell);
+  final ShellSession shell;
+  late final List<HomeTabType> tabs;
+  late final TabController tabController;
+  bool get hideTopBar => shell.hideTopBar;
 
   bool get enableSearchWord => Pref.enableSearchWord;
   void Function()? _detach;
@@ -52,17 +52,6 @@ class HomeController extends GetxController
   @override
   void onInit() {
     super.onInit();
-
-    hideTopBar = !Pref.useSideBar && Pref.hideTopBar;
-    if (hideTopBar) {
-      final mainCtr = Get.find<MainController>();
-      switch (mainCtr.barHideType) {
-        case .instant:
-          showTopBar = Signal<bool>(true);
-        case .sync:
-          mainCtr.barOffset ??= Signal<double>(0.0);
-      }
-    }
 
     _detach = prefs.observe({
       K.enableSearchWord: () {
@@ -94,29 +83,26 @@ class HomeController extends GetxController
   }
 
   void setTabConfig() {
-    final tabs = prefs.stored(K.tabBarSort) as List?;
-    if (tabs != null) {
-      this.tabs = tabs.map((i) => HomeTabType.values[i]).toList();
-    } else {
-      this.tabs = HomeTabType.values;
-    }
-
+    tabs = orderedTabs(
+      HomeTabType.values,
+      prefs.stored(K.tabBarSort),
+      HomeTabType.values,
+    );
     final restoration = RouteRestoreService.instance;
-    final restoredIndex = this.tabs.indexWhere(
+    final restoredIndex = tabs.indexWhere(
       (tab) => tab.name == (nav.homeTab ?? restoration.homeTab),
     );
     tabController =
         TabController(
           initialIndex: restoredIndex >= 0
               ? restoredIndex
-              : max(0, this.tabs.indexOf(HomeTabType.rcmd)),
-          length: this.tabs.length,
+              : max(0, tabs.indexOf(HomeTabType.rcmd)),
+          length: tabs.length,
           vsync: this,
         )..addListener(() {
-          final tab = this.tabs[tabController.index].name;
+          final tab = tabs[tabController.index].name;
           restoration.updateTabs(home: tab);
-          final main = Get.find<MainController>();
-          if (main.navigationBars[main.selectedIndex.value].name == 'home') {
+          if (shell.active.name == 'home') {
             nav.selectTab('home', tab: tab, replace: true);
           }
         });

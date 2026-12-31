@@ -1,27 +1,19 @@
-import 'dart:math' as math;
-
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
-import 'package:pilinarafuture/features/accounts/application/profile.dart';
-import 'package:pilinarafuture/features/shell/presentation/badges.dart';
-import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart';
+import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
-import 'package:pilinarafuture/pages/mine/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
@@ -39,112 +31,50 @@ class _MainTabController extends TabController {
       AppMotion.reduced ? Duration.zero : AppMotion.layout;
 }
 
-class MainController extends GetxController
-    with GetSingleTickerProviderStateMixin {
-  List<NavigationBarType> navigationBars = <NavigationBarType>[];
+final class MainController extends ViewModel {
+  MainController(this.shell, this.vsync);
+  final ShellSession shell;
+  final TickerProvider vsync;
 
-  Signal<double>? barOffset;
-  Signal<bool>? showBottomBar;
-  late final bool hideBottomBar;
-  late final barHideType = Pref.barHideType;
-  bool useBottomNav = false;
-
-  /// 主框架布局刷新信号。设置里改「横屏也用底部导航栏」时 +1，
-  /// MainApp.build 订阅它并立即重算 useBottomNav，不用重启。
-  final Signal<int> navLayoutTick = signal(0);
-  late dynamic controller;
-  final Signal<int> selectedIndex = signal(0);
-
-  late final ShellBadges badges;
-  AccountProfile get profile => mainProfile;
+  late final TabController? tabController;
+  late final PageController? pageController;
+  late final navigationBars = shell.navigationBars;
+  late final selectedIndex = shell.selectedIndex;
   late final dynamicController = Get.putOrFind(DynamicsController.new);
-
-  late bool hasHome = false;
-  late final homeController = Get.putOrFind(HomeController.new);
-
-  bool get enableMYBar => Pref.enableMYBar;
-  bool get floatingNavBar => Pref.floatingNavBar;
-  final Signal<FloatingNavBarStyle> floatingNavBarStyle = signal(
-    Pref.floatingNavBarStyle,
-  );
-  final useSideBar = Pref.useSideBar;
-  final hideSideBarLabel = Pref.hideSideBarLabel;
-  final mainTabBarView = Pref.mainTabBarView;
-  late final optTabletNav = Pref.optTabletNav;
-
-  late bool directExitOnBack = Pref.directExitOnBack;
+  late final homeController = Get.putOrFind(() => HomeController(shell));
 
   static const _period = 5 * 60 * 1000;
   late int _lastSelectTime = 0;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     if (Pref.autoUpdate) {
       Update.checkUpdate();
     }
 
-    setNavBarConfig();
     nav.restoreTabs = _restoreTabs;
-    final restoredTab = nav.mainTab ?? RouteRestoreService.instance.mainTab;
-    final restoredIndex = navigationBars.indexWhere(
-      (tab) => tab.name == restoredTab,
-    );
-    if (restoredIndex >= 0) selectedIndex.value = restoredIndex;
-    _selectScene(navigationBars[selectedIndex.value]);
-
-    controller = mainTabBarView
+    shell.selectInitial(nav.mainTab ?? RouteRestoreService.instance.mainTab);
+    _selectScene(shell.active);
+    final swiping = Pref.mainTabBarView;
+    tabController = swiping
         ? _MainTabController(
-            vsync: this,
+            vsync: vsync,
             initialIndex: selectedIndex.value,
             length: navigationBars.length,
           )
+        : null;
+    pageController = swiping
+        ? null
         : PageController(initialPage: selectedIndex.value);
-
-    hideBottomBar =
-        !useSideBar && navigationBars.length > 1 && Pref.hideBottomBar;
-    if (hideBottomBar) {
-      switch (barHideType) {
-        case .instant:
-          showBottomBar = Signal<bool>(true);
-        case .sync:
-          barOffset ??= Signal<double>(0.0);
-      }
-    }
-
-    hasHome = navigationBars.contains(NavigationBarType.home);
-    badges =
-        ShellBadges(
-          hasHome: hasHome,
-          hasFeed: navigationBars.contains(NavigationBarType.dynamics),
-          profile: profile,
-        )..start(
-          onFeed:
-              navigationBars[selectedIndex.value] == NavigationBarType.dynamics,
-        );
   }
 
   void checkUnreadDynamic() {
-    if (Pref.checkDynamic) badges.feed.refresh();
-  }
-
-  void setNavBarConfig() {
-    List<int>? navBarSort = (prefs.stored(K.navBarSort) as List?)?.fromCast();
-    late final List<NavigationBarType> navigationBars;
-    if (navBarSort == null || navBarSort.isEmpty) {
-      navigationBars = NavigationBarType.defaultOrder;
-    } else {
-      navigationBars = navBarSort
-          .map(NavigationBarType.values.elementAt)
-          .toList();
-    }
-    this.navigationBars = navigationBars;
-    final defPage = Pref.defaultHomePage;
-    selectedIndex.value = math.max(0, navigationBars.indexOf(defPage));
+    if (Pref.checkDynamic) shell.badges.feed.refresh();
   }
 
   void checkDefaultSearch([bool shouldCheck = false]) {
-    if (hasHome && homeController.enableSearchWord) {
+    if (shell.hasHome && homeController.enableSearchWord) {
       if (shouldCheck &&
           navigationBars[selectedIndex.value] != NavigationBarType.home) {
         return;
@@ -163,24 +93,7 @@ class MainController extends GetxController
         navigationBars[selectedIndex.value] != NavigationBarType.home) {
       return;
     }
-    badges.messages.refresh();
-  }
-
-  int? _mineIndex;
-  void toMinePage() {
-    _mineIndex ??= navigationBars.indexOf(NavigationBarType.mine);
-    if (_mineIndex != -1) {
-      setIndex(_mineIndex!);
-    } else {
-      Get.to(
-        const Material(
-          child: ViewSafeArea(
-            top: true,
-            child: MinePage(showBackBtn: true),
-          ),
-        ),
-      );
-    }
+    shell.badges.messages.refresh();
   }
 
   void _restoreTabs(String? main, String? tab) {
@@ -189,7 +102,7 @@ class MainController extends GetxController
     if (index >= 0 && index != selectedIndex.value) {
       setIndex(index, report: false);
     }
-    if (target == 'home' && hasHome) {
+    if (target == 'home' && shell.hasHome) {
       final idx = homeController.tabs.indexWhere(
         (e) => e.name == (tab ?? 'rcmd'),
       );
@@ -224,17 +137,16 @@ class MainController extends GetxController
               : null,
         );
       }
-      if (mainTabBarView) {
-        final tabs = controller as TabController;
+      if (tabController case final tabs?) {
         tabs.animateTo(value, duration: tabs.animationDuration);
       } else {
-        controller.jumpToPage(value);
+        pageController!.jumpToPage(value);
       }
       if (currentNav == NavigationBarType.home) {
         checkDefaultSearch();
         checkUnread();
       } else if (currentNav == NavigationBarType.dynamics) {
-        badges.feed.clear(visited: true);
+        shell.badges.feed.clear(visited: true);
       }
     } else {
       if (Pref.enableCurrentPageRefresh) {
@@ -301,12 +213,6 @@ class MainController extends GetxController
     }
   }
 
-  void setSearchBar() {
-    if (hasHome) {
-      homeController.showTopBar?.value = true;
-    }
-  }
-
   bool refreshRecommendations() {
     if (navigationBars[selectedIndex.value] == NavigationBarType.home &&
         homeController.tabs[homeController.tabController.index] ==
@@ -318,11 +224,10 @@ class MainController extends GetxController
   }
 
   @override
-  void onClose() {
-    nav.restoreTabs = null;
-    badges.dispose();
-    barOffset?.dispose();
-    controller.dispose();
-    super.onClose();
+  void release() {
+    if (nav.restoreTabs == _restoreTabs) nav.restoreTabs = null;
+    tabController?.dispose();
+    pageController?.dispose();
+    super.release();
   }
 }

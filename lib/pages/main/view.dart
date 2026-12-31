@@ -1,5 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nativeapi/nativeapi.dart' as nativeapi;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/main_layout.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart';
+import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/pages/dynamics/view.dart';
@@ -20,8 +20,8 @@ import 'package:pilinarafuture/pages/main/destination_icons.dart';
 import 'package:pilinarafuture/pages/mine/view.dart';
 import 'package:pilinarafuture/pages/shorts/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -35,8 +35,14 @@ class MainApp extends StatefulWidget {
 }
 
 class _MainAppState extends PopScopeState<MainApp>
-    with RouteAware, RouteAwareMixin, WidgetsBindingObserver {
-  final _mainController = Get.put(MainController());
+    with
+        RouteAware,
+        RouteAwareMixin,
+        WidgetsBindingObserver,
+        SingleTickerProviderStateMixin,
+        ModelOwner {
+  late final _shell = context.shell;
+  late final MainController _mainController;
   late EdgeInsets _padding;
   late ColorScheme _colorScheme;
   Brightness? _brightness;
@@ -47,6 +53,7 @@ class _MainAppState extends PopScopeState<MainApp>
   @override
   void initState() {
     super.initState();
+    _mainController = own(MainController(_shell, this));
     addObserverMobile(this);
     if (PlatformUtils.isMacOS) {
       HardwareKeyboard.instance.addHandler(_handleKeyEvent);
@@ -69,7 +76,6 @@ class _MainAppState extends PopScopeState<MainApp>
         );
       }
     }
-    _syncNavLayout(context);
   }
 
   @override
@@ -78,7 +84,7 @@ class _MainAppState extends PopScopeState<MainApp>
     _mainController
       ..checkUnreadDynamic()
       ..checkDefaultSearch(true)
-      ..checkUnread(_mainController.useBottomNav);
+      ..checkUnread(_shell.bottomAt(context));
     super.didPopNext();
   }
 
@@ -94,7 +100,7 @@ class _MainAppState extends PopScopeState<MainApp>
       _mainController
         ..checkUnreadDynamic()
         ..checkDefaultSearch(true)
-        ..checkUnread(_mainController.useBottomNav);
+        ..checkUnread(_shell.bottomAt(context));
     }
   }
 
@@ -123,15 +129,12 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void onPopInvokedWithResult(bool didPop, Object? result) {
-    if (_mainController.directExitOnBack) {
+    if (Pref.directExitOnBack) {
       _onBack();
     } else {
-      if (_mainController.selectedIndex.value != 0) {
-        _mainController
-          ..setIndex(0)
-          ..barOffset?.value = 0.0
-          ..showBottomBar?.value = true
-          ..setSearchBar();
+      if (_shell.selectedIndex.value != 0) {
+        _mainController.setIndex(0);
+        _shell.revealBars();
       } else {
         _onBack();
       }
@@ -140,16 +143,16 @@ class _MainAppState extends PopScopeState<MainApp>
 
   Widget? get _bottomNav {
     Widget? bottomNav;
-    if (_mainController.navigationBars.length > 1) {
-      if (_mainController.floatingNavBar) {
+    if (_shell.navigationBars.length > 1) {
+      if (_shell.layout.floating) {
         bottomNav = SignalBuilder(
           builder: (_) => FloatingNavigationBar(
-            style: _mainController.floatingNavBarStyle.value,
+            style: _shell.layout.style,
             onDestinationSelected: _mainController.setIndex,
-            selectedIndex: _mainController.selectedIndex.value,
+            selectedIndex: _shell.selectedIndex.value,
             // 胶囊离屏幕底边也腾出一点空间（默认 8 → 12）。
             bottomPadding: 12,
-            destinations: _mainController.navigationBars
+            destinations: _shell.navigationBars
                 .map(
                   (e) => FloatingNavigationDestination(
                     label: e.label,
@@ -160,7 +163,7 @@ class _MainAppState extends PopScopeState<MainApp>
                 .toList(),
           ),
         );
-      } else if (_mainController.enableMYBar) {
+      } else if (_shell.layout.materialYou) {
         bottomNav = SignalBuilder(
           builder: (_) => NavigationBar(
             animationDuration: MediaQuery.disableAnimationsOf(context)
@@ -168,8 +171,8 @@ class _MainAppState extends PopScopeState<MainApp>
                 : AppMotion.standard,
             maintainBottomViewPadding: true,
             onDestinationSelected: _mainController.setIndex,
-            selectedIndex: _mainController.selectedIndex.value,
-            destinations: _mainController.navigationBars
+            selectedIndex: _shell.selectedIndex.value,
+            destinations: _shell.navigationBars
                 .map(
                   (e) => NavigationDestination(
                     label: e.label,
@@ -183,13 +186,13 @@ class _MainAppState extends PopScopeState<MainApp>
       } else {
         bottomNav = SignalBuilder(
           builder: (_) => BottomNavigationBar(
-            currentIndex: _mainController.selectedIndex.value,
+            currentIndex: _shell.selectedIndex.value,
             onTap: _mainController.setIndex,
             iconSize: 16,
             selectedFontSize: 12,
             unselectedFontSize: 12,
             type: .fixed,
-            items: _mainController.navigationBars
+            items: _shell.navigationBars
                 .map(
                   (e) => BottomNavigationBarItem(
                     label: e.label,
@@ -207,9 +210,9 @@ class _MainAppState extends PopScopeState<MainApp>
   }
 
   Widget _sideBar() {
-    if (_mainController.navigationBars.length > 1) {
+    if (_shell.navigationBars.length > 1) {
       if ((MediaQuery.sizeOf(context).shortestSide >= 600) &&
-          _mainController.optTabletNav) {
+          _shell.optTabletNav) {
         return Padding(
           padding: const .only(top: 25),
           child: MediaQuery.removePadding(
@@ -218,28 +221,26 @@ class _MainAppState extends PopScopeState<MainApp>
             child: SignalBuilder(
               builder: (_) => DrawerTheme(
                 data: DrawerThemeData(
-                  width:
-                      (_mainController.hideSideBarLabel ? 80 : 130) +
-                      _padding.left,
+                  width: (_shell.hideSideBarLabel ? 80 : 130) + _padding.left,
                 ),
                 child: NavigationDrawer(
                   flex: 5,
                   backgroundColor: Colors.transparent,
                   onDestinationSelected: _mainController.setIndex,
-                  selectedIndex: _mainController.selectedIndex.value,
+                  selectedIndex: _shell.selectedIndex.value,
                   header: Expanded(flex: 4, child: userAndSearchVertical()),
                   tilePadding: const .symmetric(vertical: 5, horizontal: 12),
-                  indicatorShape: _mainController.hideSideBarLabel
+                  indicatorShape: _shell.hideSideBarLabel
                       ? const RoundedRectangleBorder(
                           borderRadius: .all(.circular(12)),
                         )
                       : const RoundedRectangleBorder(
                           borderRadius: .all(.circular(16)),
                         ),
-                  children: _mainController.navigationBars
+                  children: _shell.navigationBars
                       .map(
                         (e) => NavigationDrawerDestination(
-                          label: _mainController.hideSideBarLabel
+                          label: _shell.hideSideBarLabel
                               ? Semantics(
                                   label: e.label,
                                   child: const SizedBox.shrink(),
@@ -259,12 +260,12 @@ class _MainAppState extends PopScopeState<MainApp>
       return SignalBuilder(
         builder: (_) => NavigationRail(
           groupAlignment: 0.5,
-          labelType: _mainController.hideSideBarLabel ? .none : .selected,
+          labelType: _shell.hideSideBarLabel ? .none : .selected,
           leading: userAndSearchVertical(),
           backgroundColor: Colors.transparent,
           onDestinationSelected: _mainController.setIndex,
-          selectedIndex: _mainController.selectedIndex.value,
-          destinations: _mainController.navigationBars
+          selectedIndex: _shell.selectedIndex.value,
+          destinations: _shell.navigationBars
               .map(
                 (e) => NavigationRailDestination(
                   label: Text(e.label),
@@ -287,38 +288,29 @@ class _MainAppState extends PopScopeState<MainApp>
   Widget build(BuildContext context) {
     return SignalBuilder(
       builder: (_) {
-        // 订阅布局 tick：设置里改「横屏也用底部导航栏」时即时重建主框架。
-        _mainController.navLayoutTick.value;
-        _syncNavLayout(context);
-
         Widget child;
         final pages = [
-          for (final type in _mainController.navigationBars)
+          for (final type in _shell.navigationBars)
             switch (type) {
               .home => const HomePage(),
               .dynamics => const DynamicsPage(),
               .mine => const MinePage(),
               .shorts => ShortsPage(
                 active:
-                    _mainController.navigationBars[_mainController
-                        .selectedIndex
-                        .value] ==
-                    type,
+                    _shell.navigationBars[_shell.selectedIndex.value] == type,
               ),
             },
         ];
-        if (_mainController.mainTabBarView) {
+        if (_mainController.tabController != null) {
           child = TabBarView(
-            controller: _mainController.controller,
+            controller: _mainController.tabController!,
             physics: const NeverScrollableScrollPhysics(),
-            scrollDirection: _mainController.useBottomNav
-                ? .horizontal
-                : .vertical,
+            scrollDirection: _shell.bottomAt(context) ? .horizontal : .vertical,
             children: pages,
           );
         } else {
           child = PageView(
-            controller: _mainController.controller,
+            controller: _mainController.pageController!,
             physics: const NeverScrollableScrollPhysics(),
             children: pages,
           );
@@ -327,7 +319,7 @@ class _MainAppState extends PopScopeState<MainApp>
         Widget? sideBar;
         Widget? bottomNav;
         final EdgeInsets padding;
-        if (_mainController.useBottomNav) {
+        if (_shell.bottomAt(context)) {
           bottomNav = _bottomNav;
           if (bottomNav != null) {
             bottomNav = MediaQuery.removePadding(
@@ -360,7 +352,7 @@ class _MainAppState extends PopScopeState<MainApp>
           sideBar: sideBar,
           bottomNav: bottomNav,
           reserveForBottomNav: bottomNav != null,
-          bottomNavGap: bottomNav != null && _mainController.floatingNavBar
+          bottomNavGap: bottomNav != null && _shell.layout.floating
               ? 10.0
               : 0.0,
           bottomNavHiddenFraction: hiddenFraction,
@@ -369,12 +361,12 @@ class _MainAppState extends PopScopeState<MainApp>
         );
 
         final Widget mainLayout;
-        if (bottomNav != null && _mainController.hideBottomBar) {
-          if (_mainController.barOffset case final barOffset?) {
+        if (bottomNav != null && _shell.hideBottomBar) {
+          if (_shell.barOffset case final barOffset?) {
             mainLayout = SignalBuilder(
               builder: (_) => buildLayout(barOffset.value / Style.topBarHeight),
             );
-          } else if (_mainController.showBottomBar case final showBottomBar?) {
+          } else if (_shell.showBottomBar case final showBottomBar?) {
             mainLayout = SignalBuilder(
               builder: (_) => BottomNavHideTransition(
                 shown: showBottomBar.value,
@@ -418,27 +410,6 @@ class _MainAppState extends PopScopeState<MainApp>
     );
   }
 
-  /// 决定这一帧用底栏还是侧边栏。
-  ///
-  /// 上游默认：横屏 / 宽屏自动切成左侧边栏（size.isPortrait）。
-  /// 新增开关 alwaysBottomNav 预设开启，横屏也保持图3那种居中胶囊底栏；
-  /// 关掉才回到上游的方向 / 宽度判断。用户手动开启「改用侧边栏」时
-  /// 优先级最高，仍然强制侧边栏。
-  void _syncNavLayout(BuildContext context) {
-    if (_mainController.useSideBar) {
-      _mainController.useBottomNav = false;
-      return;
-    }
-    if (Pref.alwaysBottomNav) {
-      _mainController.useBottomNav = true;
-      return;
-    }
-    final size = MediaQuery.sizeOf(context);
-    _mainController.useBottomNav = Pref.autoSideBar
-        ? size.width < Pref.sideBarThreshold
-        : size.isPortrait;
-  }
-
   Widget _gradientBg() {
     return Opacity(
       opacity: .6,
@@ -464,10 +435,10 @@ class _MainAppState extends PopScopeState<MainApp>
     return type == .dynamics
         ? SignalBuilder(
             builder: (_) {
-              final dynCount = _mainController.badges.feed.count.value;
+              final dynCount = _shell.badges.feed.count.value;
               return Badge(
                 isLabelVisible: dynCount > 0,
-                label: _mainController.badges.feedMode == .number
+                label: _shell.badges.feedMode == .number
                     ? Text(dynCount.toString())
                     : null,
                 padding: const .symmetric(horizontal: 6),
@@ -481,9 +452,9 @@ class _MainAppState extends PopScopeState<MainApp>
   Widget userAndSearchVertical() {
     return Column(
       children: [
-        userAvatar(colorScheme: _colorScheme, mainController: _mainController),
+        userAvatar(colorScheme: _colorScheme, shell: _shell),
         const SizedBox(height: 8),
-        msgBadge(_mainController),
+        msgBadge(_shell),
         IconButton(
           tooltip: tr('pages.main.view.tooltip_44ce7ae9'),
           icon: Icon(

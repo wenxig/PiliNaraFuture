@@ -23,7 +23,6 @@ import 'package:pilinarafuture/models/common/mine_tab_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/pages/common/common_page.dart';
 import 'package:pilinarafuture/pages/home/view.dart';
-import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
 import 'package:pilinarafuture/pages/mine/widgets/fav_item.dart';
 import 'package:pilinarafuture/pages/mine/widgets/history_item.dart';
@@ -48,15 +47,14 @@ class MinePage extends StatefulWidget {
 class _MediaPageState extends CommonPageState<MinePage>
     with AutomaticKeepAliveClientMixin {
   final MineController controller = Get.putOrFind(MineController.new);
-  late final MainController _mainController = Get.find<MainController>();
   late ThemeData theme;
 
   @override
   bool get wantKeepAlive => true;
 
   bool get checkPage =>
-      _mainController.navigationBars[0] != NavigationBarType.mine &&
-      _mainController.selectedIndex.value == 0;
+      shell.navigationBars[0] != NavigationBarType.mine &&
+      shell.selectedIndex.value == 0;
 
   @override
   bool onNotificationType1(UserScrollNotification notification) {
@@ -169,7 +167,7 @@ class _MediaPageState extends CommonPageState<MinePage>
         spacing: 5,
         mainAxisSize: .min,
         children: [
-          if (!_mainController.hasHome) ...[
+          if (!shell.hasHome) ...[
             IconButton(
               iconSize: iconSize,
               padding: padding,
@@ -178,7 +176,7 @@ class _MediaPageState extends CommonPageState<MinePage>
               onPressed: () => nav.open(RouteId.search),
               icon: const Icon(Icons.search),
             ),
-            msgBadge(_mainController),
+            msgBadge(shell),
           ],
           if (savedReplies.enabled)
             IconButton(

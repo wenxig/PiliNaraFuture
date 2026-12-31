@@ -35,7 +35,6 @@ import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
-import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
 import 'package:pilinarafuture/pages/setting/widgets/dual_slider_dialog.dart';
@@ -106,7 +105,6 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(Icons.call_to_action_outlined),
     setKey: 'alwaysBottomNav',
     defaultVal: false,
-    onChanged: _onNavLayoutChanged,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_3c9aede0'),
@@ -194,7 +192,6 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(Icons.design_services_outlined),
     setKey: SettingBoxKey.enableMYBar,
     defaultVal: false,
-    onChanged: _onNavLayoutChanged,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_46e70756'),
@@ -209,7 +206,6 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(MdiIcons.soundbar),
     setKey: SettingBoxKey.floatingNavBar,
     defaultVal: false,
-    onChanged: _onNavLayoutChanged,
   ),
   PopupModel(
     title: tr('pages.setting.models.style_settings.title_7f0fa9f3'),
@@ -218,9 +214,6 @@ List<SettingsModel> get styleSettings => [
     items: FloatingNavBarStyle.values,
     onSelected: (value, setState) {
       prefs.write(K.floatingNavBarStyle.to(value.index));
-      if (Get.isRegistered<MainController>()) {
-        Get.find<MainController>().floatingNavBarStyle.value = value;
-      }
       setState();
     },
   ),
@@ -253,11 +246,11 @@ List<SettingsModel> get styleSettings => [
   NormalModel(
     leading: const Icon(Icons.calendar_view_week_outlined),
     title: tr('pages.setting.models.style_settings.title_dcf94061'),
-    getSubtitle: () =>
+    subtitleOf: (context) =>
         tr('pages.setting.models.style_settings.getsubtitle_ff6d0f65', [
           Pref.recommendCardWidth.toInt(),
           Pref.smallCardWidth.toInt(),
-          MediaQuery.widthOf(Get.context!).toPrecision(2),
+          MediaQuery.widthOf(context).toPrecision(2),
         ]),
     onTap: _showCardWidthDialog,
   ),
@@ -520,7 +513,6 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(Icons.exit_to_app_outlined),
     setKey: SettingBoxKey.directExitOnBack,
     defaultVal: false,
-    onChanged: (value) => Get.find<MainController>().directExitOnBack = value,
   ),
   if (PlatformUtils.isAndroid)
     NormalModel(
@@ -820,13 +812,6 @@ void _showSpringDialog(BuildContext context, _) {
 /// 侧滑开关改完立即重建主题，新打开的二级页面即时生效，不用重启。
 void _onSwipeBackChanged(bool enabled) {
   appTheme.refresh();
-}
-
-/// 导航形态开关改完立即重建主框架，不用重启。
-void _onNavLayoutChanged(bool enabled) {
-  if (Get.isRegistered<MainController>()) {
-    Get.find<MainController>().navLayoutTick.value++;
-  }
 }
 
 Future<void> _showTransitionDialog(

@@ -10,13 +10,13 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/common_page.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/hot/view.dart';
 import 'package:pilinarafuture/pages/live/view.dart';
-import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/pgc/view.dart';
 import 'package:pilinarafuture/pages/quick_nav/view.dart';
 import 'package:pilinarafuture/pages/rank/view.dart';
@@ -49,8 +49,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends CommonPageState<HomePage>
     with AutomaticKeepAliveClientMixin {
   late ColorScheme _colorScheme;
-  final _homeController = Get.putOrFind(HomeController.new);
-  final _mainController = Get.find<MainController>();
+  late final _homeController = Get.putOrFind(() => HomeController(shell));
 
   @override
   bool get needsCorrection => _homeController.hideTopBar;
@@ -107,14 +106,14 @@ class _HomePageState extends CommonPageState<HomePage>
         _quickActions(),
       ],
     );
-    if (_homeController.hideTopBar && _mainController.barHideType == .instant) {
+    if (_homeController.hideTopBar && shell.barHideType == .instant) {
       tabBar = Material(color: _colorScheme.surface, child: tabBar);
     }
     return HomePreviewScope(
       enabled: widget.preview,
       child: Column(
         children: [
-          if (!_mainController.useSideBar &&
+          if (!shell.layout.sideOnly &&
               (MediaQuery.orientationOf(context) == Orientation.portrait))
             customAppBar(),
           tabBar,
@@ -146,13 +145,13 @@ class _HomePageState extends CommonPageState<HomePage>
       children: [
         searchBar(),
         const SizedBox(width: 4),
-        msgBadge(_mainController),
+        msgBadge(shell),
         const SizedBox(width: 8),
-        userAvatar(colorScheme: _colorScheme, mainController: _mainController),
+        userAvatar(colorScheme: _colorScheme, shell: shell),
       ],
     );
     if (_homeController.hideTopBar) {
-      if (_mainController.barOffset case final barOffset?) {
+      if (shell.barOffset case final barOffset?) {
         return SignalBuilder(
           builder: (_) {
             final offset = barOffset.value;
@@ -164,7 +163,7 @@ class _HomePageState extends CommonPageState<HomePage>
           },
         );
       }
-      if (_homeController.showTopBar case final showTopBar?) {
+      if (shell.showTopBar case final showTopBar?) {
         final duration = MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
             : AppMotion.layout;
@@ -215,8 +214,7 @@ class _HomePageState extends CommonPageState<HomePage>
   Widget _quickActions() {
     return SignalBuilder(
       builder: (_) {
-        _mainController.navLayoutTick.value;
-        final useBottomNav = _mainController.useBottomNav;
+        final useBottomNav = shell.bottomAt(context);
         final showFull = useBottomNav && !MediaQuery.sizeOf(context).isPortrait;
         return Row(
           mainAxisSize: MainAxisSize.min,
@@ -227,13 +225,13 @@ class _HomePageState extends CommonPageState<HomePage>
                 icon: Icons.search_outlined,
                 onPressed: _openSearch,
               ),
-            if (showFull) msgBadge(_mainController),
+            if (showFull) msgBadge(shell),
             if (showFull)
               Padding(
                 padding: const EdgeInsets.only(left: 2),
                 child: userAvatar(
                   colorScheme: _colorScheme,
-                  mainController: _mainController,
+                  shell: shell,
                 ),
               ),
             _iconBtn(
@@ -321,7 +319,7 @@ class _HomePageState extends CommonPageState<HomePage>
 
 Widget userAvatar({
   required ColorScheme colorScheme,
-  required MainController mainController,
+  required ShellSession shell,
   VoidCallback? onTap,
 }) {
   final tap = onTap ?? openMemberProfile;
@@ -329,15 +327,14 @@ Widget userAvatar({
     label: tr('pages.home.view.label_7f1d9dd0'),
     child: SignalBuilder(
       builder: (_) {
-        if (mainController.profile.isLogin.value) {
+        if (shell.profile.isLogin.value) {
           return Stack(
             clipBehavior: .none,
             children: [
               PendantAvatar(
-                mainController.profile.face.value,
+                shell.profile.face.value,
                 size: 34,
-                pendantImage:
-                    mainController.profile.userInfo.value.pendantImage,
+                pendantImage: shell.profile.userInfo.value.pendantImage,
               ),
               Positioned.fill(
                 child: Material(
@@ -399,21 +396,21 @@ Widget userAvatar({
   );
 }
 
-Widget msgBadge(MainController mainController) {
+Widget msgBadge(ShellSession shell) {
   return SignalBuilder(
     builder: (_) {
-      if (mainController.profile.isLogin.value) {
-        final count = mainController.badges.label;
-        final isNumBadge = mainController.badges.messageMode == .number;
+      if (shell.profile.isLogin.value) {
+        final count = shell.badges.label;
+        final isNumBadge = shell.badges.messageMode == .number;
         return IconButton(
           tooltip: tr('pages.home.view.tooltip_4da199fa'),
           onPressed: () {
-            mainController.badges.messages.clear(visited: true);
+            shell.badges.messages.clear(visited: true);
             nav.open(RouteId.whisper);
           },
           icon: Badge(
             isLabelVisible:
-                mainController.badges.messageMode != .hidden && count != null,
+                shell.badges.messageMode != .hidden && count != null,
             alignment: isNumBadge
                 ? const Alignment(0.0, -0.85)
                 : const Alignment(1.0, -0.85),
