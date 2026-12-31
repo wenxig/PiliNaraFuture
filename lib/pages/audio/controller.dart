@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/playback/audio_filters.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -20,7 +21,6 @@ import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/models/video/play/url.dart'
     as http_model
     show Volume;

@@ -5,7 +5,7 @@ import 'dart:math';
 
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/common/widgets/pair.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/http/loading_state.dart';

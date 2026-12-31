@@ -11,7 +11,7 @@ import 'package:pilinarafuture/common/widgets/color_palette.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
-import 'package:pilinarafuture/models/common/theme/theme_color_type.dart';
+import 'package:pilinarafuture/design/theme_color_type.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
 import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';

@@ -4,7 +4,7 @@ import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/extra_hittest_stack.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/models/common/avatar_badge_type.dart';
+import 'package:pilinarafuture/design/avatar_badge_type.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';

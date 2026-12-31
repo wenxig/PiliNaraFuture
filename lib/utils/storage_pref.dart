@@ -1,10 +1,11 @@
+import 'package:pilinarafuture/design/theme_option.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 import 'dart:convert';
 
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart'
     show deviceTouchSlop;
-import 'package:pilinarafuture/common/widgets/pair.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/models/common/bar_hide_type.dart';
 import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart';

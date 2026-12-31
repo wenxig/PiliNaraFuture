@@ -8,7 +8,7 @@ import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
-import 'package:pilinarafuture/models/common/stat_type.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart'

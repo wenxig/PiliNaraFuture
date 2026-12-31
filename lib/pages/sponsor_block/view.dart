@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/pair.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';

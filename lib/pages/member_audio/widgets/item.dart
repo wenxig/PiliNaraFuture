@@ -5,7 +5,7 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
-import 'package:pilinarafuture/models/common/stat_type.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
 import 'package:pilinarafuture/pages/audio/view.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';

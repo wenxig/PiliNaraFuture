@@ -1,7 +1,8 @@
+import 'package:pilinarafuture/design/theme_option.dart';
 import 'package:material_ui/material_ui.dart' show Color;
 import 'package:pilinarafuture/design/theme/controller.dart';
 import 'package:pilinarafuture/design/theme/style.dart';
-import 'package:pilinarafuture/models/common/theme/theme_color_type.dart';
+import 'package:pilinarafuture/design/theme_color_type.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/platform/palette.dart';
 import 'package:pilinarafuture/settings/settings.dart';

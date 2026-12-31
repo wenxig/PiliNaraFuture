@@ -11,7 +11,7 @@ import 'package:pilinarafuture/grpc/bilibili/app/interfaces/v1.pb.dart'
     show Arc;
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
-import 'package:pilinarafuture/models/common/stat_type.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/global_data.dart';

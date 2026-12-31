@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:pilinarafuture/common/widgets/pair.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/action_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';

@@ -8,7 +8,7 @@ import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
-import 'package:pilinarafuture/models/common/stat_type.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';

@@ -14,7 +14,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/models/common/member/user_info_type.dart';
+import 'package:pilinarafuture/design/user_info_type.dart';
 import 'package:pilinarafuture/models/member/info.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';

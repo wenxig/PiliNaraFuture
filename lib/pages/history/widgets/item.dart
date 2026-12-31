@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/video_card/watch_progress.dart';
+import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -303,4 +305,32 @@ Future<void> onPushHistory(HistoryItemModel item) async {
       );
     }
   }
+}
+
+extension on HistoryItemModel {
+  Widget? get label => isFav == 1
+      ? PBadge(
+          text: tr('models_new.history.list.text_471dd4d7'),
+          top: 6.0,
+          right: 6.0,
+          type: .gray,
+        )
+      : badge?.isNotEmpty == true
+      ? PBadge(
+          text: badge,
+          top: 6.0,
+          right: 6.0,
+          type: history.business == 'live' && liveStatus != 1
+              ? .gray
+              : .primary,
+        )
+      : null;
+
+  Iterable<Widget> progressIndicator(ColorScheme colorScheme) => watchProgress(
+    colors: colorScheme,
+    progress: progress,
+    duration: duration,
+    completed: tr('models_new.history.list.text_4715b1c2'),
+    showUnstarted: true,
+  );
 }

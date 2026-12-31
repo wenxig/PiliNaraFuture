@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
@@ -529,11 +528,9 @@ class ModuleAuthorModel extends Avatar {
       this.pubTs = pubTs;
     }
     type = json['type'];
-    if (PendantAvatar.showDecorate) {
-      final decorate = json['decorate'] ?? json['decoration_card'];
-      if (decorate != null) {
-        this.decorate = Decorate.fromJson(decorate);
-      }
+    final decorate = json['decorate'] ?? json['decoration_card'];
+    if (decorate is Map<String, dynamic>) {
+      this.decorate = Decorate.fromJson(decorate);
     }
     isTop = json['is_top'];
     badgeText = nonNullOrEmptyString(json['icon_badge']?['text']);

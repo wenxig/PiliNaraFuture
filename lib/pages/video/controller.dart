@@ -12,7 +12,7 @@ import 'dart:math' show Random, min;
 import 'dart:ui';
 
 import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/pair.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'

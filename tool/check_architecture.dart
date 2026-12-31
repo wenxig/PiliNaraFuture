@@ -137,8 +137,24 @@ final class Architecture {
           yield 'Application assembly is private: $file -> $target';
         }
         if ((module == 'models' || module == 'models_new') &&
-            const {'app', 'pages', 'router', 'routes'}.contains(destination)) {
-          yield 'Models cannot import screens or navigation: $file -> $target';
+            (const {
+                  'app',
+                  'pages',
+                  'router',
+                  'routes',
+                  'common',
+                  'design',
+                  'plugin',
+                  'playback',
+                  'package:material_ui',
+                  'package:get',
+                }.contains(destination) ||
+                const {
+                  'package:flutter/widgets.dart',
+                  'package:flutter/material.dart',
+                  'package:flutter/cupertino.dart',
+                }.contains(target))) {
+          yield 'Models cannot import views, navigation or player implementations: $file -> $target';
         }
         if (module == 'router' &&
             const {'pages', 'http', 'grpc'}.contains(destination)) {

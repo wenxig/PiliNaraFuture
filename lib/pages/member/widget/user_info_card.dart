@@ -9,7 +9,7 @@ import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/models/common/member/user_info_type.dart';
+import 'package:pilinarafuture/design/user_info_type.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/space/space/card.dart';
 import 'package:pilinarafuture/models_new/space/space/elec.dart';

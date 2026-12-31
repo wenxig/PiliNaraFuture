@@ -196,7 +196,7 @@ class AuthorPanel extends StatelessWidget {
           ?moreBtn,
         ],
       );
-    } else if (moduleAuthor.decorate != null) {
+    } else if (PendantAvatar.showDecorate && moduleAuthor.decorate != null) {
       const height = 32.0;
       header = Stack(
         clipBehavior: .none,

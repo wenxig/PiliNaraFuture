@@ -6,7 +6,7 @@ import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/pages/history/widgets/item.dart'
     show onPushHistory;
-import 'package:pilinarafuture/utils/duration_utils.dart';
+import 'package:pilinarafuture/common/widgets/video_card/watch_progress.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 观看记录快捷卡片（我的页横向列表）
@@ -117,15 +117,15 @@ class MineHistoryItem extends StatelessWidget {
                       ),
                     // 右下角：视频进度（只显示角标文字，无进度条）
                     if (_isVideo && hasDuration)
-                      PBadge(
-                        text: item.progress == -1
-                            ? tr(
-                                'pages.mine.widgets.history_item.text_4715b1c2',
-                              )
-                            : '${DurationUtils.formatDuration(item.progress)}/${DurationUtils.formatDuration(item.duration)}',
-                        right: 6.0,
-                        bottom: 6.0,
-                        type: PBadgeType.gray,
+                      ...watchProgress(
+                        colors: theme.colorScheme,
+                        progress: item.progress,
+                        duration: item.duration,
+                        compact: true,
+                        showUnstarted: true,
+                        completed: tr(
+                          'pages.mine.widgets.history_item.text_4715b1c2',
+                        ),
                       ),
                   ],
                 ),

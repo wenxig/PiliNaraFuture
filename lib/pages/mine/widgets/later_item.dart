@@ -1,12 +1,11 @@
+import 'package:pilinarafuture/common/widgets/video_card/later_overlays.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/pages/later/widgets/video_card_h_later.dart'
     show onPushLater;
-import 'package:pilinarafuture/utils/duration_utils.dart';
+import 'package:pilinarafuture/common/widgets/video_card/watch_progress.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 稍后再看快捷卡片（我的页横向列表）
@@ -64,15 +63,15 @@ class MineLaterItem extends StatelessWidget {
                     ?item.label,
                     // 右下角：进度（只显示角标文字，无进度条）
                     if (hasDuration)
-                      PBadge(
-                        text: item.progress == -1
-                            ? tr('pages.mine.widgets.later_item.text_4715b1c2')
-                            : item.progress == null || item.progress == 0
-                            ? DurationUtils.formatDuration(item.duration)
-                            : '${DurationUtils.formatDuration(item.progress)}/${DurationUtils.formatDuration(item.duration)}',
-                        right: 6.0,
-                        bottom: 6.0,
-                        type: PBadgeType.gray,
+                      ...watchProgress(
+                        colors: theme.colorScheme,
+                        progress: item.progress,
+                        duration: item.duration,
+                        compact: true,
+
+                        completed: tr(
+                          'pages.mine.widgets.later_item.text_4715b1c2',
+                        ),
                       ),
                   ],
                 ),

@@ -1,3 +1,4 @@
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -12,7 +13,7 @@ import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
-import 'package:pilinarafuture/common/widgets/pair.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/time_picker.dart';
@@ -889,4 +890,12 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
       _reserveCard.value = reserveInfo;
     }
   }
+}
+
+extension on ReplyOptionType {
+  IconData get iconData => switch (this) {
+    ReplyOptionType.allow => MdiIcons.commentTextOutline,
+    ReplyOptionType.close => MdiIcons.commentOffOutline,
+    ReplyOptionType.choose => MdiIcons.commentProcessingOutline,
+  };
 }

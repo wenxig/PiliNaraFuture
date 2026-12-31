@@ -21,7 +21,7 @@ import 'package:pilinarafuture/common/widgets/gesture/mouse_interactive_viewer.d
 import 'package:pilinarafuture/common/widgets/gesture/player_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/two_finger_double_tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget.dart';
-import 'package:pilinarafuture/common/widgets/pair.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';

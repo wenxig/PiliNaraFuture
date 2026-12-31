@@ -1,5 +1,3 @@
-import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
-
 class ViewPoint {
   int? type;
   int? from;
@@ -29,15 +27,4 @@ class ViewPoint {
     'content': content,
     'imgUrl': imgUrl,
   };
-
-  ViewPointSegment toSegment(double duration) {
-    final end = (to! / duration).clamp(0.0, 1.0);
-    return ViewPointSegment(
-      end: end,
-      title: content,
-      url: imgUrl,
-      from: from,
-      to: to,
-    );
-  }
 }

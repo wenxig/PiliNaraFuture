@@ -5,7 +5,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'dart:convert';
 
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/common/widgets/pair.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';

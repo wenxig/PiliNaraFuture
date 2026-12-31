@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/style.dart' as common_style;
+import 'package:pilinarafuture/domain/image_geometry.dart';
 import 'package:pilinarafuture/models/dynamics/eva3_comment.dart';
 import 'package:pilinarafuture/models/dynamics/eva3_opus.dart';
 import 'package:pilinarafuture/models/dynamics/eva3_toy.dart';
@@ -72,7 +72,7 @@ class Pic {
     style = json['style'];
     liveUrl = json['live_url'];
     if (width != null && height != null) {
-      isLongPic = (height! / width!) > common_style.Style.imgMaxRatio;
+      isLongPic = (height! / width!) > longImageRatio;
     }
   }
 }

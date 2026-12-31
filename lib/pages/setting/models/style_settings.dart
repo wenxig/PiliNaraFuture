@@ -27,7 +27,7 @@ import 'package:pilinarafuture/models/common/member/tab_type.dart';
 import 'package:pilinarafuture/models/common/mine_tab_type.dart';
 import 'package:pilinarafuture/models/common/msg/msg_unread_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
-import 'package:pilinarafuture/models/common/theme/theme_color_type.dart';
+import 'package:pilinarafuture/design/theme_color_type.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
