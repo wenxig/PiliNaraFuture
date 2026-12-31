@@ -235,12 +235,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                   playback: controller.playback,
                   share: controller.shareReply,
                   onCheckReply: controller.onCheckReply,
-                  onToggleTop: (item) => controller.onToggleTop(
-                    item,
-                    index,
-                    controller.aid,
-                    controller.replyType,
-                  ),
+                  onToggleTop: controller.onToggleTop,
                 );
                 if (index == targetIndex &&
                     controller.targetRootRpId == target) {

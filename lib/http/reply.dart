@@ -136,26 +136,6 @@ abstract final class ReplyHttp {
     );
   }
 
-  static Future<LoadingState<void>> replyTop({
-    required Object oid,
-    required Object type,
-    required Object rpid,
-    required bool isUpTop,
-  }) async {
-    final res = await biliHttp.post(
-      Api.replyTop,
-      data: {
-        'oid': oid,
-        'type': type,
-        'rpid': rpid,
-        'action': isUpTop ? 0 : 1,
-        'csrf': activeAccounts.main.csrf,
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-    return res.acknowledge();
-  }
-
   static Future<LoadingState<ReplyInteractData>> replyInteraction({
     required Object oid,
     required Object type,

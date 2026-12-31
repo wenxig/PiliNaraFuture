@@ -128,6 +128,28 @@ void main() {
     },
   );
 
+  test('切换置顶保留原表单及正反操作值', () async {
+    for (final pinned in [true, false]) {
+      await commands.setPinned(
+        oid: 12,
+        type: 1,
+        rpid: Int64.MAX_VALUE,
+        pinned: pinned,
+      );
+      final options = requests.last;
+      expect(options.path, Api.replyTop);
+      expect(options.method, 'POST');
+      expect(options.contentType, Headers.formUrlEncodedContentType);
+      expect(options.data, {
+        'oid': 12,
+        'type': 1,
+        'rpid': Int64.MAX_VALUE,
+        'action': pinned ? 1 : 0,
+        'csrf': 'synthetic',
+      });
+    }
+  });
+
   test('举报保留原 POST 表单字段，并保留 64 位标识', () async {
     await commands.report(
       oid: Int64(45),

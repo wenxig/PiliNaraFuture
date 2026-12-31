@@ -74,6 +74,26 @@ final class ReplyCommands {
     return Success(reply);
   }
 
+  Future<LoadingState<void>> setPinned({
+    required Object oid,
+    required Object type,
+    required Object rpid,
+    required bool pinned,
+  }) async {
+    final res = await _http.post(
+      Api.replyTop,
+      data: {
+        'oid': oid,
+        'type': type,
+        'rpid': rpid,
+        'action': pinned ? 1 : 0,
+        'csrf': _csrf(),
+      },
+      options: Options(contentType: Headers.formUrlEncodedContentType),
+    );
+    return res.acknowledge();
+  }
+
   Future<LoadingState<void>> report({
     required Object rpid,
     required Object oid,

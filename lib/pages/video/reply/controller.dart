@@ -46,6 +46,10 @@ class VideoReplyController extends ReplyController<MainListReply>
   @override
   int get oid => isPugv ? videoCtr.epId! : aid;
 
+  // Course moderation still uses the original video endpoint subject.
+  @override
+  int get pinSubject => aid;
+
   @override
   int get replyType => videoType.replyType;
 

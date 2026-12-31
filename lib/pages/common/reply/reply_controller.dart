@@ -9,13 +9,15 @@ import 'package:pilinarafuture/common/widgets/colored_box_transition.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/replies/application/drafts.dart';
+import 'package:pilinarafuture/features/replies/application/pin.dart';
 import 'package:pilinarafuture/features/replies/application/rows.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
+import 'package:pilinarafuture/features/replies/data/commands.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo, SubjectControl, Mode, CursorReply;
-import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
@@ -333,6 +335,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
     final current = rows[index];
     if (child == null) {
       rows.removeAt(index);
+      if (index == 0 && hasUpTop) hasUpTop = false;
       onRootRemoved(current);
     } else {
       final nested = replyIndex(current.replies, child);
@@ -355,32 +358,48 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
     );
   }
 
-  Future<void> onToggleTop(ReplyInfo item, int index, oid, int type) async {
-    bool isUpTop = item.replyControl.isUpTop;
-    final res = await ReplyHttp.replyTop(
-      oid: oid,
-      type: type,
-      rpid: item.id,
-      isUpTop: isUpTop,
+  final _pin = ReplyPin();
+  int get pinSubject => oid;
+
+  Future<void> onToggleTop(ReplyInfo item) async {
+    if (isClosed) return;
+    final actor = activeAccounts.main;
+    final subject = pinSubject;
+    final type = replyType;
+    final result = await _pin.change(
+      item,
+      read: () =>
+          !isClosed &&
+              identical(actor, activeAccounts.main) &&
+              pinSubject == subject &&
+              replyType == type
+          ? loadingState.peek().dataOrNull
+          : null,
+      send: (pinned) => replyCommands.setPinned(
+        oid: subject,
+        type: type,
+        rpid: item.id,
+        pinned: pinned,
+      ),
     );
-    if (res.isSuccess) {
-      item.replyControl.isUpTop = !isUpTop;
-      if (!isUpTop && index != 0) {
-        final list = loadingState.value.data!;
-        list
-          ..first.replyControl.isUpTop = false
-          ..insert(0, list.removeAt(index));
-      }
+    if (result == null || isClosed || !identical(actor, activeAccounts.main)) {
+      return;
+    }
+    if (result case Success(:final response)) {
+      hasUpTop =
+          response ||
+          loadingState.peek().dataOrNull?.firstOrNull?.replyControl.isUpTop ==
+              true;
       loadingState.notifyMutation();
       SmartDialog.showToast(
         tr('pages.common.reply.reply_controller.showtoast_3331c605', [
-          isUpTop
-              ? tr('pages.common.reply.reply_controller.argument_2cd0f3be')
-              : '',
+          response
+              ? ''
+              : tr('pages.common.reply.reply_controller.argument_2cd0f3be'),
         ]),
       );
     } else {
-      res.toast();
+      result.toast();
     }
   }
 

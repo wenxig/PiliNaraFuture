@@ -156,12 +156,7 @@ class _MainReplyPageState extends State<MainReplyPage>
                     onDelete: controller.onRemove,
                     upMid: controller.upMid,
                     onCheckReply: controller.onCheckReply,
-                    onToggleTop: (item) => controller.onToggleTop(
-                      item,
-                      index,
-                      controller.oid,
-                      controller.replyType,
-                    ),
+                    onToggleTop: controller.onToggleTop,
                   );
                 },
               )

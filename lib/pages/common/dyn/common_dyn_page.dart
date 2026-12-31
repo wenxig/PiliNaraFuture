@@ -257,12 +257,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
       upMid: controller.upMid,
       onViewImage: hideFab,
       onCheckReply: controller.onCheckReply,
-      onToggleTop: (item) => controller.onToggleTop(
-        item,
-        index,
-        controller.oid,
-        controller.replyType,
-      ),
+      onToggleTop: controller.onToggleTop,
     );
   }
 
