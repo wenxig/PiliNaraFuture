@@ -1,22 +1,23 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models_new/article/article_list/article.dart';
-import 'package:pilinarafuture/pages/article/listen/speech_text.dart';
 import 'package:pilinarafuture/common/widgets/node_slider.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/pages/audio/widgets/transport_controls.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/article/article_list/article.dart';
 import 'package:pilinarafuture/pages/article/listen/controller.dart';
 import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
+import 'package:pilinarafuture/pages/article/listen/speech_text.dart';
+import 'package:pilinarafuture/pages/audio/widgets/transport_controls.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 class ArticleListeningPage extends StatefulWidget {
   const ArticleListeningPage({
@@ -545,7 +546,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
                     ),
                   ),
                 const SizedBox(height: 12),
-                AnimatedSize(
+                MotionSize(
                   duration: const Duration(milliseconds: 300),
                   curve: Curves.easeInOutCubic,
                   child: _compactCover

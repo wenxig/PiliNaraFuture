@@ -11,12 +11,12 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart' hide TextField;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/expandable.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
@@ -449,7 +449,7 @@ class _AiChatPageState extends State<AiChatPage>
                         : const SizedBox.shrink(),
                   ),
                   Divider(height: 1, color: colorScheme.outlineVariant),
-                  AnimatedSize(
+                  MotionSize(
                     duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOutCubic,
                     alignment: Alignment.topCenter,
@@ -2243,11 +2243,7 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
     return ExpandablePanel(
       expand: widget.msg.isReasoningExpanded,
       collapsed: _buildCapsule(colorScheme),
-      expanded: AnimatedSize(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : AppMotion.standard,
-        curve: AppMotion.out,
+      expanded: MotionSize(
         alignment: Alignment.topLeft,
         child: _buildCard(theme, colorScheme),
       ),

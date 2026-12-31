@@ -5,6 +5,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/features/people/application/reminder.dart';
@@ -192,7 +193,7 @@ class _ReminderTile extends StatelessWidget {
                     ),
                     child: reduced
                         ? label
-                        : AnimatedSize(
+                        : MotionSize(
                             duration: AppMotion.feedback,
                             curve: AppMotion.out,
                             child: AnimatedSwitcher(

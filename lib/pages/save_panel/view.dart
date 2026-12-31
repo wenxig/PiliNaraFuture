@@ -12,6 +12,7 @@ import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/dynamics/domain/share.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
@@ -230,7 +231,7 @@ class _SavePanelState extends State<SavePanel> {
                 // PopupRoute 没有 Material，显式继承主题字体供预览和截图使用。
                 child: DefaultTextStyle(
                   style: TextTheme.of(context).bodyMedium!,
-                  child: AnimatedSize(
+                  child: MotionSize(
                     curve: Curves.easeInOut,
                     alignment: .topCenter,
                     duration: const Duration(milliseconds: 255),

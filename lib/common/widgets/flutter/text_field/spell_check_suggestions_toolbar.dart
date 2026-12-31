@@ -4,8 +4,6 @@
 
 // ignore_for_file: prefer_initializing_formals
 
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/editable_text.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     hide EditableText, EditableTextState;
 import 'package:flutter/scheduler.dart';
@@ -13,6 +11,10 @@ import 'package:flutter/services.dart'
     show SelectionChangedCause, SuggestionSpan;
 import 'package:material_ui/material_ui.dart'
     hide EditableText, EditableTextState, SpellCheckSuggestionsToolbar;
+
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/common/widgets/flutter/text_field/editable_text.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
 
 // The default height of the SpellCheckSuggestionsToolbar, which
 // assumes there are the maximum number of spell check suggestions available, 3.
@@ -235,7 +237,7 @@ class SpellCheckSuggestionsToolbar extends StatelessWidget {
         delegate: SpellCheckSuggestionsToolbarLayoutDelegate(
           anchor: anchor - localAdjustment,
         ),
-        child: AnimatedSize(
+        child: MotionSize(
           curve: AppMotion.out,
           // This duration was eyeballed on a Pixel 2 emulator running Android
           // API 28 for the Material TextSelectionToolbar.
