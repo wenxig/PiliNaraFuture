@@ -137,4 +137,62 @@ void main() {
     });
     expect(graph.violations.single, contains('pages/login.dart -> main.dart'));
   });
+
+  test('feature data and application logic cannot present UI', () {
+    final graph = Architecture({
+      'features/books/domain/item.dart': Source(
+        'features/books/domain/item.dart',
+        "import '../data/read.dart';",
+      ),
+      'features/books/data/read.dart': Source(
+        'features/books/data/read.dart',
+        "import 'package:flutter/foundation.dart'; export '../presentation/item.dart';",
+      ),
+      'features/books/presentation/item.dart': Source(
+        'features/books/presentation/item.dart',
+        '',
+      ),
+      'features/books/application/logic.dart': Source(
+        'features/books/application/logic.dart',
+        "import 'package:signals_flutter/signals_flutter.dart';",
+      ),
+      'storage/legacy.dart': Source(
+        'storage/legacy.dart',
+        "export 'package:flutter/material.dart';",
+      ),
+    });
+    expect(
+      graph.violations,
+      unorderedEquals([
+        contains('Feature domain violation'),
+        contains('data cannot present UI'),
+        contains('application cannot present UI'),
+        contains('storage cannot present UI'),
+      ]),
+    );
+  });
+
+  test('a foundation cycle through a helper is still a violation', () {
+    final graph = Architecture({
+      'http/api.dart': Source(
+        'http/api.dart',
+        "import '../utils/client.dart';",
+      ),
+      'utils/client.dart': Source(
+        'utils/client.dart',
+        "export '../http/api.dart';",
+      ),
+      'runtime/host.dart': Source(
+        'runtime/host.dart',
+        "import '../utils/client.dart';",
+      ),
+    });
+    expect(
+      graph.violations,
+      unorderedEquals([
+        contains('Dependency cycle: http/api.dart, utils/client.dart'),
+        contains('Layer violation: runtime/host.dart'),
+      ]),
+    );
+  });
 }

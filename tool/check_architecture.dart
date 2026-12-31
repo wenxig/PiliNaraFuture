@@ -170,10 +170,48 @@ final class Architecture {
     }
   }
 
+  static const _foundation = {
+    ..._models,
+    'domain',
+    'observability',
+    'runtime',
+    'http',
+    'storage',
+    'settings',
+    'grpc',
+  };
+
+  static String? _featureLayer(String path) {
+    final parts = path.split('/');
+    return parts.length >= 4 && parts.first == 'features' ? parts[2] : null;
+  }
+
+  static bool _isPresentation(String target) {
+    final destination = moduleOf(target);
+    return const {
+          'pages',
+          'router',
+          'routes',
+          'design',
+          'package:get',
+          'package:flutter_smart_dialog',
+          'package:material_ui',
+          'package:signals_flutter',
+        }.contains(destination) ||
+        _featureLayer(target) == 'presentation' ||
+        target.startsWith('common/widgets/') ||
+        destination == 'package:flutter' &&
+            !const {
+              'package:flutter/foundation.dart',
+              'package:flutter/services.dart',
+            }.contains(target);
+  }
+
   Iterable<String> get violations sync* {
     yield* _modelViolations();
     for (final MapEntry(key: file, value: src) in sources.entries) {
       final module = moduleOf(file);
+      final layer = _featureLayer(file);
       for (final target in src.dependencies.keys) {
         if (target.startsWith('dart:')) continue;
         if (!target.startsWith('package:') &&
@@ -186,23 +224,21 @@ final class Architecture {
             destination == 'app' && module != 'app' && file != 'main.dart') {
           yield 'Application assembly is private: $file -> $target';
         }
-        if (module == 'http' &&
-            (const {
-                  'pages',
-                  'router',
-                  'design',
-                  'package:get',
-                  'package:flutter_smart_dialog',
-                  'package:material_ui',
-                }.contains(destination) ||
-                target.contains('/presentation/') ||
-                target.startsWith('common/widgets/') ||
-                destination == 'package:flutter' &&
-                    !const {
-                      'package:flutter/foundation.dart',
-                      'package:flutter/services.dart',
-                    }.contains(target))) {
-          yield 'HTTP cannot present UI: $file -> $target';
+        if ((const {'http', 'storage'}.contains(module) ||
+                const {'data', 'application'}.contains(layer)) &&
+            _isPresentation(target)) {
+          final name = module == 'http' ? 'HTTP' : layer ?? module;
+          yield '$name cannot present UI: $file -> $target';
+        }
+        if (layer == 'domain' &&
+            !const {
+              ..._models,
+              'domain',
+              'package:collection',
+              'package:meta',
+            }.contains(destination) &&
+            !(target.startsWith('features/${file.split('/')[1]}/domain/'))) {
+          yield 'Feature domain violation: $file -> $target';
         }
         if (module == 'router' &&
             const {'pages', 'http', 'grpc'}.contains(destination)) {
@@ -211,6 +247,7 @@ final class Architecture {
         final allowed = switch (module) {
           'domain' => const {'domain', 'package:collection', 'package:meta'},
           'observability' => const {'observability', 'package:flutter'},
+          'runtime' => const {'runtime', 'package:flutter'},
           _ => null,
         };
         if (allowed != null && !allowed.contains(moduleOf(target))) {
@@ -221,7 +258,8 @@ final class Architecture {
     for (final cycle in cycles) {
       if (cycle.any(
         (f) =>
-            const {..._models, 'domain', 'observability'}.contains(moduleOf(f)),
+            _foundation.contains(moduleOf(f)) ||
+            _featureLayer(f) != null && _featureLayer(f) != 'presentation',
       )) {
         yield 'Dependency cycle: ${cycle.join(", ")}';
       }
