@@ -1,32 +1,40 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart'
     show m3eLoading;
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/presentation/collection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/fav/fav_topic/topic_item.dart';
 import 'package:pilinarafuture/pages/fav/topic/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class FavTopicPage extends StatefulWidget {
-  const FavTopicPage({super.key});
+  const FavTopicPage({super.key, required this.onAttach});
+  final VoidCallback Function(ScrollController) onAttach;
 
   @override
   State<FavTopicPage> createState() => _FavTopicPageState();
 }
 
 class _FavTopicPageState extends State<FavTopicPage>
-    with AutomaticKeepAliveClientMixin {
-  final FavTopicController _controller = Get.put(FavTopicController());
+    with AutomaticKeepAliveClientMixin, ModelOwner {
+  late final FavTopicController _controller = own(FavTopicController());
+
+  @override
+  void initState() {
+    super.initState();
+    onDispose(widget.onAttach(_controller.scrollController));
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -85,7 +93,7 @@ class _FavTopicPageState extends State<FavTopicPage>
                   void onLongPress() => showConfirmDialog(
                     context: context,
                     title: Text(tr('pages.fav.topic.view.text_787ea71e')),
-                    onConfirm: () => _controller.onRemove(index, item.id!),
+                    onConfirm: () => removeFavorite(_controller, item),
                   );
 
                   return Material(

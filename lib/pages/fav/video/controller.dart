@@ -1,17 +1,17 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
-class FavController extends CommonListController<FavFolderData, FavFolderInfo> {
+class FavController extends ListPageModel<FavFolderData, FavFolderInfo> {
   late final account = activeAccounts.main;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

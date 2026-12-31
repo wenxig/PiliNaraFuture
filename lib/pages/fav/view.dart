@@ -1,5 +1,4 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -7,16 +6,15 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
-import 'package:pilinarafuture/pages/fav/article/controller.dart';
+import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
 import 'package:pilinarafuture/pages/fav/article/view.dart';
-import 'package:pilinarafuture/pages/fav/cheese/controller.dart';
 import 'package:pilinarafuture/pages/fav/cheese/view.dart';
 import 'package:pilinarafuture/pages/fav/note/view.dart';
 import 'package:pilinarafuture/pages/fav/pgc/view.dart';
-import 'package:pilinarafuture/pages/fav/topic/controller.dart';
 import 'package:pilinarafuture/pages/fav/topic/view.dart';
 import 'package:pilinarafuture/pages/fav/video/controller.dart';
 import 'package:pilinarafuture/pages/fav/video/view.dart';
@@ -25,6 +23,8 @@ import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/routes/favorites/params.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
@@ -36,10 +36,12 @@ class FavPage extends StatefulWidget {
   State<FavPage> createState() => _FavPageState();
 }
 
-class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
+class _FavPageState extends State<FavPage>
+    with SingleTickerProviderStateMixin, ModelOwner {
   late final TabController _tabController;
-  final FavController _favController = Get.put(FavController());
+  late final FavController _favController = own(FavController());
   late final Signal<bool> _showVideoFavMenu;
+  final _tabs = TabChildren<FavTabType, ScrollController>();
 
   void listener() {
     _showVideoFavMenu.value = _tabController.index == 0;
@@ -83,7 +85,7 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
             builder: (_) => _showVideoFavMenu.value
                 ? IconButton(
                     onPressed: () => nav.open(RouteId.createFav)?.then((data) {
-                      if (data != null) {
+                      if (mounted && data is FavFolderInfo) {
                         final list =
                             _favController.loadingState.value.dataOrNull;
                         if (list != null && list.isNotEmpty) {
@@ -110,8 +112,10 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                           );
                           return;
                         }
-                        Get.to(
-                          FavFolderSortPage(favController: _favController),
+                        openPage<void>(
+                          context,
+                          (_) =>
+                              FavFolderSortPage(favController: _favController),
                         );
                       }
                     },
@@ -127,8 +131,7 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                       if (_favController.loadingState.value case Success(
                         :final response,
                       )) {
-                        try {
-                          final item = response!.first;
+                        if (response?.firstOrNull case final item?) {
                           nav.push(
                             favSearchTarget((
                               type: 1,
@@ -138,7 +141,7 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                               isOwner: true,
                             )),
                           );
-                        } catch (_) {}
+                        }
                       }
                     },
                     icon: const Icon(Icons.search_outlined),
@@ -160,24 +163,13 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                   .map((item) => Tab(text: item.title))
                   .toList(),
               onTap: (index) {
-                try {
-                  if (!_tabController.indexIsChanging) {
-                    switch (FavTabType.values[index]) {
-                      case FavTabType.video:
-                        _favController.scrollController.animToTop();
-                      case FavTabType.article:
-                        Get.find<FavArticleController>().scrollController
-                            .animToTop();
-                      case FavTabType.topic:
-                        Get.find<FavTopicController>().scrollController
-                            .animToTop();
-                      case FavTabType.cheese:
-                        Get.find<FavCheeseController>().scrollController
-                            .animToTop();
-                      default:
-                    }
-                  }
-                } catch (_) {}
+                if (_tabController.indexIsChanging) return;
+                final type = FavTabType.values[index];
+                if (type == FavTabType.video) {
+                  _favController.animateToTop();
+                } else {
+                  _tabs[type]?.animToTop();
+                }
               },
             ),
             Expanded(
@@ -186,13 +178,22 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                 children: [
                   for (final tab in FavTabType.values)
                     switch (tab) {
-                      .video => const FavVideoPage(),
+                      .video => Builder(
+                        builder: (_) =>
+                            FavVideoPage(controller: _favController),
+                      ),
                       .bangumi => const FavPgcPage(type: 1),
                       .cinema => const FavPgcPage(type: 2),
-                      .article => const FavArticlePage(),
+                      .article => FavArticlePage(
+                        onAttach: (scroll) => _tabs.attach(tab, scroll),
+                      ),
                       .note => const FavNotePage(),
-                      .topic => const FavTopicPage(),
-                      .cheese => const FavCheesePage(),
+                      .topic => FavTopicPage(
+                        onAttach: (scroll) => _tabs.attach(tab, scroll),
+                      ),
+                      .cheese => FavCheesePage(
+                        onAttach: (scroll) => _tabs.attach(tab, scroll),
+                      ),
                     },
                 ],
               ),

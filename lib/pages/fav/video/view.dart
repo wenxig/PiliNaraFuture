@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -9,12 +8,12 @@ import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
 import 'package:pilinarafuture/pages/fav/video/controller.dart';
 import 'package:pilinarafuture/pages/fav/video/widgets/item.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class FavVideoPage extends StatefulWidget {
-  const FavVideoPage({super.key});
+  const FavVideoPage({super.key, required this.controller});
+  final FavController controller;
 
   @override
   State<FavVideoPage> createState() => _FavVideoPageState();
@@ -22,7 +21,7 @@ class FavVideoPage extends StatefulWidget {
 
 class _FavVideoPageState extends State<FavVideoPage>
     with AutomaticKeepAliveClientMixin, GridMixin {
-  final FavController _favController = Get.find<FavController>();
+  FavController get _favController => widget.controller;
 
   @override
   bool get wantKeepAlive => true;
@@ -76,9 +75,7 @@ class _FavVideoPageState extends State<FavVideoPage>
                         },
                       );
                       if (res == true) {
-                        _favController.loadingState
-                          ..value.data!.removeAt(index)
-                          ..notifyMutation();
+                        _favController.removeRows((row) => row.id == item.id);
                       }
                     },
                   );

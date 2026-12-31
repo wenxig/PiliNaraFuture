@@ -172,6 +172,19 @@ mixin ListQuery<R, T> on PageQuery<R, T> {
     LoadingState<List<T>?>.loading(),
   );
 
+  /// Resolve an async acknowledgement against current rows, never against
+  /// a position captured before an intervening refresh or another removal.
+  int removeRows(bool Function(T row) matches) {
+    if (disposed) return 0;
+    final rows = loadingState.peek().dataOrNull;
+    if (rows == null) return 0;
+    final size = rows.length;
+    rows.removeWhere(matches);
+    final removed = size - rows.length;
+    if (removed > 0) loadingState.notifyMutation();
+    return removed;
+  }
+
   void handleListResponse(List<T> dataList) {}
 
   List<T>? getDataList(R response) {

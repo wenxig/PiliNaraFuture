@@ -13,7 +13,6 @@ import 'package:pilinarafuture/models_new/history/data.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
-import 'package:pilinarafuture/state/signals.dart';
 
 Future<bool> confirmHistoryDeletion(BuildContext context) => showConfirmDialog(
   context: context,
@@ -49,11 +48,8 @@ mixin HistoryRows
     if (interrupted) pageRead.invalidate();
     final rows = loadingState.peek().dataOrNull;
     if (rows != null) {
-      final original = rows.length;
-      rows.removeWhere((row) => keys.contains(historyKey(row)));
-      if (rows.length != original) {
+      if (removeRows((row) => keys.contains(historyKey(row))) > 0) {
         reconcileSelection();
-        loadingState.notifyMutation();
         if (rows.isEmpty && !isEnd) {
           onReload();
           return;
