@@ -6,9 +6,9 @@ import 'dart:ui' as ui;
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:easy_debounce/easy_throttle.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart'
     show DeviceOrientation, HapticFeedback, KeyDownEvent;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -3694,8 +3694,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void onPopInvokedWithResult(
-    bool didPop,
-    Object? result, {
+    bool didPop, {
+    required VoidCallback close,
     bool pauseOnPop = true,
   }) {
     if (didPop) {
@@ -3725,6 +3725,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       triggerFullScreen(status: false);
       return;
     }
-    Get.back();
+    close();
   }
 }

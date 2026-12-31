@@ -15,12 +15,10 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -31,6 +29,7 @@ import 'package:pilinarafuture/features/segments/application/preview.dart';
 import 'package:pilinarafuture/features/subtitles/application/library.dart';
 import 'package:pilinarafuture/features/subtitles/data/source.dart';
 import 'package:pilinarafuture/features/video/presentation/related.dart';
+import 'package:pilinarafuture/features/video/presentation/stream_addresses.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
@@ -2696,58 +2695,22 @@ class VideoDetailController extends GetxController
     }
   }
 
-  void editPlayUrl() {
-    String videoUrl = this.videoUrl ?? '';
-    String audioUrl = this.audioUrl ?? '';
-    Widget textField({
-      required String label,
-      required String initialValue,
-      required ValueChanged<String> onChanged,
-    }) => TextFormField(
-      minLines: 1,
-      maxLines: 3,
-      onChanged: onChanged,
-      initialValue: initialValue,
-      decoration: InputDecoration(
-        label: Text(label),
-        border: const OutlineInputBorder(),
-      ),
+  Future<void> editPlayUrl(BuildContext context) async {
+    final version = _sourceRevision;
+    final result = await editStreamAddresses(
+      context,
+      video: videoUrl ?? '',
+      audio: audioUrl ?? '',
     );
-    showDialog(
-      context: Get.context!,
-      builder: (context) => AlertDialog(
-        constraints: Style.dialogFixedConstraints,
-        title: Text(tr('pages.video.controller.text_7fd2e035')),
-        content: Column(
-          spacing: 20,
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            textField(
-              label: 'Video Url',
-              initialValue: videoUrl,
-              onChanged: (value) => videoUrl = value,
-            ),
-            textField(
-              label: 'Audio Url',
-              initialValue: audioUrl,
-              onChanged: (value) => audioUrl = value,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              finishRoute(context);
-              this.videoUrl = videoUrl;
-              this.audioUrl = audioUrl;
-              playerInit();
-            },
-            child: Text(tr('pages.video.controller.text_fac2a67a')),
-          ),
-        ],
-      ),
-    );
+    if (!context.mounted ||
+        _resourcesDisposed ||
+        version != _sourceRevision ||
+        result == null) {
+      return;
+    }
+    videoUrl = result.video;
+    audioUrl = result.audio;
+    await playerInit();
   }
 
   ThemeData get theme => appTheme.theme;

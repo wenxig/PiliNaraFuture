@@ -3750,6 +3750,8 @@
   "pages.video.controller.showtoast_dca60869": "取消收藏",
   "pages.video.controller.showtoast_eda742d0": "跳转失败",
   "pages.video.controller.text_4bb47429": "上次看到第{0}P，点击跳转",
+  "playback.videoAddress": "视频地址",
+  "playback.audioAddress": "音频地址",
   "pages.video.controller.text_7fd2e035": "播放地址",
   "pages.video.controller.text_866e3fc6": "跳过: {0}",
   "pages.video.controller.text_fac2a67a": "确定",

@@ -26,6 +26,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -737,7 +738,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     }
     plPlayerController.onPopInvokedWithResult(
       didPop,
-      result,
+      close: () => finishRoute(context),
       pauseOnPop: !_isEnteringPipMode,
     );
   }
@@ -796,7 +797,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       }
     }
     _manualPipRequested = true;
-    Get.back();
+    if (!finishRoute(context)) _manualPipRequested = false;
   }
 
   /// [manual] 为三点菜单手动触发：不受设置开关约束

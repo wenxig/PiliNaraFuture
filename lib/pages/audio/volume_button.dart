@@ -2,7 +2,6 @@ import 'dart:async' show Timer;
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart' show RenderProxyBox, BoxHitTestResult;
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -179,7 +178,7 @@ class _VolumeButtonState extends State<VolumeButton> {
     final offset = renderBox.localToGlobal(
       renderBox.size.topCenter(const Offset(0, -6)),
     );
-    Get.key.currentState!.push(
+    Navigator.of(context).push(
       DialogRoute(
         context: context,
         useSafeArea: false,

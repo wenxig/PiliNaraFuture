@@ -31,6 +31,7 @@ import 'package:pilinarafuture/common/widgets/svg/play_icon.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
@@ -1526,7 +1527,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                           size: 15,
                           color: colorScheme.onSurface,
                         ),
-                        onPressed: Get.back,
+                        onPressed: () => finishRoute(context),
                       ),
                     ),
                     SizedBox(
@@ -2022,7 +2023,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                         color: Colors.white,
                         shadows: [Shadow(blurRadius: 1.5, color: Colors.black)],
                       ),
-                      onPressed: Get.back,
+                      onPressed: () => finishRoute(context),
                     ),
                   ),
                   SizedBox(
@@ -3099,7 +3100,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     }
     videoDetailController.plPlayerController.onPopInvokedWithResult(
       didPop,
-      result,
+      close: () => finishRoute(context),
       // 当前页被 pop 掉，但下层仍是另一个视频页时，播放器单例的 owner
       // 会在 didPopNext 中切回可见页面；这里不能再由旧页面去 pause 共享播放器。
       pauseOnPop:
@@ -3197,7 +3198,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       }
     }
     _manualPipRequested = true;
-    Get.back();
+    if (!finishRoute(context)) _manualPipRequested = false;
   }
 
   void _startInAppPipIfNeeded({bool fromPop = false, bool manual = false}) {

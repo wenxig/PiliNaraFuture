@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -220,6 +219,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                       ),
                     ),
                     _buildDanmakuRuleSetting(
+                      context,
                       theme,
                       (value) => setState(() {
                         DanmakuOptions.danmakuFilterEnabled = value;
@@ -608,6 +608,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
   }
 
   Widget _buildDanmakuRuleSetting(
+    BuildContext sheet,
     ThemeData theme,
     ValueChanged<bool> onChanged,
   ) {
@@ -629,7 +630,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
       enabled: enabled,
       onChanged: onChanged,
       onTap: () {
-        Get.back();
+        if (!finishRoute(sheet)) return;
         nav.open(RouteId.danmakuBlock, arguments: plPlayerController);
       },
     );

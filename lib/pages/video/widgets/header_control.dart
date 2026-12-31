@@ -825,8 +825,9 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    finishRoute(context);
-                    videoDetailCtr.editPlayUrl();
+                    if (finishRoute(context)) {
+                      videoDetailCtr.editPlayUrl(this.context);
+                    }
                   },
                   leading: const Icon(Icons.link, size: 20),
                   title: Text(
@@ -2581,8 +2582,10 @@ class HeaderControlState extends State<HeaderControl>
                       size: 15,
                       color: Colors.white,
                     ),
-                    onPressed: () =>
-                        plPlayerController.onPopInvokedWithResult(false, null),
+                    onPressed: () => plPlayerController.onPopInvokedWithResult(
+                      false,
+                      close: () => finishRoute(context),
+                    ),
                   ),
                 ),
                 if (!plPlayerController.isDesktopPip &&

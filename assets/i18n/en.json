@@ -3750,6 +3750,8 @@
   "pages.video.controller.showtoast_dca60869": "Remove from favorites",
   "pages.video.controller.showtoast_eda742d0": "Couldn’t open destination",
   "pages.video.controller.text_4bb47429": "Last watched part {0}. Tap to resume.",
+  "playback.videoAddress": "Video URL",
+  "playback.audioAddress": "Audio URL",
   "pages.video.controller.text_7fd2e035": "Playback URL",
   "pages.video.controller.text_866e3fc6": "Skip: {0}",
   "pages.video.controller.text_fac2a67a": "OK",
