@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:sqlite3/common.dart';
 
@@ -11,12 +12,6 @@ import 'package:pilinarafuture/services/danmaku/archive_database_native.dart'
 export 'package:pilinarafuture/services/danmaku/archive_database_native.dart'
     if (dart.library.js_interop) 'package:pilinarafuture/services/danmaku/archive_database_web.dart'
     show initializeArchiveDatabase;
-
-String danmakuId(DanmakuElem e) => e.idStr.isNotEmpty
-    ? e.idStr
-    : e.id.isZero
-    ? ''
-    : e.id.toString();
 
 String beijingDate(DateTime instant) => instant
     .toUtc()

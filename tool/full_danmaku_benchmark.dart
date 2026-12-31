@@ -7,6 +7,7 @@ import 'dart:ui';
 
 import 'package:canvas_danmaku/base_danmaku_painter.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/observability/performance.dart' as perf;
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show PlaybackCommands;
@@ -14,8 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/pages/danmaku/full_canvas.dart';
-import 'package:pilinarafuture/services/danmaku/archive.dart';
+import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
 
 import 'performance/window.dart';
 

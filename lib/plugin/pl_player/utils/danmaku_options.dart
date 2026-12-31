@@ -10,7 +10,6 @@ abstract final class DanmakuOptions {
   static int danmakuWeight = Pref.danmakuWeight;
   static bool danmakuFilterEnabled = Pref.danmakuFilterEnabled;
   static bool enableSmallDanmaku = prefs.read(K.enableSmallDanmaku);
-  static const smallFontSize = 18;
   static double danmakuFontScaleFS = Pref.danmakuFontScaleFS;
   static double danmakuFontScale = Pref.danmakuFontScale;
   static int danmakuFontWeight = Pref.danmakuFontWeight;

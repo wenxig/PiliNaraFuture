@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/pages/danmaku/full_playback.dart';
 
@@ -222,7 +223,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
                   e.colorful == DmColorfulType.VipGradualColor,
               count: displayCount,
               countPosition: countPosition,
-              isSmall: e.fontsize == DanmakuOptions.smallFontSize,
+              isSmall: e.fontsize == smallDanmakuFontSize,
               fontScale: _plDanmakuController.fontScaleFor(e.count),
               selfSend: e.isSelf,
               extra: _plDanmakuController.metadataFor(e),

@@ -7,9 +7,10 @@ import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:dio/dio.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
     hide Response;
-import 'package:pilinarafuture/pages/danmaku/full_canvas.dart';
+import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:xml/xml.dart';
