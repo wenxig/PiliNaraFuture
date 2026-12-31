@@ -28,7 +28,6 @@ import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
-import 'package:pilinarafuture/pages/save_panel/view.dart';
 import 'package:pilinarafuture/pages/setting/dynamics_setting.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -44,6 +43,7 @@ import 'package:pilinarafuture/utils/share_utils.dart';
 class AuthorPanel extends StatelessWidget {
   final DynamicItemModel item;
   final bool isSave;
+  final void Function(BuildContext, DynamicItemModel) onSave;
   final bool isDetail;
   final ValueChanged<Object>? onRemove;
   final void Function(bool isTop, Object dynId)? onSetTop;
@@ -56,6 +56,7 @@ class AuthorPanel extends StatelessWidget {
   const AuthorPanel({
     super.key,
     required this.item,
+    required this.onSave,
     this.isDetail = false,
     this.onRemove,
     this.isSave = false,
@@ -326,7 +327,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
               ListTile(
                 onTap: () {
-                  SavePanel.toSavePanel(context1, item: item);
+                  if (finishRoute(context1)) onSave(context, item);
                 },
                 minLeadingWidth: 0,
                 leading: const Icon(Icons.save_alt, size: 19),

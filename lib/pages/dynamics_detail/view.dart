@@ -283,6 +283,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
             child: IgnorePointer(
               ignoring: !showTitle,
               child: AuthorPanel(
+                onSave: DynamicPanel.showPoster,
                 item: controller.dynItem,
                 isDetail: true,
                 onSetPubSetting: controller.onSetPubSetting,

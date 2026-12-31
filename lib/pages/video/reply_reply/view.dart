@@ -20,6 +20,7 @@ import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/rows.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
@@ -532,7 +533,11 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
       dialogueCallback: isDialogue
           ? _onJumpToParent
           : (replyItem) => _showDialogue(context, replyItem),
-      getReplyChain: () => controller.getParentChain(index, firstFloor),
+      getReplyChain: () => replyChain(
+        controller.loadingState.peek().dataOrNull ?? const [],
+        replyItem,
+        firstFloor,
+      ),
       playback: widget.playback,
       share: widget.share,
       onCheckReply: (item) => controller.onCheckReply(item, isManual: true),

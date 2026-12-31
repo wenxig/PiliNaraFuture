@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:share_plus/share_plus.dart';
@@ -14,15 +13,8 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/route_result.dart';
-import 'package:pilinarafuture/features/dynamics/domain/share.dart';
-import 'package:pilinarafuture/features/replies/domain/share.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo;
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
-import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
@@ -30,95 +22,49 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
-class SavePanel extends StatefulWidget {
-  const SavePanel({
-    required this.item,
-    this.share = const ReplyShare(),
-    // reply
-    this.upMid,
+/// A single export surface for posts, single replies and reply threads.
+/// Callers provide a frozen choice of content and a destination. The poster
+/// never queries a page controller or builds an interactive detail page.
+class SharePoster extends StatefulWidget {
+  const SharePoster({
+    required this.child,
+    required this.uri,
+    required this.label,
+    this.playable = false,
+    this.cover,
+    this.square = false,
+    this.title,
+    this.author,
+    this.publishedAt,
     super.key,
   });
-
-  final dynamic upMid;
-  final Object item;
-  final ReplyShare share;
+  final Widget child;
+  final String uri;
+  final String label;
+  final bool playable;
+  final String? cover;
+  final bool square;
+  final String? title;
+  final String? author;
+  final int? publishedAt;
 
   @override
-  State<SavePanel> createState() => _SavePanelState();
+  State<SharePoster> createState() => _SharePosterState();
 
-  static void toSavePanel(
-    BuildContext context, {
-    dynamic upMid,
-    required Object item,
-    ReplyShare share = const ReplyShare(),
-  }) {
-    final navigator = Navigator.of(context);
-    if (!finishRoute(context)) return;
-    navigator.push(
-      PublishRoute(
-        pageBuilder: (context, animation, secondaryAnimation) {
-          return SavePanel(upMid: upMid, item: item, share: share);
-        },
+  void show(BuildContext context) {
+    if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
+    Navigator.of(context).push(
+      PublishRoute<void>(
+        pageBuilder: (context, animation, secondaryAnimation) => this,
         motion: PublishMotion.fade,
       ),
     );
   }
 }
 
-class _SavePanelState extends State<SavePanel> {
+class _SharePosterState extends State<SharePoster> {
   final boundaryKey = GlobalKey();
-
   bool showBottom = true;
-
-  // item
-  Object get _item => widget.item;
-  late String viewType = tr('share.view');
-  late String itemType = tr('share.item');
-
-  //reply
-  String? cover;
-  _CoverType coverType = _CoverType.def16_9;
-  String? title;
-  int? pubdate;
-  DateFormat dateFormat = DateFormatUtils.longFormatDs;
-  String? uname;
-
-  String uri = '';
-
-  @override
-  void initState() {
-    super.initState();
-    if (_item case final ReplyInfo i) {
-      _parseReply(i);
-    } else if (_item case final DynamicItemModel i) {
-      final target = DynamicShare.from(i);
-      uri = target.url;
-      if (target.playable) viewType = tr('share.watch');
-      itemType = target.badge ?? tr(target.label);
-    } else if (_item case final Iterable<ReplyInfo> i) {
-      _parseReply(i.first);
-    }
-  }
-
-  void _parseReply(ReplyInfo reply) {
-    itemType = tr('share.comment');
-    final share = widget.share;
-    cover = share.cover;
-    title = share.title;
-    uname = share.author;
-    pubdate = share.publishedAt;
-    if (share.square) {
-      coverType = _CoverType.square;
-      dateFormat = DateFormatUtils.longFormat;
-    }
-    uri = share.link(
-      type: reply.type.toInt(),
-      oid: reply.oid.toString(),
-      id: reply.id.toString(),
-      root: reply.hasRoot() ? reply.root.toString() : null,
-    );
-  }
-
   bool _saving = false;
 
   Future<void> _onSaveOrSharePic([bool isShare = false]) async {
@@ -139,7 +85,7 @@ class _SavePanelState extends State<SavePanel> {
         final data = await ImageUtils.uiImageToPngBytes(image, dispose: true);
         if (data == null || !mounted) return;
         final name =
-            "${Constants.appName}_${itemType}_${DateFormatUtils.only0_9.format(DateTime.now())}";
+            "${Constants.appName}_${widget.label}_${DateFormatUtils.only0_9.format(DateTime.now())}";
         if (isShare) {
           final origin = await ShareUtils.sharePositionOrigin;
           if (!mounted || !finishRoute(context)) return;
@@ -167,13 +113,6 @@ class _SavePanelState extends State<SavePanel> {
     }
   }
 
-  ReplyItemGrpc _handleReply(ReplyInfo i, [divider = true]) => ReplyItemGrpc(
-    replyItem: i,
-    replyLevel: 0,
-    upMid: widget.upMid,
-    needDivider: divider,
-  );
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -183,34 +122,17 @@ class _SavePanelState extends State<SavePanel> {
     const coverSize = 65.0;
     late final coverHeight = MediaQuery.textScalerOf(context).scale(coverSize);
 
-    final Widget child;
-
-    switch (_item) {
-      case ReplyInfo reply:
-        child = _handleReply(reply, false);
-      case DynamicItemModel dyn:
-        child = DynamicPanel(item: dyn, isDetail: true, isSave: true);
-      case Iterable<ReplyInfo> chain:
-        final first = chain.first;
-        final List<Widget> children;
-        if (first.parent == .ZERO) {
-          children = [
-            _handleReply(first, false),
-            Divider(
-              height: 20,
-              color: theme.dividerColor.withValues(alpha: 0.1),
-              thickness: 3.5,
-            ),
-            ...chain.skip(1).map(_handleReply),
-          ];
-        } else {
-          children = chain.map(_handleReply).toList();
-        }
-        child = Column(children: children);
-      default:
-        throw UnsupportedError(_item.toString());
-    }
-
+    final child = widget.child;
+    final uri = widget.uri;
+    final viewType = tr(widget.playable ? 'share.watch' : 'share.view');
+    final itemType = widget.label;
+    final cover = widget.cover;
+    final title = widget.title;
+    final pubdate = widget.publishedAt;
+    final uname = widget.author;
+    final dateFormat = widget.square
+        ? DateFormatUtils.longFormat
+        : DateFormatUtils.longFormatDs;
     return Stack(
       clipBehavior: .none,
       alignment: .center,
@@ -256,7 +178,7 @@ class _SavePanelState extends State<SavePanel> {
                                 NetworkImgLayer(
                                   src: cover!,
                                   height: coverHeight,
-                                  width: coverType == .def16_9
+                                  width: !widget.square
                                       ? coverSize * Style.aspectRatio16x9
                                       : coverSize,
                                   quality: 100,
@@ -452,5 +374,3 @@ class _SavePanelState extends State<SavePanel> {
     );
   }
 }
-
-enum _CoverType { def16_9, square }

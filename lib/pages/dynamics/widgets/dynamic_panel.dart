@@ -4,7 +4,9 @@ import 'package:pilinarafuture/common/widgets/avatars.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/dynamics/domain/share.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/sharing/presentation/poster.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/action_panel.dart';
@@ -47,6 +49,16 @@ class DynamicPanel extends StatelessWidget {
     this.onUpdate,
   });
 
+  static void showPoster(BuildContext context, DynamicItemModel item) {
+    final target = DynamicShare.from(item);
+    SharePoster(
+      uri: target.url,
+      playable: target.playable,
+      label: target.badge ?? tr(target.label),
+      child: DynamicPanel(item: item, isDetail: true, isSave: true),
+    ).show(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (item.visible == false) {
@@ -54,6 +66,7 @@ class DynamicPanel extends StatelessWidget {
     }
     final theme = Theme.of(context);
     final authorWidget = AuthorPanel(
+      onSave: DynamicPanel.showPoster,
       item: item,
       isDetail: isDetail,
       onRemove: onRemove,

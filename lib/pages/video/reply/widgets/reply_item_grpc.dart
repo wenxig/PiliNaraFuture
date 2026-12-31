@@ -35,6 +35,8 @@ import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
+import 'package:pilinarafuture/features/replies/presentation/poster.dart';
+import 'package:pilinarafuture/features/sharing/presentation/poster.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, ReplyControl, Content, Url, ReplyControl_VoteOption, Emote;
 import 'package:pilinarafuture/grpc/reply.dart';
@@ -44,7 +46,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/avatar_layers.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
-import 'package:pilinarafuture/pages/save_panel/view.dart';
 import 'package:pilinarafuture/pages/video/reply/preview_order.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_action_bar.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_threaded_indent_box.dart';
@@ -412,20 +413,34 @@ class ReplyItemGrpc extends StatelessWidget {
   static bool enableWordRe = Pref.enableWordRe;
   static int? replyLengthLimit = Pref.replyLengthLimit;
 
-  void _showMore(BuildContext context) => showModalBottomSheet(
-    context: context,
-    useSafeArea: true,
-    isScrollControlled: true,
-    constraints: BoxConstraints(
-      maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
-    ),
-    builder: (context) => _morePanel(
-      context: context,
-      item: replyItem,
-      onDelete: onDelete == null ? null : () => onDelete!(replyItem, null),
-      isSubReply: false,
+  SharePoster _poster(ReplyInfo item, {bool thread = false}) => replyPoster(
+    item: item,
+    share: share?.call() ?? const ReplyShare(),
+    chain: thread ? getReplyChain?.call() : null,
+    row: (reply, divider) => ReplyItemGrpc(
+      replyItem: reply,
+      replyLevel: 0,
+      upMid: upMid,
+      needDivider: divider,
     ),
   );
+
+  void _showMore(BuildContext context, {ReplyInfo? child}) =>
+      showModalBottomSheet(
+        context: context,
+        useSafeArea: true,
+        isScrollControlled: true,
+        constraints: BoxConstraints(
+          maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
+        ),
+        builder: (sheet) => _morePanel(
+          context: sheet,
+          origin: context,
+          item: child ?? replyItem,
+          onDelete: onDelete == null ? null : () => onDelete!(replyItem, child),
+          isSubReply: child != null,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -875,23 +890,7 @@ class ReplyItemGrpc extends StatelessWidget {
   }) {
     final (padding, borderRadius) = _subReplyDecoration(index, length);
 
-    void showMore() => showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      constraints: BoxConstraints(
-        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
-      ),
-      builder: (context) => _morePanel(
-        context: context,
-        item: childReply,
-        onDelete: onDelete == null
-            ? null
-            : () => onDelete!(replyItem, childReply),
-        isSubReply: true,
-      ),
-    );
-
+    void showMore() => _showMore(context, child: childReply);
     return AiReplyFilter(
       sample: ReplySample.grpc(childReply, upMid: upMid?.toInt()),
       child: Row(
@@ -1285,6 +1284,7 @@ class ReplyItemGrpc extends StatelessWidget {
 
   Widget _morePanel({
     required BuildContext context,
+    required BuildContext origin,
     required ReplyInfo item,
     required VoidCallback? onDelete,
     required bool isSubReply,
@@ -1546,12 +1546,9 @@ class ReplyItemGrpc extends StatelessWidget {
         ),
         ListTile(
           onTap: () {
-            SavePanel.toSavePanel(
-              context,
-              share: share?.call() ?? const ReplyShare(),
-              upMid: upMid,
-              item: item,
-            );
+            if (finishRoute(context) && origin.mounted) {
+              _poster(item).show(origin);
+            }
           },
           minLeadingWidth: 0,
           leading: const Icon(Icons.save_alt, size: 19),
@@ -1563,12 +1560,9 @@ class ReplyItemGrpc extends StatelessWidget {
         if (getReplyChain != null && item.id != item.root)
           ListTile(
             onTap: () {
-              SavePanel.toSavePanel(
-                context,
-                share: share?.call() ?? const ReplyShare(),
-                upMid: upMid,
-                item: getReplyChain!(),
-              );
+              if (finishRoute(context) && origin.mounted) {
+                _poster(item, thread: true).show(origin);
+              }
             },
             minLeadingWidth: 0,
             leading: const Icon(Icons.save_alt, size: 19),
