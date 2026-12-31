@@ -120,9 +120,10 @@ class RouteRestoreService extends NavigatorObserver {
     required int cid,
     int? epId,
   }) {
+    // Detached playback (audio, PiP or preloading) does not own an address.
+    if (visitId == null) return;
     nav.videoChanged(visitId, args, aid: aid, cid: cid, epId: epId);
     if (!PlatformUtils.isAndroid ||
-        visitId == null ||
         nav.visitIdFor(_topPage?.settings) != visitId) {
       return;
     }
