@@ -1865,6 +1865,8 @@
   "pages.follow_type.follow_same.view.text_ae1e719a": "{0} mutual follows",
   "pages.follow_type.followed.view.text_439a0659": "{0} people you follow also follow {1}",
   "pages.group_panel.view.showtoast_e05ddf99": "Saved",
+  "people.saveFailed": "Could not save your local changes. Please try again.",
+  "people.followedAt": "Following since {0}",
   "following.addSpecial": "Add to special follows",
   "following.removeSpecial": "Remove from special follows",
   "pages.group_panel.view.text_3d49d9fc": "New group",

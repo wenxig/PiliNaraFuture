@@ -306,11 +306,13 @@ abstract final class UserHttp {
   }
 
   static Future<LoadingState<void>> vipExpAdd() async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.post(
       Api.vipExpAdd,
+      options: Options(extra: {'account': actor}),
       queryParameters: {
-        'mid': activeAccounts.main.mid,
-        'csrf': activeAccounts.main.csrf,
+        'mid': actor.mid,
+        'csrf': actor.csrf,
       },
     );
     return res.acknowledge();

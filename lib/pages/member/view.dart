@@ -24,7 +24,6 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
-import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/features/people/presentation/space_navigation.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -36,6 +35,7 @@ import 'package:pilinarafuture/pages/coin_log/controller.dart';
 import 'package:pilinarafuture/pages/exp_log/controller.dart';
 import 'package:pilinarafuture/pages/log_table/view.dart';
 import 'package:pilinarafuture/pages/login_log/controller.dart';
+import 'package:pilinarafuture/pages/member/actions.dart';
 import 'package:pilinarafuture/pages/member/collection/header.dart';
 import 'package:pilinarafuture/pages/member/collection/view.dart';
 import 'package:pilinarafuture/pages/member/controller.dart';
@@ -167,7 +167,7 @@ class _MemberPageState extends State<MemberPage>
                   card: response.card!,
                   images: response.images!,
                   onFollow: () => _userController.onFollow(context),
-                  remark: _userController.remark.value,
+                  remark: _userController.remark,
                   onEditRemark: () => _userController.editRemark(context),
                   live: _userController.live,
                   silence: _userController.silence,
@@ -436,7 +436,7 @@ class _MemberPageState extends State<MemberPage>
                 const SizedBox(width: 10),
                 SignalBuilder(
                   builder: (_) => Text(
-                    _userController.remark.value.isEmpty
+                    _userController.remark.isEmpty
                         ? tr('pages.member.view.text_7378abf1')
                         : tr('pages.member.view.text_2d22af42'),
                   ),
@@ -723,11 +723,15 @@ class _MemberPageState extends State<MemberPage>
       onShow();
       return;
     }
-    final res = await activeRelationships.read(_mid);
+    final res = await _userController.relationships.read(_mid);
+    if (!_userController.current) return;
     if (res case Success(:final response)) {
       if (response.mtime == null) return;
-      _cacheFollowTime =
-          '关注时间: ${DateFormatUtils.longFormatDs.format(DateTime.fromMillisecondsSinceEpoch(response.mtime! * 1000))}';
+      _cacheFollowTime = tr('people.followedAt', [
+        DateFormatUtils.longFormatDs.format(
+          DateTime.fromMillisecondsSinceEpoch(response.mtime! * 1000),
+        ),
+      ]);
       onShow();
     } else {
       res.toast();
