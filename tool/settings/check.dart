@@ -16,6 +16,9 @@ void main() {
     ]) {
       Directory(path).createSync(recursive: true);
     }
+    File('${root.path}/settings/schema-spec.json').copySync(
+      'settings/schema-spec.json',
+    );
     File('assets/i18n/zh-CN.json').writeAsStringSync('{"test":"示例"}');
     final input = File('settings/schema/catalog.json');
     const field =

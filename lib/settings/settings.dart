@@ -370,32 +370,6 @@ final class Settings {
 
 enum BackupPolicy { standard, secret, device, cache }
 
-enum SettingAction {
-  networkProxy,
-  clearCache,
-  extraSetting,
-  playSpeedSet,
-  reading,
-  speech,
-  aiReplies,
-  styleSetting,
-  recommendSetting,
-  dynamicsSetting,
-  playSetting,
-  videoSetting,
-  loudnessSetting,
-  dmSetting,
-  fullscreenSetting,
-  replySetting,
-  aiSetting,
-  privacySetting,
-  roamingSetting,
-  customRules,
-  webdavSetting,
-  about,
-  playbackDiagnostics,
-}
-
 final class Node {
   const Node(
     this.id,
