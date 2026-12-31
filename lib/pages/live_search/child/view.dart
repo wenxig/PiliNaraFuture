@@ -19,11 +19,9 @@ class LiveSearchChildPage extends StatefulWidget {
   const LiveSearchChildPage({
     super.key,
     required this.controller,
-    required this.searchType,
   });
 
   final LiveSearchChildController controller;
-  final LiveSearchType searchType;
 
   @override
   State<LiveSearchChildPage> createState() => _LiveSearchChildPageState();
@@ -36,7 +34,7 @@ class _LiveSearchChildPageState extends State<LiveSearchChildPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    double padding = widget.searchType == LiveSearchType.room ? 12 : 0;
+    double padding = _controller.searchType == LiveSearchType.room ? 12 : 0;
     return refreshIndicator(
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(
@@ -60,7 +58,7 @@ class _LiveSearchChildPageState extends State<LiveSearchChildPage>
   }
 
   Widget get _buildLoading {
-    return switch (widget.searchType) {
+    return switch (_controller.searchType) {
       LiveSearchType.room => SliverGrid(
         gridDelegate: roomDelegate,
         delegate: const SliverSingleChildDelegate(
@@ -98,7 +96,7 @@ class _LiveSearchChildPageState extends State<LiveSearchChildPage>
         response != null && response.isNotEmpty
             ? Builder(
                 builder: (context) {
-                  return switch (widget.searchType) {
+                  return switch (_controller.searchType) {
                     LiveSearchType.room => SliverGrid.builder(
                       gridDelegate: roomDelegate,
                       itemBuilder: (context, index) {

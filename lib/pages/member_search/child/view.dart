@@ -17,11 +17,9 @@ class MemberSearchChildPage extends StatefulWidget {
   const MemberSearchChildPage({
     super.key,
     required this.controller,
-    required this.searchType,
   });
 
   final MemberSearchChildController controller;
-  final MemberSearchType searchType;
 
   @override
   State<MemberSearchChildPage> createState() => _MemberSearchChildPageState();
@@ -42,10 +40,10 @@ class _MemberSearchChildPageState extends State<MemberSearchChildPage>
         slivers: [
           SliverPadding(
             padding: EdgeInsets.only(
-              top: widget.searchType == MemberSearchType.archive ? 7 : 0,
+              top: _controller.searchType == MemberSearchType.archive ? 7 : 0,
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: switch (widget.searchType) {
+            sliver: switch (_controller.searchType) {
               MemberSearchType.archive => SignalBuilder(
                 builder: (_) => _buildBody(_controller.loadingState.value),
               ),
@@ -62,7 +60,7 @@ class _MemberSearchChildPageState extends State<MemberSearchChildPage>
   }
 
   Widget get _buildLoading {
-    return switch (widget.searchType) {
+    return switch (_controller.searchType) {
       MemberSearchType.archive => gridSkeleton,
       MemberSearchType.dynamic => dynSkeleton,
     };
@@ -73,7 +71,7 @@ class _MemberSearchChildPageState extends State<MemberSearchChildPage>
       Loading() => _buildLoading,
       Success(:final response) =>
         response != null && response.isNotEmpty
-            ? switch (widget.searchType) {
+            ? switch (_controller.searchType) {
                 MemberSearchType.archive => SliverGrid.builder(
                   gridDelegate: gridDelegate,
                   itemBuilder: (context, index) {

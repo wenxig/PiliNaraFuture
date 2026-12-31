@@ -6,7 +6,6 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show SearchItem;
-import 'package:pilinarafuture/models/common/reply/reply_search_type.dart';
 import 'package:pilinarafuture/pages/video/reply_search_item/child/controller.dart';
 import 'package:pilinarafuture/pages/video/reply_search_item/child/widgets/item.dart';
 import 'package:pilinarafuture/utils/grid.dart';
@@ -15,11 +14,9 @@ class ReplySearchChildPage extends StatefulWidget {
   const ReplySearchChildPage({
     super.key,
     required this.controller,
-    required this.searchType,
   });
 
   final ReplySearchChildController controller;
-  final ReplySearchType searchType;
 
   @override
   State<ReplySearchChildPage> createState() => _ReplySearchChildPageState();
@@ -65,7 +62,7 @@ class _ReplySearchChildPageState extends State<ReplySearchChildPage>
                   }
                   return ReplySearchItem(
                     item: response[index],
-                    type: widget.searchType,
+                    type: _controller.searchType,
                   );
                 },
                 itemCount: response.length,

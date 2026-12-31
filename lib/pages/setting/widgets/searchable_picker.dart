@@ -1,9 +1,9 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 /// 可搜索虚拟化选择器的单条选项。
 class SearchablePickerItem<T> {
@@ -666,7 +666,7 @@ class _SearchablePickerBodyState<T> extends State<_SearchablePickerBody<T>> {
             suffixIcon: _trimmedQuery.isNotEmpty
                 ? IconButton(
                     tooltip: tr(
-                      'pages.video.reply_search_item.view.tooltip_1ef3de06',
+                      'pages.common.search.common_search_page.tooltip_1ef3de06',
                     ),
                     icon: const Icon(Icons.clear, size: 16),
                     padding: EdgeInsets.zero,

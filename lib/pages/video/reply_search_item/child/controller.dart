@@ -1,16 +1,16 @@
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show SearchItemReply, SearchItem, SearchItemType;
 import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/reply/reply_search_type.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/pages/video/reply_search_item/controller.dart';
 
 class ReplySearchChildController
-    extends CommonListController<SearchItemReply, SearchItem> {
-  ReplySearchChildController(this.controller, this.searchType);
+    extends SearchResults<SearchItemReply, SearchItem> {
+  ReplySearchChildController(this.type, this.oid, this.searchType);
 
-  final ReplySearchController controller;
+  final int type;
+  final int oid;
   final ReplySearchType searchType;
 
   @override
@@ -28,9 +28,9 @@ class ReplySearchChildController
       itemType: searchType == ReplySearchType.video
           ? SearchItemType.VIDEO
           : SearchItemType.ARTICLE,
-      oid: controller.oid,
-      type: controller.type,
-      keyword: controller.editingController.text,
+      oid: oid,
+      type: type,
+      keyword: keyword,
     );
   }
 }

@@ -1,41 +1,33 @@
+import 'package:fixnum/fixnum.dart' show Int64;
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/interfaces/v1.pb.dart'
     show SearchArchiveReply;
 import 'package:pilinarafuture/grpc/space.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models/common/member/search_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/pages/member_search/controller.dart';
-import 'package:fixnum/fixnum.dart' show Int64;
 
-class MemberSearchChildController extends CommonListController {
-  MemberSearchChildController(this.controller, this.searchType);
+class MemberSearchChildController extends SearchResults {
+  MemberSearchChildController(this.mid, this.searchType);
 
-  final MemberSearchController controller;
+  final String mid;
   final MemberSearchType searchType;
 
   // archive
   late final _ps = Int64(20);
-  late final _midInt64 = Int64(int.parse(controller.mid));
+  late final _midInt64 = Int64(int.parse(mid));
 
   // dynamic
   String? offset;
-
-  @override
-  void checkIsEnd(int length) {
-    final count = controller.counts[searchType.index];
-    if (count != -1 && length >= count) {
-      isEnd = true;
-    }
-  }
 
   @override
   List? getDataList(response) {
     switch (searchType) {
       case MemberSearchType.archive:
         SearchArchiveReply data = response;
-        controller.counts[searchType.index] = data.total.toInt();
+        total.value = data.total.toInt();
         return data.archives;
       case MemberSearchType.dynamic:
         DynamicsDataModel data = response;
@@ -43,7 +35,7 @@ class MemberSearchChildController extends CommonListController {
         if (data.hasMore == false) {
           isEnd = true;
         }
-        controller.counts[searchType.index] = data.total ?? 0;
+        total.value = data.total ?? 0;
         return data.items;
     }
   }
@@ -61,13 +53,13 @@ class MemberSearchChildController extends CommonListController {
         mid: _midInt64,
         pn: page,
         ps: _ps,
-        keyword: controller.keyword,
+        keyword: keyword,
       ),
       MemberSearchType.dynamic => MemberHttp.dynSearch(
-        mid: controller.mid,
+        mid: mid,
         pn: page,
         offset: offset ?? '',
-        keyword: controller.keyword,
+        keyword: keyword,
       ),
     };
   }
