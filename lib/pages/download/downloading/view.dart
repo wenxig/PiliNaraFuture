@@ -125,6 +125,7 @@ class _DownloadingPageState extends State<DownloadingPage>
           );
         }
         _downloadService.waitDownloadQueue.removeWhere(allChecked.contains);
+        _downloadService.flagNotifier.refresh();
         if (isDownloading && _downloadService.curDownload.value == null) {
           _downloadService.nextDownload();
         }

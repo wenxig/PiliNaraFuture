@@ -56,7 +56,7 @@ List<SettingsModel> get extraSettings => [
     ),
     NormalModel(
       title: tr('pages.setting.models.extra_settings.title_1710653c'),
-      getSubtitle: () => downloadPath,
+      getSubtitle: () => Get.find<DownloadService>().directory,
       leading: const Icon(Icons.storage),
       onTap: _showDownPathDialog,
     ),
@@ -347,6 +347,26 @@ List<SettingsModel> get extraSettings => [
 ];
 
 void _showDownPathDialog(BuildContext context, VoidCallback setState) {
+  final downloads = Get.find<DownloadService>();
+  final downloadPath = downloads.directory;
+
+  Future<void> select(String root) async {
+    try {
+      final result = await downloads.changeDirectory(root);
+      if (result == null || !context.mounted) return;
+      setState();
+      if (result.invalid > 0) {
+        SmartDialog.showToast(
+          tr('download.directory.invalid', [result.invalid]),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        SmartDialog.showToast(tr('download.directory.failed'));
+      }
+    }
+  }
+
   showDialog(
     context: context,
     builder: (context) => SimpleDialog(
@@ -373,12 +393,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
         DialogOption(
           onPressed: () {
             Get.back();
-            final defPath = defDownloadPath;
-            if (downloadPath == defPath) return;
-            downloadPath = defPath;
-            setState();
-            Get.find<DownloadService>().initDownloadList();
-            prefs.remove(K.downloadPath);
+            select(defDownloadPath);
           },
           child: Text(
             tr('pages.setting.models.extra_settings.text_cb5d682b'),
@@ -394,11 +409,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
                   : null,
             );
             final path = directory?.toFilePath();
-            if (path == null || path == downloadPath) return;
-            downloadPath = path;
-            setState();
-            Get.find<DownloadService>().initDownloadList();
-            prefs.write(K.downloadPath.to(path));
+            if (path != null) await select(path);
           },
           child: Text(
             tr('pages.setting.models.extra_settings.text_ccdbf516'),

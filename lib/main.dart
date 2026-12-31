@@ -22,9 +22,7 @@ import 'package:pilinarafuture/common/widgets/scale_app.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/services/download/download_folder_service.dart';
-import 'package:pilinarafuture/services/download/download_library_service.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/app/downloads.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
@@ -36,7 +34,6 @@ import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/json_file_handler.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
-import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
@@ -53,40 +50,9 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
-import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 import 'package:window_manager/window_manager.dart';
-
-Future<void> _initDownPath() async {
-  if (PlatformUtils.isDesktop) {
-    final customDownPath = Pref.downloadPath;
-    if (customDownPath != null && customDownPath.isNotEmpty) {
-      try {
-        final dir = Directory(customDownPath);
-        if (!dir.existsSync()) {
-          await dir.create(recursive: true);
-        }
-        downloadPath = customDownPath;
-      } catch (e) {
-        downloadPath = defDownloadPath;
-        await prefs.remove(K.downloadPath);
-        if (kDebugMode) {
-          debugPrint('download path error: $e');
-        }
-      }
-    } else {
-      downloadPath = defDownloadPath;
-    }
-  } else if (PlatformUtils.isAndroid) {
-    final externalStorageDirPath = (await getExternalStorageDirectory())?.path;
-    downloadPath = externalStorageDirPath != null
-        ? path.join(externalStorageDirPath, MediaFiles.downloadDir)
-        : defDownloadPath;
-  } else {
-    downloadPath = defDownloadPath;
-  }
-}
 
 Future<void> _initTmpPath() async {
   tmpDirPath = kIsWeb ? '' : (await getTemporaryDirectory()).path;
@@ -135,15 +101,13 @@ void main() async {
     );
   }
   ScaledWidgetsFlutterBinding.instance.scaleFactor = Pref.uiScale;
-  await Future.wait([
-    _initDownPath(),
+  final (directory, _, _, _) = await (
+    resolveDownloadDirectory(),
     _initTmpPath(),
     CacheManager.ensureInitialized(),
     FontUtils.init(),
-  ]);
-  final downloads = Get.put(DownloadService());
-  final folders = Get.put(DownloadFolderService(downloads));
-  Get.put(DownloadLibraryService(downloads, folders));
+  ).wait;
+  final downloads = installDownloads(directory);
 
   if (PlatformUtils.isMobile) {
     if (PlatformUtils.isAndroid) MaxScreenSize.init();

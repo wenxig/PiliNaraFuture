@@ -390,11 +390,11 @@ class DownloadFolderService extends GetxService {
           ...resolveItemEntries(item).map((e) => e.cid),
       };
       final before = folder.items.length;
-      folder.items.removeWhere(
-        (item) => resolveItemEntries(
-          item,
-        ).every((entry) => covered.contains(entry.cid)),
-      );
+      folder.items.removeWhere((item) {
+        final members = resolveItemEntries(item);
+        return members.isNotEmpty &&
+            members.every((entry) => covered.contains(entry.cid));
+      });
       if (folder.items.length != before || incoming.length != list.length) {
         changed = true;
       }
@@ -446,10 +446,13 @@ class DownloadFolderService extends GetxService {
       return;
     }
     final keys = items.map((item) => item.key).toSet();
+    final ordered = [
+      ...items,
+      ...folder.items.where((item) => !keys.contains(item.key)),
+    ];
     folder.items
       ..clear()
-      ..addAll(items)
-      ..addAll(folder.items.where((item) => !keys.contains(item.key)));
+      ..addAll(ordered);
     await _save();
   }
 
@@ -533,19 +536,31 @@ class DownloadFolderService extends GetxService {
     return latest;
   }
 
+  String? _lastDirectory;
+  Set<int> _visibleCids = const {};
+
+  /// Only a disappearance within the same mounted library is a removal.
+  /// Switching disks or reopening a damaged entry hides the member without
+  /// rewriting its association in the user's manual folders.
   /// 修剪被删掉的独立条目。
   ///
   /// 合集 / 视频页条目留着：成员删了可以再下回来，那张卡片会自己恢复，不需要
   /// 用户重新加一次。
   Future<void> syncWithDownloads({bool notify = true}) async {
-    final validCids = _validCids();
+    final directory = _downloadService.directory;
+    final current = _validCids();
+    final deleted = _lastDirectory == directory
+        ? _visibleCids.difference(current)
+        : const <int>{};
+    _visibleCids = current;
+    _lastDirectory = directory;
     var changed = false;
     for (final folder in _records) {
       final before = folder.items.length;
       folder.items.removeWhere(
         (item) =>
             item.kind == DownloadFolderItemKind.entry &&
-            !validCids.contains(item.cid),
+            deleted.contains(item.cid),
       );
       if (folder.items.length != before) {
         changed = true;

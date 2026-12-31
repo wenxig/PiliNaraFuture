@@ -33,7 +33,8 @@ import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/features/downloads/data/download_directory.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/utils/write_buffer.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/subtitle_utils.dart';
@@ -47,12 +48,25 @@ import 'package:synchronized/synchronized.dart';
 // ref https://github.com/10miaomiao/bilimiao2/blob/master/bilimiao-download/src/main/java/cn/a10miaomiao/bilimiao/download/DownloadService.kt
 
 class DownloadService extends GetxService {
-  static const _entryFile = 'entry.json';
+  DownloadService({
+    required this._directory,
+    required this._saveDirectory,
+    required this.cachePlayInfo,
+    this._scan = DownloadDirectory.scan,
+    this._onReadFailure,
+  }) {
+    waitForInitialization = _downloadLock.synchronized(_initialize);
+  }
+
+  String _directory;
+  String get directory => _directory;
+  final Future<void> Function(String) _saveDirectory;
+  final Future<DownloadSnapshot> Function(String) _scan;
+  final void Function(Type)? _onReadFailure;
+  int _revision = 0;
+  static const _entryFile = DownloadDirectory.metadata;
   static const _indexFile = 'index.json';
   static const _maxDanmakuConcurrency = 4;
-
-  /// 早期版本把 UGC 合集归属写进 `auto_folder_source_key` 时用的前缀。
-  static const _ugcSeasonKeyPrefix = 'ugc-season:';
 
   final _downloadLock = Lock();
   final _entryWrites = CoalescingWriter<String, String>((entries) async {
@@ -86,113 +100,87 @@ class DownloadService extends GetxService {
   DownloadManager? _downloadManager;
   DownloadManager? _audioDownloadManager;
 
-  late Future<void> waitForInitialization;
+  late final Future<void> waitForInitialization;
 
-  var cachePlayInfo = Pref.cachePlayInfo;
+  bool cachePlayInfo;
   void toggleCachePlayInfo() {
     cachePlayInfo = !cachePlayInfo;
     prefs.write(K.cachePlayInfo.to(cachePlayInfo));
   }
 
-  @override
-  void onInit() {
-    super.onInit();
-    initDownloadList();
+  Future<DownloadSnapshot> _read(String root) => appPerformance.measure(
+    Operation.downloadScan,
+    () => _scan(root),
+    classify: (snapshot) =>
+        snapshot.invalid == 0 ? Outcome.success : Outcome.incomplete,
+  );
+
+  Future<void> _initialize() async {
+    try {
+      final result = await _read(_directory);
+      if (!_stopped) _publish(_directory, result);
+    } catch (error) {
+      _onReadFailure?.call(error.runtimeType);
+    }
   }
 
-  void initDownloadList() {
-    waitForInitialization = _readDownloadList();
-  }
-
-  Future<void> _readDownloadList() async {
-    downloadList.clear();
+  void _publish(String root, DownloadSnapshot snapshot) {
+    _directory = root;
+    downloadList
+      ..clear()
+      ..addAll(snapshot.completed);
     _index = null;
-    final downloadDir = Directory(await _getDownloadPath());
-    await for (final dir in downloadDir.list()) {
-      if (dir is Directory) {
-        downloadList.addAll(await _readDownloadDirectory(dir));
+    _curCid = null;
+    curDownload.value = null;
+    waitDownloadQueue.value = [...snapshot.waiting];
+    flagNotifier.refresh();
+  }
+
+  /// A slow scan cannot commit over a more recent selection. The old queue
+  /// remains live until a new root is readable and ready for publication.
+  Future<DownloadSnapshot?> changeDirectory(String root) async {
+    final revision = ++_revision;
+    if (_stopped) return null;
+    if (path.equals(_directory, root)) {
+      // The persisted choice may still be an offline removable disk even
+      // though startup fell back to the default location.
+      final handled = await _downloadLock.synchronized(() async {
+        if (_stopped || revision != _revision) return true;
+        if (!path.equals(_directory, root)) return false;
+        await _saveDirectory(root);
+        return true;
+      });
+      if (handled) return null;
+    }
+    final DownloadSnapshot snapshot;
+    try {
+      snapshot = await _read(root);
+    } catch (error) {
+      if (_stopped || revision != _revision) return null;
+      _onReadFailure?.call(error.runtimeType);
+      rethrow;
+    }
+    return _downloadLock.synchronized(() async {
+      if (_stopped || revision != _revision || path.equals(_directory, root)) {
+        return null;
       }
-    }
-    downloadList.sort((a, b) => b.timeUpdateStamp.compareTo(a.timeUpdateStamp));
-    _index = null;
-  }
-
-  @pragma('vm:notify-debugger-on-exception')
-  Future<List<BiliDownloadEntryInfo>> _readDownloadDirectory(
-    Directory pageDir,
-  ) async {
-    final result = <BiliDownloadEntryInfo>[];
-
-    if (!pageDir.existsSync()) {
-      return result;
-    }
-
-    await for (final entryDir in pageDir.list()) {
-      if (entryDir is Directory) {
-        final entryDirPath = entryDir.path;
-        final entryFile = File(path.join(entryDirPath, _entryFile));
-        if (entryFile.existsSync()) {
-          try {
-            final entryJson = await entryFile.readAsString();
-            final json = jsonDecode(entryJson) as Map<String, dynamic>;
-            if (_migrateAutoFolder(json)) {
-              await replaceText(entryFile, jsonEncode(json));
-            }
-            final entry = BiliDownloadEntryInfo.fromJson(json, entryDirPath)
-              ..pageDirPath = pageDir.path
-              ..entryDirPath = entryDir.path;
-            if (entry.isCompleted) {
-              result.add(entry);
-            } else {
-              waitDownloadQueue.add(entry..status = DownloadStatus.wait);
-            }
-          } catch (_) {
-            if (kDebugMode) rethrow;
-          }
+      final previous = curDownload.value;
+      final resume = previous != null && previous.status.isDownloading;
+      var committed = false;
+      try {
+        await cancelDownload(isDelete: false, downloadNext: false);
+        await _entryWrites.flush();
+        if (_stopped || revision != _revision) return null;
+        await _saveDirectory(root);
+        _publish(root, snapshot);
+        committed = true;
+        return snapshot;
+      } finally {
+        if (!committed && resume && !_stopped) {
+          unawaited(queueDownload(previous));
         }
       }
-    }
-
-    return result;
-  }
-
-  /// 一次性迁移：早期版本把 UGC 合集归属写成 `auto_folder_*`，这里换算成条目
-  /// 自带的 `season_info`，换算后按 season_info 分组，并删掉旧字段。已有
-  /// `season_info` 的条目直接跳过，因此重复执行无副作用。
-  ///
-  /// 换算不出封面与 UP 主时用条目自身的值兜底；PGC 与分P 的归属由 `pageId` /
-  /// `sortKey` 两个 getter 提供，不经过这里。
-  static bool _migrateAutoFolder(Map<String, dynamic> json) {
-    if (json['season_info'] != null) {
-      return false;
-    }
-    final sourceKey = json['auto_folder_source_key'];
-    final title = json['auto_folder_title'];
-    if (sourceKey is! String ||
-        !sourceKey.startsWith(_ugcSeasonKeyPrefix) ||
-        title is! String ||
-        title.isEmpty) {
-      return false;
-    }
-    final seasonId = int.tryParse(
-      sourceKey.substring(_ugcSeasonKeyPrefix.length),
-    );
-    if (seasonId == null) {
-      return false;
-    }
-    json['season_info'] = SeasonInfo(
-      index: json['auto_folder_index'] as int? ?? 0,
-      id: seasonId,
-      title: title,
-      cover: json['cover'] as String? ?? '',
-      mid: json['owner_id'] as int? ?? 0,
-      uname: json['owner_name'] as String? ?? '',
-    ).toJson();
-    json
-      ..remove('auto_folder_title')
-      ..remove('auto_folder_source_key')
-      ..remove('auto_folder_index');
-    return true;
+    });
   }
 
   void downloadVideo({
@@ -330,7 +318,15 @@ class DownloadService extends GetxService {
     _createDownload(entry);
   }
 
-  Future<void> _createDownload(BiliDownloadEntryInfo entry) async {
+  Future<void> _createDownload(BiliDownloadEntryInfo entry) =>
+      _downloadLock.synchronized(() => _insert(entry));
+
+  Future<void> _insert(BiliDownloadEntryInfo entry) async {
+    if (_stopped ||
+        index.entryByCid(entry.cid) != null ||
+        waitDownloadQueue.any((e) => e.cid == entry.cid)) {
+      return;
+    }
     final entryDir = await _getDownloadEntryDir(entry);
     final entryDirPath = entryDir.path;
     final entryJsonFile = File(path.join(entryDirPath, _entryFile));
@@ -340,6 +336,7 @@ class DownloadService extends GetxService {
       ..entryDirPath = entryDirPath
       ..status = DownloadStatus.wait;
     waitDownloadQueue.add(entry);
+    flagNotifier.refresh();
     if (curDownload.value?.status.isDownloading != true) {
       queueDownload(entry);
     }
@@ -364,8 +361,8 @@ class DownloadService extends GetxService {
     return pageDir;
   }
 
-  static Future<String> _getDownloadPath() async {
-    final dir = Directory(downloadPath);
+  Future<String> _getDownloadPath() async {
+    final dir = Directory(_directory);
     if (!dir.existsSync()) {
       await dir.create(recursive: true);
     }
@@ -377,6 +374,7 @@ class DownloadService extends GetxService {
   /// Save partial files for the next launch without starting another transfer.
   Future<void> stop() async {
     _stopped = true;
+    _revision++;
     await cancelDownload(isDelete: false, downloadNext: false);
     await _entryWrites.flush();
   }
@@ -386,7 +384,7 @@ class DownloadService extends GetxService {
   }
 
   Future<void> _prepareDownload(BiliDownloadEntryInfo entry) async {
-    if (_stopped) return;
+    if (_stopped || !waitDownloadQueue.contains(entry)) return;
     await _downloadManager?.cancel(isDelete: false);
     await _audioDownloadManager?.cancel(isDelete: false);
     _downloadManager = null;
@@ -957,10 +955,11 @@ class DownloadService extends GetxService {
       ..downloadedBytes = entry.totalBytes
       ..isCompleted = true;
     await _updateBiliDownloadEntryJson(entry);
-    waitDownloadQueue.remove(entry);
+    if (!waitDownloadQueue.remove(entry)) return;
     downloadList.insert(0, entry);
     _index = null;
     flagNotifier.refresh();
+    if (!identical(curDownload.value, entry)) return;
     _curCid = null;
     curDownload.value = null;
     _downloadManager = null;
