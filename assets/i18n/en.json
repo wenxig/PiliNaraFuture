@@ -3272,7 +3272,7 @@
   "pages.setting.pages.ai_reply_setting.text_92ccc89c": "Help improve the model",
   "pages.setting.pages.ai_reply_setting.text_93cf64b0": "Custom check order",
   "pages.setting.pages.ai_reply_setting.text_9562fb35": "{0} flagged. Export a ZIP with comments, authors and decision snapshots. Exported records will be cleared and an issue will open for you to attach the file.",
-  "pages.setting.pages.ai_reply_setting.text_9ebb2a69": "When AI filtering is on, keep comments posted before this date",
+  "pages.setting.pages.ai_reply_setting.text_9ebb2a69": "Skip automatic AI checks for comments posted before this date. Other filters still apply.",
   "pages.setting.pages.ai_reply_setting.text_a3030bf8": "Save",
   "pages.setting.pages.ai_reply_setting.text_a674adec": "Cutoff date",
   "pages.setting.pages.ai_reply_setting.text_ac00a099": "Automatic text filter threshold",

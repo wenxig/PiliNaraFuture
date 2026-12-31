@@ -3272,7 +3272,7 @@
   "pages.setting.pages.ai_reply_setting.text_92ccc89c": "帮助我们改进模型",
   "pages.setting.pages.ai_reply_setting.text_93cf64b0": "自定义规则顺序",
   "pages.setting.pages.ai_reply_setting.text_9562fb35": "共 {0} 条标记。导出包含评论、作者和决策快照的 ZIP 后清空已导出记录，并打开 Issue 供你上传。",
-  "pages.setting.pages.ai_reply_setting.text_9ebb2a69": "AI 过滤开启时，早于基线日期的评论直接放行",
+  "pages.setting.pages.ai_reply_setting.text_9ebb2a69": "早于基线日期的评论跳过 AI 自动检测，其他过滤规则仍然生效",
   "pages.setting.pages.ai_reply_setting.text_a3030bf8": "保存",
   "pages.setting.pages.ai_reply_setting.text_a674adec": "基线日期",
   "pages.setting.pages.ai_reply_setting.text_ac00a099": "正文直接过滤阈值",

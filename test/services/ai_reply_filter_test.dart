@@ -8,6 +8,9 @@ import 'package:cached_network_image_ce/cached_network_image.dart'
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fixnum/fixnum.dart';
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
+    as pb;
 import 'package:hive_ce/hive.dart';
 import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
 import 'package:pilinarafuture/services/ai_reply/feedback.dart';
@@ -42,6 +45,63 @@ void main() {
     '具体来说，这个问题没有标准答案。关键是找到适合自己的方式。',
     [],
   );
+  test(
+    'goods links are filtered before pinned owner retention only when enabled',
+    () async {
+      const short = 'https://b23.tv/example';
+      const target = 'https://gaoneng.bilibili.com/tetris/page';
+      ReplySample grpc(pb.Url url) => ReplySample.grpc(
+        pb.ReplyInfo(
+          mid: Int64(42),
+          ctime: Int64(1744675200),
+          replyControl: pb.ReplyControl(isUpTop: true),
+          content: pb.Content(message: short, urls: [MapEntry(short, url)]),
+        ),
+        upMid: 42,
+      );
+      ReplySample http(Map<String, dynamic> url) => ReplySample.http(
+        ReplyItemModel.fromJson({
+          'mid': 42,
+          'content': {
+            'message': short,
+            'jump_url': {short: url},
+          },
+        }),
+        upMid: 42,
+        pinned: true,
+      );
+      final ads = [
+        grpc(pb.Url(extra: pb.Url_Extra(goodsItemId: Int64(123)))),
+        grpc(
+          pb.Url(
+            appUrlSchema:
+                'bilibili://browser?url=${Uri.encodeComponent(target)}',
+          ),
+        ),
+        grpc(pb.Url(extra: pb.Url_Extra(goodsClickReport: 'report'))),
+        http({'pc_url': target}),
+        http({
+          'extra': {'goods_cm_control': '1'},
+        }),
+      ];
+      final ordinary = [
+        grpc(pb.Url(appUrlSchema: 'bilibili://video/123')),
+        http({
+          'extra': {'is_word_search': true},
+        }),
+      ];
+      addTearDown(() => GStorage.setting.delete(SettingBoxKey.antiGoodsReply));
+      for (final enabled in [true, false]) {
+        await GStorage.setting.put(SettingBoxKey.antiGoodsReply, enabled);
+        final filter = ReplyFilter();
+        addTearDown(filter.dispose);
+        final rows = [...ads, ...ordinary];
+        await filter.prune(rows, (r) => r);
+        expect(rows, [if (!enabled) ...ads, ...ordinary]);
+      }
+    },
+  );
+
   test(
     'runs the model review and preserves its captured configuration and log',
     () async {
@@ -111,35 +171,45 @@ void main() {
     await GStorage.setting.delete('aiReplyFilter');
   });
 
-  test('baseline uses local midnight before every blocking rule', () async {
-    await GStorage.setting.put('aiReplyFilter', {
-      'enabled': true,
-      'baselineDate': '2026-02-31',
-    });
-    await GStorage.setting.put(SettingBoxKey.banWordForReply, 'keyword');
-    final filter = ReplyFilter();
-    addTearDown(filter.dispose);
-    expect(filter.config['baselineEnabled'], true);
-    expect(filter.config['baselineDate'], '2026-09-01');
-    final boundary = DateTime(2026, 9).millisecondsSinceEpoch ~/ 1000;
-    ReplySample at(int? seconds) =>
-        ReplySample('1', '2', '3', '', '', 'keyword', [], ctime: seconds);
-    final before = at(boundary - 1);
-    final exact = at(boundary);
-    final rows = [before, exact, at(null), at(0)];
-    await filter.prune(rows, (r) => r);
-    expect(rows, [before]);
-    expect(
-      (await filter.evaluate(before))['confidence'],
-      isA<double>(),
-    );
-    expect((await filter.evaluate(exact))['filtered'], true);
-    await filter.update({'baselineDate': '2026-09-02'});
-    expect((await filter.evaluate(exact))['filtered'], false);
-    await filter.update({'baselineEnabled': false});
-    expect((await filter.evaluate(before))['filtered'], true);
-    await GStorage.setting.delete(SettingBoxKey.banWordForReply);
-  });
+  test(
+    'baseline skips only automatic AI checks before local midnight',
+    () async {
+      await GStorage.setting.put('aiReplyFilter', {
+        'enabled': true,
+        'baselineDate': '2026-02-31',
+      });
+      await GStorage.setting.put(SettingBoxKey.banWordForReply, 'keyword');
+      final filter = ReplyFilter();
+      addTearDown(filter.dispose);
+      expect(filter.config['baselineEnabled'], true);
+      expect(filter.config['baselineDate'], '2026-09-01');
+      final boundary = DateTime(2026, 9).millisecondsSinceEpoch ~/ 1000;
+      ReplySample at(int? seconds) =>
+          ReplySample('1', '2', '3', '', '', 'keyword', [], ctime: seconds);
+      final before = at(boundary - 1);
+      final exact = at(boundary);
+      final rows = [before, exact, at(null), at(0)];
+      await filter.prune(rows, (r) => r);
+      expect(rows, isEmpty);
+      expect((await filter.evaluate(before))['reason'], '命中评论关键词');
+      expect((await filter.evaluate(exact))['filtered'], true);
+      ReplySample normal(int time) =>
+          ReplySample('4', '2', '3', '', '', sample.text, [], ctime: time);
+      final old = normal(boundary - 1);
+      final result = await filter.evaluate(old);
+      expect(result['reason'], '早于时间基线');
+      expect(result['filtered'], false);
+      expect(result['confidence'], isNull);
+      expect(result['decisions']['text']['skipped'], '早于时间基线');
+      expect((await filter.evaluate(normal(boundary)))['origin'], 'ai');
+      await filter.update({'baselineDate': '2026-09-02'});
+      expect((await filter.evaluate(normal(boundary)))['reason'], '早于时间基线');
+      expect((await filter.evaluate(exact))['filtered'], true);
+      await filter.update({'baselineEnabled': false});
+      expect((await filter.evaluate(old))['origin'], 'ai');
+      await GStorage.setting.delete(SettingBoxKey.banWordForReply);
+    },
+  );
 
   test(
     'external retention skips model stages and respects higher priority blocks',

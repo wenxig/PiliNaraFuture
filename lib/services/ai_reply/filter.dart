@@ -331,10 +331,9 @@ class ReplyFilter extends ChangeNotifier {
     String? intro,
     void Function(T)? onRemoved,
   }) => Future.microtask(() {
-    final baseline = _baseline;
     rows.removeWhere((row) {
       final comment = sample(row);
-      final rule = _rules.match(comment, baseline: baseline, intro: intro);
+      final rule = _rules.match(comment, intro: intro);
       if (rule == null || !rule.filtered) {
         if (_hidden[_key(comment)]?.decision['origin'] == 'rule') {
           _remember(comment, const {'filtered': false});
@@ -414,9 +413,17 @@ class ReplyFilter extends ChangeNotifier {
     }
     review.decision = Future.microtask(() async {
       try {
-        final rule = manual
-            ? null
-            : rules.match(sample, baseline: baseline, intro: intro);
+        var rule = manual ? null : rules.match(sample, intro: intro);
+        final time = sample.ctime;
+        // 时间基线只跳过自动推理，不覆盖常规屏蔽规则。
+        if (!manual &&
+            rule?.filtered != true &&
+            baseline != null &&
+            time != null &&
+            time > 0 &&
+            time < baseline) {
+          rule = ReplyRule.baseline;
+        }
         final verdict = await _infer(sample, snapshot, review, rule, manual);
         final sampleKey = _key(sample);
         if (verdict['origin'] == 'ai' && !isAcquitted(sampleKey)) {
@@ -522,6 +529,7 @@ class ReplyFilter extends ChangeNotifier {
         decisions[stage] = {'skipped': rule.reason};
       }
       if (!rule.filtered &&
+          rule != ReplyRule.baseline &&
           enabled &&
           plan.contains('text') &&
           textInput.trim().isNotEmpty) {

@@ -35,6 +35,17 @@ class ReplySample {
     this.hasEmotes = false,
     this.mentions = const {},
   });
+  static final _encodedGoodsPrefix = Uri.encodeComponent(
+    Constants.goodsUrlPrefix,
+  );
+
+  static bool _hasReport(Object? value) => value is String && value.isNotEmpty;
+
+  static bool _goodsUrl(Object? url) =>
+      url is String &&
+      (url.contains(Constants.goodsUrlPrefix) ||
+          url.contains(_encodedGoodsPrefix));
+
   factory ReplySample.grpc(ReplyInfo r, {int? upMid}) => ReplySample(
     '${r.id}',
     '${r.oid}',
@@ -51,13 +62,18 @@ class ReplySample {
     pinned: r.replyControl.isUpTop,
     upLiked: r.replyControl.upLike,
     upReplied: r.replyControl.upReply,
-    goods: r.content.urls.values.any(
-      (u) =>
-          u.hasExtra() &&
-          (u.extra.goodsCmControl.toInt() == 1 ||
-              u.extra.hasGoodsItemId() ||
-              u.extra.hasGoodsPrefetchedCache()),
-    ),
+    goods: r.content.urls.entries.any((entry) {
+      final url = entry.value;
+      final extra = url.extra;
+      return _goodsUrl(entry.key) ||
+          _goodsUrl(url.appUrlSchema) ||
+          _goodsUrl(url.pcUrl) ||
+          extra.goodsCmControl.toInt() == 1 ||
+          extra.hasGoodsItemId() ||
+          extra.hasGoodsPrefetchedCache() ||
+          extra.goodsClickReport.isNotEmpty ||
+          extra.goodsExposureReport.isNotEmpty;
+    }),
     nested: r.root != r.parent,
     hasEmotes: r.content.emotes.isNotEmpty,
     mentions: r.content.atNameToMid.keys.toSet(),
@@ -86,10 +102,19 @@ class ReplySample {
     upLiked: r.upAction?.like == true,
     upReplied: r.upAction?.reply == true,
     goods:
-        r.content?.jumpUrl?.values.any((u) {
-          if (u is! Map || u['extra'] is! Map) return false;
+        r.content?.jumpUrl?.entries.any((entry) {
+          if (_goodsUrl(entry.key)) return true;
+          final u = entry.value;
+          if (u is! Map) return false;
+          if (_goodsUrl(u['app_url_schema']) || _goodsUrl(u['pc_url'])) {
+            return true;
+          }
+          if (u['extra'] is! Map) return false;
           final extra = u['extra'] as Map;
           return extra['goods_cm_control'] == 1 ||
+              extra['goods_cm_control'] == '1' ||
+              _hasReport(extra['goods_click_report']) ||
+              _hasReport(extra['goods_exposure_report']) ||
               extra.containsKey('goods_item_id') ||
               extra.containsKey('goods_prefetched_cache');
         }) ??
@@ -161,11 +186,7 @@ class ReplyRules {
       blockIntro = Pref.filterIntro;
   final mentionLimit = Pref.blockReplyAtCount;
 
-  ReplyRule? match(ReplySample r, {int? baseline, String? intro}) {
-    final time = r.ctime;
-    if (baseline != null && time != null && time > 0 && time < baseline) {
-      return ReplyRule.baseline;
-    }
+  ReplyRule? match(ReplySample r, {String? intro}) {
     final mid = int.tryParse(r.uid);
     if (blocked.containsKey(mid)) return ReplyRule.blocked;
     // 简介复制原先在分页之后处理，对白名单和 UP 主保留项同样生效。
