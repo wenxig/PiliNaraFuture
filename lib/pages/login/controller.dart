@@ -12,7 +12,7 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/login.dart';
-import 'package:pilinarafuture/main.dart' show webViewEnvironment;
+import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/login/captcha_config.dart';
 import 'package:pilinarafuture/models/login/model.dart';

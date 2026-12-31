@@ -5,7 +5,7 @@ import 'dart:convert' show jsonDecode;
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/main.dart';
+import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/plugin/linux_webview.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:get/get.dart';

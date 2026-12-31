@@ -5,7 +5,7 @@ import 'dart:collection';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/main.dart' show webViewEnvironment;
+import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';

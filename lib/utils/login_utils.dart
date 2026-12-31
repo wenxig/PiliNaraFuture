@@ -7,7 +7,7 @@ import 'dart:async' show FutureOr;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
-import 'package:pilinarafuture/main.dart' show webViewEnvironment;
+import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';

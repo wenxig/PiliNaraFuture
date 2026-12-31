@@ -52,7 +52,7 @@ import 'package:dynamic_color/dynamic_color.dart' show DynamicColorPlugin;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:pilinarafuture/platform/webview.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,8 +61,6 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 import 'package:window_manager/window_manager.dart';
-
-WebViewEnvironment? webViewEnvironment;
 
 Future<void> _initDownPath() async {
   if (PlatformUtils.isDesktop) {
@@ -160,17 +158,13 @@ void main() async {
       setupServiceLocator(),
       if (PlatformUtils.isIOS) IOSPipHelper.init(),
     ]);
-  } else if (PlatformUtils.isWindows) {
-    if (await WebViewEnvironment.getAvailableVersion() != null) {
-      webViewEnvironment = await WebViewEnvironment.create(
-        settings: WebViewEnvironmentSettings(
-          additionalBrowserArguments: NetworkProxy.windowsBrowserArguments,
-          userDataFolder: path.join(appSupportDirPath, 'flutter_inappwebview'),
-        ),
+  } else if (PlatformUtils.isDesktop) {
+    if (PlatformUtils.isWindows) {
+      await prepareWindowsWebView(
+        supportDirectory: appSupportDirPath,
+        browserArguments: NetworkProxy.windowsBrowserArguments,
       );
     }
-    await setupServiceLocator();
-  } else if (PlatformUtils.isMacOS || PlatformUtils.isLinux) {
     await setupServiceLocator();
   }
 

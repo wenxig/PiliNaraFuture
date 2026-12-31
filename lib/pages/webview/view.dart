@@ -20,7 +20,7 @@ import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart'
     show routeObserver;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
-import 'package:pilinarafuture/main.dart' show webViewEnvironment;
+import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/models/common/webview_menu_type.dart';
 import 'package:pilinarafuture/plugin/linux_webview.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
