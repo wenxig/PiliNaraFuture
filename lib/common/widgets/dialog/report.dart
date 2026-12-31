@@ -8,11 +8,11 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 typedef ReasonCheck = bool Function(int? reasonType);
 
@@ -34,6 +34,18 @@ Future<void> autoWrapReportDialog(
   ReasonCheck withContent = _kReportCheck,
   ReasonCheck contentRequired = _kReportCheck,
 }) {
+  final actor = activeAccounts.main;
+  var pending = false;
+  bool canAct(BuildContext dialog) {
+    if (pending || !dialog.mounted || ModalRoute.isCurrentOf(dialog) != true) {
+      return false;
+    }
+    if (identical(actor, activeAccounts.main)) return true;
+    finishRoute(dialog);
+    SmartDialog.showToast(tr('report.accountChanged'));
+    return false;
+  }
+
   int? reasonType;
   String? reasonDesc;
   bool banUid = false;
@@ -56,14 +68,14 @@ Future<void> autoWrapReportDialog(
     title = Row(
       mainAxisAlignment: .spaceBetween,
       children: [
-        title,
+        Flexible(child: title),
         iconButton(
           iconSize: 21,
           tooltip: tr('common.widgets.dialog.report.tooltip_9451f9fa'),
           onPressed: () => nav.open(
             RouteId.webview,
             parameters: {
-              tr('common.widgets.dialog.report.option_28e5ebab'): reportUrl,
+              'url': reportUrl,
             },
           ),
           icon: const Icon(MdiIcons.web, size: 22),
@@ -74,137 +86,165 @@ Future<void> autoWrapReportDialog(
 
   return showDialog(
     context: context,
-    builder: (context) => AlertDialog(
-      title: title,
-      titlePadding: const .only(left: 22, top: 16, right: 22),
-      contentPadding: const .symmetric(vertical: 5),
-      actionsPadding: const .only(left: 16, right: 16, bottom: 10),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Flexible(
-            child: SingleChildScrollView(
-              child: MotionSize(
-                child: Builder(
-                  builder: (context) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const .only(left: 22, right: 22, bottom: 5),
-                        child: Text(
-                          tr('common.widgets.dialog.report.text_75863ecc'),
-                        ),
-                      ),
-                      RadioGroup(
-                        onChanged: (value) {
-                          updateReasonType(value);
-                          (context as Element).markNeedsBuild();
-                        },
-                        groupValue: reasonType,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: options.entries.map((entry) {
-                            return WrapRadioOptionsGroup<int>(
-                              groupTitle: entry.key,
-                              options: entry.value,
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                      if (isWithContent)
+    builder: (context) => StatefulBuilder(
+      builder: (context, redraw) => AlertDialog(
+        title: AbsorbPointer(absorbing: pending, child: title),
+        titlePadding: const .only(left: 22, top: 16, right: 22),
+        contentPadding: const .symmetric(vertical: 5),
+        actionsPadding: const .only(left: 16, right: 16, bottom: 10),
+        content: AbsorbPointer(
+          absorbing: pending,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  child: MotionSize(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Padding(
-                          padding: const .only(left: 22, top: 5, right: 22),
-                          child: TextFormField(
-                            key: key,
-                            minLines: 2,
-                            maxLines: 4,
-                            initialValue: reasonDesc,
-                            autofocus: isContentRequired,
-                            decoration: InputDecoration(
-                              labelText: tr(
-                                'common.widgets.dialog.report.labeltext_3a9bc44b',
-                              ),
-                              border: const OutlineInputBorder(),
-                              contentPadding: const .all(10),
-                              labelStyle: const TextStyle(fontSize: 14),
-                              floatingLabelStyle: const TextStyle(fontSize: 14),
-                            ),
-                            onChanged: (value) => reasonDesc = value,
-                            validator: (value) =>
-                                isContentRequired && value.isNullOrEmpty
-                                ? tr(
-                                    'common.widgets.dialog.report.validator_55371a57',
-                                  )
-                                : null,
+                          padding: const .only(left: 22, right: 22, bottom: 5),
+                          child: Text(
+                            tr('common.widgets.dialog.report.text_75863ecc'),
                           ),
                         ),
-                    ],
+                        RadioGroup(
+                          onChanged: (value) {
+                            redraw(() => updateReasonType(value));
+                          },
+                          groupValue: reasonType,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: options.entries.map((entry) {
+                              return WrapRadioOptionsGroup<int>(
+                                groupTitle: entry.key,
+                                options: entry.value,
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                        if (isWithContent)
+                          Padding(
+                            padding: const .only(left: 22, top: 5, right: 22),
+                            child: TextFormField(
+                              key: key,
+                              minLines: 2,
+                              maxLines: 4,
+                              initialValue: reasonDesc,
+                              autofocus: isContentRequired,
+                              decoration: InputDecoration(
+                                labelText: tr(
+                                  'common.widgets.dialog.report.labeltext_3a9bc44b',
+                                ),
+                                border: const OutlineInputBorder(),
+                                contentPadding: const .all(10),
+                                labelStyle: const TextStyle(fontSize: 14),
+                                floatingLabelStyle: const TextStyle(
+                                  fontSize: 14,
+                                ),
+                              ),
+                              onChanged: (value) => reasonDesc = value,
+                              validator: (value) =>
+                                  isContentRequired && value.isNullOrEmpty
+                                  ? tr(
+                                      'common.widgets.dialog.report.validator_55371a57',
+                                    )
+                                  : null,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
+              if (mid != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 14, top: 6),
+                  child: CheckBoxText(
+                    text: tr('common.widgets.dialog.report.text_1b4559c0'),
+                    onChanged: (value) => banUid = value,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          if (mid != null)
+            TextButton(
+              onPressed: pending
+                  ? null
+                  : () async {
+                      if (!canAct(context)) return;
+                      final id = mid();
+                      redraw(() => pending = true);
+                      final saved = await saveLocalChange(
+                        () => people.block(id),
+                      );
+                      if (saved && identical(actor, activeAccounts.main)) {
+                        onRemove?.call();
+                      }
+                      if (!context.mounted) return;
+                      if (!saved || !finishRoute(context)) {
+                        redraw(() => pending = false);
+                      }
+                    },
+              child: Text(tr('common.widgets.dialog.report.text_384a3e67')),
+            ),
+          TextButton(
+            onPressed: () => finishRoute(context),
+            child: Text(
+              tr('common.widgets.dialog.report.text_2cd0f3be'),
+              style: TextStyle(color: ColorScheme.of(context).outline),
             ),
           ),
-          if (mid != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 14, top: 6),
-              child: CheckBoxText(
-                text: tr('common.widgets.dialog.report.text_1b4559c0'),
-                onChanged: (value) => banUid = value,
-              ),
-            ),
+          TextButton(
+            onPressed: pending
+                ? null
+                : () async {
+                    if (!canAct(context) ||
+                        reasonType == null ||
+                        (isContentRequired &&
+                            key.currentState?.validate() != true)) {
+                      return;
+                    }
+                    redraw(() => pending = true);
+                    LoadingState result;
+                    try {
+                      result = await onReport(
+                        reasonType!,
+                        isWithContent ? reasonDesc : null,
+                        banUid,
+                      );
+                    } catch (_) {
+                      result = Failure(tr('report.failed'));
+                    }
+                    if (!context.mounted) return;
+                    if (!identical(actor, activeAccounts.main)) {
+                      finishRoute(context);
+                      return;
+                    }
+                    if (result.isSuccess) {
+                      if (finishRoute(context)) {
+                        SmartDialog.showToast(
+                          tr('common.widgets.dialog.report.showtoast_8927af8e'),
+                        );
+                      }
+                    } else {
+                      redraw(() => pending = false);
+                      result.toast();
+                    }
+                  },
+            child: pending
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(tr('common.widgets.dialog.report.text_fac2a67a')),
+          ),
         ],
       ),
-      actions: [
-        if (mid != null)
-          TextButton(
-            onPressed: () {
-              finishRoute(context);
-              people.block(mid());
-              onRemove?.call();
-            },
-            child: Text(tr('common.widgets.dialog.report.text_384a3e67')),
-          ),
-        TextButton(
-          onPressed: () => finishRoute(context),
-          child: Text(
-            tr('common.widgets.dialog.report.text_2cd0f3be'),
-            style: TextStyle(color: ColorScheme.of(context).outline),
-          ),
-        ),
-        TextButton(
-          onPressed: () async {
-            if (reasonType == null ||
-                (isContentRequired && key.currentState?.validate() != true)) {
-              return;
-            }
-            SmartDialog.showLoading();
-            try {
-              final res = await onReport(
-                reasonType!,
-                isWithContent ? reasonDesc : null,
-                banUid,
-              );
-              SmartDialog.dismiss();
-              if (res.isSuccess) {
-                if (context.mounted) finishRoute(context);
-                SmartDialog.showToast(
-                  tr('common.widgets.dialog.report.showtoast_8927af8e'),
-                );
-              } else {
-                res.toast();
-              }
-            } catch (e, s) {
-              SmartDialog.dismiss();
-              SmartDialog.showToast(
-                tr('common.widgets.dialog.report.showtoast_812e6a33', [e]),
-              );
-              Utils.reportError(e, s);
-            }
-          },
-          child: Text(tr('common.widgets.dialog.report.text_fac2a67a')),
-        ),
-      ],
     ),
   );
 }
@@ -258,9 +298,11 @@ class _CheckBoxTextState extends State<CheckBoxText> {
                   ? colorScheme.primary
                   : colorScheme.onSurfaceVariant,
             ),
-            Text(
-              ' ${widget.text}',
-              style: TextStyle(color: _selected ? colorScheme.primary : null),
+            Flexible(
+              child: Text(
+                ' ${widget.text}',
+                style: TextStyle(color: _selected ? colorScheme.primary : null),
+              ),
             ),
           ],
         ),

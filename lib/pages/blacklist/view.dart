@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
 import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
@@ -128,12 +129,7 @@ class _BlackListPageState extends State<BlackListPage>
       SmartDialog.showToast(e.toString());
       return;
     }
-    try {
-      await people.block(intMid);
-    } catch (_) {
-      SmartDialog.showToast(tr("people.saveFailed"));
-      return;
-    }
+    if (!await saveLocalChange(() => people.block(intMid))) return;
     if (!mounted) return;
     SmartDialog.showToast(tr('pages.blacklist.view.showtoast_e04041df'));
     setState(() {});
