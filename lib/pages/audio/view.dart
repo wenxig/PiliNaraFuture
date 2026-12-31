@@ -131,7 +131,6 @@ class _AudioPageState extends State<AudioPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller.didChangeDependencies(context);
     colorScheme = ColorScheme.of(context);
     isPortrait = (MediaQuery.orientationOf(context) == Orientation.portrait);
     padding = MediaQuery.viewPaddingOf(context);
@@ -905,20 +904,22 @@ class _AudioPageState extends State<AudioPage> {
   }
 
   Widget _buildControls() {
-    return AudioTransportControls(
-      animation: _controller.animController,
-      onPrevious: _controller.playPrev,
-      onPlayPause: _controller.playOrPause,
-      onNext: _controller.playNext,
-      leading: SignalBuilder(
-        builder: (_) => IconButton(
-          onPressed: _showPlaySettings,
-          icon: Icon(size: 26, _controller.playMode.value.icon),
+    return SignalBuilder(
+      builder: (_) => AudioTransportControls(
+        playing: _controller.playing.value,
+        onPrevious: _controller.playPrev,
+        onPlayPause: _controller.playOrPause,
+        onNext: _controller.playNext,
+        leading: SignalBuilder(
+          builder: (_) => IconButton(
+            onPressed: _showPlaySettings,
+            icon: Icon(size: 26, _controller.playMode.value.icon),
+          ),
         ),
-      ),
-      trailing: IconButton(
-        onPressed: _showPlaylist,
-        icon: const Icon(size: 26, Icons.menu_rounded),
+        trailing: IconButton(
+          onPressed: _showPlaylist,
+          icon: const Icon(size: 26, Icons.menu_rounded),
+        ),
       ),
     );
   }

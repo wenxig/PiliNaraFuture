@@ -1,12 +1,14 @@
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/motion/spring.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 
 class AudioTransportControls extends StatelessWidget {
   const AudioTransportControls({
     super.key,
     required this.leading,
     required this.trailing,
-    required this.animation,
+    required this.playing,
     required this.onPrevious,
     required this.onPlayPause,
     required this.onNext,
@@ -25,7 +27,7 @@ class AudioTransportControls extends StatelessWidget {
   String get nextTooltip => _nextTooltip ?? tr('audio.transport.nextTooltip');
   final Widget leading;
   final Widget trailing;
-  final Animation<double> animation;
+  final bool playing;
   final VoidCallback? onPrevious;
   final VoidCallback? onPlayPause;
   final VoidCallback? onNext;
@@ -50,10 +52,13 @@ class AudioTransportControls extends StatelessWidget {
               'pages.audio.widgets.transport_controls.tooltip_f03e2b53',
             ),
             onPressed: onPlayPause,
-            icon: AnimatedIcon(
-              size: 40,
-              icon: AnimatedIcons.play_pause,
-              progress: animation,
+            icon: SpringProgress(
+              open: playing,
+              builder: (_, progress) => AnimatedIcon(
+                size: 40,
+                icon: AnimatedIcons.play_pause,
+                progress: progress,
+              ),
             ),
           ),
         ),

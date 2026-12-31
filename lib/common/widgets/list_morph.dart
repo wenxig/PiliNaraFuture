@@ -1,21 +1,10 @@
 import 'dart:math' show pi;
 
-import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Use the same response for the surface, its contents and the disclosure icon.
-SpringSimulation disclosureSpring(double value, double velocity, bool open) {
-  return SpringSimulation(
-    SpringDescription.withDampingRatio(mass: 1, stiffness: open ? 900 : 1225),
-    value,
-    open ? 1 : 0,
-    velocity,
-    snapToEnd: true,
-    tolerance: const Tolerance(distance: .001, velocity: .04),
-  );
-}
+import 'package:pilinarafuture/design/motion/spring.dart';
 
-class DisclosureMotion extends StatefulWidget {
+class DisclosureMotion extends StatelessWidget {
   const DisclosureMotion({
     super.key,
     required this.open,
@@ -28,61 +17,16 @@ class DisclosureMotion extends StatefulWidget {
   final Widget? child;
 
   @override
-  State<DisclosureMotion> createState() => _DisclosureMotionState();
+  Widget build(BuildContext context) => SpringProgress(
+    open: open,
+    builder: (context, progress) => AnimatedBuilder(
+      animation: progress,
+      builder: (context, child) => builder(context, progress.value, child),
+      child: child,
+    ),
+  );
 }
 
-class _DisclosureMotionState extends State<DisclosureMotion>
-    with SingleTickerProviderStateMixin {
-  late final _progress = AnimationController(
-    vsync: this,
-    value: widget.open ? 1 : 0,
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _progress.value = widget.open ? 1 : 0;
-    }
-  }
-
-  @override
-  void didUpdateWidget(DisclosureMotion oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.open == oldWidget.open) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _progress.value = widget.open ? 1 : 0;
-      return;
-    }
-    final spring = disclosureSpring(
-      _progress.value,
-      _progress.velocity,
-      widget.open,
-    );
-    if (widget.open) {
-      _progress.animateWith(spring);
-    } else {
-      _progress.animateBackWith(spring);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _progress,
-    builder: (context, child) =>
-        widget.builder(context, _progress.value, child),
-    child: widget.child,
-  );
-
-  @override
-  void dispose() {
-    _progress.dispose();
-    super.dispose();
-  }
-}
-
-/// Keep content at its final layout width while its rounded aperture grows
-/// from the control. Unmount only at rest, and release input on the first frame.
 class ListMorph extends StatelessWidget {
   const ListMorph({
     super.key,

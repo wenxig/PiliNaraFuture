@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/list_morph.dart';
+import 'package:pilinarafuture/design/motion/spring.dart';
 
 class ReplyResultPopover extends StatefulWidget {
   const ReplyResultPopover({

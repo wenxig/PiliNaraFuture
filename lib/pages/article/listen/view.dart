@@ -43,8 +43,7 @@ class ArticleListeningPage extends StatefulWidget {
   State<ArticleListeningPage> createState() => _ArticleListeningPageState();
 }
 
-class _ArticleListeningPageState extends State<ArticleListeningPage>
-    with SingleTickerProviderStateMixin {
+class _ArticleListeningPageState extends State<ArticleListeningPage> {
   late final _plan = articleSpeechPlaybackPlan(widget.chunks);
   late final controller = ArticleListeningController(
     chunks: _plan.chunks,
@@ -54,11 +53,6 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
     cover: widget.cover,
     author: widget.author,
   );
-  late final animation = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 200),
-  );
-  bool _animatedPlaying = false;
   bool _compactCover = false;
   bool _handingOffTimer = false;
   final _lyricScroll = ScrollController();
@@ -104,13 +98,6 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
           );
         }
       });
-    }
-    if (_animatedPlaying == controller.wantsPlay) return;
-    _animatedPlaying = controller.wantsPlay;
-    if (controller.wantsPlay) {
-      animation.forward();
-    } else {
-      animation.reverse();
     }
   }
 
@@ -357,7 +344,6 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
     controller.dispose();
     _lyricVersion.dispose();
     _lyricScroll.dispose();
-    animation.dispose();
     super.dispose();
   }
 
@@ -604,7 +590,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
                   ),
                 ),
                 AudioTransportControls(
-                  animation: animation,
+                  playing: controller.wantsPlay,
                   onPrevious:
                       controller.loading || !controller.hasPreviousParagraph
                       ? null

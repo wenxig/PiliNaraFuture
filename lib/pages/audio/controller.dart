@@ -65,7 +65,6 @@ import 'package:pilinarafuture/utils/video_utils.dart';
 
 class AudioController extends GetxController
     with
-        GetTickerProviderStateMixin,
         TripleMixin,
         FavMixin,
         BlockConfigMixin,
@@ -150,7 +149,7 @@ class AudioController extends GetxController
   final Signal<int> position = Signal<int>(0);
   final Signal<int> duration = Signal<int>(0);
 
-  late final AnimationController animController;
+  final playing = signal(false);
 
   List<StreamSubscription>? _subscriptions;
 
@@ -258,10 +257,6 @@ class AudioController extends GetxController
         _queryPlayUrl();
       }
     });
-    animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 200),
-    );
 
     if (shutdownTimerService.isActive) {
       shutdownTimerService
@@ -505,10 +500,6 @@ class AudioController extends GetxController
     _hasInit = true;
     player = testPlayer;
     _videoDetailController = videoDetailController;
-    animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 200),
-    );
     _bindPlayerStreams();
   }
 
@@ -530,13 +521,12 @@ class AudioController extends GetxController
         this.duration.value = duration.inSeconds;
       }),
       stream.playing.listen((playing) {
+        this.playing.value = playing;
         if (playing) {
-          animController.forward();
           _playerStatus = .playing;
           _stopStatusTimer();
           _updatePlaybackState();
         } else {
-          animController.reverse();
           _playerStatus = .paused;
           _startStatusTimer();
         }
@@ -939,7 +929,6 @@ class AudioController extends GetxController
     _subscriptions = null;
     player?.dispose();
     player = null;
-    animController.dispose();
     super.onClose();
   }
 }
