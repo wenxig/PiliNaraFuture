@@ -4,6 +4,7 @@ import 'package:battery_plus/battery_plus.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -1096,14 +1097,22 @@ class HeaderControlState extends State<HeaderControl>
                 onTap: () async {
                   finishRoute(context);
                   try {
+                    final current = videoDetailCtr.guardSource();
                     final result = await FilePicker.pickFile(
                       type: .custom,
                       allowedExtensions: SubtitleCodec.extensions,
                     );
-                    if (result != null) {
-                      final file = result.xFile;
-                      await videoDetailCtr.importSubtitle(file.path, file.name);
-                    }
+                    if (result == null || !current()) return;
+                    final file = result.xFile;
+                    final library = videoDetailCtr.subtitleLibrary;
+                    await videoDetailCtr.importSubtitle(
+                      file.name,
+                      kIsWeb
+                          ? file.readAsBytes().then(
+                              (bytes) => library.memory(bytes, file.name),
+                            )
+                          : library.local(file.path, file.name),
+                    );
                   } catch (e) {
                     SmartDialog.showToast(
                       tr(

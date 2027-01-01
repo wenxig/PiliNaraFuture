@@ -1859,19 +1859,18 @@ class VideoDetailController extends ViewModel
     await _setSubtitle(validSubs);
   }
 
-  Future<void> importSubtitle(String path, String name) async {
-    final source = _sourceRevision;
+  Future<void> importSubtitle(String name, Future<SubtitleAsset> asset) async {
+    final current = guardSource();
+    final data = await asset;
+    if (!current()) return;
     final track = Subtitle(
       id: null,
       lan: '',
-      lanDoc: name.split('.').firstOrNull ?? name,
+      lanDoc: path.basenameWithoutExtension(name),
     );
-    final asset = await subtitleLibrary.local(path, name);
-    if (disposed || source != _sourceRevision) return;
-    await _subtitleSession.add(track, asset);
+    await _subtitleSession.add(track, data);
   }
 
-  // 设定字幕轨道
   Future<void> setSubtitle(int index) => _subtitleSession.select(index);
   Future<void> setSecondarySubtitle(int index) =>
       _subtitleSession.select(index, secondary: true);
