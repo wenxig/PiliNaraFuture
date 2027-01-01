@@ -56,6 +56,7 @@ import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
 import 'package:pilinarafuture/pages/video/chat.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/discussion.dart';
+import 'package:pilinarafuture/pages/video/download_panel/open.dart';
 import 'package:pilinarafuture/pages/video/first_frame.dart';
 import 'package:pilinarafuture/pages/video/introduction/local/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/local/view.dart';
@@ -382,15 +383,17 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       );
     }
 
-    introController = videoDetailController.bindIntro(() {
-      if (videoDetailController.isFileSource) {
-        return LocalIntroController(videoDetailController);
-      }
-      if (videoDetailController.isUgc) {
-        return UgcIntroController(videoDetailController);
-      }
-      return PgcIntroController(videoDetailController);
-    });
+    introController = videoDetailController.bindIntro<CommonIntroController>(
+      () {
+        if (videoDetailController.isFileSource) {
+          return LocalIntroController(videoDetailController);
+        }
+        if (videoDetailController.isUgc) {
+          return UgcIntroController(videoDetailController);
+        }
+        return PgcIntroController(videoDetailController);
+      },
+    );
     _setPlayCallBack();
 
     videoDetailController.onRequestInAppPip = _enterInAppPipManually;
@@ -1670,7 +1673,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         ),
       if (!videoDetailController.isFileSource)
         PopupMenuItem(
-          onTap: () => videoDetailController.onDownload(this.context),
+          onTap: () => openVideoDownload(this.context, introController),
           child: Text(tr('pages.video.view.text_b573aaac')),
         ),
       if (videoDetailController.cover.value.isNotEmpty)
@@ -1883,7 +1886,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   ScrollController? _seasonScrollCtr() {
     final type = !videoDetailController.isUgc
         ? EpisodeType.pgc
-        : ugcIntroController.videoDetail.peek().ugcSeason != null
+        : ugcIntroController.videoDetail.peek().hasSeason
         ? EpisodeType.season
         : EpisodeType.part;
     return _episodeKeys[type]?.currentState?.activeScrollController;
@@ -2383,7 +2386,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       child: Column(
         children: [
           if (videoDetail.hasParts)
-            if (videoDetail.ugcSeason != null)
+            if (videoDetail.hasSeason)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: PagePanel(
@@ -2404,7 +2407,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                   introController: introController,
                 ),
               ),
-          if (videoDetail.ugcSeason != null) ...[
+          if (videoDetail.hasSeason) ...[
             if (videoDetail.hasParts) ...[
               const SizedBox(height: 8),
               Divider(

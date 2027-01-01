@@ -9,6 +9,7 @@ import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
+import 'package:pilinarafuture/pages/video/download_panel/open.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/ios_pip.dart';
@@ -100,7 +101,7 @@ videoButtons(BuildContext context, CommonIntroController introController) {
       child: ActionItem(
         expand: false,
         icon: const Icon(CustomIcons.download, color: Colors.white),
-        onTap: () => videoDetailCtr.onDownload(context),
+        onTap: () => openVideoDownload(context, introController),
         text: tr('pages.video.widgets.header_control.text_e3ca04a9'),
         semanticsLabel: tr(
           'pages.video.widgets.header_control.semanticslabel_e3ca04a9',

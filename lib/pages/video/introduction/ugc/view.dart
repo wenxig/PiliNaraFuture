@@ -36,6 +36,7 @@ import 'package:pilinarafuture/models_new/video/video_detail/stat.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/download_panel/open.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/page.dart';
@@ -517,7 +518,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           if (Pref.showCacheBtn)
             ActionItem(
               icon: const Icon(CustomIcons.download),
-              onTap: () => videoDetailCtr.onDownload(context),
+              onTap: () => openVideoDownload(context, introController),
               text: tr('pages.video.introduction.ugc.view.text_e3ca04a9'),
               semanticsLabel: tr(
                 'pages.video.introduction.ugc.view.semanticslabel_e3ca04a9',

@@ -23,6 +23,7 @@ import 'package:pilinarafuture/models_new/pgc/pgc_info_model/stat.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/download_panel/open.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/widgets/episode.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/widgets/season.dart';
@@ -451,7 +452,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
           if (Pref.showCacheBtn)
             ActionItem(
               icon: const Icon(CustomIcons.download),
-              onTap: () => videoDetailCtr.onDownload(context),
+              onTap: () => openVideoDownload(context, introController),
               text: tr('pages.video.introduction.pgc.view.text_e3ca04a9'),
               semanticsLabel: tr(
                 'pages.video.introduction.pgc.view.semanticslabel_e3ca04a9',

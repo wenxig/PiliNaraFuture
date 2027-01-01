@@ -27,7 +27,6 @@ import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     as ugc;
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/page.dart';
 import 'package:pilinarafuture/platform/environment.dart';
@@ -46,8 +45,6 @@ class DownloadPanel extends StatefulWidget {
     this.videoDetail,
     required this.episodes,
     required this.scrollController,
-    required this.videoDetailController,
-    required this.heroTag,
     this.ugcIntroController,
     required this.cidSet,
   });
@@ -57,8 +54,6 @@ class DownloadPanel extends StatefulWidget {
   final VideoDetailData? videoDetail;
   final List<ugc.BaseEpisodeItem> episodes;
   final ScrollController scrollController;
-  final VideoDetailController videoDetailController;
-  final String heroTag;
   final UgcIntroController? ugcIntroController;
   final Set<int> cidSet;
 
@@ -105,6 +100,11 @@ class _DownloadPanelState extends State<DownloadPanel> {
     super.initState();
     if (widget.index != -1) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            !_listController.isAttached ||
+            !widget.scrollController.hasClients) {
+          return;
+        }
         _listController.jumpToItem(
           index: widget.index,
           scrollController: widget.scrollController,

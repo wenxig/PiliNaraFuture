@@ -10,6 +10,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
+import 'package:pilinarafuture/features/video/application/introduction.dart';
 import 'package:pilinarafuture/features/video/application/reactions.dart';
 import 'package:pilinarafuture/features/video/presentation/reactions.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
@@ -31,7 +32,8 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 enum IntroRequest { online, tags, watchLater, summary }
 
 abstract class CommonIntroController extends ViewModel
-    with TripleMixin, FavMixin {
+    with TripleMixin, FavMixin
+    implements VideoIntroduction {
   CommonIntroController(this.videoDetailCtr);
   String get heroTag => videoDetailCtr.heroTag;
   late final MediaOwner mediaOwner = videoDetailCtr.bindPlaylist((
@@ -42,6 +44,7 @@ abstract class CommonIntroController extends ViewModel
 
   int get aid => videoDetailCtr.aid;
   String get bvid => videoDetailCtr.bvid;
+  @override
   Signal<int> get cid => videoDetailCtr.cid;
   final VideoDetailController videoDetailCtr;
 
@@ -92,6 +95,7 @@ abstract class CommonIntroController extends ViewModel
     );
   });
 
+  @override
   final Signal<VideoDetailData> videoDetail = signal(VideoDetailData());
 
   void queryVideoIntro();
@@ -153,6 +157,7 @@ abstract class CommonIntroController extends ViewModel
     }
   }
 
+  @override
   void cancelTimer() {
     requests.invalidate(.online);
     timer?.cancel();

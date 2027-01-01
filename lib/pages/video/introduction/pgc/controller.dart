@@ -11,6 +11,7 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/action_scope.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/video/application/introduction.dart';
 import 'package:pilinarafuture/features/video/application/reactions.dart';
 import 'package:pilinarafuture/features/video/application/series_selection.dart';
 import 'package:pilinarafuture/features/video/data/episode.dart';
@@ -51,10 +52,12 @@ typedef OnChangePgcEpisode = Function(
 
 enum _SeasonAction { following, status, favorite }
 
-class PgcIntroController extends CommonIntroController {
+class PgcIntroController extends CommonIntroController
+    implements SeriesIntroduction {
   PgcIntroController(super.videoDetailCtr);
 
   late int seasonId;
+  @override
   late int epId;
 
   bool get isAnime => pgcItem.type == 1 || pgcItem.type == 4;
@@ -62,6 +65,7 @@ class PgcIntroController extends CommonIntroController {
   late final bool isPgc;
   late final Signal<PgcInfoModel> _catalog;
   ReadonlySignal<PgcInfoModel> get catalog => _catalog;
+  @override
   PgcInfoModel get pgcItem => _catalog.peek();
   late final _seasonActions = ActionScope<_SeasonAction>(
     () => disposed ? null : (pgcItem, activeAccounts.revision),
@@ -457,6 +461,7 @@ class PgcIntroController extends CommonIntroController {
     }
   }
 
+  @override
   List<EpisodeItem> get episodes {
     if (episodeType == .section) {
       return pgcItem.sections?.elementAtOrNull(_playingSection)?.episodes ??

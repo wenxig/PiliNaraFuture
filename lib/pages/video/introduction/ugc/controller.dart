@@ -14,6 +14,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
+import 'package:pilinarafuture/features/video/application/introduction.dart';
 import 'package:pilinarafuture/features/video/application/reactions.dart';
 import 'package:pilinarafuture/features/video/domain/directory.dart';
 import 'package:pilinarafuture/features/video/domain/episode_path.dart';
@@ -48,7 +49,9 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 
 enum _Details { member, following, relation }
 
-class UgcIntroController extends CommonIntroController with ReloadMixin {
+class UgcIntroController extends CommonIntroController
+    with ReloadMixin
+    implements PartIntroduction {
   UgcIntroController(super.videoDetailCtr);
 
   late final Signal<bool> expand;

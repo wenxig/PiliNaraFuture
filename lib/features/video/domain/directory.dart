@@ -83,6 +83,17 @@ final class EpisodeSeries<T extends BaseEpisodeItem> {
 /// One snapshot drives side panels, full-screen panels and playback.
 final class EpisodeDirectory {
   EpisodeDirectory._(this._video, this.parts, this.sections, this.cid);
+
+  /// Keep API order for stable offline queue metadata even while playback
+  /// is shuffled or reversed. An empty season is an ordinary multi-part video.
+  static List<BaseEpisodeItem> downloads(VideoDetailData video) =>
+      List.unmodifiable([
+        if (video.hasSeason)
+          for (final section in video.ugcSeason!.sections!) ...?section.episodes
+        else
+          ...?video.pages,
+      ]);
+
   factory EpisodeDirectory.read(
     VideoDetailData video,
     int cid, {

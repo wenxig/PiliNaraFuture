@@ -18,7 +18,6 @@ import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -32,6 +31,7 @@ import 'package:pilinarafuture/features/segments/application/preview.dart';
 import 'package:pilinarafuture/features/subtitles/application/library.dart';
 import 'package:pilinarafuture/features/subtitles/application/session.dart';
 import 'package:pilinarafuture/features/subtitles/data/source.dart';
+import 'package:pilinarafuture/features/video/application/introduction.dart';
 import 'package:pilinarafuture/features/video/application/media_queue.dart';
 import 'package:pilinarafuture/features/video/data/media_page.dart';
 import 'package:pilinarafuture/features/video/presentation/related.dart';
@@ -62,26 +62,18 @@ import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/models_new/download/playback_meta.dart';
 import 'package:pilinarafuture/models_new/media_list/media_list.dart';
-import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
-    as ugc;
 import 'package:pilinarafuture/models_new/video/video_pbp/data.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
 import 'package:pilinarafuture/models_new/video/video_stein_edgeinfo/data.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
-import 'package:pilinarafuture/pages/video/download_panel/view.dart';
 import 'package:pilinarafuture/pages/video/end_screen_state.dart';
 import 'package:pilinarafuture/pages/video/first_frame.dart';
-import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/medialist/view.dart';
 import 'package:pilinarafuture/pages/video/note/view.dart';
 import 'package:pilinarafuture/pages/video/post_panel/view.dart';
@@ -159,16 +151,16 @@ class VideoDetailController extends ViewModel
   @override
   late final isUgc = videoType == VideoType.ugc;
   VideoType? _actualVideoType;
-  CommonIntroController? _intro;
-  CommonIntroController bindIntro(CommonIntroController Function() build) {
+  VideoIntroduction? _intro;
+  T bindIntro<T extends VideoIntroduction>(T Function() build) {
     if (disposed) throw StateError('Closed playback session');
-    if (_intro case final existing?) return existing;
+    if (_intro case final existing?) return existing as T;
     final intro = _intro = build();
     return intro..start();
   }
 
-  UgcIntroController get ugcIntroCtr => _intro as UgcIntroController;
-  PgcIntroController get pgcIntroCtr => _intro as PgcIntroController;
+  PartIntroduction get ugcIntroCtr => _intro as PartIntroduction;
+  SeriesIntroduction get pgcIntroCtr => _intro as SeriesIntroduction;
 
   @override
   bool get verticalSource => isVertical.peek();
@@ -419,18 +411,14 @@ class VideoDetailController extends ViewModel
       var width = firstVideo.width;
       var height = firstVideo.height;
       if (width == null || height == null) {
-        if (_intro is UgcIntroController) {
+        if (_intro is PartIntroduction) {
           final cid = this.cid.value;
           final part = ugcIntroCtr.videoDetail.value.pages?.firstWhereOrNull(
             (e) => e.cid == cid,
           );
-          if (part != null) {
-            final dimension = part.dimension!;
-            width = dimension.width!;
-            height = dimension.height!;
-          } else {
-            return;
-          }
+          width = part?.dimension?.width;
+          height = part?.dimension?.height;
+          if (width == null || height == null) return;
         } else {
           return;
         }
@@ -1077,7 +1065,7 @@ class VideoDetailController extends ViewModel
     }
 
     // 切集 / 开播：UGC 仅在 bvid/cid 变化时 force 重套；同集 reinits（画质/音轨/didPopNext）只更基准
-    if (_intro case final UgcIntroController intro) {
+    if (_intro case final PartIntroduction intro) {
       final mid = intro.videoDetail.peek().owner?.mid;
       final contentKey = '$bvid-${cid.value}';
       final contentChanged = _authorSpeedContentKey != contentKey;
@@ -1779,7 +1767,7 @@ class VideoDetailController extends ViewModel
   }
 
   Future<bool> resumeLastPart(
-    UgcIntroController intro,
+    PartIntroduction intro,
     PlayInfoData info,
   ) async {
     if (_partResumeChecked || !continuePlayingPart) return false;
@@ -1884,7 +1872,7 @@ class VideoDetailController extends ViewModel
       if (isUgc &&
           continuePlayingPart &&
           !_partResumeChecked &&
-          _intro is UgcIntroController) {
+          _intro is PartIntroduction) {
         // 播放信息和分 P 列表并行加载，等两者都就绪再决定是否切换。
         if (ugcIntroCtr.videoDetail.value.pages == null) {
           _pendingPartResume = () {
@@ -2272,10 +2260,7 @@ class VideoDetailController extends ViewModel
   }
 
   void showNoteList(BuildContext context) {
-    String? title;
-    try {
-      title = ugcIntroCtr.videoDetail.value.title;
-    } catch (_) {}
+    final title = _intro?.videoDetail.peek().title;
     final routed = plPlayerController.isFullScreen.value || showVideoSheet;
     final child = NoteListPage(
       oid: aid,
@@ -2322,7 +2307,7 @@ class VideoDetailController extends ViewModel
       id = args['mediaId'];
       extraId = sourceType.extraId;
       from = sourceType.playlistSource!;
-    } else if (_intro case final UgcIntroController intro) {
+    } else if (_intro case final PartIntroduction intro) {
       id = intro.videoDetail.peek().ugcSeason?.id;
       if (id != null) {
         extraId = 8;
@@ -2352,90 +2337,6 @@ class VideoDetailController extends ViewModel
       audioUrl: audioUrl,
       extraId: extraId,
     );
-  }
-
-  Future<void> onDownload(BuildContext context) async {
-    VideoDetailData? videoDetail;
-    List<ugc.BaseEpisodeItem>? episodes;
-    PgcInfoModel? pgcItem;
-    if (isUgc) {
-      try {
-        videoDetail = ugcIntroCtr.videoDetail.value;
-        if (videoDetail.ugcSeason?.sections case final sections?) {
-          episodes = <ugc.BaseEpisodeItem>[];
-          for (final i in sections) {
-            if (i.episodes case final e?) {
-              episodes.addAll(e);
-            }
-          }
-        } else {
-          episodes = videoDetail.pages;
-        }
-      } catch (e, s) {
-        if (kDebugMode) {
-          debugPrint('download ugc: $e\n\n$s');
-        }
-      }
-    } else {
-      try {
-        pgcItem = pgcIntroCtr.pgcItem;
-        episodes = pgcItem.episodes;
-      } catch (e, s) {
-        if (kDebugMode) {
-          debugPrint('download pgc: $e\n\n$s');
-        }
-      }
-    }
-    if (episodes != null && episodes.isNotEmpty) {
-      final downloadService = offline.queue;
-      await downloadService.waitForInitialization;
-      if (!context.mounted) {
-        return;
-      }
-      final Set<int> cidSet = downloadService.downloadList
-          .followedBy(downloadService.waitDownloadQueue)
-          .map((e) => e.cid)
-          .toSet();
-      final targetCid = isUgc && videoDetail?.hasSeason == true
-          ? ugcIntroCtr.seasonCid ?? cid.value
-          : cid.value;
-      final index = episodes.indexWhere((e) => e.cid == targetCid);
-
-      showAppSheet(
-        context: context,
-        useSafeArea: true,
-        isScrollControlled: true,
-        constraints: BoxConstraints(
-          maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
-        ),
-        builder: (context) {
-          final maxChildSize =
-              PlatformUtils.isMobile &&
-                  !(MediaQuery.orientationOf(context) == Orientation.portrait)
-              ? 1.0
-              : 0.7;
-          return DraggableScrollableSheet(
-            snap: true,
-            expand: false,
-            minChildSize: 0,
-            snapSizes: [maxChildSize],
-            maxChildSize: maxChildSize,
-            initialChildSize: maxChildSize,
-            builder: (context, scrollController) => DownloadPanel(
-              index: index,
-              videoDetail: videoDetail,
-              pgcItem: pgcItem,
-              episodes: episodes!,
-              scrollController: scrollController,
-              videoDetailController: this,
-              heroTag: heroTag,
-              ugcIntroController: isUgc ? ugcIntroCtr : null,
-              cidSet: cidSet,
-            ),
-          );
-        },
-      );
-    }
   }
 
   Future<void> editPlayUrl(BuildContext context) async {

@@ -46,6 +46,7 @@ import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/download_panel/open.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
 import 'package:pilinarafuture/pages/video/widgets/video_buttons.dart';
@@ -502,7 +503,7 @@ class HeaderControlState extends State<HeaderControl>
                   dense: true,
                   onTap: () {
                     finishRoute(context);
-                    videoDetailCtr.onDownload(this.context);
+                    openVideoDownload(this.context, introController);
                   },
                   leading: const Icon(MdiIcons.folderDownloadOutline, size: 20),
                   title: Text(

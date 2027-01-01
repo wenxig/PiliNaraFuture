@@ -368,8 +368,7 @@ void main() {
   }
 
   _TestIntroController introOf(VideoDetailController video) =>
-      video.bindIntro(() => _TestIntroController(video))
-          as _TestIntroController;
+      video.bindIntro(() => _TestIntroController(video));
 
   for (final exit in [MiniPlayerExit.closed, MiniPlayerExit.preempted]) {
     testWidgets(

@@ -456,7 +456,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   })
   _bottomItems(bool isLandscape) {
     final videoDetail = introController.videoDetail.value;
-    final isSeason = videoDetail.ugcSeason != null;
+    final isSeason = videoDetail.hasSeason;
     final isPart = videoDetail.hasParts;
     final isPgc = !videoDetailController.isUgc;
     final isPlayAll = videoDetailController.isPlayAll;

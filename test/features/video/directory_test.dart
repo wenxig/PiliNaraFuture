@@ -37,6 +37,22 @@ void main() {
           ],
     ),
   );
+  test(
+    'downloads use source order, skip empty sections, and fall back to parts',
+    () {
+      final original = data();
+      final list = EpisodeDirectory.downloads(original);
+      original.ugcSeason!.sections!.clear();
+      expect(list.map((e) => e.cid), [1, 2, 4, 8, 9, 10]);
+      expect(EpisodeDirectory.downloads(original).map((e) => e.cid), [4, 5, 6]);
+      expect(
+        EpisodeDirectory.downloads(data(sections: [section(1, [])])),
+        hasLength(3),
+      );
+      expect(EpisodeDirectory.downloads(VideoDetailData()), isEmpty);
+    },
+  );
+
   test('changing part never moves the parent episode and refresh replaces the full cursor', () {
     final from = EpisodeDirectory.read(data(), 5);
     expect(from.partIndex, 1);
