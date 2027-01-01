@@ -71,6 +71,10 @@ void main() {
     );
     Offset center(String label) =>
         tester.getCenter(find.byKey(ValueKey(label)));
+    bool enabled(String label) => TickerMode.valuesOf(
+      tester.element(find.byKey(ValueKey(label))),
+    ).enabled;
+    expect(enabled('side'), isFalse);
     final top = center('top');
     final bottom = center('bottom');
     final side = center('side');
@@ -85,6 +89,7 @@ void main() {
     expect(center('top').dy, greaterThan(top.dy));
     expect(center('bottom').dy, lessThan(bottom.dy));
     expect(center('side').dx, lessThan(side.dx));
+    expect(enabled('side'), isTrue);
     await tester.tapAt(center('side'));
     expect(taps, 1);
     final value = animation.value;
@@ -110,6 +115,7 @@ void main() {
       expect((animation.value - target).abs(), inExclusiveRange(.03, .06));
       await tester.pumpAndSettle();
       expect(animation.value, target);
+      expect(enabled('top'), visible);
     }
     show(false, reduced: true);
     expect(animation.value, 0);

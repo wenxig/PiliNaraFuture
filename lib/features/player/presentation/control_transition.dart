@@ -106,13 +106,23 @@ class PlayerControlTransition extends StatelessWidget {
     return AnimatedBuilder(
       animation: controller,
       child: FadeTransition(opacity: controller, child: child),
-      builder: (context, child) => IgnorePointer(
-        ignoring: !controller.isForwardOrCompleted || controller.value == 0,
-        child: Transform.translate(
-          offset: reduced ? Offset.zero : offset * (1 - controller.value),
-          child: child,
-        ),
-      ),
+      builder: (context, child) {
+        final inactive =
+            !controller.isForwardOrCompleted || controller.value == 0;
+        return IgnorePointer(
+          ignoring: inactive,
+          child: ExcludeFocus(
+            excluding: inactive,
+            child: TickerMode(
+              enabled: controller.value != 0,
+              child: Transform.translate(
+                offset: reduced ? Offset.zero : offset * (1 - controller.value),
+                child: child,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

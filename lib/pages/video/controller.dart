@@ -86,7 +86,6 @@ import 'package:pilinarafuture/pages/video/medialist/view.dart';
 import 'package:pilinarafuture/pages/video/note/view.dart';
 import 'package:pilinarafuture/pages/video/post_panel/view.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
-import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
@@ -259,7 +258,7 @@ class VideoDetailController extends ViewModel
   VoidCallback? onRequestInAppPip;
 
   // 当前挂着本 controller 一组 GlobalKey（videoPlayerKey/childKey/scrollKey/
-  // listKey/headerCtrKey）的视频页 State。同一 controller 被两个驻栈页面共用时
+  // listKey）的视频页 State。同一 controller 被两个驻栈页面共用时
   // （同视频复用、fromPip 展开），非 owner 页不挂这些 key，避免离屏旧页重建时
   // 把 element 抢回去。页面在 initState/didPopNext 认领，dispose 时若仍持有则释放
   Object? pageOwner;
@@ -346,8 +345,6 @@ class VideoDetailController extends ViewModel
     _rotate = value;
     player.setProperty('video-rotate', _rotate.toString());
   }
-
-  late final headerCtrKey = GlobalKey<TimeBatteryMixin>();
 
   // 预设的解码格式
   late List<VideoDecodeFormatType> preferCodecs = Pref.preferCodecs;

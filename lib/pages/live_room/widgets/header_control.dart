@@ -15,13 +15,13 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/sheet_grip.dart';
 import 'package:pilinarafuture/features/player/presentation/control_button.dart';
+import 'package:pilinarafuture/features/player/presentation/header_status.dart';
 import 'package:pilinarafuture/features/player/presentation/player_info.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
     show showPlayerVolumeDialog;
-import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/ios_pip.dart';
@@ -73,7 +73,6 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
   @override
   Widget build(BuildContext context) {
     final isFullScreen = this.isFullScreen;
-    showCurrTimeIfNeeded(isFullScreen);
     final liveController = widget.liveController;
     final showCastButton =
         PlatformUtils.isDesktop ||

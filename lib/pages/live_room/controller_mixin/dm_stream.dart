@@ -14,7 +14,6 @@ mixin _LiveDMStreamMixin
         SmartDialog.showToast(tr('tcp.live.showtoast_3e3153c4', [error])),
   );
 
-  late final headerKey = GlobalKey<TimeBatteryMixin>();
   late final Signal<String> title = signal('');
   final likes = Signal<int?>(null);
   final views = ListSignal(<RoomEntry>[]);

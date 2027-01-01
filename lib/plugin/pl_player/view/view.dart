@@ -115,6 +115,7 @@ class PLVideoPlayer extends StatefulWidget {
     this.startupCover,
     this.showEpisodes,
     this.showViewPoints,
+    this.showDanmakuSettings,
     this.isPipMode = false,
     this.isInAppPip = false,
     this.fill = Colors.black,
@@ -133,6 +134,7 @@ class PLVideoPlayer extends StatefulWidget {
   final Widget? startupCover;
   final ugc.ShowEpisodes? showEpisodes;
   final VoidCallback? showViewPoints;
+  final VoidCallback? showDanmakuSettings;
   final bool isPipMode;
 
   /// 应用内小窗（我们独有的浮窗，非系统 PiP）。
@@ -254,24 +256,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       plPlayerController.hideDesktopProgressPreview();
     }
 
-    if ((widget.headerControl.key as GlobalKey<TimeBatteryMixin>).currentState
-        case final state?) {
-      if (state.mounted) {
-        state.provider
-          ?..startIfNeeded()
-          ..muted = !visible;
-        if (visible) {
-          state
-            ..updateBatteryInfoIfNeeded()
-            ..startClock();
-        } else {
-          state
-            ..stopBatteryInfoListener()
-            ..stopClock();
-        }
-      }
-    }
-
     final reduced = MediaQuery.disableAnimationsOf(context);
     PlayerControlTransition.setVisible(
       _animationController,
@@ -328,7 +312,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     // 挂载前 showControls 可能已被置真（如小窗恢复路径在页面 initState 先行
     // controls = true，播放器随 videoState 延后挂载）——listenChanges 只收变更
     // 事件，不同步初值的话控制栏要等下一次 showControls 变更才会入场。
-    // 延迟到首帧后执行，让 headerControl 的时间/电量状态也能被正确启动。
+    // 在首帧取得当前动效偏好。
     if (plPlayerController.showControls.value) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && plPlayerController.showControls.value) {
@@ -1142,12 +1126,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 'pages.video.widgets.header_control.tooltip_316cf8c1',
               ),
               style: danmakuStyle,
-              onPressed: () {
-                if (videoDetailController.headerCtrKey.currentState
-                    case final HeaderControlState header) {
-                  header.showSetDanmaku();
-                }
-              },
+              onPressed: widget.showDanmakuSettings,
               icon: const Icon(
                 size: 20,
                 CustomIcons.dm_settings,

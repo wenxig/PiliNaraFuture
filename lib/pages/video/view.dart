@@ -119,6 +119,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         RouteAwareMixin,
         WidgetsBindingObserver,
         TickerProviderStateMixin {
+  final _headerControls = GlobalKey<HeaderControlState>();
   late final _header = VideoHeaderMotion(
     vsync: this,
     toolbar: kToolbarHeight,
@@ -1151,9 +1152,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                             padding: WidgetStatePropertyAll(EdgeInsets.zero),
                           ),
                           onPressed: () =>
-                              (videoDetailController.headerCtrKey.currentState
-                                      as HeaderControlState?)
-                                  ?.showSettingSheet(),
+                              _headerControls.currentState?.showSettingSheet(),
                           icon: Icon(
                             Icons.more_vert_outlined,
                             size: 19,
@@ -1739,7 +1738,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     bool isPipMode = false,
   }) {
     // 非 owner 页（同一 controller 的另一个驻栈页面正在前台）不构建播放器副本：
-    // 既不能挂 videoPlayerKey/headerCtrKey 去抢 element，也不该为同一播放器
+    // 既不能挂 videoPlayerKey 去抢 element，也不该为同一播放器
     // 单例再渲染一份 PLVideoPlayer。build() 的 isPipMode 分支与各布局都经此方法
     if (!_isPageOwner) {
       return const SizedBox.shrink();
@@ -1766,8 +1765,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                 plPlayerController: plPlayerController!,
                 videoDetailController: videoDetailController,
                 introController: introController,
+                showDanmakuSettings: () =>
+                    _headerControls.currentState?.showSetDanmaku(),
                 headerControl: HeaderControl(
-                  key: videoDetailController.headerCtrKey,
+                  key: _headerControls,
                   isPortrait: isPortrait,
                   controller: videoDetailController.plPlayerController,
                   intro: introController,
