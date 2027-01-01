@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/motion/disclosure.dart';
@@ -8,6 +7,7 @@ import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/observability/export.dart';
 import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/observability/report_job.dart';
 import 'package:pilinarafuture/pages/setting/pages/performance_summary.dart';
 import 'package:pilinarafuture/pages/setting/pages/performance_timeline.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
@@ -16,7 +16,7 @@ enum PerformanceFormat { json, txt }
 
 Future<void> _export(PerformanceReport report, PerformanceFormat format) async {
   final bytes = switch (format) {
-    PerformanceFormat.json => await compute(encodeReport, report),
+    PerformanceFormat.json => await runReportJob(report, encodeReport),
     PerformanceFormat.txt => utf8.encode(report.readable),
   };
   await StorageUtils.saveBytes2File(
@@ -216,7 +216,8 @@ class _PerformancePageState extends State<PerformancePage> {
       padding: const EdgeInsets.fromLTRB(8, 22, 8, 8),
       child: Text(tr(key), style: theme.textTheme.titleMedium),
     );
-    final frames = report.frameStats;
+    final summary = report.summarize();
+    final frames = summary.frames;
     yield title('performance.frames');
     if (frames.count == 0) {
       yield Text(tr('performance.noFrames'));
@@ -244,7 +245,7 @@ class _PerformancePageState extends State<PerformancePage> {
           ),
       ],
     );
-    if (report.slowFrames.isNotEmpty) {
+    if (summary.slowFrames.isNotEmpty) {
       yield details('performance.slowFrames', report.frameLines);
     }
     if (report.resources.isNotEmpty) {
@@ -256,9 +257,9 @@ class _PerformancePageState extends State<PerformancePage> {
     if (report.caches.isNotEmpty) {
       yield details('performance.caches', report.cacheLines);
     }
-    if (report.scenes.isNotEmpty) {
+    if (summary.scenes.isNotEmpty) {
       yield title('performance.scenes');
-      final scenes = report.scenes.entries.toList()
+      final scenes = summary.scenes.entries.toList()
         ..sort((a, b) => b.value.overBudget.compareTo(a.value.overBudget));
       for (final entry in scenes) {
         yield MorphExpansionTile(
@@ -270,7 +271,7 @@ class _PerformancePageState extends State<PerformancePage> {
         );
       }
     }
-    if (report.operations.isEmpty) return;
+    if (summary.operations.isEmpty) return;
     yield ListTile(
       leading: const Icon(Icons.timeline),
       title: Text(tr('performance.timeline')),
@@ -283,10 +284,10 @@ class _PerformancePageState extends State<PerformancePage> {
       tr('performance.operationHelp'),
       style: theme.textTheme.bodySmall,
     );
-    if (report.slowOperations.isNotEmpty) {
+    if (summary.slowOperations.isNotEmpty) {
       yield details('performance.slowOperations', report.operationLines);
     }
-    final operations = report.operations.entries.toList()
+    final operations = summary.operations.entries.toList()
       ..sort(
         (a, b) => (b.value.duration.percentile(95) ?? -1).compareTo(
           a.value.duration.percentile(95) ?? -1,

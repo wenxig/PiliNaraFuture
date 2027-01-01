@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 
 import 'package:pilinarafuture/observability/recording.dart';
 import 'package:pilinarafuture/observability/report.dart';
+import 'package:pilinarafuture/observability/report_job.dart';
 import 'package:pilinarafuture/observability/resources.dart';
 
 export 'package:pilinarafuture/observability/recording.dart' show TraceSpan;
@@ -36,10 +37,12 @@ final class PerformanceMonitor extends ChangeNotifier {
   PerformanceMonitor({
     this.limit = const Duration(minutes: 5),
     this.flushTimeout = const Duration(milliseconds: 1250),
+    this.prepare = prepareReport,
   });
 
   final Duration limit;
   final Duration flushTimeout;
+  final FutureOr<PerformanceReport> Function(PerformanceReport) prepare;
 
   Scene scene = Scene.startup;
   Recording? _recording;
@@ -83,7 +86,7 @@ final class PerformanceMonitor extends ChangeNotifier {
       : task();
 
   void start() {
-    if (_recording != null) return;
+    if (_recording != null || finishing) return;
     _report = null;
     _recording = Recording();
     _timer = Timer(limit, stop);
@@ -162,8 +165,33 @@ final class PerformanceMonitor extends ChangeNotifier {
   }
 
   void _finish() {
-    _report = _recording!.report();
+    final report = _recording!.report();
+    final pending = _draining!;
     _detach();
+    // Stop reading the engine before scheduling work. The snapshot can still
+    // be displayed lazily if the platform cannot start a background worker.
+    unawaited(_prepare(report, pending));
+  }
+
+  Future<void> _prepare(
+    PerformanceReport report,
+    Completer<void> pending,
+  ) async {
+    var ready = report;
+    try {
+      final result = prepare(report);
+      if (result is Future<PerformanceReport>) {
+        notifyListeners();
+        ready = await result;
+      } else {
+        ready = result;
+      }
+    } catch (_) {
+      // Preserve the original, complete report on an isolate failure.
+    }
+    if (!identical(_draining, pending)) return;
+    _report = ready;
+    _complete();
     notifyListeners();
   }
 
@@ -180,12 +208,16 @@ final class PerformanceMonitor extends ChangeNotifier {
     SchedulerBinding.instance.removeTimingsCallback(_timings);
     _generation++;
     _recording = null;
+  }
+
+  void _complete() {
     _draining?.complete();
     _draining = null;
   }
 
   void clear() {
     _detach();
+    _complete();
     _report = null;
     notifyListeners();
   }
@@ -193,6 +225,7 @@ final class PerformanceMonitor extends ChangeNotifier {
   @override
   void dispose() {
     _detach();
+    _complete();
     super.dispose();
   }
 }

@@ -8,9 +8,9 @@ import 'dart:math';
 import 'package:pilinarafuture/observability/recording.dart';
 import 'package:pilinarafuture/observability/report.dart';
 
-typedef _Input = ({int ui, int raster, int total, Scene scene});
+typedef RecordingFrame = ({int ui, int raster, int total, Scene scene});
 
-List<_Input> _data(int count, int groups) {
+List<RecordingFrame> recordingFrames(int count, int groups) {
   final random = Random(454);
   return [
     for (var i = 0; i < count; i++)
@@ -23,7 +23,7 @@ List<_Input> _data(int count, int groups) {
   ];
 }
 
-Map<String, int> _measure(List<_Input> values) {
+Map<String, int> _measure(List<RecordingFrame> values) {
   final watch = Stopwatch();
   final recorder = Recording();
   watch.start();
@@ -109,7 +109,7 @@ Map<String, int> _measure(List<_Input> values) {
 void main() {
   final sets = [
     for (final frames in [1800, 18000, 36000])
-      for (final groups in [1, 6]) _data(frames, groups),
+      for (final groups in [1, 6]) recordingFrames(frames, groups),
   ];
   // Pass zero warms the runtime. Reverse the order on alternate passes.
   for (var i = 0; i < 10; i++) {

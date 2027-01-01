@@ -421,6 +421,40 @@ final class PerformanceReport {
   final int unreportedFrames;
   final int estimatedRefreshRates;
 
+  /// Preserve the recording context when moving just its high-volume tables.
+  PerformanceReport withSamples({
+    required List<FrameSample> frames,
+    required List<SpanSample> spans,
+  }) => PerformanceReport(
+    durationUs: durationUs,
+    frames: frames,
+    spans: spans,
+    caches: caches,
+    resources: resources,
+    activity: activity,
+    omittedFrames: omittedFrames,
+    omittedSpans: omittedSpans,
+    unreportedFrames: unreportedFrames,
+    estimatedRefreshRates: estimatedRefreshRates,
+  );
+
+  /// Resolve all the lazy collections needed by the first settings frame.
+  /// A native worker can do this before handing the result back to the UI.
+  ({
+    FrameStats frames,
+    Map<Scene, FrameStats> scenes,
+    Map<Operation, OperationStats> operations,
+    List<FrameSample> slowFrames,
+    List<SpanSample> slowOperations,
+  })
+  summarize() => (
+    frames: frameStats,
+    scenes: scenes,
+    operations: operations,
+    slowFrames: slowFrames,
+    slowOperations: slowOperations,
+  );
+
   late final frameStats = FrameStats(frames);
   late final slowFrames = _slowest(
     frames.where((f) => f.overBudget),
