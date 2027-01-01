@@ -1,19 +1,30 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/design/theme_option.dart';
+import 'package:pilinarafuture/models/common/dm_chart_source.dart';
+import 'package:pilinarafuture/models/common/mine_tab_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
+import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
+import 'package:pilinarafuture/settings/chat_overlay.dart';
+import 'package:pilinarafuture/settings/controls.dart';
+import 'package:pilinarafuture/settings/display.dart';
+import 'package:pilinarafuture/settings/navigation.dart';
+import 'package:pilinarafuture/settings/playback.dart';
+import 'package:pilinarafuture/settings/recommendations.dart';
+import 'package:pilinarafuture/settings/replies.dart';
 import 'package:pilinarafuture/settings/segments.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/visuals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 void main() {
   setUpAll(() async {
@@ -30,6 +41,133 @@ void main() {
     await localBoxes.setting.clear();
   });
 
+  test(
+    'window geometry tolerates older ints, signed offsets and damaged pairs',
+    () async {
+      await localBoxes.setting.putAll({
+        K.windowSize.address: [1200, 820],
+        K.windowPosition.address: [-680, 45],
+        K.dynamicDetailRatio.address: [55, 45],
+      });
+      expect(prefs.windowSize, const Size(1200, 820));
+      expect(prefs.windowPosition, [-680.0, 45.0]);
+      expect(prefs.dynamicDetailRatio, [55.0, 45.0]);
+      for (final broken in [
+        [],
+        [1],
+        [1, 2, 3],
+        [double.nan, 1],
+        [5, double.infinity],
+        ['a', 1],
+      ]) {
+        await localBoxes.setting.putAll({
+          K.windowSize.address: broken,
+          K.windowPosition.address: broken,
+          K.dynamicDetailRatio.address: broken,
+        });
+        expect(prefs.windowSize, const Size(1180, 720));
+        expect(prefs.windowPosition, isNull);
+        expect(prefs.dynamicDetailRatio, [60, 40]);
+      }
+      await prefs.write(K.windowSize.to([-1, 0]));
+      expect(prefs.windowSize, const Size(1180, 720));
+    },
+  );
+
+  test(
+    'legacy tab and font reads are side-effect free and favor current data',
+    () async {
+      await prefs.writeAll([
+        K.mineCardSort.to([-1, 1, 1, 2, 90, 0]),
+        K.appFontWeight.to(5),
+      ]);
+      final before = localBoxes.setting.toMap();
+      expect(prefs.mineTabs, [
+        MineTabType.favorite,
+        MineTabType.later,
+        MineTabType.history,
+      ]);
+      expect(prefs.appFontWeight, FontWeight.w600);
+      expect(localBoxes.setting.toMap(), before);
+      await prefs.writeAll([
+        K.mineTabs.to([3]),
+        K.appFontWeightV2.to(2),
+      ]);
+      expect(prefs.mineTabs, [MineTabType.sub]);
+      expect(prefs.appFontWeight, FontWeight.w300);
+      for (final invalid in [-1, 500]) {
+        await localBoxes.setting.putAll({
+          K.appFontWeightV2.address: invalid,
+          K.dmChartSource.address: invalid,
+          K.superResolutionType.address: invalid,
+        });
+        expect(() => K.dmChartSource.to(invalid), throwsArgumentError);
+        expect(() => K.superResolutionType.to(invalid), throwsArgumentError);
+        expect(prefs.appFontWeight, FontWeight.normal);
+        expect(prefs.dmChartSource, DmChartSource.disabled);
+        expect(prefs.superResolutionType, SuperResolutionType.disable);
+      }
+    },
+  );
+
+  test('one store resolves platform defaults per reader and round-trips typed choices', () async {
+    final ios = Settings(
+      localBoxes,
+      device: (mobile: true, ios: true),
+      android: false,
+    );
+    final desktop = Settings(
+      localBoxes,
+      device: (mobile: false, ios: false),
+      android: false,
+    );
+    final android = Settings(
+      localBoxes,
+      device: (mobile: true, ios: false),
+      android: true,
+    );
+    expect(ios.refreshDisplacement, 20);
+    expect(desktop.refreshDisplacement, 40);
+    expect(ios.dynamicColor, isFalse);
+    expect(android.dynamicColor, isTrue);
+    expect(ios.danmakuFontWeight, 5);
+    expect(desktop.danmakuFontWeight, 6);
+    expect(android.autosync, '30');
+    expect(ios.autosync, '0');
+    expect(localBoxes.setting.isEmpty, isTrue);
+    await android.writeAll([
+      K.biliSendCommAntifraud.to(true),
+      K.themeMode.select(ThemeType.dark),
+    ]);
+    expect(ios.biliSendCommAntifraud, isFalse);
+    expect(android.biliSendCommAntifraud, isTrue);
+    expect(localBoxes.setting.get(K.themeMode.address), ThemeType.dark.index);
+    expect(desktop.themeType, ThemeType.dark);
+  });
+
+  test('live and VOD keep separate caching and rewind semantics', () async {
+    expect(prefs.initBuffer(2), {
+      'cache': 'yes',
+      'cache-secs': '32.000',
+      'demuxer-hysteresis-secs': '21.333',
+      'demuxer-max-bytes': '4194304',
+      'demuxer-max-back-bytes': '4194304',
+    });
+    expect(prefs.initLiveBuffer(), {
+      'cache': 'yes',
+      'demuxer-max-bytes': '8388608',
+      'demuxer-max-back-bytes': '0',
+    });
+    await prefs.writeAll([K.liveBufferSize.to(1), K.liveBufferSec.to(6)]);
+    expect(prefs.initLiveBuffer(), {
+      'cache': 'yes',
+      'cache-secs': '6.000',
+      'demuxer-hysteresis-secs': '4.000',
+      'demuxer-max-bytes': '1048576',
+      'demuxer-max-back-bytes': '0',
+    });
+  });
+
   test('an existing photo follows preference writes and restore', () async {
     final photo = ImageModel(
       width: 100,
@@ -42,7 +180,7 @@ void main() {
     await prefs.write(K.enableLivePhoto.to(false));
     expect(photo.isLivePhoto, isFalse);
     await prefs.reset(K.enableLivePhoto);
-    expect(photo.isLivePhoto, Pref.enableLivePhoto);
+    expect(photo.isLivePhoto, prefs.read(K.enableLivePhoto));
   });
 
   test(
@@ -56,8 +194,8 @@ void main() {
         (99, ThemeType.system),
       ]) {
         await localBoxes.setting.put(SettingBoxKey.themeMode, stored);
-        expect(Pref.themeType, expected);
-        expect(Pref.themeMode, expected.toThemeMode);
+        expect(prefs.themeType, expected);
+        expect(prefs.themeMode, expected.toThemeMode);
       }
     },
   );
@@ -65,21 +203,21 @@ void main() {
   test(
     'applies defaults without persisting values in a fresh settings box',
     () {
-      expect(Pref.autoPlayEnable, isTrue);
-      expect(Pref.enableInAppPip, isFalse);
+      expect(prefs.read(K.autoPlayEnable), isTrue);
+      expect(prefs.read(K.enableInAppPip), isFalse);
       expect(prefs.read(K.mergeDanmaku), isTrue);
-      expect(Pref.horizontalScreen, isTrue);
-      expect(Pref.autoExitFullscreen, isFalse);
-      expect(Pref.dmChartSource.index, 1);
-      expect(Pref.danmakuDuration, 12);
-      expect(Pref.danmakuOpacity, 0.8);
-      expect(Pref.danmakuShowArea, 1);
-      expect(Pref.danmakuLineHeight, 1.2);
-      expect(Pref.danmakuStrokeWidth, 1.32);
-      expect(Pref.mineTabs.map((tab) => tab.index), [1, 0, 2]);
-      expect(Pref.horizontalSeasonPanel, isTrue);
-      expect(Pref.fullScreenMode, FullScreenMode.auto);
-      expect(Pref.rcmdSources, [
+      expect(prefs.read(K.horizontalScreen), isTrue);
+      expect(prefs.read(K.enableAutoExit), isFalse);
+      expect(prefs.dmChartSource.index, 1);
+      expect(prefs.read(K.danmakuDuration), 12);
+      expect(prefs.read(K.danmakuOpacity), 0.8);
+      expect(prefs.read(K.danmakuShowArea), 1);
+      expect(prefs.read(K.danmakuLineHeight), 1.2);
+      expect(prefs.danmakuStrokeWidth, 1.32);
+      expect(prefs.mineTabs.map((tab) => tab.index), [1, 0, 2]);
+      expect(prefs.read(K.horizontalSeasonPanel), isTrue);
+      expect(prefs.fullScreenMode, FullScreenMode.auto);
+      expect(prefs.rcmdSources, [
         RcmdSource.app,
         RcmdSource.web,
         RcmdSource.desktop,
@@ -122,24 +260,24 @@ void main() {
         SettingBoxKey.rcmdMode: 1,
         SettingBoxKey.appRcmd: true,
       });
-      expect(Pref.autoPlayEnable, isFalse);
-      expect(Pref.enableInAppPip, isTrue);
-      expect(Pref.horizontalScreen, isFalse);
-      expect(Pref.dmChartSource.index, 0);
-      expect(Pref.fullScreenMode, FullScreenMode.vertical);
+      expect(prefs.read(K.autoPlayEnable), isFalse);
+      expect(prefs.read(K.enableInAppPip), isTrue);
+      expect(prefs.read(K.horizontalScreen), isFalse);
+      expect(prefs.dmChartSource.index, 0);
+      expect(prefs.fullScreenMode, FullScreenMode.vertical);
       expect(prefs.segmentRules.take(2).map((rule) => rule.skip.index), [
         4,
         1,
       ]);
-      expect(Pref.rcmdSources, [RcmdSource.web]);
+      expect(prefs.rcmdSources, [RcmdSource.web]);
 
       await localBoxes.setting.delete(SettingBoxKey.rcmdMode);
-      expect(Pref.rcmdSources, [RcmdSource.app]);
+      expect(prefs.rcmdSources, [RcmdSource.app]);
       await localBoxes.setting.put(SettingBoxKey.rcmdSources, [
         'desktop',
         'web',
       ]);
-      expect(Pref.rcmdSources, [RcmdSource.desktop, RcmdSource.web]);
+      expect(prefs.rcmdSources, [RcmdSource.desktop, RcmdSource.web]);
     },
   );
 }

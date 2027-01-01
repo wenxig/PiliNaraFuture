@@ -19,11 +19,11 @@ import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart
 import 'package:pilinarafuture/models_new/download/playback_meta.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/replace_file.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// Supplemental files belong to a single offline entry. Preparation and
 /// manual refresh share the same parsers, file names and concurrency limits.
@@ -143,7 +143,7 @@ final class DownloadAttachments {
       }
       if (token.isCancelled) return false;
       final fetchedAt = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      final sponsor = Pref.enableSponsorBlock
+      final sponsor = prefs.read(K.enableSponsorBlock)
           ? (await _segments(entry, token)).dataOrNull
           : null;
       if (token.isCancelled) return false;

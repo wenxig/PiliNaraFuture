@@ -1,5 +1,5 @@
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -32,6 +32,6 @@ SuperChatItem previewSuperChat() {
       },
     },
     Utils.random.nextInt(2147483647),
-    showMedal: Pref.showMedal,
+    showMedal: prefs.read(K.showMedal),
   );
 }

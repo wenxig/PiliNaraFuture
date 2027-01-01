@@ -17,7 +17,8 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_topic_pub_search/data.dart
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/data.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/roaming.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 
 abstract final class SearchHttp {
@@ -56,11 +57,11 @@ abstract final class SearchHttp {
     };
     if (area != null) {
       final result = await BangumiRoaming.search(
-        address: !Pref.bangumiRoamingEnabled
+        address: !prefs.read(K.bangumiRoamingEnabled)
             ? ''
-            : Pref.bangumiSearchUrl.isNotEmpty
-            ? Pref.bangumiSearchUrl
-            : Pref.bangumiRegionServers[area] ?? '',
+            : prefs.read(K.bangumiSearchUrl).isNotEmpty
+            ? prefs.read(K.bangumiSearchUrl)
+            : prefs.bangumiRegionServers[area] ?? '',
         area: area,
         keyword: keyword,
         page: query.page.toString(),
@@ -129,9 +130,9 @@ abstract final class SearchHttp {
     dynamic epId,
   }) async {
     final servers = <MapEntry<String?, String>>[
-      if (Pref.bangumiRoamingEnabled) ...[
-        if (Pref.bangumiRoamingUrl.isNotEmpty)
-          MapEntry(null, Pref.bangumiRoamingUrl),
+      if (prefs.read(K.bangumiRoamingEnabled)) ...[
+        if (prefs.read(K.bangumiRoamingUrl).isNotEmpty)
+          MapEntry(null, prefs.read(K.bangumiRoamingUrl)),
         ...BangumiRoaming.regionalServers,
       ],
     ];

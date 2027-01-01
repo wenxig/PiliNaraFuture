@@ -26,8 +26,8 @@ import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/visuals.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class ColorSelectPage extends StatefulWidget {
   const ColorSelectPage({super.key});
@@ -37,11 +37,11 @@ class ColorSelectPage extends StatefulWidget {
 }
 
 class _ColorSelectPageState extends State<ColorSelectPage> {
-  final _dynamic = signal(Pref.dynamicColor);
-  final _color = signal(Pref.customColor);
+  final _dynamic = signal(prefs.dynamicColor);
+  final _color = signal(prefs.read(K.customColor));
   int _request = 0;
   bool? _pending;
-  FlexSchemeVariant _dynamicSchemeVariant = Pref.schemeVariant;
+  FlexSchemeVariant _dynamicSchemeVariant = prefs.schemeVariant;
 
   Future<void> _onChanged([bool? val]) async {
     final target = val ?? !(_pending ?? _dynamic.peek());
@@ -135,7 +135,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               onSelected: (value, setState) {
                 _dynamicSchemeVariant = value;
                 prefs
-                    .write(K.schemeVariant.to(value.index))
+                    .write(K.schemeVariant.select(value))
                     .whenComplete(appTheme.refresh);
               },
             ),

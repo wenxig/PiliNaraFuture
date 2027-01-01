@@ -11,7 +11,7 @@ import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class PendantAvatar extends StatelessWidget {
   const PendantAvatar(
@@ -42,7 +42,7 @@ class PendantAvatar extends StatelessWidget {
            ? .institution
            : .none;
 
-  static bool showDecorate = Pref.showDecorate;
+  static bool showDecorate = prefs.read(K.showDecorate);
 
   final BadgeType badgeType;
   final String? url;

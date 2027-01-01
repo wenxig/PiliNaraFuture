@@ -30,13 +30,14 @@ import 'package:pilinarafuture/presentation/refresh.dart'
     show refreshDragExtent;
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
+import 'package:pilinarafuture/settings/display.dart';
 import 'package:pilinarafuture/settings/layout_defaults.dart';
+import 'package:pilinarafuture/settings/playback.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -50,7 +51,7 @@ List<SettingsModel> get extraSettings => [
     ),
     NormalModel(
       title: tr('pages.setting.models.extra_settings.title_1710653c'),
-      getSubtitle: () => Pref.downloadPath ?? defDownloadPath,
+      getSubtitle: () => prefs.stored(K.downloadPath) ?? defDownloadPath,
       subtitleOf: (context) => context.downloads.queue.directory,
       leading: const Icon(Icons.storage),
       onTap: _showDownPathDialog,
@@ -77,10 +78,10 @@ List<SettingsModel> get extraSettings => [
   PopupModel<SkipType>(
     title: tr('pages.setting.models.extra_settings.title_5acb99b7'),
     leading: const Icon(MdiIcons.debugStepOver),
-    value: () => Pref.pgcSkipType,
+    value: () => prefs.pgcSkipType,
     items: SkipType.values,
     onSelected: (value, setState) =>
-        prefs.write(K.pgcSkipType.to(value.index)).whenComplete(setState),
+        prefs.write(K.pgcSkipType.select(value)).whenComplete(setState),
   ),
   NormalModel(
     title: tr('pages.setting.models.extra_settings.title_d3ac2a10'),
@@ -111,7 +112,7 @@ List<SettingsModel> get extraSettings => [
     title: tr('pages.setting.models.extra_settings.title_9eadad4f'),
     getSubtitle: () => tr(
       'pages.setting.models.extra_settings.getsubtitle_92bd2c8d',
-      [Pref.touchSlopH, deviceTouchSlop],
+      [prefs.touchSlopH, deviceTouchSlop],
     ),
     onTap: _showTouchSlopDialog,
     leading: const Icon(Icons.pan_tool_alt_outlined),
@@ -121,7 +122,7 @@ List<SettingsModel> get extraSettings => [
     leading: const Icon(Icons.height),
     getSubtitle: () => tr(
       'pages.setting.models.extra_settings.getsubtitle_028a0186',
-      [Pref.refreshDisplacement, refreshDragExtent],
+      [prefs.refreshDisplacement, refreshDragExtent],
     ),
     onTap: _showRefreshDialog,
   ),
@@ -271,7 +272,7 @@ List<SettingsModel> get extraSettings => [
     title: tr('pages.setting.models.extra_settings.title_4e78f558'),
     getSubtitle: () => tr(
       'pages.setting.models.extra_settings.getsubtitle_81af824c',
-      [Pref.maxCacheSize.formatSize],
+      [(prefs.stored(K.maxCacheSize) ?? 1 << 30).formatSize],
     ),
     leading: const Icon(Icons.delete_outlined),
     onTap: _showCacheDialog,
@@ -379,7 +380,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
 }
 
 void _showTouchSlopDialog(BuildContext context, VoidCallback setState) {
-  String initialValue = Pref.touchSlopH.toString();
+  String initialValue = prefs.touchSlopH.toString();
   showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
@@ -429,7 +430,7 @@ Future<void> _showRefreshDialog(
       max: 100.0,
       divisions: 9,
       precise: 0,
-      value: Pref.refreshDisplacement,
+      value: prefs.refreshDisplacement,
     ),
   );
   if (res != null) {
@@ -446,7 +447,7 @@ Future<void> _showFavDialog(BuildContext context) async {
       if (list == null || list.isEmpty) {
         return;
       }
-      final quickFavId = Pref.quickFavId;
+      final quickFavId = prefs.stored(K.quickFavId);
       if (!context.mounted) return;
       showAppDialog(
         context: context,
@@ -498,7 +499,7 @@ Future<void> _showReplyCountDialog(
       max: 8,
       divisions: 8,
       precise: 0,
-      value: Pref.retryCount.toDouble(),
+      value: prefs.read(K.retryCount).toDouble(),
     ),
   );
   if (res != null) {
@@ -522,7 +523,7 @@ Future<void> _showReplyDelayDialog(
       max: 1000,
       divisions: 10,
       precise: 0,
-      value: Pref.retryDelay.toDouble(),
+      value: prefs.read(K.retryDelay).toDouble(),
       suffix: 'ms',
     ),
   );

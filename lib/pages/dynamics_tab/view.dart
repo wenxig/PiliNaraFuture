@@ -15,7 +15,7 @@ import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
 class DynamicsTabPage extends StatefulWidget {
@@ -87,7 +87,7 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
         loadingState,
         onReload: controller.onReload,
         loading: () => dynSkeleton,
-        content: (response) => Pref.dynamicsWaterfallFlow
+        content: (response) => prefs.read(K.dynamicsWaterfallFlow)
             ? SliverMasonryGrid(
                 crossAxisSpacing: 4,
                 gridDelegate: dynGridDelegate,

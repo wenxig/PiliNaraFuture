@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/settings/playback.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+
 // ignore_for_file: implementation_imports
 
 import 'dart:async';
@@ -15,7 +18,6 @@ import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/webp_preset.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 part 'mpv_backend.dart';
 
@@ -52,11 +54,11 @@ class MpvConvertWebp {
     'ofopts': 'loop=0',
     if (enableHA)
       'hwdec':
-          '${Pref.hardwareDecoding},auto-copy', // transcode only support copy
+          '${prefs.hardwareDecoding},auto-copy', // transcode only support copy
   };
 
   Future<void> _init() async {
-    final enableHA = Pref.enableHA;
+    final enableHA = prefs.read(K.enableHA);
     await _create(enableHA);
     _mpv.mpv_request_event(
       _ctx,

@@ -17,7 +17,6 @@ import 'package:pilinarafuture/pages/common/page_order/page_order_mixin.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class FavDetailController
     extends SelectionPageModel<FavDetailData, FavDetailItemModel>
@@ -40,7 +39,7 @@ class FavDetailController
   bool get isOwner => _isOwner.value;
 
   late double dx = 0;
-  late final Signal<bool> isPlayAll = signal(Pref.enablePlayAll);
+  late final Signal<bool> isPlayAll = signal(prefs.read(K.enablePlayAll));
 
   void setIsPlayAll(bool isPlayAll) {
     if (this.isPlayAll.value == isPlayAll) return;

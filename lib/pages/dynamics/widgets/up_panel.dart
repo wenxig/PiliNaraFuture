@@ -15,7 +15,6 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class UpPanel extends StatefulWidget {
   const UpPanel({
@@ -120,7 +119,7 @@ class _UpPanelState extends State<UpPanel> {
             (event) => event == SettingBoxKey.dynamicsShowSelfUp,
           ),
           builder: (context, _) {
-            if (!Pref.dynamicsShowSelfUp) {
+            if (!prefs.read(K.dynamicsShowSelfUp)) {
               return const SliverToBoxAdapter(child: SizedBox.shrink());
             }
             return SliverToBoxAdapter(

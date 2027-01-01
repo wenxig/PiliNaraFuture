@@ -16,9 +16,9 @@ import 'package:pilinarafuture/playback/system_controls.dart';
 import 'package:pilinarafuture/playback/window.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 final _videoCommands = PlaybackTransport(
@@ -84,7 +84,7 @@ void connectDesktopPlayer(
       resume: _videoCommands.play,
       onError: (type) => LoggerUtils.recordDiagnostic('窗口播放操作失败', {
         'errorType': type.toString(),
-      }, enabled: Pref.enableLog),
+      }, enabled: prefs.read(K.enableLog)),
     ),
   );
 }
@@ -98,7 +98,7 @@ void connectPlaybackTimer(Future<void> Function() quit) {
         SmartDialog.showToast(tr('ui_metadata.shutdown_timer.paused')),
     failed: (type) => LoggerUtils.recordDiagnostic('定时播放操作失败', {
       'errorType': type.toString(),
-    }, enabled: Pref.enableLog),
+    }, enabled: prefs.read(K.enableLog)),
   );
 }
 
@@ -109,10 +109,10 @@ Future<void> installMediaSystem() async {
     controls,
     AudioFocus(
       active,
-      mix: () => Pref.mixWithOthers,
+      mix: () => prefs.read(K.mixWithOthers),
       failed: (error) => LoggerUtils.recordDiagnostic('音频会话操作失败', {
         'errorType': error.runtimeType.toString(),
-      }, enabled: Pref.enableLog),
+      }, enabled: prefs.read(K.enableLog)),
     ),
   );
 }
@@ -120,7 +120,7 @@ Future<void> installMediaSystem() async {
 SystemControls _controls(ActiveMedia media) {
   final controls = SystemControls(
     media,
-    enableBackgroundPlay: Pref.enableBackgroundPlay,
+    enableBackgroundPlay: prefs.read(K.enableBackgroundPlay),
     updatePip: (live, playing) {
       if (PlatformUtils.isAndroid &&
           (PiliAndroidHelper.isPipMode ||

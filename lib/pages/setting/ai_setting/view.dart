@@ -13,7 +13,7 @@ import 'package:pilinarafuture/pages/setting/widgets/searchable_picker.dart';
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 /// M3 Filled 文本域：容器用 surfaceContainerHighest 填充、无描边，
 /// 只有底部 active indicator（聚焦时为主题色），标签浮动在填充内，
@@ -76,7 +76,7 @@ class _AiSettingPageState extends State<AiSettingPage> with ModelOwner {
               value: controller.enableAiChat.value,
               onChanged: (value) {
                 controller.enableAiChat.value = value;
-                Pref.enableAiChat = value;
+                prefs.write(K.enableAiChat.to(value));
               },
             ),
           ),

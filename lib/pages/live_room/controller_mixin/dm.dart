@@ -7,7 +7,7 @@ mixin _LiveDMMixin on ViewModel, _LiveDataMixin, _LiveSCMixin, _LiveBlockMixin {
   Future<void> prefetchDM(bool Function() current, CancelToken token) async {
     final res = await LiveHttp.liveRoomDmPrefetch(
       roomId: roomId,
-      showMedal: Pref.showMedal,
+      showMedal: prefs.read(K.showMedal),
       cancelToken: token,
     );
     if (disposed || !current()) return;

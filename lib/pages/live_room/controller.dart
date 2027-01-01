@@ -51,7 +51,9 @@ import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/session_lifetime.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/settings/chat_overlay.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/streams.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
@@ -59,7 +61,6 @@ import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 part 'package:pilinarafuture/pages/live_room/controller_mixin/block.dart';
@@ -203,7 +204,7 @@ class LiveRoomController extends ViewModel
     }
     queryLiveUrl(autoFullScreenFlag: !fromPip, reusePlayer: fromPip);
     queryLiveInfoH5();
-    if (heartbeat.isLogin && !Pref.historyPause) {
+    if (heartbeat.isLogin && !prefs.read(K.historyPause)) {
       VideoHttp.roomEntryAction(roomId: roomId);
     }
   }
@@ -280,11 +281,11 @@ class LiveRoomController extends ViewModel
         ownsPlayback ? (PlPlayerController.ownerRevision, _playRevision) : null,
     initial: PlatformUtils.isMobile || PlatformUtils.isLinux
         ? null
-        : LiveQuality.fromCode(Pref.liveQuality),
+        : LiveQuality.fromCode(prefs.liveQuality),
     defaultQuality: () async => LiveQuality.fromCode(
       await ConnectivityUtils.isWiFi
-          ? Pref.liveQuality
-          : Pref.liveQualityCellular,
+          ? prefs.liveQuality
+          : prefs.liveQualityCellular,
     ),
     load: (quality) => LiveHttp.liveRoomInfo(
       roomId: roomId,
@@ -318,7 +319,7 @@ class LiveRoomController extends ViewModel
             ? null
             : LiveVariant.select(
                 playurl.stream,
-                preference: Pref.liveStream,
+                preference: prefs.stored(K.liveStream),
                 node: sources?.path.node ?? 0,
               );
         if (variant == null) {

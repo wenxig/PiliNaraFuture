@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -5,8 +7,8 @@ import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/accounts/grpc_headers.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 sealed class Account {
   Map<String, dynamic>? toJson() => null;
@@ -157,7 +159,24 @@ class AnonymousAccount extends Account {
   @override
   final Map<String, String> headers = Constants.baseHeaders;
 
-  late String _buvid = Pref.buvid;
+  late String _buvid = _loadId();
+
+  static String _loadId() {
+    final current = prefs.stored(K.buvid);
+    if (current != null) return current;
+    final cached = localBoxes.localCache.get(K.buvid.address);
+    final value = cached is String ? cached : ClientIds.generateBuvid();
+    unawaited(_storeId(value, migrating: cached is String));
+    return value;
+  }
+
+  static Future<void> _storeId(String value, {required bool migrating}) async {
+    await prefs.write(K.buvid.to(value));
+    if (migrating && localBoxes.localCache.get(K.buvid.address) == value) {
+      await localBoxes.localCache.delete(K.buvid.address);
+    }
+  }
+
   @override
   String get buvid => _buvid;
   @override

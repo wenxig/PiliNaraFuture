@@ -9,6 +9,7 @@ import 'package:pilinarafuture/models/common/bar_hide_type.dart'
     show BarHideType;
 import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart'
     show DanmakuFontSyncMode;
+import 'package:pilinarafuture/models/common/dm_chart_source.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamic_badge_mode.dart'
     show DynamicBadgeMode;
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart'
@@ -33,6 +34,7 @@ import 'package:pilinarafuture/models/common/super_chat_time_type.dart'
     show SuperChatTimeType;
 import 'package:pilinarafuture/models/common/super_chat_type.dart'
     show SuperChatType;
+import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart'
     show ThemeType;
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
@@ -101,6 +103,15 @@ final class StoredKey<T extends Object> extends PreferenceKey<T> {
   Change optional(T? value) => value == null ? clear : to(value);
   Change to(T value) =>
       Change._(address, _checked(value) ?? (throw ArgumentError(address)));
+}
+
+/// Stored ordinals are a wire format. Keep the enum type and the matching
+/// domain together so an unrelated enum cannot supply the default or a write.
+final class ChoiceKey<E extends Enum> extends StoredKey<int> {
+  const ChoiceKey._(String address, this.values)
+    : super._(address, _scalar<int>, values);
+  final List<E> values;
+  Change select(E value) => to(value.index);
 }
 
 Set<int>? _midSet(Object? raw) =>
@@ -337,10 +348,15 @@ final class _Location {
 }
 
 final class Settings {
-  Settings(this._boxes, {({bool mobile, bool ios})? device})
-    : _device =
+  Settings(this._boxes, {({bool mobile, bool ios})? device, bool? android})
+    : isAndroid = android ?? PlatformUtils.isAndroid,
+      _device =
           device ?? (mobile: PlatformUtils.isMobile, ios: PlatformUtils.isIOS);
   final ({bool mobile, bool ios}) _device;
+  final bool isAndroid;
+  bool get isMobile => _device.mobile;
+  bool get isIOS => _device.ios;
+
   final LocalBoxes _boxes;
   final _locations = <String, _Location>{};
 
@@ -393,6 +409,11 @@ final class Settings {
 
   Future<void> remove<T extends Object>(StoredKey<T> key) => write(key.clear);
   T read<T>(ReadKey<T> key) => key._resolve(this, _locate(key.address).read());
+  E choice<E extends Enum>(ChoiceKey<E> key, E fallback) {
+    final index = stored(key);
+    return index == null ? fallback : key.values[index];
+  }
+
   bool modified<T>(ReadKey<T> key) => contains(key);
   Future<void> write(Change change) => writeAll([change]);
   Future<void> reset<T>(ReadKey<T> key) => write(key.clear);

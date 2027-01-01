@@ -1,15 +1,16 @@
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/models/common/account_type.dart';
-import 'package:pilinarafuture/features/accounts/data/records.dart';
-
 import 'dart:async';
 import 'dart:io';
 
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/data/records.dart';
+import 'package:pilinarafuture/models/common/account_type.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
 
 LoginAccount _account() => LoginAccount(
   BiliCookieJar.fromJson({
@@ -40,7 +41,7 @@ void main() {
     );
     Hive.init(tempDir.path);
     appStorage.regAdapter();
-    // LoginAccountAdapter.write 会经 LoginAccount.buvid 读 Pref，
+    // LoginAccountAdapter.write 会经 LoginAccount.buvid 读取本地设置，
     // 取不到时回退到 localCache 的指纹缓存，两个盒都要开
     localBoxes.setting = await Hive.openBox('test_setting_deleted_account');
     localBoxes.localCache = await Hive.openBox(
@@ -50,6 +51,23 @@ void main() {
   });
 
   setUp(accountRecords.clear);
+
+  test(
+    'anonymous identity migrates only after the new value is stored',
+    () async {
+      await prefs.remove(K.buvid);
+      await localBoxes.localCache.put(K.buvid.address, 'from-cache');
+      final removed = localBoxes.localCache.watch(key: K.buvid.address).first;
+      expect(AnonymousAccount().buvid, 'from-cache');
+      expect((await removed).deleted, isTrue);
+      expect(prefs.stored(K.buvid), 'from-cache');
+      await localBoxes.localCache.put(K.buvid.address, 'old');
+      expect(AnonymousAccount().buvid, 'from-cache');
+      expect(localBoxes.localCache.get(K.buvid.address), 'old');
+      await localBoxes.localCache.delete(K.buvid.address);
+      await prefs.remove(K.buvid);
+    },
+  );
 
   tearDownAll(() async {
     await Hive.close();

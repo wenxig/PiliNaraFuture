@@ -42,6 +42,7 @@ import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/display_modes.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/viewport.dart';
+import 'package:pilinarafuture/settings/visuals.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -50,7 +51,6 @@ import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 Future<void> _initTmpPath() async {
@@ -96,10 +96,10 @@ void main() async {
   } else {
     await NetworkProxy.refresh();
     HttpOverrides.global = ResourceHttpOverrides(
-      allowBadCertificates: kDebugMode || Pref.badCertificateCallback,
+      allowBadCertificates: kDebugMode || prefs.read(K.badCertificateCallback),
     );
   }
-  ScaledWidgetsFlutterBinding.instance.scaleFactor = Pref.uiScale;
+  ScaledWidgetsFlutterBinding.instance.scaleFactor = prefs.uiScale;
   final (directory, _, _, _) = await (
     resolveDownloadDirectory(),
     _initTmpPath(),
@@ -111,7 +111,7 @@ void main() async {
   if (PlatformUtils.isMobile) {
     if (PlatformUtils.isAndroid) MaxScreenSize.init();
     await Future.wait([
-      if (Pref.horizontalScreen) ?fullMode() else ?portraitUpMode(),
+      if (prefs.read(K.horizontalScreen)) ?fullMode() else ?portraitUpMode(),
       installMediaSystem(),
       connectMobilePlayer(),
     ]);
@@ -152,7 +152,7 @@ void main() async {
     }
   }
 
-  if (Pref.dynamicColor && !kIsWeb && !await appTheme.prepareSystemPalette()) {
+  if (prefs.dynamicColor && !kIsWeb && !await appTheme.prepareSystemPalette()) {
     await prefs.write(K.dynamicColor.to(false));
   }
 
@@ -170,7 +170,7 @@ void main() async {
   if (startup != null) {
     WidgetsBinding.instance.addPostFrameCallback((_) => startup.end());
   }
-  if (Pref.enableLog) {
+  if (prefs.read(K.enableLog)) {
     // 异常捕获 logo记录
     final customParameters = {
       'Build Time': DateFormatUtils.format(
@@ -197,7 +197,7 @@ void main() async {
   if (PlatformUtils.isDesktop) {
     final window = WindowManager.instance.getCurrent();
     if (window != null) {
-      final showTitleBar = Pref.showWindowTitleBar;
+      final showTitleBar = prefs.read(K.showWindowTitleBar);
       // macOS 隐藏标题栏时改用 contentUnderTitleBar，保持窗口可拖动
       final useContentUnderTitleBar = PlatformUtils.isMacOS && !showTitleBar;
       final (:minSize, :bounds, :shouldMaximize) = calcWindowBounds();
@@ -216,7 +216,8 @@ void main() async {
       if (Platform.isLinux && window.isFullScreen) window.isFullScreen = false;
       // Windows / macOS 有正常的 workArea，且已有 WindowController 的源头
       // 守卫，这里只给 Linux 上的 phosh 兜底。
-      if (Pref.isWindowMaximized || (Platform.isLinux && shouldMaximize)) {
+      if (prefs.read(K.isWindowMaximized) ||
+          (Platform.isLinux && shouldMaximize)) {
         window.maximize();
       }
       void show([_]) => window

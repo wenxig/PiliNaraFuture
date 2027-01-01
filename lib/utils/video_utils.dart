@@ -21,7 +21,6 @@ import 'package:pilinarafuture/settings/cdn.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/cdn_node_store.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 abstract final class VideoUtils {
   static String playedTimePos(Duration? playedTime, bool hasParams) {
@@ -161,7 +160,7 @@ abstract final class VideoUtils {
   }) {
     final upos = isBangumi == null ? null : prefs.bangumiUpos;
     if (upos != null &&
-        Pref.bangumiRoamingEnabled &&
+        prefs.read(K.bangumiRoamingEnabled) &&
         (isBangumi == true || prefs.read(K.bangumiUposForAll))) {
       defaultCDNService ??= upos;
       applyCustomCDN = false;
@@ -172,9 +171,9 @@ abstract final class VideoUtils {
       customHost: customHost,
       applyCustomCDN: applyCustomCDN,
       isAudio: isAudio,
-      bypassCdnPreference: useThreadRipper && Pref.enableThreadRipper,
+      bypassCdnPreference: useThreadRipper && prefs.read(K.enableThreadRipper),
     );
-    if (!useThreadRipper || !Pref.enableThreadRipper) {
+    if (!useThreadRipper || !prefs.read(K.enableThreadRipper)) {
       return result;
     }
     return ThreadRipperManager.I.rewritePlayable(

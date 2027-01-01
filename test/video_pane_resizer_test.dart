@@ -1,16 +1,18 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:pilinarafuture/pages/video/models/pane_geometry.dart';
-import 'package:pilinarafuture/pages/video/widgets/pane_resizer.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/pages/video/models/pane_geometry.dart';
+import 'package:pilinarafuture/pages/video/widgets/pane_resizer.dart';
+import 'package:pilinarafuture/settings/display.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
 
 void main() {
   test(
@@ -24,8 +26,8 @@ void main() {
         await directory.delete(recursive: true);
       });
       localBoxes.setting = await Hive.openBox('setting');
-      expect(Pref.videoPaneRatio, isNull);
-      expect(Pref.videoPaneShowDragHandle, isFalse);
+      expect(prefs.videoPaneRatio, isNull);
+      expect(prefs.read(K.videoPaneShowDragHandle), isFalse);
       for (final value in [
         null,
         '0.6',
@@ -37,33 +39,33 @@ void main() {
         double.infinity,
       ]) {
         await localBoxes.setting.put(SettingBoxKey.videoPaneRatio, value);
-        expect(Pref.videoPaneRatio, isNull);
+        expect(prefs.videoPaneRatio, isNull);
       }
       for (final value in [null, 'true', 1, false]) {
         await localBoxes.setting.put(
           SettingBoxKey.videoPaneShowDragHandle,
           value,
         );
-        expect(Pref.videoPaneShowDragHandle, isFalse);
+        expect(prefs.read(K.videoPaneShowDragHandle), isFalse);
       }
-      await Pref.saveVideoPaneRatio(0.6);
-      expect(Pref.videoPaneRatio, 0.6);
-      await Pref.saveVideoPaneShowDragHandle(true);
-      expect(Pref.videoPaneShowDragHandle, isTrue);
-      await Pref.saveVideoPaneShowDragHandle(false);
-      expect(Pref.videoPaneShowDragHandle, isFalse);
-      expect(Pref.videoPaneRatio, 0.6);
+      await prefs.saveVideoPaneRatio(0.6);
+      expect(prefs.videoPaneRatio, 0.6);
+      await prefs.saveVideoPaneShowDragHandle(true);
+      expect(prefs.read(K.videoPaneShowDragHandle), isTrue);
+      await prefs.saveVideoPaneShowDragHandle(false);
+      expect(prefs.read(K.videoPaneShowDragHandle), isFalse);
+      expect(prefs.videoPaneRatio, 0.6);
       await localBoxes.setting.put(SettingBoxKey.dynamicDetailRatio, [
         60.0,
         40.0,
       ]);
-      await Pref.saveVideoPaneRatio(null);
-      expect(Pref.videoPaneRatio, isNull);
+      await prefs.saveVideoPaneRatio(null);
+      expect(prefs.videoPaneRatio, isNull);
       expect(
         localBoxes.setting.containsKey(SettingBoxKey.videoPaneRatio),
         isFalse,
       );
-      expect(Pref.dynamicDetailRatio, [60.0, 40.0]);
+      expect(prefs.dynamicDetailRatio, [60.0, 40.0]);
     },
   );
 

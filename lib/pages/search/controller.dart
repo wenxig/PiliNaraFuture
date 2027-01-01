@@ -17,7 +17,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 final class SearchInputModel extends ViewModel {
   SearchInputModel(
@@ -43,10 +42,10 @@ final class SearchInputModel extends ViewModel {
   final _submission = RequestSlot();
   late final Signal<LoadingState<SearchTrendingData>> trendingState;
 
-  final recordSearchHistory = signal(Pref.recordSearchHistory);
-  final searchSuggestion = Pref.searchSuggestion;
-  final enableTrending = Pref.enableTrending;
-  final enableSearchRcmd = Pref.enableSearchRcmd;
+  final recordSearchHistory = signal(prefs.read(K.recordSearchHistory));
+  final searchSuggestion = prefs.read(K.searchSuggestion);
+  final enableTrending = prefs.read(K.enableHotKey);
+  final enableSearchRcmd = prefs.read(K.enableSearchRcmd);
 
   final _trending = RequestSlot();
   Future<void> queryTrendingList() => _trending.run((attempt) async {

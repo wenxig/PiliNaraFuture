@@ -31,11 +31,12 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/page.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/streams.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class DownloadPanel extends StatefulWidget {
@@ -67,8 +68,8 @@ class _DownloadPanelState extends State<DownloadPanel> {
   final ListController _listController = ListController();
 
   late final cidSet = SetSignal(widget.cidSet);
-  final _quality = signal(VideoQuality.fromCode(Pref.defaultVideoQa));
-  final _audioQuality = signal(AudioQuality.fromCode(Pref.defaultAudioQa));
+  final _quality = signal(VideoQuality.fromCode(prefs.defaultVideoQa));
+  final _audioQuality = signal(AudioQuality.fromCode(prefs.defaultAudioQa));
 
   late ColorScheme colorScheme;
 

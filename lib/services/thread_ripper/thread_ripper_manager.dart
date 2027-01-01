@@ -1,18 +1,19 @@
-import 'package:pilinarafuture/domain/content_range.dart';
-import 'package:pilinarafuture/domain/in_flight.dart';
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show debugPrint, kDebugMode, visibleForTesting;
 
+import 'package:pilinarafuture/domain/content_range.dart';
+import 'package:pilinarafuture/domain/in_flight.dart';
 import 'package:pilinarafuture/services/thread_ripper/classify.dart';
 import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 import 'package:pilinarafuture/services/thread_ripper/media_proxy_server.dart';
 import 'package:pilinarafuture/services/thread_ripper/media_transport.dart';
 import 'package:pilinarafuture/services/thread_ripper/media_transport_dio.dart';
-import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';
 import 'package:pilinarafuture/services/thread_ripper/outcome.dart';
+import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';
 import 'package:pilinarafuture/services/thread_ripper/scheduler.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 /// 应用级 Thread Ripper 装配：回环代理 + 每视频调度会话 + 描述符注册。
 ///
@@ -37,13 +38,16 @@ class ThreadRipperManager {
 
   final Set<MediaAbortHandle> _probesInFlight = {};
 
-  bool get enabled => Pref.enableThreadRipper;
+  bool get enabled => prefs.read(K.enableThreadRipper);
 
   /// 首个音视频 URL 在本地端口就绪后生成。绑定异常时沿用直连。
   Future<void> warm() async {
     if (enabled && !_proxy.disabled) {
       _ensureStarted();
-      await _starting!.timeout(const Duration(milliseconds: 350), onTimeout: () => null);
+      await _starting!.timeout(
+        const Duration(milliseconds: 350),
+        onTimeout: () => null,
+      );
     }
   }
 
@@ -79,7 +83,7 @@ class ThreadRipperManager {
         indexEndOf: (d) => d.indexEnd ?? -1,
       );
       final urls = {fallback, ...candidateUrls}.toList();
-      final effective = Pref.threadRipperBlockPcdn
+      final effective = prefs.read(K.threadRipperBlockPcdn)
           ? filterPcdnCandidates(urls)
           : urls;
       if (effective.isEmpty) return null;
@@ -220,24 +224,32 @@ class ThreadRipperManager {
       if (indexEnd == null) {
         continue;
       }
-      final urls = {fileKey, ...stream.playUrls.where((url) => url.isNotEmpty)}.toList();
-      final effective = Pref.threadRipperBlockPcdn ? filterPcdnCandidates(urls) : urls;
+      final urls = {
+        fileKey,
+        ...stream.playUrls.where((url) => url.isNotEmpty),
+      }.toList();
+      final effective = prefs.read(K.threadRipperBlockPcdn)
+          ? filterPcdnCandidates(urls)
+          : urls;
       if (effective.isEmpty) continue;
       final candidates = [
-        for (final url in effective) MediaCandidate(url: url, host: Uri.parse(url).host),
+        for (final url in effective)
+          MediaCandidate(url: url, host: Uri.parse(url).host),
       ];
-      specs.add(PreloadSpec(
-        key: fileKey,
-        descriptor: MediaDescriptor(
-          originalUrl: fileKey,
-          candidates: candidates,
-          isAudio: stream.isAudio,
-          totalSize: null,
-          bandWidth: stream.bandWidth,
+      specs.add(
+        PreloadSpec(
+          key: fileKey,
+          descriptor: MediaDescriptor(
+            originalUrl: fileKey,
+            candidates: candidates,
+            isAudio: stream.isAudio,
+            totalSize: null,
+            bandWidth: stream.bandWidth,
+            indexEnd: indexEnd,
+          ),
           indexEnd: indexEnd,
         ),
-        indexEnd: indexEnd,
-      ));
+      );
     }
     if (specs.isNotEmpty) {
       session.registerPreload(specs);
@@ -303,10 +315,16 @@ class ThreadRipperManager {
     return _totalProbes.run(fileKey, () => _doProbeTotal(descriptor, _session));
   }
 
-  Future<int?> _doProbeTotal(MediaDescriptor descriptor, ThreadRipperSession? session) async {
+  Future<int?> _doProbeTotal(
+    MediaDescriptor descriptor,
+    ThreadRipperSession? session,
+  ) async {
     final result = Completer<int?>();
     final hosts = <String>{};
-    final sources = descriptor.candidates.where((c) => hosts.add(c.host)).take(2).toList();
+    final sources = descriptor.candidates
+        .where((c) => hosts.add(c.host))
+        .take(2)
+        .toList();
     if (sources.isEmpty) return null;
     final handles = <MediaAbortHandle>[];
     var remaining = sources.length;
@@ -317,10 +335,13 @@ class ThreadRipperManager {
       unawaited(() async {
         try {
           final response = await _transportOrNull.open(
-            MediaFetchRequest(url: source.url, start: 0, end: 0), handle,
+            MediaFetchRequest(url: source.url, start: 0, end: 0),
+            handle,
           );
           await response.body.listen(null, onError: (Object _) {}).cancel();
-          final range = parseContentRange(response.headers['content-range']?.firstOrNull);
+          final range = parseContentRange(
+            response.headers['content-range']?.firstOrNull,
+          );
           final verdict = classifyResponse(
             status: response.statusCode,
             redirected: response.redirected,
@@ -328,7 +349,9 @@ class ThreadRipperManager {
             contentRange: range,
             expected: (start: 0, end: 0, total: null, addressExpired: false),
           );
-          if (!result.isCompleted && verdict.outcome == MediaOutcome.ok && (verdict.total ?? 0) > 0) {
+          if (!result.isCompleted &&
+              verdict.outcome == MediaOutcome.ok &&
+              (verdict.total ?? 0) > 0) {
             result.complete(verdict.total);
           }
         } catch (_) {
@@ -339,7 +362,10 @@ class ThreadRipperManager {
       }());
     }
     try {
-      final total = await result.future.timeout(const Duration(milliseconds: 600), onTimeout: () => null);
+      final total = await result.future.timeout(
+        const Duration(milliseconds: 600),
+        onTimeout: () => null,
+      );
       if (total == null || !identical(session, _session)) return null;
       _learnTotal(descriptor.originalUrl, total);
       return total;
@@ -388,16 +414,22 @@ class _TotalLearningAccelerator implements MediaAccelerator {
   final ThreadRipperManager _manager;
 
   @override
-  Future<AcceleratedResponse?> serve(MediaDescriptor descriptor, RangeRequest range) async {
+  Future<AcceleratedResponse?> serve(
+    MediaDescriptor descriptor,
+    RangeRequest range,
+  ) async {
     final session = _manager._session;
     if (session == null) return null;
-    if (descriptor.totalSize != null || session.knownTotal(descriptor.originalUrl) != null) {
+    if (descriptor.totalSize != null ||
+        session.knownTotal(descriptor.originalUrl) != null) {
       return session.serve(descriptor, range);
     }
     final total = await _manager._probeTotal(descriptor);
     if (total == null || !identical(session, _manager._session)) return null;
     final token = _manager._tokenByFile[descriptor.originalUrl];
-    final learned = token == null ? null : ThreadRipperManager._proxy.registry.lookup(token);
+    final learned = token == null
+        ? null
+        : ThreadRipperManager._proxy.registry.lookup(token);
     return learned == null ? null : session.serve(learned, range);
   }
 }

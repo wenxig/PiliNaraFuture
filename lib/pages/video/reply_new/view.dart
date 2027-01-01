@@ -31,12 +31,12 @@ import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.da
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/pages/video/reply_search_item/view.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/latex_to_unicode.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class ReplyPage extends CommonRichTextPubPage {
@@ -88,7 +88,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
   }
 
   late final darkVideoPage =
-      widget.playback?.supportsImages == true && Pref.darkVideoPage;
+      widget.playback?.supportsImages == true && prefs.read(K.darkVideoPage);
 
   @override
   Widget build(BuildContext context) {

@@ -1,13 +1,13 @@
 import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 final _remarkVersion = signal(0);
 void refreshRemarks() => _remarkVersion.value++;
 
 bool get replaceNames {
   _remarkVersion.value;
-  return Pref.remarkReplaceName;
+  return prefs.read(K.remarkReplaceName);
 }
 
 /// Inline labels preserve line breaks. Names only use the first line.

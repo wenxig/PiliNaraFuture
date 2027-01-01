@@ -19,7 +19,7 @@ import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class HotPage extends StatefulWidget {
   const HotPage({super.key, this.create});
@@ -107,7 +107,7 @@ class _HotPageState extends State<HotPage>
           physics: const AlwaysScrollableScrollPhysics(),
           controller: controller.scrollController,
           slivers: [
-            if (Pref.showHotRcmd)
+            if (prefs.read(K.showHotRcmd))
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const .only(left: 12, top: 12, right: 12),

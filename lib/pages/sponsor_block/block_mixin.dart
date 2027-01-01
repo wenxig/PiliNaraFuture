@@ -17,15 +17,15 @@ import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/settings/playback.dart';
 import 'package:pilinarafuture/settings/segments.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 mixin BlockConfigMixin {
-  late final pgcSkipType = Pref.pgcSkipType;
+  late final pgcSkipType = prefs.pgcSkipType;
   late final enablePgcSkip = pgcSkipType != SkipType.disable;
-  late final enableSponsorBlock = Pref.enableSponsorBlock;
+  late final enableSponsorBlock = prefs.read(K.enableSponsorBlock);
   late final enableBlock = enableSponsorBlock || enablePgcSkip;
   late final _rules = prefs.segmentRules;
   late final blockLimit = prefs.read(K.blockLimit) * 1000;
@@ -283,7 +283,7 @@ mixin BlockMixin {
         if (duration == null || !duration.isFinite || duration <= 0) return;
         _segmentSourceIsBlock = effectiveIsBlock;
         final config = effectiveUseBlockConfig ? blockConfig : null;
-        final policy = config?._policy ?? (SegmentType _) => Pref.pgcSkipType;
+        final policy = config?._policy ?? (SegmentType _) => prefs.pgcSkipType;
         // A post response may repeat existing IDs. Anonymous course
         // markers have no server identity and must remain distinct.
         final seen = {

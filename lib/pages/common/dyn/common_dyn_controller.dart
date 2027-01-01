@@ -7,8 +7,9 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
 import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_mixin.dart';
+import 'package:pilinarafuture/settings/display.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 mixin DynReplyLocateMixin on MainReplyLocateMixin {
   Int64? targetSecondRpId; // jump
@@ -32,10 +33,10 @@ abstract class CommonDynController extends ReplyController<MainListReply>
 
   late final Signal<bool> showTitle = signal(false);
 
-  late final horizontalPreview = Pref.horizontalPreview;
-  late final List<double> ratio = Pref.dynamicDetailRatio;
+  late final horizontalPreview = prefs.read(K.horizontalPreview);
+  late final List<double> ratio = prefs.dynamicDetailRatio;
 
-  late final showDynActionBar = Pref.showDynActionBar;
+  late final showDynActionBar = prefs.read(K.showDynActionBar);
 
   @override
   Future<LoadingState<MainListReply>> customGetData() => replyLists.mainList(

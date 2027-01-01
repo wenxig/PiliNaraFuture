@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 mixin GridMixin {
   late final gridDelegate = Grid.videoCardHDelegate();
@@ -17,7 +17,7 @@ mixin GridMixin {
 }
 
 abstract final class Grid {
-  static double get smallCardWidth => Pref.smallCardWidth;
+  static double get smallCardWidth => prefs.read(K.smallCardWidth);
 
   static SliverGridDelegateWithMaxCrossAxisExtent videoCardHDelegate({
     double mainAxisExtent = 110,

@@ -8,9 +8,10 @@ import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/publish_panel_type.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/visuals.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/chat_bottom_panel_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 abstract class CommonPublishPage<T> extends StatefulWidget {
   const CommonPublishPage({
@@ -70,7 +71,7 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
     this.panelType = Signal(panelType);
     controller = ChatBottomPanelContainerController<PanelType>(
       data: panelType,
-      uiScale: Pref.uiScale,
+      uiScale: prefs.uiScale,
       currentPanelType: panelType == .none ? .none : .other,
     );
 

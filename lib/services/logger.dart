@@ -1,11 +1,12 @@
 import 'dart:convert';
 
-import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/services/error_reporting.dart';
 import 'package:catcher_2/utils/log_printer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
+
+import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
+import 'package:pilinarafuture/services/error_reporting.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 final logger = PiliLogger();
 
@@ -28,11 +29,12 @@ class PiliLogger extends Logger {
     DateTime? time,
   }) {
     // 如果日志开关关闭，且不是调试模式，则直接返回，不处理任何逻辑（节省性能）
-    if (!Pref.enableLog && !kDebugMode) {
+    if (!prefs.read(K.enableLog) && !kDebugMode) {
       return;
     }
 
-    if (Pref.enableLog && (level == Level.error || level == Level.fatal)) {
+    if (prefs.read(K.enableLog) &&
+        (level == Level.error || level == Level.fatal)) {
       try {
         Catcher2.reportCheckedError(
           error ?? message ?? 'Unknown error',

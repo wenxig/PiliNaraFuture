@@ -17,9 +17,9 @@ import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/chat_overlay.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get dmSettings => [
   NormalModel(
@@ -64,7 +64,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_4dba62bf'),
     key: K.danmakuShowArea,
-    read: () => Pref.danmakuShowArea,
+    read: () => prefs.read(K.danmakuShowArea),
     min: 0.1,
     max: 1,
     onSaved: (value) => DanmakuOptions.danmakuShowArea = value.toDouble(),
@@ -72,7 +72,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_d3d8e708'),
     key: K.danmakuOpacity,
-    read: () => Pref.danmakuOpacity,
+    read: () => prefs.read(K.danmakuOpacity),
     min: 0,
     max: 1,
   ),
@@ -87,7 +87,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_ba0be1da'),
     key: K.danmakuFontScale,
-    read: () => Pref.danmakuFontScale,
+    read: () => prefs.danmakuFontScale,
     min: 0.5,
     max: 2.5,
     onSaved: (value) => DanmakuOptions.danmakuFontScale = value.toDouble(),
@@ -95,7 +95,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_88a72d5d'),
     key: K.danmakuFontScaleFS,
-    read: () => Pref.danmakuFontScaleFS,
+    read: () => prefs.danmakuFontScaleFS,
     min: 0.5,
     max: 2.5,
     onSaved: (value) => DanmakuOptions.danmakuFontScaleFS = value.toDouble(),
@@ -110,7 +110,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_bcaae0a9'),
     key: K.danmakuFontWeight,
-    read: () => Pref.danmakuFontWeight,
+    read: () => prefs.danmakuFontWeight,
     min: 0,
     max: 8,
     onSaved: (value) => DanmakuOptions.danmakuFontWeight = value.toInt(),
@@ -118,7 +118,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_423497f0'),
     key: K.danmakuStrokeWidth,
-    read: () => Pref.danmakuStrokeWidth,
+    read: () => prefs.danmakuStrokeWidth,
     min: 0,
     max: 5,
     onSaved: (value) => DanmakuOptions.danmakuStrokeWidth = value.toDouble(),
@@ -126,7 +126,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_6cb98144'),
     key: K.danmakuDuration,
-    read: () => Pref.danmakuDuration,
+    read: () => prefs.read(K.danmakuDuration),
     min: 1,
     max: 50,
     onSaved: (value) => DanmakuOptions.danmakuDuration = value.toDouble(),
@@ -134,7 +134,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_96221278'),
     key: K.danmakuStaticDuration,
-    read: () => Pref.danmakuStaticDuration,
+    read: () => prefs.read(K.danmakuStaticDuration),
     min: 1,
     max: 50,
     onSaved: (value) => DanmakuOptions.danmakuStaticDuration = value.toDouble(),
@@ -142,7 +142,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_d1e24601'),
     key: K.danmakuWeight,
-    read: () => Pref.danmakuWeight,
+    read: () => prefs.read(K.danmakuWeight),
     min: 0,
     max: 11,
     onSaved: (value) => DanmakuOptions.danmakuWeight = value.toInt(),
@@ -172,7 +172,7 @@ List<SettingsModel> get dmSettings => [
     subtitle: tr('pages.setting.models.dm_settings.subtitle_91e20991'),
     leading: const Icon(CustomIcons.dm_settings),
     getTrailing: (theme) => Text(
-      Pref.danmakuLineHeight.toString(),
+      prefs.read(K.danmakuLineHeight).toString(),
       style: theme.textTheme.titleSmall,
     ),
     onTap: _showDmHeightDialog,
@@ -219,14 +219,14 @@ List<SettingsModel> get dmSettings => [
     leading: const Icon(Icons.show_chart),
     getSubtitle: () => tr(
       'pages.setting.models.dm_settings.getsubtitle_82d489ea',
-      [Pref.dmChartSource.label],
+      [prefs.dmChartSource.label],
     ),
     onTap: _showDmChartSourceDialog,
   ),
 ];
 
 void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
-  String danmakuLineHeight = Pref.danmakuLineHeight.toString();
+  String danmakuLineHeight = prefs.read(K.danmakuLineHeight).toString();
   showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
@@ -275,7 +275,7 @@ Future<void> _showDmChartSourceDialog(
     context: context,
     builder: (context) => SelectDialog<DmChartSource>(
       title: tr('pages.setting.models.dm_settings.title_16d3d3be'),
-      value: Pref.dmChartSource,
+      value: prefs.dmChartSource,
       values: DmChartSource.values.map((e) => (e, e.label)).toList(),
       subtitleBuilder: (context, index, value) => Text(
         DmChartSource.values[index].desc,
@@ -284,7 +284,7 @@ Future<void> _showDmChartSourceDialog(
     ),
   );
   if (res != null) {
-    await prefs.write(K.dmChartSource.to(res.index));
+    await prefs.write(K.dmChartSource.select(res));
     setState();
   }
 }

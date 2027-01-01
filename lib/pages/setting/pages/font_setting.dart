@@ -11,9 +11,11 @@ import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart
 import 'package:pilinarafuture/pages/setting/widgets/searchable_picker.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/chat_overlay.dart';
+import 'package:pilinarafuture/settings/fonts.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/visuals.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// 弹幕字体来源（下拉内置项）；选择已导入字体时下拉值为该字体的池 key
 enum DanmakuFontSource { global, system }
@@ -43,10 +45,10 @@ class _FontSettingPageState extends State<FontSettingPage> {
   // ignore: deprecated_member_use
   static final _normalFontWeight = FontWeight.normal.index;
 
-  String? _selectedFont = Pref.appFont;
+  String? _selectedFont = prefs.stored(K.appFont);
   // ignore: deprecated_member_use
-  int _selectedWeight = Pref.appFontWeight.index;
-  double _selectedScale = Pref.defaultTextScale;
+  int _selectedWeight = prefs.appFontWeight.index;
+  double _selectedScale = prefs.defaultTextScale;
 
   /// 弹幕字体选择：DanmakuFontSource 或已导入字体的池 key
   Object? _selectedDanmaku = _initialDanmakuSelection();
@@ -55,13 +57,13 @@ class _FontSettingPageState extends State<FontSettingPage> {
   late ColorScheme colorScheme;
 
   static Object? _initialDanmakuSelection() {
-    if (!Pref.enableCustomDanmakuFont) {
+    if (!prefs.read(K.enableCustomDanmakuFont)) {
       return DanmakuFontSource.system;
     }
-    return switch (Pref.danmakuFontSyncMode) {
+    return switch (prefs.danmakuFontSyncMode) {
       DanmakuFontSyncMode.system => DanmakuFontSource.system,
       DanmakuFontSyncMode.custom =>
-        Pref.customDanmakuFontFamily ?? DanmakuFontSource.global,
+        prefs.customDanmakuFontFamily ?? DanmakuFontSource.global,
       _ => DanmakuFontSource.global,
     };
   }
@@ -117,9 +119,10 @@ class _FontSettingPageState extends State<FontSettingPage> {
     prefs.writeChanged([
       K.appFont.optional(_selectedFont),
       K.appFontWeightV2.optional(_selectedWeight),
+      K.appFontWeight.clear,
       K.defaultTextScale.to(_selectedScale),
       K.enableCustomDanmakuFont.to(enable),
-      K.danmakuFontSyncMode.to(mode.index),
+      K.danmakuFontSyncMode.select(mode),
       K.customDanmakuFontFamily.optional(danmakuFamily),
     ]);
 
@@ -350,8 +353,8 @@ class _FontSettingPageState extends State<FontSettingPage> {
                     child: Slider(
                       padding: .zero,
                       value: _selectedScale,
-                      min: Pref.minTextScale,
-                      max: Pref.maxTextScale,
+                      min: VisualSettings.minTextScale,
+                      max: VisualSettings.maxTextScale,
                       divisions: 15,
                       secondaryTrackValue: 1,
                       label: _selectedScale == 1.0

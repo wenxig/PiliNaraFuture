@@ -1,17 +1,16 @@
-import 'package:pilinarafuture/domain/in_flight.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-
 import 'dart:async' show Future, unawaited;
 import 'dart:ui' as ui;
 
-import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/models_new/video/video_play_info/dm_mask.dart';
-import 'package:pilinarafuture/pages/danmaku/mask/parser.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_parsing/path_parsing.dart';
+
+import 'package:pilinarafuture/domain/in_flight.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/models_new/video/video_play_info/dm_mask.dart';
+import 'package:pilinarafuture/pages/danmaku/mask/parser.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
 
 final class DanmakuMaskRange {
   const DanmakuMaskRange({required this.bytes, required this.totalLength});
@@ -426,7 +425,7 @@ final class DanmakuMaskController {
     if (kDebugMode) debugPrint('danmaku mask $action: $error');
   }
 
-  static bool _readEnabled() => Pref.enableDanmakuMask;
+  static bool _readEnabled() => prefs.read(K.enableDanmakuMask);
 }
 
 final class _DanmakuMaskCancelledException implements Exception {

@@ -37,7 +37,11 @@ final Stream<int> updates = prefs.watch(K.exampleCount);
 await prefs.reset(K.exampleCount);
 ```
 
-同一存储区多项修改使用 `prefs.writeAll([K.exampleCount.to(5), K.autoPlayEnable.to(true)])`。只提交变化值可用 `writeChanged`。对于由专页决定运行时默认值或需要区分缺失值的字段，声明 `storageType`，通过 `prefs.stored(K.themeMode)` 读取可空值，`K.themeMode.setOrRemove(null)` 可清除覆盖。枚举编码使用 `enum` 指定允许的枚举域。运行时生效、权限和复杂排序由对应专页处理。
+同一存储区多项修改使用 `prefs.writeAll([K.exampleCount.to(5), K.autoPlayEnable.to(true)])`。只提交变化值可用 `writeChanged`。对于由专页决定运行时默认值或需要区分缺失值的字段，声明 `storageType`，通过 `prefs.stored(K.themeMode)` 读取可空值，`K.themeMode.clear` 可清除覆盖。枚举编码使用 `enum` 指定允许的枚举域。运行时生效、权限和复杂排序由对应专页处理。
+
+整数枚举会生成带类型的 `ChoiceKey<E>`，例如 `prefs.choice(K.themeMode, ThemeType.system)` 和 `await prefs.write(K.themeMode.select(ThemeType.dark))`。旧备份继续存序号，新写入会检查枚举范围。已经发布的序号不可调换。
+
+简单字段直接使用生成的键。多字段联动、旧值回退和设备默认值放在 `lib/settings` 中各自业务的 `Settings` 扩展里。读取设置时避免写盘，清理旧字段应随显式保存或迁移完成。测试可为同一个存储实例注入不同的设备参数，验证平台差异。
 
 ## 开关与平台默认值
 

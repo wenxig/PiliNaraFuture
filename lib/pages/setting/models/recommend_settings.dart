@@ -7,15 +7,15 @@ import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/settings/recommendations.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get recommendSettings => [
   NormalModel(
     title: tr('pages.setting.models.recommend_settings.title_5220ffc2'),
     leading: const Icon(Icons.model_training_outlined),
-    getSubtitle: () => Pref.rcmdSources.map((e) => e.label).join(' → '),
+    getSubtitle: () => prefs.rcmdSources.map((e) => e.label).join(' → '),
     onTap: _showRcmdModeDialog,
   ),
   getVideoFilterSelectModel(
@@ -24,8 +24,8 @@ List<SettingsModel> get recommendSettings => [
     key: K.rcmdLoadLimit,
     values: [0, 10, 20, 30],
     isFilter: false,
-    getValue: () => Pref.rcmdLoadLimit,
-    saveValue: Pref.setRcmdLoadLimit,
+    getValue: () => prefs.rcmdLoadLimit,
+    saveValue: prefs.setRcmdLoadLimit,
     valueLabelBuilder: (value) => value == 0
         ? tr(
             'pages.setting.models.recommend_settings.valuelabelbuilder_65feea2c',
@@ -122,7 +122,7 @@ List<SettingsModel> get recommendSettings => [
   NormalModel(
     title: tr('pages.setting.models.recommend_settings.title_0a4daa34'),
     leading: const Icon(Icons.block_outlined),
-    getSubtitle: () => Pref.rcmdSources.contains(RcmdSource.app)
+    getSubtitle: () => prefs.rcmdSources.contains(RcmdSource.app)
         ? tr('pages.setting.models.recommend_settings.getsubtitle_c8e2dea8')
         : tr('pages.setting.models.recommend_settings.getsubtitle_68dc0f81'),
     getTrailing: (_) => StreamBuilder<String>(
@@ -132,8 +132,8 @@ List<SettingsModel> get recommendSettings => [
             event == SettingBoxKey.removeBlockedRcmd,
       ),
       builder: (_, _) => Switch(
-        value: Pref.removeBlockedRcmd,
-        onChanged: Pref.rcmdSources.contains(RcmdSource.app)
+        value: prefs.read(K.removeBlockedRcmd),
+        onChanged: prefs.rcmdSources.contains(RcmdSource.app)
             ? (value) {
                 prefs.write(K.removeBlockedRcmd.to(value));
               }
@@ -141,10 +141,10 @@ List<SettingsModel> get recommendSettings => [
       ),
     ),
     onTap: (context, setState) {
-      if (!Pref.rcmdSources.contains(RcmdSource.app)) {
+      if (!prefs.rcmdSources.contains(RcmdSource.app)) {
         return;
       }
-      prefs.write(K.removeBlockedRcmd.to(!Pref.removeBlockedRcmd));
+      prefs.write(K.removeBlockedRcmd.to(!prefs.read(K.removeBlockedRcmd)));
       setState();
     },
   ),
@@ -208,7 +208,7 @@ Future<void> _showRcmdModeDialog(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<RcmdSource>(
       title: Text(tr('pages.setting.models.recommend_settings.text_58502cb7')),
-      initValues: Pref.rcmdSources,
+      initValues: prefs.rcmdSources,
       values: {for (final source in RcmdSource.values) source: source.label},
       minSelections: 1,
       subtitleBuilder: (context, source) => Text(switch (source) {
@@ -225,7 +225,7 @@ Future<void> _showRcmdModeDialog(
     ),
   );
   if (res == null || res.isEmpty) return;
-  await Pref.setRcmdSources(res);
+  await prefs.setRcmdSources(res);
   setState();
   SmartDialog.showToast(
     tr('pages.setting.models.recommend_settings.showtoast_dc36482e', [

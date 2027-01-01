@@ -67,6 +67,7 @@ import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/projection.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/super_chat.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -74,7 +75,6 @@ import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 const baseWhite = Color(0xFFEEEEEE);
@@ -744,7 +744,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   /// [manual] 为三点菜单手动触发：不受设置开关约束
   bool _shouldStartLivePip({bool fromPop = false, bool manual = false}) {
     if (!liveController.ownsPlayback) return false;
-    if (!manual && !Pref.enableInAppPip) {
+    if (!manual && !prefs.read(K.enableInAppPip)) {
       return false;
     }
     if (liveMiniPlayer.active) {

@@ -39,9 +39,9 @@ import 'package:pilinarafuture/models_new/live/live_search/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/data.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/data.dart';
 import 'package:pilinarafuture/models_new/live/room_board.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 
 abstract final class LiveHttp {
@@ -574,7 +574,7 @@ abstract final class LiveHttp {
       (body) => SuperChatData.fromJson(
         body['data'],
         roomId,
-        showMedal: Pref.showMedal,
+        showMedal: prefs.read(K.showMedal),
       ),
     );
   }

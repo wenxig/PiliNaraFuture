@@ -25,7 +25,6 @@ import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class _VideoCustomAction {
@@ -418,7 +417,7 @@ class VideoPopupMenu extends StatelessWidget {
             const Icon(MdiIcons.clockTimeEightOutline, size: 16),
             () => addToWatchLater(bvid: videoItem.bvid),
           ),
-        if (videoItem.cid != null && Pref.enableAi)
+        if (videoItem.cid != null && prefs.read(K.enableAi))
           _VideoCustomAction(
             tr('common.widgets.video_popup_menu.videocustomaction_9d84b691'),
             const Icon(CustomIcons.ai_circle, size: 16),

@@ -1,15 +1,15 @@
-import 'package:pilinarafuture/domain/random_text.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:convert' show JsonEncoder;
 import 'dart:math' show Random;
 
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart' show Pref;
-import 'package:pilinarafuture/services/error_reporting.dart';
 import 'package:flutter/services.dart'
     show Clipboard, ClipboardData, MethodChannel;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/random_text.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/services/error_reporting.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 abstract final class Utils {
   static final random = Random();
@@ -68,7 +68,7 @@ abstract final class Utils {
   /// `@pragma('vm:notify-debugger-on-exception')` to allow an attached debugger
   /// to treat the exception as unhandled.
   static void reportError(Object exception, [StackTrace? stack]) {
-    if (Pref.enableLog) {
+    if (prefs.read(K.enableLog)) {
       try {
         Catcher2.reportCheckedError(exception, stack);
       } catch (_) {}

@@ -98,7 +98,6 @@ import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 part 'widgets.dart';
@@ -1439,8 +1438,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     if (raw > 1 &&
         current < 1 &&
         !plPlayerController.volumeBoostUnlocked &&
-        Pref.enableAppVolume &&
-        Pref.enableVolumeBoost) {
+        prefs.read(K.enableAppVolume) &&
+        prefs.read(K.enableVolumeBoost)) {
       SmartDialog.showToast(
         tr('plugin.pl_player.view.view.showtoast_b13f8916'),
       );

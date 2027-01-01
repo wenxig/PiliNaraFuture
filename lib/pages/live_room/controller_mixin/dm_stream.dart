@@ -8,7 +8,7 @@ mixin _LiveDMStreamMixin
       room: () => roomId,
       boardRoom: () => roomInfoH5.peek()?.roomInfo?.roomId ?? roomId,
       blocked: isBlocked,
-      showMedal: () => Pref.showMedal,
+      showMedal: () => prefs.read(K.showMedal),
       superChat: () => showSuperChat,
     ).bind(_deliver),
     onError: (_) {

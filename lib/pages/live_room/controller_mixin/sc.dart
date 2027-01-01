@@ -4,9 +4,9 @@ mixin _LiveSCMixin on ViewModel, _LiveDataMixin {
   late final fsSC = Signal<SuperChatItem?>(null);
   bool get enableFSSC => prefs.read(K.enableFullScreenSC);
 
-  final superChatType = Pref.superChatType;
+  final superChatType = prefs.superChatType;
   late final showSuperChat = superChatType != SuperChatType.disable;
-  final superChatTimeType = Pref.superChatTimeType;
+  final superChatTimeType = prefs.superChatTimeType;
   late final ListSignal<SuperChatItem> superChatMsg = ListSignal(
     <SuperChatItem>[],
   );

@@ -22,9 +22,10 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/video/reply_new/view.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/settings/replies.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 mixin MainReplyLocateMixin on ReplyController<MainListReply> {
   bool _located = false;
@@ -109,13 +110,13 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
   bool get hasFooter => true;
 
   // comment antifraud
-  late final _enableCommAntifraud = Pref.enableCommAntifraud;
-  late final _biliSendCommAntifraud = Pref.biliSendCommAntifraud;
+  late final _enableCommAntifraud = prefs.read(K.enableCommAntifraud);
+  late final _biliSendCommAntifraud = prefs.biliSendCommAntifraud;
   bool get enableCommAntifraud =>
       _enableCommAntifraud || _biliSendCommAntifraud;
   String get sourceId => oid.toString();
 
-  ReplySortType get prefSortType => Pref.replySortType;
+  ReplySortType get prefSortType => prefs.replySortType;
 
   @override
   void initialize() {

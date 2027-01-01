@@ -202,6 +202,9 @@ final class Architecture {
     for (final MapEntry(key: file, value: src) in sources.entries) {
       final module = moduleOf(file);
       final layer = _featureLayer(file);
+      if (file == 'utils/storage_pref.dart') {
+        yield 'Use typed keys or a feature extension on Settings: $file';
+      }
       for (final target in src.dependencies.keys) {
         if (target.startsWith('dart:')) continue;
         if (!target.startsWith('package:') &&

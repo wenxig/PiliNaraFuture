@@ -5,8 +5,9 @@ import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/visuals.dart';
 
 class NetworkImgLayer extends StatelessWidget {
   const NetworkImgLayer({
@@ -38,7 +39,7 @@ class NetworkImgLayer extends StatelessWidget {
   final Alignment alignment;
   final bool? cacheWidth;
 
-  static Color? reduceLuxColor = Pref.reduceLuxColor;
+  static Color? reduceLuxColor = prefs.reduceLuxColor;
   static bool reduce = false;
 
   @override

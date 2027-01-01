@@ -10,7 +10,7 @@ import 'package:pilinarafuture/pages/later/widgets/video_card_h_later.dart';
 import 'package:pilinarafuture/pages/later_search/controller.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/routes/_session/later-search/input.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class LaterSearchPage extends StatefulWidget {
   final LaterSearch input;
@@ -24,7 +24,7 @@ class LaterSearchPage extends StatefulWidget {
 class _LaterSearchPageState
     extends CommonSearchPageState<LaterSearchPage, LaterData, LaterItemModel>
     with GridMixin {
-  late final enablePlayAll = Pref.enablePlayAll;
+  late final enablePlayAll = prefs.read(K.enablePlayAll);
 
   @override
   late final LaterSearchController controller = own(

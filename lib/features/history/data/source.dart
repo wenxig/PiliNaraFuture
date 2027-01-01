@@ -4,14 +4,13 @@ import 'package:pilinarafuture/features/history/application/session.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models_new/history/data.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 final _sources = Expando<HistorySource>();
 HistorySource get activeHistory {
   final account = activeAccounts.history;
   return _sources[account] ??= HistorySource(
     session: HistorySession(
-      initial: Pref.historyPause,
+      initial: prefs.read(K.historyPause),
       current: () => identical(account, activeAccounts.history),
       read: () => UserHttp.historyStatus(account: account),
       pause: (value) => UserHttp.pauseHistory(value, account: account),

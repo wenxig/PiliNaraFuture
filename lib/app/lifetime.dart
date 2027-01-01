@@ -19,10 +19,10 @@ import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/lifetime.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/desktop/tray_controller.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/write_buffer.dart';
 
 AppHost hostApplication({
@@ -30,7 +30,7 @@ AppHost hostApplication({
   required KeyEventResult Function(KeyEvent) keyHandler,
   required LifecycleTask stopDownloads,
 }) {
-  final log = Pref.enableLog;
+  final log = prefs.read(K.enableLog);
   final desktop = PlatformUtils.isDesktop;
   final links = PlatformLinks(nav.links);
   final uploads = VideoUploads(const CreativeUpload().upload, activeAccounts);

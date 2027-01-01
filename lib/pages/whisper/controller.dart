@@ -10,8 +10,8 @@ import 'package:pilinarafuture/grpc/im.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msgfeed_unread.dart';
 import 'package:pilinarafuture/router/route_id.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 typedef MsgFeedTopItem = ({
   bool enabled,
@@ -31,7 +31,7 @@ final class WhisperController extends InboxController {
   }
 
   late final List<MsgFeedTopItem> msgFeedTopItems;
-  final disableLikeMsg = Pref.disableLikeMsg;
+  final disableLikeMsg = prefs.read(K.disableLikeMsg);
   late final ListSignal<int> unreadCounts;
 
   @override

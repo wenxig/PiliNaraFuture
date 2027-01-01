@@ -1,12 +1,13 @@
 import 'dart:io' show Directory, File;
 
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/platform/environment.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 Future<Directory> _cacheDirectoryProvider() async {
   final tmpDirPath = await PathProviderPlatform.instance.getTemporaryPath();
@@ -25,7 +26,7 @@ abstract final class CacheManager {
   static late final DefaultCacheManager manager;
 
   static Future<void> ensureInitialized() => DefaultCacheManager.init(
-    maxNrOfCacheLength: Pref.maxCacheSize.toInt(),
+    maxNrOfCacheLength: (prefs.stored(K.maxCacheSize) ?? 1 << 30).toInt(),
     cacheDirectoryProvider: _cacheDirectoryProvider,
   ).then((i) => manager = i);
 

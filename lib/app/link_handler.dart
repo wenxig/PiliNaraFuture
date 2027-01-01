@@ -21,13 +21,13 @@ import 'package:pilinarafuture/router/links.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/bubble/input.dart';
 import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -36,7 +36,7 @@ final class AppLinkHandler extends LinkNavigation {
   static final uriDigitRegExp = RegExp(r'/(\d+)');
 
   @override
-  bool get preferExternal => Pref.openInBrowser;
+  bool get preferExternal => prefs.read(K.openInBrowser);
   @override
   Future<void> launch(String url) => LinkOpener.open(url);
 

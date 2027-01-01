@@ -34,12 +34,12 @@ import 'package:pilinarafuture/platform/web_cookies.dart';
 import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/plugin/linux_webview.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/linux_cookie_manager.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 final _prefixRegex = RegExp(r'^(?!(https?://))\S+://', caseSensitive: false);
@@ -221,7 +221,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
       _applyFullscreen(previous);
     }
     if (_changedOrientation) {
-      unawaited(Pref.horizontalScreen ? fullMode() : portraitUpMode());
+      unawaited(prefs.read(K.horizontalScreen) ? fullMode() : portraitUpMode());
     }
     if (PlatformUtils.isAndroid) routeObserver.unsubscribe(this);
     _linuxController = null;

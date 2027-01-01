@@ -12,7 +12,8 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_media_file_info.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/streams.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
 abstract final class DownloadHttp {
@@ -34,7 +35,7 @@ abstract final class DownloadHttp {
       seasonId: entry.seasonId,
       epid: ep?.episodeId,
       qn: entry.preferedVideoQuality,
-      tryLook: !isLogin && Pref.p1080,
+      tryLook: !isLogin && prefs.read(K.p1080),
       videoType: switch (ep?.from) {
         'pugv' => VideoType.pugv,
         != null when isLogin => VideoType.pgc,
@@ -56,7 +57,7 @@ abstract final class DownloadHttp {
           entry.preferedVideoQuality,
           response.acceptQuality,
           response.supportFormats!,
-          Pref.preferCodecs,
+          prefs.preferCodecs,
         );
         final videoUrl = VideoUtils.getCdnUrl(videoDash.playUrls);
 
@@ -80,7 +81,7 @@ abstract final class DownloadHttp {
         final List<AudioItem>? audioList = dash.audio;
         if (audioList != null && audioList.isNotEmpty) {
           final preferAudioQa =
-              entry.preferedAudioQuality ?? Pref.defaultAudioQa;
+              entry.preferedAudioQuality ?? prefs.defaultAudioQa;
           final audioDash = VideoUtils.findTargetAudio(
             audioList,
             preferAudioQa,

@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:pilinarafuture/design/viewport.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/visuals.dart';
 
 /// Keep logical layout metrics and input coordinates on the same scale,
 /// including settings restored while a page or a modal is still open.
@@ -29,15 +29,15 @@ class _ViewportPreferencesState extends State<ViewportPreferences> {
   @override
   void initState() {
     super.initState();
-    _scale = Pref.uiScale;
-    _text = Pref.defaultTextScale;
+    _scale = prefs.uiScale;
+    _text = prefs.defaultTextScale;
     _stop = prefs.observe({K.uiScale: _sync, K.defaultTextScale: _sync});
   }
 
   void _sync() {
     if (!mounted) return;
-    final scale = Pref.uiScale;
-    final text = Pref.defaultTextScale;
+    final scale = prefs.uiScale;
+    final text = prefs.defaultTextScale;
     if (scale == _scale && text == _text) return;
     if (scale != _scale) widget.applyScale(scale);
     setState(() {

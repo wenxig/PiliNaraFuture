@@ -11,7 +11,6 @@ import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 final class HomeController extends ViewModel with RefreshTabs<HomeTabType> {
   HomeController(
@@ -60,7 +59,7 @@ final class HomeController extends ViewModel with RefreshTabs<HomeTabType> {
       K.enableSearchWord: () {
         _last = null;
         _suggestion++;
-        if (Pref.enableSearchWord) {
+        if (prefs.read(K.enableSearchWord)) {
           checkSuggestion();
         } else {
           defaultSearch.value = '';
@@ -82,7 +81,7 @@ final class HomeController extends ViewModel with RefreshTabs<HomeTabType> {
   }
 
   Future<void> checkSuggestion() async {
-    if (disposed || !Pref.enableSearchWord) return;
+    if (disposed || !prefs.read(K.enableSearchWord)) return;
     final now = _now();
     final last = _last;
     if (last != null && now - last < const Duration(minutes: 5)) return;
@@ -92,7 +91,7 @@ final class HomeController extends ViewModel with RefreshTabs<HomeTabType> {
     if (!disposed &&
         ticket == _suggestion &&
         text != null &&
-        Pref.enableSearchWord) {
+        prefs.read(K.enableSearchWord)) {
       defaultSearch.value = text;
     }
   }

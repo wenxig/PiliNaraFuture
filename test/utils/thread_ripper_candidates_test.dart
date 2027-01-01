@@ -1,11 +1,12 @@
 import 'dart:io';
 
-import 'package:pilinarafuture/models/common/video/cdn_type.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/models/common/video/cdn_type.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/video_utils.dart';
 
 /// 验收 A2/A3/A4：PCDN 包装地址的规范化与换签候选。
 void main() {
@@ -31,7 +32,9 @@ void main() {
     test('A3: 包装形态地址产出剥离 /v1/resource 的多节点换签候选', () {
       final candidates = VideoUtils.threadRipperCandidates([wrapped], wrapped);
       final swaps = candidates
-          .where((c) => c.contains('/upgcxcode/') && !c.contains('/v1/resource/'))
+          .where(
+            (c) => c.contains('/upgcxcode/') && !c.contains('/v1/resource/'),
+          )
           .toList();
       expect(swaps.length, greaterThan(1), reason: '应铺到多个候选节点');
       for (final swap in swaps) {
@@ -54,8 +57,13 @@ void main() {
     });
 
     test('播放加速的原始包装候选保留服务端签发的路径和端口', () {
-      final fallback = VideoUtils.pickCdnUrl([wrapped], bypassCdnPreference: true);
-      final candidates = VideoUtils.threadRipperCandidates([wrapped, mirror], fallback);
+      final fallback = VideoUtils.pickCdnUrl([
+        wrapped,
+      ], bypassCdnPreference: true);
+      final candidates = VideoUtils.threadRipperCandidates([
+        wrapped,
+        mirror,
+      ], fallback);
       expect(candidates.take(2), [wrapped, mirror]);
     });
 
@@ -71,20 +79,28 @@ void main() {
   });
 
   group('getCdnUrl fallback', () {
-    test('A4: 包装形态 playUrls 不再产出官方镜像 + /v1/resource 的坏地址', () {
-      Pref.enableThreadRipper = false;
+    test('A4: 包装形态 playUrls 不再产出官方镜像 + /v1/resource 的坏地址', () async {
+      await prefs.write(K.enableThreadRipper.to(false));
       final result = VideoUtils.getCdnUrl(
         const [wrapped],
         defaultCDNService: CDNService.ali,
       );
-      expect(result.contains('/v1/resource/'), isFalse,
-          reason: '官方镜像没有 /v1/resource 前缀路径，保留它必 404');
-      expect(result.startsWith('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/'), isTrue, reason: 'actual: $result');
+      expect(
+        result.contains('/v1/resource/'),
+        isFalse,
+        reason: '官方镜像没有 /v1/resource 前缀路径，保留它必 404',
+      );
+      expect(
+        result.startsWith('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/'),
+        isTrue,
+        reason: 'actual: $result',
+      );
     });
 
-    test('A4b: 剥离后的 fallback 对不含 /upgcxcode 的地址保持原逻辑', () {
-      Pref.enableThreadRipper = false;
-      const plain = 'https://upos-sz-mirrorcos.bilivideo.com/upgcxcode/00/1/a.m4s?e=x&upsig=y';
+    test('A4b: 剥离后的 fallback 对不含 /upgcxcode 的地址保持原逻辑', () async {
+      await prefs.write(K.enableThreadRipper.to(false));
+      const plain =
+          'https://upos-sz-mirrorcos.bilivideo.com/upgcxcode/00/1/a.m4s?e=x&upsig=y';
       final result = VideoUtils.getCdnUrl(
         [plain],
         defaultCDNService: CDNService.baseUrl,

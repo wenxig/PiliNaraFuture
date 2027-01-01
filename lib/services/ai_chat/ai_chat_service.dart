@@ -8,7 +8,8 @@ import 'package:pilinarafuture/features/chat/domain/delta.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/ai_profiles.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 /// AI 接口请求异常，toString 输出带实际请求地址的用户可读文案
 class AiApiException implements Exception {
@@ -206,7 +207,7 @@ class AiChatService {
   static Future<List<String>> fetchModels({
     Map<String, String>? profile,
   }) async {
-    profile ??= Pref.aiApiProfiles[Pref.activeAiApiProfile];
+    profile ??= prefs.aiProfiles.selected;
     final baseUrl = _baseUrl(profile['url'] ?? '');
     final apiKey = profile['key'] ?? '';
     if (baseUrl.isEmpty) throw Exception('请先配置 API 地址');
@@ -256,11 +257,12 @@ class AiChatService {
     String? reasoningEffort,
     Map<String, String>? profile,
   }) async* {
-    profile ??= Pref.aiApiProfiles[Pref.activeAiApiProfile];
+    late final selected = prefs.aiProfiles.selected;
+    profile ??= selected;
     final baseUrl = _baseUrl(profile['url'] ?? '');
     final apiKey = profile['key'] ?? '';
     if (baseUrl.isEmpty) throw Exception('请先配置 API 地址');
-    final useModel = model ?? Pref.aiModel;
+    final useModel = model ?? selected['model'] ?? '';
     if (useModel.isEmpty) throw Exception('请先选择模型');
 
     if (Codex.matches(profile)) {
@@ -463,7 +465,7 @@ class AiChatService {
   ];
 
   static List<AiPromptTemplate> getTemplates() {
-    final raw = Pref.aiPromptTemplates;
+    final raw = prefs.read(K.aiPromptTemplates);
     if (raw.isEmpty) return defaultTemplates;
     try {
       final list = jsonDecode(raw) as List;
@@ -498,9 +500,10 @@ class AiChatService {
     }
   }
 
-  static void saveTemplates(List<AiPromptTemplate> templates) {
-    Pref.aiPromptTemplates = jsonEncode(
-      templates.map((e) => e.toJson()).toList(),
-    );
-  }
+  static Future<void> saveTemplates(List<AiPromptTemplate> templates) =>
+      prefs.write(
+        K.aiPromptTemplates.to(
+          jsonEncode(templates.map((e) => e.toJson()).toList()),
+        ),
+      );
 }

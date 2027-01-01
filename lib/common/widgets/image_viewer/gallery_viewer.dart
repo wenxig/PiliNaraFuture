@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 /*
  * This file is part of PiliPlus
  *
@@ -60,7 +61,6 @@ import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 ///
@@ -99,7 +99,7 @@ Future<void> showGallery({
       pageBuilder: (context, animation, secondaryAnimation) => GalleryViewer(
         sources: imgList,
         initIndex: initialPage,
-        quality: quality ?? Pref.picQuality,
+        quality: quality ?? prefs.read(K.defaultPicQa),
         onPageChanged: onPageChanged,
         tag: tag,
         imageTags: imageTags,
@@ -196,7 +196,7 @@ class _GalleryViewerState extends State<GalleryViewer>
   @override
   void initState() {
     super.initState();
-    _quality = Pref.previewQ;
+    _quality = prefs.read(K.previewQuality);
     _currIndex = signal(widget.initIndex);
     final item = widget.sources[widget.initIndex];
     _playIfNeeded(item);

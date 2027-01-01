@@ -25,102 +25,104 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/chat_overlay.dart';
+import 'package:pilinarafuture/settings/controls.dart';
+import 'package:pilinarafuture/settings/playback.dart';
 import 'package:pilinarafuture/settings/seek.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/settings/sound.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get playSettings => [
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_70a8853b'),
     key: K.subtitleFontScale,
-    read: () => Pref.subtitleFontScale,
+    read: () => prefs.read(K.subtitleFontScale),
     min: 0.5,
     max: 2.5,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_81e8114a'),
     key: K.subtitleFontScaleFS,
-    read: () => Pref.subtitleFontScaleFS,
+    read: () => prefs.read(K.subtitleFontScaleFS),
     min: 0.5,
     max: 2.5,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_27ca0441'),
     key: K.subtitleFontWeight,
-    read: () => Pref.subtitleFontWeight,
+    read: () => prefs.read(K.subtitleFontWeight),
     min: 0,
     max: 8,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_02dad1ca'),
     key: K.subtitleStrokeWidth,
-    read: () => Pref.subtitleStrokeWidth,
+    read: () => prefs.read(K.subtitleStrokeWidth),
     min: 0,
     max: 5,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_e35142ad'),
     key: K.subtitleBgOpacity,
-    read: () => Pref.subtitleBgOpacity,
+    read: () => prefs.read(K.subtitleBgOpacity),
     min: 0,
     max: 1,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_21dc19a0'),
     key: K.subtitlePaddingH,
-    read: () => Pref.subtitlePaddingH,
+    read: () => prefs.read(K.subtitlePaddingH),
     min: 0,
     max: 100,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_c05cc1f2'),
     key: K.subtitlePaddingB,
-    read: () => Pref.subtitlePaddingB,
+    read: () => prefs.read(K.subtitlePaddingB),
     min: 0,
     max: 200,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_a46c46c1'),
     key: K.subtitleSecondaryFontScale,
-    read: () => Pref.subtitleSecondaryFontScale,
+    read: () => prefs.read(K.subtitleSecondaryFontScale),
     min: 0.5,
     max: 2.5,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_865cac1b'),
     key: K.subtitleSecondaryFontScaleFS,
-    read: () => Pref.subtitleSecondaryFontScaleFS,
+    read: () => prefs.read(K.subtitleSecondaryFontScaleFS),
     min: 0.5,
     max: 2.5,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_b8ee7029'),
     key: K.subtitleSecondaryFontWeight,
-    read: () => Pref.subtitleSecondaryFontWeight,
+    read: () => prefs.read(K.subtitleSecondaryFontWeight),
     min: 0,
     max: 8,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_e8e90fbb'),
     key: K.subtitleSecondaryStrokeWidth,
-    read: () => Pref.subtitleSecondaryStrokeWidth,
+    read: () => prefs.read(K.subtitleSecondaryStrokeWidth),
     min: 0,
     max: 5,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_909e9b21'),
     key: K.subtitleSecondaryBgOpacity,
-    read: () => Pref.subtitleSecondaryBgOpacity,
+    read: () => prefs.read(K.subtitleSecondaryBgOpacity),
     min: 0,
     max: 1,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_ab6a81cd'),
     key: K.subtitleSecondarySpacing,
-    read: () => Pref.subtitleSecondarySpacing,
+    read: () => prefs.read(K.subtitleSecondarySpacing),
     min: 0,
     max: 40,
   ),
@@ -138,7 +140,7 @@ List<SettingsModel> get playSettings => [
       title: tr('pages.setting.models.play_settings.title_e4103971'),
       getSubtitle: () => tr(
         'pages.setting.models.play_settings.getsubtitle_48d1785c',
-        [Pref.angleDegrees],
+        [prefs.read(K.angleDegrees)],
       ),
     ),
   NormalModel(
@@ -163,7 +165,7 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.stay_current_landscape_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.play_settings.getsubtitle_e01fdc60',
-      [Pref.superResolutionType.label],
+      [prefs.superResolutionType.label],
     ),
     onTap: _showSuperResolutionDialog,
   ),
@@ -195,10 +197,10 @@ List<SettingsModel> get playSettings => [
       field: K.autoPlayWifiOnly,
     ),
   SwitchModel(
-    title: Pref.hasFullscreenLayout
+    title: prefs.hasFullscreenLayout
         ? tr('pages.setting.models.play_settings.title_6fcc1be2')
         : tr('pages.setting.models.play_settings.title_04253edf'),
-    subtitle: Pref.hasFullscreenLayout
+    subtitle: prefs.hasFullscreenLayout
         ? tr('pages.setting.models.play_settings.subtitle_c2cdb415')
         : null,
     leading: const Icon(Icons.lock_outline),
@@ -212,27 +214,27 @@ List<SettingsModel> get playSettings => [
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_7bb6f358'),
-    subtitle: Pref.hasFullscreenLayout
+    subtitle: prefs.hasFullscreenLayout
         ? tr('pages.setting.models.play_settings.subtitle_2da5f8b4')
         : tr('pages.setting.models.play_settings.subtitle_6e949923'),
     leading: const Icon(Icons.keyboard_double_arrow_right),
     field: K.showFsLockBtnRight,
   ),
   SwitchModel(
-    title: Pref.hasFullscreenLayout
+    title: prefs.hasFullscreenLayout
         ? tr('pages.setting.models.play_settings.title_860ce7b6')
         : tr('pages.setting.models.play_settings.title_cd8ada2f'),
-    subtitle: Pref.hasFullscreenLayout
+    subtitle: prefs.hasFullscreenLayout
         ? tr('pages.setting.models.play_settings.subtitle_c2cdb415')
         : null,
     leading: const Icon(Icons.photo_camera_outlined),
     field: K.showFsScreenshotBtn,
   ),
   SwitchModel(
-    title: Pref.hasFullscreenLayout
+    title: prefs.hasFullscreenLayout
         ? tr('pages.setting.models.play_settings.title_5e85e7d5')
         : tr('pages.setting.models.play_settings.title_3a3b7f10'),
-    subtitle: Pref.hasFullscreenLayout
+    subtitle: prefs.hasFullscreenLayout
         ? tr('pages.setting.models.play_settings.subtitle_c2cdb415')
         : null,
     leading: const Icon(Icons.battery_3_bar),
@@ -312,7 +314,7 @@ List<SettingsModel> get playSettings => [
         await PlPlayerController.instance?.onAppVolumeSettingChanged();
       },
     ),
-  if (PlatformUtils.isMobile && Pref.enableAppVolume)
+  if (PlatformUtils.isMobile && prefs.read(K.enableAppVolume))
     SwitchModel(
       title: tr('pages.setting.models.play_settings.title_1508ee96'),
       subtitle: tr('pages.setting.models.play_settings.subtitle_ee7554ab'),
@@ -438,7 +440,7 @@ List<SettingsModel> get playSettings => [
   getVideoFilterSelectModel(
     title: tr('pages.setting.models.play_settings.title_af05f5cf'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_4ddb7151'),
-    suffix: Pref.useRelativeSlide ? '%' : 's',
+    suffix: prefs.read(K.useRelativeSlide) ? '%' : 's',
     key: K.sliderDuration,
     values: [25, 50, 90, 100],
     defaultValue: 90,
@@ -449,7 +451,7 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.closed_caption_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.play_settings.getsubtitle_4a9a4663',
-      [Pref.subtitlePreferenceV2.desc],
+      [prefs.subtitlePreferenceV2.desc],
     ),
     onTap: _showSubtitleDialog,
   ),
@@ -473,17 +475,17 @@ List<SettingsModel> get playSettings => [
   PopupModel(
     title: tr('pages.setting.models.play_settings.title_4704a26c'),
     leading: const Icon(Icons.live_tv),
-    value: () => Pref.superChatType,
+    value: () => prefs.superChatType,
     items: SuperChatType.values,
     onSelected: (value, setState) =>
-        prefs.write(K.superChatType.to(value.index)).whenComplete(setState),
+        prefs.write(K.superChatType.select(value)).whenComplete(setState),
   ),
   NormalModel(
     title: tr('pages.setting.models.play_settings.title_a94f98ff'),
     leading: const Icon(Icons.access_time_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.play_settings.getsubtitle_7e6d2cf2',
-      [Pref.superChatTimeType.title],
+      [prefs.superChatTimeType.title],
     ),
     onTap: _showSuperChatTimeDialog,
   ),
@@ -589,12 +591,12 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.swap_vert),
     field: K.fullScreenGestureReverse,
   ),
-  if (!Pref.hasFullscreenLayout || PlatformUtils.isDesktop)
+  if (!prefs.hasFullscreenLayout || PlatformUtils.isDesktop)
     SwitchModel(
-      title: Pref.hasFullscreenLayout
+      title: prefs.hasFullscreenLayout
           ? tr('pages.setting.models.play_settings.title_d43593b4')
           : tr('pages.setting.models.play_settings.title_fe5ed233'),
-      subtitle: Pref.hasFullscreenLayout
+      subtitle: prefs.hasFullscreenLayout
           ? tr('pages.setting.models.play_settings.subtitle_c2cdb415')
           : null,
       leading: const Icon(MdiIcons.dotsHorizontalCircleOutline),
@@ -602,7 +604,7 @@ List<SettingsModel> get playSettings => [
     ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_284f8b72'),
-    subtitle: Pref.hasFullscreenLayout
+    subtitle: prefs.hasFullscreenLayout
         ? tr('pages.setting.models.play_settings.subtitle_2266b70f')
         : tr('pages.setting.models.play_settings.subtitle_5851c018'),
     leading: const Icon(Icons.people_outlined),
@@ -610,7 +612,7 @@ List<SettingsModel> get playSettings => [
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_d33c6896'),
-    subtitle: Pref.hasFullscreenLayout
+    subtitle: prefs.hasFullscreenLayout
         ? tr('pages.setting.models.play_settings.subtitle_2266b70f')
         : tr('pages.setting.models.play_settings.subtitle_9ffcb083'),
     leading: const Icon(CustomIcons.dm_on),
@@ -621,18 +623,17 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.open_with_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.play_settings.getsubtitle_2bdfaa6b',
-      [Pref.fullScreenMode.desc],
+      [prefs.fullScreenMode.desc],
     ),
     onTap: _showFullScreenModeDialog,
   ),
   PopupModel(
     title: tr('pages.setting.models.play_settings.title_ec0fad19'),
     leading: const Icon(Icons.border_bottom_outlined),
-    value: () => Pref.btmProgressBehavior,
+    value: () => prefs.btmProgressBehavior,
     items: BtmProgressBehavior.values,
-    onSelected: (value, setState) => prefs
-        .write(K.btmProgressBehavior.to(value.index))
-        .whenComplete(setState),
+    onSelected: (value, setState) =>
+        prefs.write(K.btmProgressBehavior.select(value)).whenComplete(setState),
   ),
   if (PlatformUtils.isMobile)
     SwitchModel(
@@ -645,7 +646,7 @@ List<SettingsModel> get playSettings => [
   PopupModel(
     title: tr('pages.setting.models.play_settings.title_e4612e07'),
     leading: const Icon(Icons.repeat),
-    value: () => Pref.playRepeat,
+    value: () => prefs.read(K.playRepeat),
     items: PlayRepeat.values,
     onSelected: (value, setState) =>
         prefs.write(K.playRepeat.to(value)).whenComplete(setState),
@@ -666,12 +667,12 @@ Future<void> _showSubtitleDialog(
     context: context,
     builder: (context) => SelectDialog<SubtitlePrefType>(
       title: tr('pages.setting.models.play_settings.title_50848c3d'),
-      value: Pref.subtitlePreferenceV2,
+      value: prefs.subtitlePreferenceV2,
       values: SubtitlePrefType.values.map((e) => (e, e.desc)).toList(),
     ),
   );
   if (res != null) {
-    await prefs.write(K.subtitlePreferenceV2.to(res.index));
+    await prefs.write(K.subtitlePreferenceV2.select(res));
     setState();
   }
 }
@@ -684,12 +685,12 @@ Future<void> _showSuperChatTimeDialog(
     context: context,
     builder: (context) => SelectDialog<SuperChatTimeType>(
       title: tr('pages.setting.models.play_settings.title_a94f98ff'),
-      value: Pref.superChatTimeType,
+      value: prefs.superChatTimeType,
       values: SuperChatTimeType.values.map((e) => (e, e.title)).toList(),
     ),
   );
   if (res != null) {
-    await prefs.write(K.superChatTimeType.to(res.index));
+    await prefs.write(K.superChatTimeType.select(res));
     setState();
   }
 }
@@ -702,12 +703,12 @@ Future<void> _showFullScreenModeDialog(
     context: context,
     builder: (context) => SelectDialog<FullScreenMode>(
       title: tr('pages.setting.models.play_settings.title_26dec83f'),
-      value: Pref.fullScreenMode,
+      value: prefs.fullScreenMode,
       values: FullScreenMode.values.map((e) => (e, e.desc)).toList(),
     ),
   );
   if (res != null) {
-    await prefs.write(K.fullScreenMode.to(res.index));
+    await prefs.write(K.fullScreenMode.select(res));
     setState();
   }
 }
@@ -724,7 +725,7 @@ Future<void> _showAngleDegreesDialog(
       max: 90.0,
       divisions: 80,
       precise: 0,
-      value: Pref.angleDegrees.toDouble(),
+      value: prefs.read(K.angleDegrees).toDouble(),
       suffix: '°',
     ),
   );
@@ -742,12 +743,12 @@ Future<void> _showSuperResolutionDialog(
     context: context,
     builder: (context) => SelectDialog<SuperResolutionType>(
       title: tr('pages.setting.models.play_settings.title_909e8c29'),
-      value: Pref.superResolutionType,
+      value: prefs.superResolutionType,
       values: SuperResolutionType.values.map((e) => (e, e.label)).toList(),
     ),
   );
   if (res != null) {
-    await prefs.write(K.superResolutionType.to(res.index));
+    await prefs.write(K.superResolutionType.select(res));
     setState();
   }
 }

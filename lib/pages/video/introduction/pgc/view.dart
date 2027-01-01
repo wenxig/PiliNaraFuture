@@ -32,7 +32,7 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.
 import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class PgcIntroPage extends StatefulWidget {
   final PgcIntroController controller;
@@ -449,7 +449,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               count: stat.favorite,
             ),
           ),
-          if (Pref.showCacheBtn)
+          if (prefs.read(K.showCacheBtn))
             ActionItem(
               icon: const Icon(CustomIcons.download),
               onTap: () => openVideoDownload(context, introController),

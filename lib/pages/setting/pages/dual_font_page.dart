@@ -7,7 +7,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// 中英文分别指定全局字体。
 ///
@@ -21,8 +20,8 @@ class DualFontPage extends StatefulWidget {
 }
 
 class _DualFontPageState extends State<DualFontPage> {
-  String? _cjk = Pref.cjkFontFamily;
-  String? _latin = Pref.latinFontFamily;
+  String? _cjk = prefs.stored(K.cjkFontFamily);
+  String? _latin = prefs.stored(K.latinFontFamily);
   late final List<String> _fonts = FontUtils.getFont().toList();
 
   String _label(String? v) => v == null || v.isEmpty

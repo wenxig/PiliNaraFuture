@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/settings/display.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+
 // Copyright 2014 The Flutter Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
@@ -17,7 +20,6 @@ import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class RefreshGestureRegion extends StatefulWidget {
   const RefreshGestureRegion({super.key, required this.child});
@@ -52,7 +54,7 @@ enum _Phase { idle, pulling, pending, shrinking, returning }
 /// Read the distance at gesture start. An active pull keeps its geometry
 /// even if another window changes the setting in the meantime.
 double get refreshDragExtent =>
-    PullMark.triggerDistance(Pref.refreshDisplacement);
+    PullMark.triggerDistance(prefs.refreshDisplacement);
 
 class AppRefresh extends StatefulWidget {
   const AppRefresh({
@@ -119,7 +121,7 @@ class AppRefreshState extends State<AppRefresh> with TickerProviderStateMixin {
       _scale.animateTo(1, duration: AppMotion.press, curve: AppMotion.out);
       return;
     }
-    _gap = widget.gap ?? Pref.refreshDisplacement;
+    _gap = widget.gap ?? prefs.refreshDisplacement;
     _drag = 0;
     _travel.value = 0;
     _scale.value = 1;
@@ -287,7 +289,7 @@ class RefreshOverlay extends StatelessWidget {
     builder: (context) => Positioned(
       left: 0,
       right: 0,
-      top: Pref.refreshDisplacement + offset,
+      top: prefs.refreshDisplacement + offset,
       child: IgnorePointer(
         child: Reveal(
           visible: refreshing.value,

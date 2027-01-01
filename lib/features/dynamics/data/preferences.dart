@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/domain/keyword_patterns.dart';
 import 'package:pilinarafuture/features/dynamics/domain/visibility.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 /// A settings write has one destination. Recompile only when the stored text
 /// changes, including after an import or reset outside the settings screen.
@@ -13,7 +13,7 @@ final class DynamicPreferences {
     bool authorChannel = false,
     Set<int>? temporary,
   }) {
-    final source = Pref.banWordForDyn;
+    final source = prefs.read(K.banWordForDyn);
     if (_source != source) {
       _patterns = KeywordPatterns.compile(source);
       _source = source;
@@ -24,10 +24,10 @@ final class DynamicPreferences {
       temporary: temporary == null ? const {} : Set.unmodifiable(temporary),
       allowed: people.allowed.keys.toSet(),
       patterns: _patterns,
-      removeUnavailable: Pref.removeBlockedDyn,
-      removePaidVideos: Pref.removeOnlyFansVideoDyn,
-      removeGoods: Pref.antiGoodsDyn,
-      removeDynamicVideos: Pref.removeDynVideoDyn,
+      removeUnavailable: prefs.read(K.removeBlockedDyn),
+      removePaidVideos: prefs.read(K.removeOnlyFansVideoDyn),
+      removeGoods: prefs.read(K.antiGoodsDyn),
+      removeDynamicVideos: prefs.read(K.removeDynVideoDyn),
     );
   }
 }

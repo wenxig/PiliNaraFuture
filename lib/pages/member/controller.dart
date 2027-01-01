@@ -16,8 +16,9 @@ import 'package:pilinarafuture/models_new/space/space/live.dart';
 import 'package:pilinarafuture/models_new/space/space/setting.dart';
 import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/settings/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class MemberController extends DetailPageModel<SpaceData, SpaceData?> {
   MemberController({
@@ -125,9 +126,9 @@ class MemberController extends DetailPageModel<SpaceData, SpaceData?> {
     navigation.setSections(
       data.tab2 ?? const [],
       hasHome: data.hasItem == true,
-      showShop: Pref.showMemberShop,
+      showShop: prefs.read(K.showMemberShop),
       defaultTab: data.defaultTab,
-      preference: Pref.memberTab,
+      preference: prefs.memberTab,
       collectionsTitle: collections
           ? tr('pages.member_contribute.controller.title_23a3244e')
           : null,

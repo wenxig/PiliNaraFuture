@@ -4,7 +4,7 @@ import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_re
 import 'package:pilinarafuture/design/motion/edge_dismiss.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/platform/environment.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 abstract class CommonSlidePage extends StatefulWidget {
   const CommonSlidePage({super.key, this.enableSlide = true});
@@ -14,7 +14,8 @@ abstract class CommonSlidePage extends StatefulWidget {
 mixin CommonSlideMixin<T extends CommonSlidePage> on State<T> {
   double _width = 0;
   late ThemeData theme;
-  bool get _enabled => widget.enableSlide && Pref.slideDismissReplyPage;
+  bool get _enabled =>
+      widget.enableSlide && prefs.read(K.slideDismissReplyPage);
 
   TabBarDragGestureRecognizer horizontalDragGestureRecognizer() =>
       TabBarDragGestureRecognizer(

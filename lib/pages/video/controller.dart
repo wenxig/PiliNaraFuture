@@ -97,14 +97,15 @@ import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/services/thread_ripper/thread_ripper_manager.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/controls.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/streams.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_density_trend.dart';
 import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
@@ -279,7 +280,7 @@ class VideoDetailController extends ViewModel
   late VideoDecodeFormatType currentDecodeFormats;
 
   // 是否开始自动播放 存在多p的情况下，第二p需要为true
-  final _policy = PlaybackPolicy(autoplay: Pref.autoPlayEnable);
+  final _policy = PlaybackPolicy(autoplay: prefs.read(K.autoPlayEnable));
   EffectCleanup? _stopFullscreen;
 
   final videoPlayerKey = GlobalKey();
@@ -338,7 +339,7 @@ class VideoDetailController extends ViewModel
   }
 
   // 预设的解码格式
-  late List<VideoDecodeFormatType> preferCodecs = Pref.preferCodecs;
+  late List<VideoDecodeFormatType> preferCodecs = prefs.preferCodecs;
 
   late final bool _openComment =
       args.containsKey(rootRpIdKey) || args.containsKey(replyPreviewKey);
@@ -517,7 +518,7 @@ class VideoDetailController extends ViewModel
         player.isLive ||
         isQuerying ||
         data.dash?.video?.isNotEmpty != true ||
-        Pref.defaultVideoQaHalfScreen == null) {
+        prefs.defaultVideoQaHalfScreen == null) {
       return;
     }
     final source = guardSource();
@@ -536,8 +537,8 @@ class VideoDetailController extends ViewModel
             player.isFullScreen.peek() &&
             currentVideoQa.peek()?.code == selected,
         available: (wifi) => catalog.findAvailableVideoQuality(
-          wifi ? Pref.defaultVideoQa : Pref.defaultVideoQaCellular,
-          blockedQualities: Pref.blockedVideoQualities,
+          wifi ? prefs.defaultVideoQa : prefs.defaultVideoQaCellular,
+          blockedQualities: prefs.blockedVideoQualities,
         ),
         remember: (quality) => player.cacheVideoQa = quality,
         apply: (quality) {
@@ -556,7 +557,7 @@ class VideoDetailController extends ViewModel
     if (!PlatformUtils.isMobile) {
       key = K.defaultVideoQa;
     } else if (!plPlayerController.isFullScreen.value &&
-        Pref.defaultVideoQaHalfScreen != null) {
+        prefs.defaultVideoQaHalfScreen != null) {
       key = K.defaultVideoQaHalfScreen;
     } else {
       key = await ConnectivityUtils.isWiFi
@@ -638,7 +639,7 @@ class VideoDetailController extends ViewModel
       unawaited(getMediaList());
     }
 
-    selectedTab = Pref.defaultShowComment || _openComment ? 1 : 0;
+    selectedTab = prefs.read(K.defaultShowComment) || _openComment ? 1 : 0;
 
     if (PlatformUtils.isMobile) {
       _stopFullscreen = plPlayerController.isFullScreen.listenChanges(
@@ -833,7 +834,7 @@ class VideoDetailController extends ViewModel
   List<FormatItem> get selectableVideoFormats {
     final formats = data.supportFormats;
     if (formats == null) return const [];
-    final blocked = Pref.blockedVideoQualities;
+    final blocked = prefs.blockedVideoQualities;
     if (blocked.isEmpty) return formats;
     return formats.where((e) => !blocked.contains(e.quality)).toList();
   }
@@ -846,7 +847,7 @@ class VideoDetailController extends ViewModel
     if (videoList.isEmpty) {
       // 目标画质没有对应流：兜底跳过被屏蔽的画质，全被屏蔽时才退回首个流
       final fallback = data.fallbackVideo(
-        blockedQualities: Pref.blockedVideoQualities,
+        blockedQualities: prefs.blockedVideoQualities,
       );
       currentVideoQa.value = VideoQuality.fromCode(fallback.id);
       return fallback;
@@ -1037,7 +1038,7 @@ class VideoDetailController extends ViewModel
         unawaited(_queryPlayInfo());
       }
 
-      if ((Pref.enableDmCount ||
+      if ((prefs.read(K.enableDmCount) ||
               (plPlayerController.usesFullscreenLayout &&
                   plPlayerController.fullscreenLayout.value.shows(
                     PlayerLayoutControl.dmCount,
@@ -1172,7 +1173,7 @@ class VideoDetailController extends ViewModel
         PlatformUtils.isLinux ||
         plPlayerController.cacheVideoQa == null;
     final network = await _policy.network(
-      wifiOnly: PlatformUtils.isMobile && Pref.autoPlayWifiOnly,
+      wifiOnly: PlatformUtils.isMobile && prefs.read(K.autoPlayWifiOnly),
       needsProfile: needsProfile,
       wifi: () => ConnectivityUtils.isWiFi,
       current: isCurrent,
@@ -1187,16 +1188,16 @@ class VideoDetailController extends ViewModel
         plPlayerController
           ..cacheVideoQa = PlaybackPolicy.initialQuality(
             preferred: network
-                ? Pref.defaultVideoQa
-                : Pref.defaultVideoQaCellular,
-            halfScreen: Pref.defaultVideoQaHalfScreen,
+                ? prefs.defaultVideoQa
+                : prefs.defaultVideoQaCellular,
+            halfScreen: prefs.defaultVideoQaHalfScreen,
             fullscreen: plPlayerController.isFullScreen.peek(),
           )
           ..cacheAudioQa = network
-              ? Pref.defaultAudioQa
-              : Pref.defaultAudioQaCellular;
+              ? prefs.defaultAudioQa
+              : prefs.defaultAudioQaCellular;
       }
-      preferCodecs = network ? Pref.preferCodecs : Pref.preferCodecsCellular;
+      preferCodecs = network ? prefs.preferCodecs : prefs.preferCodecsCellular;
     }
 
     final proxyReady = ThreadRipperManager.I.warm();
@@ -1370,7 +1371,7 @@ class VideoDetailController extends ViewModel
         response.acceptQuality,
         response.supportFormats!,
         preferCodecs,
-        blockedQualities: Pref.blockedVideoQualities,
+        blockedQualities: prefs.blockedVideoQualities,
       );
       final videosList = dash.video!
           .where((e) => e.quality.code == targetQuality)
@@ -1411,7 +1412,7 @@ class VideoDetailController extends ViewModel
       }
       // Thread Ripper：预加载其他清晰度的 init segment 与索引，
       // 画质切换可即时起播
-      if (Pref.enableThreadRipper) {
+      if (prefs.read(K.enableThreadRipper)) {
         ThreadRipperManager.I.preloadOtherQualities([
           for (final e in videosList)
             PreloadStream(
@@ -1552,7 +1553,7 @@ class VideoDetailController extends ViewModel
     );
   }
 
-  late final Signal<bool> showVP = signal(Pref.showViewPointsOverlay);
+  late final Signal<bool> showVP = signal(prefs.read(K.showViewPointsOverlay));
   late final ListSignal<ViewPointSegment> viewPointList = ListSignal(
     <ViewPointSegment>[],
   );
@@ -1740,7 +1741,7 @@ class VideoDetailController extends ViewModel
     }
   }
 
-  late final bool continuePlayingPart = Pref.continuePlayingPart;
+  late final bool continuePlayingPart = prefs.read(K.continuePlayingPart);
   bool _partResumeChecked = false;
   bool _explicitStart = false;
   VoidCallback? _pendingPartResume;
@@ -1900,7 +1901,7 @@ class VideoDetailController extends ViewModel
     sub,
     prefer: (first) async {
       final ai = first.isAi || first.lan.startsWith('ai');
-      return switch (Pref.subtitlePreferenceV2) {
+      return switch (prefs.subtitlePreferenceV2) {
         .off => false,
         .on => true,
         .withoutAi => !ai,

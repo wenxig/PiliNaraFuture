@@ -25,9 +25,9 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// 0.2.0-beta：头像统一直接跳个人档案页，不再只是切到「我的」tab。
 /// 未登录则去登录页；与 MineController.onLogin 的行为一致。
@@ -106,7 +106,7 @@ class _HomePageState extends CommonPageState<HomePage>
             onTap: (_) {
               feedBack();
               if (!_homeController.tabController.indexIsChanging) {
-                if (Pref.enableCurrentPageRefresh) {
+                if (prefs.read(K.enableCurrentPageRefresh)) {
                   _homeController.toTopAndRefresh();
                 } else {
                   _homeController.animateToTop();

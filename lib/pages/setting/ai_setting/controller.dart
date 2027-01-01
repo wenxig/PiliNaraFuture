@@ -5,8 +5,9 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
+import 'package:pilinarafuture/settings/ai_profiles.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class AiSettingController extends ViewModel {
   /// reasoning_effort 可选值，界面直接显示英文协议名，
@@ -51,10 +52,11 @@ class AiSettingController extends ViewModel {
   @override
   void initialize() {
     super.initialize();
-    enableAiChat.value = Pref.enableAiChat;
-    profiles.value = [...Pref.aiApiProfiles];
-    activeProfile.value = Pref.activeAiApiProfile;
-    aiAutoScroll.value = Pref.aiAutoScroll;
+    enableAiChat.value = prefs.read(K.enableAiChat);
+    final snapshot = prefs.aiProfiles;
+    profiles.value = [...snapshot.items];
+    activeProfile.value = snapshot.active;
+    aiAutoScroll.value = prefs.read(K.aiAutoScroll);
     apiUrlCtl = TextEditingController();
     apiKeyCtl = TextEditingController();
     modelCtl = TextEditingController();
@@ -88,7 +90,8 @@ class AiSettingController extends ViewModel {
         : effort;
   }
 
-  void _saveProfiles() => Pref.saveAiApiProfiles(profiles, activeProfile.value);
+  void _saveProfiles() =>
+      prefs.saveAiApiProfiles(profiles, activeProfile.value);
 
   void selectProfile(int index) {
     activeProfile.value = index;
@@ -184,7 +187,7 @@ class AiSettingController extends ViewModel {
 
   void saveAiAutoScroll(bool value) {
     aiAutoScroll.value = value;
-    Pref.aiAutoScroll = value;
+    prefs.write(K.aiAutoScroll.to(value));
   }
 
   void saveReasoningEffort(String value) {

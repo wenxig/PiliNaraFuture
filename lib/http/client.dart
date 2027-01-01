@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:dio_http2_adapter/dio_http2_adapter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
+
 import 'package:pilinarafuture/http/bili_client.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
@@ -11,20 +12,20 @@ import 'package:pilinarafuture/http/transport/codec.dart';
 import 'package:pilinarafuture/http/transport/executor.dart';
 import 'package:pilinarafuture/http/transport/session.dart';
 import 'package:pilinarafuture/platform/environment.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 final networkSession = _createSession();
 RequestExecutor get biliHttp => networkSession.client;
 
 NetworkSession _createSession() {
-  final http2 = !kIsWeb && Pref.enableHttp2;
+  final http2 = !kIsWeb && prefs.read(K.enableHttp2);
   final api = createBiliClient(_options(http2: http2))
     ..transformer = BackgroundTransformer();
   final media = createResourceClient(_options(http2: false))
     ..transformer = BackgroundTransformer();
   ConnectionAdapters create() => _adapters(
     http2: http2,
-    allowBadCertificates: Pref.badCertificateCallback,
+    allowBadCertificates: prefs.read(K.badCertificateCallback),
   );
   if (!kIsWeb) {
     final adapters = create();

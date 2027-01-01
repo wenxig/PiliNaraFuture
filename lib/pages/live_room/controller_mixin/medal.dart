@@ -43,7 +43,7 @@ mixin _LiveMedalMixin on ViewModel, _LiveDataMixin {
   Future<void> _roomMedal(Medal response, int expected) async {
     if (!_medals.current || _medals.revision != expected) return;
     _applyMedal(response);
-    if (!Pref.autoWearMedal) return;
+    if (!prefs.read(K.autoWearMedal)) return;
     final owner = _mainRevision;
     var candidate = response.lookupV2;
     final anchor = ruid;
@@ -64,7 +64,9 @@ mixin _LiveMedalMixin on ViewModel, _LiveDataMixin {
       )).dataOrNull?.lookupV2;
     }
     final id = candidate?.id;
-    if (id == null || id <= 0 || !sameRoom() || !Pref.autoWearMedal) return;
+    if (id == null || id <= 0 || !sameRoom() || !prefs.read(K.autoWearMedal)) {
+      return;
+    }
     final result = await _medals.choose(
       id,
       automaticAt: expected,

@@ -11,9 +11,9 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 final _replies = ItemActions<ReplyTarget, ReplyInfo>();
 
@@ -142,7 +142,7 @@ class ZanButtonGrpc extends StatelessWidget {
       ),
     );
     if (preview) return likeBtn;
-    final swap = Pref.swapReplyLikeDislike;
+    final swap = prefs.read(K.swapReplyLikeDislike);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [swap ? likeBtn : dislikeBtn, swap ? dislikeBtn : likeBtn],

@@ -9,8 +9,8 @@ import 'package:pilinarafuture/features/player/application/clock.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/runtime/throttle.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class _BatteryInfo {
   const _BatteryInfo({required this.level, required this.state});
@@ -115,7 +115,7 @@ mixin TimeBatteryMixin<T extends StatefulWidget> on State<T> {
       ? plPlayerController.fullscreenLayout.value.shows(
           PlayerLayoutControl.battery,
         )
-      : Pref.showBatteryLevel;
+      : prefs.read(K.showBatteryLevel);
 
   final _batteryRead = Throttle(const Duration(seconds: 30));
   int _readRevision = 0;

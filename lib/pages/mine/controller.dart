@@ -23,9 +23,10 @@ import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/settings/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class MineController extends ViewModel
     with ProfileBinding, ScrollOrRefreshMixin, RefreshImplMixin {
@@ -107,7 +108,7 @@ class MineController extends ViewModel
   }
 
   void _initTabs() {
-    mineTabs = Pref.mineTabs;
+    mineTabs = prefs.mineTabs;
     for (final tab in mineTabs) {
       switch (tab) {
         case .favorite:

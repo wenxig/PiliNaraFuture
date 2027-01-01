@@ -5,8 +5,8 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/models/reply_settings.dart';
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class ReplySetting extends StatefulWidget {
   const ReplySetting({
@@ -24,7 +24,7 @@ class ReplySetting extends StatefulWidget {
 
 class _ReplySettingState extends State<ReplySetting> {
   final list = replySettings;
-  int _level = Pref.replyMinLevel;
+  int _level = prefs.read(K.replyMinLevel);
 
   @override
   void initState() {
@@ -110,7 +110,7 @@ class _ReplySettingState extends State<ReplySetting> {
                       ? tr('pages.setting.reply_setting.label_3fd47edc')
                       : 'Lv${v.round()}',
                   onPreview: (v) => setState(() => _level = v.round()),
-                  onCommit: (v) => Pref.replyMinLevel = v.round(),
+                  onCommit: (v) => prefs.write(K.replyMinLevel.to(v.round())),
                 ),
               ),
               Text(tr('pages.setting.reply_setting.text_19b52801')),

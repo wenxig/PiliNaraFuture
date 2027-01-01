@@ -43,12 +43,12 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/ugc_action.d
 import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class UgcIntroPanel extends StatefulWidget {
@@ -516,7 +516,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             intro: introController,
             count: () => !isLoading ? stat!.favorite : null,
           ),
-          if (Pref.showCacheBtn)
+          if (prefs.read(K.showCacheBtn))
             ActionItem(
               icon: const Icon(CustomIcons.download),
               onTap: () => openVideoDownload(context, introController),
@@ -546,7 +546,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             ),
             count: !isLoading ? stat!.share ?? 0 : null,
           ),
-          if (Pref.enableAiChat)
+          if (prefs.read(K.enableAiChat))
             ActionItem(
               icon: const Icon(Icons.auto_awesome),
               onTap: widget.showAiChatBottomSheet,

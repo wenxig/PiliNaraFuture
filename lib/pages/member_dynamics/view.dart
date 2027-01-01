@@ -11,7 +11,7 @@ import 'package:pilinarafuture/pages/member_dynamics/controller.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
 class MemberDynamicsPage extends StatefulWidget {
@@ -87,7 +87,7 @@ class _MemberDynamicsPageState extends State<MemberDynamicsPage>
         loadingState,
         onReload: _memberDynamicController.onReload,
         loading: () => dynSkeleton,
-        content: (response) => Pref.dynamicsWaterfallFlow
+        content: (response) => prefs.read(K.dynamicsWaterfallFlow)
             ? SliverMasonryGrid(
                 crossAxisSpacing: 4,
                 gridDelegate: dynGridDelegate,

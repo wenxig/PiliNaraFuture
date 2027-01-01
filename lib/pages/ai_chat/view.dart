@@ -30,8 +30,9 @@ import 'package:pilinarafuture/pages/ai_chat/timestamp_parser.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
+import 'package:pilinarafuture/settings/ai_profiles.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class AiChatPage extends CommonSlidePage {
   const AiChatPage({super.key, required this.controller});
@@ -46,7 +47,9 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
   AiChatController get chatCtl => widget.controller;
   final _inputCtl = TextEditingController();
   final _focusNode = FocusNode(onKeyEvent: _handleKeyEvent);
-  final _scrollCtl = ConversationScroll(automatic: () => Pref.aiAutoScroll);
+  final _scrollCtl = ConversationScroll(
+    automatic: () => prefs.read(K.aiAutoScroll),
+  );
   final _ribbonScrollCtl = ScrollController();
   late List<AiPromptTemplate> _templates;
   int _selectedPromptIndex = 0;
@@ -427,7 +430,7 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
   }
 
   Future<void> _selectModel() async {
-    final profiles = Pref.aiApiProfiles
+    final profiles = prefs.aiProfiles.items
         .where((profile) => (profile['url'] ?? '').trim().isNotEmpty)
         .toList();
     if (profiles.isEmpty) {

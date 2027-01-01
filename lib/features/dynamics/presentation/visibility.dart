@@ -7,7 +7,7 @@ import 'package:pilinarafuture/features/dynamics/data/feed_session.dart';
 import 'package:pilinarafuture/features/sharing/presentation/visibility_result.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 /// A failed anonymous read can have many causes. Only a business response
 /// offers an appeal. Connection failures keep their original diagnostics.
@@ -17,7 +17,10 @@ Future<void> checkPostVisibility(
   String? message,
   bool manual = false,
 }) async {
-  if (postId(id) == null || (!manual && !Pref.enableCreateDynAntifraud)) return;
+  if (postId(id) == null ||
+      (!manual && !prefs.read(K.enableCreateDynAntifraud))) {
+    return;
+  }
   final feed = activeFeed;
   if (!manual) await Future<void>.delayed(const Duration(seconds: 5));
   if (!feed.current || !navigator.mounted) return;

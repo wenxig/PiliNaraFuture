@@ -21,7 +21,8 @@ import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/recommendations.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class RcmdPage extends StatefulWidget {
   const RcmdPage({super.key});
@@ -51,7 +52,7 @@ class _RcmdPageState extends State<RcmdPage>
     super.build(context);
     final colorScheme = ColorScheme.of(context);
     final gridDelegate = RcmdGridLayout.delegate(
-      cardWidth: Pref.recommendCardWidth,
+      cardWidth: prefs.read(K.recommendCardWidth),
       textScaler: MediaQuery.textScalerOf(context),
     );
     final child = Container(
@@ -88,7 +89,7 @@ class _RcmdPageState extends State<RcmdPage>
         ),
       ),
     );
-    if (PlatformUtils.isDesktop && Pref.showRefreshFAB) {
+    if (PlatformUtils.isDesktop && prefs.read(K.showRefreshFAB)) {
       return ScaffoldLayout(
         body: child,
         fab: Padding(
@@ -152,7 +153,7 @@ class _RcmdPageState extends State<RcmdPage>
       final positions = controller.scrollController.positions;
       if (positions.length != 1) return;
       final pos = positions.single;
-      if (Pref.rcmdLoadLimit == 0 ||
+      if (prefs.rcmdLoadLimit == 0 ||
           pos.hasContentDimensions && pos.maxScrollExtent <= 0) {
         controller.onLoadMore();
       }

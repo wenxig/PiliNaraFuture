@@ -13,7 +13,7 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class RouteRestoreService extends NavigatorObserver {
@@ -27,7 +27,9 @@ class RouteRestoreService extends NavigatorObserver {
   PageRoute<dynamic>? _topPage;
 
   Future<void> load() async {
-    if (!PlatformUtils.isAndroid || !Pref.enableAndroidRouteRestore) return;
+    if (!PlatformUtils.isAndroid || !prefs.read(K.enableAndroidRouteRestore)) {
+      return;
+    }
     try {
       final raw = await _channel.invokeMethod<String>('getSavedNavigation');
       if (raw == null) return;
@@ -88,7 +90,7 @@ class RouteRestoreService extends NavigatorObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (identical(_topPage, topRoute) &&
             topRoute.isCurrent &&
-            Pref.enableAndroidRouteRestore) {
+            prefs.read(K.enableAndroidRouteRestore)) {
           _restore(pending);
         }
       });
@@ -154,7 +156,7 @@ class RouteRestoreService extends NavigatorObserver {
       final useUri = uri != null && decodeAddress(uri) != null;
       await _channel.invokeMethod<void>(
         'setNavigation',
-        Pref.enableAndroidRouteRestore
+        prefs.read(K.enableAndroidRouteRestore)
             ? jsonEncode({
                 'version': useUri ? 2 : 1,
                 'mainTab': ?mainTab,

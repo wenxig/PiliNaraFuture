@@ -16,8 +16,8 @@ import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/settings/replies.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get replySettings => [
   NormalModel(
@@ -32,7 +32,7 @@ List<SettingsModel> get replySettings => [
     title: tr('pages.setting.models.reply_settings.title_a39ad4f2'),
     getSubtitle: () => tr(
       'pages.setting.models.reply_settings.getsubtitle_1fa14d54',
-      [Pref.foldDepth],
+      [prefs.read(K.foldDepth)],
     ),
     leading: const Icon(Icons.compress),
     onTap: _showReplyDepthDialog,
@@ -102,18 +102,18 @@ List<SettingsModel> get replySettings => [
   PopupModel(
     title: tr('pages.setting.models.reply_settings.title_e4aabfe5'),
     leading: const Icon(Icons.whatshot_outlined),
-    value: () => Pref.replySortType,
+    value: () => prefs.replySortType,
     items: ReplySortType.values.take(2),
     onSelected: (value, setState) =>
-        prefs.write(K.replySortType.to(value.index)).whenComplete(setState),
+        prefs.write(K.replySortType.select(value)).whenComplete(setState),
   ),
   PopupModel(
     title: tr('pages.setting.models.reply_settings.title_ff51e6bb'),
     leading: const Icon(Icons.subdirectory_arrow_right_outlined),
-    value: () => Pref.reply2SortType,
+    value: () => prefs.reply2SortType,
     items: ReplySortType.values.take(2),
     onSelected: (value, setState) =>
-        prefs.write(K.reply2SortType.to(value.index)).whenComplete(setState),
+        prefs.write(K.reply2SortType.select(value)).whenComplete(setState),
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_f99704fe'),
@@ -242,7 +242,7 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
 }
 
 String _replyAtBlockSubtitle() {
-  final blockReplyAtCount = Pref.blockReplyAtCount;
+  final blockReplyAtCount = prefs.stored(K.blockReplyAtCount);
   if (blockReplyAtCount == null) {
     return tr(
       'pages.setting.models.reply_settings.replyatblocksubtitle_7df5c456',
@@ -258,7 +258,7 @@ Future<void> _showReplyAtBlockDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  var countStr = Pref.blockReplyAtCount?.toString();
+  var countStr = prefs.stored(K.blockReplyAtCount)?.toString();
   final result = await showAppDialog<int>(
     context: context,
     builder: (context) => AlertDialog(
@@ -315,7 +315,7 @@ Future<void> _showReplyDepthDialog(
       max: 18,
       divisions: 18,
       precise: 0,
-      value: Pref.foldDepth.toDouble(),
+      value: prefs.read(K.foldDepth).toDouble(),
     ),
   );
   if (res != null) {

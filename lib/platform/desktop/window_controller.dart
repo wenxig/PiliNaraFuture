@@ -4,7 +4,6 @@ import 'package:window_manager/window_manager.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/window.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class WindowController {
   WindowController._();
@@ -22,10 +21,10 @@ class WindowController {
     prefs.write(K.isWindowMaximized.to(value));
   }
 
-  late bool minimizeOnExit = Pref.minimizeOnExit;
+  late bool minimizeOnExit = prefs.read(K.minimizeOnExit);
   WindowPlayback? _playback;
   late bool Function(nativeapi.Window window) _updatePipBounds;
-  late bool _pauseOnMinimize = Pref.pauseOnMinimize;
+  late bool _pauseOnMinimize = prefs.read(K.pauseOnMinimize);
   set pauseOnMinimize(bool value) {
     _pauseOnMinimize = value;
     if (!value) _playback?.cancel();

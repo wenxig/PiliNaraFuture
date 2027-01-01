@@ -13,7 +13,6 @@ import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 Widget dynTextMenuBuilder(
   SelectableRegionState state,
@@ -73,7 +72,7 @@ void _addDynFilterItem(
               style: const TextStyle(color: Colors.green, fontWeight: .bold),
             ),
             onConfirm: () async {
-              final currentStored = Pref.banWordForDyn;
+              final currentStored = prefs.read(K.banWordForDyn);
               final existingKeywords = KeywordPatterns.parse(currentStored);
               if (existingKeywords.contains(escapedText)) {
                 SmartDialog.showToast(

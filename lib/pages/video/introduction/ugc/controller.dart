@@ -41,13 +41,13 @@ import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/metadata.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 enum _Details { member, following, relation }
 
@@ -82,9 +82,9 @@ class UgcIntroController extends CommonIntroController
     return !_awaitingUpload && detail.bvid == bvid ? (detail, _upload) : null;
   }
 
-  late final showArgueMsg = Pref.showArgueMsg;
-  late final enableAi = Pref.enableAi;
-  late final horizontalMemberPage = Pref.horizontalMemberPage;
+  late final showArgueMsg = prefs.read(K.showArgueMsg);
+  late final enableAi = prefs.read(K.enableAi);
+  late final horizontalMemberPage = prefs.read(K.horizontalMemberPage);
 
   AiConclusionResult? aiConclusionResult;
 
@@ -115,9 +115,9 @@ class UgcIntroController extends CommonIntroController
   @override
   void initialize() {
     super.initialize();
-    final alwaysExpandIntroPanel = Pref.alwaysExpandIntroPanel;
+    final alwaysExpandIntroPanel = prefs.read(K.alwaysExpandIntroPanel);
     expand = Signal<bool>(alwaysExpandIntroPanel);
-    if (!alwaysExpandIntroPanel && Pref.expandIntroPanelH) {
+    if (!alwaysExpandIntroPanel && prefs.read(K.expandIntroPanelH)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!disposed && !expand.value && !DeviceUtils.size.isPortrait) {
           expand.invert();

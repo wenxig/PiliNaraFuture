@@ -5,9 +5,10 @@ import 'package:pilinarafuture/grpc/audio.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
 import 'package:pilinarafuture/models/video/play/url.dart' show Volume;
 import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/streams.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
 Future<LoadingState<ListenSource>> resolveAudio(AudioTrack track) =>
@@ -22,8 +23,8 @@ Future<LoadingState<ListenSource>> resolveAudio(AudioTrack track) =>
         );
         if (result case Failure error) return error;
         final preference = await quality
-            ? Pref.defaultAudioQa
-            : Pref.defaultAudioQaCellular;
+            ? prefs.defaultAudioQa
+            : prefs.defaultAudioQaCellular;
         return audioSource(
           result.data,
           track,

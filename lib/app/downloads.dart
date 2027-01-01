@@ -10,11 +10,10 @@ import 'package:pilinarafuture/services/download/session.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 Future<String> resolveDownloadDirectory() async {
   if (PlatformUtils.isDesktop) {
-    final custom = Pref.downloadPath;
+    final custom = prefs.stored(K.downloadPath);
     if (custom != null && custom.isNotEmpty) {
       try {
         return (await Directory(custom).create(recursive: true)).path;
@@ -35,14 +34,14 @@ Future<String> resolveDownloadDirectory() async {
 DownloadSession installDownloads(String root) => DownloadSession(
   DownloadService(
     directory: root,
-    cachePlayInfo: Pref.cachePlayInfo,
+    cachePlayInfo: prefs.read(K.cachePlayInfo),
     saveDirectory: (root) => path.equals(root, defDownloadPath)
         ? prefs.remove(K.downloadPath)
         : prefs.write(K.downloadPath.to(root)),
     onReadFailure: (type) => LoggerUtils.recordDiagnostic(
       '离线缓存目录读取失败',
       {'errorType': type.toString()},
-      enabled: Pref.enableLog,
+      enabled: prefs.read(K.enableLog),
     ).ignore(),
   ),
 );

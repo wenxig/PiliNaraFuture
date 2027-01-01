@@ -16,8 +16,9 @@ import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/playback/sleep_timer.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/settings/playback.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class ArticleListeningController extends ChangeNotifier {
   ArticleListeningController({
@@ -46,7 +47,7 @@ class ArticleListeningController extends ChangeNotifier {
   final _playerFuture = Player.create(
     configuration: PlayerConfiguration(
       options: {
-        if (PlatformUtils.isAndroid) 'ao': Pref.audioOutput,
+        if (PlatformUtils.isAndroid) 'ao': prefs.audioOutput,
         'volume': '100',
       },
     ),

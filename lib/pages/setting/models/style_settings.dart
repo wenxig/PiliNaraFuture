@@ -46,9 +46,11 @@ import 'package:pilinarafuture/platform/screen.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/bar_order.dart';
+import 'package:pilinarafuture/settings/display.dart';
+import 'package:pilinarafuture/settings/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/visuals.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get styleSettings => [
   NormalModel(
@@ -121,7 +123,7 @@ List<SettingsModel> get styleSettings => [
     title: tr('pages.setting.models.style_settings.title_3a3ebd8a'),
     getSubtitle: () => tr(
       'pages.setting.models.style_settings.getsubtitle_689c2d1d',
-      [Pref.uiScale.toStringAsFixed(2)],
+      [prefs.uiScale.toStringAsFixed(2)],
     ),
     leading: const Icon(Icons.zoom_in_outlined),
     onTap: _showUiScaleDialog,
@@ -144,7 +146,7 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(Icons.animation),
     getSubtitle: () => tr(
       'pages.setting.models.style_settings.getsubtitle_4c0a929b',
-      [Pref.pageTransition.name],
+      [prefs.pageTransition.name],
     ),
     onTap: _showTransitionDialog,
   ),
@@ -191,10 +193,10 @@ List<SettingsModel> get styleSettings => [
   PopupModel(
     title: tr('pages.setting.models.style_settings.title_7f0fa9f3'),
     leading: const Icon(Icons.label_outline),
-    value: () => Pref.floatingNavBarStyle,
+    value: () => prefs.floatingNavBarStyle,
     items: FloatingNavBarStyle.values,
     onSelected: (value, setState) {
-      prefs.write(K.floatingNavBarStyle.to(value.index));
+      prefs.write(K.floatingNavBarStyle.select(value));
       setState();
     },
   ),
@@ -225,8 +227,8 @@ List<SettingsModel> get styleSettings => [
     title: tr('pages.setting.models.style_settings.title_dcf94061'),
     subtitleOf: (context) =>
         tr('pages.setting.models.style_settings.getsubtitle_ff6d0f65', [
-          Pref.recommendCardWidth.toInt(),
-          Pref.smallCardWidth.toInt(),
+          prefs.read(K.recommendCardWidth).toInt(),
+          prefs.read(K.smallCardWidth).toInt(),
           MediaQuery.widthOf(context).toPrecision(2),
         ]),
     onTap: _showCardWidthDialog,
@@ -251,10 +253,10 @@ List<SettingsModel> get styleSettings => [
   PopupModel(
     title: tr('pages.setting.models.style_settings.title_f4a39655'),
     leading: const Icon(Icons.person_outlined),
-    value: () => Pref.upPanelPosition,
+    value: () => prefs.upPanelPosition,
     items: UpPanelPosition.values,
     onSelected: (value, setState) {
-      prefs.write(K.upPanelPosition.to(value.index)).whenComplete(setState);
+      prefs.write(K.upPanelPosition.select(value)).whenComplete(setState);
       SmartDialog.showToast(
         tr('pages.setting.models.style_settings.showtoast_c58314ff'),
       );
@@ -281,14 +283,14 @@ List<SettingsModel> get styleSettings => [
   PopupModel(
     title: tr('pages.setting.models.style_settings.title_2c879819'),
     leading: const Icon(Icons.motion_photos_on_outlined),
-    value: () => Pref.dynamicBadgeType,
+    value: () => prefs.dynamicBadgeMode,
     items: DynamicBadgeMode.values,
     onSelected: _setDynBadge,
   ),
   PopupModel(
     title: tr('pages.setting.models.style_settings.title_78deba22'),
     leading: const Icon(MdiIcons.bellBadgeOutline),
-    value: () => Pref.msgBadgeMode,
+    value: () => prefs.msgBadgeMode,
     items: DynamicBadgeMode.values,
     onSelected: _setMsgBadge,
   ),
@@ -298,16 +300,16 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(MdiIcons.bellCogOutline),
     getSubtitle: () => tr(
       'pages.setting.models.style_settings.getsubtitle_6a75bccb',
-      [Pref.msgUnReadTypeV2.map((item) => item.title).join('、')],
+      [prefs.msgUnReadTypeV2.map((item) => item.title).join('、')],
     ),
   ),
   PopupModel(
     title: tr('pages.setting.models.style_settings.title_b2bf3090'),
     leading: const Icon(MdiIcons.arrowExpandVertical),
-    value: () => Pref.barHideType,
+    value: () => prefs.barHideType,
     items: BarHideType.values,
     onSelected: (value, setState) {
-      prefs.write(K.barHideType.to(value.index)).whenComplete(setState);
+      prefs.write(K.barHideType.select(value)).whenComplete(setState);
       SmartDialog.showToast(
         tr('pages.setting.models.style_settings.showtoast_c58314ff'),
       );
@@ -318,7 +320,7 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(Icons.tab),
     getSubtitle: () => tr(
       'pages.setting.models.style_settings.getsubtitle_e2b362f1',
-      [Pref.memberTab.title],
+      [prefs.memberTab.title],
     ),
     onTap: _showMemberTabDialog,
   ),
@@ -345,7 +347,7 @@ List<SettingsModel> get styleSettings => [
     onTap: (context, setState) => _showQualityDialog(
       context: context,
       title: Text(tr('pages.setting.models.style_settings.text_0ab5629b')),
-      initValue: Pref.picQuality,
+      initValue: prefs.read(K.defaultPicQa),
       onChanged: (picQuality) async {
         await prefs.write(K.defaultPicQa.to(picQuality));
         setState();
@@ -354,14 +356,16 @@ List<SettingsModel> get styleSettings => [
     title: tr('pages.setting.models.style_settings.title_0ab5629b'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_6174e1eb'),
     leading: const Icon(Icons.image_outlined),
-    getTrailing: (theme) =>
-        Text('${Pref.picQuality}%', style: theme.textTheme.titleSmall),
+    getTrailing: (theme) => Text(
+      '${prefs.read(K.defaultPicQa)}%',
+      style: theme.textTheme.titleSmall,
+    ),
   ),
   NormalModel(
     onTap: (context, setState) => _showQualityDialog(
       context: context,
       title: Text(tr('pages.setting.models.style_settings.text_8bcfab9c')),
-      initValue: Pref.previewQ,
+      initValue: prefs.read(K.previewQuality),
       onChanged: (picQuality) async {
         await prefs.write(K.previewQuality.to(picQuality));
         setState();
@@ -370,8 +374,10 @@ List<SettingsModel> get styleSettings => [
     title: tr('pages.setting.models.style_settings.title_8bcfab9c'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_6174e1eb'),
     leading: const Icon(Icons.image_outlined),
-    getTrailing: (theme) =>
-        Text('${Pref.previewQ}%', style: theme.textTheme.titleSmall),
+    getTrailing: (theme) => Text(
+      '${prefs.read(K.previewQuality)}%',
+      style: theme.textTheme.titleSmall,
+    ),
   ),
   NormalModel(
     onTap: _showReduceColorDialog,
@@ -382,7 +388,7 @@ List<SettingsModel> get styleSettings => [
       width: 20,
       height: 20,
       decoration: BoxDecoration(
-        color: Pref.reduceLuxColor ?? Colors.white,
+        color: prefs.reduceLuxColor ?? Colors.white,
         shape: BoxShape.circle,
       ),
     ),
@@ -416,7 +422,7 @@ List<SettingsModel> get styleSettings => [
     title: tr('pages.setting.models.style_settings.title_0e61f173'),
     getSubtitle: () =>
         tr('pages.setting.models.style_settings.getsubtitle_69fb33dd', [
-          Pref.dynamicColor
+          prefs.dynamicColor
               ? tr('pages.setting.models.style_settings.argument_f4fc70f4')
               : tr('pages.setting.models.style_settings.argument_d66f5ca9'),
         ]),
@@ -428,16 +434,16 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(Icons.person_outline),
     getSubtitle: () => tr(
       'pages.setting.models.style_settings.getsubtitle_487cbf22',
-      [Pref.mineTabs.map((item) => item.label).join('、')],
+      [prefs.mineTabs.map((item) => item.label).join('、')],
     ),
   ),
   PopupModel(
     leading: const Icon(Icons.home_outlined),
     title: tr('pages.setting.models.style_settings.title_a399c7b6'),
-    value: () => Pref.defaultHomePage,
+    value: () => prefs.defaultHomePage,
     items: NavigationBarType.values,
     onSelected: (value, setState) {
-      prefs.write(K.defaultHomePage.to(value.index)).whenComplete(setState);
+      prefs.write(K.defaultHomePage.select(value)).whenComplete(setState);
       SmartDialog.showToast(
         tr('pages.setting.models.style_settings.showtoast_c58314ff'),
       );
@@ -518,10 +524,10 @@ Future<void> _showUiScaleDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  const minUiScale = Pref.minUiScale;
-  const maxUiScale = Pref.maxUiScale;
+  const minUiScale = VisualSettings.minUiScale;
+  const maxUiScale = VisualSettings.maxUiScale;
 
-  double uiScale = Pref.uiScale;
+  double uiScale = prefs.uiScale;
   final textController = TextEditingController(
     text: uiScale.toStringAsFixed(2),
   );
@@ -626,12 +632,12 @@ Future<void> _showTransitionDialog(
     context: context,
     builder: (context) => SelectDialog<PageMotion>(
       title: tr('pages.setting.models.style_settings.title_27fdbda5'),
-      value: Pref.pageTransition,
+      value: prefs.pageTransition,
       values: PageMotion.values.map((e) => (e, e.name)).toList(),
     ),
   );
   if (res != null) {
-    await prefs.write(K.pageTransition.to(res.index));
+    await prefs.write(K.pageTransition.select(res));
     appTheme.refresh();
     if (context.mounted) setState();
   }
@@ -645,8 +651,8 @@ Future<void> _showCardWidthDialog(
     context: context,
     builder: (context) => DualSliderDialog(
       title: Text(tr('pages.setting.models.style_settings.text_0d8bebbb')),
-      value1: Pref.recommendCardWidth,
-      value2: Pref.smallCardWidth,
+      value1: prefs.read(K.recommendCardWidth),
+      value2: prefs.read(K.smallCardWidth),
       description1: Text(
         tr('pages.setting.models.style_settings.text_a29608af'),
       ),
@@ -673,7 +679,7 @@ Future<void> _showCardWidthDialog(
 }
 
 void _showSideBarThresholdDialog(BuildContext context) {
-  double threshold = Pref.sideBarThreshold;
+  double threshold = prefs.sideBarThreshold;
   showAppDialog(
     context: context,
     builder: (context) => StatefulBuilder(
@@ -723,11 +729,11 @@ void _showSideBarThresholdDialog(BuildContext context) {
 }
 
 void _setDynBadge(DynamicBadgeMode value, VoidCallback setState) {
-  prefs.write(K.dynamicBadgeMode.to(value.index)).whenComplete(setState);
+  prefs.write(K.dynamicBadgeMode.select(value)).whenComplete(setState);
 }
 
 void _setMsgBadge(DynamicBadgeMode value, VoidCallback setState) {
-  prefs.write(K.msgBadgeMode.to(value.index)).whenComplete(setState);
+  prefs.write(K.msgBadgeMode.select(value)).whenComplete(setState);
 }
 
 Future<void> _showMsgUnReadDialog(
@@ -738,7 +744,7 @@ Future<void> _showMsgUnReadDialog(
     context: context,
     builder: (context) => MultiSelectDialog<MsgUnReadType>(
       title: tr('pages.setting.models.style_settings.title_309cb8cf'),
-      initValues: Pref.msgUnReadTypeV2,
+      initValues: prefs.msgUnReadTypeV2,
       values: {for (final i in MsgUnReadType.values) i: i.title},
     ),
   );
@@ -754,7 +760,7 @@ Future<void> _showMsgUnReadDialog(
 }
 
 void _showReduceColorDialog(BuildContext context, VoidCallback setState) {
-  final reduceLuxColor = Pref.reduceLuxColor;
+  final reduceLuxColor = prefs.reduceLuxColor;
   showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
@@ -850,15 +856,15 @@ WidgetModel _useSSDModel() {
 }
 
 Widget _themeTrailing(ThemeData theme) {
-  if (Pref.dynamicColor) {
+  if (prefs.dynamicColor) {
     return Icon(Icons.color_lens_rounded, color: theme.colorScheme.primary);
   }
-  final color = ThemeSeed(Pref.customColor).color;
+  final color = ThemeSeed(prefs.read(K.customColor)).color;
   return SizedBox.square(
     dimension: 20,
     child: ColorPalette(
       colorScheme: color.asColorSchemeSeed(
-        Pref.schemeVariant,
+        prefs.schemeVariant,
         theme.brightness,
       ),
       selected: false,
@@ -883,12 +889,15 @@ Future<void> _showMineTabsDialog(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<MineTabType>(
       title: Text(tr('pages.setting.models.style_settings.text_413292d8')),
-      initValues: Pref.mineTabs,
+      initValues: prefs.mineTabs,
       values: {for (final i in MineTabType.values) i: i.label},
     ),
   );
   if (res != null) {
-    await prefs.write(K.mineTabs.to(res.map((item) => item.index).toList()));
+    await prefs.writeAll([
+      K.mineTabs.to(res.map((item) => item.index).toList()),
+      K.mineCardSort.clear,
+    ]);
     SmartDialog.showToast(
       tr('pages.setting.models.style_settings.showtoast_c58314ff'),
     );
@@ -904,12 +913,12 @@ Future<void> _showMemberTabDialog(
     context: context,
     builder: (context) => SelectDialog<MemberTabType>(
       title: tr('pages.setting.models.style_settings.title_ea1515c0'),
-      value: Pref.memberTab,
+      value: prefs.memberTab,
       values: MemberTabType.values.map((e) => (e, e.title)).toList(),
     ),
   );
   if (res != null) {
-    await prefs.write(K.memberTab.to(res.index));
+    await prefs.write(K.memberTab.select(res));
     setState();
   }
 }

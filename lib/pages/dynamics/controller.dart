@@ -15,10 +15,11 @@ import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/services/dynamic_up_read_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/settings/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class DynamicsController extends DetailPageModel<FollowUpModel, FollowUpModel>
     with ProfileBinding {
@@ -32,10 +33,10 @@ class DynamicsController extends DetailPageModel<FollowUpModel, FollowUpModel>
   int _upListGeneration = 0;
   Object? _requestedAccount;
   late int hostMid = -1, currentMid = -1;
-  late bool showLiveUp = Pref.expandDynLivePanel;
-  late final _showAllUp = Pref.dynamicsShowAllFollowedUp;
+  late bool showLiveUp = prefs.read(K.expandDynLivePanel);
+  late final _showAllUp = prefs.read(K.dynamicsShowAllFollowedUp);
 
-  final upPanelPosition = Pref.upPanelPosition;
+  final upPanelPosition = prefs.upPanelPosition;
 
   DynamicsController(this.vsync);
   final TickerProvider vsync;
@@ -49,7 +50,7 @@ class DynamicsController extends DetailPageModel<FollowUpModel, FollowUpModel>
     tabController = AppTabController(
       vsync: vsync,
       length: DynamicsTabType.values.length,
-      initialIndex: Pref.defaultDynamicTypeIndex,
+      initialIndex: prefs.defaultDynamicTypeIndex,
     );
     queryData();
   }

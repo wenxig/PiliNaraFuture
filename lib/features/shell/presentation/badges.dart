@@ -5,9 +5,9 @@ import 'package:pilinarafuture/features/shell/data/badges.dart';
 import 'package:pilinarafuture/grpc/dyn.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamic_badge_mode.dart';
 import 'package:pilinarafuture/models/common/msg/msg_unread_type.dart';
+import 'package:pilinarafuture/settings/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 final class ShellBadges {
   ShellBadges({
@@ -20,13 +20,13 @@ final class ShellBadges {
   final AccountProfile profile;
   Object? get _owner => profile.isLogin.peek() ? activeAccounts.main : null;
 
-  final _messageMode = signal(Pref.msgBadgeMode);
-  final _feedMode = signal(Pref.dynamicBadgeMode);
+  final _messageMode = signal(prefs.msgBadgeMode);
+  final _feedMode = signal(prefs.dynamicBadgeMode);
   DynamicBadgeMode get messageMode => _messageMode.value;
   DynamicBadgeMode get feedMode => _feedMode.value;
   Set<MsgUnReadType> get _types => {
-    for (final type in Pref.msgUnReadTypeV2)
-      if (type != MsgUnReadType.like || !Pref.disableLikeMsg) type,
+    for (final type in prefs.msgUnReadTypeV2)
+      if (type != MsgUnReadType.like || !prefs.read(K.disableLikeMsg)) type,
   };
 
   late final messages = BadgeCounter(
@@ -43,7 +43,7 @@ final class ShellBadges {
     owner: () =>
         hasFeed && _feedMode.peek() != DynamicBadgeMode.hidden ? _owner : null,
     read: DynGrpc.dynRed,
-    interval: () => Duration(minutes: Pref.dynamicPeriod),
+    interval: () => Duration(minutes: prefs.read(K.dynamicPeriod)),
   );
 
   String? get label => switch (messages.count.value) {
@@ -62,7 +62,7 @@ final class ShellBadges {
       feed.refresh();
     });
     void reloadMessages() {
-      _messageMode.value = Pref.msgBadgeMode;
+      _messageMode.value = prefs.msgBadgeMode;
       messages.refresh(force: true);
     }
 
@@ -71,7 +71,7 @@ final class ShellBadges {
       K.msgUnReadTypeV2: reloadMessages,
       K.disableLikeMsg: reloadMessages,
       K.dynamicBadgeMode: () {
-        _feedMode.value = Pref.dynamicBadgeMode;
+        _feedMode.value = prefs.dynamicBadgeMode;
         feed.refresh(force: true);
       },
     });

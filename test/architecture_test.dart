@@ -4,6 +4,11 @@ import '../tool/check_architecture.dart';
 import '../tool/contracts/motion.dart';
 
 void main() {
+  test('retired settings facade cannot be reintroduced', () {
+    const file = 'utils/storage_pref.dart';
+    final graph = Architecture({file: Source(file, 'class Example {}')});
+    expect(graph.violations.single, contains('typed keys'));
+  });
   test('elements cannot be invalidated manually by calls or callbacks', () {
     final audit = MotionAudit();
     Source('pages/example.dart', '''

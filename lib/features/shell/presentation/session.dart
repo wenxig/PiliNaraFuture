@@ -7,9 +7,9 @@ import 'package:pilinarafuture/models/common/bar_hide_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/settings/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// Keep the session above the navigator. Pushed versions of home, live, rank
 /// and feed can display the same badges without sharing list controllers.
@@ -60,12 +60,14 @@ final class ShellSession extends ViewModel {
   ShellLayout get layout => _layout.value;
   bool bottomAt(BuildContext context) =>
       layout.bottomAt(MediaQuery.sizeOf(context));
-  final hideSideBarLabel = Pref.hideSideBarLabel;
-  final optTabletNav = Pref.optTabletNav;
-  final barHideType = Pref.barHideType;
+  final hideSideBarLabel = prefs.read(K.hideSideBarLabel);
+  final optTabletNav = prefs.read(K.optTabletNav);
+  final barHideType = prefs.barHideType;
   late final hideBottomBar =
-      !layout.sideOnly && navigationBars.length > 1 && Pref.hideBottomBar;
-  late final hideTopBar = !layout.sideOnly && Pref.hideTopBar;
+      !layout.sideOnly &&
+      navigationBars.length > 1 &&
+      prefs.read(K.hideBottomBar);
+  late final hideTopBar = !layout.sideOnly && prefs.read(K.hideTopBar);
   late final barOffset =
       barHideType == BarHideType.sync && (hideTopBar || hideBottomBar)
       ? signal(0.0)
@@ -87,7 +89,7 @@ final class ShellSession extends ViewModel {
 
   void selectInitial(String? restored) {
     final index = navigationBars.indexWhere((tab) => tab.name == restored);
-    final fallback = navigationBars.indexOf(Pref.defaultHomePage);
+    final fallback = navigationBars.indexOf(prefs.defaultHomePage);
     selectedIndex.value = index >= 0
         ? index
         : fallback < 0

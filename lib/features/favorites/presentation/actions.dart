@@ -10,7 +10,6 @@ import 'package:pilinarafuture/features/favorites/presentation/assignment_sheet.
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// The player contributes only a stable resource and its own display state.
 /// Neither the folder list nor tentative selections live in the player.
@@ -45,8 +44,8 @@ mixin FavMixin {
   }
 
   void showFavBottomSheet(BuildContext context, {bool isLongPress = false}) {
-    if (isLongPress && !Pref.enableQuickFav) return;
-    if (!isLongPress && Pref.enableQuickFav) {
+    if (isLongPress && !prefs.read(K.enableQuickFav)) return;
+    if (!isLongPress && prefs.read(K.enableQuickFav)) {
       quickFavorite();
     } else {
       _showFolders(context);
@@ -66,7 +65,7 @@ mixin FavMixin {
   Future<void> quickFavorite() async {
     final edit = _beginAssignment();
     if (edit == null) return;
-    final preferred = Pref.quickFavId;
+    final preferred = prefs.stored(K.quickFavId);
     SmartDialog.showLoading(
       msg: tr('pages.common.common_intro_controller.msg_7af78bc8'),
     );
@@ -76,7 +75,9 @@ mixin FavMixin {
         remove: hasFav.peek(),
         preferred: preferred,
         forgetPreferred: () {
-          if (Pref.quickFavId == preferred) prefs.remove(K.quickFavId);
+          if (prefs.stored(K.quickFavId) == preferred) {
+            prefs.remove(K.quickFavId);
+          }
         },
       );
     } finally {

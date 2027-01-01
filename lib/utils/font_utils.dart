@@ -1,24 +1,24 @@
-import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/domain/in_flight.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
-import 'package:pilinarafuture/utils/system_fonts_native.dart'
-    if (dart.library.js_interop) 'system_fonts_web.dart';
-
 import 'dart:io' show Directory, File;
 import 'dart:ui' show loadFontFromList;
 
-import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart';
-import 'package:pilinarafuture/utils/font_name_parser.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:path/path.dart' as path;
+
+import 'package:pilinarafuture/domain/in_flight.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/settings/chat_overlay.dart';
+import 'package:pilinarafuture/settings/fonts.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/font_name_parser.dart';
+import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/utils/system_fonts_native.dart'
+    if (dart.library.js_interop) 'system_fonts_web.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 abstract final class FontUtils {
   static const _kFontExts = ['ttf', 'ttc', 'otf'];
@@ -28,13 +28,13 @@ abstract final class FontUtils {
   static const _kLegacyFontDirs = ['fonts', 'danmaku_fonts'];
 
   static final _loadedFonts = <String>{};
-  static final _loadingFonts = InFlight<String,void>();
+  static final _loadingFonts = InFlight<String, void>();
 
   /// 已导入字体池：key 为字体族名，value 为文件绝对路径
-  static final customFonts = Pref.customAppFont;
+  static final customFonts = prefs.customAppFont;
 
   /// 字体族名 → 从字体文件解析出的显示名
-  static final _customFontNames = Pref.customAppFontNames;
+  static final _customFontNames = prefs.customAppFontNames;
 
   static String _familyOf(String hash) => 'custom_font_$hash';
 
@@ -52,7 +52,7 @@ abstract final class FontUtils {
 
   /// 当前应用字体对应的字体文件；未选用导入字体或文件已丢失时返回 null
   static File? get activeFontFile {
-    final filePath = customFonts[Pref.appFont];
+    final filePath = customFonts[prefs.stored(K.appFont)];
     if (filePath == null) return null;
     final file = File(filePath);
     return file.existsSync() ? file : null;
@@ -60,7 +60,7 @@ abstract final class FontUtils {
 
   /// 把外部字体文件装入导入池并登记，返回字体族名。
   ///
-  /// 供配置归档导入使用：导入后由调用方决定是否把 [Pref.appFont] 指向它。
+  /// 供配置归档导入使用：导入后由调用方决定是否把 [prefs.stored(K.appFont)] 指向它。
   static Future<String?> adoptFontFile(
     String filePath, {
     String? displayName,
@@ -106,12 +106,12 @@ abstract final class FontUtils {
   /// 只装载当前真正会用到的字体：应用字体 + 独立弹幕字体
   static Future<void> _loadActiveFonts() async {
     final families = <String>{
-      ?Pref.appFont,
-      ?Pref.cjkFontFamily,
-      ?Pref.latinFontFamily,
-      if (Pref.enableCustomDanmakuFont &&
-          Pref.danmakuFontSyncMode == DanmakuFontSyncMode.custom)
-        ?Pref.customDanmakuFontFamily,
+      ?prefs.stored(K.appFont),
+      ?prefs.stored(K.cjkFontFamily),
+      ?prefs.stored(K.latinFontFamily),
+      if (prefs.read(K.enableCustomDanmakuFont) &&
+          prefs.danmakuFontSyncMode == DanmakuFontSyncMode.custom)
+        ?prefs.customDanmakuFontFamily,
     };
     await Future.wait([
       for (final family in families)
@@ -315,12 +315,12 @@ abstract final class FontUtils {
         }),
       );
     }
-    if (removed.contains(Pref.appFont)) {
+    if (removed.contains(prefs.stored(K.appFont))) {
       updates.add(K.appFont.optional(null));
     }
-    if (removed.contains(Pref.customDanmakuFontFamily)) {
+    if (removed.contains(prefs.customDanmakuFontFamily)) {
       updates.add(K.customDanmakuFontFamily.optional(null));
-      if (Pref.danmakuFontSyncMode == DanmakuFontSyncMode.custom) {
+      if (prefs.danmakuFontSyncMode == DanmakuFontSyncMode.custom) {
         updates.add(
           K.danmakuFontSyncMode.optional(DanmakuFontSyncMode.global.index),
         );
@@ -372,38 +372,41 @@ abstract final class FontUtils {
   /// 迁移旧版单槽位字体（customFontPath / customDanmakuFontPath）到导入池。
   /// 迁移后清空旧键，只会执行一次。
   static Future<void> _migrateLegacyFonts() async {
-    final legacyAppPath = Pref.customFontPath;
-    final legacyDanmakuPath = Pref.customDanmakuFontPath;
+    final legacyAppPath = prefs.stored(K.customFontPath);
+    final legacyDanmakuPath = prefs.stored(K.customDanmakuFontPath);
     if (legacyAppPath == null && legacyDanmakuPath == null) return;
 
     final updates = <Change>[];
     var poolChanged = false;
 
     if (legacyAppPath != null) {
-      final legacyFamily = Pref.customFontFamily;
-      final family = await _adoptLegacyFont(legacyAppPath, Pref.customFontName);
+      final legacyFamily = prefs.customFontFamily;
+      final family = await _adoptLegacyFont(
+        legacyAppPath,
+        prefs.customFontName,
+      );
       poolChanged |= family != null;
       // appFont 为空时不自动选中：更早的版本没有 appFont 这个 key，
       // 与"导入过字体但特意选了系统默认"在存储上无法区分，
       // 宁可回到系统默认——字体已在池中，用户可自行选回。
       // 旧字体文件已丢失时 family 为 null，选中项一并置空。
-      if (legacyFamily != null && Pref.appFont == legacyFamily) {
+      if (legacyFamily != null && prefs.stored(K.appFont) == legacyFamily) {
         updates.add(K.appFont.optional(family));
       }
     }
 
     if (legacyDanmakuPath != null) {
-      final legacyFamily = Pref.customDanmakuFontFamily;
+      final legacyFamily = prefs.customDanmakuFontFamily;
       final family = await _adoptLegacyFont(
         legacyDanmakuPath,
-        Pref.customDanmakuFontName,
+        prefs.customDanmakuFontName,
       );
       poolChanged |= family != null;
       if (legacyFamily != null) {
         // customDanmakuFontFamily 语义变更：改为存导入池的字体族名
         updates.add(K.customDanmakuFontFamily.optional(family));
         if (family == null &&
-            Pref.danmakuFontSyncMode == DanmakuFontSyncMode.custom) {
+            prefs.danmakuFontSyncMode == DanmakuFontSyncMode.custom) {
           updates.add(
             K.danmakuFontSyncMode.optional(DanmakuFontSyncMode.global.index),
           );

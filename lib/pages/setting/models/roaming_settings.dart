@@ -11,8 +11,8 @@ import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/cdn.dart';
+import 'package:pilinarafuture/settings/roaming.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get roamingSettings => [
   SwitchModel(
@@ -55,7 +55,7 @@ List<SettingsModel> get roamingSettings => [
     child: StreamBuilder(
       stream: prefs.watchStored(K.bangumiRegionServers),
       builder: (context, _) {
-        final servers = Pref.bangumiRegionServers.values.toSet().join('、');
+        final servers = prefs.bangumiRegionServers.values.toSet().join('、');
         return SetSwitchItem(
           key: ValueKey(servers),
           title: tr('pages.setting.models.roaming_settings.title_dabf41f8'),
@@ -78,7 +78,7 @@ List<SettingsModel> get roamingSettings => [
   ),
   NormalModel(
     title: tr('pages.setting.models.roaming_settings.title_4dabbb68'),
-    getSubtitle: () => Pref.bangumiRoamingUrl.isEmpty
+    getSubtitle: () => prefs.read(K.bangumiRoamingUrl).isEmpty
         ? tr('pages.setting.models.roaming_settings.getsubtitle_80a57e03')
         : tr('pages.setting.models.roaming_settings.getsubtitle_54459f12'),
     leading: const Icon(Icons.public),
@@ -86,7 +86,7 @@ List<SettingsModel> get roamingSettings => [
   ),
   NormalModel(
     title: tr('pages.setting.models.roaming_settings.title_a2196125'),
-    getSubtitle: () => Pref.bangumiSearchUrl.isEmpty
+    getSubtitle: () => prefs.read(K.bangumiSearchUrl).isEmpty
         ? tr('pages.setting.models.roaming_settings.getsubtitle_2a8880d1')
         : tr('pages.setting.models.roaming_settings.getsubtitle_484ed9e7'),
     leading: const Icon(Icons.search),
@@ -127,7 +127,7 @@ Future<void> _showRegionServers(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final original = Pref.bangumiRegionServers;
+  final original = prefs.bangumiRegionServers;
   final values = Map<String, String>.of(original);
   final formKey = GlobalKey<FormState>();
   final result = await showAppDialog<Map<String, String>>(
@@ -141,7 +141,7 @@ Future<void> _showRegionServers(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final MapEntry(key: area, value: label)
-                  in Pref.bangumiRegions.entries)
+                  in RoamingSettings.bangumiRegions.entries)
                 TextFormField(
                   initialValue: values[area],
                   keyboardType: TextInputType.url,
@@ -196,7 +196,7 @@ Future<void> _showRegionServers(
     ),
   );
   if (result == null ||
-      Pref.bangumiRegions.keys.every(
+      RoamingSettings.bangumiRegions.keys.every(
         (area) => original[area] == result[area],
       )) {
     return;
@@ -211,7 +211,9 @@ Future<void> _showBangumiRoamingDialog(
   VoidCallback setState, {
   bool search = false,
 }) async {
-  var address = search ? Pref.bangumiSearchUrl : Pref.bangumiRoamingUrl;
+  var address = search
+      ? prefs.read(K.bangumiSearchUrl)
+      : prefs.read(K.bangumiRoamingUrl);
   final formKey = GlobalKey<FormState>();
   final result = await showAppDialog<String>(
     context: context,

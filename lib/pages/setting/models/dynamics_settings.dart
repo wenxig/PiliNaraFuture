@@ -9,8 +9,8 @@ import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/settings/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get dynamicsSettings => [
   SplitModel(
@@ -43,11 +43,10 @@ List<SettingsModel> get dynamicsSettings => [
   PopupModel(
     title: tr('pages.setting.models.dynamics_settings.title_6f3a9794'),
     leading: const Icon(Icons.dynamic_feed_rounded),
-    value: () => Pref.defaultDynamicType,
+    value: () => prefs.defaultDynamicType,
     items: DynamicsTabType.values.take(4),
-    onSelected: (value, setState) => prefs
-        .write(K.defaultDynamicType.to(value.index))
-        .whenComplete(setState),
+    onSelected: (value, setState) =>
+        prefs.write(K.defaultDynamicType.select(value)).whenComplete(setState),
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_c90f1e8a'),
@@ -104,7 +103,7 @@ List<SettingsModel> get dynamicsSettings => [
 ];
 
 void _showDynDialog(BuildContext context) {
-  String dynamicPeriod = Pref.dynamicPeriod.toString();
+  String dynamicPeriod = prefs.read(K.dynamicPeriod).toString();
   showAppDialog(
     context: context,
     builder: (context) => AlertDialog(

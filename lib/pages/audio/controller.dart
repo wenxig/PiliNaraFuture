@@ -51,13 +51,13 @@ import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show Player, PlayerConfiguration, PlaybackCommands;
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/settings/playback.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/sound.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class AudioController extends ViewModel
@@ -180,7 +180,7 @@ class AudioController extends ViewModel
     _updatePlaybackState();
   }
 
-  late final Signal<PlayRepeat> playMode = signal(Pref.audioPlayMode);
+  late final Signal<PlayRepeat> playMode = signal(prefs.audioPlayMode);
 
   @override
   bool get isLogin => activeAccounts.main.isLogin;
@@ -369,8 +369,8 @@ class AudioController extends ViewModel
   static Future<Player> _createNativePlayer() => Player.create(
     configuration: PlayerConfiguration(
       options: {
-        if (PlatformUtils.isAndroid) 'ao': Pref.audioOutput,
-        ...Pref.initBuffer(),
+        if (PlatformUtils.isAndroid) 'ao': prefs.audioOutput,
+        ...prefs.initBuffer(),
       },
     ),
   );
@@ -385,7 +385,7 @@ class AudioController extends ViewModel
         created,
         PlatformUtils.isDesktop
             ? desktopVolume.peek()
-            : (Pref.enableAppVolume ? 1.0 : prefs.playerVolume / 100),
+            : (prefs.read(K.enableAppVolume) ? 1.0 : prefs.playerVolume / 100),
         reapplyFilters: applyAudioNormalization,
       );
       if (disposed) return;

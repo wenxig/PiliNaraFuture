@@ -22,11 +22,11 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/router/route_link.dart';
 import 'package:pilinarafuture/routes/video/[bvid]/params.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/dimension_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 // 视频卡片 - 垂直布局
 class VideoCardV extends StatelessWidget {
@@ -187,7 +187,7 @@ class VideoCardV extends StatelessWidget {
     );
     final showReason =
         (videoItem.rcmdReason != null || videoItem.isFollowed) &&
-        Pref.showRcmdReason;
+        prefs.read(K.showRcmdReason);
     final labels = <PBadge>[
       if (videoItem.goto == 'bangumi' && videoItem.pgcBadge?.isNotEmpty == true)
         _label(videoItem.pgcBadge!, outlined: true),

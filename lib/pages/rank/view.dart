@@ -8,7 +8,7 @@ import 'package:pilinarafuture/pages/rank/rank_tabs.dart';
 import 'package:pilinarafuture/pages/rank/zone/view.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class RankPage extends StatefulWidget {
   const RankPage({super.key});
@@ -74,7 +74,7 @@ class _RankPageState extends State<RankPage>
           : 0,
       onTap: (index) {
         if (!_rankController.tabController.indexIsChanging) {
-          if (Pref.enableCurrentPageRefresh) {
+          if (prefs.read(K.enableCurrentPageRefresh)) {
             _rankController.toTopAndRefresh();
           } else {
             _rankController.animateToTop();

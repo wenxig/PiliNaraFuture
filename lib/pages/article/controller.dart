@@ -25,9 +25,9 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
 import 'package:pilinarafuture/pages/video/pay_coins/view.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class ArticleController extends CommonDynController
     with MainReplyLocateMixin, DynReplyLocateMixin {
@@ -143,7 +143,7 @@ class ArticleController extends CommonDynController
       final replies = super.queryData();
       if (identical(heartbeat, activeAccounts.heartbeat) &&
           heartbeat.isLogin &&
-          !Pref.historyPause) {
+          !prefs.read(K.historyPause)) {
         VideoHttp.historyReport(aid: commentId, type: 5);
       }
       await replies;

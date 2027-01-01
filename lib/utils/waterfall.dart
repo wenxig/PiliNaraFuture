@@ -9,7 +9,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_constrained_cross_ax
 import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 mixin DynMixin {
   late final dynGridDelegate = SliverSimpleGridDelegateWithMaxCrossAxisExtent_(
@@ -17,7 +17,7 @@ mixin DynMixin {
   );
 
   Widget buildPage(Widget child) {
-    if (Pref.dynamicsWaterfallFlow) {
+    if (prefs.read(K.dynamicsWaterfallFlow)) {
       return child;
     }
     return CenteredSliverConstrainedCrossAxis(
@@ -35,7 +35,7 @@ mixin DynMixin {
   );
 
   Widget get dynSkeleton {
-    if (Pref.dynamicsWaterfallFlow) {
+    if (prefs.read(K.dynamicsWaterfallFlow)) {
       return SliverGrid(
         gridDelegate: skeDelegate,
         delegate: const SliverSingleChildDelegate(

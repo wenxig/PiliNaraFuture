@@ -21,7 +21,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 Future<CoinChoice?> chooseCoins(
   BuildContext context,
@@ -47,7 +46,7 @@ class _CoinChooserState extends State<_CoinChooser>
   late final _hasCopyright = widget.offer.hasCopyright;
   late final num? _coins = widget.offer.available;
   late final _coinWithLike = signal(
-    widget.offer.allowLike && Pref.coinWithLike,
+    widget.offer.allowLike && prefs.read(K.coinWithLike),
   );
   final _pageIndex = signal(0);
   final _todayExp = signal<int?>(null);

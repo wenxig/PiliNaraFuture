@@ -15,8 +15,9 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
+import 'package:pilinarafuture/settings/ai_profiles.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class AiChatController extends ViewModel {
   final messages = ListSignal(<ChatMessage>[]);
@@ -26,7 +27,7 @@ class AiChatController extends ViewModel {
   final selectedProfile = Signal<Map<String, String>?>(null);
 
   Map<String, String> get currentProfile =>
-      selectedProfile.value ?? Pref.aiApiProfiles[Pref.activeAiApiProfile];
+      selectedProfile.value ?? prefs.aiProfiles.selected;
 
   /// 多P场景下已载入上下文的分P列表（按分P序号升序，只增不减，重置时清空）。
   final loadedParts = ListSignal(<LoadedPartContext>[]);

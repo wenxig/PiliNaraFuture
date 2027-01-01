@@ -25,9 +25,9 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class MainApp extends StatefulWidget {
   const MainApp({super.key});
@@ -131,7 +131,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void onPopInvokedWithResult(bool didPop, Object? result) {
-    if (Pref.directExitOnBack) {
+    if (prefs.read(K.directExitOnBack)) {
       _onBack();
     } else {
       if (_shell.selectedIndex.value != 0) {
@@ -385,7 +385,7 @@ class _MainAppState extends PopScopeState<MainApp>
           mainLayout = buildLayout(0);
         }
         child = Material(
-          child: Pref.enableGradientBg
+          child: prefs.read(K.enableGradientBg)
               ? Stack(
                   children: [
                     Positioned.fill(child: _gradientBg()),

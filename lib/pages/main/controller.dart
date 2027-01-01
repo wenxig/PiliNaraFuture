@@ -11,8 +11,9 @@ import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
+import 'package:pilinarafuture/settings/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
 
 final class MainController extends ViewModel
@@ -37,14 +38,14 @@ final class MainController extends ViewModel
   @override
   void initialize() {
     super.initialize();
-    if (Pref.autoUpdate) {
+    if (prefs.read(K.autoUpdate)) {
       Update.checkUpdate();
     }
 
     nav.restoreTabs = _restoreTabs;
     shell.selectInitial(nav.mainTab ?? RouteRestoreService.instance.mainTab);
     _selectScene(shell.active);
-    final swiping = Pref.mainTabBarView;
+    final swiping = prefs.read(K.mainTabBarView);
     tabController = swiping
         ? AppTabController(
             vsync: vsync,
@@ -58,7 +59,7 @@ final class MainController extends ViewModel
   }
 
   void checkUnreadDynamic() {
-    if (Pref.checkDynamic) shell.badges.feed.refresh();
+    if (prefs.read(K.checkDynamic)) shell.badges.feed.refresh();
   }
 
   void checkDefaultSearch([bool shouldCheck = false]) {
@@ -76,7 +77,7 @@ final class MainController extends ViewModel
   }
 
   void _restoreTabs(String? main, String? tab) {
-    final target = main ?? Pref.defaultHomePage.name;
+    final target = main ?? prefs.defaultHomePage.name;
     final index = navigationBars.indexWhere((e) => e.name == target);
     if (index >= 0 && index != selectedIndex.value) {
       setIndex(index, report: false);
@@ -127,7 +128,7 @@ final class MainController extends ViewModel
       } else if (currentNav == NavigationBarType.dynamics) {
         shell.badges.feed.clear(visited: true);
       }
-    } else if (Pref.enableCurrentPageRefresh) {
+    } else if (prefs.read(K.enableCurrentPageRefresh)) {
       toTopAndRefresh();
     } else {
       const threshold = Duration(milliseconds: 500);

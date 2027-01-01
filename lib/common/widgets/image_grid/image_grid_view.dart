@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 /*
  * This file is part of PiliPlus
  *
@@ -33,7 +34,6 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 final class ImageModel {
   ImageModel({
@@ -51,7 +51,8 @@ final class ImageModel {
   final String url;
   final String? liveUrl;
   bool get isLongPic => width > 100 && height / width > Style.imgMaxRatio;
-  bool get isLivePhoto => liveUrl?.isNotEmpty == true && Pref.enableLivePhoto;
+  bool get isLivePhoto =>
+      liveUrl?.isNotEmpty == true && prefs.read(K.enableLivePhoto);
 }
 
 class ImageGridView extends StatefulWidget {
@@ -91,7 +92,7 @@ class _ImageGridState extends State<ImageGridView> {
         isLongPic: item.isLongPic,
       );
     }).toList();
-    if (Pref.horizontalPreview &&
+    if (prefs.read(K.horizontalPreview) &&
         !widget.fullScreen &&
         MediaQuery.orientationOf(context) == Orientation.landscape &&
         _inlinePreview.contains(ModalRoute.settingsOf(context)?.name)) {
@@ -103,7 +104,7 @@ class _ImageGridState extends State<ImageGridView> {
           (context) => GalleryViewer(
             sources: imgList,
             initIndex: index,
-            quality: Pref.picQuality,
+            quality: prefs.read(K.defaultPicQa),
           ),
           enableDrag: false,
         );
@@ -219,7 +220,7 @@ class _ImageGridState extends State<ImageGridView> {
   @override
   Widget build(BuildContext context) {
     if (picArr.isEmpty) return const SizedBox.shrink();
-    final enableImgMenu = Pref.enableImgMenu;
+    final enableImgMenu = prefs.read(K.enableImgMenu);
     final occurrences = <String, int>{};
     final tags = [
       for (final image in picArr)

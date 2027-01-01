@@ -1,10 +1,10 @@
-import 'package:pilinarafuture/platform/environment.dart';
+import 'package:tray_manager/tray_manager.dart' as tray_manager show Image;
+import 'package:tray_manager/tray_manager.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:tray_manager/tray_manager.dart' as tray_manager show Image;
-import 'package:tray_manager/tray_manager.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class TrayController {
   TrayController._();
@@ -17,7 +17,7 @@ class TrayController {
   Menu? _trayMenu;
   final List<(MenuItem, int)> _trayMenuItems = <(MenuItem, int)>[];
 
-  final bool showTrayIcon = Pref.showTrayIcon;
+  final bool showTrayIcon = prefs.read(K.showTrayIcon);
 
   late void Function() _onToggle;
 

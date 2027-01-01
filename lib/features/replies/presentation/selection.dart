@@ -13,7 +13,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 void showReplyCopyDialog(
   BuildContext context,
@@ -77,7 +76,7 @@ void showReplyCopyDialog(
                           ),
                         ),
                         onConfirm: () async {
-                          final currentStored = Pref.banWordForReply;
+                          final currentStored = prefs.read(K.banWordForReply);
                           final existingKeywords = KeywordPatterns.parse(
                             currentStored,
                           );

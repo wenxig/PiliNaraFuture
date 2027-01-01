@@ -11,8 +11,8 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 final videoMiniPlayer = MiniPlayerOverlay<MiniPlayerSource>();
 final liveMiniPlayer = MiniPlayerOverlay<LiveMiniPlayerSource>();
@@ -172,7 +172,7 @@ final class MiniPlayerOverlay<T extends MiniPlayerOwner> {
     // 1. 基础条件判断
     if (!PlatformUtils.isAndroid ||
         !plPlayerController.autoPiP ||
-        !Pref.enableInAppPipToSystemPip) {
+        !prefs.read(K.enableInAppPipToSystemPip)) {
       return;
     }
 

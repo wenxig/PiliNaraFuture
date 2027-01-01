@@ -1,15 +1,16 @@
 import 'dart:io';
 
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule_adapter.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_ce/hive.dart';
 
 // Count real matching calls without adding instrumentation to the playback path.
 // ignore: deprecated_implement
@@ -199,15 +200,18 @@ void main() {
   test(
     'both save paths use the current runtime value and default to enabled',
     () async {
-      expect(Pref.danmakuFilterEnabled, isTrue);
+      expect(prefs.read(K.danmakuFilterEnabled), isTrue);
       expect(DanmakuOptions.danmakuFilterEnabled, isTrue);
       DanmakuOptions.danmakuFilterEnabled = false;
       await DanmakuOptions.saveFilterEnabled();
-      expect(Pref.danmakuFilterEnabled, isFalse);
+      expect(prefs.read(K.danmakuFilterEnabled), isFalse);
       DanmakuOptions.danmakuFilterEnabled = true;
       await DanmakuOptions.save(1.0);
-      expect(Pref.danmakuFilterEnabled, isTrue);
-      expect(localBoxes.setting.get(SettingBoxKey.danmakuFilterEnabled), isTrue);
+      expect(prefs.read(K.danmakuFilterEnabled), isTrue);
+      expect(
+        localBoxes.setting.get(SettingBoxKey.danmakuFilterEnabled),
+        isTrue,
+      );
     },
   );
 

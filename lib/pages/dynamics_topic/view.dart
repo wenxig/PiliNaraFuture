@@ -34,9 +34,9 @@ import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
 class DynTopicPage extends StatefulWidget {
@@ -386,7 +386,7 @@ class _DynTopicPageState extends State<DynTopicPage>
         loadingState,
         onReload: _controller.onReload,
         loading: () => dynSkeleton,
-        content: (response) => Pref.dynamicsWaterfallFlow
+        content: (response) => prefs.read(K.dynamicsWaterfallFlow)
             ? SliverMasonryGrid(
                 crossAxisSpacing: 4,
                 gridDelegate: dynGridDelegate,

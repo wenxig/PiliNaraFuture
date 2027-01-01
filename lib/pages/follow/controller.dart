@@ -10,9 +10,9 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/follow_order_type.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/settings/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 final class FollowController extends ViewModel {
   FollowController(
@@ -34,14 +34,14 @@ final class FollowController extends ViewModel {
   List<MemberTagItemModel> get tabs =>
       followState.peek().dataOrNull ?? const [];
   TabController? tabController;
-  late final orderType = signal(Pref.followOrderType);
+  late final orderType = signal(prefs.followOrderType);
   final _pending = <int>{};
   int _read = 0;
 
   void toggleOrderType() {
     final FollowOrderType type = orderType.peek() == .def ? .attention : .def;
     orderType.value = type;
-    prefs.write(K.followOrderType.to(type.index));
+    prefs.write(K.followOrderType.select(type));
   }
 
   @override

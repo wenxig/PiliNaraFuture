@@ -21,11 +21,11 @@ import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/platform/web_cookies.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/accounts/account_manager/account_mgr.dart';
 import 'package:pilinarafuture/utils/accounts/api_type.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// Restore the selection synchronously, before any feature can issue a request.
 void installAccountSession() {
@@ -37,7 +37,7 @@ void installAccountSession() {
       (error, stack) => unawaited(
         LoggerUtils.recordDiagnostic('网络状态监听失败', {
           'errorType': error.runtimeType.toString(),
-        }, enabled: Pref.enableLog),
+        }, enabled: prefs.read(K.enableLog)),
       ),
     );
   }
@@ -47,7 +47,7 @@ void installAccountSession() {
     onRejected: (status) => LoggerUtils.recordDiagnostic(
       '账号设备激活被拒绝',
       {'statusCode': status},
-      enabled: Pref.enableLog,
+      enabled: prefs.read(K.enableLog),
     ),
   );
 
@@ -69,21 +69,21 @@ void installAccountSession() {
 AccountProfile createMainProfile() => AccountProfile(
   accounts: activeAccounts,
   balances: coinBalances,
-  read: () => Pref.userInfoCache,
-  write: (info) => localBoxes.userInfo.put('userInfoCache', info),
+  read: () => localBoxes.cachedProfile,
+  write: localBoxes.cacheProfile,
   fetch: (main) => UserHttp.userInfo(account: main),
   expire: (main) => accountActions.deleteAll({main}),
   onFailure: (error) => error.toast(),
   onCacheFailure: (type) => unawaited(
     LoggerUtils.recordDiagnostic('资料缓存写入失败', {
       'errorType': type.toString(),
-    }, enabled: Pref.enableLog),
+    }, enabled: prefs.read(K.enableLog)),
   ),
 );
 
 Future<void> _restoreCoins(Account account) async {
   if (!account.isLogin) return;
-  final cache = Pref.userInfoCache;
+  final cache = localBoxes.cachedProfile;
   if (cache?.mid == account.mid && cache?.money != null) {
     coinBalances.main.seed(cache!.money);
     return;
@@ -105,7 +105,7 @@ Future<void> _syncBrowser(Account account, {bool startup = false}) async {
   } catch (error) {
     await LoggerUtils.recordDiagnostic('浏览器登录状态同步失败', {
       'errorType': error.runtimeType.toString(),
-    }, enabled: Pref.enableLog);
+    }, enabled: prefs.read(K.enableLog));
   }
 }
 
@@ -114,7 +114,7 @@ Future<void> _changeMain(Account account) async {
   mainProfile.syncMainAccount();
   final browser = _syncBrowser(account);
   if (!account.isLogin) {
-    await Future.wait([browser, localBoxes.userInfo.delete('userInfoCache')]);
+    await Future.wait([browser, localBoxes.clearProfile()]);
     return;
   }
   await Future.wait([
@@ -139,16 +139,20 @@ void _installInterceptors(Dio client) {
       LoggerUtils.recordDiagnostic(
         '账号 Cookie 保存失败',
         const {},
-        enabled: Pref.enableLog,
+        enabled: prefs.read(K.enableLog),
       ),
     ),
   );
   client.interceptors.addAll([
     accountManager,
-    RetryInterceptor(client, Pref.retryCount, Pref.retryDelay),
+    RetryInterceptor(
+      client,
+      prefs.read(K.retryCount),
+      prefs.read(K.retryDelay),
+    ),
     InterceptorsWrapper(
       onError: (error, handler) {
-        if (error.type != DioExceptionType.cancel && Pref.enableLog) {
+        if (error.type != DioExceptionType.cancel && prefs.read(K.enableLog)) {
           unawaited(
             LoggerUtils.recordDiagnostic('网络请求失败', {
               'method': error.requestOptions.method,

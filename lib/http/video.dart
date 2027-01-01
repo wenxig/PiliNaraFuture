@@ -25,10 +25,11 @@ import 'package:pilinarafuture/models_new/video/video_note_list/data.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
 import 'package:pilinarafuture/models_new/video/video_relation/data.dart';
 import 'package:pilinarafuture/models_new/video/video_shot/data.dart';
+import 'package:pilinarafuture/settings/roaming.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 
 /// view层根据 status 判断渲染逻辑
@@ -56,14 +57,14 @@ abstract final class VideoHttp {
       final original = _parseVideoErr(code, message);
       if (videoType != .pgc ||
           epid == null ||
-          !Pref.bangumiRoamingEnabled ||
-          (Pref.bangumiRegionServers.isEmpty &&
-              Pref.bangumiRoamingUrl.isEmpty) ||
+          !prefs.read(K.bangumiRoamingEnabled) ||
+          (prefs.bangumiRegionServers.isEmpty &&
+              prefs.read(K.bangumiRoamingUrl).isEmpty) ||
           !BangumiRoaming.isRegionRestricted(code, message)) {
         return Failure(original, code: code);
       }
       return BangumiRoaming.playUrl(
-        address: Pref.bangumiRoamingUrl,
+        address: prefs.read(K.bangumiRoamingUrl),
         episodeId: epid.toString(),
         cid: cid,
         qn: qn,

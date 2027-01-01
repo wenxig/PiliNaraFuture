@@ -9,9 +9,9 @@ import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/result.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class PgcController extends ListPageModel<List<PgcIndexItem>?, PgcIndexItem>
     with ProfileBinding {
@@ -22,7 +22,7 @@ class PgcController extends ListPageModel<List<PgcIndexItem>?, PgcIndexItem>
   final int? indexType;
 
   late final showPgcTimeline =
-      tabType == HomeTabType.bangumi && Pref.showPgcTimeline;
+      tabType == HomeTabType.bangumi && prefs.read(K.showPgcTimeline);
 
   @override
   void initialize() {

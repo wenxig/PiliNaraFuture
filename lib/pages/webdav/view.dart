@@ -1,12 +1,12 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/webdav/webdav.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
 
 class WebDavSettingPage extends StatefulWidget {
   const WebDavSettingPage({super.key, this.showAppBar = true});
@@ -18,10 +18,16 @@ class WebDavSettingPage extends StatefulWidget {
 }
 
 class _WebDavSettingPageState extends State<WebDavSettingPage> {
-  final _uriCtr = TextEditingController(text: Pref.webdavUri);
-  final _usernameCtr = TextEditingController(text: Pref.webdavUsername);
-  final _passwordCtr = TextEditingController(text: Pref.webdavPassword);
-  final _directoryCtr = TextEditingController(text: Pref.webdavDirectory);
+  final _uriCtr = TextEditingController(text: prefs.read(K.webdavUri));
+  final _usernameCtr = TextEditingController(
+    text: prefs.read(K.webdavUsername),
+  );
+  final _passwordCtr = TextEditingController(
+    text: prefs.stored(K.webdavPassword) ?? '',
+  );
+  final _directoryCtr = TextEditingController(
+    text: prefs.read(K.webdavDirectory),
+  );
   bool _obscureText = true;
 
   @override

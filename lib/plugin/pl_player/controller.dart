@@ -84,10 +84,15 @@ import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/settings/cdn.dart';
+import 'package:pilinarafuture/settings/chat_overlay.dart';
+import 'package:pilinarafuture/settings/controls.dart';
+import 'package:pilinarafuture/settings/playback.dart';
 import 'package:pilinarafuture/settings/seek.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/settings/sound.dart';
 import 'package:pilinarafuture/settings/speeds.dart';
+import 'package:pilinarafuture/settings/streams.dart';
+import 'package:pilinarafuture/settings/visuals.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/asset_utils.dart';
@@ -95,7 +100,6 @@ import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/native_geometry_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
@@ -147,7 +151,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   );
   ReadonlySignal<double> get volume => _volume.level;
   ReadonlySignal<bool> get volumeIndicator => _volume.visible;
-  final setSystemBrightness = Pref.setSystemBrightness;
+  final setSystemBrightness = prefs.read(K.setSystemBrightness);
   void Function()? _stopVolume;
   double? _hardwareVolume;
 
@@ -177,14 +181,14 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   );
   ReadonlySignal<bool> get isFullScreen => _presentation.fullscreen;
   late final Signal<FullscreenLayout> fullscreenLayout = signal(
-    Pref.fullscreenLayout,
+    prefs.fullscreenLayout,
   );
   bool editingFullscreenLayout = false;
 
   bool get usesFullscreenLayout => isFullScreen.value && !isLive && !isPipMode;
 
   Future<void> saveFullscreenLayout(FullscreenLayout layout) async {
-    await Pref.saveFullscreenLayout(layout);
+    await prefs.saveFullscreenLayout(layout);
     fullscreenLayout.value = layout;
   }
 
@@ -197,7 +201,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   final Signal<VideoFitType> videoFit = Signal(.contain);
 
   late final Signal<bool> continuePlayInBackground = signal(
-    Pref.continuePlayInBackground,
+    prefs.read(K.continuePlayInBackground),
   );
 
   final _progress = PlaybackProgress(reportWatchProgress);
@@ -210,7 +214,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   int? height;
 
   late final tryLook =
-      !activeAccounts.get(AccountType.video).isLogin && Pref.p1080;
+      !activeAccounts.get(AccountType.video).isLogin && prefs.read(K.p1080);
 
   late DataSource dataSource;
   Media? _lastBackupMedia;
@@ -301,14 +305,16 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   /// 弹幕开关
-  late final Signal<bool> enableShowDanmaku = signal(Pref.enableShowDanmaku);
+  late final Signal<bool> enableShowDanmaku = signal(
+    prefs.read(K.enableShowDanmaku),
+  );
   late final Signal<bool> enableShowLiveDanmaku = signal(
-    Pref.enableShowLiveDanmaku,
+    prefs.read(K.enableShowLiveDanmaku),
   );
   Signal<bool> get enableShowDanmakuAdaptive =>
       isLive ? enableShowLiveDanmaku : enableShowDanmaku;
 
-  late final bool autoPiP = Pref.autoPiP;
+  late final bool autoPiP = prefs.read(K.autoPiP);
   bool get isPipMode =>
       isNativePip.value ||
       (PlatformUtils.isAndroid && PiliAndroidHelper.isPipMode) ||
@@ -371,7 +377,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     return false;
   }
 
-  late final showWindowTitleBar = Pref.showWindowTitleBar;
+  late final showWindowTitleBar = prefs.read(K.showWindowTitleBar);
   late final Signal<bool> isAlwaysOnTop = signal(false);
   void setAlwaysOnTop(bool value, {Window? window}) {
     window ??= WindowController.instance.window;
@@ -529,9 +535,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   // 弹幕相关配置
-  late final enableTapDm = PlatformUtils.isMobile && Pref.enableTapDm;
+  late final enableTapDm = PlatformUtils.isMobile && prefs.read(K.enableTapDm);
   late final enableTwoFingerDoubleTapDm =
-      PlatformUtils.isMobile && Pref.enableTwoFingerDoubleTapDm;
+      PlatformUtils.isMobile && prefs.read(K.enableTwoFingerDoubleTapDm);
   RuleFilter get filters => danmakuRules.current;
   // 关联弹幕控制器
   DanmakuController<DanmakuExtra>? danmakuController;
@@ -582,72 +588,86 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     ascii.encode(activeAccounts.main.mid.toString()),
     0,
   ).toRadixString(16);
-  late final Signal<double> danmakuOpacity = signal(Pref.danmakuOpacity);
+  late final Signal<double> danmakuOpacity = signal(
+    prefs.read(K.danmakuOpacity),
+  );
 
   List<double> get speedList => prefs.speedList;
   bool get enableAutoLongPressSpeed => prefs.read(K.enableAutoLongPressSpeed);
-  late final showControlDuration = Pref.enableLongShowControl
+  late final showControlDuration = prefs.read(K.enableLongShowControl)
       ? const Duration(seconds: 30)
       : const Duration(seconds: 3);
   // 字幕
-  late double subtitleFontScale = Pref.subtitleFontScale;
-  late double subtitleFontScaleFS = Pref.subtitleFontScaleFS;
-  late int subtitlePaddingH = Pref.subtitlePaddingH;
+  late double subtitleFontScale = prefs.read(K.subtitleFontScale);
+  late double subtitleFontScaleFS = prefs.read(K.subtitleFontScaleFS);
+  late int subtitlePaddingH = prefs.read(K.subtitlePaddingH);
   int? tmpSubtitlePaddingB;
-  late int subtitlePaddingB = Pref.subtitlePaddingB;
-  late double subtitleBgOpacity = Pref.subtitleBgOpacity;
-  final bool showVipDanmaku = Pref.showVipDanmaku; // loop unswitching
-  late double subtitleStrokeWidth = Pref.subtitleStrokeWidth;
-  late int subtitleFontWeight = Pref.subtitleFontWeight;
+  late int subtitlePaddingB = prefs.read(K.subtitlePaddingB);
+  late double subtitleBgOpacity = prefs.read(K.subtitleBgOpacity);
+  final bool showVipDanmaku = prefs.read(K.showVipDanmaku); // loop unswitching
+  late double subtitleStrokeWidth = prefs.read(K.subtitleStrokeWidth);
+  late int subtitleFontWeight = prefs.read(K.subtitleFontWeight);
   // 副字幕(位置边距与主字幕共用)
-  late double subtitleSecondaryFontScale = Pref.subtitleSecondaryFontScale;
-  late double subtitleSecondaryFontScaleFS = Pref.subtitleSecondaryFontScaleFS;
-  late double subtitleSecondaryBgOpacity = Pref.subtitleSecondaryBgOpacity;
-  late double subtitleSecondaryStrokeWidth = Pref.subtitleSecondaryStrokeWidth;
-  late int subtitleSecondaryFontWeight = Pref.subtitleSecondaryFontWeight;
-  late double subtitleSecondarySpacing = Pref.subtitleSecondarySpacing;
+  late double subtitleSecondaryFontScale = prefs.read(
+    K.subtitleSecondaryFontScale,
+  );
+  late double subtitleSecondaryFontScaleFS = prefs.read(
+    K.subtitleSecondaryFontScaleFS,
+  );
+  late double subtitleSecondaryBgOpacity = prefs.read(
+    K.subtitleSecondaryBgOpacity,
+  );
+  late double subtitleSecondaryStrokeWidth = prefs.read(
+    K.subtitleSecondaryStrokeWidth,
+  );
+  late int subtitleSecondaryFontWeight = prefs.read(
+    K.subtitleSecondaryFontWeight,
+  );
+  late double subtitleSecondarySpacing = prefs.read(K.subtitleSecondarySpacing);
 
   // settings
-  late final showFSActionItem = Pref.showFSActionItem;
-  late final enableShrinkVideoSize = Pref.enableShrinkVideoSize;
-  late final enablePinchRotate = Pref.enablePinchRotate;
-  late final darkVideoPage = Pref.darkVideoPage;
-  late final enableSlideVolumeBrightness = Pref.enableSlideVolumeBrightness;
-  late final enableSlideFS = Pref.enableSlideFS;
-  late final enableScrollVolume = Pref.enableScrollVolume;
-  late final enableDragSubtitle = Pref.enableDragSubtitle;
+  late final showFSActionItem = prefs.read(K.showFSActionItem);
+  late final enableShrinkVideoSize = prefs.read(K.enableShrinkVideoSize);
+  late final enablePinchRotate = prefs.read(K.enablePinchRotate);
+  late final darkVideoPage = prefs.read(K.darkVideoPage);
+  late final enableSlideVolumeBrightness = prefs.read(
+    K.enableSlideVolumeBrightness,
+  );
+  late final enableSlideFS = prefs.read(K.enableSlideFS);
+  late final enableScrollVolume = prefs.read(K.enableScrollVolume);
+  late final enableDragSubtitle = prefs.read(K.enableDragSubtitle);
   Duration get fastBackwardDuration =>
       Duration(seconds: prefs.doubleTapBackwardDuration);
   Duration get fastForwardDuration =>
       Duration(seconds: prefs.doubleTapForwardDuration);
   int get doubleTapBackwardInSeconds => prefs.doubleTapBackwardDuration;
-  bool get enableTwoFingerTapPause => Pref.enableTwoFingerTapPause;
+  bool get enableTwoFingerTapPause => prefs.read(K.enableTwoFingerTapPause);
   DoubleTapSeekLayout get doubleTapSeekLayout => prefs.doubleTapLayout;
 
-  late final horizontalSeasonPanel = Pref.horizontalSeasonPanel;
-  late final preInitPlayer = Pref.preInitPlayer;
-  late final showRelatedVideo = Pref.showRelatedVideo;
-  late final showVideoReply = Pref.showVideoReply;
-  late final showBangumiReply = Pref.showBangumiReply;
-  late final reverseFromFirst = Pref.reverseFromFirst;
-  late final horizontalPreview = Pref.horizontalPreview;
-  DmChartSource get dmChartSource => Pref.dmChartSource;
+  late final horizontalSeasonPanel = prefs.read(K.horizontalSeasonPanel);
+  late final preInitPlayer = prefs.read(K.preInitPlayer);
+  late final showRelatedVideo = prefs.read(K.showRelatedVideo);
+  late final showVideoReply = prefs.read(K.showVideoReply);
+  late final showBangumiReply = prefs.read(K.showBangumiReply);
+  late final reverseFromFirst = prefs.read(K.reverseFromFirst);
+  late final horizontalPreview = prefs.read(K.horizontalPreview);
+  DmChartSource get dmChartSource => prefs.dmChartSource;
   bool get showDmChart => dmChartSource.isEnabled;
-  late final showViewPoints = Pref.showViewPoints;
-  late final showFsScreenshotBtn = Pref.showFsScreenshotBtn;
-  late final showFsLockBtn = Pref.showFsLockBtn;
-  late final showFsLockBtnRight = Pref.showFsLockBtnRight;
-  late final lockFsRotation = Pref.lockFsRotation;
-  late final keyboardControl = Pref.keyboardControl;
-  late final uiScale = Pref.uiScale;
+  late final showViewPoints = prefs.read(K.showViewPoints);
+  late final showFsScreenshotBtn = prefs.read(K.showFsScreenshotBtn);
+  late final showFsLockBtn = prefs.read(K.showFsLockBtn);
+  late final showFsLockBtnRight = prefs.read(K.showFsLockBtnRight);
+  late final lockFsRotation = prefs.read(K.lockFsRotation);
+  late final keyboardControl = prefs.read(K.keyboardControl);
+  late final uiScale = prefs.uiScale;
 
-  late final bool autoEnterFullScreen = Pref.autoEnterFullScreen;
-  late final bool autoExitFullscreen = Pref.autoExitFullscreen;
-  late final bool autoPlayEnable = Pref.autoPlayEnable;
-  late final bool enableVerticalExpand = Pref.enableVerticalExpand;
-  late final bool pipNoDanmaku = Pref.pipNoDanmaku;
+  late final bool autoEnterFullScreen = prefs.read(K.enableAutoEnter);
+  late final bool autoExitFullscreen = prefs.read(K.enableAutoExit);
+  late final bool autoPlayEnable = prefs.read(K.autoPlayEnable);
+  late final bool enableVerticalExpand = prefs.read(K.enableVerticalExpand);
+  late final bool pipNoDanmaku = prefs.read(K.pipNoDanmaku);
 
-  late final bool tempPlayerConf = Pref.tempPlayerConf;
+  late final bool tempPlayerConf = prefs.read(K.tempPlayerConf);
 
   static const int videoPictureParameterMin = -100;
   static const int videoPictureParameterMax = 100;
@@ -657,45 +677,47 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   static const Duration _videoPictureSaveDelay = Duration(milliseconds: 300);
 
   late final Signal<int> videoBrightness = signal(
-    (tempPlayerConf ? 0 : Pref.videoBrightness),
+    (tempPlayerConf ? 0 : prefs.videoBrightness),
   );
   late final Signal<int> videoContrast = signal(
-    (tempPlayerConf ? 0 : Pref.videoContrast),
+    (tempPlayerConf ? 0 : prefs.videoContrast),
   );
   late final Signal<int> videoSaturation = signal(
-    (tempPlayerConf ? 0 : Pref.videoSaturation),
+    (tempPlayerConf ? 0 : prefs.videoSaturation),
   );
   late final Signal<int> videoGamma = signal(
-    (tempPlayerConf ? 0 : Pref.videoGamma),
+    (tempPlayerConf ? 0 : prefs.videoGamma),
   );
   late final Signal<int> videoHue = signal(
-    (tempPlayerConf ? 0 : Pref.videoHue),
+    (tempPlayerConf ? 0 : prefs.videoHue),
   );
   late final Signal<int> audioDelayMs = signal(
-    (tempPlayerConf ? 0 : Pref.audioDelayMs),
+    (tempPlayerConf ? 0 : prefs.audioDelayMs),
   );
   Timer? _videoPictureSaveTimer;
 
   late int? cacheVideoQa = PlatformUtils.isMobile || PlatformUtils.isLinux
       ? null
-      : Pref.defaultVideoQa;
-  late int cacheAudioQa = Pref.defaultAudioQa;
+      : prefs.defaultVideoQa;
+  late int cacheAudioQa = prefs.defaultAudioQa;
   bool enableHeart = true;
-  late final String? hwdec = Pref.enableHA ? Pref.hardwareDecoding : null;
+  late final String? hwdec = prefs.read(K.enableHA)
+      ? prefs.hardwareDecoding
+      : null;
 
-  late final progressType = Pref.btmProgressBehavior;
-  late final enableQuickDouble = Pref.enableQuickDouble;
-  late final fullScreenGestureReverse = Pref.fullScreenGestureReverse;
+  late final progressType = prefs.btmProgressBehavior;
+  late final enableQuickDouble = prefs.read(K.enableQuickDouble);
+  late final fullScreenGestureReverse = prefs.read(K.fullScreenGestureReverse);
 
-  late final isRelative = Pref.useRelativeSlide;
+  late final isRelative = prefs.read(K.useRelativeSlide);
   late final offset = isRelative
-      ? Pref.sliderDuration / 100
-      : Pref.sliderDuration * 1000;
+      ? prefs.read(K.sliderDuration) / 100
+      : prefs.read(K.sliderDuration) * 1000;
 
   num get sliderScale => isRelative ? durationInMilliseconds * offset : offset;
 
   // 播放顺序相关
-  late PlayRepeat playRepeat = Pref.playRepeat;
+  late PlayRepeat playRepeat = prefs.read(K.playRepeat);
 
   TextStyle _buildSubtitleStyle({
     required double fontScale,
@@ -989,12 +1011,14 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       _orientationListener = NativeDeviceOrientationPlatform.instance
           .onOrientationChanged(
             checkIsAutoRotate: checkIsAutoRotate,
-            angleDegrees: PlatformUtils.isAndroid ? Pref.angleDegrees : null,
+            angleDegrees: PlatformUtils.isAndroid
+                ? prefs.read(K.angleDegrees)
+                : null,
           )
           .listen(_onOrientationChanged);
     }
 
-    if (!activeAccounts.heartbeat.isLogin || Pref.historyPause) {
+    if (!activeAccounts.heartbeat.isLogin || prefs.read(K.historyPause)) {
       enableHeart = false;
     }
 
@@ -1043,19 +1067,21 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       );
     }
 
-    enableShowDanmaku.value = Pref.enableShowDanmaku;
-    enableShowLiveDanmaku.value = Pref.enableShowLiveDanmaku;
-    mediaSystem?.controls.enableBackgroundPlay = Pref.enableBackgroundPlay;
-    continuePlayInBackground.value = Pref.continuePlayInBackground;
-    playRepeat = Pref.playRepeat;
-    cacheVideoQa = PlatformUtils.isMobile ? null : Pref.defaultVideoQa;
-    cacheAudioQa = Pref.defaultAudioQa;
+    enableShowDanmaku.value = prefs.read(K.enableShowDanmaku);
+    enableShowLiveDanmaku.value = prefs.read(K.enableShowLiveDanmaku);
+    mediaSystem?.controls.enableBackgroundPlay = prefs.read(
+      K.enableBackgroundPlay,
+    );
+    continuePlayInBackground.value = prefs.read(K.continuePlayInBackground);
+    playRepeat = prefs.read(K.playRepeat);
+    cacheVideoQa = PlatformUtils.isMobile ? null : prefs.defaultVideoQa;
+    cacheAudioQa = prefs.defaultAudioQa;
     if (_playbackSpeed.value != playSpeedDefault) {
       unawaited(setPlaybackSpeed(playSpeedDefault));
     }
 
     final defaultSuperResolutionType = _isAnimPgcType(nextPgcType)
-        ? Pref.superResolutionType
+        ? prefs.superResolutionType
         : SuperResolutionType.disable;
     superResolutionType.value = defaultSuperResolutionType;
     if (_videoPlayerController != null) {
@@ -1501,7 +1527,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   bool get isAnim => _isAnimPgcType(_progress.target?.subtype);
   late final Signal<SuperResolutionType> superResolutionType = signal(
-    (isAnim ? Pref.superResolutionType : SuperResolutionType.disable),
+    (isAnim ? prefs.superResolutionType : SuperResolutionType.disable),
   );
   Future<void> setShader([SuperResolutionType? type, NativePlayer? pp]) async {
     if (type == null) {
@@ -1509,7 +1535,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     } else {
       superResolutionType.value = type;
       if (isAnim && !tempPlayerConf) {
-        prefs.write(K.superResolutionType.to(type.index));
+        prefs.write(K.superResolutionType.select(type));
       }
     }
     pp ??= _videoPlayerController!;
@@ -1541,17 +1567,18 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   Future<Player?> _initPlayer() async {
     assert(_videoPlayerController == null);
-    if (PlatformUtils.isMobile && Pref.enableAppVolume) {
+    if (PlatformUtils.isMobile && prefs.read(K.enableAppVolume)) {
       _volume.synchronize(
         prefs.read(K.appVolume).clamp(0.0, maxVolume).toDouble(),
       );
-      volumeBoostUnlocked = Pref.enableVolumeBoost && volume.peek() > 1.0;
+      volumeBoostUnlocked =
+          prefs.read(K.enableVolumeBoost) && volume.peek() > 1.0;
     }
     final opt = {
-      'video-sync': Pref.videoSync,
-      if (PlatformUtils.isAndroid) 'ao': Pref.audioOutput,
+      'video-sync': prefs.read(K.videoSync),
+      if (PlatformUtils.isAndroid) 'ao': prefs.audioOutput,
     };
-    final autosync = Pref.autosync;
+    final autosync = prefs.autosync;
     if (autosync != '0') {
       opt['autosync'] = autosync;
     }
@@ -1569,7 +1596,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       if (_playerCount == 0) return null;
       await setVolumeCapped(
         player,
-        PlatformUtils.isMobile && !Pref.enableAppVolume
+        PlatformUtils.isMobile && !prefs.read(K.enableAppVolume)
             ? prefs.playerVolume / 100
             : volume.value,
         reapplyFilters: () => applyAudioNormalization(player),
@@ -1614,8 +1641,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
   }
 
-  late final buffer = Pref.initBuffer(_playbackSpeed.value);
-  late final liveBuffer = Pref.initLiveBuffer();
+  late final buffer = prefs.initBuffer(_playbackSpeed.value);
+  late final liveBuffer = prefs.initLiveBuffer();
 
   // 配置播放器
   Future<void> _createVideoController(
@@ -1668,7 +1695,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       _diagnosticStartPosition = seekTo ?? Duration.zero;
       _startupTimer = Stopwatch();
       final upos =
-          Pref.bangumiRoamingEnabled &&
+          prefs.read(K.bangumiRoamingEnabled) &&
               (_videoType != VideoType.ugc || prefs.read(K.bangumiUposForAll))
           ? prefs.bangumiUpos
           : null;
@@ -2173,7 +2200,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   bool _showControlsOnNextPlay = false;
 
   void markManualEpisodeChange() {
-    if (Pref.showControlsOnManualEpisodeChange) {
+    if (prefs.read(K.showControlsOnManualEpisodeChange)) {
       _showControlsOnNextPlay = true;
     }
   }
@@ -2294,7 +2321,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       (value) {
         if (_playerCount == 0) return;
         _hardwareVolume = value;
-        if (!Pref.enableAppVolume) {
+        if (!prefs.read(K.enableAppVolume)) {
           _volume.hardware(
             value,
             show: PlatformUtils.isIOS && !FlutterVolumeController.showSystemUI,
@@ -2328,7 +2355,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       ? 1.0
       : PlatformUtils.isDesktop
       ? prefs.maxVolume
-      : (Pref.enableAppVolume && Pref.enableVolumeBoost ? 2.0 : 1.0);
+      : (prefs.read(K.enableAppVolume) && prefs.read(K.enableVolumeBoost)
+            ? 2.0
+            : 1.0);
 
   // 音量增强二次确认：是否已解锁突破 100%（松手后重置）
   bool volumeBoostUnlocked = false;
@@ -2338,7 +2367,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   // 手势滑动时的音量上限：未解锁时最大 1.0，解锁后最大 2.0
   double get gestureVolumeMax {
-    if (Pref.enableAppVolume && Pref.enableVolumeBoost) {
+    if (prefs.read(K.enableAppVolume) && prefs.read(K.enableVolumeBoost)) {
       return isVolumeBoostUnlocked ? 2.0 : 1.0;
     }
     return maxVolume;
@@ -2346,7 +2375,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   // 松手时重置解锁状态
   void onVolumeGestureEnd() {
-    if (Pref.enableAppVolume && Pref.enableVolumeBoost) {
+    if (prefs.read(K.enableAppVolume) && prefs.read(K.enableVolumeBoost)) {
       volumeBoostUnlocked = false;
     }
   }
@@ -2359,7 +2388,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   Future<void> setVolume(double value, {bool showIndicator = true}) async {
     if (_playerCount == 0) return;
-    final app = PlatformUtils.isMobile && Pref.enableAppVolume;
+    final app = PlatformUtils.isMobile && prefs.read(K.enableAppVolume);
     final key = PlatformUtils.isDesktop
         ? K.desktopVolume
         : app
@@ -2388,15 +2417,15 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   Future<void> onAppVolumeSettingChanged() async {
     if (!PlatformUtils.isMobile || _playerCount == 0) return;
-    final app = Pref.enableAppVolume;
+    final app = prefs.read(K.enableAppVolume);
     final active = _volume.switchMode();
-    bool current() => active() && app == Pref.enableAppVolume;
+    bool current() => active() && app == prefs.read(K.enableAppVolume);
     final gain = prefs.playerVolume / 100;
     if (app) {
       final level = gain.clamp(0.0, maxVolume).toDouble();
       _volume.level.value = level;
       prefs.write(K.appVolume.to(level.toPrecision(3)));
-      volumeBoostUnlocked = Pref.enableVolumeBoost && level > 1.0;
+      volumeBoostUnlocked = prefs.read(K.enableVolumeBoost) && level > 1.0;
       unawaited(_showSystemVolume(true));
       await _setDecoderVolume(level);
     } else {
@@ -2427,7 +2456,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   Future<void> handleDuck(bool begin) async {
-    if (PlatformUtils.isMobile && Pref.enableAppVolume && _volume.duck(begin)) {
+    if (PlatformUtils.isMobile &&
+        prefs.read(K.enableAppVolume) &&
+        _volume.duck(begin)) {
       await _setDecoderVolume(volume.peek());
     }
   }
@@ -2439,7 +2470,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   /// 读取fit
-  var _prefFit = VideoFitType.values[Pref.cacheVideoFit];
+  var _prefFit = VideoFitType.values[prefs.read(K.cacheVideoFit)];
   void _initVideoFit() {
     if (_prefFit == .fill && _isVertical) {
       videoFit.value = .contain;
@@ -2729,9 +2760,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   double screenRatio = 0.0;
   bool get isManualFS => _presentation.manual;
-  late final FullScreenMode mode = Pref.fullScreenMode;
-  late final horizontalScreen = Pref.horizontalScreen;
-  late final removeSafeArea = Pref.removeSafeArea;
+  late final FullScreenMode mode = prefs.fullScreenMode;
+  late final horizontalScreen = prefs.read(K.horizontalScreen);
+  late final removeSafeArea = prefs.read(K.removeSafeArea);
 
   Future<void>? changeOrientation({
     required bool isVertical,
@@ -2931,7 +2962,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   /// 设置项变更时调用
   void onAutoAudioOnlySettingChanged() {
-    if (!Pref.autoAudioOnlyInBackground || !continuePlayInBackground.value) {
+    if (!prefs.read(K.autoAudioOnlyInBackground) ||
+        !continuePlayInBackground.value) {
       if (_autoAudioState == AutoAudioOnlyState.arm ||
           _autoAudioState == AutoAudioOnlyState.pipHold) {
         _cancelAutoAudioOnlyTimer();
@@ -2962,7 +2994,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   /// 自动只听准入检查
   bool _canEnterAutoAudioOnly() {
     if (!PlatformUtils.isMobile) return false;
-    if (!Pref.autoAudioOnlyInBackground) return false;
+    if (!prefs.read(K.autoAudioOnlyInBackground)) return false;
     if (!continuePlayInBackground.value) return false;
     if (_videoPlayerController == null) return false;
     if (!playerStatus.isPlaying) return false;
@@ -3398,7 +3430,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late final seekPreview = SeekPreview(
     (source) => VideoHttp.videoshot(bvid: source.bvid, cid: source.cid),
   );
-  late final showSeekPreview = Pref.showSeekPreview;
+  late final showSeekPreview = prefs.read(K.showSeekPreview);
   final Signal<bool> showDesktopProgressFeedback = signal(false);
   final Signal<double?> desktopProgressHoverValue = Signal<double?>(null);
   final Signal<int> progressPreviewSeconds = signal(0);

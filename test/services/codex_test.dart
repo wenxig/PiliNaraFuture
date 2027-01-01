@@ -9,8 +9,9 @@ import 'package:hive_ce/hive.dart';
 
 import 'package:pilinarafuture/pages/setting/ai_setting/controller.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
+import 'package:pilinarafuture/settings/ai_profiles.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class _Server implements HttpClientAdapter {
   int polls = 0;
@@ -130,19 +131,19 @@ void main() {
         'url': 'https://example.org',
         'key': 'local-key',
       };
-      Pref.saveAiApiProfiles([original], 0);
+      await prefs.saveAiApiProfiles([original], 0);
       final settings = AiSettingController()..start();
       addTearDown(settings.dispose);
       settings.selectCodex();
       expect(settings.isCodex, isTrue);
-      expect(Pref.aiApiKey, isEmpty);
-      expect(Pref.aiApiUrl, Codex.base);
+      expect((prefs.aiProfiles.selected['key'] ?? ''), isEmpty);
+      expect((prefs.aiProfiles.selected['url'] ?? ''), Codex.base);
       settings.selectProfile(0);
-      expect(Pref.aiApiKey, 'local-key');
+      expect((prefs.aiProfiles.selected['key'] ?? ''), 'local-key');
       settings.selectCodex();
-      expect(Pref.aiApiProfiles, hasLength(2));
+      expect(prefs.aiProfiles.items, hasLength(2));
       await settings.deleteProfile();
-      expect(Pref.aiApiProfiles.single, original);
+      expect(prefs.aiProfiles.items.single, original);
     },
   );
   test(

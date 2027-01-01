@@ -19,7 +19,7 @@ import 'package:pilinarafuture/pages/dynamics/widgets/dyn_content.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/interaction.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class DynamicPanel extends LinkedContent {
   final DynamicItemModel item;
@@ -116,7 +116,7 @@ class DynamicPanel extends LinkedContent {
               child: authorWidget,
             ),
             if (item.modules.moduleDispute case final moduleDispute?
-                when Pref.showDynDispute)
+                when prefs.read(K.showDynDispute))
               _buildDispute(theme, moduleDispute),
             ...dynContent(
               context,
@@ -133,7 +133,7 @@ class DynamicPanel extends LinkedContent {
                   case ModuleInteraction(
                     :final items,
                   )
-                  when Pref.showDynInteraction)
+                  when prefs.read(K.showDynInteraction))
                 if (items != null && items.isNotEmpty)
                   dynInteraction(
                     links: links,

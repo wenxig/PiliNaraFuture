@@ -164,6 +164,8 @@
             "SubtitlePrefType",
             "SuperChatTimeType",
             "SuperChatType",
+            "DmChartSource",
+            "SuperResolutionType",
             "ThemeType",
             "PageMotion",
             "UpPanelPosition",

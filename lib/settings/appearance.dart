@@ -5,25 +5,25 @@ import 'package:pilinarafuture/design/theme_option.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/platform/palette.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/visuals.dart';
 
 final appTheme = ThemeController(
   loadSystemPalette: readSystemPalette,
   read: () {
     return (
-      mode: Pref.themeMode,
-      seed: ThemeSeed(Pref.customColor).color,
-      variant: Pref.schemeVariant,
-      dynamicColor: Pref.dynamicColor,
+      mode: prefs.themeMode,
+      seed: ThemeSeed(prefs.read(K.customColor)).color,
+      variant: prefs.schemeVariant,
+      dynamicColor: prefs.dynamicColor,
       style: ThemeStyle(
-        fontWeight: Pref.appFontWeight,
-        latinFont: Pref.latinFontFamily,
-        cjkFont: Pref.cjkFontFamily,
-        appFont: Pref.appFont,
-        pageMotion: Pref.pageTransition,
-        predictiveBack: Pref.enablePredictiveBack,
-        swipeBack: Pref.enableSwipeBack,
-        pureBlack: Pref.isPureBlackTheme,
+        fontWeight: prefs.appFontWeight,
+        latinFont: prefs.stored(K.latinFontFamily),
+        cjkFont: prefs.stored(K.cjkFontFamily),
+        appFont: prefs.stored(K.appFont),
+        pageMotion: prefs.pageTransition,
+        predictiveBack: prefs.read(K.enablePredictiveBack),
+        swipeBack: prefs.read(K.enableSwipeBack),
+        pureBlack: prefs.read(K.isPureBlackTheme),
       ),
     );
   },
@@ -35,6 +35,6 @@ ThemeType get nextTheme =>
     ThemeType.values[(activeTheme.index + 1) % ThemeType.values.length];
 
 void selectTheme(ThemeType value) {
-  prefs.write(K.themeMode.to(value.index));
+  prefs.write(K.themeMode.select(value));
   appTheme.mode = value.toThemeMode;
 }

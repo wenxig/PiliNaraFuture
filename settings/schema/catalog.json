@@ -1429,6 +1429,7 @@
           },
           {
             "address": "dmChartSource",
+            "enum": "DmChartSource",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -1845,6 +1846,7 @@
           },
           {
             "address": "superResolutionType",
+            "enum": "SuperResolutionType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true

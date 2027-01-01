@@ -295,7 +295,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
         if (!finishRoute(sheet)) return;
         if (!isCurr) {
           _controller.playMode.value = playMode;
-          prefs.write(K.audioPlayMode.to(playMode.index));
+          prefs.write(K.audioPlayMode.select(playMode));
         }
       },
       child: Column(

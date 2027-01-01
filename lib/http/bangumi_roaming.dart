@@ -7,8 +7,9 @@ import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
+import 'package:pilinarafuture/settings/roaming.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 abstract final class BangumiRoaming {
   static const _webPath = 'pgc/player/web/playurl';
@@ -54,8 +55,8 @@ abstract final class BangumiRoaming {
   }
 
   static Iterable<MapEntry<String, String>> get regionalServers sync* {
-    final servers = Pref.bangumiRegionServers;
-    for (final area in {Pref.bangumiAppArea, 'tw', 'hk', 'th', 'cn'}) {
+    final servers = prefs.bangumiRegionServers;
+    for (final area in {prefs.read(K.bangumiAppArea), 'tw', 'hk', 'th', 'cn'}) {
       if (servers[area] case final String address) {
         yield MapEntry(area, address);
       }
@@ -208,9 +209,10 @@ abstract final class BangumiRoaming {
   }) async {
     LoadingState<PlayUrlModel>? failure;
     for (final MapEntry(key: area, value: server) in regionalServers) {
-      if (!Pref.bangumiRoamingEnabled) break;
+      if (!prefs.read(K.bangumiRoamingEnabled)) break;
       final authorized =
-          Pref.bangumiAppAuth && Pref.bangumiRegionServers[area] == server;
+          prefs.read(K.bangumiAppAuth) &&
+          prefs.bangumiRegionServers[area] == server;
       final timer = Stopwatch()..start();
       playbackDiagnostics.record(
         authorized ? .roamingAndroid : .roamingWeb,
@@ -234,7 +236,7 @@ abstract final class BangumiRoaming {
       if (result.isSuccess) return result;
       failure ??= result;
     }
-    if (address.isEmpty || !Pref.bangumiRoamingEnabled) {
+    if (address.isEmpty || !prefs.read(K.bangumiRoamingEnabled)) {
       return failure ?? const Failure('请配置番剧漫游解析服务器');
     }
     final timer = Stopwatch()..start();

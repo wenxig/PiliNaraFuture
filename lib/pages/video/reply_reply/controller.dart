@@ -17,9 +17,10 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
+import 'package:pilinarafuture/settings/replies.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class VideoReplyReplyController extends ReplyController<ThreadPage>
     with BaseReplyFoldMixin<ThreadPage> {
@@ -49,13 +50,13 @@ class VideoReplyReplyController extends ReplyController<ThreadPage>
 
   final jumpTarget = Signal<ReplyInfo?>(null);
 
-  late final horizontalPreview = Pref.horizontalPreview;
+  late final horizontalPreview = prefs.read(K.horizontalPreview);
 
   @override
   String get sourceId => replyType == 1 ? IdUtils.av2bv(oid) : oid.toString();
 
   @override
-  ReplySortType get prefSortType => Pref.reply2SortType;
+  ReplySortType get prefSortType => prefs.reply2SortType;
 
   @override
   final Map<Int64, ReplyInfo> removedReply = HashMap<Int64, ReplyInfo>();
@@ -221,7 +222,7 @@ class VideoReplyReplyController extends ReplyController<ThreadPage>
         data: data,
         rootId: firstFloor.peek()?.id ?? rpid,
         removed: removedReply,
-        foldDepth: Pref.foldDepth,
+        foldDepth: prefs.read(K.foldDepth),
       ),
     );
   }

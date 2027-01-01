@@ -25,9 +25,9 @@ import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 enum IntroRequest { online, tags, watchLater, summary }
 
@@ -111,9 +111,9 @@ abstract class CommonIntroController extends ViewModel
   void onChangeEpisode(BaseEpisodeItem episode);
 
   // 同时观看
-  final bool isShowOnlineTotal = Pref.enableOnlineTotal;
+  final bool isShowOnlineTotal = prefs.read(K.enableOnlineTotal);
   // 当前分P弹幕数
-  final bool isShowDmCount = Pref.enableDmCount;
+  final bool isShowDmCount = prefs.read(K.enableDmCount);
   bool _fullscreenOnlineTotal = false;
   bool get _needsOnlineTotal => isShowOnlineTotal || _fullscreenOnlineTotal;
 

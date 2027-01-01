@@ -6,8 +6,8 @@ import 'package:hive_ce/hive.dart';
 
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/viewport.dart';
+import 'package:pilinarafuture/settings/visuals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 void main() {
   setUpAll(() async {
@@ -82,8 +82,8 @@ void main() {
     'invalid restored values fall back without modifying the original storage',
     () async {
       await prefs.writeAll([K.uiScale.to(-1), K.defaultTextScale.to(50)]);
-      expect(Pref.uiScale, 1.0);
-      expect(Pref.defaultTextScale, 1.0);
+      expect(prefs.uiScale, 1.0);
+      expect(prefs.defaultTextScale, 1.0);
       expect(prefs.read(K.uiScale), -1);
       expect(prefs.read(K.defaultTextScale), 50);
     },

@@ -10,7 +10,7 @@ import 'package:pilinarafuture/pages/member_search/child/widgets/search_archive_
 import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
 class MemberSearchChildPage extends StatefulWidget {
@@ -85,7 +85,7 @@ class _MemberSearchChildPageState extends State<MemberSearchChildPage>
                   itemCount: response.length,
                 ),
                 MemberSearchType.dynamic =>
-                  Pref.dynamicsWaterfallFlow
+                  prefs.read(K.dynamicsWaterfallFlow)
                       ? SliverMasonryGrid(
                           crossAxisSpacing: 4,
                           gridDelegate: dynGridDelegate,

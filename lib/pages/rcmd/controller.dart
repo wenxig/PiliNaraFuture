@@ -12,9 +12,9 @@ import 'package:pilinarafuture/http/transport/request_slot.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/settings/recommendations.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class RcmdController extends ListPageModel<List<Recommendation>, Recommendation>
     with RecommendationSession {
@@ -23,7 +23,7 @@ class RcmdController extends ListPageModel<List<Recommendation>, Recommendation>
 
   RecommendationPages? _pages;
   RecommendationBuffer _buffer = RecommendationBuffer();
-  List<RcmdSource> _sources = Pref.rcmdSources;
+  List<RcmdSource> _sources = prefs.rcmdSources;
   int? lastRefreshAt;
   bool _refreshRequested = false;
   bool _replace = false;
@@ -70,7 +70,7 @@ class RcmdController extends ListPageModel<List<Recommendation>, Recommendation>
   }
 
   void _switchSources() {
-    final sources = Pref.rcmdSources;
+    final sources = prefs.rcmdSources;
     if (const ListEquality<RcmdSource>().equals(_sources, sources)) return;
     _sources = sources;
     replaceQuery();
@@ -102,7 +102,7 @@ class RcmdController extends ListPageModel<List<Recommendation>, Recommendation>
         movingDown &&
         position.extentBefore > 0 &&
         position.extentAfter < 200 &&
-        Pref.rcmdLoadLimit > 0) {
+        prefs.rcmdLoadLimit > 0) {
       onLoadMore();
     }
   }
@@ -164,7 +164,7 @@ class RcmdController extends ListPageModel<List<Recommendation>, Recommendation>
         if (failure.kind == FailureKind.cancelled) return;
         if (_refreshRequested &&
             (_replace ||
-                !Pref.enableSaveLastData ||
+                !prefs.read(K.enableSaveLastData) ||
                 !loadingState.peek().isSuccess)) {
           lastRefreshAt = null;
           loadingState.value = failure;
@@ -185,15 +185,17 @@ class RcmdController extends ListPageModel<List<Recommendation>, Recommendation>
     final refresh = _refreshRequested;
     final rows = loadingState.peek().dataOrNull;
     final slice = _buffer.take(
-      Pref.rcmdLoadLimit,
+      prefs.rcmdLoadLimit,
       refresh: refresh,
-      retain: refresh && !_replace && Pref.enableSaveLastData ? rows : null,
+      retain: refresh && !_replace && prefs.read(K.enableSaveLastData)
+          ? rows
+          : null,
     );
     paused = slice.fresh == 0;
     _replace = false;
     if (refresh || rows == null) {
       page = 1;
-      lastRefreshAt = Pref.savedRcmdTip ? slice.marker : null;
+      lastRefreshAt = prefs.read(K.savedRcmdTip) ? slice.marker : null;
       loadingState.value = Success(slice.items);
     } else {
       page++;

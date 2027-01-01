@@ -1,4 +1,3 @@
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/gestures.dart'
     show
         Offset,
@@ -9,6 +8,9 @@ import 'package:flutter/gestures.dart'
         PointerDeviceKind,
         kPrecisePointerHitSlop,
         PointerPanZoomStartEvent;
+
+import 'package:pilinarafuture/settings/display.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 mixin InitialPositionMixin on GestureRecognizer {
   Offset? _initialPosition;
@@ -36,7 +38,7 @@ class CustomHorizontalDragGestureRecognizer
     super.allowedButtonsFilter,
     double? touchSlop,
   }) : _gestureSettings = DeviceGestureSettings(
-         touchSlop: touchSlop ?? Pref.touchSlopH,
+         touchSlop: touchSlop ?? prefs.touchSlopH,
        );
 
   @override

@@ -16,7 +16,7 @@ import 'package:pilinarafuture/pages/dynamics_tab/view.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class DynamicsPage extends StatefulWidget {
   const DynamicsPage({super.key});
@@ -204,7 +204,7 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
                     .toList(),
                 onTap: (index) {
                   if (!_dynamicsController.tabController.indexIsChanging) {
-                    if (Pref.enableCurrentPageRefresh) {
+                    if (prefs.read(K.enableCurrentPageRefresh)) {
                       _dynamicsController.toTopAndRefresh();
                     } else {
                       _dynamicsController.animateToTop();

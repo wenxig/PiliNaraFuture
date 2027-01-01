@@ -17,7 +17,6 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class UpdateVersionInfo {
   const UpdateVersionInfo({
@@ -156,12 +155,13 @@ abstract final class Update {
       final bool useCachedInfo =
           remoteTag != null &&
           remoteTag.isNotEmpty &&
-          remoteTag == Pref.updateCheckTag &&
-          Pref.updateCheckLocalVersionCode == BuildConfig.versionCode &&
-          Pref.updateCheckRemoteVersionCode > 0;
+          remoteTag == prefs.read(K.updateCheckTag) &&
+          prefs.read(K.updateCheckLocalVersionCode) ==
+              BuildConfig.versionCode &&
+          prefs.read(K.updateCheckRemoteVersionCode) > 0;
       final UpdateVersionInfo? remoteVersionInfo = useCachedInfo
           ? UpdateVersionInfo(
-              versionCode: Pref.updateCheckRemoteVersionCode,
+              versionCode: prefs.read(K.updateCheckRemoteVersionCode),
               releaseTag: remoteTag,
             )
           : resolveRemoteVersionInfo(
@@ -176,9 +176,11 @@ abstract final class Update {
       }
 
       if (!useCachedInfo && remoteTag != null && remoteTag.isNotEmpty) {
-        Pref.updateCheckTag = remoteTag;
-        Pref.updateCheckLocalVersionCode = BuildConfig.versionCode;
-        Pref.updateCheckRemoteVersionCode = remoteVersionInfo.versionCode;
+        await prefs.writeAll([
+          K.updateCheckTag.to(remoteTag),
+          K.updateCheckLocalVersionCode.to(BuildConfig.versionCode),
+          K.updateCheckRemoteVersionCode.to(remoteVersionInfo.versionCode),
+        ]);
       }
 
       if (!shouldNotifyUpdate(
@@ -188,7 +190,8 @@ abstract final class Update {
         if (!isAuto) {
           SmartDialog.showToast(tr('utils.update.showtoast_bc310480'));
         }
-      } else if (isAuto && Pref.skipVersion == remoteVersionInfo.releaseTag) {
+      } else if (isAuto &&
+          prefs.read(K.skipVersion) == remoteVersionInfo.releaseTag) {
         // 用户已选择跳过此版本，静默忽略
       } else {
         Map<String, dynamic>? bestAsset;

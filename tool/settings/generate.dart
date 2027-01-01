@@ -175,9 +175,11 @@ void main(List<String> args) {
           _ => ', $domain.values',
         };
         storedFields.writeln('  $address: K.$name,');
-        slots.writeln(
-          '  static const $name = StoredKey<$type>._($address, $decode$domainArg);',
-        );
+        final constructor =
+            type == 'int' && domain != null && decode == '_scalar<int>'
+            ? 'ChoiceKey<$domain>._($address$domainArg)'
+            : 'StoredKey<$type>._($address, $decode$domainArg)';
+        slots.writeln('  static const $name = $constructor;');
       }
       if (n['key'] != null) {
         final key = n['key'] as String;

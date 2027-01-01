@@ -94,6 +94,7 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/display.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
@@ -102,7 +103,6 @@ import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class VideoDetailPageV extends StatefulWidget {
   const VideoDetailPageV({super.key, required this.args, this.visitId});
@@ -1360,12 +1360,12 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       enabled: _isPageRatioEnabled,
       automaticWidth: width,
       hasIntro: !videoDetailController.isFileSource,
-      readRatio: () => Pref.videoPaneRatio,
-      saveRatio: Pref.saveVideoPaneRatio,
+      readRatio: () => prefs.videoPaneRatio,
+      saveRatio: prefs.saveVideoPaneRatio,
       onSaveError: () =>
           SmartDialog.showToast(tr('pages.video.view.showtoast_137c328b')),
-      readShowDragHandle: () => Pref.videoPaneShowDragHandle,
-      saveShowDragHandle: Pref.saveVideoPaneShowDragHandle,
+      readShowDragHandle: () => prefs.read(K.videoPaneShowDragHandle),
+      saveShowDragHandle: prefs.saveVideoPaneShowDragHandle,
       builder: (width, size, highlightRightPane) => _buildLandscapePanes(
         isFullScreen: isFullScreen,
         width: width,
@@ -2566,7 +2566,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   bool _shouldStartInAppPip({bool fromPop = false, bool manual = false}) {
     if (videoDetailController.plPlayerController.isCloseAll) return false;
-    if (!manual && !Pref.enableInAppPip) {
+    if (!manual && !prefs.read(K.enableInAppPip)) {
       _logSponsorBlock('Reject PiP: in-app PiP is disabled in settings');
       return false;
     }

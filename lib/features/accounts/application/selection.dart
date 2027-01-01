@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:pilinarafuture/models/common/account_type.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 final activeAccounts = AccountSelection();
 
@@ -69,7 +69,7 @@ final class AccountSelection {
 
   bool get isMainVip {
     if (!main.isLogin) return false;
-    final cache = Pref.userInfoCache;
+    final cache = localBoxes.cachedProfile;
     return cache?.mid == main.mid && cache?.vipStatus == 1;
   }
 
