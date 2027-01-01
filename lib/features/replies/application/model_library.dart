@@ -54,6 +54,7 @@ final class ModelLibrary extends ChangeNotifier {
   bool get hasLegacyEncoder =>
       _hasEncoder && _active[ReviewStage.image] == null;
   bool get empty => _active.isEmpty;
+  Map<ReviewStage, InstalledModel> snapshot() => Map.unmodifiable(_active);
   InstalledModel? installed(ReviewStage stage) => _active[stage];
   ModelPackage latest(ReviewStage stage) => _latest[stage]!;
   bool updateAvailable(ReviewStage stage) {
@@ -118,6 +119,19 @@ final class ModelLibrary extends ChangeNotifier {
     }
     _checked = true;
   });
+
+  int _cancellations = 0;
+
+  /// Consent is per selection. Cancelling one transfer also stops its queue.
+  Future<void> installSelection(Set<ReviewStage> selection) async {
+    if (_disposed || busy || !supported) return;
+    final start = _cancellations;
+    final stages = selection.toList(growable: false);
+    for (final stage in stages) {
+      if (_disposed || _cancellations != start) break;
+      await install(stage);
+    }
+  }
 
   Future<void> install(ReviewStage stage) =>
       _run(stage, ModelJob.verify, (token) async {
@@ -204,7 +218,7 @@ final class ModelLibrary extends ChangeNotifier {
     Future<void> Function(CancelToken) work,
   ) async {
     if (_disposed || !supported) return;
-    await open();
+    if (!_ready) await open();
     if (_disposed || busy) return;
     final token = CancelToken();
     if (job != ModelJob.remove) _cancel = token;
@@ -245,6 +259,7 @@ final class ModelLibrary extends ChangeNotifier {
 
   void cancel() {
     if (!canCancel) return;
+    _cancellations++;
     _cancel!.cancel();
     _show(_progress?.stage, ModelJob.cancelling);
   }

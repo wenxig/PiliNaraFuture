@@ -4,17 +4,21 @@ import 'dart:isolate';
 
 import 'package:anti_deepseek/anti_deepseek.dart';
 
+import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
+import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/models_new/reply/sample.dart';
 
 typedef _Request = ({
   String? text,
   String? username,
-  String? encoder,
+  String? sender,
+  Map<ReviewStage, InstalledModel> models,
   String? avatar,
 });
 
 class ReplyInferenceWorker {
   static final supported = const {
+    Abi.androidArm,
     Abi.androidArm64,
     Abi.androidX64,
     Abi.iosArm64,
@@ -25,6 +29,23 @@ class ReplyInferenceWorker {
     Abi.linuxX64,
     Abi.windowsX64,
   }.contains(Abi.current());
+
+  static LocalDetector _open(InstalledModel model, {bool validate = false}) =>
+      LocalDetector(
+        switch (model.package.stage) {
+          ReviewStage.text => ModelKind.text,
+          ReviewStage.username => ModelKind.username,
+          ReviewStage.image => ModelKind.image,
+        },
+        model.graph,
+        sidecar: model.sidecar,
+        validate: validate,
+      );
+
+  static Future<void> validate(InstalledModel model) => Isolate.run(
+    () => _open(model, validate: true).close(),
+    debugName: 'model-validation',
+  );
 
   Isolate? _isolate;
   SendPort? _requests;
@@ -109,16 +130,18 @@ class ReplyInferenceWorker {
 
   // Serialize direct callers too: each response belongs to exactly one request.
   Future<Decisions> predict({
+    required Map<ReviewStage, InstalledModel> models,
     String? text,
     String? username,
-    String? encoder,
+    String? sender,
     String? avatar,
   }) {
     if (_closed) return Future.error(StateError('推理线程已关闭'));
     final request = (
       text: text,
       username: username,
-      encoder: encoder,
+      sender: sender,
+      models: models,
       avatar: avatar,
     );
     final result = _tail.then((_) => _send(request));
@@ -145,44 +168,46 @@ class ReplyInferenceWorker {
   static Future<void> _serve(SendPort ready) async {
     final requests = ReceivePort();
     ready.send(requests.sendPort);
-    AvatarDetector? detector;
-    String? encoder;
+    final sessions = <ReviewStage, (InstalledModel, LocalDetector)>{};
     try {
       await for (final message in requests) {
         if (message == null) break;
         final request = message as _Request;
-        final results = <String, Prediction>{};
-        void evaluate(String key, Prediction Function() predict) {
+        final results = <String, Json>{};
+        void evaluate(ReviewStage stage, String? input) {
+          if (input == null) return;
+          final model = request.models[stage];
+          if (model == null || model.package.stage != stage) {
+            results[stage.name] = {'skipped': stage.missing};
+            return;
+          }
           try {
-            results[key] = predict();
-          } catch (e) {
-            results[key] = {'error': e.toString()};
+            var session = sessions[stage];
+            if (session == null ||
+                session.$1.graph != model.graph ||
+                session.$1.sidecar != model.sidecar) {
+              sessions.remove(stage)?.$2.close();
+              sessions[stage] = session = (model, _open(model));
+            }
+            results[stage.name] = session.$2.predict(
+              input,
+              sender: stage == ReviewStage.text ? request.sender : null,
+            );
+          } catch (_) {
+            sessions.remove(stage)?.$2.close();
+            results[stage.name] = {'error': '模型推理失败'};
           }
         }
 
-        if (request.text case final text?) {
-          evaluate('text', () => predictText(text));
-        }
-        if (request.username case final name?) {
-          evaluate('username', () => predictUsername(name));
-        }
-        if (request.avatar case final path?) {
-          evaluate(
-            'image',
-            () {
-              if (encoder != request.encoder) {
-                detector?.close();
-                detector = null;
-                encoder = request.encoder;
-              }
-              return (detector ??= AvatarDetector(encoder!)).predict(path);
-            },
-          );
-        }
+        evaluate(.text, request.text);
+        evaluate(.username, request.username);
+        evaluate(.image, request.avatar);
         ready.send(results);
       }
     } finally {
-      detector?.close();
+      for (final (_, detector) in sessions.values) {
+        detector.close();
+      }
       requests.close();
     }
   }

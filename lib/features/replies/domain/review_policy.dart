@@ -1,6 +1,13 @@
 import 'package:collection/collection.dart';
 
-enum ReviewStage { text, username, image }
+enum ReviewStage {
+  text('未下载正文模型'),
+  username('未下载用户名模型'),
+  image('未下载头像模型');
+
+  const ReviewStage(this.missing);
+  final String missing;
+}
 
 /// Stable persisted values. They are also embedded in exported feedback;
 /// localized labels never replace them on disk.

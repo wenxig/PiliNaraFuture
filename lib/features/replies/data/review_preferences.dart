@@ -16,6 +16,10 @@ final class ReviewPreferences {
   Future<void> write(ReviewPolicy next) =>
       _settings.write(K.aiReplyFilter.to(next.values));
 
+  bool get modelsPrompted => _settings.stored(K.reviewModelsPrompted) == true;
+  Future<void> markModelsPrompted() =>
+      _settings.write(K.reviewModelsPrompted.to(true));
+
   ReplyRules rules() => ReplyRules(
     blocked: _people.hiddenReplies,
     whitelist: _people.allowed,

@@ -2,68 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/features/replies/application/model_library.dart';
-import 'package:pilinarafuture/features/replies/data/model_source.dart';
 import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 
-final class _Source implements ModelSource {
-  String tag = 'v2.0.0';
-  Map<ModelAsset, List<int>> files = {
-    .compact: [1, 2, 3],
-    .names: [4, 5],
-    .features: [6],
-  };
-  final received = <ModelAsset>[];
-  ModelAsset? damage;
-  bool offline = false;
-  Future<void> Function(CancelToken)? wait;
-
-  Map<String, Object> get release => {
-    'tag_name': tag,
-    'assets': [
-      for (final entry in files.entries)
-        ModelBlob(
-          entry.key,
-          entry.value.length,
-          sha256.convert(entry.value).toString(),
-        ).toJson(),
-      {
-        'name': 'unrelated.zip',
-        'browser_download_url': 'https://example.invalid',
-      },
-    ],
-  };
-
-  @override
-  Future<Object?> latest(CancelToken cancel) async {
-    if (offline) throw DioException(requestOptions: RequestOptions());
-    return release;
-  }
-
-  @override
-  Future<void> transfer(
-    ModelPackage package,
-    ModelBlob blob,
-    File part,
-    CancelToken cancel,
-    void Function(int received) progress,
-  ) async {
-    received.add(blob.asset);
-    if (offline) throw DioException(requestOptions: RequestOptions());
-    final bytes = files[blob.asset]!;
-    await part.writeAsBytes(
-      blob.asset == damage ? List.filled(bytes.length, 0) : bytes,
-    );
-    progress(bytes.length);
-    await wait?.call(cancel);
-  }
-}
+import '../../support/model_source.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -98,7 +45,7 @@ void main() {
   });
 
   test('only stable complete packages can replace installed graphs', () {
-    final src = _Source();
+    final src = FakeModelSource();
     final known = src.release;
     final asset =
         (known['assets']! as List<Object?>).first! as Map<String, Object>;
@@ -173,7 +120,7 @@ void main() {
   late Directory root;
   late ModelStore store;
   late ModelLibrary library;
-  late _Source source;
+  late FakeModelSource source;
   late List<ReviewStage> revisions;
   late List<Installation> events;
   late List<InstalledModel> tested;
@@ -196,7 +143,7 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('pili-model-');
     store = ModelStore(root);
-    source = _Source();
+    source = FakeModelSource();
     tested = [];
     revisions = [];
     events = [];
@@ -210,6 +157,28 @@ void main() {
     await library.close();
     await root.delete(recursive: true);
   });
+
+  test(
+    'cancelling the first transfer also stops the rest of the selection',
+    () async {
+      await library.refresh();
+      final ready = Completer<void>();
+      final end = Completer<void>();
+      source.wait = (_) {
+        ready.complete();
+        return end.future;
+      };
+      final task = library.installSelection({text, username});
+      await ready.future;
+      library.cancel();
+      end.complete();
+      await task;
+      expect(library.busy, isFalse);
+      expect(library.empty, isTrue);
+      expect(source.received, [ModelAsset.compact]);
+      expect(library.issue(text), isNull);
+    },
+  );
 
   test('no request before consent and no duplicate downloads during a pending transfer', () async {
     await library.open();

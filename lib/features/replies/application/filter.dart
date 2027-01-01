@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:pilinarafuture/features/replies/application/inference.dart';
+import 'package:pilinarafuture/features/replies/application/model_library.dart';
 import 'package:pilinarafuture/features/replies/application/review.dart';
-import 'package:pilinarafuture/features/replies/data/avatar_model.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
 import 'package:pilinarafuture/features/replies/data/review_preferences.dart';
 import 'package:pilinarafuture/features/replies/domain/hidden.dart';
@@ -53,10 +53,21 @@ class ReplyFilter extends ChangeNotifier {
   static const defaults = ReviewPolicy.defaults;
   static final supported = ReplyInference.supported;
   bool get enabled => supported && policy.enabled;
-  bool get textEnabled => enabled && policy.stages.contains(ReviewStage.text);
+  bool get textEnabled =>
+      enabled &&
+      policy.stages.contains(ReviewStage.text) &&
+      models.installed(ReviewStage.text) != null;
 
-  final _inference = ReplyInference();
-  ReplyAvatarModel get model => _inference.model;
+  late final _inference = ReplyInference(onChanged: _invalidate);
+  ModelLibrary get models => _inference.library;
+  Future<void>? _restoring;
+  Future<void> _restoreModels() async {
+    await models.open();
+    // Rows first built during local verification need their text badge.
+    // Keep the pending review and its captured policy intact.
+    if (!_disposed && textEnabled) notifyListeners();
+  }
+
   final _cache = <_ReviewKey, ReplyReview>{};
   final logs = ValueNotifier<List<Json>>([]);
   // Includes pagination-time rules as well as AI decisions; independent of
@@ -147,16 +158,13 @@ class ReplyFilter extends ChangeNotifier {
       },
       policyChanged: () => _apply(reviewPreferences.policy),
     );
-    model.installed.addListener(_modelChanged);
   }
 
   void _resetSession() {
     _session++;
     _currentRules = null;
     _acquitted.clear();
-    _inference
-      ..modelChanged()
-      ..discardUnused();
+    _inference.invalidate();
     logs.value = [];
     _invalidate(clearRules: true);
   }
@@ -174,7 +182,6 @@ class ReplyFilter extends ChangeNotifier {
     _cache.clear();
     _hidden.clear();
     _acquitted.clear();
-    model.installed.removeListener(_modelChanged);
     _closing = Future.wait<void>([
       _inference.close(),
       ..._acquitting.values,
@@ -214,11 +221,6 @@ class ReplyFilter extends ChangeNotifier {
       _apply(reviewPreferences.policy);
       rethrow;
     }
-  }
-
-  void _modelChanged() {
-    _inference.modelChanged();
-    _invalidate();
   }
 
   void _invalidate({bool clearRules = false, bool rulesChanged = false}) {
@@ -323,10 +325,13 @@ class ReplyFilter extends ChangeNotifier {
       appPerformance.recordCache(.replyReview, .miss);
     }
     final session = _session;
-    bool current() => !_disposed && _session == session;
+    final generation = _inference.generation;
+    bool current() =>
+        !_disposed &&
+        _session == session &&
+        generation == _inference.generation;
     final revision = _revision;
     final policy = this.policy;
-    final models = _inference.models;
     final rules = _rules;
     final review = ReplyReview._(key);
     if (!manual) {
@@ -337,10 +342,12 @@ class ReplyFilter extends ChangeNotifier {
     review.decision = Future.microtask(() async {
       if (!active()) return cancelled;
       try {
+        if (!models.ready) await (_restoring ??= _restoreModels());
+        if (!active()) return cancelled;
         final run = ReviewRun(
           sample: sample,
           policy: policy,
-          models: models,
+          models: _inference.models,
           manual: manual,
           visible: () => current() ? review._visibility() : null,
           active: active,

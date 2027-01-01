@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nativeapi/nativeapi.dart' as nativeapi;
@@ -12,6 +14,7 @@ import 'package:pilinarafuture/design/motion/bars.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/features/replies/presentation/model_prompt.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
@@ -20,6 +23,7 @@ import 'package:pilinarafuture/pages/home/view.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/main/destination_icons.dart';
 import 'package:pilinarafuture/pages/mine/view.dart';
+import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
 import 'package:pilinarafuture/pages/shorts/view.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -28,6 +32,7 @@ import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
+import 'package:pilinarafuture/utils/update.dart';
 
 class MainApp extends StatefulWidget {
   const MainApp({super.key});
@@ -56,10 +61,32 @@ class _MainAppState extends PopScopeState<MainApp>
   void initState() {
     super.initState();
     _mainController = own(MainController(_shell, this));
+    _scheduleStartup();
     addObserverMobile(this);
     if (PlatformUtils.isMacOS) {
       HardwareKeyboard.instance.addHandler(_handleKeyEvent);
     }
+  }
+
+  bool _scheduled = false;
+  bool _startupDone = false;
+
+  void _scheduleStartup() {
+    if (_scheduled || _startupDone) return;
+    _scheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        if (!mounted || ModalRoute.isCurrentOf(context) == false) return;
+        _startupDone = await offerReviewModels(context, () {
+          if (mounted) unawaited(openAiReplySettings(context));
+        });
+        if (mounted && _startupDone && prefs.read(K.autoUpdate)) {
+          unawaited(Update.checkUpdate());
+        }
+      } finally {
+        _scheduled = false;
+      }
+    });
   }
 
   @override
@@ -82,6 +109,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void didPopNext() {
+    _scheduleStartup();
     addObserverMobile(this);
     _mainController
       ..checkUnreadDynamic()
@@ -99,6 +127,7 @@ class _MainAppState extends PopScopeState<MainApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _scheduleStartup();
       _mainController
         ..checkUnreadDynamic()
         ..checkDefaultSearch(true)

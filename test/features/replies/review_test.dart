@@ -23,15 +23,16 @@ final class _Session {
     ReviewPreset preset = ReviewPreset.senderFirst,
     bool manual = false,
     bool supported = true,
+    List<ReviewStage> installed = ReviewStage.values,
     ReplyRule? rule,
     ReplySample sample = _row,
     Map<String, Object> values = const {},
   }) {
     final models = ReviewModels(
-      version: 'test',
+      versions: {for (final stage in installed) stage: 'test'},
       supported: supported,
-      avatarInstalled: true,
-      fast: (visible, {username, text}) async {
+      fast: (visible, {username, text, sender}) async {
+        if (text != null) expect(sender, sample.username);
         stages.add(
           username == null
               ? 'text'
@@ -43,7 +44,7 @@ final class _Session {
         return {
           if (text != null) 'text': {'score': logit, 'threshold': 0},
           if (username != null)
-            'username': {'label': sender ? 'avatar_match' : 'no'},
+            'username': {'label': this.sender ? 'avatar_match' : 'no'},
         };
       },
       image: (sample, visible) async {
@@ -70,6 +71,49 @@ final class _Session {
 }
 
 void main() {
+  test(
+    'missing models do not create AI verdicts or mask ordinary exclusions',
+    () async {
+      final s = _Session();
+      final pass = await s.check(installed: []);
+      expect(pass['filtered'], isFalse);
+      expect(pass.containsKey('origin'), isFalse);
+      expect(pass['decisions']['text']['skipped'], ReviewStage.text.missing);
+      final textOnly = await s.check(preset: .textOnly, installed: [.username]);
+      expect(textOnly.containsKey('origin'), isFalse);
+      final blocked = await s.check(installed: [], rule: .blocked);
+      expect(blocked['origin'], 'rule');
+      expect(blocked['filtered'], isTrue);
+      expect(s.stages, isEmpty);
+    },
+  );
+
+  test(
+    'a partial install dispatches only models selected and installed',
+    () async {
+      final text = _Session()..logit = 5;
+      final result = await text.check(installed: [.text]);
+      expect(result['filtered'], isTrue);
+      expect(text.stages, ['text']);
+      expect(result['config']['modelVersions'], {'text': 'test'});
+      expect(
+        result['decisions']['username']['skipped'],
+        ReviewStage.username.missing,
+      );
+      final name = _Session()..sender = true;
+      final reply = await name.check(
+        preset: .aggressive,
+        installed: [.username],
+      );
+      expect(reply['filtered'], isTrue);
+      expect(name.stages, ['username']);
+      final image = _Session()..image = .78;
+      final avatar = await image.check(installed: [.image]);
+      expect(avatar['filtered'], isTrue);
+      expect(image.stages, ['image']);
+    },
+  );
+
   test(
     'sender-first uses strict 50/70 bounds and keeps the text result',
     () async {

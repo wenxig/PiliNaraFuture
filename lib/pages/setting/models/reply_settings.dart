@@ -23,10 +23,7 @@ List<SettingsModel> get replySettings => [
   NormalModel(
     title: tr('pages.setting.models.reply_settings.title_48750c8c'),
     leading: const Icon(Icons.smart_toy_outlined),
-    onTap: (context, _) => Navigator.push(
-      context,
-      MaterialPageRoute<void>(builder: (_) => const AiReplySetting()),
-    ),
+    onTap: (context, _) => openAiReplySettings(context),
   ),
   NormalModel(
     title: tr('pages.setting.models.reply_settings.title_a39ad4f2'),

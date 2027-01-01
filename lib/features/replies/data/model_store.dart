@@ -11,8 +11,10 @@ import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 /// Immutable files plus an atomic pointer per stage. A cancelled or failed
 /// update can never turn a valid graph and its companion into a mixed pair.
 final class ModelStore {
-  ModelStore(this.root);
-  final Directory root;
+  ModelStore(Directory root) : this.lazy(() => root);
+  ModelStore.lazy(this._directory);
+  final Directory Function() _directory;
+  late final Directory root = _directory();
 
   Directory _dir(ReviewStage stage) =>
       Directory(path.join(root.path, stage.name));

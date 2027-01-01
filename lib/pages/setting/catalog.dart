@@ -347,9 +347,7 @@ class _CatalogTileState extends State<CatalogTile> {
         return;
       }
       if (n.action == SettingAction.aiReplies) {
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const AiReplySetting()));
+        await openAiReplySettings(context);
         return;
       }
       final route = switch (n.action!) {

@@ -3,14 +3,20 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
-import 'package:pilinarafuture/features/replies/data/avatar_model.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/features/replies/presentation/feedback_export.dart';
+import 'package:pilinarafuture/features/replies/presentation/model_panel.dart';
 import 'package:pilinarafuture/i18n/reply_strings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_log.dart';
+
+Future<void> openAiReplySettings(BuildContext context) => openPage<void>(
+  context,
+  (_) => const AiReplySetting(),
+);
 
 class AiReplySetting extends StatefulWidget {
   const AiReplySetting({super.key});
@@ -104,7 +110,6 @@ class _AiReplySettingState extends State<AiReplySetting> {
 
   @override
   Widget build(BuildContext context) {
-    final model = filter.model;
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('pages.setting.pages.ai_reply_setting.text_48750c8c')),
@@ -264,91 +269,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   ),
                 ),
                 const Divider(),
-                ListTile(
-                  title: Text(
-                    tr('pages.setting.pages.ai_reply_setting.text_6a321206'),
-                  ),
-                  dense: true,
-                ),
-                ListTile(
-                  title: Text(
-                    tr('pages.setting.pages.ai_reply_setting.text_63c88739'),
-                  ),
-                  subtitle: Text(
-                    tr('pages.setting.pages.ai_reply_setting.text_8989bac3', [
-                      ReplyAvatarModel.version,
-                    ]),
-                  ),
-                ),
-                ValueListenableBuilder(
-                  valueListenable: model.progress,
-                  builder: (context, progress, _) {
-                    final installed = model.installed.value;
-                    final cancel =
-                        progress?.phase == ModelPhase.download ||
-                        progress?.phase == ModelPhase.verify;
-                    final tooltip = cancel
-                        ? 'reply.model.cancel'
-                        : installed
-                        ? 'pages.setting.pages.ai_reply_setting.tooltip_11c67ef2'
-                        : 'pages.setting.pages.ai_reply_setting.tooltip_bac34140';
-                    final text = switch (progress?.phase) {
-                      ModelPhase.download => tr(
-                        'pages.setting.pages.ai_reply_setting.text_1d1ee5b1',
-                        [progress!.percent],
-                      ),
-                      ModelPhase.verify => tr('reply.model.verifying'),
-                      ModelPhase.install => tr('reply.model.installing'),
-                      ModelPhase.cancel => tr('reply.model.cancelling'),
-                      ModelPhase.remove => tr('reply.model.removing'),
-                      null => tr(
-                        installed
-                            ? 'pages.setting.pages.ai_reply_setting.text_7a0479cb'
-                            : 'pages.setting.pages.ai_reply_setting.text_e6b6c696',
-                      ),
-                    };
-                    return ListTile(
-                      title: Text(
-                        tr(
-                          'pages.setting.pages.ai_reply_setting.text_2dd9cf14',
-                        ),
-                      ),
-                      subtitle: Text(text),
-                      trailing: IconButton(
-                        tooltip: tr(tooltip),
-                        icon: Icon(
-                          cancel
-                              ? Icons.close
-                              : installed
-                              ? Icons.delete_outline
-                              : Icons.download_outlined,
-                        ),
-                        onPressed: !ReplyFilter.supported
-                            ? null
-                            : cancel
-                            ? model.cancel
-                            : progress != null
-                            ? null
-                            : () async {
-                                try {
-                                  await (installed
-                                      ? model.remove()
-                                      : model.download());
-                                } catch (error) {
-                                  if (context.mounted) {
-                                    SmartDialog.showToast(
-                                      tr(
-                                        'pages.setting.pages.ai_reply_setting.showtoast_fe542b4f',
-                                        [error],
-                                      ),
-                                    );
-                                  }
-                                }
-                              },
-                      ),
-                    );
-                  },
-                ),
+                ReviewModelPanel(library: filter.models),
                 const Divider(),
                 SwitchListTile(
                   title: Text(

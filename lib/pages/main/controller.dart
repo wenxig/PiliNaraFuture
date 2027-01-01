@@ -14,7 +14,6 @@ import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/settings/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/update.dart';
 
 final class MainController extends ViewModel
     with RefreshTabs<NavigationBarType> {
@@ -38,10 +37,6 @@ final class MainController extends ViewModel
   @override
   void initialize() {
     super.initialize();
-    if (prefs.read(K.autoUpdate)) {
-      Update.checkUpdate();
-    }
-
     nav.restoreTabs = _restoreTabs;
     shell.selectInitial(nav.mainTab ?? RouteRestoreService.instance.mainTab);
     _selectScene(shell.active);

@@ -1,44 +1,87 @@
+import 'dart:io';
+
+import 'package:path/path.dart' as path;
+
+import 'package:pilinarafuture/features/replies/application/model_library.dart';
 import 'package:pilinarafuture/features/replies/application/prediction_queue.dart';
 import 'package:pilinarafuture/features/replies/application/review.dart';
-import 'package:pilinarafuture/features/replies/data/avatar_model.dart';
+import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/data/worker.dart';
+import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/models_new/reply/sample.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
+import 'package:pilinarafuture/utils/path_utils.dart';
 
 /// Owns the two native workers and their queues. A model change invalidates
 /// raw avatar entries without retiring the independent text worker.
 final class ReplyInference {
+  ReplyInference({required this.onChanged});
+
+  final void Function() onChanged;
   static final supported = ReplyInferenceWorker.supported;
   final _worker = ReplyInferenceWorker();
   final _avatarWorker = ReplyInferenceWorker();
   final _fast = PredictionQueue();
   final _avatars = PredictionQueue();
-  late final model = ReplyAvatarModel(beforeRemove: _avatarWorker.reset);
-  ReviewModels? _snapshot;
   bool _closed = false;
+  int _generation = 0;
+  int get generation => _generation;
+  ReviewModels? _snapshot;
+  ModelLibrary? _library;
+  ModelLibrary get library => _library ??= ModelLibrary(
+    store: ModelStore.lazy(
+      () => Directory(path.join(appSupportDirPath, 'anti-deepseek')),
+    ),
+    supported: supported,
+    validate: ReplyInferenceWorker.validate,
+    onChange: _changed,
+  );
 
   ReviewModels get models {
-    final current = _snapshot;
-    if (current != null) return current;
-    late final ReviewModels snapshot;
-    snapshot = ReviewModels(
-      version: ReplyAvatarModel.version,
-      supported: supported,
-      avatarInstalled: model.installed.value,
-      fast: _predict,
-      image: (sample, visible) => _predictImage(sample, snapshot, visible),
-    );
-    return _snapshot = snapshot;
+    assert(library.ready);
+    return _snapshot ??= _capture(library.snapshot());
   }
 
-  void modelChanged() {
+  ReviewModels _capture(Map<ReviewStage, InstalledModel> files) {
+    final generation = _generation;
+    return ReviewModels(
+      versions: Map.unmodifiable({
+        for (final entry in files.entries) entry.key: entry.value.package.tag,
+      }),
+      supported: supported,
+      fast: (visible, {text, username, sender}) => _predict(
+        files,
+        visible,
+        text: text,
+        username: username,
+        sender: sender,
+      ),
+      image: (sample, visible) => _predictImage(
+        sample,
+        files,
+        visible,
+        generation,
+      ),
+    );
+  }
+
+  Future<void> _changed(ReviewStage stage) async {
+    if (_closed) return;
+    invalidate();
+    final pending = (stage == ReviewStage.image ? _avatarWorker : _worker)
+        .reset();
+    onChanged();
+    await pending;
+  }
+
+  void invalidate() {
+    _generation++;
     _snapshot = null;
-    _avatars
-      ..clearAvatars()
-      ..discardUnused();
+    _avatars.clearAvatars();
+    discardUnused();
   }
 
   void discardUnused() {
@@ -50,12 +93,17 @@ final class ReplyInference {
     _closed = true;
     _fast.close();
     _avatars.close();
-    model.dispose();
-    await Future.wait([_worker.close(), _avatarWorker.close()]);
+    await Future.wait([
+      ?_library?.close(),
+      _worker.close(),
+      _avatarWorker.close(),
+    ]);
   }
 
   Future<Decisions> _predict(
+    Map<ReviewStage, InstalledModel> files,
     Visibility visible, {
+    String? sender,
     String? text,
     String? username,
   }) async {
@@ -64,6 +112,8 @@ final class ReplyInference {
       return _fast.sender(
         visible,
         (pending) => _worker.predict(
+          models: files,
+          sender: sender,
           username: pending.contains(ReviewStage.username) ? username : null,
           text: pending.contains(ReviewStage.text) ? text : null,
         ),
@@ -73,21 +123,29 @@ final class ReplyInference {
     final value = await _fast.predict(
       stage,
       visible,
-      () => _worker.predict(text: text, username: username),
+      () => _worker.predict(
+        models: files,
+        text: text,
+        sender: sender,
+        username: username,
+      ),
     );
     return {stage.name: value};
   }
 
   Future<Json> _predictImage(
     ReplySample sample,
-    ReviewModels snapshot,
+    Map<ReviewStage, InstalledModel> files,
     Visibility visible,
+    int generation,
   ) async {
     bool current() =>
-        !_closed && identical(_snapshot, snapshot) && snapshot.avatarInstalled;
+        !_closed &&
+        _generation == generation &&
+        files.containsKey(ReviewStage.image);
     if (sample.avatar.trim().isEmpty) return {'skipped': '头像为空'};
     if (!current()) {
-      return {'skipped': '未下载头像模型'};
+      return {'skipped': ReviewStage.image.missing};
     }
     final url = sample.avatar.http2https;
     final oid = sample.oid;
@@ -103,14 +161,14 @@ final class ReplyInference {
         );
         if (!current()) {
           return {
-            'image': {'skipped': '未下载头像模型'},
+            'image': {'skipped': ReviewStage.image.missing},
           };
         }
         return appPerformance.measure(
           Operation.commentImageModel,
           () => _avatarWorker.predict(
             avatar: file.path,
-            encoder: model.file.path,
+            models: files,
           ),
           classify: (output) => PredictionQueue.valid(.image, output['image'])
               ? .success

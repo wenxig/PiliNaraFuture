@@ -19,6 +19,8 @@ import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 
+import '../support/review_models.dart';
+
 const ai = ReplySample(
   '101',
   '456',
@@ -59,6 +61,7 @@ void main() {
   setUpAll(() async {
     directory = await Directory.systemTemp.createTemp('reply-acquittal');
     appSupportDirPath = directory.path;
+    await installReviewFixtures(directory);
     Hive.init(directory.path);
     localBoxes.setting = await Hive.openBox('setting');
     localBoxes.localCache = await Hive.openBox('localCache');

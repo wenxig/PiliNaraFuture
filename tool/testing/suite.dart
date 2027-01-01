@@ -22,6 +22,8 @@ List<List<String>> batches(List<String> paths) {
     final useStandard =
         path.startsWith('test/storage/') ||
         path.startsWith('test/native/') ||
+        path == 'test/services/ai_reply_filter_test.dart' ||
+        path == 'test/services/reply_acquittal_test.dart' ||
         path.startsWith('test/services/danmaku/');
     (useStandard ? native : light).add(path);
   }

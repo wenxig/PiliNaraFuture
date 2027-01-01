@@ -1,10 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/features/replies/data/worker.dart';
+import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 
-/// Both variants execute the shipped on-device models. No images or network.
+import '../../test/support/review_models.dart';
+
+/// Both variants execute the same pinned models from the test cache.
 void main() {
   test('compare separate and combined sender-first worker calls', () async {
+    final files = {
+      for (final stage in [ReviewStage.text, ReviewStage.username])
+        stage: await releaseFixture(stage),
+    };
     final worker = ReplyInferenceWorker();
     addTearDown(worker.close);
     const names = ['鲸鱼', '普通用户', '旅途中的大肥鱼', '你是风儿'];
@@ -27,10 +34,23 @@ void main() {
         for (final (name, text) in rows) {
           results.add(
             batch
-                ? await worker.predict(username: name, text: text)
+                ? await worker.predict(
+                    models: files,
+                    sender: name,
+                    username: name,
+                    text: text,
+                  )
                 : {
-                    ...await worker.predict(username: name),
-                    ...await worker.predict(text: text),
+                    ...await worker.predict(
+                      models: files,
+                      sender: name,
+                      username: name,
+                    ),
+                    ...await worker.predict(
+                      models: files,
+                      sender: name,
+                      text: text,
+                    ),
                   },
           );
         }

@@ -1,12 +1,16 @@
 import 'dart:convert';
 
-import '../../tool/testing/suite.dart';
-
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../tool/testing/suite.dart';
 
 void main() {
   const database = 'test/services/danmaku/archive_test.dart';
   const native = 'test/native/library_test.dart';
+  const filters = [
+    'test/services/ai_reply_filter_test.dart',
+    'test/services/reply_acquittal_test.dart',
+  ];
   const storage = 'test/storage/json_log_test.dart';
   const a = 'test/features/player/icon_test.dart';
   const b = 'test/thread_ripper/pacing_test.dart';
@@ -14,8 +18,8 @@ void main() {
   test(
     'native hooks run first and every discovered suite stays in one group',
     () {
-      expect(batches([a, database, b, native, storage]), [
-        [database, native, storage],
+      expect(batches([a, database, b, native, storage, ...filters]), [
+        [database, native, storage, ...filters],
         [a, b],
       ]);
       for (final paths in [

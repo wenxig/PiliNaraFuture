@@ -9,21 +9,26 @@ import 'package:pilinarafuture/features/replies/domain/text_input.dart';
 /// One immutable model snapshot. Capture it before queuing a comment so that a
 /// later download or removal cannot change which model the review records.
 final class ReviewModels {
-  const ReviewModels({
-    required this.version,
+  ReviewModels({
+    required this.versions,
     required this.supported,
-    required this.avatarInstalled,
     required this.fast,
     required this.image,
   });
 
-  final String version;
+  final Map<ReviewStage, String> versions;
   final bool supported;
-  final bool avatarInstalled;
+  bool installed(ReviewStage stage) => versions.containsKey(stage);
+  String? get version =>
+      versions[ReviewStage.text] ?? versions.values.firstOrNull;
+  late final Map<String, String> labels = Map.unmodifiable({
+    for (final entry in versions.entries) entry.key.name: entry.value,
+  });
   final Future<Decisions> Function(
     Visibility visible, {
     String? text,
     String? username,
+    String? sender,
   })
   fast;
   final Future<Json> Function(ReplySample sample, Visibility visible) image;
@@ -61,7 +66,8 @@ final class ReviewRun {
   Future<void>? _text;
   late final _input = prepareAiReplyText(sample.text, sample.mentions);
 
-  bool get _enabled => models.supported && (policy.enabled || manual);
+  bool get _requested => models.supported && (policy.enabled || manual);
+  bool get _enabled => _requested && policy.stages.any(models.installed);
 
   void _publish(ReviewStage stage, Json decision) {
     _decisions[stage.name] = decision;
@@ -84,33 +90,56 @@ final class ReviewRun {
 
   Future<void> _startText() => _text ??= _scoreText();
   Future<void> _scoreText() async {
-    final results = await models.fast(visible, text: _input);
+    if (!models.installed(.text)) {
+      _publish(.text, {'skipped': ReviewStage.text.missing});
+      return;
+    }
+    final results = await models.fast(
+      visible,
+      text: _input,
+      sender: sample.username,
+    );
     _publishText(results[ReviewStage.text.name]!);
   }
 
   Future<bool> _username({bool includeText = false}) async {
     final username = sample.username;
-    if (username.trim().isEmpty) {
-      _publish(.username, {'skipped': '用户名为空'});
+    if (username.trim().isEmpty || !models.installed(.username)) {
+      _publish(.username, {
+        'skipped': username.trim().isEmpty
+            ? '用户名为空'
+            : ReviewStage.username.missing,
+      });
       if (includeText) await _startText();
       return false;
     }
+    final withText = includeText && models.installed(.text);
     final results = await models.fast(
       visible,
       username: username,
-      text: includeText ? _input : null,
+      text: withText ? _input : null,
+      sender: withText ? username : null,
     );
     final name = results[ReviewStage.username.name]!;
-    if (includeText) {
+    if (withText) {
       _decisions[ReviewStage.username.name] = name;
       _publishText(results[ReviewStage.text.name]!);
     } else {
       _publish(.username, name);
+      if (includeText) await _startText();
     }
     return name['label'] == 'avatar_match';
   }
 
   Future<double?> _avatar() async {
+    if (!models.installed(.image)) {
+      _publish(.image, {
+        'skipped': sample.avatar.trim().isEmpty
+            ? '头像为空'
+            : ReviewStage.image.missing,
+      });
+      return null;
+    }
     final result = await models.image(sample, visible);
     final probability = result['present'];
     double? score;
@@ -126,7 +155,7 @@ final class ReviewRun {
   ReplyRule? _resolve(ReplyRule? rule) {
     if (manual) return null;
     if (rule?.filtered == true) return rule;
-    final baseline = models.supported ? policy.baseline : null;
+    final baseline = _enabled ? policy.baseline : null;
     final time = sample.ctime;
     if (baseline != null && time != null && time > 0 && time < baseline) {
       return ReplyRule.baseline;
@@ -144,7 +173,8 @@ final class ReviewRun {
     final config = {
       ...policy.values,
       'modelVersion': models.version,
-      'avatarInstalled': models.avatarInstalled,
+      'modelVersions': models.labels,
+      'avatarInstalled': models.installed(.image),
     };
     final rule = _resolve(match);
     final result = <String, dynamic>{'config': config, 'decisions': _decisions};
@@ -167,7 +197,14 @@ final class ReviewRun {
       };
     }
     if (!_enabled) {
-      _skipRemaining(models.supported ? '过滤未启用' : '设备架构不支持');
+      if (_requested) {
+        for (final stage in policy.stages) {
+          _decisions[stage.name] = {'skipped': stage.missing};
+        }
+        _skipRemaining('规则未运行');
+      } else {
+        _skipRemaining(models.supported ? '过滤未启用' : '设备架构不支持');
+      }
       return {...result, 'confidence': null, 'filtered': false};
     }
     final (filtered, reason) = await _score();
@@ -184,8 +221,9 @@ final class ReviewRun {
   }
 
   Future<(bool, String)> _score() async {
-    var reason = '评论正文为空';
+    var reason = '规则未运行';
     if (_input.trim().isEmpty) {
+      reason = '评论正文为空';
       _decisions[ReviewStage.text.name] = {'skipped': reason};
       return (false, reason);
     }
@@ -208,19 +246,18 @@ final class ReviewRun {
         case .text:
           if (!senderFirst) await _startText();
           final score = _confidence;
-          if (score != null && score > policy.high) {
+          if (score == null) continue;
+          if (score > policy.high) {
             _skipRemaining('正文置信度已超过直接过滤阈值');
             return (true, '正文置信度超过过滤阈值');
           }
           reason = '正文置信度未超过过滤阈值';
-          if (policy.preset == ReviewPreset.textFirst &&
-              score != null &&
-              score <= policy.low) {
+          if (policy.preset == ReviewPreset.textFirst && score <= policy.low) {
             return (false, reason);
           }
         case .username:
           if (await _username()) return (true, '用户名模型判定匹配');
-          reason = '用户名模型未判定匹配';
+          if (models.installed(.username)) reason = '用户名模型未判定匹配';
         case .image:
           // Text may run in parallel but its threshold applies only at its
           // configured position, after a higher-priority sender decision.

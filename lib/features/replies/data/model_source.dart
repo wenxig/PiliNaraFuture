@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 
@@ -20,13 +21,19 @@ final class GitHubModelSource implements ModelSource {
   const GitHubModelSource();
 
   static Future<T> _using<T>(Future<T> Function(Dio) request) async {
-    final dio = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 20),
-        receiveTimeout: const Duration(seconds: 60),
-        headers: {'User-Agent': 'PiliNaraFuture'},
-      ),
-    );
+    // Keep the app's resource proxy, but model downloads and their release
+    // manifests always require the platform's standard TLS verification.
+    final dio =
+        Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 20),
+              receiveTimeout: const Duration(seconds: 60),
+              headers: {'User-Agent': 'PiliNaraFuture'},
+            ),
+          )
+          ..httpClientAdapter = IOHttpClientAdapter(
+            createHttpClient: () => HttpClient()..badCertificateCallback = null,
+          );
     try {
       return await request(dio);
     } finally {
@@ -40,6 +47,9 @@ final class GitHubModelSource implements ModelSource {
       'https://api.github.com/repos/wenxig/anti-deepseek/releases/latest',
       cancelToken: cancel,
     );
+    if (result.realUri.scheme != 'https') {
+      throw const FormatException('Invalid model catalog response');
+    }
     return result.data;
   });
 

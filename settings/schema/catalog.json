@@ -3033,6 +3033,11 @@
             "address": "aiReplyFilter",
             "storageType": "Map<String,Object?>",
             "backup": "standard"
+          },
+          {
+            "address": "reviewModelsPrompted",
+            "storageType": "bool",
+            "backup": "device"
           }
         ]
       },

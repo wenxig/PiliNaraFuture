@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart'
     show DefaultCacheManager;
+import 'package:crypto/crypto.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -13,7 +14,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/features/replies/application/review.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
+import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/data/worker.dart';
+import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
+import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/features/replies/presentation/ai_reply_filter.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     as pb;
@@ -24,11 +28,15 @@ import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 
+import '../support/review_models.dart';
+
 void main() {
   late Directory directory;
+  late Map<ReviewStage, InstalledModel> weights;
   setUpAll(() async {
     directory = await Directory.systemTemp.createTemp('ai-reply-test');
     appSupportDirPath = directory.path;
+    weights = await installReviewFixtures(directory);
     Hive.init(directory.path);
     localBoxes.setting = await Hive.openBox('setting');
     localBoxes.localCache = await Hive.openBox('localCache');
@@ -360,12 +368,15 @@ void main() {
 
   test('reset between worker requests preserves both replies and close drains once', () async {
     final worker = ReplyInferenceWorker();
-    final first = worker.predict(username: '鲸鱼');
+    final first = worker.predict(models: weights, username: '鲸鱼');
     final reset = worker.reset();
-    final second = worker.predict(text: sample.text);
+    final second = worker.predict(models: weights, text: sample.text);
     final close = worker.close();
     expect(worker.close(), same(close));
-    await expectLater(worker.predict(text: 'after'), throwsStateError);
+    await expectLater(
+      worker.predict(models: weights, text: 'after'),
+      throwsStateError,
+    );
     expect((await first)['username']?['label'], 'control');
     await reset;
     expect((await second)['text']?['score'], isA<num>());
@@ -376,9 +387,9 @@ void main() {
     final worker = ReplyInferenceWorker();
     addTearDown(worker.close);
     final results = await Future.wait([
-      worker.predict(text: '你好'),
-      worker.predict(username: '鲸鱼'),
-      worker.predict(text: sample.text),
+      worker.predict(models: weights, text: '你好'),
+      worker.predict(models: weights, username: '鲸鱼'),
+      worker.predict(models: weights, text: sample.text),
     ]);
     expect(results[0]['text']?['score'], isA<num>());
     expect(results[1]['username']?['label'], 'control');
@@ -475,9 +486,13 @@ void main() {
       '',
       [],
     );
-    await tester.runAsync(
-      () => ReplyFilter.instance.update({'enabled': true}),
-    );
+    await tester.runAsync(() async {
+      final filter = ReplyFilter.instance;
+      await filter.update({'enabled': true});
+      // File verification and the worker's request chain use the real event
+      // loop, independent of Flutter's simulated frame clock.
+      await filter.models.open();
+    });
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -512,7 +527,9 @@ void main() {
       await filter.update({'enabled': true, 'preset': '纯正文'});
       // Seed the cached decision so formatting can be checked independently
       // of the inference model's score for this sample.
-      final decision = await filter.evaluate(sample);
+      final decision = await filter
+          .evaluate(sample)
+          .timeout(const Duration(seconds: 15));
       decision['filtered'] = false;
       decision['confidence'] = 12.345;
     });
@@ -536,7 +553,9 @@ void main() {
 
     await tester.runAsync(() async {
       await filter.update({'enabled': true});
-      final decision = await filter.evaluate(sample);
+      final decision = await filter
+          .evaluate(sample)
+          .timeout(const Duration(seconds: 15));
       decision['filtered'] = false;
       decision['confidence'] = null;
     });
@@ -546,7 +565,9 @@ void main() {
 
     await tester.runAsync(() async {
       await filter.update({'textHighThreshold': 99});
-      final decision = await filter.evaluate(sample);
+      final decision = await filter
+          .evaluate(sample)
+          .timeout(const Duration(seconds: 15));
       decision['filtered'] = false;
       decision['retained'] = true;
       decision['confidence'] = 98.765;
@@ -613,7 +634,7 @@ void main() {
   testWidgets(
     'aggressive preset shows text while avatar is pending and updates the open menu',
     (tester) async {
-      final filter = ReplyFilter.instance;
+      late ReplyFilter filter;
       late _DelayedCache cache;
       const row = ReplySample(
         'delay',
@@ -626,11 +647,32 @@ void main() {
       );
       late Future<Json> verdict;
       await tester.runAsync(() async {
+        await ReplyFilter.shutdown();
+        // Exercise real on-disk discovery. The failing avatar fetch never
+        // reaches inference, so this test doesn't need the large encoder.
+        final store = ModelStore(
+          Directory.fromUri(directory.uri.resolve('anti-deepseek/')),
+        );
+        final bytes = [1, 2, 3];
+        final digest = sha256.convert(bytes).toString();
+        final package = ModelPackage.fromRelease({
+          'tag_name': 'v1.3.0',
+          'assets': [
+            for (final asset in [ModelAsset.encoder, ModelAsset.imageHead])
+              ModelBlob(asset, bytes.length, digest).toJson(),
+          ],
+        })[ReviewStage.image]!;
+        await store.write(
+          .image,
+          package.graph,
+          (file) => file.writeAsBytes(bytes),
+        );
+        await store.activate(package);
+        filter = ReplyFilter.instance;
         cache = _DelayedCache();
         CacheManager.manager = cache;
         await filter.update({'enabled': true});
         await filter.selectPreset('激进');
-        filter.model.installed.value = true;
         verdict = filter.evaluate(row);
         await cache.started.future.timeout(const Duration(seconds: 10));
       });
@@ -659,17 +701,72 @@ void main() {
       expect(find.text('检测失败'), findsOneWidget);
       expect(find.text('21.8%'), findsNWidgets(2));
       await tester.pumpWidget(const SizedBox());
-      filter.model.installed.value = false;
+      await tester.runAsync(() async {
+        cache.nextRequest();
+        final before = filter.logs.value.length;
+        final pending = filter.evaluate(
+          const ReplySample(
+            'pending',
+            '123',
+            '1',
+            '鲸鱼',
+            'https://example.org/b.jpg',
+            '这个问题没有标准答案。',
+            [],
+          ),
+        );
+        await cache.started.future.timeout(const Duration(seconds: 10));
+        await filter.models.remove(.image);
+        cache.release.complete();
+        expect((await pending)['cancelled'], isTrue);
+        expect(filter.logs.value, hasLength(before));
+        expect(cache.calls, 1);
+      });
     },
   );
 
-  final encoder = Platform.environment['ANTI_DEEPSEEK_TEST_ENCODER'];
-  if (encoder != null) {
+  test(
+    'removal invalidates cached verdicts, not ordinary keyword rules',
+    () async {
+      await ReplyFilter.shutdown();
+      final filter = ReplyFilter.instance;
+      await filter.update({
+        'enabled': true,
+        'preset': '纯正文',
+        'textHighThreshold': 55,
+      });
+      await filter.models.open();
+      expect(filter.textEnabled, isTrue);
+      final first = await filter.evaluate(sample);
+      expect(first['origin'], 'ai');
+      expect(first['filtered'], isTrue);
+      expect(filter.logs.value, hasLength(1));
+      try {
+        await filter.models.remove(.text);
+        expect(filter.textEnabled, isFalse);
+        final next = await filter.evaluate(sample);
+        expect(next.containsKey('origin'), isFalse);
+        expect(next['filtered'], isFalse);
+        expect(next['decisions']['text']['skipped'], ReviewStage.text.missing);
+        await localBoxes.setting.put(SettingBoxKey.banWordForReply, '标准答案');
+        final rows = [sample];
+        filter.prune(rows, (row) => row);
+        expect(rows, isEmpty);
+        expect(filter.logs.value, hasLength(1));
+      } finally {
+        await localBoxes.setting.delete(SettingBoxKey.banWordForReply);
+        await ReplyFilter.shutdown();
+        weights = await installReviewFixtures(directory);
+      }
+    },
+  );
+
+  if (Platform.environment['PILI_MODEL_TEST_AVATAR'] == '1') {
     test('release avatar model returns probability', () async {
       final worker = ReplyInferenceWorker();
       addTearDown(worker.close);
       final result = await worker.predict(
-        encoder: encoder,
+        models: {ReviewStage.image: await releaseFixture(.image)},
         avatar: File('assets/images/logo/logo_2.png').absolute.path,
       );
       expect(result['image']?['present'], inInclusiveRange(0, 1));
@@ -678,9 +775,15 @@ void main() {
 }
 
 class _DelayedCache implements DefaultCacheManager {
-  final started = Completer<void>();
-  final release = Completer<void>();
+  var started = Completer<void>();
+  var release = Completer<void>();
   int calls = 0;
+
+  void nextRequest() {
+    started = Completer<void>();
+    release = Completer<void>();
+    calls = 0;
+  }
 
   @override
   Future<File> getSingleFile(
