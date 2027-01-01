@@ -3,8 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import 'package:pilinarafuture/features/replies/data/feedback.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/model.dart';
 import 'package:pilinarafuture/services/ai_reply/prediction_queue.dart';
 import 'package:pilinarafuture/services/ai_reply/rules.dart';

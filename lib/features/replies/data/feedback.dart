@@ -1,24 +1,24 @@
 import 'dart:convert';
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:hive_ce/hive.dart';
 
 import 'package:pilinarafuture/features/replies/data/feedback_marks.dart';
 import 'package:pilinarafuture/models_new/reply/sample.dart';
-import 'package:pilinarafuture/utils/link_opener.dart';
-import 'package:pilinarafuture/utils/storage_utils.dart';
 
 abstract final class ReplyFeedback {
+  static const _feedback = 'aiReplyFeedback';
+  static const _restored = 'aiReplyAcquittals';
+
   static Future<FeedbackMarks> get _store async =>
-      FeedbackMarks(await Hive.openBox<String>('aiReplyFeedback'));
+      FeedbackMarks(await Hive.openBox<String>(_feedback));
   static Future<Box<String>> get records async => (await _store).box;
   static bool _exporting = false;
 
   // Separate from the export queue: exporting must not re-hide a comment.
-  static Future<Box<bool>> get _acquittals =>
-      Hive.openBox<bool>('aiReplyAcquittals');
+  static Future<Box<bool>> get _acquittals => Hive.openBox<bool>(_restored);
 
   static bool validIdentity((String, String) key) =>
       int.tryParse(key.$1) != null &&
@@ -26,9 +26,16 @@ abstract final class ReplyFeedback {
       key.$1 != '0' &&
       key.$2 != '0';
 
-  static Future<bool> isAcquitted((String, String) key) async =>
-      validIdentity(key) &&
-      (await _acquittals).get(jsonEncode([key.$1, key.$2])) == true;
+  static String _storageKey((String, String) key) =>
+      jsonEncode([key.$1, key.$2]);
+
+  static Future<bool> isAcquitted((String, String) key) async {
+    if (!validIdentity(key)) return false;
+    final box = Hive.isBoxOpen(_restored)
+        ? Hive.box<bool>(_restored)
+        : await _acquittals;
+    return box.get(_storageKey(key)) == true;
+  }
 
   static Future<void> acquit(
     (String, String) key,
@@ -36,7 +43,7 @@ abstract final class ReplyFeedback {
     Json decision,
   ) async {
     final box = await _acquittals;
-    final storageKey = jsonEncode([key.$1, key.$2]);
+    final storageKey = _storageKey(key);
     if (box.get(storageKey) == true) return;
     final feedback = await records;
     final id = await feedback.add(
@@ -55,8 +62,13 @@ abstract final class ReplyFeedback {
     }
   }
 
-  static Future<bool> isMarked(ReplySample sample) async =>
-      (await _store).contains(sample.oid, sample.id);
+  static Future<bool> isMarked(ReplySample sample) {
+    Future<bool> lookup(FeedbackMarks marks) =>
+        marks.contains(sample.oid, sample.id);
+    return Hive.isBoxOpen(_feedback)
+        ? lookup(FeedbackMarks(Hive.box<String>(_feedback)))
+        : _store.then(lookup);
+  }
 
   static Future<void> mark(ReplySample sample, Future<Json> decision) async {
     final time = DateTime.now().toUtc().toIso8601String();
@@ -69,6 +81,13 @@ abstract final class ReplyFeedback {
     await (await records).add(jsonEncode(entry));
   }
 
+  static Uint8List _encode(List<String> rows) {
+    final lines = rows.join('\n');
+    return ZipEncoder().encodeBytes(
+      Archive()..addFile(ArchiveFile.string('records.jsonl', '$lines\n')),
+    );
+  }
+
   static Future<bool> export({
     required Future<bool> Function(Uint8List bytes) save,
     required Future<void> Function() openIssue,
@@ -79,11 +98,9 @@ abstract final class ReplyFeedback {
       final box = await records;
       final snapshot = box.toMap();
       if (snapshot.isEmpty) return false;
-      final lines = snapshot.values.join('\n');
-      final bytes = await Isolate.run(
-        () => ZipEncoder().encodeBytes(
-          Archive()..addFile(ArchiveFile.string('records.jsonl', '$lines\n')),
-        ),
+      final bytes = await compute(
+        _encode,
+        snapshot.values.toList(growable: false),
       );
       if (!await save(bytes)) return false;
       await box.deleteAll(snapshot.keys);
@@ -93,15 +110,4 @@ abstract final class ReplyFeedback {
       _exporting = false;
     }
   }
-
-  static Future<bool> exportToFile() => export(
-    save: (bytes) => StorageUtils.saveBytes2File(
-      mimeType: 'application/zip',
-      name: 'ai-reply-${DateTime.now().millisecondsSinceEpoch}.zip',
-      bytes: bytes,
-    ),
-    openIssue: () => LinkOpener.open(
-      'https://github.com/wenxig/PiliNaraFuture/issues/new?template=ai-model-feedback.yml',
-    ),
-  );
 }

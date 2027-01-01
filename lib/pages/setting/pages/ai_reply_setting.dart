@@ -3,10 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/features/replies/data/feedback.dart';
+import 'package:pilinarafuture/features/replies/presentation/feedback_export.dart';
 import 'package:pilinarafuture/i18n/reply_strings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_log.dart';
-import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/services/ai_reply/model.dart';
 
@@ -90,7 +91,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
   Future<void> _export() async {
     setState(() => exporting = true);
     try {
-      await ReplyFeedback.exportToFile();
+      await exportReplyFeedback();
     } catch (error) {
       SmartDialog.showToast(
         tr('pages.setting.pages.ai_reply_setting.showtoast_8a0302dd', [error]),
