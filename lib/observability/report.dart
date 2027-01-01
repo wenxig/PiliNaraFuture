@@ -72,6 +72,8 @@ enum Operation {
   searchFilter,
   imageUpload,
   messageSend,
+  videoUpload,
+  videoSubmission,
   replyArchive,
   replyVisibility,
   frameCapture,

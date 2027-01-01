@@ -2,8 +2,11 @@ import 'package:flutter/widgets.dart';
 
 import 'package:pilinarafuture/app/platform_links.dart';
 import 'package:pilinarafuture/app/playback.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
+import 'package:pilinarafuture/features/uploads/application/session.dart';
+import 'package:pilinarafuture/features/uploads/data/creative_upload.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/observability/performance.dart';
@@ -12,6 +15,7 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/app_host.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/lifetime.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/services/logger.dart';
@@ -29,6 +33,7 @@ AppHost hostApplication({
   final log = Pref.enableLog;
   final desktop = PlatformUtils.isDesktop;
   final links = PlatformLinks(nav.links);
+  final uploads = VideoUploads(const CreativeUpload().upload, activeAccounts);
   final lifetime = AppLifetime(
     flush: () async {
       await CoalescingWriter.flushAll();
@@ -50,6 +55,7 @@ AppHost hostApplication({
         'tray': TrayController.instance.dispose,
         'window': WindowController.instance.dispose,
       },
+      'uploads': uploads.close,
       'downloads': stopDownloads,
       'archive': archiveSession.close,
       'replies': ReplyFilter.shutdown,
@@ -90,6 +96,6 @@ AppHost hostApplication({
       }
       if (!PlatformUtils.isMacOS) links.start();
     },
-    child: child,
+    child: FeatureScope(value: uploads, child: child),
   );
 }

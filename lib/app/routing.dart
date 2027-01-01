@@ -13,6 +13,7 @@ AppNavigation createAppNavigation() => AppNavigation(
   builder: (input) {
     final page = pageFactories[input.id]!(input);
     return switch (input.id) {
+      .upload ||
       .whisper ||
       .whisperDetail ||
       .whisperBlock ||
