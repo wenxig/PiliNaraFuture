@@ -4,6 +4,12 @@ import 'dart:io';
 import 'package:path/path.dart' as path;
 
 const corpusAssets = 'assets/profile-video/';
+// The pinned decoder and Android surface bindings release native handles
+// five seconds after dispose. Sample once more after that grace period.
+const videoSettleMs = 6000;
+bool settleAfterPass(int pass, {required int every, required int total}) =>
+    every > 0 && (pass == total || pass % every == 0);
+
 const corpusVideo = 'video.mp4';
 final _segment = RegExp(r'^segment-\d+\.pb$');
 

@@ -19,13 +19,14 @@ final class VideoWorkload {
     this.renderer,
     this.leadMs,
     this.pauseMs,
+    this.settleEvery,
   );
   final Directory directory;
   final bool _temporary;
   final List<String> samples;
   final int rounds;
   final String renderer;
-  final int leadMs, pauseMs;
+  final int leadMs, pauseMs, settleEvery;
   bool get suite => rounds > 1 || samples.length > 1;
   late final List<File> segments;
   static const _mobileSamples = 'real-1000,real-2500,unique-5000,real-5000';
@@ -59,6 +60,10 @@ final class VideoWorkload {
       'DM_PAUSE_MS',
       const int.fromEnvironment('DM_PAUSE_MS', defaultValue: 250),
     );
+    final settleEvery = param(
+      'DM_SETTLE_PASSES',
+      const int.fromEnvironment('DM_SETTLE_PASSES'),
+    );
     if (rounds < 1 ||
         rounds > 250 ||
         samples.any((s) => !_samplePattern.hasMatch(s)) ||
@@ -66,6 +71,8 @@ final class VideoWorkload {
         lead > 10000 ||
         pause < 0 ||
         pause > 10000 ||
+        settleEvery < 0 ||
+        settleEvery > rounds ||
         !const {'baseline', 'full', 'atlas'}.contains(renderer)) {
       throw ArgumentError('Invalid video benchmark settings');
     }
@@ -81,6 +88,7 @@ final class VideoWorkload {
       renderer,
       lead,
       pause,
+      settleEvery,
     );
     try {
       if (embedded) await run._stage();

@@ -134,6 +134,34 @@ void main() {
     expect(blocks.last['seekToPaintUs']['p95'], 41000);
   });
 
+  test('settled RSS is paired with the last clip of every block and the final pass', () {
+    List<VideoRow> snapshots() => [
+      for (final (index, row) in _series().indexed)
+        {
+          ...row,
+          'settleEvery': 2,
+          'settleMs': 6000,
+          if (index == 3 || index == 5) 'settledRss': 50 + index,
+        },
+    ];
+    final report = summarizeSoak(snapshots(), passes: 3);
+    expect(report['checkpoints'], [
+      {'pass': 2, 'afterDisposeRss': 201, 'settledRss': 53},
+      {'pass': 3, 'afterDisposeRss': 302, 'settledRss': 55},
+    ]);
+    for (final invalid in [
+      snapshots()..last.remove('settledRss'),
+      snapshots()..first['settledRss'] = 1,
+      snapshots()..last['settledRss'] = -1,
+      snapshots()..last['settleMs'] = 100,
+      snapshots()..first['settleEvery'] = 4,
+      snapshots()..last['settleEvery'] = 1,
+      _series()..last['settledRss'] = 42,
+    ]) {
+      expect(() => summarizeSoak(invalid, passes: 3), throwsFormatException);
+    }
+  });
+
   test('soak rejects clipped, reordered, mixed and invalid recordings', () {
     for (final data in [
       _series()..removeLast(),

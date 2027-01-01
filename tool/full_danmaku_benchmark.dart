@@ -22,6 +22,7 @@ import 'package:pilinarafuture/plugin/pl_player/platform/output.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show PlaybackCommands;
 
+import 'performance/video_corpus.dart';
 import 'performance/video_workload.dart';
 import 'performance/window.dart';
 
@@ -116,6 +117,19 @@ Future<void> _run() async {
         if (run.pauseMs > 0) {
           await Future<void>.delayed(Duration(milliseconds: run.pauseMs));
         }
+        final disposedRss = ProcessInfo.currentRss;
+        final settle =
+            (index + 1) % run.samples.length == 0 &&
+            settleAfterPass(
+              round + 1,
+              every: run.settleEvery,
+              total: run.rounds,
+            );
+        if (settle) {
+          await Future<void>.delayed(
+            const Duration(milliseconds: videoSettleMs),
+          );
+        }
         if (_errors > 0) {
           throw StateError('Unexpected Flutter errors: $_errors');
         }
@@ -126,7 +140,12 @@ Future<void> _run() async {
           'pauseMs': run.pauseMs,
           'fixture': 2,
           'startRss': before,
-          'afterDisposeRss': ProcessInfo.currentRss,
+          'afterDisposeRss': disposedRss,
+          if (run.settleEvery > 0) ...{
+            'settleEvery': run.settleEvery,
+            'settleMs': videoSettleMs,
+            if (settle) 'settledRss': ProcessInfo.currentRss,
+          },
         });
       }
     }

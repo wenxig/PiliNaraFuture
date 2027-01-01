@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:pilinarafuture/observability/report.dart';
 
+import 'video_corpus.dart';
 import 'video_summary.dart';
 
 void main(List<String> args) {
@@ -63,10 +64,34 @@ VideoRow summarizeSoak(
   if (names.toSet().length != names.length) {
     throw const FormatException('Duplicate video within first pass');
   }
+  final checkpoints = <VideoRow>[];
+  final every = rows.first['settleEvery'] ?? 0;
+  if (every is! int ||
+      every < 0 ||
+      every > passes ||
+      (every == 0 && rows.first.containsKey('settleEvery')) ||
+      rows.first['settleMs'] != (every > 0 ? videoSettleMs : null)) {
+    throw const FormatException('Invalid idle sampling interval');
+  }
   for (final (i, row) in rows.indexed) {
     final pass = i ~/ width;
     final column = i % width;
     final expected = names[pass.isEven ? column : width - 1 - column];
+    final idle =
+        column == width - 1 &&
+        settleAfterPass(pass + 1, every: every, total: passes);
+    if (idle != row.containsKey('settledRss') ||
+        idle &&
+            (row['settledRss'] is! int || (row['settledRss'] as int) <= 0)) {
+      throw const FormatException('Missing or unexpected idle RSS');
+    }
+    if (idle) {
+      checkpoints.add({
+        'pass': pass + 1,
+        'afterDisposeRss': row['afterDisposeRss'],
+        'settledRss': row['settledRss'],
+      });
+    }
     if (row['pass'] != pass + 1 ||
         row['sample'] != expected ||
         (row['afterDisposeRss'] as int) <= 0 ||
@@ -122,6 +147,7 @@ VideoRow summarizeSoak(
     'clips': rows.length,
     'initialRss': rows.first['startRss'],
     'finalRss': rows.last['afterDisposeRss'],
+    if (checkpoints.isNotEmpty) 'checkpoints': checkpoints,
     'blocks': blocks,
   };
 }

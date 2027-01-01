@@ -53,6 +53,8 @@ VideoRow _condition(VideoRow row) => {
   ])
     field: row[field],
   'leadMs': row['leadMs'] ?? 0,
+  if (row.containsKey('settleEvery')) 'settleEvery': row['settleEvery'],
+  if (row.containsKey('settleMs')) 'settleMs': row['settleMs'],
   if (row.containsKey('decoding')) 'decoding': row['decoding'],
   if (row.containsKey('seekCommandUs') || row.containsKey('seekPositionUs'))
     'seekStages': true,
