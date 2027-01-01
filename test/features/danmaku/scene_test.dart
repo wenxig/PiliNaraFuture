@@ -309,6 +309,50 @@ void main() {
     },
   );
 
+  test(
+    'retiring the last page spans frames without losing replay pixels',
+    () async {
+      final items = futureBurst();
+      for (final item in items) {
+        item.content = 'row ${item.idStr}';
+      }
+      final scene = FullDanmakuScene(options, atlasScale: 2)..replace(items);
+      addTearDown(scene.dispose);
+      int retired() => scene.renderingStats['retired']!.toInt();
+      for (var i = 0; i < 500 && retired() == 0; i++) {
+        expect(paintFrame(scene, i), isEmpty);
+      }
+      final pending = retired();
+      expect(scene.renderingStats['pending'], 0);
+      expect(pending, greaterThan(32));
+      final ids = <String>[];
+      final frame = await pixels(scene, 6500, ids);
+      expect(ids, items.map((e) => e.idStr));
+      expect(retired(), inInclusiveRange(pending - 32, pending - 1));
+      for (var i = 0; i < pending && retired() > 0; i++) {
+        final before = retired();
+        paintFrame(scene, 6500 + i);
+        expect(retired(), inInclusiveRange(before - 32, before - 1));
+      }
+      expect(retired(), 0);
+      expect(await pixels(scene, 6500, []), frame);
+    },
+  );
+
+  test('clearing an interrupted warmup releases all pending columns', () {
+    final scene = FullDanmakuScene(options, atlasScale: 2)
+      ..replace(futureBurst());
+    addTearDown(scene.dispose);
+    for (var i = 0; i < 450 && scene.renderingStats['retired'] == 0; i++) {
+      paintFrame(scene, i);
+    }
+    expect(scene.renderingStats['retired'], greaterThan(0));
+    scene.replace([]);
+    expect(scene.renderingStats['retired'], 0);
+    expect(scene.atlasBytes, 0);
+    expect(paintFrame(scene, 3600), isEmpty);
+  });
+
   test('seek, interruption and source change discard unfinished plans', () {
     final items = futureBurst();
     final scene = FullDanmakuScene(options, atlasScale: 2)..replace(items);

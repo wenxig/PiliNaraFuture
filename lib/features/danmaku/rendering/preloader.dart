@@ -11,6 +11,8 @@ import 'package:pilinarafuture/observability/performance.dart';
 /// frame. A seek or the first due cue can interrupt any stage. Visible text
 /// never waits for this queue.
 final class TextPreloader {
+  TextPreloader(this._labels);
+  final LabelCache _labels;
   final pinned = <LabelLayout>{};
   final rows = <LabelStyle, LabelRow>{};
   final _temporary = <LabelLayout>[];
@@ -45,27 +47,35 @@ final class TextPreloader {
     _packing = null;
     _order.clear();
     rows.clear();
-    for (final layout in _temporary) {
-      layout.dispose();
-    }
-    _temporary.clear();
+    _labels.retire(_temporary);
     pinned.clear();
   }
 
-  bool tick(int ms, CueTimeline timeline, TextAtlas atlas, LabelCache labels) {
+  bool tick(int ms, CueTimeline timeline, TextAtlas atlas) {
     final horizon = ms + _lookahead;
-    if (_pages.isNotEmpty) {
-      appPerformance.measureSync(Operation.danmakuLayout, () {
-        if (!atlas.prime(_pages[_next++]) || _next == _pages.length) reset();
-      });
-      return true;
+    final upcoming = timeline.hasUpcoming(horizon);
+    if (_pages.isEmpty &&
+        _packing == null &&
+        !upcoming &&
+        _labels.retired == 0) {
+      return false;
     }
-    if (_packing == null && !timeline.hasUpcoming(horizon)) return false;
     _watch
       ..reset()
       ..start();
     appPerformance.measureSync(Operation.danmakuLayout, () {
+      if (_labels.retired > 0) {
+        var remaining = 32;
+        _labels.releaseRetired(
+          pause: () => --remaining == 0 || _watch.elapsedMicroseconds >= 1200,
+        );
+      }
+      if (_pages.isNotEmpty) {
+        if (!atlas.prime(_pages[_next++]) || _next == _pages.length) reset();
+        return;
+      }
       if (_packing == null) {
+        if (!upcoming) return;
         final preload = atlas.canPrefetch;
         if (!_dense && preload && timeline.hasBurst(horizon)) {
           _burstUs = burstBudgetUs(
@@ -74,7 +84,7 @@ final class TextPreloader {
         }
         appPerformance.measureSync(
           Operation.danmakuShape,
-          () => _collect(timeline, horizon, labels, atlas, preload),
+          () => _collect(timeline, horizon, atlas, preload),
         );
         if (_order.length == 0) {
           _burstUs = null;
@@ -103,14 +113,13 @@ final class TextPreloader {
   void _collect(
     CueTimeline timeline,
     int horizon,
-    LabelCache labels,
     TextAtlas atlas,
     bool preload,
   ) {
     final batch = <LabelStyle>{};
     void flush() {
       if (batch.isEmpty) return;
-      final group = labels.shape(batch, _temporary);
+      final group = _labels.shape(batch, _temporary);
       rows.addAll(group);
       for (final row in group.values) {
         if (pinned.add(row.layout)) _bytes += row.layout.bytes;
@@ -123,7 +132,7 @@ final class TextPreloader {
       if (cue == null) break;
       final style = cue.style;
       if (cue.special != null || atlas.scale <= 0) {
-        labels.resolve(style);
+        _labels.resolve(style);
       } else if (preload && !atlas.contains(style)) {
         _first ??= cue.progress;
         if (_order.add(style)) batch.add(style);

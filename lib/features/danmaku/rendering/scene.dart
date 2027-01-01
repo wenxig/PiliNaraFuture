@@ -24,7 +24,7 @@ final class FullDanmakuScene {
   final TextAtlas _atlas;
   final LabelCache _labels;
   final _plan = DrawPlan();
-  final _preloader = TextPreloader();
+  late final _preloader = TextPreloader(_labels);
   Size? _size;
   int _revision = 0;
 
@@ -33,6 +33,7 @@ final class FullDanmakuScene {
   Map<String, num> get renderingStats => {
     'pages': _atlas.pageCount,
     'pending': _preloader.pending,
+    'retired': _labels.retired,
     'replicas': _atlas.copies,
     'minimumScale': _atlas.minimumScale,
     'batches': _plan.batchCount,
@@ -45,6 +46,7 @@ final class FullDanmakuScene {
       _timeline.replace(records);
       _plan.clear();
       _atlas.retain(_timeline.styles);
+      if (_timeline.styles.isEmpty) _labels.releaseRetired();
       _revision++;
     });
   }
@@ -70,7 +72,7 @@ final class FullDanmakuScene {
       ..clipRect(Offset.zero & size);
     _plan.paint(canvas, ms, onDraw);
     canvas.restore();
-    final warmed = _preloader.tick(ms, _timeline, _atlas, _labels);
+    final warmed = _preloader.tick(ms, _timeline, _atlas);
     if (changed || warmed) _labels.trim(_plan.pinned, _preloader.pinned);
   }
 

@@ -30,6 +30,60 @@ void main() {
     bounds: Rect.fromLTWH(0, 0, width, height),
   );
 
+  Paragraph paragraph() =>
+      (ParagraphBuilder(ParagraphStyle())..addText('a')).build()
+        ..layout(const ParagraphConstraints(width: 50));
+
+  test('completed columns transfer ownership and release exactly once', () {
+    final parts = List.generate(8, (_) => paragraph());
+    final columns = [
+      for (var i = 0; i < parts.length; i += 2)
+        LabelLayout(parts[i], parts[i + 1], 1),
+    ];
+    labels.retire(columns);
+    expect(columns, isEmpty);
+    expect(labels.retired, 4);
+    var left = 2;
+    labels.releaseRetired(pause: () => --left == 0);
+    expect(labels.retired, 2);
+    expect(parts.map((p) => p.debugDisposed), [
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    labels.dispose();
+    expect(labels.retired, 0);
+    expect(parts.every((p) => p.debugDisposed), isTrue);
+  });
+
+  test('retirement bounds both count and estimated bytes across seeks', () {
+    final parts = List.generate(LabelCache.maxRetired + 1, (_) => paragraph());
+    labels.retire([for (final p in parts) LabelLayout(p, null, 1)]);
+    expect(labels.retired, LabelCache.maxRetired);
+    expect(parts.last.debugDisposed, isTrue);
+    labels.releaseRetired();
+    expect(parts.every((p) => p.debugDisposed), isTrue);
+    final first = paragraph(), second = paragraph(), third = paragraph();
+    // Simulate large columns without allocating megabytes of font data.
+    const half = LabelCache.budget ~/ 64;
+    labels.retire([
+      LabelLayout(first, null, half),
+      LabelLayout(second, null, half),
+    ]);
+    expect(labels.retired, 1);
+    expect(second.debugDisposed, isTrue);
+    labels.releaseRetired();
+    expect(first.debugDisposed, isTrue);
+    labels.retire([LabelLayout(third, null, half)]);
+    expect(labels.retired, 1);
+    expect(third.debugDisposed, isFalse);
+  });
+
   test('burst budget follows refresh rate, with bounded fallbacks', () {
     expect(
       [

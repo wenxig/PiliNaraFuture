@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:ui' as ui;
 
 import 'package:canvas_danmaku/canvas_danmaku.dart';
@@ -45,6 +46,39 @@ final class LabelCache {
   late final _outline = _stroke();
   int _bytes = 0;
   static const budget = 8 * 1024 * 1024;
+
+  // Multi-line layouts can span several atlas pages. Only their owner knows
+  // when the final page or interrupted plan has stopped borrowing them.
+  final _retired = ListQueue<LabelLayout>();
+  int _retiredBytes = 0;
+  static const maxRetired = 1024;
+  int get retired => _retired.length;
+
+  /// Transfer ownership of completed columns. The cache's reusable single
+  /// paragraphs stay in _layouts and never enter this queue.
+  void retire(List<LabelLayout> columns) {
+    for (final layout in columns) {
+      if (_retired.length == maxRetired ||
+          _retiredBytes + layout.bytes > budget) {
+        layout.dispose();
+      } else {
+        _retired.add(layout);
+        _retiredBytes += layout.bytes;
+      }
+    }
+    columns.clear();
+  }
+
+  /// Drain at least one entry per call. Native disposal can be expensive
+  /// even after the engine has accepted the last texture.
+  void releaseRetired({bool Function()? pause}) {
+    while (_retired.isNotEmpty) {
+      final layout = _retired.removeFirst();
+      _retiredBytes -= layout.bytes;
+      layout.dispose();
+      if (pause != null && pause()) break;
+    }
+  }
 
   bool contains(LabelStyle style) => _layouts.containsKey(style);
 
@@ -236,6 +270,7 @@ final class LabelCache {
   }
 
   void dispose() {
+    releaseRetired();
     for (final layout in _layouts.values) {
       layout.dispose();
     }

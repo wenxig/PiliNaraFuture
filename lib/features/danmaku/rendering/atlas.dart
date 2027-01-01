@@ -158,9 +158,7 @@ final class TextAtlas {
         reserved.add(_render(page));
       }
     } finally {
-      for (final layout in temporary) {
-        layout.dispose();
-      }
+      labels.retire(temporary);
     }
   }
 

@@ -167,25 +167,25 @@ final class LabelPackingTask {
     final local = _fallback != null;
     final count = local ? _indices.length : _unique;
     final end = math.min(_cursor + _chunk, count);
-    for (; _cursor < end; _cursor++) {
-      final source = _sources[local ? _indices[_cursor] : _cursor];
-      if (local && identical(source.page, _page)) continue;
-      final slot = LabelPacking._slot(
-        source.row.bounds,
-        _packing.scale,
-        stroke,
-      );
+    final packing = _packing;
+    var page = _page;
+    for (var cursor = _cursor; cursor < end; cursor++) {
+      final source = _sources[local ? _indices[cursor] : cursor];
+      if (local && identical(source.page, page)) continue;
+      final slot = LabelPacking._slot(source.row.bounds, packing.scale, stroke);
       if (slot == null) continue;
-      if (!_page._insert(source.style, source.row, slot)) {
-        _packing.pages.add(_page);
-        _committed += _page.bytes;
+      if (!page._insert(source.style, source.row, slot)) {
+        packing.pages.add(page);
+        _committed += page.bytes;
         if (local && _committed > budget) return _nextTrial();
-        _page = LabelPage._(_height).._insert(source.style, source.row, slot);
+        page = LabelPage._(_height).._insert(source.style, source.row, slot);
       }
-      if (local) source.page = _page;
+      if (local) source.page = page;
     }
-    if (_cursor < count) return null;
-    if (_page.cells.isNotEmpty) _packing.pages.add(_page);
+    _cursor = end;
+    _page = page;
+    if (end < count) return null;
+    if (page.cells.isNotEmpty) packing.pages.add(page);
     return _nextTrial();
   }
 
