@@ -1,0 +1,100 @@
+{
+  "environment": "Intel macOS, Flutter 3.50.2 flutter_tester JIT, temporary Hive, no AI or network",
+  "command": "./tool/test.sh --no-pub tool/performance/reply_lookup_test.dart",
+  "fixture": {
+    "sampleRows": 200,
+    "descriptionCharacters": 800,
+    "localFeedback": 1000,
+    "expectedReviewHits": 8000,
+    "expectedMarks": 30,
+    "expectedMisses": 30,
+    "warmup": 1,
+    "measuredRounds": 8
+  },
+  "before": {
+    "revision": "fd75b6859",
+    "rounds": {
+      "watch8000Us": [
+        121816,
+        110160,
+        100401,
+        99562,
+        99205,
+        99151,
+        120192,
+        126965,
+        101160
+      ],
+      "marked60Us": [
+        651432,
+        599790,
+        491794,
+        499754,
+        545579,
+        499296,
+        506097,
+        506845,
+        515286
+      ],
+      "markedNextEventUs": [
+        651858,
+        599924,
+        491889,
+        499847,
+        545676,
+        499387,
+        506206,
+        506941,
+        515415
+      ]
+    },
+    "warmMedian": {
+      "watch8000Us": 100780.5,
+      "marked60Us": 506471.0,
+      "markedNextEventUs": 506573.5
+    }
+  },
+  "after": {
+    "revision": "ed9b86281",
+    "rounds": {
+      "watch8000Us": [
+        41775,
+        22714,
+        13058,
+        14136,
+        13316,
+        12806,
+        12344,
+        12792,
+        12927
+      ],
+      "marked60Us": [
+        38674,
+        1717,
+        1619,
+        1590,
+        1366,
+        1260,
+        1367,
+        1448,
+        1407
+      ],
+      "markedNextEventUs": [
+        4940,
+        1952,
+        1652,
+        1623,
+        1429,
+        1285,
+        1404,
+        1511,
+        1436
+      ]
+    },
+    "warmMedian": {
+      "watch8000Us": 12992.5,
+      "marked60Us": 1427.5,
+      "markedNextEventUs": 1473.5
+    }
+  }
+}
