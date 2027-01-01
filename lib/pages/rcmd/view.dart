@@ -5,22 +5,21 @@ import 'package:pilinarafuture/common/skeleton/skeleton.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/model_rec_video_item.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/rcmd/controller.dart';
 import 'package:pilinarafuture/pages/rcmd/grid_layout.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class RcmdPage extends StatefulWidget {
@@ -50,6 +49,10 @@ class _RcmdPageState extends State<RcmdPage>
   Widget build(BuildContext context) {
     super.build(context);
     final colorScheme = ColorScheme.of(context);
+    final gridDelegate = RcmdGridLayout.delegate(
+      cardWidth: Pref.recommendCardWidth,
+      textScaler: MediaQuery.textScalerOf(context),
+    );
     final child = Container(
       clipBehavior: .hardEdge,
       margin: RcmdGridLayout.margin,
@@ -66,8 +69,12 @@ class _RcmdPageState extends State<RcmdPage>
             SliverPadding(
               padding: const .only(top: Style.cardSpace, bottom: 100),
               sliver: SignalBuilder(
-                builder: (_) =>
-                    _buildBody(colorScheme, controller.loadingState.value),
+                builder: (_) => resultsSliver(
+                  controller.loadingState.value,
+                  onReload: controller.onReload,
+                  loading: () => _skeleton(gridDelegate),
+                  content: (rows) => _grid(colorScheme, gridDelegate, rows),
+                ),
               ),
             ),
           ],
@@ -95,86 +102,50 @@ class _RcmdPageState extends State<RcmdPage>
     return child;
   }
 
-  late final gridDelegate = RcmdGridLayout.delegate(
-    cardWidth: Pref.recommendCardWidth,
-    textScaler: MediaQuery.textScalerOf(context),
-  );
-
-  Widget _buildBody(
-    ColorScheme colorScheme,
-    LoadingState<List<dynamic>?> loadingState,
+  Widget _grid(
+    ColorScheme colors,
+    SliverGridDelegate gridDelegate,
+    List<BaseRcmdVideoItemModel> rows,
   ) {
-    final lastRefreshAt = controller.lastRefreshAt;
-    return switch (loadingState) {
-      Loading() => _buildSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1 && Pref.rcmdLoadLimit == 0) {
-                    controller.onLoadMore();
-                  }
-                  if (lastRefreshAt != null) {
-                    if (lastRefreshAt == index) {
-                      return PressTarget(
-                        onTap: () => controller
-                          ..animateToTop()
-                          ..onRefresh(),
-                        child: Card(
-                          shape: VideoCardV.shape,
-                          child: Container(
-                            alignment: Alignment.center,
-                            padding: const .symmetric(horizontal: 10),
-                            child: Text(
-                              tr('pages.rcmd.view.text_9db7b767'),
-                              textAlign: .center,
-                              style: TextStyle(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }
-                    final actualIndex = index > lastRefreshAt
-                        ? index - 1
-                        : index;
-                    return VideoCardV(
-                      videoItem: response[actualIndex],
-                      onRemove: () {
-                        if (controller.lastRefreshAt != null &&
-                            actualIndex < controller.lastRefreshAt!) {
-                          controller.lastRefreshAt =
-                              controller.lastRefreshAt! - 1;
-                        }
-                        controller.loadingState
-                          ..value.data!.removeAt(actualIndex)
-                          ..notifyMutation();
-                      },
-                    );
-                  } else {
-                    return VideoCardV(
-                      videoItem: response[index],
-                      onRemove: () => controller.loadingState
-                        ..value.data!.removeAt(index)
-                        ..notifyMutation(),
-                    );
-                  }
-                },
-                itemCount: lastRefreshAt != null
-                    ? response.length + 1
-                    : response.length,
-              )
-            : HttpError(onReload: controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: controller.onReload,
-      ),
-    };
+    final marker = controller.lastRefreshAt;
+    final count = rows.length + (marker == null ? 0 : 1);
+    return SliverGrid.builder(
+      gridDelegate: gridDelegate,
+      itemCount: count,
+      itemBuilder: (context, index) {
+        if (index == count - 1 && Pref.rcmdLoadLimit == 0) {
+          controller.onLoadMore();
+        }
+        if (index == marker) return _divider(colors);
+        final item = rows[marker != null && index > marker ? index - 1 : index];
+        return VideoCardV(
+          key: ObjectKey(item),
+          videoItem: item,
+          onRemove: () => controller.removeRecommendation(item),
+        );
+      },
+    );
   }
 
-  Widget get _buildSkeleton => SkeletonScope(
+  Widget _divider(ColorScheme colors) => PressTarget(
+    onTap: () => controller
+      ..animateToTop()
+      ..onRefresh(),
+    child: Card(
+      shape: VideoCardV.shape,
+      child: Container(
+        alignment: Alignment.center,
+        padding: const .symmetric(horizontal: 10),
+        child: Text(
+          tr('pages.rcmd.view.text_9db7b767'),
+          textAlign: .center,
+          style: TextStyle(color: colors.onSurfaceVariant),
+        ),
+      ),
+    ),
+  );
+
+  Widget _skeleton(SliverGridDelegate gridDelegate) => SkeletonScope(
     child: SliverGrid(
       gridDelegate: gridDelegate,
       delegate: const SliverSingleChildDelegate(
