@@ -164,6 +164,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
   final _playerKey = GlobalKey();
   final _videoKey = GlobalKey();
+  final _viewerKey = GlobalKey<MouseInteractiveViewerState>();
 
   // 双击快退/快进指示器：指示器已挂载时再次双击走 increment 累加，不重新挂载
   final GlobalKey<BackwardSeekIndicatorState> _backwardSeekIndicatorKey =
@@ -2547,21 +2548,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           ),
         ),
 
-        // Positioned(
-        //   right: 25,
-        //   top: 125,
-        //   child: FilledButton.tonal(
-        //     onPressed: () {
-        //       transformationController.value = Matrix4.identity()
-        //         ..translate(0.5, 0.5)
-        //         ..scale(0.5)
-        //         ..translate(-0.5, -0.5);
-
-        //       showRestoreScaleBtn.value = true;
-        //     },
-        //     child: const Text('scale'),
-        //   ),
-        // ),
         SignalBuilder(
           builder: (_) =>
               showRestoreScaleBtn.value && plPlayerController.showControls.value
@@ -2580,31 +2566,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           borderRadius: BorderRadius.all(Radius.circular(6)),
                         ),
                       ),
-                      onPressed: () async {
-                        final animController = AnimationController(
-                          vsync: this,
-                          duration: const Duration(milliseconds: 255),
-                        );
-                        final anim = animController.drive(
-                          Matrix4Tween(
-                            begin: _transformationController.value,
-                            end: Matrix4.identity(),
-                          ).chain(CurveTween(curve: Curves.easeOut)),
-                        );
-                        void listener() {
-                          _transformationController.value = anim.value;
-                        }
-
-                        animController.addListener(listener);
-                        await animController.forward(from: 0);
-                        animController
-                          ..removeListener(listener)
-                          ..dispose();
-                        // Tween 终值可能有残差，显式归位
-                        if (mounted) {
-                          _transformationController.value = Matrix4.identity();
-                        }
-                      },
+                      onPressed: () => _viewerKey.currentState?.restore(),
                       child: Text(
                         tr('plugin.pl_player.view.view.text_6dd61d8c'),
                       ),
@@ -2963,6 +2925,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           color: widget.fill,
           child: SignalBuilder(
             builder: (_) => MouseInteractiveViewer(
+              key: _viewerKey,
               scaleEnabled: !plPlayerController.controlsLock.value,
               rotateEnabled: plPlayerController.enablePinchRotate,
               pointerSignalFallback: plPlayerController.enableScrollVolume
