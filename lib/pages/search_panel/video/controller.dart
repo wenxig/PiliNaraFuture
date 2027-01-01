@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/discovery/data/preferences.dart';
 import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/features/search/domain/query.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
@@ -10,7 +11,6 @@ import 'package:pilinarafuture/pages/search_panel/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
 
 final _b23Regex = RegExp(r'b23\.tv/[A-Za-z0-9]{7}$', caseSensitive: false);
@@ -91,13 +91,12 @@ class SearchVideoController
   );
 
   @override
-  List<SearchVideoItemModel>? getDataList(SearchVideoData response) => response
-      .list
-      ?.where(
-        (item) =>
-            !RecommendFilter.searchShouldRemove(item.owner.mid, item.title),
-      )
-      .toList();
+  List<SearchVideoItemModel>? getDataList(SearchVideoData response) =>
+      discoveryPreferences.searchResults(
+        response.list,
+        (item) => item.owner.mid,
+        (item) => item.title,
+      );
 
   final _previews = <int, Future<VideoReplyPreview?>>{};
 

@@ -3,6 +3,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart' hide PopupMenuItemSelected;
 
 import 'package:pilinarafuture/design/list_editor_dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/keyword_patterns.dart';
@@ -253,16 +254,16 @@ class SwitchModel extends SettingsModel {
 SettingsModel getListBanWordModel({
   required String title,
   required TextKey key,
-  ValueChanged<List<RegExp>>? onChanged,
   String? banScope,
 }) {
-  String banWord = prefs.read(key);
+  String readWords() => prefs.read(key);
 
   return NormalModel(
     id: key.address,
     leading: const Icon(Icons.filter_alt_outlined),
     title: title,
     getSubtitle: () {
+      final banWord = readWords();
       if (banWord.isEmpty) {
         return tr('pages.setting.models.model.getsubtitle_934984ed');
       }
@@ -283,7 +284,7 @@ SettingsModel getListBanWordModel({
         builder: (context) {
           return ListEditorDialog(
             title: title,
-            initialItems: KeywordPatterns.parse(banWord),
+            initialItems: KeywordPatterns.parse(readWords()),
             hintText: tr('pages.setting.models.model.hinttext_1d288988'),
             itemLabel: tr('pages.setting.models.model.itemlabel_1f7f0db9'),
             // 每项都是独立正则，非法项在编译时会被跳过，在源头拦下
@@ -297,13 +298,15 @@ SettingsModel getListBanWordModel({
       );
 
       if (result != null) {
-        banWord = result.join('\n');
-        setState();
-        onChanged?.call(KeywordPatterns.compile(banWord));
+        if (!await saveLocalChange(
+          () => prefs.write(key.to(result.join('\n'))),
+        )) {
+          return;
+        }
+        if (context.mounted) setState();
         SmartDialog.showToast(
           tr('pages.setting.models.model.showtoast_1bd91a7d'),
         );
-        prefs.write(key.to(banWord));
       }
     },
   );
@@ -488,7 +491,6 @@ SettingsModel getVideoFilterSelectModel({
   String Function(int)? subtitleBuilder,
   String? Function(int)? customValueValidator,
 }) {
-  assert(!isFilter || onChanged != null);
   assert(
     (getValue == null) == (saveValue == null),
     'getValue 和 saveValue 必须成对提供',

@@ -5,7 +5,7 @@ import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/features/discovery/domain/pages.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/hot/controller.dart';
 import 'package:pilinarafuture/pages/hot/view.dart';

@@ -3,13 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -70,7 +68,6 @@ List<SettingsModel> get recommendSettings => [
     suffix: '%',
     key: K.minLikeRatioForRecommend,
     values: [0, 1, 2, 3, 4],
-    onChanged: (value) => RecommendFilter.minLikeRatioForRecommend = value,
     filterScope: tr(
       'pages.setting.models.recommend_settings.filterscope_2f532f89',
     ),
@@ -78,27 +75,15 @@ List<SettingsModel> get recommendSettings => [
   getListBanWordModel(
     title: tr('pages.setting.models.recommend_settings.title_54f5bb75'),
     key: K.banWordForRecommend,
-    onChanged: (value) {
-      RecommendFilter.rcmdRegExp = value;
-      RecommendFilter.enableFilter = value.isNotEmpty;
-    },
     banScope: tr('pages.setting.models.recommend_settings.banscope_d5803213'),
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.recommend_settings.title_bdd6d9e4'),
     key: K.banWordForRecommendUpName,
-    onChanged: (value) {
-      RecommendFilter.rcmdUpNameRegExp = value;
-      RecommendFilter.enableUpNameFilter = value.isNotEmpty;
-    },
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.recommend_settings.title_e504838d'),
     key: K.banWordForZone,
-    onChanged: (value) {
-      VideoHttp.zoneRegExp = value;
-      VideoHttp.enableFilter = value.isNotEmpty;
-    },
     banScope: tr('pages.setting.models.recommend_settings.banscope_00ce38ba'),
   ),
   getListUidWithNameModel(
@@ -124,7 +109,6 @@ List<SettingsModel> get recommendSettings => [
     suffix: 's',
     key: K.minDurationForRcmd,
     values: [0, 30, 60, 90, 120],
-    onChanged: (value) => RecommendFilter.minDurationForRcmd = value,
     filterScope: tr(
       'pages.setting.models.recommend_settings.filterscope_f3dde770',
     ),
@@ -133,7 +117,6 @@ List<SettingsModel> get recommendSettings => [
     title: tr('pages.setting.models.recommend_settings.title_c33f56e5'),
     key: K.minPlayForRcmd,
     values: [0, 50, 100, 500, 1000],
-    onChanged: (value) => RecommendFilter.minPlayForRcmd = value,
     filterScope: tr(
       'pages.setting.models.recommend_settings.filterscope_d5803213',
     ),
@@ -173,7 +156,6 @@ List<SettingsModel> get recommendSettings => [
     leading: const Icon(Icons.favorite_border_outlined),
     setKey: SettingBoxKey.exemptFilterForFollowed,
     defaultVal: true,
-    onChanged: (value) => RecommendFilter.exemptFilterForFollowed = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.recommend_settings.title_cc7027a5'),
@@ -181,7 +163,6 @@ List<SettingsModel> get recommendSettings => [
     leading: const Icon(Icons.explore_outlined),
     setKey: SettingBoxKey.applyFilterToRelatedVideos,
     defaultVal: true,
-    onChanged: (value) => RecommendFilter.applyFilterToRelatedVideos = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.recommend_settings.title_ec17c596'),
@@ -189,7 +170,6 @@ List<SettingsModel> get recommendSettings => [
     leading: const Icon(Icons.local_fire_department_outlined),
     setKey: SettingBoxKey.applyFilterToHotVideos,
     defaultVal: false,
-    onChanged: (value) => RecommendFilter.applyFilterToHotVideos = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.recommend_settings.title_cbc572d9'),
@@ -197,7 +177,6 @@ List<SettingsModel> get recommendSettings => [
     leading: const Icon(Icons.leaderboard_outlined),
     setKey: SettingBoxKey.applyFilterToRankVideos,
     defaultVal: false,
-    onChanged: (value) => RecommendFilter.applyFilterToRankVideos = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.recommend_settings.title_d7dcf2ff'),
@@ -205,7 +184,6 @@ List<SettingsModel> get recommendSettings => [
     leading: const Icon(Icons.search_off_outlined),
     setKey: SettingBoxKey.applyFilterToSearch,
     defaultVal: false,
-    onChanged: (value) => RecommendFilter.applyFilterToSearch = value,
   ),
   WidgetModel(
     searchTitle: tr(

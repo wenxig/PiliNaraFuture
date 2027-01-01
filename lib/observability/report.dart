@@ -25,6 +25,10 @@ enum Operation {
   pointerToFrame,
   page,
   pagination,
+  recommendationApp,
+  recommendationWeb,
+  recommendationDesktop,
+  recommendationMerge,
   pullRefresh,
   api,
   decode,
@@ -74,7 +78,7 @@ enum Operation {
   danmakuMerge,
 }
 
-enum CacheKind { replyReview, replyAvatar, danmakuSegment }
+enum CacheKind { replyReview, replyAvatar, danmakuSegment, recommendationBatch }
 
 enum CacheAccess { hit, shared, miss }
 

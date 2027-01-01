@@ -1,5 +1,6 @@
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models/model_video.dart';
+import 'package:pilinarafuture/utils/parse_int.dart';
 
 abstract class BaseRcmdVideoItemModel extends BaseVideoItemModel {
   String? goto;
@@ -13,15 +14,15 @@ abstract class BaseRcmdVideoItemModel extends BaseVideoItemModel {
 
 class RcmdVideoItemModel extends BaseRcmdVideoItemModel {
   RcmdVideoItemModel.fromJson(Map<String, dynamic> json) {
-    aid = json["id"];
+    aid = safeToInt(json["id"]);
     bvid = json["bvid"];
-    cid = json["cid"];
+    cid = safeToInt(json["cid"]);
     goto = json["goto"];
     uri = json["uri"];
     cover = json["pic"];
     title = json["title"];
-    duration = json["duration"];
-    pubdate = json["pubdate"];
+    duration = safeToInt(json["duration"]) ?? 0;
+    pubdate = safeToInt(json["pubdate"]);
     owner = Owner.fromJson(json["owner"]);
     stat = Stat.fromJson(json["stat"]);
     isFollowed = json["is_followed"] == 1;

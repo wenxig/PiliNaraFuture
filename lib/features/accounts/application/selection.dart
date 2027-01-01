@@ -16,11 +16,14 @@ final class AccountSelection {
   final _anonymous = ValueNotifier(false);
   ValueListenable<bool> get anonymity => _anonymous;
   bool canRecordSearch({required bool enabled}) => enabled && !_anonymous.value;
-  final _mainRevision = ValueNotifier(0);
+  final _versions = {
+    for (final type in AccountType.values) type: ValueNotifier(0),
+  };
+  ValueListenable<int> roleRevision(AccountType type) => _versions[type]!;
 
   /// New sign-ins (including the same UID) invalidate old editors. Switching
   /// only the playback or history account must leave drafts usable.
-  ValueListenable<int> get mainRevision => _mainRevision;
+  ValueListenable<int> get mainRevision => roleRevision(.main);
   int _revision = 0;
   int get revision => _revision;
   List<Account> get byUsage => List.unmodifiable(_roles);
@@ -55,12 +58,16 @@ final class AccountSelection {
   }
 
   void apply(Map<AccountType, Account> changes, {required bool hasLogin}) {
-    final previous = main;
+    final changed = <AccountType>[];
     for (final entry in changes.entries) {
+      if (identical(get(entry.key), entry.value)) continue;
       _roles[entry.key.index] = entry.value;
+      changed.add(entry.key);
     }
     _revision++;
-    if (!identical(previous, main)) _mainRevision.value++;
     _anonymous.value = hasLogin && !heartbeat.isLogin;
+    for (final type in changed) {
+      _versions[type]!.value++;
+    }
   }
 }

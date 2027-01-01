@@ -263,17 +263,10 @@ abstract final class Pref {
     return value != null && value.isNotEmpty ? value : null;
   }
 
-  static String get banWordForRecommend => prefs.read(K.banWordForRecommend);
-
-  static String get banWordForRecommendUpName =>
-      prefs.read(K.banWordForRecommendUpName);
-
   static String get banWordForReply => prefs.read(K.banWordForReply);
 
   static String get banWordForReplyUpName =>
       prefs.read(K.banWordForReplyUpName);
-
-  static String get banWordForZone => prefs.read(K.banWordForZone);
 
   static List<RcmdSource> get rcmdSources {
     final stored = prefs.stored(K.rcmdSources);
@@ -823,27 +816,6 @@ abstract final class Pref {
       prefs.read(K.enableAndroidRouteRestore);
 
   static bool get disableAudioCDN => prefs.read(K.disableAudioCDN);
-
-  static int get minDurationForRcmd => prefs.read(K.minDurationForRcmd);
-
-  static int get minPlayForRcmd => prefs.read(K.minPlayForRcmd);
-
-  static int get minLikeRatioForRecommend =>
-      prefs.read(K.minLikeRatioForRecommend);
-
-  static bool get exemptFilterForFollowed =>
-      prefs.read(K.exemptFilterForFollowed);
-
-  static bool get applyFilterToRelatedVideos =>
-      prefs.read(K.applyFilterToRelatedVideos);
-
-  static bool get applyFilterToHotVideos =>
-      prefs.read(K.applyFilterToHotVideos);
-
-  static bool get applyFilterToRankVideos =>
-      prefs.read(K.applyFilterToRankVideos);
-
-  static bool get applyFilterToSearch => prefs.read(K.applyFilterToSearch);
 
   static bool get enableBackgroundPlay => prefs.read(K.enableBackgroundPlay);
 

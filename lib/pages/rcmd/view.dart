@@ -75,6 +75,12 @@ class _RcmdPageState extends State<RcmdPage>
                   onReload: controller.onReload,
                   loading: () => _skeleton(gridDelegate),
                   content: (rows) => _grid(colorScheme, gridDelegate, rows),
+                  empty: () => controller.paused
+                      ? SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: _resume(),
+                        )
+                      : null,
                 ),
               ),
             ),
@@ -109,12 +115,12 @@ class _RcmdPageState extends State<RcmdPage>
     List<BaseRcmdVideoItemModel> rows,
   ) {
     final marker = controller.lastRefreshAt;
-    return ReflowGrid<BaseRcmdVideoItemModel?>(
+    final grid = ReflowGrid<BaseRcmdVideoItemModel?>(
       items: marker == null
           ? rows
           : (List<BaseRcmdVideoItemModel?>.of(rows)..insert(marker, null)),
       gridDelegate: gridDelegate,
-      onEnd: Pref.rcmdLoadLimit == 0 ? controller.onLoadMore : null,
+      onEnd: controller.paused ? null : _queueMore,
       itemBuilder: (context, item) => item == null
           ? _divider(colors)
           : VideoCardV(
@@ -122,7 +128,55 @@ class _RcmdPageState extends State<RcmdPage>
               onRemove: () => controller.removeRecommendation(item),
             ),
     );
+    if (!controller.paused) return grid;
+    return SliverMainAxisGroup(
+      slivers: [
+        grid,
+        SliverToBoxAdapter(child: _resume()),
+      ],
+    );
   }
+
+  bool _queued = false;
+  void _queueMore() {
+    if (_queued) return;
+    _queued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _queued = false;
+      if (!mounted ||
+          controller.disposed ||
+          controller.paused ||
+          controller.isLoading) {
+        return;
+      }
+      final positions = controller.scrollController.positions;
+      if (positions.length != 1) return;
+      final pos = positions.single;
+      if (Pref.rcmdLoadLimit == 0 ||
+          pos.hasContentDimensions && pos.maxScrollExtent <= 0) {
+        controller.onLoadMore();
+      }
+    });
+  }
+
+  Widget _resume() => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(tr('discovery.noNew')),
+          const SizedBox(height: 8),
+          SignalBuilder(
+            builder: (_) => FilledButton.tonal(
+              onPressed: controller.continuing.value ? null : controller.resume,
+              child: Text(tr('pagination.resume')),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _divider(ColorScheme colors) => PressTarget(
     onTap: () => controller

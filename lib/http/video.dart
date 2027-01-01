@@ -1,10 +1,7 @@
 import 'package:dio/dio.dart';
 
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/domain/keyword_patterns.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
@@ -15,12 +12,8 @@ import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
-import 'package:pilinarafuture/models/home/rcmd/result.dart';
-import 'package:pilinarafuture/models/model_hot_video_item.dart';
-import 'package:pilinarafuture/models/model_rec_video_item.dart';
 import 'package:pilinarafuture/models/pgc_lcf.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
-import 'package:pilinarafuture/models_new/pgc/pgc_rank/pgc_rank_item_model.dart';
 import 'package:pilinarafuture/models_new/popular/popular_precious/data.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_list/list.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_one/data.dart';
@@ -35,233 +28,11 @@ import 'package:pilinarafuture/models_new/video/video_shot/data.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/parse_int.dart';
-import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 
-class HotVideoListData {
-  const HotVideoListData({
-    required this.list,
-    required this.noMore,
-    required this.rawCount,
-  });
-
-  final List<HotVideoItemModel> list;
-  final bool noMore;
-  final int rawCount;
-}
-
 /// view层根据 status 判断渲染逻辑
 abstract final class VideoHttp {
-  static List<RegExp> zoneRegExp = KeywordPatterns.compile(Pref.banWordForZone);
-  static bool enableFilter = zoneRegExp.isNotEmpty;
-
-  // 首页推荐视频
-  //
-  // [desktop] 为 true 时沿用同一个公开网页接口，改用哔哩哔哩官方 Windows
-  // 客户端（Electron 版）首页实际发送的参数组合：plat=1、feed_version=V1、
-  // fresh_type 表示操作类型（0 初次 / 3 刷新 / 4 加载更多）、x_num 与 y_num
-  // 为可视网格的行列数、pc_wx_install 等标记。参数取自该客户端自身渲染层的
-  // 请求代码，不涉及私有接口与设备指纹。
-  static Future<LoadingState<List<RcmdVideoItemModel>>> rcmdVideoList({
-    required int ps,
-    required int freshIdx,
-    bool desktop = false,
-  }) async {
-    final Map<String, Object> params;
-    if (desktop) {
-      params = <String, Object>{
-        'plat': 1,
-        'feed_version': 'V1',
-        'ps': ps,
-        'fresh_idx': freshIdx,
-        // 0 初次进入、3 下拉刷新、4 加载更多
-        'fresh_type': freshIdx == 0 ? 0 : 4,
-        'x_num': 3,
-        'y_num': 4,
-        'pc_wx_install': 0,
-        'pc_wx_gm_install': 0,
-      };
-    } else {
-      params = <String, Object>{
-        'version': 1,
-        'feed_version': 'V8',
-        'homepage_ver': 1,
-        'ps': ps,
-        'fresh_idx': freshIdx,
-        'brush': freshIdx,
-        'fresh_type': 4,
-      };
-    }
-    final res = await biliHttp.get(
-      Api.recommendListWeb,
-      queryParameters: await WbiSign.makSign(params),
-    );
-    return res.mapEnvelope((body) {
-      List<RcmdVideoItemModel> list = <RcmdVideoItemModel>[];
-      for (final i in body['data']['item']) {
-        //过滤掉live与ad，以及拉黑用户
-        if (_filterWebRcmd(i)) continue;
-        final videoItem = RcmdVideoItemModel.fromJson(i);
-        if (!RecommendFilter.filterWithExempt(videoItem)) {
-          list.add(videoItem);
-        }
-      }
-      return list;
-    });
-  }
-
-  static bool _filterWebRcmd(dynamic i) {
-    if (i['goto'] != 'av') return true;
-    if (i['owner'] != null &&
-        !RecommendFilter.isWhitelisted(safeToInt(i['owner']['mid'])) &&
-        people.blocked.contains(i['owner']['mid'])) {
-      return true;
-    }
-    return false;
-  }
-
-  static bool _filterAppRcmd(dynamic i) {
-    if (i['card_goto'] == 'ad_av' ||
-        i['card_goto'] == 'ad_web_s' ||
-        i['ad_info'] != null) {
-      return true;
-    }
-    final isWhitelisted = RecommendFilter.isWhitelisted(
-      safeToInt(i['args']?['up_id']),
-    );
-    if (isWhitelisted) return false;
-    // 「屏蔽无法播放的推荐」是本 fork 的开关，上游无条件过滤
-    if (Pref.removeBlockedRcmd && i['can_play'] != 1) {
-      return true;
-    }
-    if (i['args'] != null && people.blocked.contains(i['args']['up_id'])) {
-      return true;
-    }
-    if (enableFilter &&
-        i['args']?['tname'] != null &&
-        zoneRegExp.hasMatch(i['args']['tname'])) {
-      return true;
-    }
-    return false;
-  }
-
-  // 添加额外的loginState变量模拟未登录状态
-  static Future<LoadingState<List<RcmdVideoItemAppModel>>> rcmdVideoListApp({
-    required int freshIdx,
-  }) async {
-    final params = {
-      'build': 8430300,
-      'c_locale': 'zh_CN',
-      'channel': 'master',
-      'column': 2,
-      'device': 'phone',
-      'device_name': 'android',
-      'device_type': 0,
-      'disable_rcmd': 0,
-      'flush': 8,
-      'fnval': 976,
-      'fnver': 0,
-      'force_host': 2, //使用https
-      'fourk': 1,
-      'guidance': 1,
-      'https_url_req': 1,
-      'idx': freshIdx,
-      'mobi_app': 'android_i',
-      'network': 'wifi',
-      'platform': 'android',
-      'player_net': 1,
-      'pull': freshIdx == 0 ? 'true' : 'false',
-      'qn': 32,
-      'recsys_mode': 0,
-      's_locale': 'zh_CN',
-      'splash_id': '',
-      'statistics': Constants.statisticsApp,
-      'voice_balance': 0,
-    };
-    final res = await biliHttp.get(
-      Api.recommendListApp,
-      queryParameters: params,
-      options: Options(
-        headers: {
-          'buvid': activeAccounts.get(.recommend).buvid,
-          'fp_local': '1111111111111111111111111111111111111111111111111111111111111111',
-          'fp_remote': '1111111111111111111111111111111111111111111111111111111111111111',
-          'session_id': '11111111',
-          'env': 'prod',
-          'app-key': 'android_hd',
-          'User-Agent': Constants.userAgent,
-          'x-bili-trace-id': Constants.traceId,
-          'x-bili-aurora-eid': '',
-          'x-bili-aurora-zone': '',
-          'bili-http-engine': 'cronet',
-        },
-      ),
-    );
-
-    return res.mapEnvelope((body) {
-      final list = <RcmdVideoItemAppModel>[];
-      for (final i in body['data']['items']) {
-        if (_filterAppRcmd(i)) continue;
-        final videoItem = RcmdVideoItemAppModel.fromJson(i);
-        if (!RecommendFilter.filterWithExempt(videoItem)) {
-          list.add(videoItem);
-        }
-      }
-      return list;
-    });
-  }
-
-  // 最热视频
-  static Future<LoadingState<HotVideoListData>> hotVideoList({
-    required int pn,
-    required int ps,
-  }) async {
-    final res = await biliHttp.get(
-      Api.hotList,
-      queryParameters: {'pn': pn, 'ps': ps},
-    );
-    return res.mapEnvelope((body) {
-      final data = body['data'];
-      final rawList = data is Map ? data['list'] as List? : null;
-      final noMore =
-          (data is Map && data['no_more'] == true) ||
-          rawList == null ||
-          rawList.isEmpty;
-      List<HotVideoItemModel> list = <HotVideoItemModel>[];
-      if (rawList != null) {
-        final applyFullFilter = RecommendFilter.applyFilterToHotVideos;
-        for (final i in rawList) {
-          final mid = safeToInt(i['owner']?['mid']);
-          final isWhitelisted = RecommendFilter.isWhitelisted(mid);
-          // 分区关键词过滤（始终生效，上游原始行为）
-          if (enableFilter &&
-              !isWhitelisted &&
-              i['tname'] != null &&
-              zoneRegExp.hasMatch(i['tname'])) {
-            continue;
-          }
-          if (applyFullFilter) {
-            // 开关开启：全局黑名单 + 完整过滤（时长、播放量、点赞率、标题关键词、推荐屏蔽用户）
-            if (!isWhitelisted && people.blocked.contains(i['owner']['mid'])) {
-              continue;
-            }
-            final item = HotVideoItemModel.fromJson(i);
-            if (!RecommendFilter.filterAll(item)) list.add(item);
-          } else {
-            list.add(HotVideoItemModel.fromJson(i));
-          }
-        }
-      }
-      return HotVideoListData(
-        list: list,
-        noMore: noMore,
-        rawCount: rawList?.length ?? 0,
-      );
-    });
-  }
-
   // 视频流
   @pragma('vm:notify-debugger-on-exception')
   static Future<LoadingState<PlayUrlModel>> videoUrl({
@@ -449,26 +220,6 @@ abstract final class VideoHttp {
       queryParameters: {'aid': IdUtils.bv2av(bvid), 'bvid': bvid},
     );
     return res.payload(VideoRelation.fromJson);
-  }
-
-  // 相关视频
-  static Future<LoadingState<List<HotVideoItemModel>?>> relatedVideoList({
-    required String bvid,
-  }) async {
-    final res = await biliHttp.get(
-      Api.relatedList,
-      queryParameters: {'bvid': bvid},
-    );
-    return res.mapEnvelope((body) {
-      final visibility = people.visibility;
-      final items = (body['data'] as List?)
-          ?.where((e) => visibility.accepts(e['owner']?['mid']))
-          .map((i) => HotVideoItemModel.fromJson(i));
-      final list = RecommendFilter.applyFilterToRelatedVideos
-          ? items?.where((i) => !RecommendFilter.filterAll(i)).toList()
-          : items?.toList();
-      return list;
-    });
   }
 
   // 获取点赞/投币/收藏状态 pgc
@@ -820,98 +571,6 @@ abstract final class VideoHttp {
       cancelToken: cancelToken,
     );
     return res.payload(PlayInfoData.fromJson);
-  }
-
-  static bool _canAddRank(Map i) {
-    final isWhitelisted = RecommendFilter.isWhitelisted(
-      safeToInt(i['owner']?['mid']),
-    );
-    if (isWhitelisted) {
-      return true;
-    }
-    // 分区关键词过滤（始终生效，上游原始行为）
-    return !(enableFilter &&
-        i['tname'] != null &&
-        zoneRegExp.hasMatch(i['tname']));
-  }
-
-  // 视频排行
-  static Future<LoadingState<List<HotVideoItemModel>>> getRankVideoList(
-    int rid,
-  ) async {
-    final res = await biliHttp.get(
-      Api.getRankApi,
-      queryParameters: await WbiSign.makSign({'rid': rid, 'type': 'all'}),
-    );
-    return res.mapEnvelope((body) {
-      List<HotVideoItemModel> list = <HotVideoItemModel>[];
-      final applyFullFilter = RecommendFilter.applyFilterToRankVideos;
-      for (final i in body['data']['list']) {
-        if (!_canAddRank(i)) continue;
-        final isWhitelisted = RecommendFilter.isWhitelisted(
-          safeToInt(i['owner']?['mid']),
-        );
-        if (applyFullFilter) {
-          // 开关开启：全局黑名单 + 完整过滤（时长、播放量、点赞率、标题关键词、推荐屏蔽用户）
-          if (!isWhitelisted && people.blocked.contains(i['owner']['mid'])) {
-            continue;
-          }
-          final item = HotVideoItemModel.fromJson(i);
-          if (!RecommendFilter.filterAll(item)) list.add(item);
-        } else {
-          list.add(HotVideoItemModel.fromJson(i));
-          // final List? others = i['others'];
-          // if (others != null && others.isNotEmpty) {
-          //   for (final j in others) {
-          //     if (_canAddRank(j)) {
-          //       list.add(HotVideoItemModel.fromJson(j));
-          //     }
-          //   }
-          // }
-        }
-      }
-      return list;
-    });
-  }
-
-  static List<PgcRankItemModel>? _pgcRankItems(Map<String, dynamic>? value) {
-    final items = value?['list'] as List?;
-    if (items == null) return null;
-    final filter = RecommendFilter.applyFilterToRankVideos;
-    return items
-        .where((e) => !filter || !RecommendFilter.filterTitle(e['title'] ?? ''))
-        .map((e) => PgcRankItemModel.fromJson(e))
-        .toList();
-  }
-
-  // pgc 排行
-  static Future<LoadingState<List<PgcRankItemModel>?>> pgcRankList({
-    int day = 3,
-    required int seasonType,
-  }) async {
-    final res = await biliHttp.get(
-      Api.pgcRank,
-      queryParameters: await WbiSign.makSign({
-        'day': day,
-        'season_type': seasonType,
-      }),
-    );
-    return res.payload(_pgcRankItems, field: 'result');
-  }
-
-  // pgc season 排行
-  static Future<LoadingState<List<PgcRankItemModel>?>> pgcSeasonRankList({
-    int day = 3,
-    required int seasonType,
-  }) async {
-    final res = await biliHttp.get(
-      Api.pgcSeasonRank,
-      queryParameters: await WbiSign.makSign({
-        'day': day,
-        'season_type': seasonType,
-      }),
-    );
-    return res.payload(_pgcRankItems, field: 'data');
   }
 
   static Future<LoadingState<VideoNoteData>> getVideoNoteList({

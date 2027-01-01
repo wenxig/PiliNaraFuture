@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/page_pacing.dart';
 import 'package:pilinarafuture/features/search/domain/filter.dart';
 import 'package:pilinarafuture/features/search/domain/query.dart';
 import 'package:pilinarafuture/http/search.dart';
@@ -95,21 +96,27 @@ class SearchPanelController<R extends SearchNumData<T>, T>
 
   Future<void> loadMoreManually() => super.onLoadMore();
 
-  int _lastLoadMoreTime = 0;
+  final _pacing = PagePacing(const Duration(milliseconds: 1200));
 
   bool get hasKeywordFilter =>
       includeKeywords.isNotEmpty || excludeKeywords.isNotEmpty;
 
   @override
   Future<void> onLoadMore() async {
-    if (hasKeywordFilter) {
-      final now = DateTime.now().millisecondsSinceEpoch;
-      if (now - _lastLoadMoreTime < 1200) return;
-      await super.onLoadMore();
-      _lastLoadMoreTime = DateTime.now().millisecondsSinceEpoch;
-    } else {
-      return super.onLoadMore();
-    }
+    if (!hasKeywordFilter) return super.onLoadMore();
+    if (_pacing.remaining > Duration.zero || isEnd || disposed) return;
+    if (pageRead.pending case final pending?) return pending;
+    final current = _generation;
+    await super.onLoadMore();
+    if (!disposed && current == _generation) _pacing.mark();
+  }
+
+  int _generation = 0;
+  @override
+  Future<void> onRefresh() {
+    _generation++;
+    _pacing.reset();
+    return super.onRefresh();
   }
 
   @override

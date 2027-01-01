@@ -7,10 +7,10 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
-import 'package:pilinarafuture/domain/keyword_patterns.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/presentation/anonymity.dart';
+import 'package:pilinarafuture/features/discovery/data/preferences.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/features/video/presentation/summary.dart';
@@ -25,7 +25,6 @@ import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -62,7 +61,7 @@ class VideoPopupMenu extends StatelessWidget {
     this.menuItemHeight = 45,
   });
 
-  void _addBlockedUser() {
+  Future<void> _addBlockedUser() async {
     final mid = videoItem.owner.mid;
     if (mid == null) {
       SmartDialog.showToast(
@@ -71,14 +70,16 @@ class VideoPopupMenu extends StatelessWidget {
       return;
     }
     final name = videoItem.owner.name ?? 'UID:$mid';
-    people.hideRecommendations(mid, name);
+    if (!await saveLocalChange(() => people.hideRecommendations(mid, name))) {
+      return;
+    }
     SmartDialog.showToast(
       tr('common.widgets.video_popup_menu.showtoast_76517493', [name, mid]),
     );
     onRemove?.call();
   }
 
-  void _addWhitelistedUser() {
+  Future<void> _addWhitelistedUser() async {
     final mid = videoItem.owner.mid;
     if (mid == null) {
       SmartDialog.showToast(
@@ -87,18 +88,19 @@ class VideoPopupMenu extends StatelessWidget {
       return;
     }
     final name = videoItem.owner.name ?? 'UID:$mid';
-    people.allow(mid: mid, name: name);
+    if (!await saveLocalChange(() => people.allow(mid: mid, name: name))) {
+      return;
+    }
     SmartDialog.showToast(
       tr('common.widgets.video_popup_menu.showtoast_4aaf542a', [name, mid]),
     );
   }
 
-  void _appendKeyword({
+  Future<void> _appendKeyword({
     required TextKey key,
     required String value,
-    required void Function(List<RegExp>) applyRegex,
     required String successMsg,
-  }) {
+  }) async {
     final keyword = value.trim();
     if (keyword.isEmpty) {
       SmartDialog.showToast(
@@ -106,14 +108,13 @@ class VideoPopupMenu extends StatelessWidget {
       );
       return;
     }
-    final escapedKeyword = RegExp.escape(keyword);
-    final stored = prefs.read(key);
-    final items = KeywordPatterns.parse(stored);
-    if (!items.contains(escapedKeyword)) {
-      items.add(escapedKeyword);
-      final joined = items.join('\n');
-      prefs.write(key.to(joined));
-      applyRegex(KeywordPatterns.compile(joined));
+    var added = false;
+    if (!await saveLocalChange(() async {
+      added = await discoveryPreferences.appendLiteral(key, keyword);
+    })) {
+      return;
+    }
+    if (added) {
       SmartDialog.showToast(successMsg);
       onRemove?.call();
       return;
@@ -241,10 +242,6 @@ class VideoPopupMenu extends StatelessWidget {
                   _appendKeyword(
                     key: K.banWordForRecommend,
                     value: title,
-                    applyRegex: (value) {
-                      RecommendFilter.rcmdRegExp = value;
-                      RecommendFilter.enableFilter = value.isNotEmpty;
-                    },
                     successMsg: tr(
                       'common.widgets.video_popup_menu.successmsg_1798fa8b',
                     ),
@@ -268,10 +265,6 @@ class VideoPopupMenu extends StatelessWidget {
                 _appendKeyword(
                   key: K.banWordForZone,
                   value: zoneName!,
-                  applyRegex: (value) {
-                    VideoHttp.zoneRegExp = value;
-                    VideoHttp.enableFilter = value.isNotEmpty;
-                  },
                   successMsg: tr(
                     'common.widgets.video_popup_menu.successmsg_e73fa606',
                   ),
@@ -286,6 +279,8 @@ class VideoPopupMenu extends StatelessWidget {
   }
 
   void _showFeedDislikeDialog(BuildContext context) {
+    final session = activeAccounts.roleRevision(.recommend);
+    final revision = session.value;
     final account = activeAccounts.get(.recommend);
     if (account.accessKey?.isNotEmpty != true) {
       SmartDialog.showToast(
@@ -338,6 +333,10 @@ class VideoPopupMenu extends StatelessWidget {
       bool feedback = false,
     }) async {
       if (!finishRoute(dialog)) return;
+      if (session.value != revision) {
+        SmartDialog.showToast(tr('discovery.accountChanged'));
+        return;
+      }
       SmartDialog.showLoading(
         msg: tr('common.widgets.video_popup_menu.msg_6b70462d'),
       );
@@ -359,6 +358,7 @@ class VideoPopupMenu extends StatelessWidget {
       } finally {
         SmartDialog.dismiss(status: SmartStatus.loading);
       }
+      if (session.value != revision) return;
       if (result.isSuccess) {
         SmartDialog.showToast(
           reason == null
@@ -492,10 +492,13 @@ class VideoPopupMenu extends StatelessWidget {
                 ),
                 actions: [
                   TextButton(
-                    onPressed: () {
-                      finishRoute(context);
-                      people.block(videoItem.owner.mid!);
-                      onRemove?.call();
+                    onPressed: () async {
+                      if (!finishRoute(context)) return;
+                      if (await saveLocalChange(
+                        () => people.block(videoItem.owner.mid!),
+                      )) {
+                        onRemove?.call();
+                      }
                     },
                     child: Text(
                       tr('common.widgets.video_popup_menu.text_384a3e67'),

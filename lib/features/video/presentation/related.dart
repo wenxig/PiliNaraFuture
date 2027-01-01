@@ -1,5 +1,8 @@
+import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/features/discovery/data/feed.dart';
+import 'package:pilinarafuture/features/discovery/presentation/session.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 
@@ -7,11 +10,14 @@ typedef RelatedItems = List<HotVideoItemModel>?;
 
 /// The detail page, full-screen picker and autoplay use the same list. The
 /// playback owner (including PiP) releases it when the session ends.
-final class RelatedVideos
-    extends ListPageModel<RelatedItems, HotVideoItemModel> {
-  RelatedVideos(this._bvid, {this._load = VideoHttp.relatedVideoList});
+final class RelatedVideos extends ListPageModel<RelatedItems, HotVideoItemModel>
+    with RecommendationSession {
+  RelatedVideos(this._bvid, {this._load = DiscoveryFeed.related});
   String _bvid;
-  final Future<LoadingState<RelatedItems>> Function({required String bvid})
+  final Future<LoadingState<RelatedItems>> Function({
+    required String bvid,
+    required CancelToken? token,
+  })
   _load;
   Object? _next;
 
@@ -22,13 +28,19 @@ final class RelatedVideos
   }
 
   @override
-  Future<LoadingState<RelatedItems>> customGetData() => _load(bvid: _bvid);
+  Future<LoadingState<RelatedItems>> customGetData() =>
+      _load(bvid: _bvid, token: pageRead.token);
 
   Future<void> switchTo(String bvid) {
     if (disposed || bvid == _bvid) return pageRead.pending ?? Future.value();
     _bvid = bvid;
-    _next = null;
     return replaceQuery();
+  }
+
+  @override
+  Future<void> replaceQuery() {
+    _next = null;
+    return super.replaceQuery();
   }
 
   /// Return true only if playback has already changed synchronously.

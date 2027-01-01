@@ -2,7 +2,7 @@ import 'package:pilinarafuture/models/model_rec_video_item.dart';
 import 'package:pilinarafuture/models/model_video.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/parse_string.dart';
+import 'package:pilinarafuture/utils/parse_int.dart';
 
 class RcmdVideoItemAppModel extends BaseRcmdVideoItemModel {
   int? get id => aid;
@@ -14,16 +14,21 @@ class RcmdVideoItemAppModel extends BaseRcmdVideoItemModel {
   ThreePoint? threePoint;
 
   RcmdVideoItemAppModel.fromJson(Map<String, dynamic> json) {
-    aid = json['player_args']?['aid'] ?? parseIntOrNull(json['param']);
-    bvid = json['bvid'] ?? IdUtils.av2bv(aid!);
-    cid = json['player_args']?['cid'];
+    goto = json['card_goto'];
+    param = safeToInt(json['param']);
+    final args = json['player_args'];
+    bvid = json['bvid'];
+    aid = safeToInt(args?['aid']) ?? param ?? IdUtils.tryBv2av(bvid);
+    if (goto == 'av' && aid != null) {
+      if (bvid?.isNotEmpty != true) bvid = IdUtils.av2bv(aid!);
+      param ??= aid;
+    }
+    cid = safeToInt(args?['cid']);
     cover = json['cover'];
     stat = RcmdStat.fromJson(json);
     // 改用player_args中的duration作为原始数据（秒数）
-    duration = json['player_args']?['duration'] ?? 0;
-    //duration = json['cover_right_text'];
-    title = json['title'];
-    goto = json['card_goto'];
+    duration = safeToInt(args?['duration']) ?? 0;
+    title = json['title'] ?? '';
     owner = RcmdOwner.fromJson(json, goto);
     rcmdReason = json['rcmd_reason'];
     if (rcmdReason == '竖屏') rcmdReason = null;
@@ -39,10 +44,9 @@ class RcmdVideoItemAppModel extends BaseRcmdVideoItemModel {
     // 如果是，就无需再显示推荐原因，交由view统一处理即可
     if (isFollowed) rcmdReason = null;
 
-    param = int.parse(json['param']);
     uri = json['uri'];
     talkBack = json['talk_back'];
-    canPlay = json['can_play'];
+    canPlay = safeToInt(json['can_play']);
 
     if (goto == 'bangumi') {
       pgcBadge = json['cover_right_text'];
@@ -69,7 +73,7 @@ class RcmdOwner extends BaseOwner {
     name = goto == 'av'
         ? (json['args']?['up_name'] ?? '')
         : (json['desc_button']?['text'] ?? '');
-    mid = json['args']?['up_id'] ?? 0;
+    mid = safeToInt(json['args']?['up_id']) ?? 0;
   }
 }
 

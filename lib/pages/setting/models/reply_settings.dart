@@ -180,12 +180,10 @@ List<SettingsModel> get replySettings => [
   getListBanWordModel(
     title: tr('pages.setting.models.reply_settings.title_66b31cec'),
     key: K.banWordForReply,
-    onChanged: (_) {},
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.reply_settings.title_45643bf8'),
     key: K.banWordForReplyUpName,
-    onChanged: (_) {},
     banScope: tr('pages.setting.models.reply_settings.banscope_7c21866e'),
   ),
   getListUidWithNameModel(

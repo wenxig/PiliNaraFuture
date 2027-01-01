@@ -1,12 +1,17 @@
 import 'dart:async';
 
+import '../discovery/fixtures.dart' show feedAccount;
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/video/presentation/related.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 
 void main() {
+  late List<CancelToken> tokens;
   late List<(String, Completer<LoadingState<RelatedItems>>)> requests;
   late RelatedVideos videos;
   final a = HotVideoItemModel.fromJson({
@@ -25,16 +30,38 @@ void main() {
   });
   setUp(() {
     requests = [];
+    tokens = [];
     videos = RelatedVideos(
       'source',
-      load: ({required bvid}) {
+      load: ({required bvid, required token}) {
         final pending = Completer<LoadingState<RelatedItems>>();
         requests.add((bvid, pending));
+        tokens.add(token!);
         return pending.future;
       },
     )..start();
   });
-  tearDown(() => videos.dispose());
+  tearDown(() {
+    videos.dispose();
+    activeAccounts.restore([]);
+  });
+  test('recommendation account switches cancel obsolete requests and pending autoplay', () async {
+    final old = videos.pageRead.pending!;
+    videos.playFirst(
+      active: () => true,
+      play: (_) => fail('old autoplay'),
+      empty: () => fail('old empty'),
+    );
+    activeAccounts.apply({.main: feedAccount(7)}, hasLogin: true);
+    expect(tokens, hasLength(1));
+    activeAccounts.apply({.recommend: feedAccount(8)}, hasLogin: true);
+    expect(tokens.first.isCancelled, isTrue);
+    requests.last.$2.complete(Success([b]));
+    await videos.pageRead.pending;
+    requests.first.$2.complete(Success([a]));
+    await old;
+    expect(videos.loadingState.value.data, [b]);
+  });
   test('picker and detail join one load, only the last pending intent starts playback', () async {
     final loaded = videos.switchTo('source');
     final played = <int>[];
@@ -65,6 +92,7 @@ void main() {
       );
       final second = videos.switchTo('other');
       final third = videos.switchTo('source');
+      expect(tokens.map((v) => v.isCancelled), [true, true, false]);
       expect(requests.map((pair) => pair.$1), ['source', 'other', 'source']);
       requests.last.$2.complete(Success([b]));
       await third;
@@ -100,6 +128,7 @@ void main() {
       requests.last.$2.complete(Success([b]));
       await next;
       expect(videos.disposed, isTrue);
+      expect(tokens.last.isCancelled, isTrue);
     },
   );
   test(

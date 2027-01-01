@@ -29,9 +29,9 @@ import 'package:pilinarafuture/pages/search_panel/user/view.dart';
 import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/video/view.dart';
 import 'package:pilinarafuture/pages/search_result/controller.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/recommend_filter.dart';
 
 SearchResultController _session() {
   final session = SearchResultController('filter-test')..start();
@@ -675,17 +675,18 @@ void main() {
   }
 
   testWidgets('推荐流过滤和关键词叠加，清空关键词不复活推荐屏蔽项', (tester) async {
-    final previousApply = RecommendFilter.applyFilterToSearch;
-    final previousEnabled = RecommendFilter.enableFilter;
-    final previousRegex = RecommendFilter.rcmdRegExp;
-    addTearDown(() {
-      RecommendFilter.applyFilterToSearch = previousApply;
-      RecommendFilter.enableFilter = previousEnabled;
-      RecommendFilter.rcmdRegExp = previousRegex;
-    });
-    RecommendFilter.applyFilterToSearch = true;
-    RecommendFilter.enableFilter = true;
-    RecommendFilter.rcmdRegExp = [RegExp('推荐屏蔽')];
+    await tester.runAsync(
+      () => prefs.writeAll([
+        K.applyFilterToSearch.to(true),
+        K.banWordForRecommend.to('推荐屏蔽'),
+      ]),
+    );
+    addTearDown(
+      () => prefs.writeAll([
+        K.applyFilterToSearch.clear,
+        K.banWordForRecommend.clear,
+      ]),
+    );
     final blocked = _video('保留 推荐屏蔽', 1);
     final shown = _video('保留', 2);
     final keywordHidden = _video('关键词隐藏', 3);

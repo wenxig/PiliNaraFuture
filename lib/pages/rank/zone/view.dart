@@ -3,8 +3,8 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/discovery/domain/pages.dart';
 import 'package:pilinarafuture/models/common/rank_type.dart';
-import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/rank/controller.dart';
 import 'package:pilinarafuture/pages/rank/zone/controller.dart';
@@ -32,7 +32,7 @@ class _ZonePageState extends State<ZonePage>
     super.initState();
     final rank = widget.rank;
     controller = own(
-      ZoneController(rid: rank.rid, seasonType: rank.seasonType),
+      ZoneController(rank),
     );
     onDispose(widget.parent.panes.attach(rank, controller));
   }
@@ -61,24 +61,21 @@ class _ZonePageState extends State<ZonePage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<dynamic>?> loadingState) => resultsSliver(
-    loadingState,
-    onReload: controller.onReload,
-    loading: () => gridSkeleton,
-    content: (response) => SliverGrid.builder(
-      gridDelegate: gridDelegate,
-      itemBuilder: (context, index) {
-        final item = response[index];
-        if (item is HotVideoItemModel) {
-          return VideoCardH(
-            videoItem: item,
-            onRemove: () =>
-                controller.removeRows((row) => identical(row, item)),
-          );
-        }
-        return PgcRankItem(item: item);
-      },
-      itemCount: response.length,
-    ),
-  );
+  Widget _buildBody(LoadingState<List<RankEntry>?> loadingState) =>
+      resultsSliver(
+        loadingState,
+        onReload: controller.onReload,
+        loading: () => gridSkeleton,
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) => switch (response[index]) {
+            final RankedVideo video => VideoCardH(
+              videoItem: video.item,
+              onRemove: () => controller.removeRow(video),
+            ),
+            RankedSeries(:final item) => PgcRankItem(item: item),
+          },
+          itemCount: response.length,
+        ),
+      );
 }
