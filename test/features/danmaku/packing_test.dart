@@ -99,6 +99,24 @@ void main() {
     );
   });
 
+  test(
+    'an empty display lends time to a burst without taking half a frame',
+    () {
+      expect(
+        [
+          60.0,
+          90.0,
+          120.0,
+          double.nan,
+          0.0,
+          12.0,
+          1000.0,
+        ].map((hz) => TextPreloader.burstBudgetUs(hz, idle: true)),
+        [8000, 5333, 4000, 8000, 8000, 8000, 1200],
+      );
+    },
+  );
+
   test('preparation and layout trials share one ordered list of labels', () {
     final order = LabelOrder();
     final a = _style('same'), b = _style('other');

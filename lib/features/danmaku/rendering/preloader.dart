@@ -26,11 +26,12 @@ final class TextPreloader {
   int? _burstUs;
   bool get _dense => _burstUs != null;
 
-  /// Target 36% of a display interval. A group already in the engine cannot
-  /// be interrupted. Leave most of the interval for paint and input handling.
-  static int burstBudgetUs(double hz) {
+  /// Leave more than half of an interval to playback and gestures even
+  /// when preparing an empty screen. Native paragraph work is indivisible.
+  static int burstBudgetUs(double hz, {bool idle = false}) {
     final rate = hz.isFinite && hz > 0 ? hz : 60.0;
-    return (360000 / rate).clamp(1200, 6500).round();
+    final share = idle ? 480000 : 360000;
+    return (share / rate).clamp(1200, idle ? 8000 : 6500).round();
   }
 
   int get pending => _order.styles.length;
@@ -74,14 +75,19 @@ final class TextPreloader {
         if (!atlas.prime(_pages[_next++]) || _next == _pages.length) reset();
         return;
       }
+      final preload = atlas.canPrefetch;
+      if (_dense || (preload && timeline.hasBurst(horizon))) {
+        // The first pass can share a frame with indexing thousands of cues.
+        // Re-evaluate the available time if a visible cue enters or leaves.
+        _burstUs = _first == null
+            ? 1200
+            : burstBudgetUs(
+                displayRefreshRate(PlatformDispatcher.instance),
+                idle: timeline.active.isEmpty,
+              );
+      }
       if (_packing == null) {
         if (!upcoming) return;
-        final preload = atlas.canPrefetch;
-        if (!_dense && preload && timeline.hasBurst(horizon)) {
-          _burstUs = burstBudgetUs(
-            displayRefreshRate(PlatformDispatcher.instance),
-          );
-        }
         appPerformance.measureSync(
           Operation.danmakuShape,
           () => _collect(timeline, horizon, atlas, preload),
