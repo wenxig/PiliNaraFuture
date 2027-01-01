@@ -57,37 +57,58 @@ final class MediaOwner {
   final PlaybackTransport? audio;
 }
 
+/// The video decoder and OS controls are distinct resources (listen mode
+/// may hold only the latter). Each transfer retires the previous generation.
+final class MediaSlot {
+  MediaOwner? _owner;
+  MediaOwner? get owner => _owner;
+  int _revision = 0;
+  int get revision => _revision;
+
+  bool activate(MediaOwner owner) {
+    if (identical(_owner, owner)) return false;
+    _owner = owner;
+    _revision++;
+    return true;
+  }
+
+  bool release(MediaOwner owner) {
+    if (!identical(_owner, owner)) return false;
+    _owner = null;
+    _revision++;
+    return true;
+  }
+}
+
 /// The system has one set of media controls. Changing ownership also revokes
 /// an interrupted player's permission to resume, even after an A → B → A swap.
 final class ActiveMedia {
   ActiveMedia(this._video);
 
   final PlaybackTransport _video;
-  MediaOwner? _owner;
-  MediaOwner? get owner => _owner;
-  PlaybackTransport get transport => _owner?.audio ?? _video;
+  final _slot = MediaSlot();
+  MediaOwner? get owner => _slot.owner;
+  PlaybackTransport get transport => owner?.audio ?? _video;
   Object? _pausedDecoder;
   Future<void>? _pendingPause;
   int _revision = 0;
 
   bool activate(MediaOwner owner) {
-    if (identical(_owner, owner)) return false;
+    if (!_slot.activate(owner)) return false;
     forgetInterruption();
-    _owner = owner;
     return true;
   }
 
   bool release(MediaOwner owner) {
-    if (!identical(_owner, owner)) return false;
+    if (!_slot.release(owner)) return false;
     forgetInterruption();
-    _owner = null;
     return true;
   }
 
   /// Take a checkpoint before awaiting a native command. An older pause must
   /// neither revoke focus nor resume a different decoder after the await.
   bool Function()? beginCommand(MediaOwner? caller) {
-    if (!identical(_owner, caller)) return null;
+    if (!identical(owner, caller)) return null;
     forgetInterruption();
     final revision = _revision;
     final decoder = transport.decoder?.call();

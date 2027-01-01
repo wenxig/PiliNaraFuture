@@ -756,17 +756,15 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     PlayCallback callback, {
     required MediaOwner playOwner,
   }) {
-    if (!identical(_playOwner, playOwner)) _instance?._handoff();
+    if (_decoderSlot.activate(playOwner)) _instance?._handoff();
     _playCallBack = callback;
-    _playOwner = playOwner;
     claimPlayback(playOwner);
   }
 
   static void releaseOwner(MediaOwner owner) {
-    if (identical(_playOwner, owner)) {
+    if (_decoderSlot.release(owner)) {
       _instance?._handoff();
       _playCallBack = null;
-      _playOwner = null;
     }
     releasePlayback(owner);
   }
@@ -777,8 +775,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _recovery.reset();
   }
 
-  static MediaOwner? _playOwner;
-  static MediaOwner? get playOwner => _playOwner;
+  static final _decoderSlot = MediaSlot();
+  static MediaOwner? get playOwner => _decoderSlot.owner;
+  static int get ownerRevision => _decoderSlot.revision;
   static PlayCallback? _playCallBack;
 
   static Future<void>? playIfExists() {
@@ -1786,7 +1785,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     final player = _videoPlayerController;
     if (player == null) return;
     mediaSystem?.controls.update(
-      _playOwner,
+      playOwner,
       playerStatus,
       isBuffering.value,
       isLive,
@@ -2179,7 +2178,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       timer.start();
       PlaybackDiagnostics.record('请求开始播放');
     }
-    final focus = mediaSystem?.focus.prepare(_playOwner, active: true);
+    final focus = mediaSystem?.focus.prepare(playOwner, active: true);
     await player.play();
     if (!current() || !identical(player, _videoPlayerController)) return;
     focus?.call();
@@ -2215,7 +2214,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (player == null || _playerCount == 0) return;
     final focus = isInterrupt
         ? null
-        : mediaSystem?.focus.prepare(_playOwner, active: false);
+        : mediaSystem?.focus.prepare(playOwner, active: false);
     await player.pause();
     if (!current() || !identical(player, _videoPlayerController)) return;
     playerStatus = .paused;
@@ -3317,7 +3316,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _stopVolume = null;
     _volume.close();
     _disableAutoEnterPip();
-    if (_playOwner case final owner?) releaseOwner(owner);
+    if (playOwner case final owner?) releaseOwner(owner);
     dmState.clear();
     hideDesktopProgressPreview();
     if (showSeekPreview) {

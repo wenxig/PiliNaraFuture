@@ -40,6 +40,24 @@ void main() {
     media = ActiveMedia(commands('video'))..activate(a);
   });
 
+  test('only an effective decoder transfer changes its revision', () {
+    final slot = MediaSlot();
+    expect(slot.release(a), isFalse);
+    expect(slot.activate(a), isTrue);
+    final first = slot.revision;
+    expect(slot.activate(a), isFalse);
+    expect(slot.release(b), isFalse);
+    expect(slot.revision, first);
+    slot
+      ..activate(b)
+      ..activate(a);
+    expect(slot.revision, first + 2);
+    expect(slot.owner, same(a));
+    expect(slot.release(a), isTrue);
+    expect(slot.owner, isNull);
+    expect(slot.revision, first + 3);
+  });
+
   test('repeated attachment and unrelated release never revoke the owner', () {
     expect(media.activate(a), isFalse);
     expect(media.release(b), isFalse);

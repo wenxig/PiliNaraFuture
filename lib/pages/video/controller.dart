@@ -317,7 +317,7 @@ class VideoDetailController extends ViewModel
   Duration? defaultST;
   PlaybackResume _playbackResume = PlaybackResume();
   Future<LoadingState<PlayInfoData>>? _playInfoFuture;
-  int? _playInfoMid;
+  int? _playInfoAccount;
   bool _initialProgressSelected = false;
   int _sourceRevision = 0;
   int get sourceRevision => _sourceRevision;
@@ -842,14 +842,13 @@ class VideoDetailController extends ViewModel
     final revision = _sourceRevision;
     final id = cid.peek();
     final video = bvid;
-    final player = plPlayerController;
+    final owner = PlPlayerController.ownerRevision;
     return () =>
-        !disposed &&
         revision == _sourceRevision &&
+        owner == PlPlayerController.ownerRevision &&
+        ownsPlayback &&
         cid.peek() == id &&
-        bvid == video &&
-        identical(player, plPlayerController) &&
-        ownsPlayback;
+        bvid == video;
   }
 
   /// 播放器手动画质菜单使用：接口声明的画质列表中剔除用户屏蔽的档位，
@@ -987,12 +986,12 @@ class VideoDetailController extends ViewModel
       await queryVideoUrl(autoFullScreenFlag: autoFullScreenFlag);
       return;
     }
-    final revision = _sourceRevision;
+    final current = guardSource();
 
     if (isFileSource) {
       await _loadLocalPlaybackMeta();
     }
-    if (!ownsPlayback || revision != _sourceRevision) return;
+    if (!current()) return;
     final seek =
         _playbackResume.pendingTarget ??
         defaultST ??
@@ -1029,7 +1028,7 @@ class VideoDetailController extends ViewModel
       pgcType: isUgc ? null : pgcType,
       videoType: videoType,
       onInit: () {
-        if (!ownsPlayback || revision != _sourceRevision) return;
+        if (!current()) return;
         videoState.value = true;
         final output = plPlayerController.videoController;
         if (output != null && !firstFrame.value) {
@@ -1038,7 +1037,7 @@ class VideoDetailController extends ViewModel
             output: Listenable.merge([output.id, output.rect]),
             sizes: output.player.stream.size,
             hasPicture: () {
-              if (!ownsPlayback || revision != _sourceRevision) return false;
+              if (!current()) return false;
               if (kIsWeb) return true;
               final rect = output.rect.value;
               final state = output.player.state;
@@ -1060,7 +1059,7 @@ class VideoDetailController extends ViewModel
       rotate: _rotate,
     );
 
-    if (!loaded || !ownsPlayback || revision != _sourceRevision) return;
+    if (!loaded || !current()) return;
 
     if (plPlayerController.enableBlock) {
       initSkip();
@@ -1103,7 +1102,8 @@ class VideoDetailController extends ViewModel
     }
   }
 
-  bool isQuerying = false;
+  bool Function()? _pendingQuery;
+  bool get isQuerying => _pendingQuery?.call() ?? false;
 
   bool get ownsPlayback => !disposed && _controlsPlayer;
 
@@ -1118,6 +1118,7 @@ class VideoDetailController extends ViewModel
       SmartDialog.showToast(tr('pages.video.controller.showtoast_14a2c5dc'));
       return;
     }
+    _pendingQuery = null;
     currLang.value = language;
     queryVideoUrl(fromReset: true);
   }
@@ -1165,11 +1166,12 @@ class VideoDetailController extends ViewModel
     if (isFileSource) {
       return initPlayerIfNeeded(autoFullScreenFlag);
     }
-    if (isQuerying) {
-      return;
-    }
-    isQuerying = true;
-    final revision = _sourceRevision;
+    if (!ownsPlayback || isQuerying) return;
+    final source = guardSource();
+    final accounts = activeAccounts.revision;
+    bool valid() => source() && activeAccounts.revision == accounts;
+    _pendingQuery = valid;
+    bool current() => identical(_pendingQuery, valid) && valid();
     try {
       if (_lastQueryBvid != bvid || _lastQueryCid != cid.value) {
         // 跨视频/分P时重置画质缓存，确保根据半屏/全屏设置重新选择默认画质。
@@ -1181,9 +1183,14 @@ class VideoDetailController extends ViewModel
         _lastQueryBvid = bvid;
         _lastQueryCid = cid.value;
       }
-      await _queryVideoUrl(fromReset, autoFullScreenFlag, reinitializePlayer);
+      await _queryVideoUrl(
+        fromReset,
+        autoFullScreenFlag,
+        reinitializePlayer,
+        current,
+      );
     } finally {
-      if (revision == _sourceRevision) isQuerying = false;
+      if (identical(_pendingQuery, valid)) _pendingQuery = null;
     }
   }
 
@@ -1192,28 +1199,20 @@ class VideoDetailController extends ViewModel
     bool fromReset,
     bool autoFullScreenFlag,
     bool reinitializePlayer,
+    bool Function() isCurrent,
   ) async {
-    final revision = _sourceRevision;
-    final requestedBvid = bvid;
-    final requestedCid = cid.value;
-    final recordingMid = activeAccounts.get(AccountType.heartbeat).mid;
-    final videoMid = activeAccounts.get(AccountType.video).mid;
-    bool isCurrent() =>
-        ownsPlayback &&
-        revision == _sourceRevision &&
-        requestedBvid == bvid &&
-        requestedCid == cid.value &&
-        recordingMid == activeAccounts.get(AccountType.heartbeat).mid &&
-        videoMid == activeAccounts.get(AccountType.video).mid;
+    final recordingMid = activeAccounts.heartbeat.mid;
+    final videoMid = activeAccounts.video.mid;
     bool? netIsWiFi;
     if (!_autoPlayNetworkChecked) {
-      _autoPlayNetworkChecked = true;
       if (PlatformUtils.isMobile && _autoPlay.value && Pref.autoPlayWifiOnly) {
         netIsWiFi = await ConnectivityUtils.isWiFi;
+        if (!isCurrent()) return;
         if (!netIsWiFi) {
           _autoPlay.value = false;
         }
       }
+      _autoPlayNetworkChecked = true;
     }
     if (plPlayerController.enableSponsorBlock && isBlock && !fromReset) {
       querySponsorBlock(bvid: bvid, cid: cid.value);
@@ -1222,6 +1221,7 @@ class VideoDetailController extends ViewModel
         PlatformUtils.isLinux ||
         plPlayerController.cacheVideoQa == null) {
       final isWiFi = netIsWiFi ?? await ConnectivityUtils.isWiFi;
+      if (!isCurrent()) return;
       if (plPlayerController.cacheVideoQa == null) {
         final fsQa = isWiFi ? Pref.defaultVideoQa : Pref.defaultVideoQaCellular;
         final halfScreenQa = Pref.defaultVideoQaHalfScreen;
@@ -1270,13 +1270,12 @@ class VideoDetailController extends ViewModel
     }
 
     if (result case Success(:final response)) {
-      data = response;
-      // 新 playinfo 落地：丢弃上一视频的会话，并提前预热本地代理
-      ThreadRipperManager.I.beginVideo();
       await proxyReady;
       if (!isCurrent()) return;
-      if (data.dash != null) await _supplementVideoQualities(response);
+      if (response.dash != null) await _supplementVideoQualities(response);
       if (!isCurrent()) return;
+      data = response;
+      ThreadRipperManager.I.beginVideo();
 
       languages.value = data.language?.items;
       currLang.value = data.curLanguage;
@@ -1845,9 +1844,9 @@ class VideoDetailController extends ViewModel
   }
 
   Future<LoadingState<PlayInfoData>> _getPlayInfo() {
-    final mid = activeAccounts.get(AccountType.heartbeat).mid;
-    if (_playInfoMid != mid) _playInfoFuture = null;
-    _playInfoMid = mid;
+    final revision = activeAccounts.revision;
+    if (_playInfoAccount != revision) _playInfoFuture = null;
+    _playInfoAccount = revision;
     return _playInfoFuture ??= VideoHttp.playInfo(
       bvid: bvid,
       cid: cid.value,
@@ -1857,16 +1856,13 @@ class VideoDetailController extends ViewModel
   }
 
   Future<void> _queryPlayInfo() async {
-    final revision = _sourceRevision;
-    final requestedCid = cid.value;
+    final source = guardSource();
+    final requestedCid = cid.peek();
     final requestedBvid = bvid;
-    final recordingMid = activeAccounts.get(AccountType.heartbeat).mid;
+    final account = activeAccounts.revision;
     bool isCurrent() =>
-        ownsPlayback &&
-        revision == _sourceRevision &&
-        requestedCid == cid.value &&
-        requestedBvid == bvid &&
-        recordingMid == activeAccounts.get(AccountType.heartbeat).mid &&
+        source() &&
+        account == activeAccounts.revision &&
         plPlayerController.isCurrentVideoSource(
           bvid: requestedBvid,
           cid: requestedCid,
@@ -2052,7 +2048,7 @@ class VideoDetailController extends ViewModel
     _sourceRevision++;
     _partResumeChecked = true;
     _pendingPartResume = null;
-    isQuerying = false;
+    _pendingQuery = null;
     _playInfoFuture = null;
     _initialProgressSelected = false;
     _playbackResume = PlaybackResume();

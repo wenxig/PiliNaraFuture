@@ -28,6 +28,7 @@ import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
+import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/playback/progress.dart';
 import 'package:pilinarafuture/playback/resume.dart';
 import 'package:pilinarafuture/playback/source.dart';
@@ -562,6 +563,35 @@ void main() {
     expect(positions, [history, Duration.zero]);
     expect(playing, [true, false]);
     expect(dm.videoPlayerController, isNull);
+  });
+
+  test('returning to the same page cannot revive a previous URL query or block the next one', () async {
+    final page = videoPage(VideoType.ugc);
+    final owner = PlPlayerController.playOwner!;
+    final old = page.queryVideoUrl(reinitializePlayer: false);
+    await playInfoRequested!.future;
+    expect(page.isQuerying, isTrue);
+    final current = page.guardSource();
+    void activate(MediaOwner who) =>
+        PlPlayerController.setPlayCallBack(() => null, playOwner: who);
+    activate(owner);
+    expect(current(), isTrue);
+    activate(MediaOwner.video(owner.tag));
+    activate(owner);
+    expect(current(), isFalse);
+    expect(page.ownsPlayback, isTrue);
+    expect(page.isQuerying, isFalse);
+    playInfoResponse!.complete({'last_play_time': 3347000, 'last_play_cid': 1});
+    await old;
+    expect(page.defaultST, isNull);
+    await page.queryVideoUrl(reinitializePlayer: false);
+    expect(page.defaultST, history);
+    expect(
+      requestedPaths.where((path) => path == VideoType.ugc.api),
+      hasLength(2),
+    );
+    expect(page.isQuerying, isFalse);
+    page.releaseMedia();
   });
 
   test('ordinary entry requests both APIs in parallel and uses the recording progress', () async {
