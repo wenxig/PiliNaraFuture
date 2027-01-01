@@ -134,5 +134,47 @@
       "reporterSeconds": 29.356
     },
     "targets": "test/features/discovery test/features/shorts test/pages/{hot,rcmd,search_panel} test/features/search test/features/accounts test/features/video/related_test.dart test/shorts_background_test.dart test/i18n test/observability test/pages/setting test/utils/{default_settings,settings_catalog,settings_restore,settings_slider,settings_transfer}_test.dart test/services/account_service_test.dart test/pages/common/publish_test.dart test/common/widgets/{rank_tabs,grid_children}_test.dart test/domain test/design/grid_motion_test.dart test/related_picker_test.dart test/related_video_layout_test.dart test/features/people test/http test/design/caption_grid_test.dart test/router/search_motion_test.dart"
+  },
+  "combinedRun": {
+    "revision": "4a2e6d18e420dda749ffcce9d25b17deea447eb8",
+    "method": "Warm cache. A, B, then A+B once on a clean revision, without analysis. ./tool/test.sh --no-pub --experimental-faster-testing -r expanded --file-reporter=json:<report> plus the group paths. Order and host load may affect times.",
+    "groups": [
+      "test/features/{articles,dynamics,replies,people} test/animation test/article",
+      "test/common/widgets test/design test/pages/search_panel test/utils/default_settings_test.dart test/i18n test/reply_pagination_test.dart test/reply_preview_order_test.dart test/video_reply_preview_test.dart"
+    ],
+    "testNameMultisetVerified": true,
+    "first": {
+      "firstOutput": 38.52,
+      "firstTest": 39.0,
+      "tests": 51.44,
+      "suites": 56,
+      "cases": 185,
+      "failed": 0,
+      "skipped": 0,
+      "reporterSeconds": 12.82
+    },
+    "second": {
+      "firstOutput": 38.24,
+      "firstTest": 38.79,
+      "tests": 60.82,
+      "suites": 50,
+      "cases": 211,
+      "failed": 0,
+      "skipped": 0,
+      "reporterSeconds": 22.5
+    },
+    "combined": {
+      "firstOutput": 42.17,
+      "firstTest": 42.66,
+      "tests": 72.45,
+      "suites": 106,
+      "cases": 396,
+      "failed": 0,
+      "skipped": 0,
+      "reporterSeconds": 30.18
+    },
+    "separateSeconds": 112.26,
+    "savedSeconds": 39.81,
+    "reductionPercent": 35.5
   }
 }
