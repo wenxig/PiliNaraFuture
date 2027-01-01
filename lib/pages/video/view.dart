@@ -406,13 +406,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     _tabs = _makeTabs(videoDetailController.showReply ? 2 : 1);
 
     if (restoringFromPip) {
-      final player = plPlayerController =
-          videoDetailController.plPlayerController;
+      final player = _attachPlayer();
       videoDetailController.bindNeedsPlayerInit();
       introController.startTimer();
-      player
-        ..addStatusListener(playerListener)
-        ..addPositionListener(positionListener);
       if (player.isFullScreen.value) player.triggerFullScreen(status: false);
       player.controls = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -434,15 +430,24 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     addObserverMobile(this);
   }
 
+  PlPlayerController _attachPlayer() {
+    final player = plPlayerController =
+        videoDetailController.plPlayerController;
+    return player
+      ..addStatusListener(playerListener)
+      ..addPositionListener(positionListener);
+  }
+
+  void _detachPlayer() {
+    plPlayerController
+      ?..removeStatusListener(playerListener)
+      ..removePositionListener(positionListener);
+  }
+
   // 获取视频资源，初始化播放器
   void videoSourceInit() {
     videoDetailController.queryVideoUrl(autoFullScreenFlag: true);
-    if (videoDetailController.autoPlay) {
-      plPlayerController = videoDetailController.plPlayerController;
-      plPlayerController!
-        ..addStatusListener(playerListener)
-        ..addPositionListener(positionListener);
-    }
+    if (videoDetailController.autoPlay) _attachPlayer();
   }
 
   void positionListener(Duration position) {
@@ -483,11 +488,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }
 
   Future<void>? playCallBack() {
-    if (!isShowing) {
-      plPlayerController
-        ?..addStatusListener(playerListener)
-        ..addPositionListener(positionListener);
-    }
+    if (!isShowing && plPlayerController != null) _attachPlayer();
     return plPlayerController?.play();
   }
 
@@ -592,27 +593,24 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }
 
   /// 未开启自动播放时触发播放
+  bool get _waitingForSource =>
+      !videoDetailController.isFileSource &&
+      (videoDetailController.isQuerying ||
+          videoDetailController.videoUrl == null ||
+          videoDetailController.audioUrl == null);
+
   Future<void>? handlePlay() {
-    if (!videoDetailController.isFileSource) {
-      if (videoDetailController.isQuerying) {
-        if (kDebugMode) debugPrint('handlePlay: querying');
-        return null;
-      }
-      if (videoDetailController.videoUrl == null ||
-          videoDetailController.audioUrl == null) {
-        if (kDebugMode) {
-          debugPrint('handlePlay: videoUrl/audioUrl not initialized');
-        }
-        videoDetailController.queryVideoUrl();
-        return null;
-      }
+    if (!mounted || !_isPageOwner || !videoDetailController.ownsPlayback) {
+      return null;
     }
-    final plPlayerController = this.plPlayerController =
-        videoDetailController.plPlayerController;
+    // Record the user's intent before waiting for the initial network check.
+    // The pending request will open the source once it becomes available.
     videoDetailController.autoPlay = true;
-    plPlayerController
-      ..addStatusListener(playerListener)
-      ..addPositionListener(positionListener);
+    final plPlayerController = _attachPlayer();
+    if (_waitingForSource) {
+      if (videoDetailController.isQuerying) return null;
+      return videoDetailController.queryVideoUrl(autoFullScreenFlag: true);
+    }
     if (plPlayerController.preInitPlayer) {
       if (plPlayerController.autoEnterFullScreen) {
         plPlayerController.triggerFullScreen();
@@ -649,9 +647,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       plPlayerController?.pause();
     }
 
-    plPlayerController
-      ?..removeStatusListener(playerListener)
-      ..removePositionListener(positionListener);
+    _detachPlayer();
 
     // 从小窗展开的新页面会复用同一 controller 并重新绑定，只解绑指向本页的引用
     if (videoDetailController.onRequestInAppPip == _enterInAppPipManually) {
@@ -727,9 +723,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     // 4. 处理播放器实例
     if (plPlayerController != null) {
       videoDetailController.saveWatchProgress();
-      plPlayerController!
-        ..removeStatusListener(playerListener)
-        ..removePositionListener(positionListener);
+      _detachPlayer();
 
       if (willStartPip) {
         _startInAppPipIfNeeded();
@@ -891,9 +885,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     // PlPlayerController 是单例，新视频页面 push 时会覆盖回调为其 controller 的闭包，
     // 返回本页后必须重新注册，否则进入全屏时会使用错误 controller 的数据。
 
-    plPlayerController
-      ?..addStatusListener(playerListener)
-      ..addPositionListener(positionListener);
+    if (plPlayerController != null) _attachPlayer();
 
     if (!videoDetailController.autoPlay &&
         videoDetailController.plPlayerController.preInitPlayer &&
@@ -1179,23 +1171,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           bottom: -1,
           child: GestureDetector(
             onTap: () {
-              if (!videoDetailController.isFileSource) {
-                if (videoDetailController.isQuerying) {
-                  if (kDebugMode) {
-                    debugPrint('handlePlay: querying');
-                  }
-                  return;
-                }
-                if (videoDetailController.videoUrl == null ||
-                    videoDetailController.audioUrl == null) {
-                  if (kDebugMode) {
-                    debugPrint('handlePlay: videoUrl/audioUrl not initialized');
-                  }
-                  videoDetailController.queryVideoUrl();
-                  return;
-                }
-              }
-              if (plPlayerController == null ||
+              if (_waitingForSource ||
+                  plPlayerController == null ||
                   videoDetailController.playedTime == null) {
                 handlePlay();
               } else {
