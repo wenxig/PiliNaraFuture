@@ -8,6 +8,7 @@ on:
       - 'hook/**'
       - 'test/**'
       - 'packages/**/*.dart'
+      - 'packages/anti_deepseek/rust/**'
       - 'packages/**/pubspec.yaml'
       - 'assets/**'
       - 'analysis_options.yaml'
@@ -34,8 +35,11 @@ jobs:
           sudo apt-get install -y clang cmake ninja-build libgtk-3-dev \
             libayatana-appindicator3-dev libwebkit2gtk-4.1-dev libasound2-dev \
             libsecret-1-dev libmpv-dev
+      - name: Prepare the pinned Rust toolchain for checks
+        working-directory: packages/anti_deepseek/rust
+        run: rustup component add rustfmt clippy
       - run: flutter pub get --enforce-lockfile
       - name: Check generated bindings, contracts, style and architecture
-        run: ./tool/check.sh
+        run: ./tool/check.sh --native
       - name: Run Flutter tests
         run: ./tool/test.sh --no-pub -r expanded

@@ -21,6 +21,14 @@
 
 追加 `--prepare` 只生成独立工程，之后可进入该目录运行 Flutter 命令。追加 `--test test/fullscreen_layout_test.dart` 可执行指定测试，Web 使用 Chrome。首次构建需联网下载 Fork。后续可用 `--offline` 复用源码并让 Pub 离线解析，原生工具仍可能需要网络。
 
+## 本地评论推理
+
+除 Web 外，构建机需要安装 Rustup、curl 和目标平台的编译工具链。无需预装模型。在项目根目录执行原有构建命令，Flutter 原生资源钩子自动使用 [Rust 工具链声明](../packages/anti_deepseek/rust/rust-toolchain.toml) 的版本和目标，Cargo 按锁文件构建应用自带的推理代码。首次使用会下载编译工具、依赖和通用运行时。Web 沿用普通屏蔽规则，不加载原生库或弹出模型下载询问。
+
+[构建钩子](../packages/anti_deepseek/hook/runtime.dart) 按平台下载官方 CPU 版 ONNX Runtime，校验 SHA-256 后提取当前架构，缓存也要通过校验。Android 使用 Maven 的 AAR，iOS 链接 NuGet 中的静态框架，桌面端使用官方发布归档。为保留原来的最低系统版本，macOS 使用 1.19.2，iOS 使用 1.20.1，其他平台使用 1.23.2。所有平台统一使用 API 19。发版前还需核对运行时更新、支持的系统版本和上游许可。
+
+应用包中没有评论模型权重。版本、文件名、大小和摘要见[下载清单](../lib/features/replies/domain/model_catalog.dart)。应用只在用户选择下载或检查更新时请求上游资源，不复用登录客户端。测试文件准备和检查入口见[测试说明](testing.md)。
+
 ## 依赖来源
 
 `tool/forks/lock.json` 记录四个 GitHub Fork 的完整提交、上游基线和包路径。构建按提交稀疏检出到 `.dart_tool/pili-forks/`，校验工作区和许可证，再通过独立工程的 dependency_overrides 引用。首次构建后可用 `dart tool/check_build.dart --sources --offline` 检查已缓存的全部变体，缺失时去掉 `--offline`。缓存被改动时构建会停止。

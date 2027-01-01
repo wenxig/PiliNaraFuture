@@ -24,3 +24,12 @@ git ls-files -z --cached --others --exclude-standard -- '*.dart' \
   done | xargs -0 dart format --output=none --set-exit-if-changed
 dart analyze --fatal-infos
 dart tool/check_architecture.dart
+
+if [[ ${1:-} == --native ]]; then
+  (
+    cd packages/anti_deepseek/rust
+    cargo fmt --all -- --check
+    cargo clippy --locked --all-targets -- -D warnings
+    cargo test --locked
+  )
+fi

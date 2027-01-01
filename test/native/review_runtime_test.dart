@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:anti_deepseek/anti_deepseek.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/features/replies/data/worker.dart';
@@ -10,6 +11,23 @@ import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import '../support/review_models.dart';
 
 void main() {
+  test(
+    'the application asset manifest does not contain review weights',
+    () async {
+      final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
+      final weights = {for (final asset in ModelAsset.values) asset.filename};
+      expect(
+        assets.listAssets().where(
+          (name) =>
+              weights.contains(name.split('/').last) ||
+              name.startsWith('packages/anti_deepseek/') &&
+                  RegExp(r'\.(onnx|ort|npz|safetensors)$').hasMatch(name),
+        ),
+        isEmpty,
+      );
+    },
+  );
+
   test('worker activation validates graphs in isolation, missing and corrupt files fail per stage', () async {
     final text = await releaseFixture(.text);
     final name = await releaseFixture(.username);

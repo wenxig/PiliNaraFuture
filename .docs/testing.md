@@ -10,11 +10,25 @@
 
 普通全量命令在本次实测的 macOS、Flutter 3.50.2 上分两批运行。可以附加 `-r expanded` 或 `-r compact`。指定文件、筛选、并发度、分片、调试、覆盖率和自定义报告时，参数直接交给 Flutter。其他平台、其他 SDK、存在符号链接或引擎无法区分的文件名时，保持标准运行方式。排查差异时在 `--no-pub` 后加 `--standard` 强制使用标准模式。
 
-1. 标准进程先执行 `test/services/danmaku/`、`test/native/` 和 `test/storage/`，触发构建钩子、加载真实 SQLite 并验证磁盘文件的落盘与替换。以后需要实际加载原生库的新测试放入 `test/native/`。仓库现有的弹幕归档测试保留原路径。
+1. 标准进程先执行 `test/services/danmaku/`、`test/native/`、`test/storage/` 和两个原生评论测试（`ai_reply_filter_test.dart` 与 `reply_acquittal_test.dart`），触发构建钩子、加载 SQLite 和本机推理库并验证磁盘文件的落盘与替换。以后需要实际加载原生库的新测试放入 `test/native/`。仓库现有的弹幕归档测试保留原路径。
 2. 其他文件交给 Flutter 的实验性轻量引擎。不同测试文件仍有独立的 Dart 状态，并加载各自最近的 `flutter_test_config.dart`。回环服务器和代理测试继续限制外部访问。
 3. 读取两份临时 [JSON 事件流](https://github.com/dart-lang/test/blob/master/pkgs/test/doc/json_reporter.md)，逐批核对测试文件和结束状态。统计排除加载与准备步骤，单列跳过数。进程失败、文件遗漏、重复、运行中断均会失败，不自动重跑掩盖问题。退出时清理临时报告。
 
 轻量引擎的固定编译时间较长，小批量调试继续使用标准模式。依赖、工具链、环境或原生源文件变化后，首次标准运行仍可能触发原生库编译。入口既不修改 SDK 缓存，也不禁用构建钩子。
+
+## 评论模型与原生检查
+
+安装[构建所需的工具链](build.md)后，在仓库根目录执行以下命令。CI 的完整检查也执行 Rust 格式、Clippy 和单元测试。日常仅修改 Dart 时，`./tool/check.sh` 可省略原生检查。
+
+```sh
+(cd packages/anti_deepseek/rust && rustup component add rustfmt clippy)
+./tool/check.sh --native
+./tool/test.sh --no-pub test/native test/features/replies test/services/ai_reply_filter_test.dart test/services/reply_acquittal_test.dart
+```
+
+真实推理测试锁定 [v1.3.0](https://github.com/wenxig/anti-deepseek/releases/tag/v1.3.0) 的 `text-personas.onnx`、`username-tree.onnx`、`username-features.json`。首次测试在 `.dart_tool/pili-model-test/v1.3.0/` 缺少有效文件时用 curl 下载约 4.5 MiB。每次先核对长度和 SHA-256。该目录独立于应用数据和构建产物。
+
+指定环境变量 `PILI_MODEL_TEST_DIR` 为已准备好的目录即可只使用本地权重，缺失或损坏时直接失败。启用 `PILI_MODEL_TEST_AVATAR=1` 还要准备 `image-clip-encoder.onnx` 和 [classifier.npz](https://github.com/wenxig/anti-deepseek/blob/f91a463a9d8325f9560ae48da23bfb87a872b398/inference/image/classifier.npz)。未指定目录时，同一测试辅助程序会额外下载约 85 MiB。应用启动时不会使用测试缓存。
 
 ## 本机实测
 
