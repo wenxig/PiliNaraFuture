@@ -40,6 +40,7 @@ enum Operation {
   firstPicture,
   buffering,
   seek,
+  seekPreview,
   subtitle,
   chatParts,
   chatResponse,

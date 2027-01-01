@@ -5,8 +5,11 @@ import 'package:pilinarafuture/http/browser_relay.dart';
 
 // Match the constructor used by the native conditional export.
 // ignore: non_constant_identifier_names
-NetworkImage CachedNetworkImageProvider(String url) =>
-    NetworkImage(BrowserRelay.media(url));
+NetworkImage CachedNetworkImageProvider(
+  String url, {
+  // Browser requests use the relay's header policy.
+  Map<String, String>? headers,
+}) => NetworkImage(BrowserRelay.media(url));
 
 /// Browser HTTP caching and Flutter's image cache replace the native file cache.
 class CachedNetworkImage extends StatelessWidget {

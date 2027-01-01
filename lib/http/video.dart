@@ -1040,10 +1040,6 @@ abstract final class VideoHttp {
         },
       ),
     );
-    return res.mapEnvelope((body) {
-      final data = VideoShotData.fromJson(body['data']);
-      if (data.index.isEmpty) throw const Failure(null);
-      return data;
-    });
+    return res.mapEnvelope((body) => VideoShotData.fromJson(body['data']));
   }
 }

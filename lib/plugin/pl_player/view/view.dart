@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:canvas_danmaku/canvas_danmaku.dart';
@@ -8,7 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart'
     show RenderProxyBox, SemanticsConfiguration;
-import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -19,12 +17,12 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/common/widgets/cropped_image.dart';
 import 'package:pilinarafuture/common/widgets/disabled_icon.dart';
 import 'package:pilinarafuture/common/widgets/gesture/immediate_tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/mouse_interactive_viewer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/player_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/two_finger_double_tap_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
@@ -35,10 +33,8 @@ import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/entry.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
-import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
-import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/design/time_range_editor.dart';
 import 'package:pilinarafuture/design/value_menu.dart';
@@ -47,7 +43,9 @@ import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/presentation/control_button.dart';
 import 'package:pilinarafuture/features/player/presentation/control_transition.dart';
 import 'package:pilinarafuture/features/player/presentation/floating_controls.dart';
+import 'package:pilinarafuture/features/player/presentation/hints.dart';
 import 'package:pilinarafuture/features/player/presentation/progress_chart.dart';
+import 'package:pilinarafuture/features/player/presentation/seek_hint.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
@@ -74,7 +72,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/gesture_type.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/speed_lock_hint.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/two_finger_tap_arbiter.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/two_finger_tap_detector.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
@@ -88,14 +85,12 @@ import 'package:pilinarafuture/plugin/pl_player/widgets/forward_seek.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/mpv_convert_webp.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/play_pause_btn.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/related_picker.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/speed_lock_arrows.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/video_end_screen.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
@@ -1363,11 +1358,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     final seconds = newPos ~/ 1000;
     plPlayerController
       ..seekToPos = Duration(milliseconds: newPos)
-      ..seekPosition.value = seconds;
-    if (!plPlayerController.isFileSource &&
-        plPlayerController.showSeekPreview) {
-      plPlayerController.updatePreviewIndex(seconds);
-    }
+      ..seekPosition.value = seconds
+      ..showPreviewAt(seconds);
   }
 
   void _onHorizontalDragEnd() {
@@ -1680,9 +1672,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _twoFingerTapArbiter.cancelPendingPause();
     plPlayerController.toggleDanmaku(showToast: true);
   }
-
-  /// 淡出动画期间冻结的锁定提示内容（图标 + 文案）
-  (Widget?, String) _speedLockToastContent = (null, '');
 
   LongPressGestureRecognizer? _longPressRecognizer;
   LongPressGestureRecognizer get longPressRecognizer => _longPressRecognizer ??=
@@ -2170,7 +2159,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         : colorScheme.primary;
     late final thumbGlowColor = primary.withAlpha(80);
     late final bufferedBarColor = primary.withValues(alpha: 0.4);
-    const TextStyle textStyle = TextStyle(color: Colors.white, fontSize: 12);
     final isLive = plPlayerController.isLive;
     // 锁定按钮显示在右侧：与截图按钮同组垂直居中
     final lockBtnOnRight =
@@ -2219,286 +2207,21 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             },
           ),
 
-        /// 长按倍速 toast
         if (!isLive)
-          IgnorePointer(
-            ignoring: true,
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: FractionalTranslation(
-                translation: isFullScreen
-                    ? const Offset(0.0, 1.2)
-                    : const Offset(0.0, 0.8),
-                child: SignalBuilder(
-                  builder: (_) {
-                    final hint = plPlayerController.speedLockHint.value;
-                    // 内容只在提示可见时计算并缓存；淡出期间直接复用成品，
-                    // 避免恢复速度时文案里的数字被实时刷新
-                    if (!hint.isNone) {
-                      final speedText =
-                          '${plPlayerController.playbackSpeed}x播放';
-                      _speedLockToastContent = switch (hint) {
-                        SpeedLockHint.swipeUpToLock => (
-                          const SpeedLockArrows(),
-                          '上滑锁定$speedText',
-                        ),
-                        SpeedLockHint.releaseToLock => (
-                          const Icon(
-                            Icons.lock_rounded,
-                            size: 16,
-                            color: Colors.white,
-                          ),
-                          '松手锁定$speedText',
-                        ),
-                        SpeedLockHint.lockedConfirm => (null, '已经锁定$speedText'),
-                        SpeedLockHint.swipeDownToUnlock => (
-                          const SpeedLockArrows(down: true),
-                          '下滑退出$speedText',
-                        ),
-                        SpeedLockHint.releaseToUnlock => (
-                          const Icon(
-                            Icons.lock_open_rounded,
-                            size: 16,
-                            color: Colors.white,
-                          ),
-                          '松手退出$speedText',
-                        ),
-                        SpeedLockHint.unlockedConfirm => (
-                          null,
-                          '已经恢复$speedText',
-                        ),
-                        SpeedLockHint.none => (null, ''),
-                      };
-                    }
-                    final (icon, text) = _speedLockToastContent;
-                    return AnimatedOpacity(
-                      curve: AppMotion.out,
-                      opacity: hint.isNone ? 0.0 : 1.0,
-                      duration: AppMotion.duration(context, AppMotion.title),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: const BoxDecoration(
-                          color: Color(0x88000000),
-                          borderRadius: BorderRadius.all(Radius.circular(16)),
-                        ),
-                        // 定高内容行：各状态胶囊等高，位置不随内容跳变
-                        child: SizedBox(
-                          height: 22,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 6,
-                            children: [
-                              if (icon != null)
-                                TickerMode(enabled: !hint.isNone, child: icon),
-                              Text(
-                                text,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
+          SpeedHint(
+            hint: plPlayerController.speedLockHint,
+            speed: () => plPlayerController.playbackSpeed,
+            fullscreen: isFullScreen,
           ),
-
-        /// 时间进度 toast
-        if (!isLive)
-          Positioned.fill(
-            child: IgnorePointer(
-              ignoring: true,
-              child: SignalBuilder(
-                builder: (_) {
-                  final desktopPreview =
-                      PlatformUtils.isDesktop &&
-                      plPlayerController.showDesktopProgressFeedback.value;
-                  final opacity =
-                      desktopPreview ||
-                          (!PlatformUtils.isDesktop &&
-                              plPlayerController.isSeeking.value)
-                      ? 1.0
-                      : 0.0;
-                  final displayPosition = desktopPreview
-                      ? plPlayerController.progressPreviewSeconds.value
-                      : plPlayerController.position.value;
-                  Widget child = AnimatedOpacity(
-                    curve: AppMotion.out,
-                    opacity: opacity,
-                    duration: AppMotion.duration(context, AppMotion.title),
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        color: Color(0x88000000),
-                        borderRadius: BorderRadius.all(Radius.circular(64)),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        spacing: 2,
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SignalBuilder(
-                            builder: (_) => Text(
-                              DurationUtils.formatDuration(
-                                plPlayerController.isSeeking.value
-                                    ? plPlayerController.seekPosition.value
-                                    : displayPosition,
-                              ),
-                              style: textStyle,
-                            ),
-                          ),
-                          const Text('/', style: textStyle),
-                          Text(
-                            DurationUtils.formatDuration(
-                              plPlayerController.duration.value,
-                            ),
-                            style: textStyle,
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-
-                  final previewValue =
-                      plPlayerController.desktopProgressPreviewValue.value;
-                  if (desktopPreview && previewValue != null) {
-                    return _DesktopProgressPreviewLayout(
-                      maxWidth: maxWidth,
-                      previewValue: previewValue,
-                      anchorWidth: desktopSeekPreviewWidth(
-                        plPlayerController,
-                        maxHeight,
-                      ),
-                      bottom: desktopProgressTimeIndicatorBottom,
-                      child: child,
-                    );
-                  }
-
-                  return Align(
-                    alignment: Alignment.topCenter,
-                    child: FractionalTranslation(
-                      translation: isFullScreen
-                          ? const Offset(0.0, 1.2)
-                          : const Offset(0.0, 0.8),
-                      child: child,
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-
-        /// 音量🔊 控制条展示
-        IgnorePointer(
-          ignoring: true,
-          child: Align(
-            alignment: Alignment.center,
-            child: SignalBuilder(
-              builder: (_) {
-                final volume = plPlayerController.volume.value;
-                return AnimatedOpacity(
-                  curve: AppMotion.out,
-                  opacity: plPlayerController.volumeIndicator.value ? 1.0 : 0.0,
-                  duration: AppMotion.duration(context, AppMotion.title),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 5,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: Color(0x88000000),
-                      borderRadius: BorderRadius.all(Radius.circular(64)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        Icon(
-                          volume == 0.0
-                              ? Icons.volume_off
-                              : volume < 0.5
-                              ? Icons.volume_down
-                              : Icons.volume_up,
-                          color: Colors.white,
-                          size: 20.0,
-                        ),
-                        const SizedBox(width: 2.0),
-                        Text(
-                          '${(volume * 100.0).round()}%',
-                          style: const TextStyle(
-                            fontSize: 13.0,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
+        LevelHint(
+          visible: plPlayerController.volumeIndicator,
+          level: plPlayerController.volume,
         ),
-
-        /// 亮度🌞 控制条展示
-        IgnorePointer(
-          ignoring: true,
-          child: Align(
-            alignment: Alignment.center,
-            child: SignalBuilder(
-              builder: (_) => AnimatedOpacity(
-                curve: AppMotion.out,
-                opacity: _brightnessIndicator.value ? 1.0 : 0.0,
-                duration: AppMotion.duration(context, AppMotion.title),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 5,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: Color(0x88000000),
-                    borderRadius: BorderRadius.all(Radius.circular(64)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Icon(
-                        _brightnessValue.value < 1.0 / 3.0
-                            ? Icons.brightness_low
-                            : _brightnessValue.value < 2.0 / 3.0
-                            ? Icons.brightness_medium
-                            : Icons.brightness_high,
-                        color: Colors.white,
-                        size: 18.0,
-                      ),
-                      const SizedBox(width: 2.0),
-                      Text(
-                        '${(_brightnessValue.value * 100.0).round()}%',
-                        style: const TextStyle(
-                          fontSize: 13.0,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+        LevelHint(
+          visible: _brightnessIndicator,
+          level: _brightnessValue,
+          brightness: true,
         ),
-
-        // 头部、底部控制条
         Positioned.fill(
           top: -1,
           bottom: -1,
@@ -2688,16 +2411,39 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             ),
           ),
 
-        if (!isLive && plPlayerController.showSeekPreview)
+        if (!isLive)
           Positioned.fill(
-            child: buildSeekPreviewWidget(
-              plPlayerController,
-              maxWidth,
-              maxHeight,
-              () => mounted,
+            child: SeekHint(
+              fullscreen: isFullScreen,
+              largePreview:
+                  isFullScreen &&
+                  (PlatformUtils.isDesktop || !plPlayerController.isVertical),
+              preview: plPlayerController.showSeekPreview
+                  ? plPlayerController.seekPreview.frame
+                  : null,
+              image: (url) => CachedNetworkImageProvider(
+                safeThumbnailUrl(url),
+                headers: Constants.baseHeaders,
+              ),
+              readTime: () {
+                final desktop = PlatformUtils.isDesktop;
+                if (!(desktop
+                    ? plPlayerController.showDesktopProgressFeedback.value
+                    : plPlayerController.isSeeking.value)) {
+                  return null;
+                }
+                return (
+                  seconds: plPlayerController.isSeeking.value
+                      ? plPlayerController.seekPosition.value
+                      : plPlayerController.progressPreviewSeconds.value,
+                  total: plPlayerController.duration.value,
+                  anchor: desktop
+                      ? plPlayerController.desktopProgressHoverValue.value
+                      : null,
+                );
+              },
             ),
           ),
-
         if (plPlayerController.usesFullscreenLayout) ...[
           _buildLayoutSide(PlayerLayoutRegion.left),
           _buildLayoutSide(PlayerLayoutRegion.right),

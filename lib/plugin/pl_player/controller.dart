@@ -1,7 +1,6 @@
 import 'dart:async' show Completer, StreamSubscription, Timer, unawaited;
 import 'dart:convert' show ascii, utf8;
 import 'dart:math' show max, min;
-import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
@@ -22,9 +21,10 @@ import 'package:window_manager/window_manager.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/design/danmaku_badge.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/player/application/seek_preview.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/domain/speed_lock_hint.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
@@ -37,7 +37,6 @@ import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
-import 'package:pilinarafuture/models_new/video/video_shot/data.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart'
     show AudioController;
@@ -60,7 +59,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/speed_lock_hint.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
@@ -1403,7 +1401,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       _pgcType = pgcType;
 
       if (showSeekPreview) {
-        _clearPreview();
+        seekPreview.clear();
       }
       hideDesktopProgressPreview();
       cancelLongPressTimer();
@@ -1441,7 +1439,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
       dataStatus.value = .loaded;
       if (_canUseSeekPreview) {
-        unawaited(ensureVideoShot());
+        seekPreview.prepare((bvid: this.bvid, cid: this.cid!));
       }
 
       if (autoFullScreenFlag && autoEnterFullScreen) {
@@ -2242,12 +2240,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void onSeekEnd() {
-    hidePreviewIfNeeded();
     hasToasted = false;
     isSeeking.value = false;
     if (PlatformUtils.isDesktop) {
       requireDesktopProgressHoverReenter = _desktopProgressPointerInside;
       hideDesktopProgressPreview();
+    } else {
+      hidePreviewIfNeeded();
     }
     hideTaskControls();
   }
@@ -3357,7 +3356,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     dmState.clear();
     hideDesktopProgressPreview();
     if (showSeekPreview) {
-      _clearPreview();
+      seekPreview.clear();
     }
     if (PlatformUtils.isAndroid) {
       PiliAndroidHelper.setUserLeaveHint(null);
@@ -3422,25 +3421,18 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
   }
 
-  late final Map<String, ui.Image?> previewCache = {};
-  LoadingState<VideoShotData>? videoShot;
-  late final Signal<bool> showPreview = signal(false);
+  late final seekPreview = SeekPreview(
+    (source) => VideoHttp.videoshot(bvid: source.bvid, cid: source.cid),
+  );
   late final showSeekPreview = Pref.showSeekPreview;
-  late final previewIndex = Signal<int?>(null);
   final Signal<bool> showDesktopProgressFeedback = signal(false);
   final Signal<double?> desktopProgressHoverValue = Signal<double?>(null);
-  final Signal<double?> desktopProgressPreviewValue = Signal<double?>(null);
   final Signal<int> progressPreviewSeconds = signal(0);
-  final Signal<int> desktopProgressPreviewLayoutVersion = signal(0);
   bool _desktopProgressPointerInside = false;
   bool requireDesktopProgressHoverReenter = false;
 
   bool get _canUseSeekPreview =>
-      !isFileSource && showSeekPreview && cid != null;
-
-  void refreshDesktopProgressPreviewLayout() {
-    desktopProgressPreviewLayoutVersion.value++;
-  }
+      !isFileSource && showSeekPreview && cid != null && _bvid != null;
 
   double _progressValueFromDuration(Duration value) {
     if (durationInMilliseconds <= 0) {
@@ -3453,54 +3445,33 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     final progressValue = _progressValueFromDuration(value);
     progressPreviewSeconds.value = value.inSeconds;
     desktopProgressHoverValue.value = progressValue;
-    desktopProgressPreviewValue.value = progressValue;
   }
 
-  void updateDesktopProgressPreviewFromDrag(Duration value) {
-    if (!PlatformUtils.isDesktop) {
-      return;
+  void updateProgressPreview(Duration value) {
+    if (PlatformUtils.isDesktop) {
+      _setDesktopProgressPreviewState(value);
+      showDesktopProgressFeedback.value = true;
     }
-    _setDesktopProgressPreviewState(value);
-    showDesktopProgressFeedback.value = true;
-    if (!isFileSource && showSeekPreview) {
-      updatePreviewIndex(value.inSeconds);
-    }
+    showPreviewAt(value.inSeconds);
   }
 
   void onDesktopProgressDragStart(Duration value) {
     _desktopProgressPointerInside = true;
     requireDesktopProgressHoverReenter = false;
-    updateDesktopProgressPreviewFromDrag(value);
+    updateProgressPreview(value);
   }
 
-  void onDesktopProgressHoverStart(Duration value) {
-    _desktopProgressPointerInside = true;
-    if (controlsLock.value || isSeeking.value) {
-      return;
-    }
-    if (requireDesktopProgressHoverReenter) {
-      return;
-    }
-    _setDesktopProgressPreviewState(value);
-    showDesktopProgressFeedback.value = true;
-    if (!isFileSource && showSeekPreview) {
-      updatePreviewIndex(value.inSeconds);
-    }
-  }
+  void onDesktopProgressHoverStart(Duration value) =>
+      onDesktopProgressHoverUpdate(value);
 
   void onDesktopProgressHoverUpdate(Duration value) {
     _desktopProgressPointerInside = true;
-    if (controlsLock.value || isSeeking.value) {
+    if (controlsLock.value ||
+        isSeeking.value ||
+        requireDesktopProgressHoverReenter) {
       return;
     }
-    if (requireDesktopProgressHoverReenter) {
-      return;
-    }
-    _setDesktopProgressPreviewState(value);
-    showDesktopProgressFeedback.value = true;
-    if (!isFileSource && showSeekPreview) {
-      updatePreviewIndex(value.inSeconds);
-    }
+    updateProgressPreview(value);
   }
 
   void onDesktopProgressHoverEnd() {
@@ -3515,96 +3486,17 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   void hideDesktopProgressPreview() {
     showDesktopProgressFeedback.value = false;
     desktopProgressHoverValue.value = null;
-    desktopProgressPreviewValue.value = null;
-    if (showSeekPreview) {
-      showPreview.value = false;
-    }
+    hidePreviewIfNeeded();
   }
 
-  void _setPreviewIndexFromShot(int seconds) {
-    final shot = videoShot;
-    if (shot case Success(:final response)) {
-      previewIndex.value = max(
-        0,
-        (response.index.where((item) => item <= seconds).length - 2),
-      );
-    }
-  }
-
-  Future<void> ensureVideoShot() async {
-    if (!_canUseSeekPreview) {
-      return;
-    }
-    if (videoShot is Loading) {
-      return;
-    }
-    if (videoShot case Success()) {
-      return;
-    }
-
-    final requestBvid = bvid;
-    final requestCid = cid!;
-    videoShot = LoadingState.loading();
-    final response = await VideoHttp.videoshot(
-      bvid: requestBvid,
-      cid: requestCid,
-    );
-    if (requestBvid != _bvid || requestCid != cid) {
-      return;
-    }
-
-    videoShot = response;
-    if (!showPreview.value) {
-      return;
-    }
-    if (response case Success()) {
-      _setPreviewIndexFromShot(progressPreviewSeconds.value);
-    } else {
-      showPreview.value = false;
-      previewIndex.value = null;
-    }
-  }
-
-  void updatePreviewIndex(int seconds) {
-    if (!_canUseSeekPreview) {
-      return;
-    }
-    showPreview.value = true;
-    if (videoShot == null) {
-      previewIndex.value = null;
-      unawaited(ensureVideoShot());
-      return;
-    }
-    if (videoShot is Loading) {
-      previewIndex.value = null;
-      return;
-    }
-    if (videoShot case Success()) {
-      _setPreviewIndexFromShot(seconds);
-    } else {
-      showPreview.value = false;
-      previewIndex.value = null;
+  void showPreviewAt(int seconds) {
+    if (_canUseSeekPreview) {
+      seekPreview.show((bvid: bvid, cid: cid!), seconds);
     }
   }
 
   void hidePreviewIfNeeded() {
-    if (showSeekPreview) {
-      hidePreview();
-    }
-  }
-
-  void hidePreview() {
-    showPreview.value = false;
-  }
-
-  void _clearPreview() {
-    hidePreview();
-    previewIndex.value = null;
-    videoShot = null;
-    for (final i in previewCache.values) {
-      i?.dispose();
-    }
-    previewCache.clear();
+    if (showSeekPreview) seekPreview.hide();
   }
 
   void onPopInvokedWithResult(
