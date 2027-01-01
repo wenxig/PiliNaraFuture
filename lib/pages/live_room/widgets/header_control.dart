@@ -24,7 +24,6 @@ import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
@@ -431,7 +430,8 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
 
   void _showLiveStreamDialog() {
     final controller = widget.liveController;
-    if (controller.stream == null) {
+    final snapshot = controller.sources;
+    if (snapshot == null) {
       SmartDialog.showToast(
         tr('pages.live_room.widgets.header_control.showtoast_0f2559d7'),
       );
@@ -471,8 +471,8 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                     padding: .only(
                       bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
                     ),
-                    children: controller.stream!.mapIndexed((si, stream) {
-                      final isCurrStream = si == controller.streamIndex;
+                    children: snapshot.streams.mapIndexed((si, stream) {
+                      final isCurrStream = si == snapshot.path.stream;
                       final streamColor = isCurrStream
                           ? secondary
                           : onSurfaceVariant;
@@ -488,7 +488,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                         ),
                         children: stream.format.mapIndexed((fi, format) {
                           final isCurrFormat =
-                              isCurrStream && fi == controller.formatIndex;
+                              isCurrStream && fi == snapshot.path.format;
                           final formatColor = isCurrFormat
                               ? secondary
                               : onSurfaceVariant;
@@ -504,7 +504,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                             ),
                             children: format.codec.mapIndexed((ci, codec) {
                               final isCurrCodec =
-                                  isCurrFormat && ci == controller.codecIndex;
+                                  isCurrFormat && ci == snapshot.path.codec;
                               final codecColor = isCurrCodec
                                   ? secondary
                                   : onSurfaceVariant;
@@ -520,8 +520,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                                 ),
                                 children: codec.urlInfo.mapIndexed((ui, url) {
                                   final isCurrUrl =
-                                      isCurrCodec &&
-                                      ui == controller.liveUrlIndex;
+                                      isCurrCodec && ui == snapshot.path.node;
                                   return ListTile(
                                     dense: true,
                                     title: Text(
@@ -538,19 +537,12 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                                         ? null
                                         : () {
                                             finishRoute(context);
-                                            controller.initLiveUrl(
-                                              streamIndex: si,
-                                              formatIndex: fi,
-                                              codecIndex: ci,
-                                              liveUrlIndex: ui,
-                                            );
-                                            prefs.write(
-                                              K.liveStream.to([
-                                                stream.protocolName!,
-                                                format.formatName!,
-                                                codec.codecName!,
-                                              ]),
-                                            );
+                                            controller.selectStream(snapshot, (
+                                              stream: si,
+                                              format: fi,
+                                              codec: ci,
+                                              node: ui,
+                                            ));
                                           },
                                   );
                                 }).toList(),

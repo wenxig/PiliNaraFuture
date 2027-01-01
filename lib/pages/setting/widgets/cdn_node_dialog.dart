@@ -9,6 +9,7 @@ import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/cdn_node_store.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
 /// 二级对话框：按地区浏览 CDN 节点，返回选中的 host
@@ -31,7 +32,7 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
 
   String? get _currentHost {
     if (widget.isLive) {
-      final url = VideoUtils.liveCdnUrl;
+      final url = Pref.liveCdnUrl;
       final host = url == null ? null : Uri.tryParse(url)?.host;
       return host == null || host.isEmpty ? null : host;
     }

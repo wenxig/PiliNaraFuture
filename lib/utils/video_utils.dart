@@ -1,14 +1,14 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math' show max;
 
+import 'package:flutter/foundation.dart'
+    show debugPrint, kDebugMode, visibleForTesting;
+
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/common/video/cdn_type.dart';
 import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
 import 'package:pilinarafuture/models/video/play/url.dart'
     show AudioItem, VideoItem, FormatItem;
-import 'package:pilinarafuture/models_new/live/live_room_play_info/codec.dart';
-import 'package:pilinarafuture/utils/cdn_node_store.dart';
 import 'package:pilinarafuture/services/thread_ripper/classify.dart'
     show
         isAkamaiHost,
@@ -17,10 +17,9 @@ import 'package:pilinarafuture/services/thread_ripper/classify.dart'
         signatureFamilyOf,
         SignatureFamily;
 import 'package:pilinarafuture/services/thread_ripper/thread_ripper_manager.dart';
+import 'package:pilinarafuture/utils/cdn_node_store.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/foundation.dart'
-    show debugPrint, kDebugMode, visibleForTesting;
 
 abstract final class VideoUtils {
   static String playedTimePos(Duration? playedTime, bool hasParams) {
@@ -33,7 +32,6 @@ abstract final class VideoUtils {
 
   static CDNService cdnService = Pref.defaultCDNService;
   static String? customCDNUrl = Pref.customCDNUrl;
-  static String? liveCdnUrl = Pref.liveCdnUrl;
   static bool disableAudioCDN = Pref.disableAudioCDN;
 
   static const _proxyTf = 'proxy-tf-all-ws.bilivideo.com';
@@ -377,11 +375,6 @@ abstract final class VideoUtils {
             host: _proxyTf,
             queryParameters: {'url': mcdnTf},
           ).toString();
-  }
-
-  static String getLiveCdnUrl(CodecItem e, {int index = 0}) {
-    final urlInfo = e.urlInfo.getOrFirst(index);
-    return (liveCdnUrl ?? urlInfo.host) + e.baseUrl + urlInfo.extra;
   }
 
   static VideoDecodeFormatType selectCodec(

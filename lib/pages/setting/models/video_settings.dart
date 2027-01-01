@@ -407,7 +407,6 @@ Future<void> _showLiveCDNDialog(
       }
       await prefs.write(K.liveCdnUrl.to(res));
     }
-    VideoUtils.liveCdnUrl = res;
     setState();
   }
 }
