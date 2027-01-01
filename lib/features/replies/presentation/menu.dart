@@ -262,7 +262,7 @@ Future<void> showReplyActions(
           return result;
         },
         onRemove: remove,
-        mid: () => item.mid.toInt(),
+        blockLocally: () => people.block(item.mid.toInt()),
         withContent: ReportOptions.withContentReply,
         contentRequired: ReportOptions.contentRequiredReply,
         reportUrl:

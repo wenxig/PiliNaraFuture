@@ -10,7 +10,6 @@ import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
@@ -29,19 +28,20 @@ Future<void> autoWrapReportDialog(
   BuildContext context,
   Map<String, Map<int, String>> options,
   OnReport onReport, {
-  ValueGetter<int>? mid,
+  Future<void> Function()? blockLocally,
+  String? blockLabel,
   VoidCallback? onRemove,
   String? reportUrl,
   ReasonCheck withContent = _kReportCheck,
   ReasonCheck contentRequired = _kReportCheck,
 }) {
-  final actor = activeAccounts.main;
+  final actor = activeAccounts.revision;
   var pending = false;
   bool canAct(BuildContext dialog) {
     if (pending || !dialog.mounted || ModalRoute.isCurrentOf(dialog) != true) {
       return false;
     }
-    if (identical(actor, activeAccounts.main)) return true;
+    if (actor == activeAccounts.revision) return true;
     finishRoute(dialog);
     SmartDialog.showToast(tr('report.accountChanged'));
     return false;
@@ -160,11 +160,13 @@ Future<void> autoWrapReportDialog(
                   ),
                 ),
               ),
-              if (mid != null)
+              if (blockLocally != null)
                 Padding(
                   padding: const EdgeInsets.only(left: 14, top: 6),
                   child: CheckBoxText(
-                    text: tr('common.widgets.dialog.report.text_1b4559c0'),
+                    text:
+                        blockLabel ??
+                        tr('common.widgets.dialog.report.text_1b4559c0'),
                     onChanged: (value) => banUid = value,
                   ),
                 ),
@@ -172,18 +174,15 @@ Future<void> autoWrapReportDialog(
           ),
         ),
         actions: [
-          if (mid != null)
+          if (blockLocally != null)
             TextButton(
               onPressed: pending
                   ? null
                   : () async {
                       if (!canAct(context)) return;
-                      final id = mid();
                       redraw(() => pending = true);
-                      final saved = await saveLocalChange(
-                        () => people.block(id),
-                      );
-                      if (saved && identical(actor, activeAccounts.main)) {
+                      final saved = await saveLocalChange(blockLocally);
+                      if (saved && actor == activeAccounts.revision) {
                         onRemove?.call();
                       }
                       if (!context.mounted) return;
@@ -222,7 +221,7 @@ Future<void> autoWrapReportDialog(
                       result = Failure(tr('report.failed'));
                     }
                     if (!context.mounted) return;
-                    if (!identical(actor, activeAccounts.main)) {
+                    if (actor != activeAccounts.revision) {
                       finishRoute(context);
                       return;
                     }

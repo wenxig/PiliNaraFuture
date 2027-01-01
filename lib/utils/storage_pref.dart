@@ -37,7 +37,6 @@ import 'package:pilinarafuture/models/common/video/cdn_type.dart';
 import 'package:pilinarafuture/models/common/video/play_repeat.dart';
 import 'package:pilinarafuture/models/common/video/subtitle_pref_type.dart';
 import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
-import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
@@ -81,9 +80,6 @@ abstract final class Pref {
   static Future<void> saveVideoPaneRatio(double? ratio) => ratio == null
       ? prefs.remove(K.videoPaneRatio)
       : prefs.write(K.videoPaneRatio.to(ratio));
-
-  static RuleFilter get danmakuFilterRule =>
-      prefs.stored(K.danmakuFilterRules) ?? RuleFilter.empty();
 
   static MemberTabType get memberTab =>
       MemberTabType.values[prefs.stored(K.memberTab) ?? 0];

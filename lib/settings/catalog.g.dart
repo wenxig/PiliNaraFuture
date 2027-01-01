@@ -399,6 +399,7 @@ abstract final class K {
   static const customDanmakuFontFamily = StoredKey<String>._('customDanmakuFontFamily', _scalar<String>);
   static const customDanmakuFontName = StoredKey<String>._('customDanmakuFontName', _scalar<String>);
   static const danmakuBlockType = StoredKey<List<int>>._('danmakuBlockType', _intList);
+  static const danmakuLocalSenders = StoredKey<List<String>>._('localCache.danmakuLocalSenders', _stringList);
   static const danmakuFilterRules = StoredKey<RuleFilter>._('localCache.danmakuFilterRules', _scalar<RuleFilter>);
   static const subtitlePreferenceV2 = StoredKey<int>._('subtitlePreferenceV2', _scalar<int>, SubtitlePrefType.values);
   static const liveQuality = StoredKey<int>._('liveQuality', _scalar<int>);
@@ -548,6 +549,7 @@ const storedFields = <String, StoredKey<Object>>{
   'customDanmakuFontFamily': K.customDanmakuFontFamily,
   'customDanmakuFontName': K.customDanmakuFontName,
   'danmakuBlockType': K.danmakuBlockType,
+  'localCache.danmakuLocalSenders': K.danmakuLocalSenders,
   'localCache.danmakuFilterRules': K.danmakuFilterRules,
   'subtitlePreferenceV2': K.subtitlePreferenceV2,
   'liveQuality': K.liveQuality,
@@ -1145,6 +1147,7 @@ const policies = <String, BackupPolicy>{
   'danmakuWeight': BackupPolicy.standard,
   'danmakuFilterEnabled': BackupPolicy.standard,
   'danmakuBlockType': BackupPolicy.standard,
+  'localCache.danmakuLocalSenders': BackupPolicy.device,
   'localCache.danmakuFilterRules': BackupPolicy.device,
   'mergeDanmaku': BackupPolicy.standard,
   'mergeDanmakuWindowSeconds': BackupPolicy.standard,

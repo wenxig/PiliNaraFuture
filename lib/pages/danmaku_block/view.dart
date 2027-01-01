@@ -11,10 +11,13 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/danmaku/data/rules.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/local_senders.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dm_block_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
@@ -23,7 +26,6 @@ import 'package:pilinarafuture/pages/danmaku_block/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class DanmakuBlockPage extends StatefulWidget {
@@ -72,10 +74,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
           Utils.reportError('Invalid danmaku regular expression', trace);
         },
       );
-      if (widget.player?.filters.hasSameRules(ruleFilter) != true) {
-        widget.player?.filters = ruleFilter;
-        prefs.write(K.danmakuFilterRules.to(ruleFilter));
-      }
+      saveLocalChange(() => danmakuRules.replaceSynced(ruleFilter));
     }
     super.dispose();
   }
@@ -88,6 +87,11 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
       appBar: AppBar(
         title: Text(tr('pages.danmaku_block.view.text_51e93b71')),
         actions: [
+          IconButton(
+            tooltip: tr('danmaku.block.localTitle'),
+            icon: const Icon(Icons.person_off_outlined),
+            onPressed: () => showLocalDanmakuSenders(context),
+          ),
           IconButton(
             tooltip: tr('pages.danmaku_block.view.tooltip_1e875ae1'),
             icon: const Icon(Icons.import_export),

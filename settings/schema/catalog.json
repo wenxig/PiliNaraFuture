@@ -2286,6 +2286,11 @@
             "legacy": true
           },
           {
+            "address": "localCache.danmakuLocalSenders",
+            "storageType": "List<String>",
+            "backup": "device"
+          },
+          {
             "address": "localCache.danmakuFilterRules",
             "storageType": "RuleFilter",
             "backup": "device",

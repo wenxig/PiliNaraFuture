@@ -24,6 +24,7 @@ import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/danmaku/data/rules.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/presentation/header_status.dart';
 import 'package:pilinarafuture/features/player/presentation/player_info.dart';
@@ -142,23 +143,39 @@ class HeaderControl extends StatefulWidget {
     required PlPlayerController ctr,
   }) {
     if (activeAccounts.main.isLogin) {
+      final cid = ctr.cid;
+      if (cid == null) return Future.value();
+      final revision = activeAccounts.revision;
       return autoWrapReportDialog(
         context,
-        mid: () => int.parse(extra.mid),
+        blockLocally: extra.mid.isEmpty
+            ? null
+            : () => danmakuRules.blockLocal(extra.mid),
+        blockLabel: tr('danmaku.block.sender'),
         ReportOptions.danmakuReport,
         withContent: ReportOptions.danmakuReportCheck,
         contentRequired: ReportOptions.danmakuReportCheck,
-        (reasonType, reasonDesc, banUid) {
-          if (banUid) {
-            final filter = ctr.filters;
-            if (filter.addUid(extra.mid)) {
-              prefs.write(K.danmakuFilterRules.to(filter));
+        (reasonType, reasonDesc, banUid) async {
+          if (banUid && extra.mid.isNotEmpty) {
+            final added = await DanmakuFilterHttp.danmakuFilterAdd(
+              filter: extra.mid,
+              type: 2,
+            );
+            if (revision != activeAccounts.revision) {
+              return const Failure(null, kind: FailureKind.cancelled);
             }
-            DanmakuFilterHttp.danmakuFilterAdd(filter: extra.mid, type: 2);
+            if (added.isSuccess) {
+              await saveLocalChange(() => danmakuRules.addSynced(extra.mid));
+            } else {
+              added.toast();
+            }
+            if (revision != activeAccounts.revision) {
+              return const Failure(null, kind: FailureKind.cancelled);
+            }
           }
           return DanmakuHttp.danmakuReport(
             reason: reasonType,
-            cid: ctr.cid!,
+            cid: cid,
             id: extra.id,
             content: reasonDesc,
           );
@@ -184,19 +201,6 @@ class HeaderControl extends StatefulWidget {
         withContent: ReportOptions.liveDanmakuReportCheck,
         contentRequired: ReportOptions.liveDanmakuReportCheck,
         (reasonType, reasonDesc, banUid) {
-          // if (banUid) {
-          //   final filter = ctr.filters;
-          //   if (filter.addUid(extra.mid)) {
-          //     localBoxes.localCache.put(
-          //       LocalCacheKey.danmakuFilterRules,
-          //       filter,
-          //     );
-          //   }
-          //   DanmakuFilterHttp.danmakuFilterAdd(
-          //     filter: extra.mid,
-          //     type: 2,
-          //   );
-          // }
           return LiveHttp.liveDmReport(
             roomId: roomId,
             mid: extra.mid,

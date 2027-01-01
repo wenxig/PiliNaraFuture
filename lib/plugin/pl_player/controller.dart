@@ -4,9 +4,9 @@ import 'dart:math' show max, min;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -23,6 +23,7 @@ import 'package:pilinarafuture/design/danmaku_badge.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/danmaku/application/segments.dart';
+import 'package:pilinarafuture/features/danmaku/data/rules.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/features/player/application/seek_preview.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
@@ -526,7 +527,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late final enableTapDm = PlatformUtils.isMobile && Pref.enableTapDm;
   late final enableTwoFingerDoubleTapDm =
       PlatformUtils.isMobile && Pref.enableTwoFingerDoubleTapDm;
-  late RuleFilter filters = Pref.danmakuFilterRule;
+  RuleFilter get filters => danmakuRules.current;
   // 关联弹幕控制器
   DanmakuController<DanmakuExtra>? danmakuController;
 

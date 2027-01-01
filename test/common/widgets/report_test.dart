@@ -30,7 +30,11 @@ class _Nav extends AppNavigation {
 }
 
 const _link = 'https://example.org/report?subject=1';
-Future<void> show(WidgetTester tester, OnReport report) async {
+Future<void> show(
+  WidgetTester tester,
+  OnReport report, {
+  Future<void> Function()? local,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       builder: FlutterSmartDialog.init(),
@@ -44,7 +48,7 @@ Future<void> show(WidgetTester tester, OnReport report) async {
               },
               report,
               reportUrl: _link,
-              mid: () => 100,
+              blockLocally: local ?? () async {},
             ),
             child: const Text('open'),
           ),
@@ -97,6 +101,30 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('local block invokes only the selected store once', (
+    tester,
+  ) async {
+    var writes = 0;
+    final gate = Completer<void>();
+    await show(
+      tester,
+      (_, _, _) => fail('no network report'),
+      local: () {
+        writes++;
+        return gate.future;
+      },
+    );
+    final location = tester.getCenter(
+      find.text(tr('common.widgets.dialog.report.text_384a3e67')),
+    );
+    await tester.tapAt(location);
+    await tester.tapAt(location);
+    await tester.pump();
+    expect(writes, 1);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+  });
   testWidgets('a replaced login cannot submit an earlier report', (
     tester,
   ) async {

@@ -766,7 +766,7 @@ class AuthorPanel extends StatelessWidget {
                     finishRoute(context1);
                     autoWrapReportDialog(
                       context,
-                      mid: () => moduleAuthor.mid!,
+                      blockLocally: () => people.block(moduleAuthor.mid!),
                       ReportOptions.dynamicReport,
                       (reasonType, reasonDesc, banUid) {
                         if (banUid) {
