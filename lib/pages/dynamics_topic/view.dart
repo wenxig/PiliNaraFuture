@@ -6,11 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
+import 'package:pilinarafuture/design/collapsing_app_bar.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
@@ -191,9 +191,8 @@ class _DynTopicPageState extends State<DynTopicPage>
   ) {
     return switch (topState) {
       Loading() => const SliverAppBar(),
-      Success(:final response) when response != null => DynamicSliverAppBar.medium(
-        onPerformLayout: (value) => _controller.appbarOffset =
-            value.height - kToolbarHeight - padding.top,
+      Success(:final response) when response != null => CollapsingAppBar(
+        onCollapseDistance: (value) => _controller.appbarOffset = value,
         title: IgnorePointer(child: Text(response.topicItem!.name)),
         flexibleSpace: Container(
           decoration: BoxDecoration(

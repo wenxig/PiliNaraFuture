@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
-import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
     show NoOverscrollIndicator;
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
+import 'package:pilinarafuture/design/collapsing_app_bar.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
@@ -150,7 +150,7 @@ class _MemberPageState extends State<MemberPage>
       headerSliverBuilder: (context, innerBoxIsScrolled) {
         if (response != null) {
           return [
-            DynamicSliverAppBar.medium(
+            CollapsingAppBar(
               actions: _actions(theme),
               title: Text(_userController.username ?? ''),
               flexibleSpace: SignalBuilder(

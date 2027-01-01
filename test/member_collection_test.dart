@@ -4,7 +4,7 @@ import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
+import 'package:pilinarafuture/design/collapsing_app_bar.dart';
 import 'package:pilinarafuture/models_new/space/space/collection_top_simple.dart';
 import 'package:pilinarafuture/models_new/space/space/top.dart';
 import 'package:pilinarafuture/pages/member/collection/art.dart';
@@ -136,7 +136,7 @@ void main() {
                   child: CustomScrollView(
                     physics: const ClampingScrollPhysics(),
                     slivers: [
-                      DynamicSliverAppBar.medium(
+                      CollapsingAppBar(
                         title: const Text('member'),
                         flexibleSpace: CollectionHeader(
                           images: _args().collection.images,
