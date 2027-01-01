@@ -4980,6 +4980,8 @@
   "performance.op.searchFilter": "Search result filtering",
   "performance.op.commentFilter": "Comment filtering",
   "performance.op.decode": "Response decoding",
+  "performance.op.archiveRead": "Read danmaku archive",
+  "performance.op.archiveWrite": "Write danmaku archive",
   "performance.op.danmakuIndex": "Full danmaku indexing",
   "performance.op.danmakuLayout": "Full danmaku text layout",
   "settings.open.playbackDiagnostics": "Playback diagnostics",

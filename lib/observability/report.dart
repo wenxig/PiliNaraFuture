@@ -58,6 +58,8 @@ enum Operation {
   replyVisibility,
   frameCapture,
   imageEncode,
+  archiveRead,
+  archiveWrite,
   danmakuIndex,
   danmakuLayout,
 }

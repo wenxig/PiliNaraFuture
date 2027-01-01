@@ -2,9 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:pilinarafuture/models/danmaku/record.dart';
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:sqlite3/common.dart';
+
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/models/danmaku/record.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 
 import 'package:pilinarafuture/services/danmaku/archive_database_native.dart'
     if (dart.library.js_interop) 'package:pilinarafuture/services/danmaku/archive_database_web.dart';
@@ -85,8 +88,52 @@ class DanmakuArchive {
       INSERT INTO scheduler SELECT 0 WHERE NOT EXISTS(SELECT 1 FROM scheduler);
     ''');
   }
+  DanmakuArchive._worker(this.path) : db = openArchiveDatabase(path) {
+    db.execute('PRAGMA foreign_keys=ON');
+  }
+
   final String path;
   final CommonDatabase db;
+
+  // Native files use WAL. A worker opens its own handle and never captures
+  // the foreground connection. Only the queue may dispatch writes.
+  bool get _sharedFile => !kIsWeb && path.isNotEmpty && path != ':memory:';
+
+  Future<int> saveSnapshot(
+    int cid,
+    List<int> bytes, {
+    String? day,
+    String? pack,
+  }) {
+    final source = path;
+    return appPerformance.measure(Operation.archiveWrite, () async {
+      if (!_sharedFile) {
+        return ingest(cid, decodeSnapshot(bytes), day: day, pack: pack);
+      }
+      return _saveSnapshot(source, cid, bytes, day, pack);
+    });
+  }
+
+  Future<int> saveSegment(int cid, List<DanmakuElem> records) {
+    final source = path;
+    return appPerformance.measure(Operation.archiveWrite, () async {
+      if (!_sharedFile) return ingest(cid, records);
+      return _saveSegment(source, cid, records);
+    });
+  }
+
+  Future<List<DanmakuElem>> readWindow(int cid, int start, int end) {
+    final source = path;
+    return appPerformance.measure(Operation.archiveRead, () async {
+      if (!_sharedFile) return window(cid, start, end);
+      // Avoid spinning up a worker for videos that were never archived.
+      if (db.select('SELECT 1 FROM tasks WHERE cid=?', [cid]).isEmpty) {
+        return <DanmakuElem>[];
+      }
+      return _readWindow(source, cid, start, end);
+    });
+  }
+
   void transaction(void Function() action) {
     db.execute('BEGIN IMMEDIATE');
     try {
@@ -203,7 +250,15 @@ class DanmakuArchive {
     return count;
   }
 
-  List<DanmakuElem> window(int cid, int start, int end) => db
+  List<DanmakuElem> window(int cid, int start, int end) =>
+      _window(db, cid, start, end);
+
+  static List<DanmakuElem> _window(
+    CommonDatabase db,
+    int cid,
+    int start,
+    int end,
+  ) => db
       .select(
         '''SELECT data FROM items WHERE cid=? AND progress>=? AND progress<?
         UNION ALL SELECT i.data FROM long_cues l JOIN items i USING(cid,id)
@@ -235,6 +290,53 @@ class DanmakuArchive {
   Future<int> exportXml(int cid, String target) {
     final source = path;
     return Isolate.run(() => _writeXml(source, cid, target));
+  }
+}
+
+// Separate entry points keep Isolate.run's closure context small and sendable.
+Future<List<DanmakuElem>> _readWindow(
+  String source,
+  int cid,
+  int start,
+  int end,
+) => Isolate.run(() {
+  final db = openArchiveDatabase(source, readOnly: true);
+  try {
+    return DanmakuArchive._window(db, cid, start, end);
+  } finally {
+    db.close();
+  }
+}, debugName: 'danmaku-window');
+
+Future<int> _saveSnapshot(
+  String source,
+  int cid,
+  List<int> bytes,
+  String? day,
+  String? pack,
+) => Isolate.run(
+  () => _save(source, cid, decodeSnapshot(bytes), day, pack),
+  debugName: 'danmaku-history',
+);
+
+Future<int> _saveSegment(String source, int cid, List<DanmakuElem> records) =>
+    Isolate.run(
+      () => _save(source, cid, records, null, null),
+      debugName: 'danmaku-segment',
+    );
+
+int _save(
+  String source,
+  int cid,
+  List<DanmakuElem> records,
+  String? day,
+  String? pack,
+) {
+  final worker = DanmakuArchive._worker(source);
+  try {
+    return worker.ingest(cid, records, day: day, pack: pack);
+  } finally {
+    worker.db.close();
   }
 }
 

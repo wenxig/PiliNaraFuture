@@ -4980,6 +4980,8 @@
   "performance.op.searchFilter": "搜索结果筛选",
   "performance.op.commentFilter": "评论过滤",
   "performance.op.decode": "接口数据解析",
+  "performance.op.archiveRead": "读取弹幕归档",
+  "performance.op.archiveWrite": "写入弹幕归档",
   "performance.op.danmakuIndex": "全量弹幕索引",
   "performance.op.danmakuLayout": "全量弹幕文字排版",
   "settings.open.playbackDiagnostics": "播放诊断",
