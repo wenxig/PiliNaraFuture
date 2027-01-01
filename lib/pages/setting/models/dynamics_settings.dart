@@ -10,7 +10,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get dynamicsSettings => [
@@ -21,8 +20,7 @@ List<SettingsModel> get dynamicsSettings => [
       leading: const Icon(Icons.notifications_none),
     ),
     switchModel: const SwitchModel.split(
-      defaultVal: true,
-      setKey: SettingBoxKey.checkDynamic,
+      field: K.checkDynamic,
       onTap: _showDynDialog,
     ),
   ),
@@ -30,20 +28,17 @@ List<SettingsModel> get dynamicsSettings => [
     title: tr('pages.setting.models.dynamics_settings.title_7d4026a6'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_9497133a'),
     leading: const Icon(CustomIcons.shield_published),
-    setKey: SettingBoxKey.enableCreateDynAntifraud,
-    defaultVal: true,
+    field: K.enableCreateDynAntifraud,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_a725f669'),
     leading: const Icon(Icons.warning_amber_rounded),
-    setKey: SettingBoxKey.showDynDispute,
-    defaultVal: true,
+    field: K.showDynDispute,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_8e09adb1'),
     leading: const Icon(Icons.more_horiz),
-    setKey: SettingBoxKey.showDynActionBar,
-    defaultVal: true,
+    field: K.showDynActionBar,
   ),
   PopupModel(
     title: tr('pages.setting.models.dynamics_settings.title_6f3a9794'),
@@ -58,8 +53,7 @@ List<SettingsModel> get dynamicsSettings => [
     title: tr('pages.setting.models.dynamics_settings.title_c90f1e8a'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_ef9fd101'),
     leading: const Icon(Icons.quickreply_outlined),
-    setKey: SettingBoxKey.showDynInteraction,
-    defaultVal: true,
+    field: K.showDynInteraction,
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.dynamics_settings.title_98e60075'),
@@ -87,29 +81,25 @@ List<SettingsModel> get dynamicsSettings => [
     title: tr('pages.setting.models.dynamics_settings.title_32d4c1b9'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_57f7ae98'),
     leading: const Icon(Icons.shopping_bag_outlined),
-    setKey: SettingBoxKey.antiGoodsDyn,
-    defaultVal: false,
+    field: K.antiGoodsDyn,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_92744f35'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_3d585b5a'),
     leading: const Icon(Icons.visibility_off_outlined),
-    setKey: SettingBoxKey.removeBlockedDyn,
-    defaultVal: false,
+    field: K.removeBlockedDyn,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_5d9b0c3d'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_5ca7776e'),
     leading: const Icon(Icons.video_library_outlined),
-    setKey: SettingBoxKey.removeOnlyFansVideoDyn,
-    defaultVal: false,
+    field: K.removeOnlyFansVideoDyn,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_cf42cd68'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_e1c901f5'),
     leading: const Icon(Icons.smart_display_outlined),
-    setKey: SettingBoxKey.removeDynVideoDyn,
-    defaultVal: false,
+    field: K.removeDynVideoDyn,
   ),
 ];
 

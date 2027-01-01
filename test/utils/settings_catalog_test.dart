@@ -1,13 +1,13 @@
 import 'dart:async';
-
-import 'package:pilinarafuture/router/location.dart';
-
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/pages/setting/catalog.dart';
+import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
+import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 
@@ -19,6 +19,109 @@ void main() {
   setUp(() async {
     await localBoxes.setting.clear();
   });
+  test('typed switches keep device defaults and old storage names', () async {
+    for (final device in [
+      (mobile: true, ios: true),
+      (mobile: true, ios: false),
+      (mobile: false, ios: false),
+    ]) {
+      final settings = Settings(localBoxes, device: device);
+      expect(settings.read(K.hideTopBar), device.mobile);
+      expect(settings.read(K.hideBottomBar), device.mobile);
+      expect(settings.read(K.showBatteryLevel), device.mobile);
+      expect(settings.read(K.slideDismissReplyPage), device.ios);
+      expect(settings.read(K.fullDanmaku), false);
+    }
+    expect(localBoxes.setting.isEmpty, true);
+    final settings = Settings(localBoxes, device: (mobile: true, ios: true));
+    await localBoxes.setting.putAll({
+      'hideTabBar': false,
+      'hideSearchBar': false,
+      'showBatteryLevel': false,
+      'slideDismissReplyPage': false,
+      'fullDanmaku': true,
+      'maxVolume': 3,
+      'playerVolume': 175,
+    });
+    expect(settings.read(K.hideBottomBar), false);
+    expect(settings.read(K.hideTopBar), false);
+    expect(settings.read(K.slideDismissReplyPage), false);
+    expect(settings.read(K.fullDanmaku), true);
+    expect(settings.read(K.playerVolume), 175.0);
+    expect(settings.read(K.maxVolume), 3.0);
+    await settings.reset(K.hideTopBar);
+    expect(settings.read(K.hideTopBar), true);
+    expect(localBoxes.setting.containsKey('hideSearchBar'), false);
+  });
+
+  test(
+    'unassigned waterfall layout follows horizontal mode until overridden',
+    () async {
+      final initial = prefs.read(K.horizontalScreen);
+      final values = <bool>[];
+      final events = <bool>[];
+      final seen = StreamController<void>();
+      final stop = prefs.observe({
+        K.dynamicsWaterfallFlow: () =>
+            values.add(prefs.read(K.dynamicsWaterfallFlow)),
+      });
+      final sub = prefs.watch(K.dynamicsWaterfallFlow).listen((value) {
+        events.add(value);
+        seen.add(null);
+      });
+      addTearDown(() async {
+        stop();
+        await sub.cancel();
+        await seen.close();
+      });
+      final completions = StreamIterator(seen.stream);
+      addTearDown(completions.cancel);
+      expect(await completions.moveNext(), true);
+      await prefs.write(K.horizontalScreen.to(!initial));
+      expect(await completions.moveNext(), true);
+      await prefs.write(K.dynamicsWaterfallFlow.to(!initial));
+      await prefs.write(K.horizontalScreen.to(initial));
+      expect(prefs.read(K.dynamicsWaterfallFlow), !initial);
+      await prefs.reset(K.dynamicsWaterfallFlow);
+      expect(await completions.moveNext(), true);
+      expect(values, [!initial, initial]);
+      expect(events, [initial, !initial, initial]);
+    },
+  );
+
+  testWidgets('a recycled switch follows the new key and preserves inversion', (
+    tester,
+  ) async {
+    final writes = <bool>[];
+    Widget show(BoolKey key) => MaterialApp(
+      home: Scaffold(
+        body: SetSwitchItem(
+          title: 'setting',
+          field: key,
+          inverted: true,
+          onChanged: writes.add,
+        ),
+      ),
+    );
+    await tester.pumpWidget(show(K.horizontalScreen));
+    await tester.pump();
+    expect(
+      tester.widget<Switch>(find.byType(Switch)).value,
+      !prefs.read(K.horizontalScreen),
+    );
+    await tester.pumpWidget(show(K.fullDanmaku));
+    await tester.pump();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, true);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(prefs.read(K.fullDanmaku), true);
+    expect(writes, [true]);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, false);
+    await tester.runAsync(() => prefs.reset(K.fullDanmaku));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, true);
+  });
+
   test('precision applies to legacy reads and validated writes', () async {
     await localBoxes.setting.put('subtitleFontScale', 1.26);
     expect(prefs.read(K.subtitleFontScale), 1.3);

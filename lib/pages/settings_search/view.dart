@@ -37,7 +37,7 @@ class _SettingsSearchPageState
     final models = <SettingsModel>[];
     for (final type in SettingType.values) {
       for (final item in type.settings) {
-        if (item is SwitchModel && ids.contains(item.setKey)) continue;
+        if (item is SwitchModel && ids.contains(item.field.address)) continue;
         if (item is PopupModel<ShortsBackgroundMode>) continue;
         if (item is NormalModel && ids.contains(item.id)) continue;
         models.add(item);

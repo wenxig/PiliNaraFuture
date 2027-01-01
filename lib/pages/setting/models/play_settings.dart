@@ -30,7 +30,6 @@ import 'package:pilinarafuture/settings/sound.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get playSettings => [
@@ -172,15 +171,13 @@ List<SettingsModel> get playSettings => [
     title: tr('pages.setting.models.play_settings.title_a5a25e88'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_f5a5e806'),
     leading: const Icon(Icons.motion_photos_auto_outlined),
-    setKey: SettingBoxKey.autoPlayEnable,
-    defaultVal: true,
+    field: K.autoPlayEnable,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_3bb78195'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_27cf188b'),
     leading: const Icon(Icons.smart_display_outlined),
-    setKey: SettingBoxKey.autoShortsMode,
-    defaultVal: false,
+    field: K.autoShortsMode,
   ),
   PopupModel(
     title: tr('pages.setting.models.play_settings.title_4874b7fd'),
@@ -195,8 +192,7 @@ List<SettingsModel> get playSettings => [
       title: tr('pages.setting.models.play_settings.title_0fc8b9fd'),
       subtitle: tr('pages.setting.models.play_settings.subtitle_467f038c'),
       leading: const Icon(Icons.wifi),
-      setKey: SettingBoxKey.autoPlayWifiOnly,
-      defaultVal: false,
+      field: K.autoPlayWifiOnly,
     ),
   SwitchModel(
     title: Pref.hasFullscreenLayout
@@ -206,15 +202,13 @@ List<SettingsModel> get playSettings => [
         ? tr('pages.setting.models.play_settings.subtitle_c2cdb415')
         : null,
     leading: const Icon(Icons.lock_outline),
-    setKey: SettingBoxKey.showFsLockBtn,
-    defaultVal: true,
+    field: K.showFsLockBtn,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_88405641'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_942a55ac'),
     leading: const Icon(Icons.screen_lock_rotation),
-    setKey: SettingBoxKey.lockFsRotation,
-    defaultVal: false,
+    field: K.lockFsRotation,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_7bb6f358'),
@@ -222,8 +216,7 @@ List<SettingsModel> get playSettings => [
         ? tr('pages.setting.models.play_settings.subtitle_2da5f8b4')
         : tr('pages.setting.models.play_settings.subtitle_6e949923'),
     leading: const Icon(Icons.keyboard_double_arrow_right),
-    setKey: SettingBoxKey.showFsLockBtnRight,
-    defaultVal: false,
+    field: K.showFsLockBtnRight,
   ),
   SwitchModel(
     title: Pref.hasFullscreenLayout
@@ -233,8 +226,7 @@ List<SettingsModel> get playSettings => [
         ? tr('pages.setting.models.play_settings.subtitle_c2cdb415')
         : null,
     leading: const Icon(Icons.photo_camera_outlined),
-    setKey: SettingBoxKey.showFsScreenshotBtn,
-    defaultVal: true,
+    field: K.showFsScreenshotBtn,
   ),
   SwitchModel(
     title: Pref.hasFullscreenLayout
@@ -244,15 +236,13 @@ List<SettingsModel> get playSettings => [
         ? tr('pages.setting.models.play_settings.subtitle_c2cdb415')
         : null,
     leading: const Icon(Icons.battery_3_bar),
-    setKey: SettingBoxKey.showBatteryLevel,
-    defaultVal: PlatformUtils.isMobile,
+    field: K.showBatteryLevel,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_809c4a4a'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_7d395608'),
     leading: const Icon(Icons.touch_app_outlined),
-    setKey: SettingBoxKey.enableQuickDouble,
-    defaultVal: false,
+    field: K.enableQuickDouble,
   ),
   NormalModel(
     title: tr('pages.setting.models.play_settings.title_f9786e99'),
@@ -291,42 +281,36 @@ List<SettingsModel> get playSettings => [
     title: tr('pages.setting.models.play_settings.title_8fc1619b'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_7c4042d4'),
     leading: const Icon(Icons.touch_app),
-    setKey: SettingBoxKey.enableTwoFingerTapPause,
-    defaultVal: false,
+    field: K.enableTwoFingerTapPause,
   ),
   SwitchModel(
     title: tr('enableTwoFingerDoubleTapDm.title'),
     subtitle: tr('enableTwoFingerDoubleTapDm.desc'),
     leading: const Icon(Icons.touch_app),
-    setKey: SettingBoxKey.enableTwoFingerDoubleTapDm,
-    defaultVal: false,
+    field: K.enableTwoFingerDoubleTapDm,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_ea92c9ea'),
     leading: const Icon(MdiIcons.tuneVerticalVariant),
-    setKey: SettingBoxKey.enableSlideVolumeBrightness,
-    defaultVal: true,
+    field: K.enableSlideVolumeBrightness,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_e126f467'),
     leading: const Icon(Icons.mouse_outlined),
-    setKey: SettingBoxKey.enableScrollVolume,
-    defaultVal: true,
+    field: K.enableScrollVolume,
   ),
   if (PlatformUtils.isAndroid)
     SwitchModel(
       title: tr('pages.setting.models.play_settings.title_377449b2'),
       leading: const Icon(Icons.brightness_6_outlined),
-      setKey: SettingBoxKey.setSystemBrightness,
-      defaultVal: true,
+      field: K.setSystemBrightness,
     ),
   if (PlatformUtils.isMobile)
     SwitchModel(
       title: tr('pages.setting.models.play_settings.title_dc0e2597'),
       subtitle: tr('pages.setting.models.play_settings.subtitle_04856ed4'),
       leading: const Icon(Icons.volume_up_outlined),
-      setKey: SettingBoxKey.enableAppVolume,
-      defaultVal: false,
+      field: K.enableAppVolume,
       onChanged: (value) async {
         await PlPlayerController.instance?.onAppVolumeSettingChanged();
       },
@@ -336,115 +320,97 @@ List<SettingsModel> get playSettings => [
       title: tr('pages.setting.models.play_settings.title_1508ee96'),
       subtitle: tr('pages.setting.models.play_settings.subtitle_ee7554ab'),
       leading: const Icon(Icons.volume_up_outlined),
-      setKey: SettingBoxKey.enableVolumeBoost,
-      defaultVal: false,
+      field: K.enableVolumeBoost,
     ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_a0d1c47c'),
     leading: const Icon(MdiIcons.panVertical),
-    setKey: SettingBoxKey.enableSlideFS,
-    defaultVal: true,
+    field: K.enableSlideFS,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_240981c4'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_aa15b350'),
     leading: const Icon(Icons.play_circle_outlined),
-    setKey: SettingBoxKey.preInitPlayer,
-    defaultVal: true,
+    field: K.preInitPlayer,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_fe782c5d'),
     leading: const Icon(Icons.preview_outlined),
-    setKey: SettingBoxKey.showSeekPreview,
-    defaultVal: true,
+    field: K.showSeekPreview,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_37505b59'),
     leading: const Icon(Icons.pinch),
-    setKey: SettingBoxKey.enableShrinkVideoSize,
-    defaultVal: true,
+    field: K.enableShrinkVideoSize,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_073b9b64'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_e7f0b14d'),
     leading: const Icon(Icons.rotate_90_degrees_ccw),
-    setKey: SettingBoxKey.enablePinchRotate,
-    defaultVal: true,
+    field: K.enablePinchRotate,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_9900ef9c'),
     leading: const Icon(MdiIcons.dragVariant),
-    setKey: SettingBoxKey.enableDragSubtitle,
-    defaultVal: false,
+    field: K.enableDragSubtitle,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_0b93d693'),
     leading: const Icon(MdiIcons.motionPlayOutline),
-    setKey: SettingBoxKey.showRelatedVideo,
-    defaultVal: true,
+    field: K.showRelatedVideo,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_4be08ec7'),
     leading: const Icon(Icons.expand_more),
-    setKey: SettingBoxKey.alwaysExpandIntroPanel,
-    defaultVal: false,
+    field: K.alwaysExpandIntroPanel,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_eb7a2b53'),
     leading: const Icon(Icons.expand_more),
-    setKey: SettingBoxKey.expandIntroPanelH,
-    defaultVal: false,
+    field: K.expandIntroPanelH,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_4bf20ad5'),
     leading: const Icon(Icons.format_list_numbered_rtl_sharp),
-    setKey: SettingBoxKey.horizontalSeasonPanel,
-    defaultVal: true,
+    field: K.horizontalSeasonPanel,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_8f407666'),
     leading: const Icon(Icons.account_circle_outlined),
-    setKey: SettingBoxKey.horizontalMemberPage,
-    defaultVal: true,
+    field: K.horizontalMemberPage,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_3aed0bc0'),
     leading: const Icon(Icons.photo_outlined),
-    setKey: SettingBoxKey.horizontalPreview,
-    defaultVal: true,
+    field: K.horizontalPreview,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_0455de01'),
     leading: const Icon(Icons.warning_amber_rounded),
-    setKey: SettingBoxKey.showArgueMsg,
-    defaultVal: true,
+    field: K.showArgueMsg,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_4f936c1f'),
     leading: const Icon(CustomIcons.view_headline_rotate_90),
-    setKey: SettingBoxKey.showViewPoints,
-    defaultVal: true,
+    field: K.showViewPoints,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_5e7f49d8'),
     leading: const Icon(Icons.local_parking),
     subtitle: tr('settings.continuePlayingPart.help'),
-    setKey: SettingBoxKey.continuePlayingPart,
-    defaultVal: true,
+    field: K.continuePlayingPart,
   ),
   SwitchModel(
     title: tr('settings.autoResumePart.title'),
     subtitle: tr('settings.autoResumePart.help'),
     leading: const Icon(Icons.skip_next_outlined),
-    setKey: SettingBoxKey.autoResumePart,
-    defaultVal: true,
+    field: K.autoResumePart,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_7a3a350f'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_67def233'),
     leading: const Icon(MdiIcons.sort),
-    setKey: SettingBoxKey.reverseFromFirst,
-    defaultVal: true,
+    field: K.reverseFromFirst,
   ),
   if (PlatformUtils.isMobile)
     NormalModel(
@@ -469,8 +435,7 @@ List<SettingsModel> get playSettings => [
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_1f99ec1a'),
     leading: const Icon(Icons.swap_horiz_outlined),
-    setKey: SettingBoxKey.useRelativeSlide,
-    defaultVal: false,
+    field: K.useRelativeSlide,
   ),
   getVideoFilterSelectModel(
     title: tr('pages.setting.models.play_settings.title_af05f5cf'),
@@ -494,21 +459,18 @@ List<SettingsModel> get playSettings => [
     SwitchModel(
       title: tr('pages.setting.models.play_settings.title_7bee9cf9'),
       leading: const Icon(Icons.pause_circle_outline),
-      setKey: SettingBoxKey.pauseOnMinimize,
-      defaultVal: false,
+      field: K.pauseOnMinimize,
       onChanged: (value) => WindowController.instance.pauseOnMinimize = value,
     ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_730ff3cf'),
     leading: const Icon(Icons.keyboard_alt_outlined),
-    setKey: SettingBoxKey.keyboardControl,
-    defaultVal: true,
+    field: K.keyboardControl,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_9f672dd9'),
     leading: const Icon(MdiIcons.medalOutline),
-    setKey: SettingBoxKey.autoWearMedal,
-    defaultVal: false,
+    field: K.autoWearMedal,
   ),
   PopupModel(
     title: tr('pages.setting.models.play_settings.title_4704a26c'),
@@ -537,44 +499,38 @@ List<SettingsModel> get playSettings => [
     title: tr('pages.setting.models.play_settings.title_3b550ba9'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_756cf606'),
     leading: const Icon(Icons.expand_outlined),
-    setKey: SettingBoxKey.enableVerticalExpand,
-    defaultVal: false,
+    field: K.enableVerticalExpand,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_219e728f'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_2c75e2ba'),
     leading: const Icon(Icons.fullscreen_outlined),
-    setKey: SettingBoxKey.enableAutoEnter,
-    defaultVal: false,
+    field: K.enableAutoEnter,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_4b62407f'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_aaaf93db'),
     leading: const Icon(Icons.fullscreen_exit_outlined),
-    setKey: SettingBoxKey.enableAutoExit,
-    defaultVal: true,
+    field: K.enableAutoExit,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_1703ad21'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_13ac1f6a'),
     leading: const Icon(Icons.timer_outlined),
-    setKey: SettingBoxKey.enableLongShowControl,
-    defaultVal: false,
+    field: K.enableLongShowControl,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_5b3d8e94'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_a9d84892'),
     leading: const Icon(Icons.touch_app_outlined),
-    setKey: SettingBoxKey.showControlsOnManualEpisodeChange,
-    defaultVal: false,
+    field: K.showControlsOnManualEpisodeChange,
   ),
   if (PlatformUtils.isMobile)
     SwitchModel(
       title: tr('pages.setting.models.play_settings.title_7604d0b2'),
       subtitle: tr('pages.setting.models.play_settings.subtitle_25d4771f'),
       leading: const Icon(Icons.motion_photos_pause_outlined),
-      setKey: SettingBoxKey.continuePlayInBackground,
-      defaultVal: false,
+      field: K.continuePlayInBackground,
       onChanged: (value) {
         if (!value) {
           PlPlayerController.instance?.onAutoAudioOnlySettingChanged();
@@ -586,8 +542,7 @@ List<SettingsModel> get playSettings => [
       title: tr('pages.setting.models.play_settings.title_eaf01d14'),
       subtitle: tr('pages.setting.models.play_settings.subtitle_68fd5d1f'),
       leading: const Icon(Icons.headphones_outlined),
-      setKey: SettingBoxKey.autoAudioOnlyInBackground,
-      defaultVal: false,
+      field: K.autoAudioOnlyInBackground,
       onChanged: (value) {
         PlPlayerController.instance?.onAutoAudioOnlySettingChanged();
       },
@@ -596,8 +551,7 @@ List<SettingsModel> get playSettings => [
     title: tr('pages.setting.models.play_settings.title_001777b0'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_48a81a12'),
     leading: const Icon(Icons.picture_in_picture_alt_outlined),
-    setKey: SettingBoxKey.enableInAppPip,
-    defaultVal: false,
+    field: K.enableInAppPip,
   ),
   if ((PlatformUtils.isAndroid && PiliAndroidHelper.isPipAvailable) ||
       (PlatformUtils.isIOS && IOSPipHelper.isAvailable))
@@ -605,8 +559,7 @@ List<SettingsModel> get playSettings => [
       title: tr('pages.setting.models.play_settings.title_355033c6'),
       subtitle: tr('pages.setting.models.play_settings.subtitle_91b024a4'),
       leading: const Icon(Icons.picture_in_picture_outlined),
-      setKey: SettingBoxKey.autoPiP,
-      defaultVal: false,
+      field: K.autoPiP,
       onChanged: PlatformUtils.isAndroid
           ? (val) {
               if (val && mediaSystem?.controls.enableBackgroundPlay == false) {
@@ -623,23 +576,20 @@ List<SettingsModel> get playSettings => [
       title: tr('pages.setting.models.play_settings.title_abcc6aca'),
       subtitle: tr('pages.setting.models.play_settings.subtitle_64d8635a'),
       leading: const Icon(Icons.science_outlined),
-      setKey: SettingBoxKey.enableInAppPipToSystemPip,
-      defaultVal: true,
+      field: K.enableInAppPipToSystemPip,
     ),
   if (PlatformUtils.isAndroid)
     SwitchModel(
       title: tr('pages.setting.models.play_settings.title_4a321270'),
       subtitle: tr('pages.setting.models.play_settings.subtitle_6a166174'),
       leading: const Icon(CustomIcons.dm_off),
-      setKey: SettingBoxKey.pipNoDanmaku,
-      defaultVal: false,
+      field: K.pipNoDanmaku,
     ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_8ac88e5c'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_368dcf3d'),
     leading: const Icon(Icons.swap_vert),
-    setKey: SettingBoxKey.fullScreenGestureReverse,
-    defaultVal: false,
+    field: K.fullScreenGestureReverse,
   ),
   if (!Pref.hasFullscreenLayout || PlatformUtils.isDesktop)
     SwitchModel(
@@ -650,8 +600,7 @@ List<SettingsModel> get playSettings => [
           ? tr('pages.setting.models.play_settings.subtitle_c2cdb415')
           : null,
       leading: const Icon(MdiIcons.dotsHorizontalCircleOutline),
-      setKey: SettingBoxKey.showFSActionItem,
-      defaultVal: true,
+      field: K.showFSActionItem,
     ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_284f8b72'),
@@ -659,8 +608,7 @@ List<SettingsModel> get playSettings => [
         ? tr('pages.setting.models.play_settings.subtitle_2266b70f')
         : tr('pages.setting.models.play_settings.subtitle_5851c018'),
     leading: const Icon(Icons.people_outlined),
-    setKey: SettingBoxKey.enableOnlineTotal,
-    defaultVal: true,
+    field: K.enableOnlineTotal,
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_d33c6896'),
@@ -668,8 +616,7 @@ List<SettingsModel> get playSettings => [
         ? tr('pages.setting.models.play_settings.subtitle_2266b70f')
         : tr('pages.setting.models.play_settings.subtitle_9ffcb083'),
     leading: const Icon(CustomIcons.dm_on),
-    setKey: SettingBoxKey.enableDmCount,
-    defaultVal: true,
+    field: K.enableDmCount,
   ),
   NormalModel(
     title: tr('pages.setting.models.play_settings.title_26dec83f'),
@@ -694,8 +641,7 @@ List<SettingsModel> get playSettings => [
       title: tr('pages.setting.models.play_settings.title_d8076bb1'),
       subtitle: tr('pages.setting.models.play_settings.subtitle_a363bc77'),
       leading: const Icon(Icons.volume_up_outlined),
-      setKey: SettingBoxKey.enableBackgroundPlay,
-      defaultVal: true,
+      field: K.enableBackgroundPlay,
       onChanged: (value) => mediaSystem?.controls.enableBackgroundPlay = value,
     ),
   PopupModel(
@@ -710,8 +656,7 @@ List<SettingsModel> get playSettings => [
     title: tr('pages.setting.models.play_settings.title_aaba014c'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_efc4e526'),
     leading: const Icon(Icons.video_settings_outlined),
-    setKey: SettingBoxKey.tempPlayerConf,
-    defaultVal: false,
+    field: K.tempPlayerConf,
   ),
 ];
 

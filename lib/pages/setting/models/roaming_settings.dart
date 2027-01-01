@@ -10,7 +10,6 @@ import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get roamingSettings => [
@@ -18,8 +17,7 @@ List<SettingsModel> get roamingSettings => [
     title: tr('pages.setting.models.roaming_settings.title_c8dd008d'),
     subtitle: tr('pages.setting.models.roaming_settings.subtitle_effdec77'),
     leading: const Icon(Icons.lock_open_outlined),
-    setKey: SettingBoxKey.bangumiRoamingEnabled,
-    defaultVal: Pref.bangumiRoamingEnabled,
+    field: K.bangumiRoamingEnabled,
   ),
   NormalModel(
     title: tr('pages.setting.models.roaming_settings.title_7f771df2'),
@@ -46,7 +44,7 @@ List<SettingsModel> get roamingSettings => [
     title: tr('pages.setting.models.roaming_settings.title_3bb0ab9e'),
     subtitle: tr('pages.setting.models.roaming_settings.subtitle_cb7c4ef9'),
     leading: const Icon(Icons.video_settings_outlined),
-    setKey: SettingBoxKey.bangumiUposForAll,
+    field: K.bangumiUposForAll,
   ),
   WidgetModel(
     searchTitle: tr(
@@ -65,7 +63,7 @@ List<SettingsModel> get roamingSettings => [
                   servers,
                 ]),
           leading: const Icon(Icons.verified_user_outlined),
-          setKey: SettingBoxKey.bangumiAppAuth,
+          field: K.bangumiAppAuth,
         );
       },
     ),

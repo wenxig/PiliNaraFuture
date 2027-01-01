@@ -20,7 +20,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/hwdec_type.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
@@ -41,8 +40,7 @@ final cdnSpeedTestSetting = SwitchModel(
   title: tr('pages.setting.models.video_settings.title_e79933a0'),
   leading: const Icon(Icons.speed),
   subtitle: tr('pages.setting.models.video_settings.subtitle_8ca12374'),
-  setKey: SettingBoxKey.cdnSpeedTest,
-  defaultVal: true,
+  field: K.cdnSpeedTest,
 );
 
 List<SettingsModel> get videoSettings => [
@@ -50,15 +48,13 @@ List<SettingsModel> get videoSettings => [
     title: tr('pages.setting.models.video_settings.title_f80c7980'),
     subtitle: tr('pages.setting.models.video_settings.subtitle_26a059d6'),
     leading: const Icon(Icons.flash_on_outlined),
-    setKey: SettingBoxKey.enableHA,
-    defaultVal: true,
+    field: K.enableHA,
   ),
   SwitchModel(
     title: tr('pages.setting.models.video_settings.title_ec3f4049'),
     subtitle: tr('pages.setting.models.video_settings.subtitle_2f3e9b7d'),
     leading: const Icon(Icons.hd_outlined),
-    setKey: SettingBoxKey.p1080,
-    defaultVal: true,
+    field: K.p1080,
   ),
   NormalModel(
     title: tr('pages.setting.models.video_settings.title_ea2964ae'),
@@ -94,23 +90,20 @@ List<SettingsModel> get videoSettings => [
     title: tr('pages.setting.models.video_settings.title_e079cda7'),
     subtitle: tr('pages.setting.models.video_settings.subtitle_9e5199e6'),
     leading: const Icon(MdiIcons.musicNotePlus),
-    setKey: SettingBoxKey.disableAudioCDN,
-    defaultVal: false,
+    field: K.disableAudioCDN,
     onChanged: (value) => VideoUtils.disableAudioCDN = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.video_settings.title_f4af27ba'),
     leading: const Icon(Icons.radar),
     subtitle: tr('pages.setting.models.video_settings.subtitle_c0de6ea3'),
-    setKey: SettingBoxKey.enableThreadRipper,
-    defaultVal: true,
+    field: K.enableThreadRipper,
   ),
   SwitchModel(
     title: tr('pages.setting.models.video_settings.title_9d9f4948'),
     leading: const Icon(Icons.block),
     subtitle: tr('pages.setting.models.video_settings.subtitle_45ebb654'),
-    setKey: SettingBoxKey.threadRipperBlockPcdn,
-    defaultVal: true,
+    field: K.threadRipperBlockPcdn,
   ),
   if (PlatformUtils.isAndroid || PlatformUtils.isIOS)
     NormalModel(
@@ -258,8 +251,7 @@ List<SettingsModel> get videoSettings => [
           : '',
     ]),
     leading: const Icon(Icons.compare_arrows_outlined),
-    setKey: SettingBoxKey.mixWithOthers,
-    defaultVal: true,
+    field: K.mixWithOthers,
     onChanged: (value) {
       mediaSystem?.focus.reconfigure();
     },

@@ -609,8 +609,7 @@ abstract final class Pref {
   static bool get enableCommAntifraud => prefs.read(K.enableCommAntifraud);
 
   static bool get biliSendCommAntifraud =>
-      PlatformUtils.isAndroid &&
-      (prefs.stored(K.biliSendCommAntifraud) ?? false);
+      PlatformUtils.isAndroid && prefs.read(K.biliSendCommAntifraud);
 
   static bool get enableCreateDynAntifraud =>
       prefs.read(K.enableCreateDynAntifraud);
@@ -644,8 +643,7 @@ abstract final class Pref {
 
   static bool get expandDynLivePanel => prefs.read(K.expandDynLivePanel);
 
-  static bool get slideDismissReplyPage =>
-      prefs.stored(K.slideDismissReplyPage) ?? PlatformUtils.isIOS;
+  static bool get slideDismissReplyPage => prefs.read(K.slideDismissReplyPage);
 
   static bool get showFSActionItem => prefs.read(K.showFSActionItem);
 
@@ -844,14 +842,11 @@ abstract final class Pref {
   static double get uiScale =>
       _scale(prefs.read(K.uiScale), minUiScale, maxUiScale);
 
-  static bool get dynamicsWaterfallFlow =>
-      prefs.stored(K.dynamicsWaterfallFlow) ?? horizontalScreen;
+  static bool get dynamicsWaterfallFlow => prefs.read(K.dynamicsWaterfallFlow);
 
-  static bool get hideTopBar =>
-      prefs.stored(K.hideTopBar) ?? PlatformUtils.isMobile;
+  static bool get hideTopBar => prefs.read(K.hideTopBar);
 
-  static bool get hideBottomBar =>
-      prefs.stored(K.hideBottomBar) ?? PlatformUtils.isMobile;
+  static bool get hideBottomBar => prefs.read(K.hideBottomBar);
 
   static BarHideType get barHideType =>
       BarHideType.values[prefs.stored(K.barHideType) ?? BarHideType.sync.index];
@@ -1182,8 +1177,7 @@ abstract final class Pref {
 
   static String? get liveCdnUrl => prefs.stored(K.liveCdnUrl);
 
-  static bool get showBatteryLevel =>
-      prefs.stored(K.showBatteryLevel) ?? PlatformUtils.isMobile;
+  static bool get showBatteryLevel => prefs.read(K.showBatteryLevel);
 
   static FollowOrderType get followOrderType =>
       FollowOrderType.values[prefs.stored(K.followOrderType) ??
@@ -1299,11 +1293,9 @@ abstract final class Pref {
 
   static int get angleDegrees => prefs.read(K.angleDegrees);
 
-  static double get playerVolume => // mobile
-      prefs.stored(K.playerVolume)?.toDouble() ?? 100.0;
+  static double get playerVolume => prefs.read(K.playerVolume);
 
-  static double get maxVolume => // desktop
-      prefs.stored(K.maxVolume)?.toDouble() ?? 2.0;
+  static double get maxVolume => prefs.read(K.maxVolume);
 
   static int _videoPictureParameter(StoredKey<int> key) =>
       (prefs.stored(key) ?? 0).clamp(-100, 100);

@@ -51,7 +51,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get styleSettings => [
@@ -70,15 +69,13 @@ List<SettingsModel> get styleSettings => [
     SwitchModel(
       title: tr('pages.setting.models.style_settings.title_77cf06ba'),
       leading: const Icon(Icons.window),
-      setKey: SettingBoxKey.showWindowTitleBar,
-      defaultVal: true,
+      field: K.showWindowTitleBar,
       needReboot: true,
     ),
     SwitchModel(
       title: tr('pages.setting.models.style_settings.title_7cab5f0b'),
       leading: const Icon(Icons.donut_large_rounded),
-      setKey: SettingBoxKey.showTrayIcon,
-      defaultVal: true,
+      field: K.showTrayIcon,
       needReboot: true,
     ),
   ],
@@ -87,39 +84,34 @@ List<SettingsModel> get styleSettings => [
     title: tr('pages.setting.models.style_settings.title_e512c25c'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_82c184f8'),
     leading: const Icon(Icons.phonelink_outlined),
-    setKey: SettingBoxKey.horizontalScreen,
-    defaultVal: Pref.horizontalScreen,
+    field: K.horizontalScreen,
     onChanged: _onHorizontalScreenChanged,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_c9ad0068'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_5cbbe9c2'),
     leading: const Icon(Icons.chrome_reader_mode_outlined),
-    setKey: SettingBoxKey.useSideBar,
-    defaultVal: false,
+    field: K.useSideBar,
     needReboot: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_1bb6c46a'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_93755a21'),
     leading: const Icon(Icons.call_to_action_outlined),
-    setKey: 'alwaysBottomNav',
-    defaultVal: false,
+    field: K.alwaysBottomNav,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_3c9aede0'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_61fa0ba9'),
     leading: const Icon(Icons.vertical_split_outlined),
-    setKey: SettingBoxKey.autoSideBar,
-    defaultVal: false,
+    field: K.autoSideBar,
     onTap: _showSideBarThresholdDialog,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_ce5f4608'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_ed47c135'),
     leading: const Icon(Icons.label_off_outlined),
-    setKey: SettingBoxKey.hideSideBarLabel,
-    defaultVal: false,
+    field: K.hideSideBarLabel,
     needReboot: true,
   ),
   NormalModel(
@@ -140,16 +132,14 @@ List<SettingsModel> get styleSettings => [
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_db392d70'),
     leading: const Icon(Icons.home_outlined),
-    setKey: SettingBoxKey.mainTabBarView,
-    defaultVal: true,
+    field: K.mainTabBarView,
     needReboot: true,
   ),
   if (PlatformUtils.isDesktop)
     SwitchModel(
       title: tr('pages.setting.models.style_settings.title_23cac7c4'),
       leading: const Icon(Icons.refresh),
-      setKey: SettingBoxKey.showRefreshFAB,
-      defaultVal: true,
+      field: K.showRefreshFAB,
       needReboot: true,
     ),
   NormalModel(
@@ -166,8 +156,7 @@ List<SettingsModel> get styleSettings => [
       title: tr('pages.setting.models.style_settings.title_ff6c9d90'),
       subtitle: tr('pages.setting.models.style_settings.subtitle_53fd3d8d'),
       leading: const Icon(Icons.swipe_right_alt_outlined),
-      setKey: 'enableSwipeBack',
-      defaultVal: true,
+      field: K.enableSwipeBack,
       onChanged: _onSwipeBackChanged,
     ),
   if (PlatformUtils.isAndroid)
@@ -175,37 +164,32 @@ List<SettingsModel> get styleSettings => [
       title: tr('pages.setting.models.style_settings.title_f652b59e'),
       subtitle: tr('pages.setting.models.style_settings.subtitle_f50e9714'),
       leading: const Icon(Icons.swipe_left_outlined),
-      setKey: SettingBoxKey.enablePredictiveBack,
-      defaultVal: true,
+      field: K.enablePredictiveBack,
       needReboot: true,
     ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_1e10faa5'),
     leading: const Icon(Icons.auto_fix_high),
-    setKey: SettingBoxKey.optTabletNav,
-    defaultVal: true,
+    field: K.optTabletNav,
     needReboot: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_a819261c'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_6e56d5d1'),
     leading: const Icon(Icons.design_services_outlined),
-    setKey: SettingBoxKey.enableMYBar,
-    defaultVal: false,
+    field: K.enableMYBar,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_46e70756'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_f58c471c'),
     leading: const Icon(Icons.gradient_outlined),
-    setKey: SettingBoxKey.enableGradientBg,
-    defaultVal: false,
+    field: K.enableGradientBg,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_5d4ac4d1'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_7eb73598'),
     leading: const Icon(MdiIcons.soundbar),
-    setKey: SettingBoxKey.floatingNavBar,
-    defaultVal: false,
+    field: K.floatingNavBar,
   ),
   PopupModel(
     title: tr('pages.setting.models.style_settings.title_7f0fa9f3'),
@@ -220,27 +204,23 @@ List<SettingsModel> get styleSettings => [
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_156f2594'),
     leading: const Icon(MdiIcons.medalOutline),
-    setKey: SettingBoxKey.showMedal,
-    defaultVal: true,
+    field: K.showMedal,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_b7781e9a'),
     leading: const Icon(Icons.download_outlined),
-    setKey: SettingBoxKey.showCacheBtn,
-    defaultVal: true,
+    field: K.showCacheBtn,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_1a26dc9b'),
     leading: const Icon(MdiIcons.stickerCircleOutline),
-    setKey: SettingBoxKey.showDecorate,
-    defaultVal: true,
+    field: K.showDecorate,
     onChanged: (value) => PendantAvatar.showDecorate = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_4696fac9'),
     leading: const Icon(Icons.emoji_emotions_outlined),
-    setKey: SettingBoxKey.enableEmoteTooltip,
-    defaultVal: true,
+    field: K.enableEmoteTooltip,
     onChanged: (value) => enableEmoteTooltip = value,
   ),
   NormalModel(
@@ -257,21 +237,18 @@ List<SettingsModel> get styleSettings => [
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_74ef13da'),
     leading: const Icon(Icons.fit_screen_outlined),
-    setKey: SettingBoxKey.removeSafeArea,
-    defaultVal: false,
+    field: K.removeSafeArea,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_795eaf5e'),
     leading: const Icon(Icons.dark_mode_outlined),
-    setKey: SettingBoxKey.darkVideoPage,
-    defaultVal: false,
+    field: K.darkVideoPage,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_55a41d47'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_7353d9f0'),
     leading: const Icon(Icons.view_array_outlined),
-    setKey: SettingBoxKey.dynamicsWaterfallFlow,
-    defaultVal: Pref.horizontalScreen,
+    field: K.dynamicsWaterfallFlow,
     needReboot: true,
   ),
   PopupModel(
@@ -290,21 +267,18 @@ List<SettingsModel> get styleSettings => [
     title: tr('pages.setting.models.style_settings.title_d8cab1b2'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_c56fa443'),
     leading: const Icon(Icons.push_pin_outlined),
-    setKey: SettingBoxKey.dynamicsShowSelfUp,
-    defaultVal: true,
+    field: K.dynamicsShowSelfUp,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_6b8834c4'),
     leading: const Icon(Icons.people_alt_outlined),
-    setKey: SettingBoxKey.dynamicsShowAllFollowedUp,
-    defaultVal: true,
+    field: K.dynamicsShowAllFollowedUp,
     needReboot: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_b609b4b7'),
     leading: const Icon(Icons.live_tv),
-    setKey: SettingBoxKey.expandDynLivePanel,
-    defaultVal: false,
+    field: K.expandDynLivePanel,
     needReboot: true,
   ),
   PopupModel(
@@ -354,23 +328,20 @@ List<SettingsModel> get styleSettings => [
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_e9d80d44'),
     leading: const Icon(Icons.shop_outlined),
-    setKey: SettingBoxKey.showMemberShop,
-    defaultVal: true,
+    field: K.showMemberShop,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_0c75d140'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_e8153817'),
     leading: const Icon(Icons.vertical_align_top_outlined),
-    setKey: SettingBoxKey.hideTopBar,
-    defaultVal: PlatformUtils.isMobile,
+    field: K.hideTopBar,
     needReboot: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_180b09ca'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_b672d79f'),
     leading: const Icon(Icons.vertical_align_bottom_outlined),
-    setKey: SettingBoxKey.hideBottomBar,
-    defaultVal: PlatformUtils.isMobile,
+    field: K.hideBottomBar,
     needReboot: true,
   ),
   NormalModel(
@@ -439,8 +410,7 @@ List<SettingsModel> get styleSettings => [
   SwitchModel(
     leading: const Icon(Icons.invert_colors),
     title: tr('pages.setting.models.style_settings.title_9e2d11e7'),
-    setKey: SettingBoxKey.isPureBlackTheme,
-    defaultVal: false,
+    field: K.isPureBlackTheme,
     onChanged: (_) => appTheme.refresh(),
   ),
   NormalModel(
@@ -503,16 +473,14 @@ List<SettingsModel> get styleSettings => [
     title: tr('pages.setting.models.style_settings.title_4a1f12a1'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_62b7b5c2'),
     leading: const Icon(Icons.badge_outlined),
-    setKey: SettingBoxKey.remarkReplaceName,
-    defaultVal: false,
+    field: K.remarkReplaceName,
     onChanged: (_) => refreshRemarks(),
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_d5322397'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_dd41860c'),
     leading: const Icon(Icons.exit_to_app_outlined),
-    setKey: SettingBoxKey.directExitOnBack,
-    defaultVal: false,
+    field: K.directExitOnBack,
   ),
   if (PlatformUtils.isAndroid)
     NormalModel(

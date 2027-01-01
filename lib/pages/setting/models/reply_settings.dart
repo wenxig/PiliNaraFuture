@@ -17,7 +17,6 @@ import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get replySettings => [
@@ -41,14 +40,12 @@ List<SettingsModel> get replySettings => [
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_bca3c575'),
     leading: const Icon(MdiIcons.commentTextOutline),
-    setKey: SettingBoxKey.showVideoReply,
-    defaultVal: true,
+    field: K.showVideoReply,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_c66ac131'),
     leading: const Icon(MdiIcons.commentTextOutline),
-    setKey: SettingBoxKey.showBangumiReply,
-    defaultVal: true,
+    field: K.showBangumiReply,
   ),
   NormalModel(
     title: tr('pages.setting.models.reply_settings.title_c76ddeb3'),
@@ -69,44 +66,38 @@ List<SettingsModel> get replySettings => [
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_79dd32ac'),
     leading: const Icon(Icons.message_outlined),
-    setKey: SettingBoxKey.saveReply,
-    defaultVal: true,
+    field: K.saveReply,
     needReboot: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_0406589e'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_3e805ef9'),
     leading: const Icon(CustomIcons.shield_reply),
-    setKey: SettingBoxKey.enableCommAntifraud,
-    defaultVal: true,
+    field: K.enableCommAntifraud,
   ),
   if (PlatformUtils.isAndroid)
     SwitchModel(
       title: tr('pages.setting.models.reply_settings.title_11cbfeed'),
       leading: const Icon(FontAwesomeIcons.b, size: 22),
-      setKey: SettingBoxKey.biliSendCommAntifraud,
-      defaultVal: false,
+      field: K.biliSendCommAntifraud,
     ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_0036f828'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_027902fb'),
     leading: const Icon(Icons.swap_horiz),
-    setKey: SettingBoxKey.swapReplyLikeDislike,
-    defaultVal: false,
+    field: K.swapReplyLikeDislike,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_ac2ce62b'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_99f6d0d5'),
     leading: const Icon(Icons.search_outlined),
-    setKey: SettingBoxKey.enableWordRe,
-    defaultVal: true,
+    field: K.enableWordRe,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_e4629ad3'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_9180b261'),
     leading: const Icon(Icons.mode_comment_outlined),
-    setKey: SettingBoxKey.defaultShowComment,
-    defaultVal: false,
+    field: K.defaultShowComment,
   ),
   PopupModel(
     title: tr('pages.setting.models.reply_settings.title_e4aabfe5'),
@@ -128,8 +119,7 @@ List<SettingsModel> get replySettings => [
     title: tr('pages.setting.models.reply_settings.title_f99704fe'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_e7f7a7ea'),
     leading: const Icon(CustomIcons.shopping_bag_not_interested),
-    setKey: SettingBoxKey.antiGoodsReply,
-    defaultVal: true,
+    field: K.antiGoodsReply,
   ),
   NormalModel(
     title: tr('pages.setting.models.reply_settings.title_e5bb1f03'),
@@ -140,42 +130,36 @@ List<SettingsModel> get replySettings => [
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_a732afb5'),
     leading: const Icon(Icons.alternate_email),
-    setKey: SettingBoxKey.blockAtOnlyReply,
-    defaultVal: true,
+    field: K.blockAtOnlyReply,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_ce12d7ce'),
     leading: const Icon(Icons.summarize),
-    setKey: SettingBoxKey.filterIntro,
-    defaultVal: true,
+    field: K.filterIntro,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_26130b77'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_3dd2244e'),
     leading: const Icon(Icons.person_outline),
-    setKey: SettingBoxKey.keepUpOwnerReply,
-    defaultVal: true,
+    field: K.keepUpOwnerReply,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_a71feab2'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_6485f4fc'),
     leading: const Icon(Icons.vertical_align_top_outlined),
-    setKey: SettingBoxKey.keepUpTopReply,
-    defaultVal: true,
+    field: K.keepUpTopReply,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_155038e7'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_3b740e86'),
     leading: const Icon(Icons.thumb_up_outlined),
-    setKey: SettingBoxKey.keepUpLikeReply,
-    defaultVal: true,
+    field: K.keepUpLikeReply,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_c7129e59'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_4466cb26'),
     leading: const Icon(Icons.mark_chat_read_outlined),
-    setKey: SettingBoxKey.keepUpReplyReply,
-    defaultVal: true,
+    field: K.keepUpReplyReply,
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.reply_settings.title_66b31cec'),

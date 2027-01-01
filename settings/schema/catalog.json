@@ -163,17 +163,19 @@
             "legacy": true
           },
           {
+            "key": "hideTopBar",
+            "type": "bool",
+            "default": "mobile",
             "address": "hideSearchBar",
-            "storageType": "bool",
             "backup": "standard",
-            "symbol": "hideTopBar",
             "legacy": true
           },
           {
+            "key": "hideBottomBar",
+            "type": "bool",
+            "default": "mobile",
             "address": "hideTabBar",
-            "storageType": "bool",
             "backup": "standard",
-            "symbol": "hideBottomBar",
             "legacy": true
           },
           {
@@ -567,8 +569,10 @@
             "legacy": true
           },
           {
+            "key": "dynamicsWaterfallFlow",
+            "type": "bool",
+            "defaultFrom": "horizontalScreen",
             "address": "dynamicsWaterfallFlow",
-            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
@@ -1319,8 +1323,10 @@
             "legacy": true
           },
           {
+            "key": "showBatteryLevel",
+            "type": "bool",
+            "default": "mobile",
             "address": "showBatteryLevel",
-            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
@@ -1929,14 +1935,18 @@
         "title": "settings.group4_4",
         "children": [
           {
+            "key": "playerVolume",
+            "type": "double",
+            "default": 100.0,
             "address": "playerVolume",
-            "storageType": "num",
             "backup": "standard",
             "legacy": true
           },
           {
+            "key": "maxVolume",
+            "type": "double",
+            "default": 2.0,
             "address": "maxVolume",
-            "storageType": "num",
             "backup": "standard",
             "legacy": true
           },
@@ -2088,8 +2098,10 @@
             "legacy": true
           },
           {
+            "key": "fullDanmaku",
+            "type": "bool",
+            "default": false,
             "address": "fullDanmaku",
-            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
@@ -2859,8 +2871,10 @@
             "legacy": true
           },
           {
+            "key": "slideDismissReplyPage",
+            "type": "bool",
+            "default": "ios",
             "address": "slideDismissReplyPage",
-            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           }
@@ -3351,8 +3365,10 @@
             "legacy": true
           },
           {
+            "key": "biliSendCommAntifraud",
+            "type": "bool",
+            "default": false,
             "address": "biliSendCommAntifraud",
-            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },

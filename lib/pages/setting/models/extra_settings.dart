@@ -36,7 +36,6 @@ import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -46,8 +45,7 @@ List<SettingsModel> get extraSettings => [
     SwitchModel(
       title: tr('pages.setting.models.extra_settings.title_3c6a81ba'),
       leading: const Icon(Icons.exit_to_app),
-      setKey: SettingBoxKey.minimizeOnExit,
-      defaultVal: true,
+      field: K.minimizeOnExit,
       onChanged: (value) => WindowController.instance.minimizeOnExit = value,
     ),
     NormalModel(
@@ -62,8 +60,7 @@ List<SettingsModel> get extraSettings => [
       title: tr('pages.setting.models.extra_settings.title_566df2fe'),
       subtitle: tr('pages.setting.models.extra_settings.subtitle_ce783e21'),
       leading: const Icon(Icons.storage),
-      setKey: SettingBoxKey.enableDocProvider,
-      defaultVal: Pref.enableDocProvider,
+      field: K.enableDocProvider,
       onChanged: PiliAndroidHelper.updateDocProvider,
     ),
   SplitModel(
@@ -73,8 +70,7 @@ List<SettingsModel> get extraSettings => [
       leading: const Icon(CustomIcons.shield_play_arrow),
     ),
     switchModel: SwitchModel.split(
-      defaultVal: true,
-      setKey: SettingBoxKey.enableSponsorBlock,
+      field: K.enableSponsorBlock,
       onTap: (context) => nav.open(RouteId.sponsorBlock),
     ),
   ),
@@ -98,20 +94,18 @@ List<SettingsModel> get extraSettings => [
     subtitle: tr('pages.setting.models.extra_settings.subtitle_c30efc4e'),
     leading: const Icon(Icons.security),
     needReboot: true,
-    setKey: SettingBoxKey.badCertificateCallback,
+    field: K.badCertificateCallback,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_864c8572'),
     leading: const Icon(Icons.open_in_browser),
-    setKey: SettingBoxKey.openInBrowser,
-    defaultVal: false,
+    field: K.openInBrowser,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_39f0abd4'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_8dba2b4a'),
     leading: const Icon(Icons.vertical_align_top),
-    setKey: SettingBoxKey.enableCurrentPageRefresh,
-    defaultVal: false,
+    field: K.enableCurrentPageRefresh,
   ),
   NormalModel(
     title: tr('pages.setting.models.extra_settings.title_9eadad4f'),
@@ -135,65 +129,55 @@ List<SettingsModel> get extraSettings => [
     title: tr('pages.setting.models.extra_settings.title_0f7b2416'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_95911236'),
     leading: const Icon(Icons.local_fire_department_outlined),
-    setKey: SettingBoxKey.showHotRcmd,
-    defaultVal: true,
+    field: K.showHotRcmd,
     needReboot: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_bef004a1'),
     leading: const Icon(Icons.search),
-    setKey: SettingBoxKey.searchSuggestion,
-    defaultVal: true,
+    field: K.searchSuggestion,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_d7966160'),
     leading: const Icon(Icons.history),
-    setKey: SettingBoxKey.recordSearchHistory,
-    defaultVal: true,
+    field: K.recordSearchHistory,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_d93209fd'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_0042352e'),
     leading: const Icon(Icons.label_outline),
-    setKey: SettingBoxKey.showRcmdReason,
-    defaultVal: true,
+    field: K.showRcmdReason,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_3492a671'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_5947126d'),
     leading: const Icon(Icons.image_outlined),
-    setKey: SettingBoxKey.enableLivePhoto,
-    defaultVal: true,
+    field: K.enableLivePhoto,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_17516cdf'),
     leading: const Icon(CustomIcons.touch_app_rotate_270),
-    setKey: SettingBoxKey.slideDismissReplyPage,
-    defaultVal: PlatformUtils.isIOS,
+    field: K.slideDismissReplyPage,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_e751debf'),
     leading: const Icon(MdiIcons.chartTimelineVariantShimmer),
-    setKey: SettingBoxKey.showPgcTimeline,
-    defaultVal: true,
+    field: K.showPgcTimeline,
     needReboot: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_27f31226'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_54b0c505'),
     leading: const Icon(Icons.download_for_offline_outlined),
-    setKey: SettingBoxKey.silentDownImg,
-    defaultVal: false,
+    field: K.silentDownImg,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_afbf1218'),
     leading: const Icon(Icons.menu),
-    setKey: SettingBoxKey.enableImgMenu,
-    defaultVal: true,
+    field: K.enableImgMenu,
   ),
   SwitchModel(
-    setKey: SettingBoxKey.feedBackEnable,
-    defaultVal: true,
+    field: K.feedBackEnable,
     onChanged: (value) {
       enableFeedback = value;
       feedBack();
@@ -206,50 +190,43 @@ List<SettingsModel> get extraSettings => [
     title: tr('pages.setting.models.extra_settings.title_7596dbc8'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_f33c5cb4'),
     leading: const Icon(Icons.data_thresholding_outlined),
-    setKey: SettingBoxKey.enableHotKey,
-    defaultVal: true,
+    field: K.enableHotKey,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_b6dfe361'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_238cd7c3'),
     leading: const Icon(Icons.search_outlined),
-    setKey: SettingBoxKey.enableSearchRcmd,
-    defaultVal: true,
+    field: K.enableSearchRcmd,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_e640b879'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_a1f49bf0'),
     leading: const Icon(Icons.whatshot_outlined),
-    setKey: SettingBoxKey.enableSearchWord,
-    defaultVal: true,
+    field: K.enableSearchWord,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_ffe396ff'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_6ed632f1'),
     leading: const Icon(Icons.bookmark_add_outlined),
-    setKey: SettingBoxKey.enableQuickFav,
+    field: K.enableQuickFav,
     onTap: _showFavDialog,
-    defaultVal: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_bb536eda'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_f62c9cf5'),
     leading: const Icon(Icons.engineering_outlined),
-    setKey: SettingBoxKey.enableAi,
-    defaultVal: true,
+    field: K.enableAi,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_8b3234a1'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_5572bfcd'),
     leading: const Icon(Icons.beach_access_outlined),
-    setKey: SettingBoxKey.disableLikeMsg,
-    defaultVal: false,
+    field: K.disableLikeMsg,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_c9638a03'),
     leading: const Icon(Icons.swap_horizontal_circle_outlined),
-    setKey: SettingBoxKey.enableHttp2,
-    defaultVal: true,
+    field: K.enableHttp2,
     needReboot: true,
   ),
   NormalModel(
@@ -303,8 +280,7 @@ List<SettingsModel> get extraSettings => [
     title: tr('pages.setting.models.extra_settings.title_7f68ebad'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_5f0cee62'),
     leading: const Icon(Icons.system_update_alt),
-    setKey: SettingBoxKey.autoUpdate,
-    defaultVal: true,
+    field: K.autoUpdate,
     onChanged: (val) {
       if (val) {
         Update.checkUpdate(false);
@@ -315,16 +291,14 @@ List<SettingsModel> get extraSettings => [
     title: tr('utils.update.preRelease'),
     subtitle: tr('utils.update.preRelease.help'),
     leading: const Icon(Icons.science_outlined),
-    setKey: SettingBoxKey.preReleaseUpdate,
-    defaultVal: false,
+    field: K.preReleaseUpdate,
   ),
   if (PlatformUtils.isAndroid)
     SwitchModel(
       title: tr('pages.setting.models.extra_settings.title_973262be'),
       subtitle: tr('pages.setting.models.extra_settings.subtitle_37297f55'),
       leading: const Icon(Icons.restore),
-      setKey: SettingBoxKey.enableAndroidRouteRestore,
-      defaultVal: true,
+      field: K.enableAndroidRouteRestore,
       onChanged: (_) => RouteRestoreService.instance.savePreferenceChange(),
     ),
 ];

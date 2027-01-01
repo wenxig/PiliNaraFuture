@@ -43,6 +43,7 @@ import 'package:pilinarafuture/models/common/video/video_decode_type.dart'
     show VideoDecodeFormatType;
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.dart'
     show BtmProgressBehavior;
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart'
@@ -60,11 +61,18 @@ sealed class PreferenceKey<T> {
 }
 
 sealed class ReadKey<T> extends PreferenceKey<T> {
-  const ReadKey._(this.address, this.initial);
+  const ReadKey._(this.address);
   @override
   final String address;
+  T _resolve(Settings settings, Object? raw);
+}
+
+sealed class _ValueKey<T> extends ReadKey<T> {
+  const _ValueKey._(super.address, this.initial) : super._();
   final T initial;
   T decode(Object? raw) => raw is T ? raw : initial;
+  @override
+  T _resolve(Settings settings, Object? raw) => decode(raw);
 }
 
 /// A domain editor supplies defaults and runtime effects. Missing values stay
@@ -137,12 +145,43 @@ final class Change {
   final Object? value;
 }
 
+enum _DeviceDefault { mobile, ios }
+
 final class BoolKey extends ReadKey<bool> {
-  const BoolKey._(super.address, super.initial) : super._();
+  const BoolKey._(super.address, bool value)
+    : _value = value,
+      _device = null,
+      _source = null,
+      super._();
+  const BoolKey._forDevice(super.address, this._device)
+    : _source = null,
+      _value = null,
+      super._();
+  const BoolKey._inherit(super.address, this._source)
+    : _device = null,
+      _value = null,
+      super._();
+  final bool? _value;
+  final _DeviceDefault? _device;
+  final BoolKey? _source;
+
+  /// An explicit false is a choice. Only an absent or invalid value reads
+  /// from the platform or another setting. No default is written to storage.
+  @override
+  bool _resolve(Settings settings, Object? raw) {
+    if (raw is bool) return raw;
+    if (_source case final key?) return settings.read(key);
+    return switch (_device) {
+      .mobile => settings._device.mobile,
+      .ios => settings._device.ios,
+      null => _value!,
+    };
+  }
+
   Change to(bool value) => Change._(address, value);
 }
 
-sealed class NumericKey<T extends num> extends ReadKey<T> {
+sealed class NumericKey<T extends num> extends _ValueKey<T> {
   const NumericKey._(super.address, super.initial, this.min, this.max)
     : super._();
   final num? min, max;
@@ -186,12 +225,12 @@ final class DoubleKey extends NumericKey<double> {
   }
 }
 
-final class TextKey extends ReadKey<String> {
+final class TextKey extends _ValueKey<String> {
   const TextKey._(super.address, super.initial) : super._();
   Change to(String value) => Change._(address, value);
 }
 
-final class BackgroundKey extends ReadKey<ShortsBackgroundMode> {
+final class BackgroundKey extends _ValueKey<ShortsBackgroundMode> {
   const BackgroundKey._(super.address, super.initial) : super._();
   @override
   ShortsBackgroundMode decode(Object? raw) => switch (raw) {
@@ -205,7 +244,7 @@ final class BackgroundKey extends ReadKey<ShortsBackgroundMode> {
   });
 }
 
-final class AuthorsKey extends ReadKey<Map<int, AuthorPlaySpeed>> {
+final class AuthorsKey extends _ValueKey<Map<int, AuthorPlaySpeed>> {
   const AuthorsKey._(super.address, super.initial) : super._();
   @override
   Map<int, AuthorPlaySpeed> decode(Object? raw) =>
@@ -221,7 +260,7 @@ final class AuthorsKey extends ReadKey<Map<int, AuthorPlaySpeed>> {
   }
 }
 
-final class SpeedsKey extends ReadKey<List<double>> {
+final class SpeedsKey extends _ValueKey<List<double>> {
   const SpeedsKey._(super.address, super.initial) : super._();
   @override
   List<double> decode(Object? raw) =>
@@ -234,7 +273,7 @@ final class SpeedsKey extends ReadKey<List<double>> {
   }
 }
 
-final class RepeatKey extends ReadKey<PlayRepeat> {
+final class RepeatKey extends _ValueKey<PlayRepeat> {
   const RepeatKey._(super.address, super.initial) : super._();
   static const modes = [
     PlayRepeat.pause,
@@ -290,7 +329,10 @@ final class _Location {
 }
 
 final class Settings {
-  Settings(this._boxes);
+  Settings(this._boxes, {({bool mobile, bool ios})? device})
+    : _device =
+          device ?? (mobile: PlatformUtils.isMobile, ios: PlatformUtils.isIOS);
+  final ({bool mobile, bool ios}) _device;
   final LocalBoxes _boxes;
   final _locations = <String, _Location>{};
 
@@ -342,7 +384,7 @@ final class Settings {
   }
 
   Future<void> remove<T extends Object>(StoredKey<T> key) => write(key.clear);
-  T read<T>(ReadKey<T> key) => key.decode(_locate(key.address).read());
+  T read<T>(ReadKey<T> key) => key._resolve(this, _locate(key.address).read());
   bool modified<T>(ReadKey<T> key) => contains(key);
   Future<void> write(Change change) => writeAll([change]);
   Future<void> reset<T>(ReadKey<T> key) => write(key.clear);
@@ -394,16 +436,36 @@ final class Settings {
     Map<PreferenceKey<Object?>, void Function()> handlers,
   ) {
     final bindings = <Box<dynamic>, Map<String, List<void Function()>>>{};
-    for (final entry in handlers.entries) {
-      final field = _locate(entry.key.address);
-      var last = field.read();
+    void bind(_Location field, void Function() run) {
       final box = bindings.putIfAbsent(field.box, () => {});
-      box.putIfAbsent(field.root, () => []).add(() {
-        final current = field.read();
-        if (const DeepCollectionEquality().equals(last, current)) return;
-        last = current;
-        entry.value();
-      });
+      box.putIfAbsent(field.root, () => []).add(run);
+    }
+
+    for (final entry in handlers.entries) {
+      final key = entry.key;
+      final field = _locate(key.address);
+      if (key is BoolKey && key._source != null) {
+        var last = read(key);
+        void sync() {
+          final next = read(key);
+          if (next == last) return;
+          last = next;
+          entry.value();
+        }
+
+        // Aliases may nest. The generator rejects cycles and non-boolean sources.
+        for (BoolKey? link = key; link != null; link = link._source) {
+          bind(_locate(link.address), sync);
+        }
+      } else {
+        var last = field.read();
+        bind(field, () {
+          final current = field.read();
+          if (const DeepCollectionEquality().equals(last, current)) return;
+          last = current;
+          entry.value();
+        });
+      }
     }
     var closed = false;
     final subscriptions = [
@@ -427,6 +489,13 @@ final class Settings {
   }
 
   Stream<T> watch<T>(ReadKey<T> key) => Stream<T>.multi((sink) {
+    if (key case BoolKey(_source: != null)) {
+      final stop = observe({key: () => sink.add(read(key))});
+      sink
+        ..onCancel = stop
+        ..add(read(key));
+      return;
+    }
     final sub = _locate(key.address).changes.listen(
       (_) => sink.add(read(key)),
       onError: sink.addError,

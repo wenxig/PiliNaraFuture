@@ -20,7 +20,6 @@ import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class PlaySpeedPage extends StatefulWidget {
@@ -509,8 +508,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
               subtitle: tr(
                 'pages.setting.pages.play_speed_set.subtitle_a47fd53c',
               ),
-              setKey: SettingBoxKey.enableAutoLongPressSpeed,
-              defaultVal: enableAutoLongPressSpeed,
+              field: K.enableAutoLongPressSpeed,
               onChanged: (val) =>
                   setState(() => enableAutoLongPressSpeed = val),
             ),
@@ -519,8 +517,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
               subtitle: tr(
                 'pages.setting.pages.play_speed_set.subtitle_27360293',
               ),
-              setKey: SettingBoxKey.enableLongPressSpeedLock,
-              defaultVal: true,
+              field: K.enableLongPressSpeedLock,
               onChanged: (val) {
                 if (!val) {
                   PlPlayerController.instance?.releaseSpeedLock();

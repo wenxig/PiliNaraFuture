@@ -39,6 +39,12 @@ await prefs.reset(K.exampleCount);
 
 同一存储区多项修改使用 `prefs.writeAll([K.exampleCount.to(5), K.autoPlayEnable.to(true)])`。只提交变化值可用 `writeChanged`。对于由专页决定运行时默认值或需要区分缺失值的字段，声明 `storageType`，通过 `prefs.stored(K.themeMode)` 读取可空值，`K.themeMode.setOrRemove(null)` 可清除覆盖。枚举编码使用 `enum` 指定允许的枚举域。运行时生效、权限和复杂排序由对应专页处理。
 
+## 开关与平台默认值
+
+在内置设置页和搜索结果中直接传入生成的布尔键，例如 `SwitchModel(field: K.fullDanmaku, ...)`。声明里的 `default` 支持布尔值，也支持 `"mobile"` 和 `"ios"` 两种设备条件。跟随其他开关时改用 `"defaultFrom": "horizontalScreen"`。生成器检查来源类型、互斥和循环。已写入的 true 或 false 始终优先，重置后才恢复跟随。观察者只接收生效值的变化。
+
+原来的 `hideTabBar` 与 `hideSearchBar` 存储地址保持不变，分别对应 `K.hideBottomBar` 和 `K.hideTopBar`。移动端音量百分数与桌面音量上限继续允许旧备份中的整数，读取结果统一为双精度数。
+
 ## 按钮和备份
 
 操作节点使用 `action`、`title`、`description` 和 `icon`。新增操作时在 `SettingAction`、生成器及编辑器允许列表登记，并在 `CatalogTile` 绑定处理逻辑。破坏性操作参考 `clearCache` 的确认处理。导入和打开链接都不会自动执行按钮。

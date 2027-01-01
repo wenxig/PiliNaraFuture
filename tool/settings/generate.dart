@@ -32,6 +32,7 @@ void main(List<String> args) {
   final ids = <String>{};
   final addresses = <String>{};
   final dependencies = <String, String>{};
+  final defaults = <String, String>{};
   final switches = <String>{};
   final names = <String>{};
   String literal(Object? v) {
@@ -61,6 +62,17 @@ void main(List<String> args) {
     if (!ids.add(id as String)) throw FormatException('重复节点 $id');
     if (n['platform'] != null && n['platform'] != 'mobile') {
       throw FormatException('未知平台 $id');
+    }
+    if (n.containsKey('defaultFrom')) {
+      final source = n['defaultFrom'];
+      if (n['type'] != 'bool' ||
+          n['key'] is! String ||
+          n.containsKey('default') ||
+          source is! String ||
+          !RegExp(r'^[a-zA-Z]\w*$').hasMatch(source)) {
+        throw FormatException('非法开关默认来源 $id');
+      }
+      defaults[n['key'] as String] = source;
     }
     if (n['enabledBy'] != null) {
       if (n['key'] == null) throw FormatException('条件缺少字段 $id');
@@ -207,6 +219,10 @@ void main(List<String> args) {
             'DoubleKey._($address, ${value.toDouble()}, $min, $max${precision == null ? '' : ', $precision'})',
           'String' when value is String =>
             'TextKey._($address, ${jsonEncode(value).replaceAll(r"$", r"\$")})',
+          'bool' when defaults.containsKey(key) =>
+            'BoolKey._inherit($address, K.${defaults[key]})',
+          'bool' when value == 'mobile' || value == 'ios' =>
+            'BoolKey._forDevice($address, _DeviceDefault.$value)',
           'bool' when value is bool => 'BoolKey._($address, $value)',
           'ShortsBackgroundMode'
               when ['blurredCover', 'black'].contains(value) =>
@@ -263,11 +279,13 @@ void main(List<String> args) {
       .map((root) => built[root])
       .whereType<String>()
       .join(',\n');
-  for (final name in dependencies.keys) {
-    final visited = <String>{name};
-    for (var dep = dependencies[name]; dep != null; dep = dependencies[dep]) {
-      if (!switches.contains(dep)) throw FormatException('未知开关 $dep');
-      if (!visited.add(dep)) throw FormatException('循环依赖 $name');
+  for (final graph in [dependencies, defaults]) {
+    for (final name in graph.keys) {
+      final visited = <String>{name};
+      for (var dep = graph[name]; dep != null; dep = graph[dep]) {
+        if (!switches.contains(dep)) throw FormatException('未知开关 $dep');
+        if (!visited.add(dep)) throw FormatException('循环依赖 $name');
+      }
     }
   }
   if (args.contains('--check')) {

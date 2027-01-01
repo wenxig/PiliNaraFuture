@@ -572,7 +572,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   Set<int> dmState = <int>{};
   final DanmakuSegments segments = playbackSegments();
   final fullDanmakuSettings = signal(0);
-  late final fullDanmaku = signal((prefs.stored(K.fullDanmaku) ?? false));
+  late final fullDanmaku = signal(prefs.read(K.fullDanmaku));
   final danmakuMergeRevision = signal(0);
   String get midHash => getCrc32(
     ascii.encode(activeAccounts.main.mid.toString()),

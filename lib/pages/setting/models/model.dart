@@ -85,8 +85,7 @@ class SplitModel extends SettingsModel {
   Widget get widget => SetSwitchItem(
     title: effectiveTitle,
     subtitle: effectiveSubtitle,
-    setKey: switchModel.setKey,
-    defaultVal: switchModel.defaultVal,
+    field: switchModel.field,
     onChanged: switchModel.onChanged,
     needReboot: switchModel.needReboot,
     leading: normalModel.leading,
@@ -197,8 +196,7 @@ class SwitchModel extends SettingsModel {
   final bool inverted;
   @override
   final String? title;
-  final String setKey;
-  final bool defaultVal;
+  final BoolKey field;
   final ValueChanged<bool>? onChanged;
   final bool needReboot;
   final void Function(BuildContext context)? onTap;
@@ -209,17 +207,15 @@ class SwitchModel extends SettingsModel {
     super.contentPadding,
     super.titleStyle,
     required String this.title,
-    required this.setKey,
+    required this.field,
     this.inverted = false,
-    this.defaultVal = false,
     this.onChanged,
     this.needReboot = false,
     this.onTap,
   });
 
   const SwitchModel.split({
-    required this.setKey,
-    this.defaultVal = false,
+    required this.field,
     this.needReboot = false,
     this.onChanged,
     this.onTap,
@@ -236,8 +232,7 @@ class SwitchModel extends SettingsModel {
     inverted: inverted,
     title: title!,
     subtitle: subtitle,
-    setKey: setKey,
-    defaultVal: defaultVal,
+    field: field,
     onChanged: onChanged,
     needReboot: needReboot,
     leading: leading,

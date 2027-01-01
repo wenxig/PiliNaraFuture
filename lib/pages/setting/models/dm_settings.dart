@@ -19,7 +19,6 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get dmSettings => [
@@ -36,36 +35,31 @@ List<SettingsModel> get dmSettings => [
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_df761931'),
     leading: const Icon(CustomIcons.dm_settings),
-    setKey: SettingBoxKey.danmakuMassiveMode,
-    defaultVal: true,
+    field: K.danmakuMassiveMode,
     onChanged: (value) => DanmakuOptions.danmakuMassiveMode = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_774b9d0b'),
     leading: const Icon(CustomIcons.dm_settings),
-    setKey: SettingBoxKey.danmakuStatic2Scroll,
-    defaultVal: false,
+    field: K.danmakuStatic2Scroll,
     onChanged: (value) => DanmakuOptions.danmakuStatic2Scroll = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_a00f69bd'),
     leading: const Icon(CustomIcons.dm_settings),
-    setKey: SettingBoxKey.danmakuFixedV,
-    defaultVal: false,
+    field: K.danmakuFixedV,
     onChanged: (value) => DanmakuOptions.danmakuFixedV = value,
   ),
 
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_3cee5be3'),
     leading: const Icon(Icons.live_tv),
-    setKey: SettingBoxKey.enableShowLiveDanmaku,
-    defaultVal: true,
+    field: K.enableShowLiveDanmaku,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_24dd5d06'),
     leading: const Icon(CustomIcons.dm_settings),
-    setKey: SettingBoxKey.fullDanmaku,
-    defaultVal: false,
+    field: K.fullDanmaku,
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_4dba62bf'),
@@ -86,9 +80,8 @@ List<SettingsModel> get dmSettings => [
     title: tr('pages.setting.models.dm_settings.small'),
     subtitle: tr('pages.setting.models.dm_settings.small_hint'),
     leading: const Icon(Icons.format_size),
-    setKey: SettingBoxKey.enableSmallDanmaku,
+    field: K.enableSmallDanmaku,
     inverted: true,
-    defaultVal: true,
     onChanged: (value) => DanmakuOptions.enableSmallDanmaku = value,
   ),
   sliderSetting(
@@ -159,23 +152,20 @@ List<SettingsModel> get dmSettings => [
     title: tr('pages.setting.models.dm_settings.title_ecb5e756'),
     subtitle: tr('pages.setting.models.dm_settings.subtitle_16f5dfa1'),
     leading: const Icon(CustomIcons.dm_settings),
-    setKey: SettingBoxKey.enableShowDanmaku,
-    defaultVal: true,
+    field: K.enableShowDanmaku,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_6a8913d2'),
     subtitle: tr('pages.setting.models.dm_settings.subtitle_cb22cb3d'),
     leading: const Icon(Icons.person_off_outlined),
-    setKey: SettingBoxKey.enableDanmakuMask,
-    defaultVal: false,
+    field: K.enableDanmakuMask,
   ),
   if (PlatformUtils.isMobile)
     SwitchModel(
       title: tr('pages.setting.models.dm_settings.title_9bbd8f6e'),
       subtitle: tr('pages.setting.models.dm_settings.subtitle_391cbae5'),
       leading: const Icon(Icons.touch_app_outlined),
-      setKey: SettingBoxKey.enableTapDm,
-      defaultVal: true,
+      field: K.enableTapDm,
     ),
   NormalModel(
     title: tr('pages.setting.models.dm_settings.title_ffcef9ad'),
@@ -190,8 +180,7 @@ List<SettingsModel> get dmSettings => [
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_1fe4c1a1'),
     leading: const Icon(MdiIcons.gradientHorizontal),
-    setKey: SettingBoxKey.showVipDanmaku,
-    defaultVal: true,
+    field: K.showVipDanmaku,
   ),
   NormalModel(
     title: tr('pages.setting.models.dm_settings.title_19549363'),

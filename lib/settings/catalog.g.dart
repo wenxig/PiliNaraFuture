@@ -34,6 +34,8 @@ abstract final class K {
   static const enableGradientBg = BoolKey._('enableGradientBg', false);
   static const defaultTextScale = DoubleKey._('textScale', 1.0, null, null);
   static const mainTabBarView = BoolKey._('mainTabBarView', true);
+  static const hideTopBar = BoolKey._forDevice('hideSearchBar', _DeviceDefault.mobile);
+  static const hideBottomBar = BoolKey._forDevice('hideTabBar', _DeviceDefault.mobile);
   static const floatingNavBar = BoolKey._('floatingNavBar', false);
   static const alwaysBottomNav = BoolKey._('alwaysBottomNav', false);
   static const enableMYBar = BoolKey._('enableMYBar', false);
@@ -64,6 +66,7 @@ abstract final class K {
   static const applyFilterToHotVideos = BoolKey._('applyFilterToHotVideos', false);
   static const applyFilterToRankVideos = BoolKey._('applyFilterToRankVideos', false);
   static const applyFilterToSearch = BoolKey._('applyFilterToSearch', false);
+  static const dynamicsWaterfallFlow = BoolKey._inherit('dynamicsWaterfallFlow', K.horizontalScreen);
   static const dynamicsShowAllFollowedUp = BoolKey._('dynamicsShowAllFollowedUp', true);
   static const dynamicsShowSelfUp = BoolKey._('dynamicsShowSelfUp', true);
   static const expandDynLivePanel = BoolKey._('expandDynLivePanel', false);
@@ -127,6 +130,7 @@ abstract final class K {
   static const showFsLockBtn = BoolKey._('showFsLockBtn', true);
   static const showFsLockBtnRight = BoolKey._('showFsLockBtnRight', false);
   static const showFsScreenshotBtn = BoolKey._('showFsScreenshotBtn', true);
+  static const showBatteryLevel = BoolKey._forDevice('showBatteryLevel', _DeviceDefault.mobile);
   static const enableOnlineTotal = BoolKey._('enableOnlineTotal', true);
   static const enableDmCount = BoolKey._('enableDmCount', true);
   static const enableLongShowControl = BoolKey._('enableLongShowControl', false);
@@ -167,6 +171,8 @@ abstract final class K {
   static const cacheVideoFit = IntKey._('video.cacheVideoFit', 1, null, null);
   static const setSystemBrightness = BoolKey._('setSystemBrightness', true);
   static const mixWithOthers = BoolKey._('mixWithOthers', true);
+  static const playerVolume = DoubleKey._('playerVolume', 100.0, null, null);
+  static const maxVolume = DoubleKey._('maxVolume', 2.0, null, null);
   static const enableAppVolume = BoolKey._('enableAppVolume', false);
   static const appVolume = DoubleKey._('appVolume', 1.0, null, null);
   static const enableVolumeBoost = BoolKey._('enableVolumeBoost', false);
@@ -178,6 +184,7 @@ abstract final class K {
   static const enableDanmakuMask = BoolKey._('enableDanmakuMask', false);
   static const pipNoDanmaku = BoolKey._('pipNoDanmaku', false);
   static const showVipDanmaku = BoolKey._('showVipDanmaku', true);
+  static const fullDanmaku = BoolKey._('fullDanmaku', false);
   static const enableTapDm = BoolKey._('enableTapDm', true);
   static const danmakuShowArea = DoubleKey._('danmakuShowArea', 1.0, null, null, 2);
   static const danmakuOpacity = DoubleKey._('danmakuOpacity', 0.8, null, null, 2);
@@ -233,6 +240,7 @@ abstract final class K {
   static const showMedal = BoolKey._('showMedal', true);
   static const enableWordRe = BoolKey._('enableWordRe', true);
   static const swapReplyLikeDislike = BoolKey._('swapReplyLikeDislike', false);
+  static const slideDismissReplyPage = BoolKey._forDevice('slideDismissReplyPage', _DeviceDefault.ios);
   static const antiGoodsReply = BoolKey._('antiGoodsReply', true);
   static const replyMinLevel = IntKey._('replyMinLevel', 0, null, null);
   static const banWordForReply = TextKey._('banWordForReply', "");
@@ -260,6 +268,7 @@ abstract final class K {
   static const historyPause = BoolKey._('localCache.historyPause', false);
   static const saveReply = BoolKey._('saveReply', true);
   static const enableCommAntifraud = BoolKey._('enableCommAntifraud', true);
+  static const biliSendCommAntifraud = BoolKey._('biliSendCommAntifraud', false);
   static const enableCreateDynAntifraud = BoolKey._('enableCreateDynAntifraud', true);
   static const enableHttp2 = BoolKey._('enableHttp2', true);
   static const retryCount = IntKey._('retryCount', 2, null, null);
@@ -327,8 +336,6 @@ abstract final class K {
   static const defaultHomePage = StoredKey<int>._('defaultHomePage', _scalar<int>, NavigationBarType.values);
   static const tabBarSort = StoredKey<List<int>>._('tabBarSort', _intList);
   static const navBarSort = StoredKey<List<int>>._('navBarSort', _intList);
-  static const hideTopBar = StoredKey<bool>._('hideSearchBar', _scalar<bool>);
-  static const hideBottomBar = StoredKey<bool>._('hideTabBar', _scalar<bool>);
   static const barHideType = StoredKey<int>._('barHideType', _scalar<int>, BarHideType.values);
   static const floatingNavBarStyle = StoredKey<int>._('floatingNavBarStyle', _scalar<int>, FloatingNavBarStyle.values);
   static const sideBarThreshold = StoredKey<num>._('sideBarThreshold', _scalar<num>);
@@ -343,7 +350,6 @@ abstract final class K {
   static const rcmdLoadLimit = StoredKey<int>._('rcmdLoadLimit', _scalar<int>);
   static const recommendBlockedMids = StoredKey<Map<int,String>>._('localCache.recommendBlockedMids', _midMap);
   static const defaultDynamicType = StoredKey<int>._('defaultDynamicType', _scalar<int>, DynamicsTabType.values);
-  static const dynamicsWaterfallFlow = StoredKey<bool>._('dynamicsWaterfallFlow', _scalar<bool>);
   static const dynamicDetailRatio = StoredKey<List<num>>._('dynamicDetailRatio', _numbers);
   static const upPanelPosition = StoredKey<int>._('upPanelPosition', _scalar<int>, UpPanelPosition.values);
   static const dynamicsBlockedMids = StoredKey<Set<int>>._('localCache.dynamicsBlockedMids', _midSet);
@@ -356,7 +362,6 @@ abstract final class K {
   static const doubleTapForwardZone = StoredKey<int>._('doubleTapForwardZone', _scalar<int>);
   static const fullScreenMode = StoredKey<int>._('fullScreenMode', _scalar<int>, FullScreenMode.values);
   static const fullscreenLayout = StoredKey<Map<String,Object?>>._('fullscreenLayout', _object);
-  static const showBatteryLevel = StoredKey<bool>._('showBatteryLevel', _scalar<bool>);
   static const btmProgressBehavior = StoredKey<int>._('btmProgressBehavior', _scalar<int>, BtmProgressBehavior.values);
   static const dmChartSource = StoredKey<int>._('dmChartSource', _scalar<int>);
   static const videoPaneRatio = StoredKey<num>._('videoPaneRatio', _scalar<num>);
@@ -383,13 +388,10 @@ abstract final class K {
   static const defaultAudioQaCellular = StoredKey<int>._('defaultAudioQaCellular', _scalar<int>);
   static const audioOutput = StoredKey<String>._('audioOutput', _scalar<String>);
   static const audioDelayMs = StoredKey<int>._('audioDelayMs', _rounded);
-  static const playerVolume = StoredKey<num>._('playerVolume', _scalar<num>);
-  static const maxVolume = StoredKey<num>._('maxVolume', _scalar<num>);
   static const volume = StoredKey<num>._('video.volume', _scalar<num>);
   static const lastEnabledAudioNormalization = StoredKey<String>._('lastEnabledAudioNormalization', _scalar<String>);
   static const loudnessTarget = StoredKey<int>._('loudnessTarget', _rounded);
   static const loudnessStrength = StoredKey<int>._('loudnessStrength', _rounded);
-  static const fullDanmaku = StoredKey<bool>._('fullDanmaku', _scalar<bool>);
   static const danmakuFontScale = StoredKey<num>._('danmakuFontScale', _scalar<num>);
   static const danmakuFontScaleFS = StoredKey<num>._('danmakuFontScaleFS', _scalar<num>);
   static const danmakuStrokeWidth = StoredKey<num>._('strokeWidth', _scalar<num>);
@@ -412,7 +414,6 @@ abstract final class K {
   static const replySortType = StoredKey<int>._('replySortType', _scalar<int>, ReplySortType.values);
   static const reply2SortType = StoredKey<int>._('reply2SortType', _scalar<int>, ReplySortType.values);
   static const replyLengthLimit = StoredKey<int>._('replyLengthLimit', _scalar<int>);
-  static const slideDismissReplyPage = StoredKey<bool>._('slideDismissReplyPage', _scalar<bool>);
   static const blockReplyAtCount = StoredKey<int>._('blockReplyAtCount', _scalar<int>);
   static const replyBlockedMids = StoredKey<Map<int,String>>._('localCache.replyBlockedMids', _midMap);
   static const aiReplyFilter = StoredKey<Map<String,Object?>>._('aiReplyFilter', _object);
@@ -430,7 +431,6 @@ abstract final class K {
   static const blackMids = StoredKey<Set<int>>._('localCache.blackMids', _midSet);
   static const whitelistMids = StoredKey<Map<int,String>>._('localCache.whitelistMids', _midMap);
   static const remarkMids = StoredKey<Map<int,String>>._('localCache.remarkMids', _midMap);
-  static const biliSendCommAntifraud = StoredKey<bool>._('biliSendCommAntifraud', _scalar<bool>);
   static const CDNService = StoredKey<String>._('CDNService', _scalar<String>, cdn.CDNService.values);
   static const customCDNUrl = StoredKey<String>._('customCDNUrl', _scalar<String>);
   static const cdnNodeRegion = StoredKey<String>._('localCache.cdnNodeRegion', _scalar<String>);
@@ -477,8 +477,6 @@ const storedFields = <String, StoredKey<Object>>{
   'defaultHomePage': K.defaultHomePage,
   'tabBarSort': K.tabBarSort,
   'navBarSort': K.navBarSort,
-  'hideSearchBar': K.hideTopBar,
-  'hideTabBar': K.hideBottomBar,
   'barHideType': K.barHideType,
   'floatingNavBarStyle': K.floatingNavBarStyle,
   'sideBarThreshold': K.sideBarThreshold,
@@ -493,7 +491,6 @@ const storedFields = <String, StoredKey<Object>>{
   'rcmdLoadLimit': K.rcmdLoadLimit,
   'localCache.recommendBlockedMids': K.recommendBlockedMids,
   'defaultDynamicType': K.defaultDynamicType,
-  'dynamicsWaterfallFlow': K.dynamicsWaterfallFlow,
   'dynamicDetailRatio': K.dynamicDetailRatio,
   'upPanelPosition': K.upPanelPosition,
   'localCache.dynamicsBlockedMids': K.dynamicsBlockedMids,
@@ -506,7 +503,6 @@ const storedFields = <String, StoredKey<Object>>{
   'doubleTapForwardZone': K.doubleTapForwardZone,
   'fullScreenMode': K.fullScreenMode,
   'fullscreenLayout': K.fullscreenLayout,
-  'showBatteryLevel': K.showBatteryLevel,
   'btmProgressBehavior': K.btmProgressBehavior,
   'dmChartSource': K.dmChartSource,
   'videoPaneRatio': K.videoPaneRatio,
@@ -533,13 +529,10 @@ const storedFields = <String, StoredKey<Object>>{
   'defaultAudioQaCellular': K.defaultAudioQaCellular,
   'audioOutput': K.audioOutput,
   'audioDelayMs': K.audioDelayMs,
-  'playerVolume': K.playerVolume,
-  'maxVolume': K.maxVolume,
   'video.volume': K.volume,
   'lastEnabledAudioNormalization': K.lastEnabledAudioNormalization,
   'loudnessTarget': K.loudnessTarget,
   'loudnessStrength': K.loudnessStrength,
-  'fullDanmaku': K.fullDanmaku,
   'danmakuFontScale': K.danmakuFontScale,
   'danmakuFontScaleFS': K.danmakuFontScaleFS,
   'strokeWidth': K.danmakuStrokeWidth,
@@ -562,7 +555,6 @@ const storedFields = <String, StoredKey<Object>>{
   'replySortType': K.replySortType,
   'reply2SortType': K.reply2SortType,
   'replyLengthLimit': K.replyLengthLimit,
-  'slideDismissReplyPage': K.slideDismissReplyPage,
   'blockReplyAtCount': K.blockReplyAtCount,
   'localCache.replyBlockedMids': K.replyBlockedMids,
   'aiReplyFilter': K.aiReplyFilter,
@@ -580,7 +572,6 @@ const storedFields = <String, StoredKey<Object>>{
   'localCache.blackMids': K.blackMids,
   'localCache.whitelistMids': K.whitelistMids,
   'localCache.remarkMids': K.remarkMids,
-  'biliSendCommAntifraud': K.biliSendCommAntifraud,
   'CDNService': K.CDNService,
   'customCDNUrl': K.customCDNUrl,
   'localCache.cdnNodeRegion': K.cdnNodeRegion,
@@ -616,6 +607,8 @@ const registeredFields = <String, ReadKey<Object>>{
   'enableGradientBg': K.enableGradientBg,
   'textScale': K.defaultTextScale,
   'mainTabBarView': K.mainTabBarView,
+  'hideSearchBar': K.hideTopBar,
+  'hideTabBar': K.hideBottomBar,
   'floatingNavBar': K.floatingNavBar,
   'alwaysBottomNav': K.alwaysBottomNav,
   'enableMYBar': K.enableMYBar,
@@ -646,6 +639,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'applyFilterToHotVideos': K.applyFilterToHotVideos,
   'applyFilterToRankVideos': K.applyFilterToRankVideos,
   'applyFilterToSearch': K.applyFilterToSearch,
+  'dynamicsWaterfallFlow': K.dynamicsWaterfallFlow,
   'dynamicsShowAllFollowedUp': K.dynamicsShowAllFollowedUp,
   'dynamicsShowSelfUp': K.dynamicsShowSelfUp,
   'expandDynLivePanel': K.expandDynLivePanel,
@@ -709,6 +703,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'showFsLockBtn': K.showFsLockBtn,
   'showFsLockBtnRight': K.showFsLockBtnRight,
   'showFsScreenshotBtn': K.showFsScreenshotBtn,
+  'showBatteryLevel': K.showBatteryLevel,
   'enableOnlineTotal': K.enableOnlineTotal,
   'enableDmCount': K.enableDmCount,
   'enableLongShowControl': K.enableLongShowControl,
@@ -749,6 +744,8 @@ const registeredFields = <String, ReadKey<Object>>{
   'video.cacheVideoFit': K.cacheVideoFit,
   'setSystemBrightness': K.setSystemBrightness,
   'mixWithOthers': K.mixWithOthers,
+  'playerVolume': K.playerVolume,
+  'maxVolume': K.maxVolume,
   'enableAppVolume': K.enableAppVolume,
   'appVolume': K.appVolume,
   'enableVolumeBoost': K.enableVolumeBoost,
@@ -760,6 +757,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'enableDanmakuMask': K.enableDanmakuMask,
   'pipNoDanmaku': K.pipNoDanmaku,
   'showVipDanmaku': K.showVipDanmaku,
+  'fullDanmaku': K.fullDanmaku,
   'enableTapDm': K.enableTapDm,
   'danmakuShowArea': K.danmakuShowArea,
   'danmakuOpacity': K.danmakuOpacity,
@@ -815,6 +813,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'showMedal': K.showMedal,
   'enableWordRe': K.enableWordRe,
   'swapReplyLikeDislike': K.swapReplyLikeDislike,
+  'slideDismissReplyPage': K.slideDismissReplyPage,
   'antiGoodsReply': K.antiGoodsReply,
   'replyMinLevel': K.replyMinLevel,
   'banWordForReply': K.banWordForReply,
@@ -842,6 +841,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'localCache.historyPause': K.historyPause,
   'saveReply': K.saveReply,
   'enableCommAntifraud': K.enableCommAntifraud,
+  'biliSendCommAntifraud': K.biliSendCommAntifraud,
   'enableCreateDynAntifraud': K.enableCreateDynAntifraud,
   'enableHttp2': K.enableHttp2,
   'retryCount': K.retryCount,
