@@ -36,6 +36,20 @@
 
 这个现象与 [Flutter 的预热帧行为](https://api.flutter.dev/flutter/scheduler/SchedulerBinding/scheduleWarmUpFrame.html)一致。公开接口不能逐帧确认原因。仍按实际未配对数量保留 `unreportedFrames`，上表 UI 和光栅只使用已收到时序的帧。首个已配对帧单独看光栅仍超过 60 Hz 的 16.67 毫秒预算。
 
+## 额外实验 · 预编译语言表
+
+保留并行组与相同的测量入口，在隔离工程中用两份 JSON 生成两个 Dart 常量字符串映射。系统语言选择相应常量，跳过应用启动时的资源读取、解码和校验步骤。测试时仍保留两份原始资源。对照两次 x86_64 Profile 包的压缩条目，应用代码增加 224,047 字节。两份原始语言文件合计 207,061 字节。即使移除这两份文件，预计仍多 16,986 字节。增量打包的空白填充不计入条目体积。
+
+| 五次重启中位数（毫秒） | 并行组 | 预编译实验 |
+|---|---:|---:|
+| 语言资源 | 196.06 | 29.76 |
+| 存储恢复 | 305.97 | 316.71 |
+| 绑定后到首次绘制回调 | 481.23 | 509.23 |
+| 导航就绪 | 820.76 | 873.15 |
+| Android 显示窗口 | 2,812 | 2,780 |
+
+预编译缩短了语言准备阶段。存储耗时仍高，无法将前面的增长单独归因于语言解码竞争。并行后总时间受更慢的任务影响，导航就绪没有稳定收益。暂保留 JSON 和现有翻译流程。[实验输入](launch-prefab.json) · [实验统计](launch-prefab-summary.json)
+
 ## 复算
 
 每个输入数组按启动顺序排列。[测量说明](../../performance-recording.md#复测启动)列出系统与应用时间的含义。计时单位按字段名后缀区分。
@@ -45,7 +59,7 @@
 - `ea5848b21` 并行恢复应用存储和语言资源，移除逐帧编号观测。复用上一组的构建目录和版本元数据，核对过应用代码与本次提交一致。[输入](launch-fast.json) · [统计](launch-fast-summary.json)
 
 ```sh
-for group in eager lazy fast; do
+for group in eager lazy fast prefab; do
   file=".docs/performance/paired/launch-$group"
   .fvm/flutter_sdk/bin/dart tool/performance/launch_summary.dart "$file.json" | cmp - "$file-summary.json"
 done
