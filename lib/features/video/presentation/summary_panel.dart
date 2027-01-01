@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
+import 'package:pilinarafuture/common/widgets/gesture/slide.dart';
 import 'package:pilinarafuture/models_new/video/video_ai_conclusion/model_result.dart';
 import 'package:pilinarafuture/models_new/video/video_ai_conclusion/part_outline.dart';
-import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 
 class AiConclusionPanel extends CommonSlidePage {

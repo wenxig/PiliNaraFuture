@@ -12,12 +12,12 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/download/page/view.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
 import 'package:pilinarafuture/pages/download/widgets/entry_actions.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 
 /// 合集卡片：一个 UGC 合集就是一个合集，PGC 一季走 [PageInfoItem]。
 ///

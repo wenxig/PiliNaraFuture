@@ -2,10 +2,10 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/features/video/presentation/action_item.dart';
 import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 
 enum UgcActionType {

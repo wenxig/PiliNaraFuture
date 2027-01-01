@@ -9,12 +9,12 @@ import 'package:pilinarafuture/features/dynamics/application/submission.dart';
 import 'package:pilinarafuture/features/dynamics/data/feed_session.dart';
 import 'package:pilinarafuture/features/dynamics/data/post_request.dart';
 import 'package:pilinarafuture/features/dynamics/domain/post_payload.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/publisher.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/visibility.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
 
-abstract class PostEditor<W extends CommonRichTextPubPage>
-    extends CommonRichTextPubPageState<W> {
+abstract class PostEditor<W extends RichTextComposer>
+    extends RichTextComposerState<W> {
   Widget withProgress(Widget child) => SignalBuilder(
     builder: (_) {
       final busy = submitting;

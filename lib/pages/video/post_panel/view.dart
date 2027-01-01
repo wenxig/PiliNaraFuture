@@ -2,6 +2,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/common/widgets/gesture/slide.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
@@ -17,7 +18,6 @@ import 'package:pilinarafuture/models/common/sponsor_block/action_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
-import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 
 class PostPanel extends CommonSlidePage {
   const PostPanel({

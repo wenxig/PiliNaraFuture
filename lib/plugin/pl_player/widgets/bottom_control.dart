@@ -5,9 +5,9 @@ import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/player/presentation/control_button.dart';
+import 'package:pilinarafuture/features/player/presentation/download_speed.dart';
 import 'package:pilinarafuture/features/player/presentation/progress_chart.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';

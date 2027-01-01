@@ -15,6 +15,7 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
+import 'package:pilinarafuture/common/widgets/search_text.dart';
 import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -70,7 +71,6 @@ import 'package:pilinarafuture/models_new/video/video_stein_edgeinfo/data.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/end_screen_state.dart';
 import 'package:pilinarafuture/pages/video/medialist/view.dart';

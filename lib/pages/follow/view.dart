@@ -29,7 +29,6 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
-import 'package:pilinarafuture/utils/parse_int.dart';
 
 class FollowPage extends StatefulWidget {
   const FollowPage({super.key, this.userId, this.userName});
@@ -39,11 +38,6 @@ class FollowPage extends StatefulWidget {
 
   @override
   State<FollowPage> createState() => _FollowPageState();
-
-  static void toFollowPage({dynamic mid, String? name}) {
-    if (mid == null) return;
-    nav.open(RouteId.follow, arguments: {'mid': safeToInt(mid), 'name': name});
-  }
 }
 
 class _FollowPageState extends State<FollowPage>

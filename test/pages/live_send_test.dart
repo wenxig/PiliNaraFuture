@@ -6,12 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/publish_route.dart';
 import 'package:pilinarafuture/domain/composer.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/publisher.dart';
 import 'package:pilinarafuture/features/live/presentation/chat_draft.dart';
 import 'package:pilinarafuture/models_new/live/live_emote/emoticon.dart';
-import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/live_emote/view.dart';
 import 'package:pilinarafuture/pages/live_room/send_danmaku/view.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
@@ -101,7 +101,7 @@ void main() {
           ),
         );
       await tester.pumpAndSettle();
-      final input = tester.state<CommonRichTextPubPageState<LiveSendDmPanel>>(
+      final input = tester.state<RichTextComposerState<LiveSendDmPanel>>(
         find.byType(LiveSendDmPanel),
       );
       final panel =

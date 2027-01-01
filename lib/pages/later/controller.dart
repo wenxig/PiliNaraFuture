@@ -10,8 +10,8 @@ import 'package:pilinarafuture/models/common/later_view_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/later/data.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
-import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
 import 'package:pilinarafuture/pages/later/base_controller.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 

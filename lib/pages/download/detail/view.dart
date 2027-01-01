@@ -14,8 +14,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show MultiSelectMixin, RemovableSelection;
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/pages/download/download_action_mixin.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
@@ -24,6 +22,8 @@ import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart'
+    show MultiSelectMixin, RemovableSelection;
 import 'package:pilinarafuture/state/signals.dart';
 
 /// 视频页内的条目列表：视频/分P 页 → 条目（分P 或番剧分集）。

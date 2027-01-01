@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/download_speed.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/bottom_control.dart';
 import 'package:pilinarafuture/state/signals.dart';

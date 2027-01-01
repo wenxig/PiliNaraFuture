@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import '../discovery/fixtures.dart';
-
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,8 +7,11 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/data/assignment.dart';
 import 'package:pilinarafuture/features/shorts/presentation/interaction.dart';
+import 'package:pilinarafuture/features/video/application/reactions.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
 import 'package:pilinarafuture/models_new/video/video_relation/data.dart';
+
+import '../discovery/fixtures.dart';
 
 const _video = ShortsVideo(
   bvid: 'BV17x411w7KC',
@@ -29,7 +30,7 @@ void main() {
     'a delayed relationship read only updates fields without newer writes',
     () async {
       final pending = Completer<LoadingState<VideoRelation>>();
-      final liked = Completer<bool>();
+      final liked = Completer<LoadingState<ReactionReceipt>>();
       final writes = <bool>[];
       final actions = ShortsInteraction(
         _video,
@@ -45,7 +46,7 @@ void main() {
       final toggled = actions.toggleLike();
       final double = actions.likeIfNeeded();
       expect(writes, [true]);
-      liked.complete(true);
+      liked.complete(const Success(ReactionReceipt(like: true)));
       expect(await toggled, isTrue);
       expect(await double, isTrue);
       actions.updateFavCount(1);
@@ -68,7 +69,7 @@ void main() {
   test('main A → B → A invalidates pending writes and hidden pages stop relationship reads', () async {
     final tokens = <CancelToken>[];
     final requests = <Completer<LoadingState<VideoRelation>>>[];
-    final reply = Completer<bool>();
+    final reply = Completer<LoadingState<ReactionReceipt>>();
     final actions = ShortsInteraction(
       _video,
       read: ({required bvid, cancelToken}) {
@@ -93,7 +94,9 @@ void main() {
     for (final read in requests.take(2)) {
       read.complete(Success(VideoRelation.fromJson({'like': true})));
     }
-    reply.complete(true);
+    reply.complete(
+      const Success(ReactionReceipt(like: true, message: 'stale')),
+    );
     expect(await pending, isFalse);
     await first;
     expect(actions.meta.liked, isFalse);

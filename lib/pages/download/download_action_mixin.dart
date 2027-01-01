@@ -6,7 +6,7 @@ import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 

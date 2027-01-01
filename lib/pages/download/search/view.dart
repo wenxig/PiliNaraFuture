@@ -7,12 +7,12 @@ import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/pages/download/download_action_mixin.dart';
 import 'package:pilinarafuture/pages/download/search/controller.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 
 class DownloadSearchPage extends StatefulWidget {
   const DownloadSearchPage({super.key});

@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
+import 'package:pilinarafuture/common/widgets/search_text.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/tabs.dart';
@@ -15,7 +16,6 @@ import 'package:pilinarafuture/features/live/domain/room_rules.dart';
 import 'package:pilinarafuture/features/live/presentation/blocks.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_info_by_user/shield_user_list.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
 class LiveDmBlockPage extends StatefulWidget {

@@ -17,12 +17,11 @@ import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/design/user_info_type.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
+import 'package:pilinarafuture/features/people/presentation/navigation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/member/info.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
-import 'package:pilinarafuture/pages/fan/view.dart';
-import 'package:pilinarafuture/pages/follow/view.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
 import 'package:pilinarafuture/pages/video/member/controller.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
@@ -389,11 +388,15 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
         num = userStat['follower'] != null
             ? NumUtils.numFormat(userStat['follower'])
             : '';
-        onTap = () =>
-            FansPage.toFansPage(mid: widget.mid, name: memberInfoModel.name);
+        onTap = () => openMemberList(
+          MemberList.fans,
+          mid: widget.mid,
+          name: memberInfoModel.name,
+        );
       case UserInfoType.follow:
         num = userStat['following'] ?? '';
-        onTap = () => FollowPage.toFollowPage(
+        onTap = () => openMemberList(
+          MemberList.following,
           mid: widget.mid,
           name: memberInfoModel.name,
         );

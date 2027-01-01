@@ -5,7 +5,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart'
+import 'package:pilinarafuture/presentation/multi_select.dart'
     show MultiSelectMixin, RemovableSelection;
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/state/signals.dart';

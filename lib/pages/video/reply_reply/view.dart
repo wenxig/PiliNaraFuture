@@ -7,6 +7,7 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
+import 'package:pilinarafuture/common/widgets/gesture/slide.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/simple_colored_box.dart';
@@ -27,7 +28,6 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
-import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';

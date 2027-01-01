@@ -1,16 +1,15 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async' show Timer, unawaited;
 
-import 'package:pilinarafuture/platform/environment.dart';
-
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart'
     show MissingPluginException, PlatformException;
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show NativePlayer;
+import 'package:pilinarafuture/utils/utils.dart';
 
 class PlaybackDownloadSpeed extends StatefulWidget {
   const PlaybackDownloadSpeed({

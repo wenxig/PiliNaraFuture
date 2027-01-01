@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/expandable.dart';
+import 'package:pilinarafuture/common/widgets/gesture/slide.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/bars.dart';
@@ -27,7 +28,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/ai_chat/timestamp_parser.dart';
-import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
 import 'package:pilinarafuture/settings/ai_profiles.dart';

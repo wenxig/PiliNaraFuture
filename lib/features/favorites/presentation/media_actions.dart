@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 
 /// The backend expects reverse display order for favorites, forward order for
 /// watch later. Preserve the exact list from the instant the user acted.

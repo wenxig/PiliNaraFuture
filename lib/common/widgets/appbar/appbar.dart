@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 
 class MultiSelectAppBarWidget extends StatelessWidget
     implements PreferredSizeWidget {

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/image_viewer/hero_dialog_route.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
+import 'package:pilinarafuture/design/motion/publish_route.dart';
 
 void main() {
   const panel = SizedBox.expand(key: ValueKey('panel'));

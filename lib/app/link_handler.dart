@@ -6,6 +6,8 @@ import 'package:pilinarafuture/features/audio/presentation/navigation.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/ballot.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/features/favorites/presentation/navigation.dart';
+import 'package:pilinarafuture/features/people/presentation/navigation.dart';
+import 'package:pilinarafuture/features/people/presentation/real_name.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
@@ -14,9 +16,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
-import 'package:pilinarafuture/pages/fan/view.dart';
-import 'package:pilinarafuture/pages/follow/view.dart';
-import 'package:pilinarafuture/pages/follow_type/followed/view.dart';
 import 'package:pilinarafuture/router/links.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/bubble/input.dart';
@@ -27,7 +26,6 @@ import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -121,7 +119,7 @@ final class AppLinkHandler extends LinkNavigation {
               if (path.startsWith('/realname')) {
                 final context = nav.navigatorKey.currentContext;
                 if (context == null || !context.mounted) return false;
-                RequestUtils.showUserRealName(context, mid);
+                showUserRealName(context, mid);
                 return true;
               }
               nav.space(mid, off: off, preventDuplicates: false);
@@ -498,13 +496,13 @@ final class AppLinkHandler extends LinkNavigation {
       void toType({required String mid, required String? type}) {
         switch (type) {
           case 'follow':
-            FollowPage.toFollowPage(mid: mid);
+            openMemberList(MemberList.following, mid: mid);
             break;
           case 'fans':
-            FansPage.toFansPage(mid: mid);
+            openMemberList(MemberList.fans, mid: mid);
             break;
           case 'followed':
-            FollowedPage.toFollowedPage(mid: mid);
+            openMemberList(MemberList.followed, mid: mid);
             break;
           default:
             nav.space(mid, off: off, preventDuplicates: false);

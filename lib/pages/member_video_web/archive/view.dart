@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/common/widgets/search_text.dart';
 import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_web.dart';
@@ -7,7 +8,6 @@ import 'package:pilinarafuture/models_new/member/search_archive/data.dart';
 import 'package:pilinarafuture/models_new/member/search_archive/vlist.dart';
 import 'package:pilinarafuture/pages/member_video_web/archive/controller.dart';
 import 'package:pilinarafuture/pages/member_video_web/base/view.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/video-web/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';

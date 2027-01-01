@@ -11,10 +11,10 @@ import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show MultiSelectMixin, RemovableSelection;
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart'
+    show MultiSelectMixin, RemovableSelection;
 import 'package:pilinarafuture/state/signals.dart';
 
 class DownloadingPage extends StatefulWidget {

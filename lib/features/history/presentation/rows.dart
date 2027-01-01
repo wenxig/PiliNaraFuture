@@ -11,7 +11,7 @@ import 'package:pilinarafuture/features/history/data/source.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/history/data.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 
 Future<bool> confirmHistoryDeletion(BuildContext context) => showConfirmDialog(

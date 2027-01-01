@@ -6,8 +6,8 @@ import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/presentation/control_button.dart';
 import 'package:pilinarafuture/features/player/presentation/control_labels.dart';
+import 'package:pilinarafuture/features/video/presentation/action_item.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 
 /// 不附带业务动作的播放器控件外观，供布局编辑器展示完整控件集合。
 class PlayerControlFace extends StatelessWidget {

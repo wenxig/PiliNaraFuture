@@ -10,7 +10,7 @@ import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/search/presentation/input.dart';
 import 'package:pilinarafuture/features/search/presentation/results.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 

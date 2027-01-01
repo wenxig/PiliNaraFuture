@@ -6,19 +6,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/common/widgets/composer/plain_text.dart';
+import 'package:pilinarafuture/design/motion/publish_route.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/pages/common/publish/common_text_pub_page.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 
-class _Composer extends CommonTextPubPage {
+class _Composer extends PlainTextComposer {
   const _Composer({super.key, super.onSave}) : super(initialValue: 'draft');
   @override
   State<_Composer> createState() => _ComposerState();
 }
 
-class _ComposerState extends CommonTextPubPageState<_Composer> {
+class _ComposerState extends PlainTextComposerState<_Composer> {
   final posts = <Completer<void>>[];
   @override
   Future<void> onPublish() => onCustomPublish();

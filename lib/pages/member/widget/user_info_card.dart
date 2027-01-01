@@ -17,6 +17,7 @@ import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/design/user_info_type.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/presentation/medal.dart';
+import 'package:pilinarafuture/features/people/presentation/navigation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
@@ -26,9 +27,6 @@ import 'package:pilinarafuture/models_new/space/space/followings_followed_upper.
 import 'package:pilinarafuture/models_new/space/space/images.dart';
 import 'package:pilinarafuture/models_new/space/space/live.dart';
 import 'package:pilinarafuture/models_new/space/space/pr_info.dart';
-import 'package:pilinarafuture/pages/fan/view.dart';
-import 'package:pilinarafuture/pages/follow/view.dart';
-import 'package:pilinarafuture/pages/follow_type/followed/view.dart';
 import 'package:pilinarafuture/pages/member/collection/header.dart';
 import 'package:pilinarafuture/pages/member/widget/header_layout_widget.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
@@ -107,10 +105,15 @@ class UserInfoCard extends StatelessWidget {
     switch (type) {
       case UserInfoType.fan:
         count = card.fans;
-        onTap = () => FansPage.toFansPage(mid: card.mid, name: card.name);
+        onTap = () =>
+            openMemberList(MemberList.fans, mid: card.mid, name: card.name);
       case UserInfoType.follow:
         count = card.attention;
-        onTap = () => FollowPage.toFollowPage(mid: card.mid, name: card.name);
+        onTap = () => openMemberList(
+          MemberList.following,
+          mid: card.mid,
+          name: card.name,
+        );
       case UserInfoType.like:
         count = card.likes?.likeNum;
     }
@@ -899,7 +902,8 @@ class UserInfoCard extends StatelessWidget {
       ),
     );
     return PressTarget(
-      onTap: () => FollowedPage.toFollowedPage(mid: card.mid, name: card.name),
+      onTap: () =>
+          openMemberList(MemberList.followed, mid: card.mid, name: card.name),
       child: child,
     );
   }

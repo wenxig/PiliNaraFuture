@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart'
+import 'package:pilinarafuture/presentation/multi_select.dart'
     show MultiSelectMixin, RemovableSelection;
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';

@@ -8,10 +8,10 @@ import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/entrance.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
     show CommandDm, DmWebViewReply;
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/pages/danmaku/entrance.dart';
 import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/storage/boxes.dart';

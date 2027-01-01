@@ -9,8 +9,8 @@ import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 
 class FavPgcItem extends StatelessWidget {
   const FavPgcItem({

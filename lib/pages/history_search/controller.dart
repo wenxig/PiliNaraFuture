@@ -4,7 +4,7 @@ import 'package:pilinarafuture/features/history/presentation/rows.dart';
 import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/models_new/history/data.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 
 class HistorySearchController
     extends SearchResults<HistoryData, HistoryItemModel>

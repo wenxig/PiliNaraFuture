@@ -13,8 +13,8 @@ import 'package:pilinarafuture/settings/visuals.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/chat_bottom_panel_ext.dart';
 
-abstract class CommonPublishPage<T> extends StatefulWidget {
-  const CommonPublishPage({
+abstract class ComposerPanel<T> extends StatefulWidget {
+  const ComposerPanel({
     super.key,
     this.initialValue,
     this.imageLengthLimit = 9,
@@ -30,8 +30,7 @@ abstract class CommonPublishPage<T> extends StatefulWidget {
   final PanelType panelType;
 }
 
-abstract class CommonPublishPageState<T extends CommonPublishPage>
-    extends State<T>
+abstract class ComposerPanelState<T extends ComposerPanel> extends State<T>
     with WidgetsBindingObserver {
   int get openingAuthor => activeAccounts.mainRevision.value;
   late final int _author;

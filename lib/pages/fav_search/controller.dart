@@ -8,7 +8,7 @@ import 'package:pilinarafuture/models/common/fav_order_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/state/signals.dart';
 

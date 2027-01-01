@@ -4,6 +4,30 @@ import '../tool/check_architecture.dart';
 import '../tool/contracts/motion.dart';
 
 void main() {
+  test('non-route UI and helpers cannot pull in a concrete page', () {
+    const target = 'pages/detail/view.dart';
+    final files = [
+      'app/links.dart',
+      'common/widgets/row.dart',
+      'features/video/presentation/buttons.dart',
+      'utils/open.dart',
+      'routes/detail/page.dart',
+    ];
+    final graph = Architecture({
+      target: Source(target, ''),
+      for (final path in files)
+        path: Source(
+          path,
+          "import 'package:pilinarafuture/pages/detail/view.dart';",
+        ),
+    });
+    expect(
+      graph.violations.where((v) => v.contains('importing a page')),
+      hasLength(4),
+    );
+    expect(graph.violations, isNot(contains(contains('routes/detail'))));
+  });
+
   test('retired settings facade cannot be reintroduced', () {
     const file = 'utils/storage_pref.dart';
     final graph = Architecture({file: Source(file, 'class Example {}')});
@@ -184,7 +208,7 @@ void main() {
     expect(graph.violations, everyElement(contains('HTTP cannot present UI')));
   });
 
-  test('only the app composes routes with pages and network lookups', () {
+  test('only routes build pages and the router cannot do network lookups', () {
     final graph = Architecture({
       'main.dart': Source('main.dart', "import 'app/pages.dart';"),
       'app/pages.dart': Source(
@@ -205,6 +229,7 @@ void main() {
     expect(
       graph.violations,
       unorderedEquals([
+        contains('app/pages.dart -> pages/home.dart'),
         contains('router/navigation.dart -> app/pages.dart'),
         contains('router/navigation.dart -> pages/home.dart'),
         contains('router/navigation.dart -> http/feed.dart'),

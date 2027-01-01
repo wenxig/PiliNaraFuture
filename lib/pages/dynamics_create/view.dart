@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart' hide showTimePicker;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
+import 'package:pilinarafuture/common/widgets/composer/discard_guard.dart';
 import 'package:pilinarafuture/common/widgets/composer/field.dart';
 import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
@@ -26,6 +27,7 @@ import 'package:pilinarafuture/domain/composer.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/features/dynamics/domain/post_payload.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/post_editor.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/publisher.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/reserve.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/vote.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -34,14 +36,12 @@ import 'package:pilinarafuture/models/dynamics/result.dart' show PicModel;
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_reserve_info/data.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
-import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
-import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/view.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 
-class CreateDynPanel extends CommonRichTextPubPage {
+class CreateDynPanel extends RichTextComposer {
   const CreateDynPanel({
     super.key,
     super.imageLengthLimit = 18,

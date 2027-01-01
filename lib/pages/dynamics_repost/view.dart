@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/common/widgets/composer/discard_guard.dart';
 import 'package:pilinarafuture/common/widgets/composer/field.dart';
 import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -13,16 +14,15 @@ import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/dynamics/domain/post_payload.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/post_editor.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/publisher.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
-import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
-import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
-class RepostPanel extends CommonRichTextPubPage {
+class RepostPanel extends RichTextComposer {
   const RepostPanel({
     super.key,
     this.item,

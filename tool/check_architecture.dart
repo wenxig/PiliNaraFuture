@@ -213,6 +213,12 @@ final class Architecture {
           yield 'Missing dependency: $file -> $target';
         }
         final destination = moduleOf(target);
+        if (destination == 'pages' &&
+            !_models.contains(module) &&
+            !const {'pages', 'routes', 'plugin'}.contains(module)) {
+          yield 'Use a route or an independent component instead of importing a page: $file -> $target';
+          continue;
+        }
         if (destination == 'package:get') {
           yield 'Use owned state and Navigator instead of global lookups: $file -> $target';
         }
@@ -252,7 +258,7 @@ final class Architecture {
           yield 'Design components cannot depend on features or services: $file -> $target';
         }
         if (module == 'router' &&
-            const {'pages', 'http', 'grpc'}.contains(destination)) {
+            const {'http', 'grpc'}.contains(destination)) {
           yield 'Navigation needs an injected builder or resolver: $file -> $target';
         }
         final allowed = switch (module) {

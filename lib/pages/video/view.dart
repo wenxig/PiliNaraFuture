@@ -40,6 +40,7 @@ import 'package:pilinarafuture/features/player/presentation/window_transition.da
 import 'package:pilinarafuture/features/player/presentation/window_video.dart';
 import 'package:pilinarafuture/features/video/presentation/header_motion.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/summary_panel.dart';
 import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/episode_panel_type.dart';
@@ -52,7 +53,6 @@ import 'package:pilinarafuture/pages/ai_chat/view.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/danmaku/view.dart';
 import 'package:pilinarafuture/pages/episode_panel/view.dart';
-import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
 import 'package:pilinarafuture/pages/video/chat.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/discussion.dart';

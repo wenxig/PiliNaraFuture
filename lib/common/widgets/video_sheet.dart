@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/fractionally_sized_box.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
+import 'package:pilinarafuture/design/motion/publish_route.dart';
 
 Future<void>? showVideoBottomSheet(
   BuildContext context, {

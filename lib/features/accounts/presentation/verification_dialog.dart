@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/accounts/presentation/native_geetest.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/login/geetest/native_geetest.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/plugin/linux_webview.dart';

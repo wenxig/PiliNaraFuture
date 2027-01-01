@@ -5,7 +5,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/fav/fav_note/list.dart';
-import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 
 class FavNoteController
     extends SelectionPageModel<List<FavNoteItemModel>?, FavNoteItemModel> {

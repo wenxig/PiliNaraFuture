@@ -39,6 +39,7 @@ import 'package:pilinarafuture/design/time_range_editor.dart';
 import 'package:pilinarafuture/design/value_menu.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/danmaku/presentation/actions.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/entrance.dart';
 import 'package:pilinarafuture/features/danmaku/presentation/like_control.dart';
 import 'package:pilinarafuture/features/player/domain/double_tap_type.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
@@ -56,7 +57,6 @@ import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     as ugc;
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
-import 'package:pilinarafuture/pages/danmaku/entrance.dart';
 import 'package:pilinarafuture/pages/danmaku/mask/clip_driver.dart';
 import 'package:pilinarafuture/pages/danmaku/mask/geometry.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/bottom_control.dart'

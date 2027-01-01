@@ -84,3 +84,6 @@ mixin DeleteItemMixin<R, T> on ListQuery<R, T>, MultiSelectMixin<T>
     }
   }
 }
+
+abstract class SelectionPageModel<R, T> = ListPageModel<R, T>
+    with MultiSelectMixin<T>, DeleteItemMixin;

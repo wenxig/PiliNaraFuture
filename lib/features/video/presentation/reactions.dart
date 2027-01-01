@@ -7,8 +7,8 @@ import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/video/application/reactions.dart';
+import 'package:pilinarafuture/features/video/presentation/coins.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/video/pay_coins/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 mixin TripleMixin {

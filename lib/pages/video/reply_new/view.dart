@@ -20,6 +20,7 @@ import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/composer.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/publisher.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
@@ -27,7 +28,6 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart' show FilePicModel;
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
-import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/pages/video/reply_search_item/view.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
@@ -39,7 +39,7 @@ import 'package:pilinarafuture/utils/latex_to_unicode.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
-class ReplyPage extends CommonRichTextPubPage {
+class ReplyPage extends RichTextComposer {
   const ReplyPage({
     super.key,
     super.items,
@@ -73,7 +73,7 @@ class ReplyPage extends CommonRichTextPubPage {
   State<ReplyPage> createState() => _ReplyPageState();
 }
 
-class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
+class _ReplyPageState extends RichTextComposerState<ReplyPage> {
   @override
   int get openingAuthor => widget.author ?? super.openingAuthor;
 

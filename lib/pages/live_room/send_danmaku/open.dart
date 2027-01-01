@@ -3,13 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
+import 'package:pilinarafuture/design/motion/publish_route.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/composer.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_danmaku/danmaku_msg.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/medal/medal_mixin.dart';
 import 'package:pilinarafuture/pages/live_room/send_danmaku/view.dart';

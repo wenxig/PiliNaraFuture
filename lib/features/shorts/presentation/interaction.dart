@@ -3,12 +3,15 @@ import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/action_scope.dart';
 import 'package:pilinarafuture/domain/in_flight.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
+import 'package:pilinarafuture/features/video/application/reactions.dart';
+import 'package:pilinarafuture/features/video/data/like.dart';
 import 'package:pilinarafuture/http/transport/request_slot.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -16,7 +19,6 @@ import 'package:pilinarafuture/models/shorts_video.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_relation/data.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 
 class ShortsMeta {
   VideoDetailData? detail;
@@ -42,7 +44,7 @@ class ShortsInteraction extends ChangeNotifier with FavMixin {
   ShortsInteraction(
     this.video, {
     this.read = VideoHttp.videoRelation,
-    this.writeLike = RequestUtils.setVideoLike,
+    this.writeLike = sendVideoLike,
   }) {
     _main.addListener(_accountChanged);
   }
@@ -51,7 +53,8 @@ class ShortsInteraction extends ChangeNotifier with FavMixin {
     CancelToken? cancelToken,
   })
   read;
-  final Future<bool> Function(String bvid, bool liked) writeLike;
+  final Future<LoadingState<ReactionReceipt>> Function(String bvid, bool liked)
+  writeLike;
   final _main = activeAccounts.mainRevision;
   final _relation = RequestSlot();
   final _like = InFlight<int, bool>();
@@ -143,8 +146,16 @@ class ShortsInteraction extends ChangeNotifier with FavMixin {
     final owner = _main.value;
     return _like.run(owner, () async {
       final next = !meta.liked;
-      if (!await writeLike(video.bvid, next)) return false;
+      final result = await writeLike(video.bvid, next);
       if (_disposed || owner != _main.value) return false;
+      if (result case Success(:final response)) {
+        if (response.message case final message?) {
+          SmartDialog.showToast(message);
+        }
+      } else {
+        result.toast();
+        return false;
+      }
       _likeVersion++;
       meta
         ..liked = next

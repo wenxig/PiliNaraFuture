@@ -1,17 +1,18 @@
-import 'package:pilinarafuture/pages/common/publish/common_publish_page.dart';
-import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:material_ui/material_ui.dart';
 
-abstract class CommonTextPubPage extends CommonPublishPage<String> {
-  const CommonTextPubPage({
+import 'package:pilinarafuture/common/widgets/composer/panel.dart';
+import 'package:pilinarafuture/utils/feed_back.dart';
+
+abstract class PlainTextComposer extends ComposerPanel<String> {
+  const PlainTextComposer({
     super.key,
     super.initialValue,
     super.onSave,
   });
 }
 
-abstract class CommonTextPubPageState<T extends CommonTextPubPage>
-    extends CommonPublishPageState<T> {
+abstract class PlainTextComposerState<T extends PlainTextComposer>
+    extends ComposerPanelState<T> {
   @override
   late final TextEditingController editController;
 

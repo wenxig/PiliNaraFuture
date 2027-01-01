@@ -7,7 +7,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/history/data.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/models_new/history/tab.dart';
-import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
 class HistoryController

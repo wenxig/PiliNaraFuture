@@ -10,12 +10,12 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/danmaku/application/featured.dart';
 import 'package:pilinarafuture/features/danmaku/data/commands.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/entrance.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/transport/request_slot.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
-import 'package:pilinarafuture/pages/danmaku/entrance.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 

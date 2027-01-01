@@ -8,7 +8,7 @@ import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 
 typedef ChangeFollow = Future<LoadingState<String>> Function({

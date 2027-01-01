@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/features/video/application/description.dart';
 import 'package:pilinarafuture/features/video/presentation/description.dart';
+import 'package:pilinarafuture/features/video/presentation/summary_panel.dart';
 import 'package:pilinarafuture/models_new/video/video_ai_conclusion/model_result.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/desc_v2.dart';
-import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 
 const _id = 'aB2-4_67xZ9';

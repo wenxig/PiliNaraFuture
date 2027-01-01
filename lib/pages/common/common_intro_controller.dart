@@ -12,6 +12,7 @@ import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
 import 'package:pilinarafuture/features/video/application/introduction.dart';
 import 'package:pilinarafuture/features/video/application/reactions.dart';
+import 'package:pilinarafuture/features/video/data/like.dart';
 import 'package:pilinarafuture/features/video/presentation/reactions.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -82,18 +83,8 @@ abstract class CommonIntroController extends ViewModel
   }
 
   @override
-  void actionLikeVideo() => react(.like, () async {
-    final next = !hasLike.peek();
-    final result = await VideoHttp.likeVideo(bvid: bvid, type: next);
-    return result.mapSuccess(
-      (value) => ReactionReceipt(
-        like: next,
-        message: next
-            ? value
-            : tr('pages.video.introduction.ugc.controller.showtoast_341f41d6'),
-      ),
-    );
-  });
+  void actionLikeVideo() =>
+      react(.like, () => sendVideoLike(bvid, !hasLike.peek()));
 
   @override
   final Signal<VideoDetailData> videoDetail = signal(VideoDetailData());

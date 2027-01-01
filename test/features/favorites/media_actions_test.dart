@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/presentation/media_actions.dart';
-import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 
 final class _Media extends SelectionPageModel<List<_Row>, _Row>

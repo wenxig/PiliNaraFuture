@@ -7,12 +7,12 @@ import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/publisher.dart';
 import 'package:pilinarafuture/features/live/presentation/chat_draft.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
 import 'package:pilinarafuture/pages/live_emote/view.dart';
 
-class LiveSendDmPanel extends CommonRichTextPubPage {
+class LiveSendDmPanel extends RichTextComposer {
   final int roomId;
   final Widget medal;
   final ChatEditor editor;
@@ -32,8 +32,7 @@ class LiveSendDmPanel extends CommonRichTextPubPage {
   State<LiveSendDmPanel> createState() => _LiveSendDmPanelState();
 }
 
-class _LiveSendDmPanelState
-    extends CommonRichTextPubPageState<LiveSendDmPanel> {
+class _LiveSendDmPanelState extends RichTextComposerState<LiveSendDmPanel> {
   @override
   Widget build(BuildContext context) {
     return ViewSafeArea(

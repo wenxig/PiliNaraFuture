@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/access.dart';
+import 'package:pilinarafuture/features/accounts/application/verification.dart';
 import 'package:pilinarafuture/features/accounts/data/login_response.dart';
 import 'package:pilinarafuture/models/login/captcha_config.dart';
 
@@ -22,6 +23,90 @@ void main() {
     requestOptions: RequestOptions(),
     data: {'code': code, 'data': data},
   );
+  test('a proof is complete and bound to the registration token', () {
+    const fields = {
+      'geetest_challenge': 'returned',
+      'geetest_seccode': 'code',
+      'geetest_validate': 'value',
+    };
+    for (final key in fields.keys) {
+      expect(parseProof(initial, {...fields, key: ''}), isNull);
+      expect(parseProof(initial, {...fields, key: false}), isNull);
+    }
+    expect(parseProof(initial, {...fields, 'token': 'foreign'}), (
+      challenge: 'returned',
+      seccode: 'code',
+      validate: 'value',
+      token: 'old',
+    ));
+  });
+
+  test(
+    'verification stops on dismissal, stale proofs or disposal at any stage',
+    () async {
+      const data = {
+        'token': 'old',
+        'geetest': {'gt': 'gt', 'challenge': 'old'},
+      };
+      for (final stop in [
+        'initial',
+        'register',
+        'present',
+        'dismissed',
+        'replaced',
+        'validate',
+        'done',
+      ]) {
+        var active = stop != 'initial';
+        final calls = <String>[];
+        final result = await verifyVoucher(
+          'voucher',
+          current: () => active,
+          register: (voucher) async {
+            calls.add('register');
+            expect(voucher, 'voucher');
+            if (stop == 'register') active = false;
+            return const Success(data);
+          },
+          present: (registration) async {
+            calls.add('present');
+            expect(registration, initial);
+            if (stop == 'present') active = false;
+            if (stop == 'dismissed') return null;
+            return (
+              challenge: 'returned',
+              seccode: 'code',
+              validate: 'value',
+              token: stop == 'replaced' ? 'new' : 'old',
+            );
+          },
+          validate:
+              ({
+                required challenge,
+                required seccode,
+                required token,
+                required validate,
+              }) async {
+                calls.add('validate');
+                expect(
+                  [challenge, seccode, token, validate],
+                  ['returned', 'code', 'old', 'value'],
+                );
+                if (stop == 'validate') active = false;
+                return const Success({'is_valid': 1, 'grisk_id': 'ok'});
+              },
+        );
+        expect(calls, switch (stop) {
+          'initial' => <String>[],
+          'register' => ['register'],
+          'present' || 'dismissed' || 'replaced' => ['register', 'present'],
+          _ => ['register', 'present', 'validate'],
+        });
+        expect(result, stop == 'done' ? const Success('ok') : null);
+      }
+    },
+  );
+
   test('login responses only take the documented branches used by the existing client', () {
     const url =
         'https://example.test/?gee_gt=gt&gee_challenge=old&recaptcha_token=old';

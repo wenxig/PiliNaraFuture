@@ -24,6 +24,17 @@ void main(List<String> args) {
   }
   const release = '2.4.0-next.4';
   for (final target in build.targets) {
+    final variant = Directory('tool/variants/$target/lib');
+    if (variant.existsSync()) {
+      for (final file in variant.listSync(recursive: true).whereType<File>()) {
+        if (!file.path.endsWith('.dart')) continue;
+        final base = File('lib${file.path.substring(variant.path.length)}');
+        check(
+          base.existsSync(),
+          'Missing default for platform override: ${file.path}',
+        );
+      }
+    }
     final numeric = {
       'ios',
       'macos',

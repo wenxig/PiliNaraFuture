@@ -1,5 +1,6 @@
-import 'package:pilinarafuture/platform/environment.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/platform/environment.dart';
 
 class SearchText extends StatelessWidget {
   final String text;

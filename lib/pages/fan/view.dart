@@ -11,7 +11,6 @@ import 'package:pilinarafuture/pages/follow_type/widgets/item.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/parse_int.dart';
 
 class FansPage extends StatefulWidget {
   const FansPage({
@@ -30,13 +29,6 @@ class FansPage extends StatefulWidget {
 
   @override
   State<FansPage> createState() => _FansPageState();
-
-  static void toFansPage({dynamic mid, String? name}) {
-    if (mid == null) {
-      return;
-    }
-    nav.open(RouteId.fan, arguments: {'mid': safeToInt(mid), 'name': name});
-  }
 }
 
 class _FansPageState extends FollowTypePageState<FansPage> with ModelOwner {

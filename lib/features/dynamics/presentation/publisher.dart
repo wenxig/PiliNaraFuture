@@ -10,6 +10,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
 import 'package:pilinarafuture/common/widgets/composer/controller.dart';
 import 'package:pilinarafuture/common/widgets/composer/field.dart';
+import 'package:pilinarafuture/common/widgets/composer/panel.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart'
     hide CacheManager;
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
@@ -23,6 +24,7 @@ import 'package:pilinarafuture/domain/composer.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/dynamics/data/images.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/mentions.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/common/publish_panel_type.dart';
@@ -31,8 +33,6 @@ import 'package:pilinarafuture/models/dynamics/result.dart'
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/models_new/emote/emote.dart' as e;
 import 'package:pilinarafuture/models_new/live/live_emote/emoticon.dart';
-import 'package:pilinarafuture/pages/common/publish/common_publish_page.dart';
-import 'package:pilinarafuture/pages/dynamics_mention/view.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -41,9 +41,8 @@ import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 
-abstract class CommonRichTextPubPage
-    extends CommonPublishPage<List<RichTextItem>> {
-  const CommonRichTextPubPage({
+abstract class RichTextComposer extends ComposerPanel<List<RichTextItem>> {
+  const RichTextComposer({
     super.key,
     this.items,
     this.pics,
@@ -57,8 +56,8 @@ abstract class CommonRichTextPubPage
   final List<PicModel>? pics;
 }
 
-abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
-    extends CommonPublishPageState<T> {
+abstract class RichTextComposerState<T extends RichTextComposer>
+    extends ComposerPanelState<T> {
   final key = GlobalKey<RichTextFieldState>();
   late final imagePicker = ImagePicker();
   late final ListSignal<PicModel> imageList;

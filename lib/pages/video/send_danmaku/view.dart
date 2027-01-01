@@ -5,6 +5,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/common/widgets/composer/plain_text.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
@@ -19,12 +20,11 @@ import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/publish_panel_type.dart';
 import 'package:pilinarafuture/models/danmaku/record.dart';
-import 'package:pilinarafuture/pages/common/publish/common_text_pub_page.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 typedef VideoMessage = ({String text, int mode, int fontSize, Color color});
 
-class SendDanmakuPanel extends CommonTextPubPage {
+class SendDanmakuPanel extends PlainTextComposer {
   final Future<LoadingState<void>> Function(VideoMessage message) send;
 
   // config
@@ -44,7 +44,7 @@ class SendDanmakuPanel extends CommonTextPubPage {
   State<SendDanmakuPanel> createState() => _SendDanmakuPanelState();
 }
 
-class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
+class _SendDanmakuPanelState extends PlainTextComposerState<SendDanmakuPanel> {
   late final Signal<int> _mode;
   late final Signal<int> _fontSize;
   late final Signal<Color> _color;

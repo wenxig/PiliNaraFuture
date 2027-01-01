@@ -28,9 +28,9 @@ import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/presentation/private_page.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/publisher.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg;
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/pages/whisper_detail/controller.dart';
 import 'package:pilinarafuture/pages/whisper_detail/widget/chat_item.dart';
@@ -46,7 +46,7 @@ import 'package:pilinarafuture/utils/feed_back.dart';
 const _kMaxExtent = 625.0;
 const _kConstraints = BoxConstraints(maxWidth: _kMaxExtent);
 
-class WhisperDetailPage extends CommonRichTextPubPage {
+class WhisperDetailPage extends RichTextComposer {
   final Conversation input;
 
   const WhisperDetailPage({
@@ -59,8 +59,7 @@ class WhisperDetailPage extends CommonRichTextPubPage {
   State<WhisperDetailPage> createState() => _WhisperDetailPageState();
 }
 
-class _WhisperDetailPageState
-    extends CommonRichTextPubPageState<WhisperDetailPage>
+class _WhisperDetailPageState extends RichTextComposerState<WhisperDetailPage>
     with ModelOwner {
   int _revision = 0;
   @override

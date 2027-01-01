@@ -23,13 +23,11 @@ import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/access.dart';
 import 'package:pilinarafuture/features/accounts/application/qr_login.dart';
 import 'package:pilinarafuture/features/accounts/presentation/switcher.dart';
+import 'package:pilinarafuture/features/accounts/presentation/verification.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/login/captcha_config.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
-import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
 import 'package:pilinarafuture/pages/login/phone_verification.dart';
 import 'package:pilinarafuture/pages/login/web_login_view.dart';
 import 'package:pilinarafuture/platform/environment.dart';
@@ -55,7 +53,8 @@ class _LoginPageState extends State<LoginPage>
       vsync: this,
       onLoggedIn: _close,
       chooseRoles: () => showAccountSwitcher(context),
-      captcha: _showCaptcha,
+      captcha: (challenge) =>
+          presentChallenge(context, challenge, notifySuccess: true),
       checkPhone: (check, number, challenges) => showAppDialog<LoginAccount>(
         context: context,
         builder: (_) => PhoneVerification(
@@ -66,42 +65,6 @@ class _LoginPageState extends State<LoginPage>
       ),
     ),
   );
-
-  Future<CaptchaProof?> _showCaptcha(LoginCaptcha registration) async {
-    Map<String, dynamic>? result;
-    try {
-      result = await GeetestWebviewDialog.geetest(
-        context,
-        registration.gt,
-        registration.challenge,
-      );
-    } catch (_) {
-      if (mounted) {
-        SmartDialog.showToast(tr('pages.login.controller.showtoast_30a3b20e'));
-      }
-      return null;
-    }
-    if (!mounted || result == null) return null;
-    if (result
-        case {
-          'geetest_validate': final String validate,
-          'geetest_seccode': final String seccode,
-          'geetest_challenge': final String challenge,
-        }
-        when validate.isNotEmpty &&
-            seccode.isNotEmpty &&
-            challenge.isNotEmpty) {
-      SmartDialog.showToast(tr('pages.login.controller.showtoast_498b04f0'));
-      return (
-        challenge: challenge,
-        validate: validate,
-        seccode: seccode,
-        token: registration.token,
-      );
-    }
-    SmartDialog.showToast(tr('pages.login.controller.showtoast_75e221c9'));
-    return null;
-  }
 
   Widget _loginButton(VoidCallback action) => SignalBuilder(
     builder: (_) => OutlinedButton.icon(
