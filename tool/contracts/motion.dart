@@ -10,6 +10,10 @@ final class MotionAudit extends RecursiveAstVisitor<void> {
     'DialogRoute': ('design/motion/modal.dart', 'appDialogRoute'),
     'TabController': ('design/motion/tabs.dart', 'AppTabController'),
     'DefaultTabController': ('design/motion/tabs.dart', 'AppTabs'),
+    'NoDeadlineTapGestureRecognizer': (
+      'common/widgets/gesture/linked_content.dart',
+      'TextLinks.tap()',
+    ),
     'AnimatedSize': ('design/motion/size.dart', 'MotionSize'),
   };
 

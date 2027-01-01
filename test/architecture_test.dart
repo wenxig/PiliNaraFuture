@@ -1,7 +1,7 @@
+import 'package:flutter_test/flutter_test.dart';
+
 import '../tool/check_architecture.dart';
 import '../tool/contracts/motion.dart';
-
-import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
@@ -14,6 +14,7 @@ void main() {
         m.showModalBottomSheet(context:context);
         final route = new DialogRoute<String>();
         const AnimatedSize();
+        NoDeadlineTapGestureRecognizer()..onTap = action;
         // showDialog(context:context);
         const PressTarget(onTap:action,child:Text("action"));
         showAppDialog(context:context);
@@ -26,7 +27,13 @@ void main() {
         'void open() => showDialog();',
         motion: audit,
       );
-      expect(audit.violations, hasLength(4));
+      Source(
+        'common/widgets/gesture/linked_content.dart',
+        'void makeTap() => NoDeadlineTapGestureRecognizer();',
+        motion: audit,
+      );
+      expect(audit.violations, hasLength(5));
+      expect(audit.violations.last, contains('TextLinks.tap()'));
       expect(audit.counts, {'PressTarget': 1, 'showAppDialog': 1});
       expect(audit.manualTaps['pages/example.dart'], hasLength(1));
     },

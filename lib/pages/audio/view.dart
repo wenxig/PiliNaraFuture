@@ -6,7 +6,7 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
@@ -685,29 +685,34 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
                             Icons.headphones_outlined,
                             color: colorScheme.outline,
                           ),
-                          Text.rich(
-                            TextSpan(
-                              children: [
+                          Flexible(
+                            child: LinkBuilder(
+                              linkOwner: audioItem,
+                              builder: (context, links) => Text.rich(
                                 TextSpan(
-                                  text:
-                                      ' ${NumUtils.numFormat(audioItem.stat.view)}   '
-                                      '${DateFormatUtils.dateFormat(audioItem.arc.publish.toInt(), long: DateFormatUtils.longFormatD)}   ',
-                                ),
-                                TextSpan(
-                                  text: audioItem.arc.displayedOid,
-                                  style: TextStyle(
-                                    color: colorScheme.secondary,
-                                  ),
-                                  recognizer: NoDeadlineTapGestureRecognizer()
-                                    ..onTap = () => Utils.copyText(
-                                      audioItem.arc.displayedOid,
+                                  children: [
+                                    TextSpan(
+                                      text:
+                                          ' ${NumUtils.numFormat(audioItem.stat.view)}   '
+                                          '${DateFormatUtils.dateFormat(audioItem.arc.publish.toInt(), long: DateFormatUtils.longFormatD)}   ',
                                     ),
+                                    TextSpan(
+                                      text: audioItem.arc.displayedOid,
+                                      style: TextStyle(
+                                        color: colorScheme.secondary,
+                                      ),
+                                      recognizer: links.tap()
+                                        ..onTap = () => Utils.copyText(
+                                          audioItem.arc.displayedOid,
+                                        ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: colorScheme.outline,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: colorScheme.outline,
+                                ),
+                              ),
                             ),
                           ),
                         ],

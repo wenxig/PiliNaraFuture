@@ -1,5 +1,3 @@
-import 'dart:math' show pow;
-
 abstract final class DurationUtils {
   static String formatDuration(num? seconds) {
     if (seconds == null || seconds == 0) {
@@ -18,16 +16,29 @@ abstract final class DurationUtils {
   }
 
   static final _splitRegex = RegExp(r'[:：]');
+
+  /// Keep invalid or overflowing time codes as ordinary selectable text.
+  static Duration? tryTimestamp(String text) {
+    // All supported platforms must represent the result in microseconds.
+    const maxSeconds = 9007199254740991 ~/ Duration.microsecondsPerSecond;
+    var seconds = 0;
+    for (final field in text.split(_splitRegex)) {
+      final value = int.tryParse(field, radix: 10);
+      if (value == null || value < 0 || value > maxSeconds - seconds * 60) {
+        return null;
+      }
+      seconds = seconds * 60 + value;
+    }
+    return Duration(seconds: seconds);
+  }
+
   static int parseDuration(String? data) {
     if (data == null || data.isEmpty) {
       return 0;
     }
-    List<int> split = data.split(_splitRegex).reversed.map(int.parse).toList();
-    int duration = 0;
-    for (int i = 0; i < split.length; i++) {
-      duration += split[i] * pow(60, i).toInt();
-    }
-    return duration;
+    final value = tryTimestamp(data);
+    if (value == null) throw FormatException('Invalid duration', data);
+    return value.inSeconds;
   }
 
   static String formatDurationBetween(int startMillis, int endMillis) =>

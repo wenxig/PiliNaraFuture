@@ -5,16 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/expandable.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadScrollPhysics;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/translucent_column.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
@@ -25,11 +22,12 @@ import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
-import 'package:pilinarafuture/http/sponsor_block.dart';
+import 'package:pilinarafuture/features/segments/application/reupload.dart';
+import 'package:pilinarafuture/features/segments/data/reupload.dart';
+import 'package:pilinarafuture/features/video/presentation/description.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_ai_conclusion/model_result.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/desc_v2.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/staff.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat.dart';
@@ -47,10 +45,8 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -307,9 +303,14 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     ),
     if (videoDetail.descV2 case final descV2? when descV2.isNotEmpty) ...[
       const SizedBox(height: 8),
-      SelectionText.rich(
-        buildDesc(descV2),
-        style: const TextStyle(height: 1.4),
+      VideoDescription(
+        items: descV2,
+        onSeek: (position) {
+          if (videoDetailCtr.ownsPlayback) {
+            videoDetailCtr.plPlayerController.seekTo(position);
+          }
+        },
+        reupload: _reupload,
       ),
     ],
     NoTranslucentArea(
@@ -560,188 +561,26 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     );
   }
 
-  static final RegExp urlRegExp = RegExp(
-    Constants.urlRegex.pattern + r'|av\d+|bv[a-z\d]{10}|(?:\d+[:：])?\d+[:：]\d+',
-    caseSensitive: false,
-  );
-
-  static final youtubeRegExp = RegExp(
-    r'(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-z0-9_\-]{11})',
-    caseSensitive: false,
-  );
-
-  TextSpan buildDesc(List<DescV2> descV2) {
-    // type
-    // 1 普通文本
-    // 2 @用户
-    final List<TextSpan> spanChildren = descV2.map((currentDesc) {
-      switch (currentDesc.type) {
-        case 1:
-          final List<InlineSpan> spanChildren = <InlineSpan>[];
-          currentDesc.rawText?.splitMapJoin(
-            urlRegExp,
-            onMatch: (Match match) {
-              final matchStr = match[0]!;
-              final matchStrLowerCase = matchStr.toLowerCase();
-              if (matchStrLowerCase.startsWith('http')) {
-                spanChildren.add(
-                  TextSpan(
-                    text: matchStr,
-                    style: TextStyle(color: colorScheme.primary),
-                    recognizer: NoDeadlineTapGestureRecognizer()
-                      ..onTap = () async {
-                        if (videoDetailCtr
-                            .plPlayerController
-                            .enableSponsorBlock) {
-                          final duration =
-                              videoDetailCtr.data.timeLength ??
-                              videoDetailCtr
-                                  .plPlayerController
-                                  .durationInMilliseconds;
-                          if (duration > 0) {
-                            final ytbId = youtubeRegExp
-                                .firstMatch(matchStr)
-                                ?.group(1);
-                            if (ytbId != null) {
-                              final bvid = videoDetailCtr.bvid;
-                              final cid = videoDetailCtr.cid.value;
-
-                              SmartDialog.showLoading();
-                              final hasPortVideo =
-                                  (await SponsorBlock.getPortVideo(
-                                    bvid: bvid,
-                                    cid: cid,
-                                  )).dataOrNull ==
-                                  ytbId;
-                              SmartDialog.dismiss();
-
-                              if (!mounted) return;
-                              final confirmed = await showConfirmDialog(
-                                context: context,
-                                title: Text(
-                                  tr(
-                                    'pages.video.introduction.ugc.view.text_6a6b213a',
-                                  ),
-                                ),
-                                content: Text(
-                                  tr(
-                                    'pages.video.introduction.ugc.view.text_a7489597',
-                                    [
-                                      hasPortVideo
-                                          ? ""
-                                          : tr(
-                                              'pages.video.introduction.ugc.view.argument_6de6dee8',
-                                            ),
-                                      hasPortVideo
-                                          ? tr(
-                                              'pages.video.introduction.ugc.view.argument_a3b445ef',
-                                            )
-                                          : "",
-                                      ytbId,
-                                    ],
-                                  ),
-                                ),
-                              );
-                              if (!hasPortVideo && confirmed) {
-                                final res = await SponsorBlock.postPortVideo(
-                                  bvid: bvid,
-                                  cid: cid,
-                                  ytbId: ytbId,
-                                  videoDuration: (duration / 1000).round(),
-                                );
-                                SmartDialog.showToast(
-                                  tr(
-                                    'pages.video.introduction.ugc.view.showtoast_40b86c30',
-                                    [
-                                      res.isSuccess
-                                          ? tr(
-                                              'pages.video.introduction.ugc.view.argument_053461ce',
-                                            )
-                                          : tr(
-                                              'pages.video.introduction.ugc.view.argument_ad0fce57',
-                                              [res],
-                                            ),
-                                    ],
-                                  ),
-                                );
-                                return;
-                              }
-                            }
-                          }
-                        }
-                        openLink(matchStr);
-                      },
-                  ),
-                );
-              } else if (matchStrLowerCase.startsWith('av')) {
-                try {
-                  int aid = int.parse(matchStr.substring(2));
-                  IdUtils.av2bv(aid);
-                  spanChildren.add(
-                    TextSpan(
-                      text: matchStr,
-                      style: TextStyle(color: colorScheme.primary),
-                      recognizer: NoDeadlineTapGestureRecognizer()
-                        ..onTap = () => nav.links.video(aid, null),
-                    ),
-                  );
-                } catch (e) {
-                  spanChildren.add(TextSpan(text: matchStr));
-                }
-              } else if (matchStrLowerCase.startsWith('bv')) {
-                try {
-                  IdUtils.bv2av(matchStr);
-                  spanChildren.add(
-                    TextSpan(
-                      text: matchStr,
-                      style: TextStyle(color: colorScheme.primary),
-                      recognizer: NoDeadlineTapGestureRecognizer()
-                        ..onTap = () => nav.links.video(null, matchStr),
-                    ),
-                  );
-                } catch (e) {
-                  spanChildren.add(TextSpan(text: matchStr));
-                }
-              } else {
-                spanChildren.add(
-                  TextSpan(
-                    text: matchStr,
-                    style: TextStyle(color: colorScheme.primary),
-                    recognizer: NoDeadlineTapGestureRecognizer()
-                      ..onTap = () {
-                        try {
-                          if (!mounted || !videoDetailCtr.ownsPlayback) return;
-                          videoDetailCtr.plPlayerController.seekTo(
-                            Duration(
-                              seconds: DurationUtils.parseDuration(matchStr),
-                            ),
-                          );
-                        } catch (_) {}
-                      },
-                  ),
-                );
-              }
-              return '';
-            },
-            onNonMatch: (String nonMatchStr) {
-              spanChildren.add(TextSpan(text: nonMatchStr));
-              return '';
-            },
-          );
-          return TextSpan(children: spanChildren);
-        case 2:
-          final Color colorSchemePrimary = colorScheme.primary;
-          return TextSpan(
-            text: '@${currentDesc.rawText}',
-            style: TextStyle(color: colorSchemePrimary),
-            recognizer: NoDeadlineTapGestureRecognizer()
-              ..onTap = () => nav.space(currentDesc.bizId),
-          );
-        default:
-          return const TextSpan();
-      }
-    }).toList();
-    return TextSpan(children: spanChildren);
+  Reupload? _reupload() {
+    final detail = videoDetailCtr;
+    if (!detail.ownsPlayback || !detail.plPlayerController.enableSponsorBlock) {
+      return null;
+    }
+    final milliseconds =
+        detail.data.timeLength ??
+        detail.plPlayerController.durationInMilliseconds;
+    final id = detail.cid.peek();
+    if (milliseconds <= 0 || id <= 0 || detail.bvid.isEmpty) return null;
+    final source = detail.guardSource();
+    return sponsorReupload(
+      target: (bvid: detail.bvid, cid: id),
+      milliseconds: milliseconds,
+      current: () =>
+          mounted &&
+          identical(videoDetailCtr, detail) &&
+          source() &&
+          detail.plPlayerController.enableSponsorBlock,
+    );
   }
 
   Widget _buildOwnerInfo(
