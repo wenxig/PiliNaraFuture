@@ -1,10 +1,11 @@
 import 'dart:async';
-import 'package:pilinarafuture/platform/environment.dart';
 
-import 'package:pilinarafuture/utils/desktop/window_controller.dart';
-import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:flutter/services.dart'
     show SystemChrome, SystemUiOverlay, DeviceOrientation;
+
+import 'package:pilinarafuture/platform/desktop/window_controller.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/utils/device_utils.dart';
 
 bool _isDesktopFullScreen = false;
 

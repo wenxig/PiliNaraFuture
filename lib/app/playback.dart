@@ -1,10 +1,14 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_mpris/audio_service_mpris.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/android_pip.dart';
+import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/platform/ios_pip.dart';
 import 'package:pilinarafuture/playback/audio_focus.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
@@ -13,9 +17,9 @@ import 'package:pilinarafuture/playback/window.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 final _videoCommands = PlaybackTransport(
   decoder: () => PlPlayerController.instance?.videoPlayerController,
@@ -26,6 +30,44 @@ final _videoCommands = PlaybackTransport(
   seek: PlPlayerController.seekToIfExists,
   duck: (lower) => PlPlayerController.instance?.handleDuck(lower),
 );
+
+Future<void> connectMobilePlayer() async {
+  if (PlatformUtils.isAndroid) {
+    listenForAndroidPip(Utils.channel, (active) {
+      final player = PlPlayerController.instance;
+      if (player == null) return;
+      player.isNativePip.value = active;
+      player.handleAutoAudioOnlyPipChanged(active);
+    });
+  } else if (PlatformUtils.isIOS) {
+    await IOSPipHelper.init(
+      resumed: () =>
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+      onFailure: () =>
+          SmartDialog.showToast(tr('utils.ios.pip_helper.showtoast_e8412d85')),
+      onBackgroundClose: () {
+        if (PlPlayerController.instance?.continuePlayInBackground.peek() ==
+            false) {
+          _videoCommands.pause();
+        }
+      },
+      onPlayback: (playing) =>
+          playing ? _videoCommands.play() : _videoCommands.pause(),
+      onSkip: (interval) {
+        if (PlPlayerController.instance case final player?) {
+          _videoCommands.seek(
+            Duration(milliseconds: player.positionInMilliseconds) + interval,
+          );
+        }
+      },
+    );
+  }
+}
+
+void disconnectMobilePlayer() {
+  if (PlatformUtils.isAndroid) listenForAndroidPip(Utils.channel, null);
+  if (PlatformUtils.isIOS) IOSPipHelper.disconnect();
+}
 
 void connectDesktopPlayer(
   WindowController window, {

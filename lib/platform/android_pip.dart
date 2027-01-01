@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 
 /// Android PiP accepts aspect ratios in the inclusive range 1:2.39–2.39:1.
@@ -25,5 +27,22 @@ void enterAndroidPip({
     autoEnter: autoEnter,
     isLive: isLive,
     isPlaying: isPlaying,
+  );
+}
+
+/// One inbound channel for the app. A route change must never retain the
+/// decoder which happened to be active at registration time.
+void listenForAndroidPip(MethodChannel channel, void Function(bool)? changed) {
+  channel.setMethodCallHandler(
+    changed == null
+        ? null
+        : (call) async {
+            if ((call.method, call.arguments) case (
+              'onPipChanged',
+              bool active,
+            )) {
+              changed(active);
+            }
+          },
   );
 }

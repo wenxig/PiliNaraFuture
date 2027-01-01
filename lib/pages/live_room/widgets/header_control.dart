@@ -23,10 +23,10 @@ import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/platform/ios_pip.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class LiveHeaderControl extends StatefulWidget {

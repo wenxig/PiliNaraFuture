@@ -23,6 +23,7 @@ import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
+import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/presentation/refresh.dart'
     show refreshDragExtent;
@@ -31,7 +32,6 @@ import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/settings/layout_defaults.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';

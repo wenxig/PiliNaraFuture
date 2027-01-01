@@ -4,9 +4,9 @@ import 'dart:math' show max, min;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -41,7 +41,9 @@ import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/platform/android_pip.dart';
+import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/platform/ios_pip.dart';
 import 'package:pilinarafuture/playback/audio_filters.dart';
 import 'package:pilinarafuture/playback/listeners.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
@@ -76,12 +78,10 @@ import 'package:pilinarafuture/settings/sound.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/asset_utils.dart';
-import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/native_geometry_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -974,16 +974,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
 
     if (PlatformUtils.isAndroid) {
-      // onPipChanged 回调是本 fork 的系统 PiP 状态同步通道（上游没有），
-      // 与下方的 autoPiP 注册共用同一个 MethodChannel handler
-      Utils.channel.setMethodCallHandler((call) async {
-        if (_playerCount > 0 && call.method == 'onPipChanged') {
-          final bool isInPip = call.arguments as bool;
-          isNativePip.value = isInPip;
-          handleAutoAudioOnlyPipChanged(isInPip);
-        }
-      });
-
       if (autoPiP) {
         if (DeviceUtils.sdkInt < 31) {
           PiliAndroidHelper.setUserLeaveHint(_onUserLeaveHint);

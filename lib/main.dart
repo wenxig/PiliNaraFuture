@@ -48,7 +48,6 @@ import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/desktop/calc_window_position.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
-import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -114,7 +113,7 @@ void main() async {
     await Future.wait([
       if (Pref.horizontalScreen) ?fullMode() else ?portraitUpMode(),
       installMediaSystem(),
-      if (PlatformUtils.isIOS) IOSPipHelper.init(),
+      connectMobilePlayer(),
     ]);
   } else if (PlatformUtils.isDesktop) {
     if (PlatformUtils.isWindows) {
