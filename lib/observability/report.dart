@@ -35,6 +35,7 @@ enum Operation {
   resource,
   downloadPrepare,
   downloadTransfer,
+  imageExport,
   downloadCommit,
   downloadScan,
   retry,

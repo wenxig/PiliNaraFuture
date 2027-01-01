@@ -35,7 +35,6 @@ import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -185,7 +184,6 @@ List<SettingsModel> get extraSettings => [
     leading: const Icon(Icons.download_for_offline_outlined),
     setKey: SettingBoxKey.silentDownImg,
     defaultVal: false,
-    onChanged: (value) => ImageUtils.silentDownImg = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_afbf1218'),

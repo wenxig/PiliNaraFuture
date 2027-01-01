@@ -1,6 +1,6 @@
 import 'dart:async' show FutureOr;
 import 'dart:convert' show base64Encode;
-import 'dart:io' show File;
+import 'dart:io' show Directory, File;
 import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
@@ -16,10 +16,14 @@ import 'package:share_plus/share_plus.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/design/png.dart';
+import 'package:pilinarafuture/features/sharing/data/images.dart';
+import 'package:pilinarafuture/features/sharing/domain/file_names.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/file_export.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
@@ -27,11 +31,12 @@ import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/permission_handler.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 abstract final class ImageUtils {
-  static bool silentDownImg = Pref.silentDownImg;
+  static Future<File> _load(String url) =>
+      CacheManager.manager.getSingleFile(url.http2https);
+  static const _images = ImageExports(_load);
+  static bool get _progress => !prefs.read(K.silentDownImg);
   static final _albumPath = PlatformUtils.isAndroid
       ? 'Pictures/${Constants.appName}'
       : Constants.appName;
@@ -40,16 +45,28 @@ abstract final class ImageUtils {
   static Future<void> onShareImg(String url) async {
     try {
       SmartDialog.showLoading();
-      final res = await CacheManager.manager.getSingleFile(url.http2https);
-      SmartDialog.dismiss();
+      final XFile image;
+      try {
+        final file = await _load(url);
+        final name = ExportNames.fromUrl(url);
+        image = fileExports.browserDownload
+            ? XFile.fromData(
+                await file.readAsBytes(),
+                name: name,
+                mimeType: ImageExports.mime(name),
+              )
+            : XFile(file.path);
+      } finally {
+        SmartDialog.dismiss(status: SmartStatus.loading);
+      }
       await SharePlus.instance.share(
         ShareParams(
-          files: [XFile(res.path)],
+          files: [image],
           sharePositionOrigin: await ShareUtils.sharePositionOrigin,
         ),
       );
-    } catch (e) {
-      SmartDialog.showToast(e.toString());
+    } catch (_) {
+      SmartDialog.showToast(tr('images.shareFailed'));
     }
   }
 
@@ -130,37 +147,20 @@ abstract final class ImageUtils {
 
   // 复制图片到剪贴板
   static Future<void> copyImg(String url) async {
-    File? tempFile;
+    SmartDialog.showLoading(msg: tr('images.copying'));
     try {
-      SmartDialog.showLoading(msg: '正在复制');
-      final downloadUrl = resolveClipboardUrl(url);
-      final cachedFile = (await CacheManager.manager.getFileFromCache(
-        downloadUrl,
-      ))?.file;
-      final Uint8List rawBytes;
-      if (cachedFile != null) {
-        rawBytes = await cachedFile.readAsBytes();
-      } else {
-        final name = Utils.getFileName(downloadUrl);
-        final filePath = '$tmpDirPath/$name';
-        tempFile = File(filePath);
-        final res = await biliHttp.downloadFile(downloadUrl, filePath);
-        if (res.statusCode != 200) throw '${res.statusCode}';
-        rawBytes = await tempFile.readAsBytes();
-      }
-      final pngBytes = await transcodeToPng(rawBytes);
+      final original = await _load(resolveClipboardUrl(url));
+      final png = await transcodeToPng(await original.readAsBytes());
       if (PlatformUtils.isLinux) {
-        _writeImageLinux(pngBytes);
+        _writeImageLinux(png);
       } else {
-        await FlutterClipboard.copyImage(pngBytes);
+        await FlutterClipboard.copyImage(png);
       }
-      SmartDialog.dismiss(status: SmartStatus.loading);
       SmartDialog.showToast(tr('utils.image_utils.showtoast_8f6f8d97'));
-    } catch (e) {
-      SmartDialog.dismiss(status: SmartStatus.loading);
-      SmartDialog.showToast(tr('utils.image_utils.showtoast_9878a9c6', [e]));
+    } catch (_) {
+      SmartDialog.showToast(tr('images.copyFailed'));
     } finally {
-      tempFile?.tryDel();
+      SmartDialog.dismiss(status: SmartStatus.loading);
     }
   }
 
@@ -209,104 +209,132 @@ abstract final class ImageUtils {
     required int width,
     required int height,
   }) async {
+    final progress = _progress;
+    Directory? workspace;
+    var loading = false;
     try {
       if (PlatformUtils.isMobile && !await checkPermissionDependOnSdkInt()) {
         return false;
       }
-      if (!silentDownImg) SmartDialog.showLoading(msg: '正在下载');
-
-      String videoName = "video_${Utils.getFileName(liveUrl)}";
-      String videoPath = '$tmpDirPath/$videoName';
-
-      final res = await biliHttp.downloadFile(liveUrl.http2https, videoPath);
-      if (res.statusCode != 200) throw '${res.statusCode}';
-
-      if (PlatformUtils.isIOS) {
-        final imageFile = await CacheManager.manager.getSingleFile(
-          url.http2https,
+      if (progress) {
+        SmartDialog.showLoading(msg: tr('images.downloading'));
+        loading = true;
+      }
+      final name =
+          'video_${ExportNames.fromUrl(liveUrl, fallback: 'live.mp4')}';
+      if (fileExports.browserDownload) {
+        final file = await _load(liveUrl);
+        return _announce(
+          await fileExports.bytes(
+            name,
+            await file.readAsBytes(),
+            mimeType: ImageExports.mime(name),
+          ),
         );
-        if (!silentDownImg) SmartDialog.showLoading(msg: tr('images.saving'));
-        bool success = await LivePhotoMaker.create(
+      }
+      workspace = await Directory(tmpDirPath).createTemp('live-photo-');
+      final videoPath = path.join(workspace.path, name);
+      final result = await biliHttp.downloadFile(liveUrl.http2https, videoPath);
+      if (result.statusCode != 200) throw StateError('Video not available');
+      if (progress) SmartDialog.showLoading(msg: tr('images.saving'));
+      if (PlatformUtils.isIOS) {
+        final imageFile = await _load(url);
+        final ok = await LivePhotoMaker.create(
           coverImage: imageFile.path,
           imagePath: null,
           voicePath: videoPath,
           width: width,
           height: height,
-        ).whenComplete(File(videoPath).tryDel);
-        if (success) {
-          SmartDialog.showToast(tr('utils.image_utils.showtoast_653fc33f'));
-        } else {
-          SmartDialog.showToast(tr('utils.image_utils.showtoast_6309a3bb'));
-          return false;
-        }
-      } else {
-        if (!silentDownImg) SmartDialog.showLoading(msg: tr('images.saving'));
-        return await saveFileImg(
-          filePath: videoPath,
-          fileName: videoName,
         );
+        return _announce(ok);
       }
-      return true;
-    } catch (err) {
-      SmartDialog.showToast(err.toString());
-      return false;
+      return await saveFileImg(filePath: videoPath, fileName: name);
+    } catch (_) {
+      return _announce(false);
     } finally {
-      if (!silentDownImg) SmartDialog.dismiss(status: SmartStatus.loading);
+      if (loading) SmartDialog.dismiss(status: SmartStatus.loading);
+      await workspace?.tryDel(recursive: true);
     }
   }
 
   static Future<bool> downloadImg(List<String> imgList) async {
-    if (PlatformUtils.isMobile && !await checkPermissionDependOnSdkInt()) {
-      return false;
-    }
-    if (!silentDownImg) {
-      SmartDialog.showLoading(msg: '正在下载原图');
-    }
-    final futures = imgList.map((url) async {
-      final name = Utils.getFileName(url);
-      final file = await CacheManager.manager.getSingleFile(url.http2https);
-      return (file, name);
-    });
-    final List<(File, String)> result;
+    if (imgList.isEmpty) return _announce(false);
+    final urls = List<String>.of(imgList, growable: false);
+    var loading = false;
     try {
-      try {
-        result = await Future.wait(
-          futures,
-          eagerError: true,
-          cleanUp: (successValue) => successValue.$1.tryDel(),
-        );
-      } catch (e) {
-        SmartDialog.showToast(tr('utils.image_utils.showtoast_6309a3bb'));
+      if (PlatformUtils.isMobile && !await checkPermissionDependOnSdkInt()) {
         return false;
       }
-      if (PlatformUtils.isMobile) {
-        final saveList = <SaveFileData>[];
-        for (final i in result) {
-          saveList.add(
-            SaveFileData(
-              filePath: i.$1.path,
-              fileName: i.$2,
-              albumPath: _albumPath,
-            ),
-          );
-        }
-        await SaverGallery.saveFiles(saveList, skipIfExists: false);
-      } else {
-        final dst = (await FilePicker.pickDirectory())?.toFilePath();
-        if (dst == null) {
-          SmartDialog.showToast(tr('utils.image_utils.showtoast_fa316ddb'));
-          return false;
-        }
-        await Future.wait([
-          for (final (src, name) in result)
-            src.moveOrCopy(path.join(dst, name)),
-        ]);
+      Directory? destination;
+      if (PlatformUtils.isDesktop) {
+        final folder = await FilePicker.pickDirectory();
+        if (folder == null) return _canceled();
+        destination = Directory(folder.toFilePath());
       }
-      SmartDialog.showToast(tr('utils.image_utils.showtoast_653fc33f'));
-      return true;
+      if (_progress) {
+        SmartDialog.showLoading(msg: tr('images.originals'));
+        loading = true;
+      }
+      final result = await appPerformance.measure<ImageReceipt>(
+        Operation.imageExport,
+        () {
+          if (destination != null) return _images.directory(urls, destination);
+          if (fileExports.browserDownload) {
+            return _images.browser(
+              urls,
+              (name, bytes, mime) =>
+                  fileExports.bytes(name, bytes, mimeType: mime),
+            );
+          }
+          return _images.gallery(urls, (images) async {
+            final reply = await SaverGallery.saveFiles([
+              for (final item in images)
+                SaveFileData(
+                  filePath: item.file.path,
+                  fileName: item.name,
+                  albumPath: _albumPath,
+                ),
+            ], skipIfExists: false);
+            return reply.isSuccess ? images.length : reply.savedUris.length;
+          });
+        },
+        classify: (receipt) => receipt.outcome,
+      );
+      if (!result.complete && result.delivered > 0) {
+        SmartDialog.showToast(
+          tr(
+            fileExports.browserDownload
+                ? 'images.browserPartial'
+                : 'images.partial',
+            [result.delivered, result.requested],
+          ),
+        );
+        return false;
+      }
+      return _announce(result.complete);
+    } catch (_) {
+      return _announce(false);
     } finally {
-      if (!silentDownImg) SmartDialog.dismiss(status: .loading);
+      if (loading) SmartDialog.dismiss(status: SmartStatus.loading);
     }
+  }
+
+  static bool _announce(bool success) {
+    SmartDialog.showToast(
+      tr(
+        !success
+            ? 'utils.image_utils.showtoast_6309a3bb'
+            : fileExports.browserDownload
+            ? 'files.browser'
+            : 'utils.image_utils.showtoast_653fc33f',
+      ),
+    );
+    return success;
+  }
+
+  static bool _canceled() {
+    SmartDialog.showToast(tr('utils.image_utils.showtoast_fa316ddb'));
+    return false;
   }
 
   static Future<bool> saveByteImg({
@@ -327,12 +355,7 @@ abstract final class ImageUtils {
       export: () => fileExports.bytes(
         name,
         bytes,
-        mimeType: switch (ext.toLowerCase()) {
-          'png' => 'image/png',
-          'jpg' || 'jpeg' => 'image/jpeg',
-          'webp' => 'image/webp',
-          _ => 'application/octet-stream',
-        },
+        mimeType: ImageExports.mime(name),
       ),
     );
   }
@@ -365,26 +388,12 @@ abstract final class ImageUtils {
     if (showLoading) SmartDialog.showLoading(msg: tr('images.saving'));
     try {
       if (PlatformUtils.isMobile) {
-        final res = await gallery();
-        if (!res.isSuccess) {
-          SmartDialog.showToast(
-            tr('utils.image_utils.showtoast_720be8b8', [res.errorMessage]),
-          );
-          return false;
-        }
-      } else if (!await export()) {
-        SmartDialog.showToast(tr('utils.image_utils.showtoast_fa316ddb'));
-        return false;
+        return _announce((await gallery()).isSuccess);
       }
-      SmartDialog.showToast(
-        fileExports.browserDownload
-            ? tr('files.browser')
-            : tr('utils.image_utils.showtoast_653fc33f'),
-      );
-      return true;
+      if (!await export()) return _canceled();
+      return _announce(true);
     } catch (_) {
-      SmartDialog.showToast(tr('utils.image_utils.showtoast_6309a3bb'));
-      return false;
+      return _announce(false);
     } finally {
       if (showLoading) SmartDialog.dismiss(status: SmartStatus.loading);
     }

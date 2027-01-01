@@ -33,6 +33,29 @@ Future<T> replaceFile<T>(
   }
 }
 
+/// Claim a new path exclusively, with the same staged-write guarantees as
+/// [replaceFile]. A collision belongs to the user and is reported as null.
+Future<T?> createNewFile<T extends Object>(
+  File destination,
+  Future<T> Function(File) produce,
+) async {
+  try {
+    await destination.create(exclusive: true);
+  } on PathExistsException {
+    return null;
+  }
+  try {
+    return await replaceFile(destination, produce);
+  } catch (_) {
+    try {
+      if (await destination.length() == 0) await destination.delete();
+    } on FileSystemException {
+      // The claimed file can disappear while the producer runs.
+    }
+    rethrow;
+  }
+}
+
 Future<void> replaceText(File destination, String data) => replaceFile<void>(
   destination,
   (staged) => staged.writeAsString(data, flush: true),

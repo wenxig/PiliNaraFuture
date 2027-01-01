@@ -25,28 +25,16 @@ final class XmlExports {
       if (!active()) break;
       final file = File(p.join(directory.path, name(cid)));
       try {
-        await file.create(exclusive: true);
-      } on FileSystemException catch (error) {
-        final exists = error is PathExistsException;
-        results.add((
-          cid: cid,
-          count: null,
-          outcome: exists ? XmlDelivery.exists : XmlDelivery.failed,
-        ));
-        continue;
-      }
-      try {
-        final count = await replaceFile(
+        final count = await createNewFile(
           file,
           (stage) => write(cid, stage.path),
         );
-        results.add((cid: cid, count: count, outcome: XmlDelivery.saved));
+        results.add((
+          cid: cid,
+          count: count,
+          outcome: count == null ? XmlDelivery.exists : XmlDelivery.saved,
+        ));
       } catch (_) {
-        try {
-          if (await file.length() == 0) await file.delete();
-        } on FileSystemException {
-          // The destination may have been removed during the write.
-        }
         results.add((cid: cid, count: null, outcome: XmlDelivery.failed));
       }
     }
