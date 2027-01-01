@@ -339,7 +339,7 @@ class HeaderControlState extends State<HeaderControl>
               ListTile(
                 dense: true,
                 onTap: () {
-                  finishRoute(context);
+                  dismissRoute(context);
                   introController.viewLater();
                 },
                 leading: const Icon(Icons.watch_later_outlined, size: 20),
@@ -352,7 +352,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    finishRoute(context);
+                    dismissRoute(context);
                     videoDetailCtr.showNoteList(context);
                   },
                   leading: const Icon(Icons.note_alt_outlined, size: 20),
@@ -365,7 +365,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    finishRoute(context);
+                    dismissRoute(context);
                     openVideoDownload(this.context, introController);
                   },
                   leading: const Icon(MdiIcons.folderDownloadOutline, size: 20),
@@ -378,7 +378,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    finishRoute(context);
+                    dismissRoute(context);
                     ImageUtils.downloadImg([videoDetailCtr.cover.value]);
                   },
                   leading: const Icon(Icons.image_outlined, size: 20),
@@ -391,7 +391,7 @@ class HeaderControlState extends State<HeaderControl>
                 builder: (_) => ListTile(
                   dense: true,
                   onTap: () {
-                    finishRoute(context);
+                    dismissRoute(context);
                     showPlaybackTimer(this.context);
                   },
                   leading: const Icon(Icons.hourglass_top_outlined, size: 20),
@@ -416,7 +416,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    finishRoute(context);
+                    dismissRoute(context);
                     videoDetailCtr.onRequestInAppPip?.call();
                   },
                   leading: const Icon(
@@ -432,7 +432,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    if (finishRoute(context)) {
+                    if (dismissRoute(context)) {
                       videoDetailCtr.editPlayUrl(this.context);
                     }
                   },
@@ -445,7 +445,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    finishRoute(context);
+                    dismissRoute(context);
                     videoDetailCtr.queryVideoUrl(fromReset: true);
                   },
                   leading: const Icon(Icons.refresh_outlined, size: 20),
@@ -459,7 +459,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    finishRoute(context);
+                    dismissRoute(context);
                     _showAuthorSpeedDialog(owner!);
                   },
                   leading: const Icon(Icons.speed_outlined, size: 20),
@@ -548,7 +548,7 @@ class HeaderControlState extends State<HeaderControl>
                         style: subTitleStyle,
                       ),
                       onTap: () {
-                        finishRoute(context);
+                        dismissRoute(context);
                         showLoudnessBalanceSheet();
                       },
                     );
@@ -569,7 +569,7 @@ class HeaderControlState extends State<HeaderControl>
                     style: subTitleStyle,
                   ),
                   onTap: () async {
-                    finishRoute(context);
+                    dismissRoute(context);
                     final current = videoDetailCtr.guardSource();
                     final result = await showAppDialog<CdnSelectResult>(
                       context: context,
@@ -594,7 +594,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    finishRoute(context);
+                    dismissRoute(context);
                     showSetVideoQa();
                   },
                   leading: const Icon(Icons.play_circle_outline, size: 20),
@@ -613,7 +613,7 @@ class HeaderControlState extends State<HeaderControl>
                   ListTile(
                     dense: true,
                     onTap: () {
-                      finishRoute(context);
+                      dismissRoute(context);
                       showSetAudioQa();
                     },
                     leading: const Icon(Icons.album_outlined, size: 20),
@@ -631,7 +631,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    finishRoute(context);
+                    dismissRoute(context);
                     showSetDecodeFormats();
                   },
                   leading: const Icon(Icons.av_timer_outlined, size: 20),
@@ -670,7 +670,7 @@ class HeaderControlState extends State<HeaderControl>
               ListTile(
                 dense: true,
                 onTap: () {
-                  finishRoute(context);
+                  dismissRoute(context);
                   showDanmakuPool();
                 },
                 leading: const Icon(CustomIcons.dm_on, size: 20),
@@ -682,7 +682,7 @@ class HeaderControlState extends State<HeaderControl>
               ListTile(
                 dense: true,
                 onTap: () {
-                  finishRoute(context);
+                  dismissRoute(context);
                   final detail = introController.videoDetail.value;
                   final part = detail.pages?.firstWhereOrNull(
                     (p) => p.cid == plPlayerController.cid,
@@ -709,7 +709,7 @@ class HeaderControlState extends State<HeaderControl>
               ListTile(
                 dense: true,
                 onTap: () {
-                  finishRoute(context);
+                  dismissRoute(context);
                   showSetSubtitle();
                 },
                 leading: const Icon(Icons.subtitles_outlined, size: 20),
@@ -721,7 +721,7 @@ class HeaderControlState extends State<HeaderControl>
               ListTile(
                 dense: true,
                 onTap: () async {
-                  finishRoute(context);
+                  dismissRoute(context);
                   try {
                     final current = videoDetailCtr.guardSource();
                     final result = await FilePicker.pickFile(
@@ -758,7 +758,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    finishRoute(context);
+                    dismissRoute(context);
                     onExportSubtitle();
                   },
                   leading: const Icon(Icons.download_outlined, size: 20),
@@ -777,7 +777,7 @@ class HeaderControlState extends State<HeaderControl>
                   ),
                   leading: const Icon(Icons.tune, size: 20),
                   onTap: () {
-                    finishRoute(context);
+                    dismissRoute(context);
                     showVideoPictureParameters();
                   },
                 ),
@@ -802,7 +802,7 @@ class HeaderControlState extends State<HeaderControl>
                     );
                     return;
                   }
-                  finishRoute(context);
+                  dismissRoute(context);
                   reportVideo(videoDetailCtr.aid);
                 },
                 leading: const Icon(Icons.error_outline, size: 20),
@@ -922,7 +922,7 @@ class HeaderControlState extends State<HeaderControl>
                       if (isCurr) {
                         return;
                       }
-                      finishRoute(context);
+                      dismissRoute(context);
                       if (current()) {
                         videoDetailCtr.selectVideoQuality(item.quality);
                       }
@@ -980,7 +980,7 @@ class HeaderControlState extends State<HeaderControl>
                       if (isCurr) {
                         return;
                       }
-                      finishRoute(context);
+                      dismissRoute(context);
                       final int quality = item.id;
                       final newQa = AudioQuality.fromCode(quality);
                       videoDetailCtr
@@ -1071,7 +1071,7 @@ class HeaderControlState extends State<HeaderControl>
                           dense: true,
                           onTap: () {
                             if (isCurr) return;
-                            finishRoute(context);
+                            dismissRoute(context);
                             videoDetailCtr
                               ..currentDecodeFormats = format
                               ..updatePlayer();
@@ -1102,7 +1102,7 @@ class HeaderControlState extends State<HeaderControl>
   }
 
   void onExportSubtitle() {
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) {
         SubtitleFormat format = .vtt;
@@ -1165,7 +1165,7 @@ class HeaderControlState extends State<HeaderControl>
             final item = subtitles[i];
             return DialogOption(
               onPressed: () async {
-                finishRoute(context);
+                dismissRoute(context);
                 try {
                   final videoDetail = introController.videoDetail.value;
                   final name =
@@ -1712,7 +1712,7 @@ class HeaderControlState extends State<HeaderControl>
                     ),
                     onPressed: () => plPlayerController.onPopInvokedWithResult(
                       false,
-                      close: () => finishRoute(context),
+                      close: () => dismissRoute(context),
                     ),
                   ),
                 ),

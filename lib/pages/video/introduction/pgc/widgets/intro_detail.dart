@@ -94,7 +94,7 @@ class _IntroDetailState extends State<PgcIntroPanel>
                   'pages.video.introduction.pgc.widgets.intro_detail.tooltip_3fd47edc',
                 ),
                 icon: const Icon(Icons.close, size: 20),
-                onPressed: () => finishRoute(context),
+                onPressed: () => dismissRoute(context),
               ),
               const SizedBox(width: 2),
             ],

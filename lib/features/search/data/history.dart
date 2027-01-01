@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/storage/boxes.dart';
 
 final searchHistory = SearchHistory(localBoxes.historyWord);
@@ -38,7 +39,7 @@ final class SearchHistory {
   static List<String> decode(Object? data) {
     final raw = switch (data) {
       {'historyWord': {_key: final List words}} => words,
-      {'historyWord': final Map box} when box.isEmpty => const [],
+      {'historyWord': final Map box} when box.isEmpty => const <String>[],
       final List words => words,
       _ => throw const FormatException('搜索记录格式无效'),
     };

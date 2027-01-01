@@ -477,7 +477,10 @@ class LiveRoomController extends ViewModel
       return;
     }
     final castTitle = title.value.isNotEmpty ? title.value : null;
-    await nav.open(RouteId.dlna, parameters: {'url': url, 'title': ?castTitle});
+    await nav.open<void>(
+      RouteId.dlna,
+      parameters: {'url': url, 'title': ?castTitle},
+    );
   }
 
   ValueChanged<String>? onIssue;

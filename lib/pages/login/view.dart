@@ -75,7 +75,7 @@ class _LoginPageState extends State<LoginPage>
   );
 
   void _close() {
-    if (mounted) finishRoute(context);
+    if (mounted) dismissRoute(context);
   }
 
   // 二维码生成时间
@@ -98,7 +98,7 @@ class _LoginPageState extends State<LoginPage>
   Future<void> _saveCode(LoginCode code) async {
     final boundary = _qrBoundary.currentContext?.findRenderObject();
     if (boundary is! RenderRepaintBoundary || !boundary.attached) return;
-    SmartDialog.showLoading(msg: tr('pages.login.view.msg_0674f458'));
+    SmartDialog.showLoading<void>(msg: tr('pages.login.view.msg_0674f458'));
     try {
       final image = await boundary.toImage(pixelRatio: 3);
       final data = await encodePng(image, dispose: true);
@@ -115,7 +115,7 @@ class _LoginPageState extends State<LoginPage>
     } catch (_) {
       SmartDialog.showToast(tr('people.saveFailed'));
     } finally {
-      SmartDialog.dismiss(status: SmartStatus.loading);
+      SmartDialog.dismiss<void>(status: SmartStatus.loading);
     }
   }
 
@@ -295,7 +295,7 @@ class _LoginPageState extends State<LoginPage>
               trailing: IconButton(
                 tooltip: tr('pages.login.view.tooltip_3fd47edc'),
                 icon: const Icon(Icons.close),
-                onPressed: () => finishRoute(context),
+                onPressed: () => dismissRoute(context),
               ),
             ),
             Expanded(
@@ -379,7 +379,7 @@ class _LoginPageState extends State<LoginPage>
               onPressed: () {
                 //https://passport.bilibili.com/h5-app/passport/login/findPassword
                 //https://passport.bilibili.com/passport/findPassword
-                showAppDialog(
+                showAppDialog<void>(
                   context: context,
                   builder: (context) => SimpleDialog(
                     clipBehavior: Clip.hardEdge,
@@ -396,8 +396,8 @@ class _LoginPageState extends State<LoginPage>
                         subtitle: Text(tr('pages.login.view.text_30ade2c0')),
                         dense: false,
                         onTap: () {
-                          finishRoute(context);
-                          nav.open(
+                          dismissRoute(context);
+                          nav.open<void>(
                             RouteId.webview,
                             parameters: {
                               'url': 'https://passport.bilibili.com/h5-app/passport/login/findPassword',
@@ -413,8 +413,8 @@ class _LoginPageState extends State<LoginPage>
                         subtitle: Text(tr('pages.login.view.text_99bccaee')),
                         dense: false,
                         onTap: () {
-                          finishRoute(context);
-                          nav.open(
+                          dismissRoute(context);
+                          nav.open<void>(
                             RouteId.webview,
                             parameters: {
                               'url': 'https://passport.bilibili.com/pc/passport/findPassword',

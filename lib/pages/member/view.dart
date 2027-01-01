@@ -122,7 +122,7 @@ class _MemberPageState extends State<MemberPage>
       final page = controller != null && controller.hasClients
           ? controller.page?.round()
           : null;
-      nav.open(
+      nav.open<void>(
         RouteId.memberCollection,
         fade: velocity != null,
         arguments: CollectionArgs(
@@ -245,7 +245,7 @@ class _MemberPageState extends State<MemberPage>
       SpaceRemindersButton(items: _userController.reminders),
     IconButton(
       tooltip: tr('pages.member.view.tooltip_44ce7ae9'),
-      onPressed: () => nav.open(
+      onPressed: () => nav.open<void>(
         RouteId.memberSearch,
         parameters: {'mid': '$_mid', 'uname': '${_userController.username}'},
       ),
@@ -395,7 +395,7 @@ class _MemberPageState extends State<MemberPage>
                 ),
               ),
             PopupMenuItem(
-              onTap: () => nav.open(RouteId.loginDevices),
+              onTap: () => nav.open<void>(RouteId.loginDevices),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -448,11 +448,11 @@ class _MemberPageState extends State<MemberPage>
               ),
             ),
             PopupMenuItem(
-              onTap: () => nav.open(RouteId.fansMedal),
+              onTap: () => nav.open<void>(RouteId.fansMedal),
               child: Text(tr('pages.member.view.text_c466d326')),
             ),
             PopupMenuItem(
-              onTap: () => nav.open(RouteId.spaceSetting),
+              onTap: () => nav.open<void>(RouteId.spaceSetting),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -529,14 +529,14 @@ class _MemberPageState extends State<MemberPage>
   Future<void> _showFollowTime() async {
     void onShow() {
       if (!mounted) return;
-      showAppDialog(
+      showAppDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(_userController.username ?? ''),
           content: Text(_cacheFollowTime!),
           actions: [
             TextButton(
-              onPressed: () => finishRoute(context),
+              onPressed: () => dismissRoute(context),
               child: Text(
                 tr('pages.member.view.text_3fd47edc'),
                 style: TextStyle(color: ColorScheme.of(context).outline),
@@ -570,7 +570,7 @@ class _MemberPageState extends State<MemberPage>
   Future<void> _showLiveMedalWall() async {
     void onShow() {
       if (!mounted) return;
-      showAppDialog(
+      showAppDialog<void>(
         context: context,
         builder: (context) => MedalWall(mid: _mid, response: _cacheMedalData!),
       );
@@ -580,9 +580,9 @@ class _MemberPageState extends State<MemberPage>
       onShow();
       return;
     }
-    SmartDialog.showLoading();
+    SmartDialog.showLoading<void>();
     final res = await LiveHttp.liveMedalWall(mid: _mid);
-    SmartDialog.dismiss();
+    SmartDialog.dismiss<void>();
     if (res case Success(:final response)) {
       _cacheMedalData = response;
       onShow();
@@ -621,11 +621,11 @@ class _MemberPageState extends State<MemberPage>
 
   Future<void> _createShortcutAndroid() async {
     try {
-      SmartDialog.showLoading();
+      SmartDialog.showLoading<void>();
       final file = (await CacheManager.manager.getSingleFile(
         '${_userController.userAvatar!}@200w_200h.webp'.http2https,
       ));
-      SmartDialog.dismiss();
+      SmartDialog.dismiss<void>();
       PiliAndroidHelper.createShortcut(
         _userController.mid.toString(),
         'bilibili://space/${_userController.mid}',

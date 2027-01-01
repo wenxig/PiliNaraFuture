@@ -13,7 +13,7 @@ void openMemberList(MemberList list, {required Object? mid, String? name}) {
     nav.push(followedTarget((mid: id, name: name)));
     return;
   }
-  nav.open(
+  nav.open<void>(
     list == MemberList.fans ? RouteId.fan : RouteId.follow,
     arguments: {'mid': id, 'name': name},
   );

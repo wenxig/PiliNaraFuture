@@ -264,7 +264,7 @@ abstract final class LoginHttp {
   // 检查原生 iOS 验证码配置是否已失效
   static Future<bool> isGeetestConfigUnavailable(String gt) async {
     try {
-      final res = await biliHttp.get<String>(
+      final res = await biliHttp.get(
         'https://api.geetest.com/gettype.php',
         queryParameters: {'gt': gt, 'client_type': 'ios', 'pt': 20},
         options: Options(

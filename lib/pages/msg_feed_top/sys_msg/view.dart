@@ -161,7 +161,7 @@ class _SysMsgPageState extends State<SysMsgPage> with ModelOwner {
                   recognizer: links.tap()
                     ..onTap = () {
                       openDynamicById(id: dynId).catchError(
-                        (err) => SmartDialog.showToast(err.toString()),
+                        (Object err) => SmartDialog.showToast(err.toString()),
                       );
                     },
                 ),

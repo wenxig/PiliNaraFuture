@@ -281,7 +281,7 @@ class _FansMedalPageState extends State<FansMedalPage> with ModelOwner {
 
   void _onDel(FansMedalItem item, MedalWidget medalWidget) {
     bool checked = false;
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) {
@@ -349,7 +349,7 @@ class _FansMedalPageState extends State<FansMedalPage> with ModelOwner {
             ),
             actions: [
               TextButton(
-                onPressed: () => finishRoute(context),
+                onPressed: () => dismissRoute(context),
                 child: Text(
                   tr('pages.fans_medal.view.text_2cd0f3be'),
                   style: TextStyle(color: colorScheme.outline),
@@ -358,7 +358,7 @@ class _FansMedalPageState extends State<FansMedalPage> with ModelOwner {
               TextButton(
                 onPressed: checked
                     ? () {
-                        if (finishRoute(context)) _showDelSnackbar(item);
+                        if (dismissRoute(context)) _showDelSnackbar(item);
                       }
                     : null,
                 child: Text(tr('pages.fans_medal.view.text_a3ea3c17')),

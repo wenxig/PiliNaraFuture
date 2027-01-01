@@ -188,7 +188,7 @@ class OpusContent extends StatelessWidget {
                             showVoteDialog(context, rid);
                           }
                         case 'RICH_TEXT_NODE_TYPE_LOTTERY':
-                          nav.open(
+                          nav.open<void>(
                             RouteId.webview,
                             parameters: {
                               'url':
@@ -1473,8 +1473,10 @@ Widget opusCollection(ColorScheme colorScheme, ModuleCollection item) {
       color: colorScheme.onInverseSurface,
       child: InkWell(
         borderRadius: const .all(.circular(8)),
-        onTap: () =>
-            nav.open(RouteId.articleList, parameters: {'id': '${item.id}'}),
+        onTap: () => nav.open<void>(
+          RouteId.articleList,
+          parameters: {'id': '${item.id}'},
+        ),
         child: Padding(
           padding: const .all(10),
           child: Row(

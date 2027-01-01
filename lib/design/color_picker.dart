@@ -149,7 +149,7 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
                 if (widget.showResetBtn) ...[
                   TextButton(
                     onPressed: () {
-                      if (finishRoute(context)) widget.onChanged(null);
+                      if (dismissRoute(context)) widget.onChanged(null);
                     },
                     child: Text(
                       tr('pages.setting.slide_color_picker.text_cb5d682b'),
@@ -157,7 +157,7 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
                   ),
                 ],
                 TextButton(
-                  onPressed: () => finishRoute(context),
+                  onPressed: () => dismissRoute(context),
                   child: Text(
                     tr('pages.setting.slide_color_picker.text_2cd0f3be'),
                     style: TextStyle(
@@ -169,7 +169,7 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
                   onPressed: !_complete
                       ? null
                       : () {
-                          if (finishRoute(context)) {
+                          if (dismissRoute(context)) {
                             widget.onChanged(Color(_rgb.argb));
                           }
                         },

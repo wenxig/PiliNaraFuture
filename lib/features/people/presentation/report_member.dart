@@ -104,7 +104,7 @@ Future<MemberReportReasons?> chooseMemberReport(
                 tooltip: tr(
                   'common.widgets.dialog.report_member.tooltip_9451f9fa',
                 ),
-                onPressed: () => nav.open(
+                onPressed: () => nav.open<void>(
                   RouteId.webview,
                   parameters: {
                     'url':
@@ -174,7 +174,7 @@ Future<MemberReportReasons?> chooseMemberReport(
           ),
           actions: [
             TextButton(
-              onPressed: () => finishRoute(context),
+              onPressed: () => dismissRoute(context),
               child: Text(
                 tr('common.widgets.dialog.report_member.text_2cd0f3be'),
                 style: TextStyle(color: theme.colorScheme.outline),

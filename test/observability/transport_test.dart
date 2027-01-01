@@ -3,8 +3,9 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pilinarafuture/http/bili_client.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/bili_client.dart';
 import 'package:pilinarafuture/http/observe_load.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/observability/performance.dart';
@@ -73,7 +74,7 @@ void main() {
     addTearDown(resource.close);
     appPerformance.start();
     await expectLater(
-      resource.get(
+      resource.get<ResponseBody>(
         'https://example.test/cancel',
         options: Options(responseType: ResponseType.stream),
       ),

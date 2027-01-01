@@ -169,7 +169,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                             'pages.video.reply_reply.view.tooltip_3fd47edc',
                           ),
                           icon: const Icon(Icons.close, size: 20),
-                          onPressed: () => finishRoute(context),
+                          onPressed: () => dismissRoute(context),
                         ),
                       ],
                     ),

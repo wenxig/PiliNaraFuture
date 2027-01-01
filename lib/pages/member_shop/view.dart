@@ -112,7 +112,7 @@ class _MemberShopState extends State<MemberShop>
                             clickUrl,
                           ).queryParameters['url'];
                           if (url case final url?) {
-                            nav.open(
+                            nav.open<void>(
                               RouteId.webview,
                               parameters: {'url': url},
                             );

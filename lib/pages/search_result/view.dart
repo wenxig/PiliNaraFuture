@@ -87,7 +87,7 @@ class _SearchResultPageState extends State<SearchResultPage>
             if (widget.origin != null) {
               finishRoute(context, true);
             } else {
-              nav.open(
+              nav.open<void>(
                 RouteId.search,
                 off: true,
                 parameters: {'text': _searchResultController.keyword},

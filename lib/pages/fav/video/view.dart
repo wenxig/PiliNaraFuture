@@ -66,7 +66,7 @@ class _FavVideoPageState extends State<FavVideoPage>
               heroTag: heroTag,
               item: item,
               onTap: () async {
-                final res = await nav.open(
+                final res = await nav.open<bool>(
                   RouteId.favDetail,
                   arguments: item,
                   parameters: {

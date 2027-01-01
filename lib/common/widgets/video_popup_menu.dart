@@ -161,7 +161,7 @@ class VideoPopupMenu extends StatelessWidget {
     required String actionLabel,
     ValueChanged<BuildContext>? action,
   }) {
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) {
         final theme = Theme.of(context);
@@ -198,7 +198,7 @@ class VideoPopupMenu extends StatelessWidget {
             TextButton(
               onPressed: () {
                 if (action == null) {
-                  finishRoute(context);
+                  dismissRoute(context);
                 } else {
                   action(context);
                 }
@@ -227,7 +227,7 @@ class VideoPopupMenu extends StatelessWidget {
                 ownerName,
               ]),
               onPressed: (dialog) {
-                if (!finishRoute(dialog)) return;
+                if (!dismissRoute(dialog)) return;
                 _addBlockedUser();
               },
             ),
@@ -237,7 +237,7 @@ class VideoPopupMenu extends StatelessWidget {
                   title,
                 ]),
                 onPressed: (dialog) {
-                  if (!finishRoute(dialog)) return;
+                  if (!dismissRoute(dialog)) return;
                   _appendKeyword(
                     key: K.banWordForRecommend,
                     value: title,
@@ -260,7 +260,7 @@ class VideoPopupMenu extends StatelessWidget {
                   );
                   return;
                 }
-                if (!finishRoute(dialog)) return;
+                if (!dismissRoute(dialog)) return;
                 _appendKeyword(
                   key: K.banWordForZone,
                   value: zoneName!,
@@ -331,12 +331,12 @@ class VideoPopupMenu extends StatelessWidget {
       Reason? reason,
       bool feedback = false,
     }) async {
-      if (!finishRoute(dialog)) return;
+      if (!dismissRoute(dialog)) return;
       if (session.value != revision) {
         SmartDialog.showToast(tr('discovery.accountChanged'));
         return;
       }
-      SmartDialog.showLoading(
+      SmartDialog.showLoading<void>(
         msg: tr('common.widgets.video_popup_menu.msg_6b70462d'),
       );
       late final LoadingState<void> result;
@@ -355,7 +355,7 @@ class VideoPopupMenu extends StatelessWidget {
         );
         return;
       } finally {
-        SmartDialog.dismiss(status: SmartStatus.loading);
+        SmartDialog.dismiss<void>(status: SmartStatus.loading);
       }
       if (session.value != revision) return;
       if (result.isSuccess) {
@@ -429,7 +429,7 @@ class VideoPopupMenu extends StatelessWidget {
                 active: () => context.mounted,
               );
               if (res != null && context.mounted) {
-                showAppDialog(
+                showAppDialog<void>(
                   context: context,
                   builder: (context) => Dialog(
                     child: Padding(
@@ -476,7 +476,7 @@ class VideoPopupMenu extends StatelessWidget {
             videoItem.owner.name,
           ]),
           const Icon(MdiIcons.cancel, size: 16),
-          () => showAppDialog(
+          () => showAppDialog<void>(
             context: context,
             builder: (context) {
               return AlertDialog(
@@ -492,7 +492,7 @@ class VideoPopupMenu extends StatelessWidget {
                 actions: [
                   TextButton(
                     onPressed: () async {
-                      if (!finishRoute(context)) return;
+                      if (!dismissRoute(context)) return;
                       if (await saveLocalChange(
                         () => people.block(videoItem.owner.mid!),
                       )) {
@@ -504,7 +504,7 @@ class VideoPopupMenu extends StatelessWidget {
                     ),
                   ),
                   TextButton(
-                    onPressed: () => finishRoute(context),
+                    onPressed: () => dismissRoute(context),
                     child: Text(
                       tr('common.widgets.video_popup_menu.text_2cd0f3be'),
                       style: TextStyle(color: ColorScheme.of(context).outline),
@@ -512,7 +512,7 @@ class VideoPopupMenu extends StatelessWidget {
                   ),
                   TextButton(
                     onPressed: () async {
-                      finishRoute(context);
+                      dismissRoute(context);
                       final res = await activeRelationships.change(
                         videoItem.owner.mid!,
                         .block,

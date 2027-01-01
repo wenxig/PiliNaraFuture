@@ -63,7 +63,7 @@ void main() {
           if (id == RouteId.member) {
             router.space(42);
           } else {
-            router.open(
+            router.open<void>(
               id,
               parameters: id == RouteId.searchResult
                   ? {'keyword': 'test'}

@@ -396,7 +396,7 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.widgets.list_editor_dialog.text_2cd0f3be'),
             style: TextStyle(color: theme.colorScheme.outline),

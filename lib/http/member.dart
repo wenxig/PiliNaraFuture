@@ -159,7 +159,7 @@ abstract final class MemberHttp {
 
   static Future<LoadingState<SpaceAudioData>> spaceAudio({
     required int page,
-    required mid,
+    required int mid,
   }) async {
     final res = await biliHttp.get(
       Api.spaceAudio,
@@ -176,7 +176,7 @@ abstract final class MemberHttp {
 
   static Future<LoadingState<SpaceCheeseData>> spaceCheese({
     required int page,
-    required mid,
+    required int mid,
   }) async {
     final res = await biliHttp.get(
       Api.spaceCheese,

@@ -88,8 +88,8 @@ class LiveCardVApp extends StatelessWidget {
                 ) => SearchText(
                   text: r.name!,
                   onTap: (_) async {
-                    if (!finishRoute(dialog)) return;
-                    SmartDialog.showLoading(
+                    if (!dismissRoute(dialog)) return;
+                    SmartDialog.showLoading<void>(
                       msg: tr('pages.live.widgets.live_item_app.msg_6b70462d'),
                     );
                     final res = await LiveHttp.liveFeedback(
@@ -97,7 +97,7 @@ class LiveCardVApp extends StatelessWidget {
                       r.id!,
                       r.idType!,
                     );
-                    SmartDialog.dismiss();
+                    SmartDialog.dismiss<void>();
                     if (res.isSuccess) {
                       SmartDialog.showToast(
                         tr(
@@ -111,7 +111,7 @@ class LiveCardVApp extends StatelessWidget {
                 );
 
                 final feedback = item.feedback!;
-                showAppDialog(
+                showAppDialog<void>(
                   context: context,
                   builder: (context) {
                     return SimpleDialog(
@@ -147,7 +147,7 @@ class LiveCardVApp extends StatelessWidget {
                         const Divider(),
                         Center(
                           child: FilledButton.tonal(
-                            onPressed: () => finishRoute(context),
+                            onPressed: () => dismissRoute(context),
                             style: FilledButton.styleFrom(
                               visualDensity: VisualDensity.compact,
                             ),

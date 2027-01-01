@@ -117,7 +117,7 @@ void _showEmoteDialog(BuildContext context, ModuleDynamicModel? moduleDynamic) {
     }
   }
   if (emotes.isEmpty) return;
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => Dialog(
       child: Padding(
@@ -156,7 +156,7 @@ void _showEmoteDialog(BuildContext context, ModuleDynamicModel? moduleDynamic) {
 }
 
 void _showTextDialog(BuildContext context, String text) {
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => Dialog(
       child: Padding(

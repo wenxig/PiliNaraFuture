@@ -255,7 +255,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     );
     if (!leave || !mounted || ModalRoute.isCurrentOf(context) != true) return;
     if (plPlayerController.isDesktopPip) plPlayerController.exitDesktopPip();
-    finishRoute(context);
+    dismissRoute(context);
   }
 
   @override
@@ -683,7 +683,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     }
     plPlayerController.onPopInvokedWithResult(
       didPop,
-      close: () => finishRoute(context),
+      close: () => dismissRoute(context),
       pauseOnPop: !_isEnteringPipMode,
     );
   }
@@ -742,7 +742,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       }
     }
     _manualPipRequested = true;
-    if (!finishRoute(context)) _manualPipRequested = false;
+    if (!dismissRoute(context)) _manualPipRequested = false;
   }
 
   /// [manual] 为三点菜单手动触发：不受设置开关约束
@@ -795,7 +795,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         plPlayerController: player,
         transition: liveMiniPlayer.transition,
       ),
-      onTapToReturn: () => nav.open(
+      onTapToReturn: () => nav.open<void>(
         RouteId.liveRoom,
         arguments: {'roomId': room.roomId, 'fromPip': true},
       ),
@@ -1238,7 +1238,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                     ),
                   ],
                 ),
-                () => nav.open(RouteId.liveFollow),
+                () => nav.open<void>(RouteId.liveFollow),
               ),
           ],
         ),
@@ -1419,7 +1419,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
             final liveUrl =
                 'https://live.bilibili.com/${liveController.roomId}';
             return [
-              PopupMenuItem(
+              PopupMenuItem<void>(
                 onTap: () => Utils.copyText(liveUrl),
                 child: Row(
                   spacing: 10,
@@ -1431,7 +1431,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                 ),
               ),
               if (PlatformUtils.isMobile)
-                PopupMenuItem(
+                PopupMenuItem<void>(
                   onTap: () => ShareUtils.shareText(liveUrl),
                   child: Row(
                     spacing: 10,
@@ -1442,7 +1442,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                     ],
                   ),
                 ),
-              PopupMenuItem(
+              PopupMenuItem<void>(
                 onTap: () => nav.links.web(liveUrl, off: true),
                 child: Row(
                   spacing: 10,
@@ -1454,7 +1454,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                 ),
               ),
               if (liveController.roomInfoH5.value != null)
-                PopupMenuItem(
+                PopupMenuItem<void>(
                   onTap: () {
                     try {
                       RoomInfoH5Data roomInfo =

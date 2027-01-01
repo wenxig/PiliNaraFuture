@@ -23,7 +23,7 @@ List<SettingsModel> get privacySettings => [
     NormalModel(
       title: tr('pages.setting.models.privacy_settings.title_731c8e5a'),
       leading: const Icon(Icons.person_outline),
-      onTap: (context, setState) => nav.open(RouteId.spaceSetting),
+      onTap: (context, setState) => nav.open<void>(RouteId.spaceSetting),
     ),
     for (final (title, type) in [
       (tr('notifications.replies'), IMSettingType.SETTING_TYPE_OLD_REPLY_ME),
@@ -41,7 +41,7 @@ List<SettingsModel> get privacySettings => [
   ],
 
   NormalModel(
-    onTap: (context, setState) => nav.open(RouteId.blackListPage),
+    onTap: (context, setState) => nav.open<void>(RouteId.blackListPage),
     title: tr('pages.setting.models.privacy_settings.title_abe022e5'),
     subtitle: tr('pages.setting.models.privacy_settings.subtitle_f740dba3'),
     leading: const Icon(Icons.block),
@@ -53,7 +53,7 @@ List<SettingsModel> get privacySettings => [
   ),
   NormalModel(
     onTap: (context, setState) {
-      showAppDialog(
+      showAppDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(
@@ -64,7 +64,7 @@ List<SettingsModel> get privacySettings => [
           ),
           actions: [
             TextButton(
-              onPressed: () => finishRoute(context),
+              onPressed: () => dismissRoute(context),
               child: Text(
                 tr('pages.setting.models.privacy_settings.text_36f33ada'),
               ),
@@ -158,7 +158,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
           ),
           actions: [
             TextButton(
-              onPressed: () => finishRoute(context),
+              onPressed: () => dismissRoute(context),
               child: Text(
                 tr('pages.setting.models.privacy_settings.text_2cd0f3be'),
                 style: TextStyle(color: theme.colorScheme.outline),
@@ -166,7 +166,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
             ),
             TextButton(
               onPressed: () {
-                finishRoute(context);
+                dismissRoute(context);
                 for (var (account, ctr) in controllers) {
                   if (ctr.text case final text when text.isNotEmpty) {
                     account.buvid = text;

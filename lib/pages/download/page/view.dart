@@ -91,7 +91,7 @@ class _DownloadPagePageState extends State<DownloadPagePage>
       _pages.clear();
       // 合集被整块删掉时退出这一层，避免停在空列表上。
       if (hadPages && mounted) {
-        finishRoute(context);
+        dismissRoute(context);
       }
       return;
     }
@@ -105,7 +105,7 @@ class _DownloadPagePageState extends State<DownloadPagePage>
     if (checkUpdateCount(checkedCount)) return false;
 
     bool dismiss = false;
-    SmartDialog.showLoading(
+    SmartDialog.showLoading<void>(
       onDismiss: () {
         dismiss = true;
         handleSelect();

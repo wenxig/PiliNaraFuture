@@ -378,7 +378,7 @@ class _AddSpeedState extends State<_AddSpeed> {
     setState(() => _saving = true);
     final result = await prefs.editSpeed(.add, value);
     if (!mounted) return;
-    if (result == .saved && finishRoute(context)) return;
+    if (result == .saved && dismissRoute(context)) return;
     setState(() {
       _error = speedMessage(result);
       _saving = false;
@@ -415,7 +415,7 @@ class _AddSpeedState extends State<_AddSpeed> {
       ),
       actions: [
         TextButton(
-          onPressed: _saving ? null : () => finishRoute(context),
+          onPressed: _saving ? null : () => dismissRoute(context),
           child: Text(
             tr('pages.setting.pages.play_speed_set.text_2cd0f3be'),
             style: TextStyle(color: Theme.of(context).colorScheme.outline),

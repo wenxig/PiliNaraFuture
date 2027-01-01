@@ -30,7 +30,7 @@ import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 
 void _openArea(AreaItem item) {
   if (item.id == null || item.parentId == null) return;
-  nav.open(
+  nav.open<void>(
     RouteId.liveAreaDetail,
     parameters: {
       'areaId': item.id.toString(),

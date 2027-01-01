@@ -88,7 +88,7 @@ Future<WebpClip?> chooseVideoClip(
           ),
           actions: [
             TextButton(
-              onPressed: () => finishRoute(context),
+              onPressed: () => dismissRoute(context),
               child: Text(
                 tr('plugin.pl_player.view.view.text_2cd0f3be'),
                 style: TextStyle(color: theme.colorScheme.outline),

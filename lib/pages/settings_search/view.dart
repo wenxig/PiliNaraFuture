@@ -101,7 +101,7 @@ class _SettingsSearchPageState
                 _textEditingController.clear();
                 replaceInput('');
               } else {
-                finishRoute(context);
+                dismissRoute(context);
               }
             },
             tooltip: tr('settings.clearSearch'),

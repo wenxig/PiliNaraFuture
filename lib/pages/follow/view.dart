@@ -161,7 +161,7 @@ class _FollowPageState extends State<FollowPage>
               tooltip: tr('pages.follow.view.tooltip_899c7b8b'),
             ),
             IconButton(
-              onPressed: () => nav.open(
+              onPressed: () => nav.open<void>(
                 RouteId.followSearch,
                 arguments: _followController.mid,
               ),
@@ -171,8 +171,8 @@ class _FollowPageState extends State<FollowPage>
             StaticPopupMenuButton(
               icon: const Icon(Icons.more_vert),
               itemBuilder: (context) => [
-                PopupMenuItem(
-                  onTap: () => nav.open(RouteId.blackListPage),
+                PopupMenuItem<void>(
+                  onTap: () => nav.open<void>(RouteId.blackListPage),
                   child: Row(
                     spacing: 10,
                     mainAxisSize: .min,
@@ -257,7 +257,7 @@ class _FollowPageState extends State<FollowPage>
   }
 
   void _onHandleTag(MemberTagItemModel item) {
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (dialog) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
@@ -265,7 +265,7 @@ class _FollowPageState extends State<FollowPage>
         children: [
           DialogOption(
             onPressed: () {
-              finishRoute(dialog);
+              dismissRoute(dialog);
               String tagName = item.name!;
               showConfirmDialog(
                 context: context,
@@ -293,7 +293,7 @@ class _FollowPageState extends State<FollowPage>
           ),
           DialogOption(
             onPressed: () {
-              finishRoute(dialog);
+              dismissRoute(dialog);
               showConfirmDialog(
                 context: context,
                 title: Text(tr('pages.follow.view.text_7605c1d8')),

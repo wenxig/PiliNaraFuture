@@ -13,14 +13,16 @@ class RequestExecutor {
   final Dio Function() _resources;
   late final Dio resources = _resources();
 
-  Future<Response<dynamic>> get<T>(
+  // Keep Dio's decoding driven by Options.responseType. HTTP failures carry
+  // a structured body even for endpoints returning bytes or plain text.
+  Future<Response<dynamic>> get(
     String url, {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
     bool resource = false,
   }) => _execute(
-    () => (resource ? resources : api).get<T>(
+    () => (resource ? resources : api).get<dynamic>(
       url,
       queryParameters: queryParameters,
       options: options,
@@ -28,14 +30,14 @@ class RequestExecutor {
     ),
   );
 
-  Future<Response<dynamic>> post<T>(
+  Future<Response<dynamic>> post(
     String url, {
     Object? data,
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
   }) => _execute(
-    () => api.post<T>(
+    () => api.post<dynamic>(
       url,
       data: data,
       queryParameters: queryParameters,
@@ -44,14 +46,14 @@ class RequestExecutor {
     ),
   );
 
-  Future<Response<dynamic>> request<T>(
+  Future<Response<dynamic>> request(
     String url, {
     Map<String, dynamic>? queryParameters,
     Object? data,
     Options? options,
     CancelToken? cancelToken,
   }) => _execute(
-    () => api.request<T>(
+    () => api.request<dynamic>(
       url,
       data: data,
       queryParameters: queryParameters,

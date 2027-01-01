@@ -224,7 +224,7 @@ class _AuthorPickerState extends State<AuthorPicker> {
     ),
     actions: [
       TextButton(
-        onPressed: () => finishRoute(context),
+        onPressed: () => dismissRoute(context),
         child: Text(tr('pages.setting.pages.play_speed_set.text_2cd0f3be')),
       ),
       TextButton(

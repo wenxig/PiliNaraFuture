@@ -66,7 +66,7 @@ class WhisperSessionItem extends StatelessWidget {
               alpha: theme.isDark ? 0.4 : 0.8,
             )
           : null,
-      onLongPress: () => showAppDialog(
+      onLongPress: () => showAppDialog<void>(
         context: context,
         builder: (dialogContext) => SimpleDialog(
           clipBehavior: .hardEdge,
@@ -74,7 +74,7 @@ class WhisperSessionItem extends StatelessWidget {
           children: [
             DialogOption(
               onPressed: () {
-                finishRoute(dialogContext);
+                dismissRoute(dialogContext);
                 onAction(item.isPinned ? .unpin : .pin);
               },
               child: Text(
@@ -87,14 +87,14 @@ class WhisperSessionItem extends StatelessWidget {
               if (kDebugMode || item.hasUnread())
                 DialogOption(
                   onPressed: () {
-                    finishRoute(dialogContext);
+                    dismissRoute(dialogContext);
                     onAction(.acknowledge);
                   },
                   child: Text(tr('pages.whisper.widgets.item.text_82f35d89')),
                 ),
               DialogOption(
                 onPressed: () {
-                  finishRoute(dialogContext);
+                  dismissRoute(dialogContext);
                   onAction(item.isMuted ? .unmute : .mute);
                 },
                 child: Text(
@@ -107,7 +107,7 @@ class WhisperSessionItem extends StatelessWidget {
               ),
               DialogOption(
                 onPressed: () {
-                  finishRoute(dialogContext);
+                  dismissRoute(dialogContext);
                   showConfirmDialog(
                     context: context,
                     title: Text(tr('pages.whisper.widgets.item.text_6a23a130')),
@@ -217,7 +217,7 @@ class WhisperSessionItem extends StatelessWidget {
         if (item.id.hasSystemId()) {
           switch (item.id.systemId.type) {
             case .SESSION_TYPE_SYSTEM:
-              nav.open(RouteId.sysMsg);
+              nav.open<void>(RouteId.sysMsg);
             case .SESSION_TYPE_AI_FOLD:
             case .SESSION_TYPE_CUSTOMER_ACCOUNT:
             case .SESSION_TYPE_CUSTOMER_FOLD:

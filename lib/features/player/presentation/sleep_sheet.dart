@@ -154,7 +154,7 @@ class _SleepSheetState extends State<_SleepSheet> {
       {..._audioPresets, _minutes}.sorted(Comparable.compare);
 
   void _start(int minutes, {bool close = true}) {
-    if (close && !finishRoute(context)) return;
+    if (close && !dismissRoute(context)) return;
     timer.start(minutes, audio: widget.audio);
     SmartDialog.showToast(
       minutes == 0
@@ -440,7 +440,7 @@ class _TimePickerState extends State<_TimePicker> {
     ),
     actions: [
       TextButton(
-        onPressed: () => finishRoute(context),
+        onPressed: () => dismissRoute(context),
         child: Text(
           tr('ui_metadata.shutdown_timer.cancel'),
           style: TextStyle(color: ColorScheme.of(context).outline),

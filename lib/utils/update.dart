@@ -127,7 +127,7 @@ abstract final class Update {
   // 检查更新
   static Future<void> checkUpdate([bool isAuto = true]) async {
     if (kDebugMode) return;
-    SmartDialog.dismiss();
+    SmartDialog.dismiss<void>();
     try {
       final includePreRelease = prefs.read(K.preReleaseUpdate);
       final res = await biliHttp.get(
@@ -198,7 +198,7 @@ abstract final class Update {
         if (PlatformUtils.isAndroid) {
           bestAsset = await _findBestAsset(data);
         }
-        SmartDialog.show(
+        SmartDialog.show<void>(
           animationType: SmartAnimationType.centerFade_otherSlide,
           builder: (context) {
             final colorScheme = ColorScheme.of(context);
@@ -214,7 +214,7 @@ abstract final class Update {
                 if (isAuto)
                   TextButton(
                     onPressed: () {
-                      SmartDialog.dismiss();
+                      SmartDialog.dismiss<void>();
                       prefs.write(
                         K.skipVersion.to(remoteVersionInfo.releaseTag),
                       );
@@ -225,7 +225,7 @@ abstract final class Update {
                     ),
                   ),
                 TextButton(
-                  onPressed: SmartDialog.dismiss,
+                  onPressed: SmartDialog.dismiss<void>,
                   child: Text(
                     tr('utils.update.text_2cd0f3be'),
                     style: TextStyle(color: colorScheme.onSurfaceVariant),
@@ -260,7 +260,7 @@ abstract final class Update {
 
   // 下载适用于当前系统的安装包
   static Future<void> onDownload(Map data, {String? ext, String? url}) async {
-    SmartDialog.dismiss();
+    SmartDialog.dismiss<void>();
     if (url != null) {
       LinkOpener.open(url);
       return;

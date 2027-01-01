@@ -1,11 +1,12 @@
 import 'dart:convert';
 
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show rootBundle;
+
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/extension/string_ext.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
 
 class SponsorBlockServer {
   const SponsorBlockServer({
@@ -154,8 +155,8 @@ abstract final class SponsorBlockServerStore {
     try {
       for (final url in _sources) {
         try {
-          final res = await dio.get(url);
-          final parsed = parseServers(jsonDecode(res.data as String));
+          final res = await dio.get<String>(url);
+          final parsed = parseServers(jsonDecode(res.data!));
           if (parsed == null) {
             continue;
           }
@@ -387,7 +388,7 @@ abstract final class SponsorBlockServerStore {
         );
     try {
       final sw = Stopwatch()..start();
-      final readyRes = await client.get(
+      final readyRes = await client.get<String>(
         '$normalized/api/ready',
         cancelToken: cancelToken,
       );
@@ -400,14 +401,15 @@ abstract final class SponsorBlockServerStore {
         sw
           ..reset()
           ..start();
-        final uptimeRes = await client.get(
+        final uptimeRes = await client.get<String>(
           '$normalized/api/status/uptime',
           cancelToken: cancelToken,
         );
         sw.stop();
+        final uptime = uptimeRes.data;
         if (uptimeRes.statusCode == 200 &&
-            uptimeRes.data is String &&
-            isNumericLabel((uptimeRes.data as String).trim())) {
+            uptime != null &&
+            isNumericLabel(uptime.trim())) {
           return SponsorBlockProbeResult.ok(sw.elapsedMilliseconds);
         }
         return SponsorBlockProbeResult.fail(

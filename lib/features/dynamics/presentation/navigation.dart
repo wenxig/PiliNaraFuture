@@ -25,7 +25,7 @@ Future<void> openDynamicById({
   Int64? secondRpId,
 }) async {
   if (id == null && rid == null) return;
-  SmartDialog.showLoading();
+  SmartDialog.showLoading<void>();
   final LoadingState<DynamicItemModel> result;
   try {
     result = await DynamicsHttp.dynamicDetail(
@@ -34,7 +34,7 @@ Future<void> openDynamicById({
       type: rid != null ? 2 : null,
     );
   } finally {
-    SmartDialog.dismiss();
+    SmartDialog.dismiss<void>();
   }
   if (result case Success(:final response)) {
     _push(
@@ -66,7 +66,7 @@ void _push(
       SmartDialog.showToast(tr('links.unknown'));
       return;
     }
-    nav.openAnother(
+    nav.openAnother<void>(
       RouteId.articlePage,
       parameters: {
         'id': id,
@@ -77,7 +77,7 @@ void _push(
       off: off,
     );
   } else {
-    nav.openAnother(
+    nav.openAnother<void>(
       RouteId.dynamicDetail,
       arguments: {
         'item': item,
@@ -181,7 +181,7 @@ Future<void> openDynamic(
         return;
       }
       if (url.contains('medialist/detail/ml')) {
-        nav.open(
+        nav.open<void>(
           RouteId.favDetail,
           parameters: {'heroTag': '${list.cover}', 'mediaId': '${list.id}'},
         );

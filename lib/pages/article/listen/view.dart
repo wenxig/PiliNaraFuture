@@ -110,10 +110,12 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
   }
 
   Future<void> _settings() async {
-    SmartDialog.showLoading(msg: tr('pages.article.listen.view.msg_e114a008'));
+    SmartDialog.showLoading<void>(
+      msg: tr('pages.article.listen.view.msg_e114a008'),
+    );
     try {
       await controller.prepareSettings();
-      await SmartDialog.dismiss(status: SmartStatus.loading);
+      await SmartDialog.dismiss<void>(status: SmartStatus.loading);
       if (!mounted) return;
       await Navigator.push(
         context,
@@ -129,7 +131,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
     } catch (_) {
       SmartDialog.showToast(tr('pages.article.listen.view.showtoast_db8c76fb'));
     } finally {
-      await SmartDialog.dismiss(status: SmartStatus.loading);
+      await SmartDialog.dismiss<void>(status: SmartStatus.loading);
       await controller.synthesizer.cancel();
       await controller.settingsClosed();
     }
@@ -153,7 +155,9 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
     _switching = true;
     SleepTransfer? pending;
     var prepared = false;
-    SmartDialog.showLoading(msg: tr('pages.article.listen.view.msg_a4c063eb'));
+    SmartDialog.showLoading<void>(
+      msg: tr('pages.article.listen.view.msg_a4c063eb'),
+    );
     try {
       List<String> chunks = [];
       String? title = item.title;
@@ -190,7 +194,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
       if (chunks.isEmpty) {
         throw StateError(tr('pages.article.listen.view.error_cd0d3652'));
       }
-      await SmartDialog.dismiss(status: SmartStatus.loading);
+      await SmartDialog.dismiss<void>(status: SmartStatus.loading);
       if (!mounted) return;
       pending = controller.beginTimerTransfer();
       prepared = true;
@@ -228,7 +232,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
       }
       SmartDialog.showToast(tr('pages.article.listen.view.showtoast_a9bb11d6'));
     } finally {
-      await SmartDialog.dismiss(status: SmartStatus.loading);
+      await SmartDialog.dismiss<void>(status: SmartStatus.loading);
     }
   }
 

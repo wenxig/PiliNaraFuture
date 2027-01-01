@@ -3,9 +3,10 @@ import 'dart:ui' as ui;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/models_new/live/live_danmaku/danmaku_msg.dart';
 import 'package:pilinarafuture/models_new/live/live_danmaku/live_emote.dart';
-import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 
 class _Frames extends ImageStreamCompleter {
   bool get listening => hasListeners;
@@ -64,8 +65,8 @@ void main() {
       extra: const LiveDanmaku(id: 1, mid: 1, dmType: 0, ts: 1, ct: 1),
       emots: BaseEmote.parseMap({
         '[大笑]': {'url': '//i0.hdslb.com/a.gif'},
-        '[未知]': {},
-        '': {},
+        '[未知]': <String, dynamic>{},
+        '': <String, dynamic>{},
       }),
     );
     expect(message.images.map((p) => p.start), [2, 7]);

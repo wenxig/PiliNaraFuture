@@ -92,7 +92,7 @@ void main() {
     for (final value in [
       null,
       'html',
-      {},
+      <String, dynamic>{},
       {...json, 'viewCount': -1},
       {...json, 'minutesSaved': double.nan},
       {...json, 'minutesSaved': -1},

@@ -116,7 +116,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(await result, isTrue);
       expect(prefs.doubleTapLayout.draft, (backward: 1.0, forward: 40.0));
-      unawaited(SmartDialog.dismiss(status: SmartStatus.allToast));
+      unawaited(SmartDialog.dismiss<void>(status: SmartStatus.allToast));
       await tester.pumpAndSettle();
     },
   );

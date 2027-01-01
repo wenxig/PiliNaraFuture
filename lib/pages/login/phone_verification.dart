@@ -134,7 +134,7 @@ class _PhoneVerificationState extends State<PhoneVerification> {
       TextButton(
         onPressed: () {
           _request.invalidate();
-          finishRoute(context);
+          dismissRoute(context);
         },
         child: Text(
           tr('pages.login.controller.text_2cd0f3be'),

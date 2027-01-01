@@ -272,7 +272,7 @@ class AuthorPanel extends StatelessWidget {
     final bvid = item.queueVideoId ?? item.orig?.queueVideoId;
     final commentType = item.basic?.commentType;
 
-    showAppSheet(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -292,7 +292,7 @@ class AuthorPanel extends StatelessWidget {
               if (bvid != null)
                 ListTile(
                   onTap: () {
-                    finishRoute(context1);
+                    dismissRoute(context1);
                     addToWatchLater(bvid: bvid);
                   },
                   minLeadingWidth: 0,
@@ -304,7 +304,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
               ListTile(
                 onTap: () {
-                  if (finishRoute(context1)) onSave(context, item);
+                  if (dismissRoute(context1)) onSave(context, item);
                 },
                 minLeadingWidth: 0,
                 leading: const Icon(Icons.save_alt, size: 19),
@@ -320,7 +320,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
                 leading: const Icon(Icons.share_outlined, size: 19),
                 onTap: () {
-                  finishRoute(context1);
+                  dismissRoute(context1);
                   ShareUtils.shareText(
                     '${HttpString.opusBaseUrl}/${item.idStr}',
                   );
@@ -336,7 +336,7 @@ class AuthorPanel extends StatelessWidget {
                   ),
                   leading: const Icon(Icons.forward_to_inbox, size: 19),
                   onTap: () {
-                    finishRoute(context1);
+                    dismissRoute(context1);
                     try {
                       final isDyn = commentType == 17;
                       final id = isDyn ? item.idStr : item.basic!.ridStr!;
@@ -380,7 +380,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
                 leading: const Icon(Icons.visibility_off_outlined, size: 19),
                 onTap: () {
-                  if (!finishRoute(context1)) return;
+                  if (!dismissRoute(context1)) return;
                   final mid = moduleAuthor.mid;
                   if (mid == null || mid <= 0) return;
                   activeFeed.hide(mid, temporary: true);
@@ -403,7 +403,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
                 leading: const Icon(Icons.block_outlined, size: 19),
                 onTap: () async {
-                  if (!finishRoute(context1)) return;
+                  if (!dismissRoute(context1)) return;
                   final mid = moduleAuthor.mid;
                   if (mid == null || mid <= 0) return;
                   final feed = activeFeed;
@@ -429,7 +429,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
                 leading: const Icon(Icons.filter_alt_outlined, size: 19),
                 onTap: () {
-                  finishRoute(context1);
+                  dismissRoute(context1);
                   openPage<void>(
                     context,
                     (_) => const DynamicsSetting(autoOpenKeywordFilter: true),
@@ -446,7 +446,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
                 leading: const Icon(Icons.person_add_alt_1_outlined, size: 19),
                 onTap: () async {
-                  if (!finishRoute(context1)) return;
+                  if (!dismissRoute(context1)) return;
                   final mid = moduleAuthor.mid;
                   if (mid == null || mid <= 0) return;
                   final feed = activeFeed;
@@ -474,7 +474,7 @@ class AuthorPanel extends StatelessWidget {
                   moduleAuthor.mid == activeAccounts.main.mid) ...[
                 ListTile(
                   onTap: () {
-                    finishRoute(context1);
+                    dismissRoute(context1);
                     checkPostVisibility(
                       Navigator.of(context),
                       id: item.idStr,
@@ -491,7 +491,7 @@ class AuthorPanel extends StatelessWidget {
                 if (onSetTop != null)
                   ListTile(
                     onTap: () {
-                      finishRoute(context1);
+                      dismissRoute(context1);
                       onSetTop!(moduleAuthor.isTop ?? false, item.idStr);
                     },
                     minLeadingWidth: 0,
@@ -508,14 +508,14 @@ class AuthorPanel extends StatelessWidget {
                     commentType != null)
                   ListTile(
                     onTap: () async {
-                      finishRoute(context1);
+                      dismissRoute(context1);
                       final res = await ReplyHttp.replyInteraction(
                         oid: item.basic!.commentIdStr!,
                         type: commentType,
                       );
                       if (res case Success(:final response)) {
                         if (context.mounted) {
-                          showAppDialog(
+                          showAppDialog<void>(
                             context: context,
                             builder: (context) {
                               final selection = response.upReplySelection;
@@ -547,7 +547,7 @@ class AuthorPanel extends StatelessWidget {
                                       style: const TextStyle(fontSize: 14),
                                     ),
                                     onTap: () {
-                                      finishRoute(context);
+                                      dismissRoute(context);
                                       onSetReplySubject!(
                                         enableSelection ? 2 : 1,
                                       );
@@ -572,7 +572,7 @@ class AuthorPanel extends StatelessWidget {
                                       style: const TextStyle(fontSize: 14),
                                     ),
                                     onTap: () {
-                                      finishRoute(context);
+                                      dismissRoute(context);
                                       onSetReplySubject!(enableReply ? 3 : 4);
                                     },
                                   ),
@@ -598,7 +598,7 @@ class AuthorPanel extends StatelessWidget {
                 if (onSetPubSetting != null)
                   ListTile(
                     onTap: () async {
-                      if (!finishRoute(context1)) return;
+                      if (!dismissRoute(context1)) return;
                       final isPrivate = moduleAuthor.badgeText != null;
                       final owner = activeAccounts.captureMain();
                       final id = item.idStr;
@@ -645,7 +645,7 @@ class AuthorPanel extends StatelessWidget {
                 if (onEdit != null)
                   ListTile(
                     onTap: () {
-                      finishRoute(context1);
+                      dismissRoute(context1);
                       onEdit!();
                     },
                     minLeadingWidth: 0,
@@ -658,8 +658,8 @@ class AuthorPanel extends StatelessWidget {
                 if (onRemove != null)
                   ListTile(
                     onTap: () {
-                      finishRoute(context1);
-                      showAppDialog(
+                      dismissRoute(context1);
+                      showAppDialog<void>(
                         context: context,
                         builder: (context) => AlertDialog(
                           title: Text(
@@ -669,7 +669,7 @@ class AuthorPanel extends StatelessWidget {
                           ),
                           actions: [
                             TextButton(
-                              onPressed: () => finishRoute(context),
+                              onPressed: () => dismissRoute(context),
                               child: Text(
                                 tr(
                                   'pages.dynamics.widgets.author_panel.text_2cd0f3be',
@@ -681,7 +681,7 @@ class AuthorPanel extends StatelessWidget {
                             ),
                             TextButton(
                               onPressed: () {
-                                finishRoute(context);
+                                dismissRoute(context);
                                 onRemove!(item.idStr);
                               },
                               child: Text(
@@ -723,7 +723,7 @@ class AuthorPanel extends StatelessWidget {
                     color: theme.colorScheme.error,
                   ),
                   onTap: () {
-                    finishRoute(context1);
+                    dismissRoute(context1);
                     people.block(moduleAuthor.mid!);
                     SmartDialog.showToast(
                       tr(
@@ -747,7 +747,7 @@ class AuthorPanel extends StatelessWidget {
                     color: theme.colorScheme.error,
                   ),
                   onTap: () {
-                    finishRoute(context1);
+                    dismissRoute(context1);
                     autoWrapReportDialog(
                       context,
                       blockLocally: () => people.block(moduleAuthor.mid!),
@@ -769,7 +769,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
               const Divider(thickness: 0.1, height: 1),
               ListTile(
-                onTap: () => finishRoute(context1),
+                onTap: () => dismissRoute(context1),
                 minLeadingWidth: 0,
                 dense: true,
                 title: Text(

@@ -86,7 +86,7 @@ Future<void> _edit(
               child: Text(tr('pages.sponsor_block.view.text_75ca4f92')),
             ),
           TextButton(
-            onPressed: () => finishRoute(dialog),
+            onPressed: () => dismissRoute(dialog),
             child: Text(
               tr('pages.sponsor_block.view.text_2cd0f3be'),
               style: TextStyle(color: ColorScheme.of(dialog).outline),

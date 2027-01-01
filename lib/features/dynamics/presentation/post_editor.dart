@@ -58,7 +58,7 @@ abstract class PostEditor<W extends RichTextComposer>
         checkPostVisibility(navigator, id: response.id, message: message);
       }
       if (!mounted) return;
-      finishRoute(context);
+      dismissRoute(context);
       final problem = response.commentFailure;
       SmartDialog.showToast(
         problem == null

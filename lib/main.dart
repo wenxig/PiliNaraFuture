@@ -243,7 +243,7 @@ KeyEventResult onAppKeyEvent(KeyEvent event) {
 
 void onAppBack() {
   if (SmartDialog.checkExist()) {
-    SmartDialog.dismiss();
+    SmartDialog.dismiss<void>();
     return;
   }
 

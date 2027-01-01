@@ -832,12 +832,12 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
 
 Future<void> showArticleSpeechSettings(BuildContext context) async {
   final synthesizer = ArticleSynthesizer();
-  SmartDialog.showLoading(
+  SmartDialog.showLoading<void>(
     msg: tr('pages.article.listen.settings_view.msg_e114a008'),
   );
   try {
     final settings = await ArticleSpeechSettings.load();
-    await SmartDialog.dismiss(status: SmartStatus.loading);
+    await SmartDialog.dismiss<void>(status: SmartStatus.loading);
     if (!context.mounted) return;
     await Navigator.push(
       context,
@@ -854,7 +854,7 @@ Future<void> showArticleSpeechSettings(BuildContext context) async {
       tr('pages.article.listen.settings_view.showtoast_9ada3c10'),
     );
   } finally {
-    await SmartDialog.dismiss(status: SmartStatus.loading);
+    await SmartDialog.dismiss<void>(status: SmartStatus.loading);
     await synthesizer.dispose();
   }
 }

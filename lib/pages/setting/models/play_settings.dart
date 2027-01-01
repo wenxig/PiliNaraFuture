@@ -128,7 +128,7 @@ List<SettingsModel> get playSettings => [
   ),
 
   NormalModel(
-    onTap: (context, setState) => nav.open(RouteId.playSpeedSet),
+    onTap: (context, setState) => nav.open<void>(RouteId.playSpeedSet),
     leading: const Icon(Icons.speed_outlined),
     title: tr('pages.setting.models.play_settings.title_7cf512a0'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_f3e2a8a2'),
@@ -158,7 +158,7 @@ List<SettingsModel> get playSettings => [
       ]);
     },
     onTap: (context, setState) =>
-        nav.open(RouteId.loudnessSetting)?.whenComplete(setState),
+        nav.open<void>(RouteId.loudnessSetting)?.whenComplete(setState),
   ),
   NormalModel(
     title: tr('pages.setting.models.play_settings.title_909e8c29'),
@@ -257,8 +257,9 @@ List<SettingsModel> get playSettings => [
         layout.forwardPercent,
       ]);
     },
-    onTap: (_, setState) =>
-        nav.open(RouteId.doubleTapSeekZoneSetting)?.then((_) => setState()),
+    onTap: (_, setState) => nav
+        .open<void>(RouteId.doubleTapSeekZoneSetting)
+        ?.then((_) => setState()),
   ),
   getVideoFilterSelectModel(
     title: tr('pages.setting.models.play_settings.title_98103761'),
@@ -493,7 +494,7 @@ List<SettingsModel> get playSettings => [
     title: tr('pages.setting.models.play_settings.title_69db2199'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_7eb66bad'),
     leading: const Icon(Icons.open_in_full),
-    onTap: (_, _) => nav.open(RouteId.fullscreenSetting),
+    onTap: (_, _) => nav.open<void>(RouteId.fullscreenSetting),
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_3b550ba9'),

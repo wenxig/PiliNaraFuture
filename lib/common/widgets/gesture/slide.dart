@@ -39,7 +39,7 @@ mixin CommonSlideMixin<T extends CommonSlidePage> on State<T> {
         return EdgeDismiss(
           width: _width,
           touchSlop: PlatformUtils.isIOS ? 5 : null,
-          onDismiss: () => finishRoute(context),
+          onDismiss: () => dismissRoute(context),
           child: buildPage(),
         );
       },

@@ -74,17 +74,17 @@ class _AssignmentSheetState extends State<_AssignmentSheet> {
     final result = await widget.assignment.load();
     if (!mounted) return;
     if (!widget.assignment.current) {
-      finishRoute(context);
+      dismissRoute(context);
       return;
     }
     setState(() => _state = result);
   }
 
   Future<void> _create(FolderSelection draft) async {
-    final info = await nav.open(RouteId.createFav);
-    if (!mounted || info is! FavFolderInfo) return;
+    final info = await nav.open<FavFolderInfo>(RouteId.createFav);
+    if (!mounted || info == null) return;
     if (!widget.assignment.current) {
-      finishRoute(context);
+      dismissRoute(context);
       return;
     }
     setState(() => draft.created(info));
@@ -94,7 +94,7 @@ class _AssignmentSheetState extends State<_AssignmentSheet> {
     final edit = widget.assignment;
     if (edit.saving) return;
     if (!edit.current) {
-      finishRoute(context);
+      dismissRoute(context);
       return;
     }
     feedBack();
@@ -103,11 +103,11 @@ class _AssignmentSheetState extends State<_AssignmentSheet> {
     final result = await saving;
     if (!mounted) return;
     if (!edit.current) {
-      finishRoute(context);
+      dismissRoute(context);
       return;
     }
     if (result case Success(:final response)) {
-      finishRoute(context);
+      dismissRoute(context);
       SmartDialog.showToast(
         tr('pages.common.common_intro_controller.showtoast_d8b6e2a7', [
           response
@@ -149,7 +149,7 @@ class _AssignmentSheetState extends State<_AssignmentSheet> {
     final busy = widget.assignment.saving;
     final draft = _state.dataOrNull;
     final disabled = busy || draft == null;
-    void close() => finishRoute(context);
+    void close() => dismissRoute(context);
     return Column(
       children: [
         AppBar(

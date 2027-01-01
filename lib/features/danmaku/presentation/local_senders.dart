@@ -63,7 +63,7 @@ Future<void> showLocalDanmakuSenders(
           ),
           actions: [
             TextButton(
-              onPressed: () => finishRoute(context),
+              onPressed: () => dismissRoute(context),
               child: Text(tr('order.done')),
             ),
           ],

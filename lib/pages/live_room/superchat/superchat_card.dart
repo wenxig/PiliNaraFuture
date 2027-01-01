@@ -200,7 +200,7 @@ String _formatTime(int ts) {
 
 Widget _build({
   required SuperChatItem item,
-  Function(Offset, SuperChatItem)? showMenu,
+  void Function(Offset, SuperChatItem)? showMenu,
   Signal<int>? remains,
   bool showTime = false,
 }) {

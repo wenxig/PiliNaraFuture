@@ -190,7 +190,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
   );
 
   void _showPlaySettings() {
-    showAppSheet(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -292,7 +292,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
     return PressTarget(
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        if (!finishRoute(sheet)) return;
+        if (!dismissRoute(sheet)) return;
         if (!isCurr) {
           _controller.playMode.value = playMode;
           prefs.write(K.audioPlayMode.select(playMode));
@@ -391,7 +391,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
           showPlayerInfo(context, player: player);
         }
       case .loudness:
-        nav.open(RouteId.loudnessSetting);
+        nav.open<void>(RouteId.loudnessSetting);
       case .volume:
         await showPlayerVolumeDialog(
           context,

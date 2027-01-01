@@ -187,7 +187,7 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> with ModelOwner {
       return;
     }
     String keyword = '';
-    showAppSheet(
+    showAppSheet<void>(
       context: context,
       enableDrag: false,
       useSafeArea: true,
@@ -214,7 +214,7 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> with ModelOwner {
                       ),
                     ),
                     PressTarget(
-                      onTap: () => finishRoute(context),
+                      onTap: () => dismissRoute(context),
                       behavior: HitTestBehavior.opaque,
                       child: Icon(
                         Icons.clear,
@@ -263,7 +263,7 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> with ModelOwner {
                             final done =
                                 existing || await _apply(input, block: true);
                             if (context.mounted && done && keyword == input) {
-                              finishRoute(context);
+                              dismissRoute(context);
                             }
                           },
                     icon: const Icon(Icons.add, size: 22),

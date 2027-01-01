@@ -99,7 +99,7 @@ class _BubblePageState extends State<BubblePage>
               if (item != null) {
                 return FloatingActionButton.extended(
                   tooltip: tr('pages.bubble.view.tooltip_a96c9a85'),
-                  onPressed: () => showAppDialog(
+                  onPressed: () => showAppDialog<void>(
                     context: context,
                     builder: (context) => SimpleDialog(
                       clipBehavior: .hardEdge,
@@ -110,7 +110,7 @@ class _BubblePageState extends State<BubblePage>
                           dense: true,
                           enabled: !isSelected,
                           onTap: () {
-                            if (!finishRoute(context)) return;
+                            if (!dismissRoute(context)) return;
                             if (!isSelected) {
                               _controller.onSort(e.sortType);
                             }
@@ -221,7 +221,7 @@ class _BubblePageState extends State<BubblePage>
                 child: AppListTile(
                   safeArea: false,
                   visualDensity: .standard,
-                  onTap: () => nav.open(
+                  onTap: () => nav.open<void>(
                     RouteId.articlePage,
                     parameters: {'id': item.dynId!, 'type': 'opus'},
                   ),

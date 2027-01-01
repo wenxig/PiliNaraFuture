@@ -43,7 +43,7 @@ Widget content(
       children: [
         if (moduleDynamic?.topic case final topic?)
           PressTarget(
-            onTap: () => nav.open(
+            onTap: () => nav.open<void>(
               RouteId.dynTopic,
               parameters: {'id': topic.id!.toString(), 'name': topic.name!},
             ),

@@ -145,7 +145,7 @@ class _TabSpringDialogState extends State<TabSpringDialog> {
           child: Text(tr('pages.setting.models.style_settings.text_cb5d682b')),
         ),
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.style_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),

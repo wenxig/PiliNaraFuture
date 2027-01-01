@@ -42,7 +42,7 @@ abstract final class NumUtils {
       }
     }
 
-    String format(first, second) {
+    String format(int first, String second) {
       double result = ((number / first) as double).toPrecision(1);
       int intRes = result.toInt();
       if (result == intRes) {

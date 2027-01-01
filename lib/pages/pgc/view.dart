@@ -227,9 +227,9 @@ class _PgcPageState extends State<PgcPage>
             padding: const EdgeInsets.symmetric(vertical: 2),
             onTap: () {
               if (widget.tabType == HomeTabType.bangumi) {
-                nav.open(RouteId.pgcIndex);
+                nav.open<void>(RouteId.pgcIndex);
               } else {
-                nav.open(RouteId.cinemaIndex);
+                nav.open<void>(RouteId.cinemaIndex);
               }
             },
             color: theme.colorScheme.secondary,
@@ -317,7 +317,7 @@ class _PgcPageState extends State<PgcPage>
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: moreTextButton(
                     text: tr('pages.pgc.view.text_fa2ff3c3'),
-                    onTap: () => nav.open(
+                    onTap: () => nav.open<void>(
                       RouteId.fav,
                       arguments: widget.tabType == HomeTabType.bangumi
                           ? FavTabType.bangumi.index

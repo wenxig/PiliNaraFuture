@@ -58,19 +58,19 @@ class MineController extends ViewModel
     (
       icon: CustomIcons.folderDownloadOutline,
       title: tr('pages.mine.controller.title_ed068529'),
-      onTap: () => nav.open(RouteId.download),
+      onTap: () => nav.open<void>(RouteId.download),
     ),
     (
       icon: Icons.subtitles_outlined,
       title: tr('pages.mine.controller.title_a08d53b5'),
-      onTap: () => nav.open(RouteId.danmakuArchive),
+      onTap: () => nav.open<void>(RouteId.danmakuArchive),
     ),
     (
       icon: CustomIcons.history,
       title: tr('pages.mine.controller.title_4f7668cd'),
       onTap: () {
         if (isLogin) {
-          nav.open(RouteId.history);
+          nav.open<void>(RouteId.history);
         }
       },
     ),
@@ -79,7 +79,7 @@ class MineController extends ViewModel
       title: tr('pages.mine.controller.title_79aad303'),
       onTap: () {
         if (isLogin) {
-          nav.open(RouteId.subscription);
+          nav.open<void>(RouteId.subscription);
         }
       },
     ),
@@ -88,7 +88,7 @@ class MineController extends ViewModel
       title: tr('pages.mine.controller.title_5d2cb017'),
       onTap: () {
         if (isLogin) {
-          nav.open(RouteId.later);
+          nav.open<void>(RouteId.later);
         }
       },
     ),
@@ -153,13 +153,13 @@ class MineController extends ViewModel
   void push(String name) {
     late final mid = userInfo.value.mid;
     if (isLogin && mid != null) {
-      nav.open(RouteId.values.byName(name), parameters: {'mid': '$mid'});
+      nav.open<void>(RouteId.values.byName(name), parameters: {'mid': '$mid'});
     }
   }
 
   void onLogin([bool longPress = false]) {
     if (!profile.isLogin.value || longPress) {
-      nav.open(RouteId.loginPage);
+      nav.open<void>(RouteId.loginPage);
     } else {
       nav.space(userInfo.value.mid);
     }

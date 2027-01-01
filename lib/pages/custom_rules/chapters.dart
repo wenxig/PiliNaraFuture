@@ -87,7 +87,7 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
               leading: const Icon(Icons.web_outlined),
               title: Text(tr('pages.custom_rules.chapters.text_f166fcfd')),
               onTap: () {
-                finishRoute(ctx);
+                dismissRoute(ctx);
                 openPage<void>(context, (_) => WebviewPage(url: c.url));
               },
             ),
@@ -95,7 +95,7 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
               leading: const Icon(Icons.copy_outlined),
               title: Text(tr('pages.custom_rules.chapters.text_8e86f9b1')),
               onTap: () {
-                finishRoute(ctx);
+                dismissRoute(ctx);
                 Utils.copyText(c.url);
               },
             ),
@@ -104,7 +104,7 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
                 leading: const Icon(Icons.play_arrow_outlined),
                 title: Text(tr('pages.custom_rules.chapters.text_ac16b88f')),
                 onTap: () {
-                  finishRoute(ctx);
+                  dismissRoute(ctx);
                   LinkOpener.open(c.url);
                 },
               ),

@@ -170,7 +170,7 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => finishRoute(context),
+            onPressed: () => dismissRoute(context),
             child: Text(
               tr('pages.setting.pages.loudness_setting.text_2cd0f3be'),
               style: TextStyle(color: ColorScheme.of(context).outline),

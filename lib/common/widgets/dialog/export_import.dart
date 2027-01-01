@@ -89,7 +89,7 @@ Future<void> importFromClipBoard<T>(
             content: SingleChildScrollView(child: Text.rich(renderer.span!)),
             actions: [
               TextButton(
-                onPressed: () => finishRoute(context),
+                onPressed: () => dismissRoute(context),
                 child: Text(
                   tr('common.widgets.dialog.export_import.text_2cd0f3be'),
                   style: TextStyle(color: colorScheme.outline),
@@ -172,7 +172,7 @@ void importFromInput<T>(
   late T json;
   String? forceErrorText;
 
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(
@@ -203,7 +203,7 @@ void importFromInput<T>(
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('common.widgets.dialog.export_import.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -214,7 +214,7 @@ void importFromInput<T>(
             if (key.currentState?.validate() == true) {
               try {
                 await onImport(json);
-                if (context.mounted) finishRoute(context);
+                if (context.mounted) dismissRoute(context);
                 SmartDialog.showToast(
                   tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
                 );
@@ -273,7 +273,7 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
 
   List<Widget> actions(BuildContext context) => [
     TextButton(
-      onPressed: () => finishRoute(context),
+      onPressed: () => dismissRoute(context),
       child: Text(
         tr('common.widgets.dialog.export_import.text_2cd0f3be'),
         style: TextStyle(color: ColorScheme.of(context).outline),
@@ -349,7 +349,7 @@ Future<void> showDataImportExportDialog(BuildContext context) {
               style: style,
             ),
             onPressed: () {
-              finishRoute(context);
+              dismissRoute(context);
               _exportAllDataToArchive();
             },
           ),
@@ -359,7 +359,7 @@ Future<void> showDataImportExportDialog(BuildContext context) {
               style: style,
             ),
             onPressed: () {
-              finishRoute(context);
+              dismissRoute(context);
               _importAllDataFromArchive(pageContext);
             },
           ),
@@ -391,7 +391,7 @@ Future<void> showImportExportDialog<T>(
             style: style,
           ),
           onPressed: () {
-            finishRoute(context);
+            dismissRoute(context);
             exportToClipBoard(onExport: onExport);
           },
         ),
@@ -401,7 +401,7 @@ Future<void> showImportExportDialog<T>(
             style: style,
           ),
           onPressed: () {
-            finishRoute(context);
+            dismissRoute(context);
             exportToLocalFile(onExport: onExport, localFileName: localFileName);
           },
         ),
@@ -415,7 +415,7 @@ Future<void> showImportExportDialog<T>(
             style: style,
           ),
           onPressed: () {
-            finishRoute(context);
+            dismissRoute(context);
             importFromInput<T>(context, title: title, onImport: onImport);
           },
         ),
@@ -425,7 +425,7 @@ Future<void> showImportExportDialog<T>(
             style: style,
           ),
           onPressed: () {
-            finishRoute(context);
+            dismissRoute(context);
             importFromClipBoard<T>(
               context,
               title: title,
@@ -440,7 +440,7 @@ Future<void> showImportExportDialog<T>(
             style: style,
           ),
           onPressed: () {
-            finishRoute(context);
+            dismissRoute(context);
             importFromLocalFile<T>(onImport: onImport);
           },
         ),

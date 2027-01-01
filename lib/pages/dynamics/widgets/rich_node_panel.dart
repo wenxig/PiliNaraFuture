@@ -186,7 +186,7 @@ TextSpan? richNode(
                   text: '${i.origText} ',
                   style: style,
                   recognizer: links.tap()
-                    ..onTap = () => nav.open(
+                    ..onTap = () => nav.open<void>(
                       RouteId.webview,
                       parameters: {
                         'url':
@@ -369,7 +369,7 @@ TextSpan? richNode(
             text: '\n${DynamicOpusModel.redirectText}',
             style: style,
             recognizer: (links.tap()
-              ..onTap = () => nav.open(
+              ..onTap = () => nav.open<void>(
                 RouteId.articlePage,
                 parameters: {'id': item.idStr, 'type': 'opus'},
               )),

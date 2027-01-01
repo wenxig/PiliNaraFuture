@@ -295,22 +295,25 @@ class _FavDetailPageState extends State<FavDetailPage>
             final folderInfo = controller.folderInfo.value;
             return [
               if (isOwner) ...[
-                PopupMenuItem(
+                PopupMenuItem<void>(
                   onTap: _sort,
                   child: Text(tr('pages.fav_detail.view.text_a96c9a85')),
                 ),
-                PopupMenuItem(
+                PopupMenuItem<void>(
                   onTap: () => nav
-                      .open(RouteId.createFav, parameters: {'mediaId': mediaId})
+                      .open<FavFolderInfo>(
+                        RouteId.createFav,
+                        parameters: {'mediaId': mediaId},
+                      )
                       ?.then((res) {
-                        if (res is FavFolderInfo) {
+                        if (res != null) {
                           controller.folderInfo.value = res;
                         }
                       }),
                   child: Text(tr('pages.fav_detail.view.text_18fb6dcc')),
                 ),
               ] else
-                PopupMenuItem(
+                PopupMenuItem<void>(
                   onTap: () => controller.onFav(folderInfo.favState == 1),
                   child: Text(
                     tr('pages.fav_detail.view.text_3d6a15eb', [
@@ -321,8 +324,8 @@ class _FavDetailPageState extends State<FavDetailPage>
                   ),
                 ),
               if (FolderAccess(folderInfo.attr).isPublic)
-                PopupMenuItem(
-                  onTap: () => showAppSheet(
+                PopupMenuItem<void>(
+                  onTap: () => showAppSheet<void>(
                     context: context,
                     isScrollControlled: true,
                     useSafeArea: true,

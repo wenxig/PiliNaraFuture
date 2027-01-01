@@ -20,7 +20,7 @@ class FavFolderItem extends StatelessWidget {
     final heroTag = Utils.makeHeroTag(item.id);
     return PressTarget(
       onTap: () => nav
-          .open(
+          .open<void>(
             RouteId.favDetail,
             arguments: item,
             parameters: {'mediaId': item.id.toString(), 'heroTag': heroTag},

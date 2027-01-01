@@ -695,7 +695,7 @@ class _AiSettingPageState extends State<AiSettingPage> with ModelOwner {
     BuildContext context,
     AiSettingController controller,
   ) {
-    showAppSheet(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -738,7 +738,7 @@ class _AiSettingPageState extends State<AiSettingPage> with ModelOwner {
     BuildContext context,
     AiSettingController controller,
   ) {
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('pages.setting.ai_setting.view.text_b19acac7')),
@@ -773,7 +773,7 @@ class _AiSettingPageState extends State<AiSettingPage> with ModelOwner {
     final nameCtl = TextEditingController(text: existing?.name ?? '');
     final promptCtl = TextEditingController(text: existing?.prompt ?? '');
 
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(

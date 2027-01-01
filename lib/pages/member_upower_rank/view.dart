@@ -102,7 +102,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
           ),
           actions: [
             TextButton(
-              onPressed: () => nav.open(
+              onPressed: () => nav.open<void>(
                 RouteId.webview,
                 parameters: {
                   'url':

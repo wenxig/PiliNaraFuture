@@ -265,7 +265,7 @@ abstract final class MsgHttp {
       data: {
         'csrf': csrf,
         'ids': [id],
-        'station_ids': [],
+        'station_ids': <int>[],
         'type': 4,
         'mobi_app': 'android',
       },
@@ -351,7 +351,7 @@ abstract final class MsgHttp {
   static Future<LoadingState<void>> setMsgDnd({
     required Object uid,
     required int setting,
-    required dndUid,
+    required int dndUid,
   }) async {
     final csrf = activeAccounts.main.csrf;
     final res = await biliHttp.post(
@@ -372,7 +372,7 @@ abstract final class MsgHttp {
 
   static Future<LoadingState<void>> setPushSs({
     required int setting,
-    required talkerUid,
+    required int talkerUid,
   }) async {
     final csrf = activeAccounts.main.csrf;
     final res = await biliHttp.post(

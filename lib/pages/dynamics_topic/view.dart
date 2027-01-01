@@ -347,7 +347,7 @@ class _DynTopicPageState extends State<DynTopicPage>
             StaticPopupMenuButton(
               itemBuilder: (context) {
                 return [
-                  PopupMenuItem(
+                  PopupMenuItem<void>(
                     onTap: _controller.onFav,
                     child: Text(
                       tr('pages.dynamics_topic.view.text_3d6a15eb', [
@@ -357,7 +357,7 @@ class _DynTopicPageState extends State<DynTopicPage>
                       ]),
                     ),
                   ),
-                  PopupMenuItem(
+                  PopupMenuItem<void>(
                     child: Text(tr('pages.dynamics_topic.view.text_d2433b5a')),
                     onTap: () {
                       if (!_controller.isLogin) {

@@ -141,11 +141,11 @@ class _LogsPageState extends State<LogsPage> {
           StaticPopupMenuButton(
             itemBuilder: (_) => [
               if (kDebugMode)
-                PopupMenuItem(
+                PopupMenuItem<void>(
                   onTap: _testLog,
                   child: Text(tr('pages.setting.pages.logs.text_a1b68096')),
                 ),
-              PopupMenuItem(
+              PopupMenuItem<void>(
                 onTap: _toggleLog,
                 child: Text(
                   tr('pages.setting.pages.logs.text_8cd85397', [
@@ -153,16 +153,16 @@ class _LogsPageState extends State<LogsPage> {
                   ]),
                 ),
               ),
-              PopupMenuItem(
+              PopupMenuItem<void>(
                 onTap: copyLogs,
                 child: Text(tr('pages.setting.pages.logs.text_01eeb554')),
               ),
-              PopupMenuItem(
+              PopupMenuItem<void>(
                 onTap: () =>
                     LinkOpener.open('${Constants.sourceCodeUrl}/issues'),
                 child: Text(tr('pages.setting.pages.logs.text_43dc8475')),
               ),
-              PopupMenuItem(
+              PopupMenuItem<void>(
                 onTap: clearLogs,
                 child: Text(tr('pages.setting.pages.logs.text_cca50ac5')),
               ),

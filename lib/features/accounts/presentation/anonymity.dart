@@ -1,11 +1,12 @@
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/features/accounts/application/actions.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
-import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 
 void toggleAnonymity() {
@@ -18,7 +19,7 @@ void toggleAnonymity() {
       AccountType.heartbeat: AnonymousAccount(),
     }, hasLogin: true);
     final revision = activeAccounts.revision;
-    SmartDialog.dismiss();
+    SmartDialog.dismiss<void>();
     SmartDialog.show<bool>(
       clickMaskDismiss: false,
       usePenetrate: true,
@@ -75,7 +76,7 @@ void toggleAnonymity() {
                     const SizedBox(width: 10),
                     TextButton(
                       onPressed: () {
-                        SmartDialog.dismiss();
+                        SmartDialog.dismiss<void>();
                         SmartDialog.showToast(
                           tr('pages.mine.controller.showtoast_c3e4da50'),
                         );
@@ -100,7 +101,7 @@ void toggleAnonymity() {
   } else {
     accountActions.assign({AccountType.heartbeat: activeAccounts.main});
     SmartDialog.dismiss(result: false);
-    SmartDialog.show(
+    SmartDialog.show<void>(
       clickMaskDismiss: false,
       usePenetrate: true,
       displayTime: const Duration(seconds: 1),

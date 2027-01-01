@@ -72,7 +72,7 @@ void main() {
   test(
     'seeded bangumi starts on the next page without borrowing the profile list',
     () {
-      final seed = SpaceSeason.fromJson({'count': 0, 'item': []});
+      final seed = SpaceSeason.fromJson({'count': 0, 'item': <Object?>[]});
       final list = MemberBangumiCtr(mid: 1, seed: seed)..start();
       addTearDown(list.dispose);
       expect(list.page, 2);

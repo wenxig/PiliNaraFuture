@@ -44,7 +44,7 @@ import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
-typedef OnChangePgcEpisode = Function(
+typedef OnChangePgcEpisode = void Function(
   BaseEpisodeItem episode, {
   PgcEpisodeType? episodeType,
   bool manual,
@@ -162,7 +162,7 @@ class PgcIntroController extends CommonIntroController
   void actionShareVideo(BuildContext context) {
     String videoUrl =
         '${HttpString.baseUrl}/bangumi/play/ep$epId${videoDetailCtr.playedTimePos(false)}';
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
@@ -174,7 +174,7 @@ class PgcIntroController extends CommonIntroController
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              finishRoute(dialogContext);
+              dismissRoute(dialogContext);
               Utils.copyText(videoUrl);
             },
           ),
@@ -184,7 +184,7 @@ class PgcIntroController extends CommonIntroController
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              finishRoute(dialogContext);
+              dismissRoute(dialogContext);
               PiliAndroidHelper.openUrl(videoUrl);
             },
           ),
@@ -195,7 +195,7 @@ class PgcIntroController extends CommonIntroController
             ),
             onPressed: () {
               final item = findEpisode(cid.value);
-              finishRoute(dialogContext);
+              dismissRoute(dialogContext);
               ShareUtils.shareText(
                 '${pgcItem.title} ${item.showTitle}'
                 ' - $videoUrl',
@@ -209,9 +209,9 @@ class PgcIntroController extends CommonIntroController
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                finishRoute(dialogContext);
+                dismissRoute(dialogContext);
                 final item = findEpisode(cid.value);
-                showAppSheet(
+                showAppSheet<void>(
                   context: context,
                   isScrollControlled: true,
                   useSafeArea: true,
@@ -253,7 +253,7 @@ class PgcIntroController extends CommonIntroController
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                finishRoute(dialogContext);
+                dismissRoute(dialogContext);
                 try {
                   final item = findEpisode(cid.value);
                   final title =
@@ -511,14 +511,14 @@ class PgcIntroController extends CommonIntroController
   Future<bool> changeSeason(int seasonId) async {
     if (disposed || _changingSeason) return false;
     _changingSeason = true;
-    SmartDialog.showLoading();
+    SmartDialog.showLoading<void>();
     try {
       return await _selection.season(
         seasonId,
         (id) => SearchHttp.pgcInfo(seasonId: id, epId: epId),
       );
     } finally {
-      SmartDialog.dismiss(status: SmartStatus.loading);
+      SmartDialog.dismiss<void>(status: SmartStatus.loading);
       _changingSeason = false;
     }
   }

@@ -147,7 +147,7 @@ class _AuthorSpeedState extends State<_AuthorSpeed> {
             child: Text(tr('pages.video.widgets.header_control.text_b7cccb29')),
           ),
         TextButton(
-          onPressed: _saving ? null : () => finishRoute(context),
+          onPressed: _saving ? null : () => dismissRoute(context),
           child: Text(tr('pages.setting.pages.play_speed_set.text_2cd0f3be')),
         ),
         TextButton(

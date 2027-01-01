@@ -134,7 +134,7 @@ class OpusCollectionItem extends StatelessWidget {
       shape: const RoundedRectangleBorder(borderRadius: Style.borderRadius6),
       child: InkWell(
         borderRadius: Style.borderRadius6,
-        onTap: () => nav.open(
+        onTap: () => nav.open<void>(
           RouteId.articleList,
           parameters: {'id': item.collectionInfo.collectionId.toString()},
         ),

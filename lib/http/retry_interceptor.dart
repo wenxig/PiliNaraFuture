@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/transport/replay.dart';
 import 'package:pilinarafuture/observability/performance.dart';
@@ -57,9 +58,9 @@ final class RetryInterceptor extends Interceptor {
       final response = redirect == null
           ? await appPerformance.measure(
               Operation.retry,
-              () => _client.fetch(next),
+              () => _client.fetch<dynamic>(next),
             )
-          : await _client.fetch(next);
+          : await _client.fetch<dynamic>(next);
       if (redirect != null) {
         response
           ..redirects = [

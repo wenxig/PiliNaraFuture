@@ -377,7 +377,7 @@ Future<void> _showLiveCDNDialog(
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.video_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -660,7 +660,7 @@ Future<void> _showHwDecDialog(
 
 void _showAutoSyncDialog(BuildContext context, VoidCallback setState) {
   String autosync = prefs.autosync.toString();
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.video_settings.text_6e9adb42')),
@@ -673,7 +673,7 @@ void _showAutoSyncDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.video_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -684,7 +684,7 @@ void _showAutoSyncDialog(BuildContext context, VoidCallback setState) {
             try {
               // validate
               int.parse(autosync);
-              finishRoute(context);
+              dismissRoute(context);
               await prefs.write(K.autosync.to(autosync));
               setState();
             } catch (e) {
@@ -707,7 +707,7 @@ void _showDecimalDialog(
   required String? suffix,
 }) {
   String value = prefs.read(key).toString();
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),
@@ -721,7 +721,7 @@ void _showDecimalDialog(
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.video_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -731,7 +731,7 @@ void _showDecimalDialog(
           onPressed: () async {
             try {
               final val = double.parse(value);
-              finishRoute(context);
+              dismissRoute(context);
               await prefs.write(key.to(val));
               setState();
             } catch (e) {

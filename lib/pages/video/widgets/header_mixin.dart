@@ -589,8 +589,8 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                             source,
                           ).catchError(Utils.reportError);
                           if (!context.mounted) return;
-                          finishRoute(context);
-                          nav.open(
+                          dismissRoute(context);
+                          nav.open<void>(
                             RouteId.danmakuArchive,
                             parameters: {'cid': '$cid'},
                           );
@@ -631,8 +631,8 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
       enabled: enabled,
       onChanged: onChanged,
       onTap: () {
-        if (!finishRoute(sheet)) return;
-        nav.open(RouteId.danmakuBlock, arguments: plPlayerController);
+        if (!dismissRoute(sheet)) return;
+        nav.open<void>(RouteId.danmakuBlock, arguments: plPlayerController);
       },
     );
   }
@@ -966,8 +966,8 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                               ),
                               icon: const Icon(Icons.settings_outlined),
                               onPressed: () {
-                                finishRoute(context);
-                                nav.open(RouteId.loudnessSetting);
+                                dismissRoute(context);
+                                nav.open<void>(RouteId.loudnessSetting);
                               },
                               iconColor: theme.colorScheme.outline,
                               size: 24,

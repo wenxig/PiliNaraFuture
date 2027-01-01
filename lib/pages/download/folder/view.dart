@@ -98,7 +98,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
       _resolved.clear();
       // 文件夹被删掉时退出这一层，避免停在空列表上。
       if (hadItems && mounted) {
-        finishRoute(context);
+        dismissRoute(context);
       }
       return;
     }
@@ -172,7 +172,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     }
 
     bool dismiss = false;
-    SmartDialog.showLoading(
+    SmartDialog.showLoading<void>(
       onDismiss: () {
         dismiss = true;
         handleSelect();
@@ -316,7 +316,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
       folders: [folder],
     );
     if (deleted && mounted) {
-      finishRoute(context);
+      dismissRoute(context);
     }
   }
 

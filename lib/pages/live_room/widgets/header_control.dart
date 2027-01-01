@@ -279,7 +279,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                 menuItemOuterPadding: EdgeInsets.zero,
                 icon: const Icon(Icons.more_vert, color: Colors.white),
                 itemBuilder: (context) => [
-                  PopupMenuItem(
+                  PopupMenuItem<void>(
                     height: 42,
                     onTap: _showLiveStreamDialog,
                     child: Row(
@@ -296,7 +296,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                     ),
                   ),
                   if (!showCastButton)
-                    PopupMenuItem(
+                    PopupMenuItem<void>(
                       height: 42,
                       onTap: liveController.onCast,
                       child: Row(
@@ -316,7 +316,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                   // 桌面小窗形态下不能 pop 本页，不提供入口
                   if (!plPlayerController.isDesktopPip &&
                       !plPlayerController.isPipMode)
-                    PopupMenuItem(
+                    PopupMenuItem<void>(
                       height: 42,
                       onTap: () => liveController.onRequestInAppPip?.call(),
                       child: Row(
@@ -335,7 +335,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                         ],
                       ),
                     ),
-                  PopupMenuItem(
+                  PopupMenuItem<void>(
                     height: 42,
                     child: Row(
                       spacing: 8,
@@ -354,7 +354,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                       player: player,
                     ),
                   ),
-                  PopupMenuItem(
+                  PopupMenuItem<void>(
                     height: 42,
                     onTap: showLoudnessBalanceSheet,
                     child: Row(
@@ -371,7 +371,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                     ),
                   ),
                   if (!plPlayerController.onlyPlayAudio.value)
-                    PopupMenuItem(
+                    PopupMenuItem<void>(
                       height: 42,
                       onTap: showVideoPictureParameters,
                       child: Row(
@@ -388,7 +388,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                       ),
                     ),
                   if (PlatformUtils.isMobile)
-                    PopupMenuItem(
+                    PopupMenuItem<void>(
                       height: 42,
                       child: const Row(
                         spacing: 8,
@@ -424,7 +424,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
       );
       return;
     }
-    showAppSheet(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -523,7 +523,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                                     onTap: isCurrUrl
                                         ? null
                                         : () {
-                                            finishRoute(context);
+                                            dismissRoute(context);
                                             controller.selectStream(snapshot, (
                                               stream: si,
                                               format: fi,

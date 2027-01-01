@@ -252,7 +252,7 @@ class _ShortsItemState extends State<ShortsItem> {
       SmartDialog.showToast(tr('pages.shorts.item.showtoast_ffecb428'));
       return;
     }
-    nav.open(
+    nav.open<void>(
       RouteId.videoV,
       arguments: <String, dynamic>{
         'aid': widget.video.aid,

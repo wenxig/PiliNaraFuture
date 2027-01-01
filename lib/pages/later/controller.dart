@@ -30,14 +30,16 @@ mixin BaseLaterController on MediaActions<LaterData, LaterItemModel> {
       runAction(() async {
         final resources = removeList.map(resourceCode).nonNulls.toSet();
         if (resources.isEmpty) return;
-        SmartDialog.showLoading(msg: tr('pages.later.controller.msg_7af78bc8'));
+        SmartDialog.showLoading<void>(
+          msg: tr('pages.later.controller.msg_7af78bc8'),
+        );
         try {
           final res = await removeFromWatchLater(
             aids: laterRemoveAids(removeList),
           );
           if (res.isSuccess) reconcileResources(resources);
         } finally {
-          SmartDialog.dismiss();
+          SmartDialog.dismiss<void>();
         }
       });
 

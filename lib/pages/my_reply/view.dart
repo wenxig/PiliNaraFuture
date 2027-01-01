@@ -135,7 +135,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
           secondRpId: secondRpId,
         );
       case 12:
-        nav.openAnother(
+        nav.openAnother<void>(
           RouteId.articlePage,
           parameters: {'id': replyInfo.oid.toString(), 'type': 'read'},
           arguments: {rootRpIdKey: rootRpId, secondRpIdKey: ?secondRpId},
@@ -192,7 +192,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
 
   void _showExportDialog() {
     const style = TextStyle(fontSize: 14);
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => SimpleDialog(
         clipBehavior: .hardEdge,
@@ -202,7 +202,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             dense: true,
             title: Text(tr('pages.my_reply.view.text_f312d065'), style: style),
             onTap: () {
-              finishRoute(context);
+              dismissRoute(context);
               exportToClipBoard(onExport: _onExport);
             },
           ),
@@ -210,7 +210,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             dense: true,
             title: Text(tr('pages.my_reply.view.text_45dd76a1'), style: style),
             onTap: () {
-              finishRoute(context);
+              dismissRoute(context);
               exportToLocalFile(
                 onExport: _onExport,
                 localFileName: () => 'reply',
@@ -232,7 +232,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
 
   void _showImportDialog() {
     const style = TextStyle(fontSize: 14);
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => SimpleDialog(
         clipBehavior: .hardEdge,
@@ -242,7 +242,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             dense: true,
             title: Text(tr('pages.my_reply.view.text_7eb31818'), style: style),
             onTap: () {
-              finishRoute(context);
+              dismissRoute(context);
               importFromClipBoard<List<dynamic>>(
                 context,
                 title: tr('pages.my_reply.view.title_6849b825'),
@@ -256,7 +256,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             dense: true,
             title: Text(tr('pages.my_reply.view.text_1a918ce9'), style: style),
             onTap: () {
-              finishRoute(context);
+              dismissRoute(context);
               importFromLocalFile<List<dynamic>>(onImport: _onImport);
             },
           ),

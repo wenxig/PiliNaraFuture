@@ -534,7 +534,7 @@ class AudioController extends ViewModel
     final audioUrl = isUgc
         ? '${HttpString.baseUrl}/video/${IdUtils.av2bv(oid.toInt())}'
         : '${HttpString.baseUrl}/audio/au$oid';
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
@@ -546,7 +546,7 @@ class AudioController extends ViewModel
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              finishRoute(dialogContext);
+              dismissRoute(dialogContext);
               Utils.copyText(audioUrl);
             },
           ),
@@ -556,7 +556,7 @@ class AudioController extends ViewModel
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              finishRoute(dialogContext);
+              dismissRoute(dialogContext);
               PiliAndroidHelper.openUrl(audioUrl);
             },
           ),
@@ -566,7 +566,7 @@ class AudioController extends ViewModel
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              finishRoute(dialogContext);
+              dismissRoute(dialogContext);
               if (audioItem.value case DetailItem(:final arc, :final owner)) {
                 ShareUtils.shareText(
                   '${arc.title} '
@@ -583,9 +583,9 @@ class AudioController extends ViewModel
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                finishRoute(dialogContext);
+                dismissRoute(dialogContext);
                 if (audioItem.value case DetailItem(:final arc, :final owner)) {
-                  showAppSheet(
+                  showAppSheet<void>(
                     context: context,
                     isScrollControlled: true,
                     useSafeArea: true,
@@ -608,7 +608,7 @@ class AudioController extends ViewModel
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                finishRoute(dialogContext);
+                dismissRoute(dialogContext);
                 if (audioItem.value case DetailItem(:final arc, :final owner)) {
                   try {
                     showPrivateShare(

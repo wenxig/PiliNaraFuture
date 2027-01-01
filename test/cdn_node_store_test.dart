@@ -118,7 +118,7 @@ void main() {
 
     test('returns null when nothing valid', () {
       expect(CdnNodeStore.parseNodes(null), null);
-      expect(CdnNodeStore.parseNodes([]), null);
+      expect(CdnNodeStore.parseNodes(<Object?>[]), null);
       expect(
         CdnNodeStore.parseNodes({
           'a': ['evil.com'],

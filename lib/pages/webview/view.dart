@@ -320,7 +320,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
           if (await _webViewController?.canGoBack() == true) {
             _webViewController?.goBack();
           } else if (mounted) {
-            finishRoute(context);
+            dismissRoute(context);
           }
         }
         break;
@@ -414,7 +414,7 @@ document.addEventListener('click', function(e) {
               onWebMessageReceived: (msg) {
                 final msgStr = msg.toString();
                 if (msgStr == 'finishButtonClicked') {
-                  if (mounted) finishRoute(context);
+                  if (mounted) dismissRoute(context);
                 } else if (msgStr == 'infoBarClicked') {
                   final uri = Uri.tryParse(_currentUrl);
                   final targetOid =
@@ -491,7 +491,7 @@ document.addEventListener('click', function(e) {
                 ..addJavaScriptHandler(
                   handlerName: 'finishButtonClicked',
                   callback: (args) {
-                    finishRoute(context);
+                    dismissRoute(context);
                   },
                 )
                 ..addJavaScriptHandler(
@@ -513,7 +513,7 @@ document.addEventListener('click', function(e) {
             onTitleChanged: (controller, title) {
               _title.value = title ?? '';
             },
-            onCloseWindow: (controller) => finishRoute(context),
+            onCloseWindow: (controller) => dismissRoute(context),
             onUpdateVisitedHistory: (_, uri, _) => _ensureLogin(uri?.uriValue),
             onLoadStop: (controller, uri) {
               unawaited(_ensureLogin(uri?.uriValue));
@@ -551,7 +551,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
             },
             onDownloadStartRequest: PlatformUtils.isAndroid
                 ? (controller, request) {
-                    showAppDialog(
+                    showAppDialog<void>(
                       context: context,
                       builder: (context) {
                         String suggestedFilename = request.suggestedFilename
@@ -575,7 +575,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                           content: SelectionText(url),
                           actions: [
                             TextButton(
-                              onPressed: () => finishRoute(context),
+                              onPressed: () => dismissRoute(context),
                               child: Text(
                                 tr('pages.webview.view.text_2cd0f3be'),
                                 style: TextStyle(
@@ -585,7 +585,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                             ),
                             TextButton(
                               onPressed: () {
-                                if (finishRoute(context)) {
+                                if (dismissRoute(context)) {
                                   LinkOpener.open(url);
                                 }
                               },

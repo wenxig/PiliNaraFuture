@@ -79,7 +79,7 @@ class _DownloadFolderManagePageState extends State<DownloadFolderManagePage> {
                 SmartDialog.showToast(
                   tr('pages.download.folder_manage.view.showtoast_3082ee02'),
                 );
-                finishRoute(this.context);
+                dismissRoute(this.context);
               }
             },
             child: Text(tr('pages.download.folder_manage.view.text_c0b3fbff')),

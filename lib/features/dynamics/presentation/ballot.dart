@@ -187,7 +187,7 @@ class _VotePanelState extends State<VotePanel> {
                 return PressTarget(
                   behavior: .opaque,
                   onTap: () {
-                    showAppDialog(
+                    showAppDialog<void>(
                       context: context,
                       builder: (context) {
                         final colorScheme = ColorScheme.of(context);
@@ -580,7 +580,7 @@ Future<void> showVoteDialog(
       owner.current &&
       ModalRoute.isCurrentOf(context) != false) {
     if (voteInfo case Success(:final response)) {
-      showAppDialog(
+      showAppDialog<void>(
         context: context,
         builder: (context) => Dialog(
           constraints: const BoxConstraints(minWidth: 280, maxWidth: 625),

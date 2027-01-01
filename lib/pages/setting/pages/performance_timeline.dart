@@ -176,7 +176,7 @@ class _Header extends StatelessWidget {
             ),
           ),
         ),
-        CloseButton(onPressed: () => finishRoute(context)),
+        CloseButton(onPressed: () => dismissRoute(context)),
       ],
     ),
   );

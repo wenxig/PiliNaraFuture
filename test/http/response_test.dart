@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/observability/performance.dart';
@@ -73,8 +74,8 @@ void main() {
     for (final data in [
       null,
       'private',
-      [],
-      {},
+      <Object?>[],
+      <String, dynamic>{},
       {'code': 'private'},
       {'code': 0, 'data': 'private'},
     ]) {

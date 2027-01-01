@@ -47,7 +47,7 @@ abstract final class GrpcReq {
     bool isolate,
     CancelToken? cancelToken,
   ) async {
-    final response = await biliHttp.post<Uint8List>(
+    final response = await biliHttp.post(
       HttpString.appBaseUrl + url,
       data: GrpcFrame.encode(request.writeToBuffer()),
       options: options,

@@ -62,7 +62,7 @@ Future<bool> showDeleteConfirm({
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.download.utils.cache_delete_confirm.text_2cd0f3be'),
             style: TextStyle(color: colorScheme.outline),
@@ -82,12 +82,12 @@ Future<bool> showDeleteConfirm({
 }
 
 Future<bool> _withLoading(Future<void> Function() work) async {
-  SmartDialog.showLoading();
+  SmartDialog.showLoading<void>();
   try {
     await work();
     return true;
   } finally {
-    SmartDialog.dismiss();
+    SmartDialog.dismiss<void>();
   }
 }
 

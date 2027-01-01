@@ -77,7 +77,7 @@ class _NoteListPageState extends State<NoteListPage>
                   IconButton(
                     tooltip: tr('pages.video.note.view.tooltip_3fd47edc'),
                     icon: const Icon(Icons.close, size: 20),
-                    onPressed: () => finishRoute(context),
+                    onPressed: () => dismissRoute(context),
                   ),
                   const SizedBox(width: 2),
                 ],
@@ -195,7 +195,7 @@ class _NoteListPageState extends State<NoteListPage>
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => nav.open(
+        onTap: () => nav.open<void>(
           RouteId.articlePage,
           parameters: {'id': item.cvid!.toString(), 'type': 'read'},
         ),

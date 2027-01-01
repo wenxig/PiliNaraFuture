@@ -49,7 +49,7 @@ void main() {
     final page = CollectionPage.fromJson({
       'result': [
         null,
-        {},
+        <String, dynamic>{},
         {'item': 1},
         _card(1),
         {
@@ -256,7 +256,7 @@ void main() {
             body: CollectionPull(
               height: 240,
               atTop: () => true,
-              onOpen: (speed) => router.open(
+              onOpen: (speed) => router.open<void>(
                 RouteId.memberCollection,
                 fade: true,
                 arguments: CollectionArgs(

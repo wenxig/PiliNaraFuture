@@ -74,7 +74,7 @@ List<SettingsModel> get roamingSettings => [
     title: tr('pages.setting.models.roaming_settings.title_806e72b0'),
     subtitle: tr('pages.setting.models.roaming_settings.subtitle_dd409f89'),
     leading: const Icon(Icons.receipt_long_outlined),
-    onTap: (context, setState) => nav.open(RouteId.playbackDiagnostics),
+    onTap: (context, setState) => nav.open<void>(RouteId.playbackDiagnostics),
   ),
   NormalModel(
     title: tr('pages.setting.models.roaming_settings.title_4dabbb68'),
@@ -165,7 +165,7 @@ Future<void> _showRegionServers(
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.roaming_settings.text_2cd0f3be'),
           ),
@@ -255,7 +255,7 @@ Future<void> _showBangumiRoamingDialog(
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.roaming_settings.text_2cd0f3be'),
           ),

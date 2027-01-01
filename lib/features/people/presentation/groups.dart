@@ -217,7 +217,7 @@ class _FollowGroupsPanelState extends State<FollowGroupsPanel> {
           backgroundColor: Colors.transparent,
           leading: IconButton(
             tooltip: tr('pages.group_panel.view.tooltip_3fd47edc'),
-            onPressed: () => finishRoute(context),
+            onPressed: () => dismissRoute(context),
             icon: const Icon(Icons.close_outlined),
           ),
           title: Text(tr('pages.group_panel.view.text_7db3bc54')),

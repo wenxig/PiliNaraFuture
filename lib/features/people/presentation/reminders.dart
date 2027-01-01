@@ -58,7 +58,7 @@ class _Sheet extends StatelessWidget {
             button: true,
             label: MaterialLocalizations.of(context).closeButtonLabel,
             child: InkWell(
-              onTap: () => finishRoute(context),
+              onTap: () => dismissRoute(context),
               child: const SizedBox(
                 height: 40,
                 child: Center(child: _Handle()),
@@ -125,7 +125,7 @@ class _ReminderTile extends StatelessWidget {
               if (card.lotteryPrizeInfo case final lottery?)
                 InkWell(
                   onTap: lottery.jumpUrl?.isNotEmpty == true
-                      ? () => nav.open(
+                      ? () => nav.open<void>(
                           RouteId.webview,
                           parameters: {'url': lottery.jumpUrl!},
                         )

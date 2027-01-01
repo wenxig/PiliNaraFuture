@@ -61,7 +61,7 @@ class PageInfoItem<T> extends StatelessWidget {
         return;
       }
       final menuContext = context;
-      showAppDialog(
+      showAppDialog<void>(
         context: context,
         builder: (context) => SimpleDialog(
           clipBehavior: Clip.hardEdge,
@@ -69,7 +69,7 @@ class PageInfoItem<T> extends StatelessWidget {
           children: [
             DialogOption(
               onPressed: () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 confirmDeletePages(
                   context: menuContext,
                   pages: [pageInfo],
@@ -85,7 +85,7 @@ class PageInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 updatePageDm(pageInfo);
               },
               child: Text(
@@ -95,7 +95,7 @@ class PageInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 updatePageSeg(pageInfo);
               },
               child: Text(
@@ -104,7 +104,7 @@ class PageInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 updatePageSeasonInfo(pageInfo);
               },
               child: Text(
@@ -113,7 +113,7 @@ class PageInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 updatePageVolume(pageInfo);
               },
               child: Text(
@@ -122,7 +122,7 @@ class PageInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 updatePagePlayInfo(pageInfo);
               },
               child: Text(

@@ -123,18 +123,22 @@ class _FavPageState extends State<FavPage>
           SignalBuilder(
             builder: (_) => _showVideoFavMenu.value
                 ? IconButton(
-                    onPressed: () => nav.open(RouteId.createFav)?.then((data) {
-                      if (mounted && data is FavFolderInfo) {
-                        final list =
-                            _favController.loadingState.value.dataOrNull;
-                        if (list != null && list.isNotEmpty) {
-                          list.insert(1, data);
-                          _favController.loadingState.notifyMutation();
-                        } else {
-                          _favController.loadingState.value = Success([data]);
-                        }
-                      }
-                    }),
+                    onPressed: () => nav
+                        .open<FavFolderInfo>(RouteId.createFav)
+                        ?.then((data) {
+                          if (mounted && data != null) {
+                            final list =
+                                _favController.loadingState.value.dataOrNull;
+                            if (list != null && list.isNotEmpty) {
+                              list.insert(1, data);
+                              _favController.loadingState.notifyMutation();
+                            } else {
+                              _favController.loadingState.value = Success([
+                                data,
+                              ]);
+                            }
+                          }
+                        }),
                     icon: const Icon(Icons.add),
                     tooltip: tr('pages.fav.view.tooltip_fdf0b569'),
                   )

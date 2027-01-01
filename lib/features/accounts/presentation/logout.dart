@@ -72,7 +72,7 @@ class _LogoutConfirmationState extends State<LogoutConfirmation> {
     }
     if (!mounted) return;
     if (error == null) {
-      finishRoute(context);
+      dismissRoute(context);
       return;
     }
     setState(() {
@@ -112,7 +112,7 @@ class _LogoutConfirmationState extends State<LogoutConfirmation> {
         ),
         actions: [
           TextButton(
-            onPressed: _busy ? null : () => finishRoute(context),
+            onPressed: _busy ? null : () => dismissRoute(context),
             child: Text(
               tr('pages.setting.view.text_fb6bf5ee'),
               style: TextStyle(color: colors.outline),

@@ -161,7 +161,7 @@ class _LiveSendDmPanelState extends RichTextComposerState<LiveSendDmPanel> {
     if (draft == chatMessage(editController.items) &&
         (emote == null || editController.items.isEmpty)) {
       widget.editor.save(const []);
-      hasPub = finishRoute(context);
+      hasPub = dismissRoute(context);
     }
     SmartDialog.showToast(
       tr('pages.live_room.send_danmaku.view.showtoast_34c680fe'),

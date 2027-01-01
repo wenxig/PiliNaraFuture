@@ -113,7 +113,7 @@ class _ChoicesState<T, R> extends State<_Choices<T, R>> {
       actionsPadding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.widgets.multi_select_dialog.text_2cd0f3be'),
             style: TextStyle(color: theme.colorScheme.outline),

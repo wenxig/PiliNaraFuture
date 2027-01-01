@@ -20,7 +20,7 @@ void showReplyCopyDialog(
   Map<String, Emote> emotes,
 ) {
   bool showEmote = false;
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, redraw) => Dialog(

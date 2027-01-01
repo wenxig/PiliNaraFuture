@@ -92,7 +92,7 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
               } else if (msgStr.startsWith("error:")) {
                 debugPrint('geetest error');
               } else if (msgStr.startsWith('close:')) {
-                finishRoute(context);
+                dismissRoute(context);
               }
             },
           ),
@@ -159,7 +159,7 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
               )
               ..addJavaScriptHandler(
                 handlerName: 'close',
-                callback: (args) => finishRoute(context),
+                callback: (args) => dismissRoute(context),
               );
           },
         ),
@@ -168,7 +168,7 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
           top: 8,
           child: IconButton(
             icon: const Icon(Icons.close),
-            onPressed: () => finishRoute(context),
+            onPressed: () => dismissRoute(context),
             tooltip: tr(
               'pages.login.geetest.geetest_webview_dialog.tooltip_3fd47edc',
             ),

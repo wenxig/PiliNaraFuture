@@ -193,7 +193,7 @@ List<SettingsModel> get replySettings => [
 void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
   var replyLengthLimit = (ReplyDisplay.lineLimit(prefs) ?? 0).toString();
   var saving = false;
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.reply_settings.text_c76ddeb3')),
@@ -211,7 +211,7 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.reply_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -232,7 +232,7 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
             saving = false;
             if (!saved) return;
             setState();
-            if (context.mounted) finishRoute(context);
+            if (context.mounted) dismissRoute(context);
           },
           child: Text(tr('pages.setting.models.reply_settings.text_fac2a67a')),
         ),
@@ -276,7 +276,7 @@ Future<void> _showReplyAtBlockDialog(
           child: Text(tr('pages.setting.models.reply_settings.text_7df5c456')),
         ),
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.reply_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),

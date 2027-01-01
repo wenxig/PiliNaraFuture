@@ -92,12 +92,12 @@ class _TransferDialogState extends State<_TransferDialog> {
       final ack = await widget.submit(target);
       if (!mounted) return;
       if (ack.isSuccess) {
-        finishRoute(context);
+        dismissRoute(context);
         SmartDialog.showToast(
           tr('utils.request_utils.showtoast_ca3b64a6', [_verb(widget.copy)]),
         );
       } else if (ack case Failure(kind: FailureKind.cancelled)) {
-        finishRoute(context);
+        dismissRoute(context);
       } else {
         ack.toast();
       }
@@ -135,7 +135,7 @@ class _TransferDialogState extends State<_TransferDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _saving ? null : () => finishRoute(context),
+          onPressed: _saving ? null : () => dismissRoute(context),
           child: Text(
             tr('utils.request_utils.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),

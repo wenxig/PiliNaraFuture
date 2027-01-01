@@ -111,7 +111,7 @@ class _LikeMePageState extends State<LikeMePage> with ModelOwner {
         ),
       );
     }
-    void onLongPress() => showAppDialog(
+    void onLongPress() => showAppDialog<void>(
       context: context,
       builder: (dialog) {
         final isNotice = item.noticeState == 0;
@@ -121,7 +121,7 @@ class _LikeMePageState extends State<LikeMePage> with ModelOwner {
           children: [
             DialogOption(
               onPressed: () {
-                finishRoute(dialog);
+                dismissRoute(dialog);
                 showConfirmDialog(
                   context: context,
                   title: Text(
@@ -140,7 +140,7 @@ class _LikeMePageState extends State<LikeMePage> with ModelOwner {
             ),
             DialogOption(
               onPressed: () {
-                finishRoute(dialog);
+                dismissRoute(dialog);
                 if (isNotice) {
                   showConfirmDialog(
                     context: context,

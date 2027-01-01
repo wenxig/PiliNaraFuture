@@ -378,7 +378,7 @@ class _CatalogTileState extends State<CatalogTile> {
         SettingAction.playbackDiagnostics => RouteId.playbackDiagnostics,
         SettingAction.clearCache => throw StateError(n.id),
       };
-      await nav.open(route);
+      await nav.open<void>(route);
       return;
     }
     final confirmed = await showAppDialog<bool>(
@@ -453,7 +453,7 @@ class _CatalogTileState extends State<CatalogTile> {
         ),
         actions: [
           TextButton(
-            onPressed: () => finishRoute(ctx),
+            onPressed: () => dismissRoute(ctx),
             child: Text(tr('settings.cancel')),
           ),
           FilledButton(

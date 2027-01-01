@@ -119,7 +119,7 @@ class _DownloadingPageState extends State<DownloadingPage>
       context: context,
       title: Text(tr('pages.download.downloading.view.text_410071c0')),
       onConfirm: () async {
-        SmartDialog.showLoading();
+        SmartDialog.showLoading<void>();
         final allChecked = this.allChecked.toSet();
         final isDownloading =
             _downloadService.curDownload.value?.status.isDownloading == true;
@@ -138,7 +138,7 @@ class _DownloadingPageState extends State<DownloadingPage>
         if (enableMultiSelect.value) {
           handleSelect();
         }
-        SmartDialog.dismiss();
+        SmartDialog.dismiss<void>();
       },
     );
   }

@@ -274,7 +274,7 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
           children: [
             // Drag handle
             GestureDetector(
-              onTap: () => finishRoute(context),
+              onTap: () => dismissRoute(context),
               child: SizedBox(
                 height: _isCompact ? 24 : 35,
                 child: Center(

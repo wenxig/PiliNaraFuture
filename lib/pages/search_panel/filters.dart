@@ -65,7 +65,7 @@ class _FiltersState extends State<_Filters> {
                 child: SearchText(
                   text: option.label,
                   onTap: (_) {
-                    if (model.disposed || !finishRoute(context)) return;
+                    if (model.disposed || !dismissRoute(context)) return;
                     onSelect(option);
                     if (announce) {
                       SmartDialog.showToast(

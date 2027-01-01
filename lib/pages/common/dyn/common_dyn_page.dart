@@ -316,7 +316,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
 
   Widget ratioWidget(double maxWidth) => IconButton(
     tooltip: tr('pages.common.dyn.common_dyn_page.tooltip_59a9e969'),
-    onPressed: () => showAppDialog(
+    onPressed: () => showAppDialog<void>(
       context: context,
       builder: (context) => Align(
         alignment: Alignment.topRight,

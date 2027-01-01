@@ -95,7 +95,7 @@ void main() {
     await t.pumpAndSettle();
     final restored = route('member');
     for (final home in [false, true]) {
-      router.open(
+      router.open<void>(
         RouteId.videoV,
         arguments: {'bvid': 'BV17x411w7KC', 'aid': 170001, 'cid': 1},
       );
@@ -240,7 +240,7 @@ void main() {
         resolve: (input) async => input,
       );
       final args = {'bvid': 'BV17x411w7KC', 'aid': 170001, 'cid': 1};
-      replay.open(RouteId.videoV, arguments: args);
+      replay.open<void>(RouteId.videoV, arguments: args);
       final saved = replay.currentConfiguration;
       final oldId = visitNumber(replay);
       await replay.setNewRoutePath(root);
@@ -377,9 +377,13 @@ void main() {
   test('only the active visit can update playback and restored addresses', () {
     final router = AppNavigation(builder: _noView);
     final args = {'bvid': 'BV17x411w7KC', 'aid': 170001, 'cid': 1};
-    router.open(RouteId.videoV, arguments: args);
+    router.open<void>(RouteId.videoV, arguments: args);
     final first = visitNumber(router);
-    router.open(RouteId.videoV, arguments: args, preventDuplicates: false);
+    router.open<void>(
+      RouteId.videoV,
+      arguments: args,
+      preventDuplicates: false,
+    );
     final second = visitNumber(router);
     router.videoChanged(first, args, aid: 170001, cid: 2);
     expect(router.currentConfiguration.uri.queryParameters['cid'], '1');

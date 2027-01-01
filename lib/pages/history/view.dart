@@ -104,11 +104,11 @@ class _HistoryPageState extends State<HistoryPage>
             : tr('pages.history.base_controller.text_51e44d56'),
       );
       if (!confirmed || !mounted) return;
-      SmartDialog.showLoading(
+      SmartDialog.showLoading<void>(
         msg: tr('pages.history.base_controller.msg_7af78bc8'),
       );
       final result = await (clear ? session.clear() : session.setPaused(pause))
-          .whenComplete(SmartDialog.dismiss);
+          .whenComplete(SmartDialog.dismiss<void>);
       if (!mounted) return;
       if (result.isSuccess) {
         SmartDialog.showToast(
@@ -223,12 +223,12 @@ class _HistoryPageState extends State<HistoryPage>
     actions: [
       IconButton(
         tooltip: tr('pages.history.view.tooltip_44ce7ae9'),
-        onPressed: () => nav.open(RouteId.historySearch),
+        onPressed: () => nav.open<void>(RouteId.historySearch),
         icon: const Icon(Icons.search_outlined),
       ),
       StaticPopupMenuButton(
         itemBuilder: (_) => [
-          PopupMenuItem(
+          PopupMenuItem<void>(
             onTap: _confirmChange,
             child: Text(
               !_source.session.paused.value
@@ -236,11 +236,11 @@ class _HistoryPageState extends State<HistoryPage>
                   : tr('pages.history.view.text_3dab75cc'),
             ),
           ),
-          PopupMenuItem(
+          PopupMenuItem<void>(
             onTap: () => _confirmChange(clear: true),
             child: Text(tr('pages.history.view.text_25c47dee')),
           ),
-          PopupMenuItem(
+          PopupMenuItem<void>(
             onTap: activePage.onDelViewedHistory,
             child: Text(tr('pages.history.view.text_28edde7d')),
           ),

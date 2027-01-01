@@ -72,14 +72,14 @@ class _AboutPageState extends State<AboutPage> {
     });
   }
 
-  void _showDialog() => showAppDialog(
+  void _showDialog() => showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       constraints: Style.dialogFixedConstraints,
       content: TextField(
         autofocus: true,
         onSubmitted: (value) {
-          finishRoute(context);
+          dismissRoute(context);
           if (value.isNotEmpty) {
             nav.links.routeUrl(value);
           }
@@ -211,7 +211,7 @@ class _AboutPageState extends State<AboutPage> {
             trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
           ),
           AppListTile(
-            onTap: () => nav.open(RouteId.logs),
+            onTap: () => nav.open<void>(RouteId.logs),
             onLongPress: LoggerUtils.clearLogs,
             onSecondaryTap: PlatformUtils.isMobile
                 ? null
@@ -232,7 +232,7 @@ class _AboutPageState extends State<AboutPage> {
                   title: Text(tr('pages.about.view.text_f56c6c82')),
                   content: Text(tr('pages.about.view.text_530526a1')),
                   onConfirm: () async {
-                    SmartDialog.showLoading(
+                    SmartDialog.showLoading<void>(
                       msg: tr('pages.about.view.msg_a6853062'),
                     );
                     try {
@@ -243,7 +243,7 @@ class _AboutPageState extends State<AboutPage> {
                     } catch (err) {
                       SmartDialog.showToast(err.toString());
                     } finally {
-                      SmartDialog.dismiss();
+                      SmartDialog.dismiss<void>();
                     }
                     getCacheSize();
                   },
@@ -300,7 +300,7 @@ class _AboutPageState extends State<AboutPage> {
           AppListTile(
             title: Text(tr('pages.about.view.text_ff69241c')),
             leading: const Icon(Icons.settings_backup_restore_outlined),
-            onTap: () => showAppDialog(
+            onTap: () => showAppDialog<void>(
               context: context,
               builder: (context) {
                 return SimpleDialog(
@@ -309,7 +309,7 @@ class _AboutPageState extends State<AboutPage> {
                   children: [
                     DialogOption(
                       onPressed: () async {
-                        finishRoute(context);
+                        dismissRoute(context);
                         await prefs.clearAll();
                         SmartDialog.showToast(
                           tr('pages.about.view.showtoast_37193e97'),
@@ -322,7 +322,7 @@ class _AboutPageState extends State<AboutPage> {
                     ),
                     DialogOption(
                       onPressed: () async {
-                        finishRoute(context);
+                        dismissRoute(context);
                         await accountActions.clear();
                         await appStorage.clearData();
                         SmartDialog.showToast(

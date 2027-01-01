@@ -126,7 +126,7 @@ class _DoubleTapSeekZoneSettingPageState
   /// 竖屏预览：模拟真实半屏播放状态（顶部 16:9 视频区 + 下方视频页内容）
 
   Widget _back() => IconButton(
-    onPressed: () => finishRoute(context),
+    onPressed: () => dismissRoute(context),
     tooltip: tr(
       'pages.setting.pages.double_tap_seek_zone_setting.tooltip_572cf45b',
     ),

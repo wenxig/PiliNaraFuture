@@ -632,7 +632,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             ..seekToPos = null
             ..hasToasted = true
             ..hidePreviewIfNeeded();
-          SmartDialog.showAttach(
+          SmartDialog.showAttach<void>(
             targetContext: context,
             alignment: .center,
             usePenetrate: true,

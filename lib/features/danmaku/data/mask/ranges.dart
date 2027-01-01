@@ -35,7 +35,7 @@ Future<DanmakuMaskRange> loadMaskRange(
   int end,
   CancelToken cancelToken,
 ) async {
-  final response = await biliHttp.get<List<int>>(
+  final response = await biliHttp.get(
     url,
     resource: true,
     options: Options(

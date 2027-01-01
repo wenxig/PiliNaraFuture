@@ -68,7 +68,7 @@ class DetailItem extends StatelessWidget {
   final MultiSelectBase controller;
   final Object? selectionItem;
 
-  void showSegmentsDetail(BuildContext context) => showAppDialog(
+  void showSegmentsDetail(BuildContext context) => showAppDialog<void>(
     context: context,
     builder: (context) => SimpleDialog(
       clipBehavior: .hardEdge,
@@ -114,7 +114,7 @@ class DetailItem extends StatelessWidget {
           enableTap
               ? () async {
                   if (!canActInPlace) {
-                    nav.open(RouteId.downloading);
+                    nav.open<void>(RouteId.downloading);
                     return;
                   }
                   if (enableMultiSelect) {

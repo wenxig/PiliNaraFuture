@@ -35,7 +35,7 @@ void openMemberProfile() {
   if (activeAccounts.main.isLogin) {
     nav.space(activeAccounts.main.mid);
   } else {
-    nav.open(RouteId.loginPage);
+    nav.open<void>(RouteId.loginPage);
   }
 }
 
@@ -208,7 +208,7 @@ class _HomePageState extends CommonPageState<HomePage>
 
   /// 与侧栏共用搜索入口，不将默认热搜词写入地址。
   void _openSearch() {
-    nav.open(RouteId.search);
+    nav.open<void>(RouteId.search);
   }
 
   /// 标签栏右侧的顶栏快捷栏。
@@ -412,7 +412,7 @@ Widget msgBadge(ShellSession shell) {
           tooltip: tr('pages.home.view.tooltip_4da199fa'),
           onPressed: () {
             shell.badges.messages.clear(visited: true);
-            nav.open(RouteId.whisper);
+            nav.open<void>(RouteId.whisper);
           },
           icon: Badge(
             isLabelVisible:

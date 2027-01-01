@@ -2384,14 +2384,14 @@ class VideoDetailController extends ViewModel
 
   @pragma('vm:notify-debugger-on-exception')
   Future<void> onCast() async {
-    SmartDialog.showLoading();
+    SmartDialog.showLoading<void>();
     final res = await VideoHttp.tvPlayUrl(
       cid: cid.value,
       objectId: epId ?? aid,
       playurlType: epId != null ? 2 : 1,
       qn: currentVideoQa.value?.code,
     );
-    SmartDialog.dismiss();
+    SmartDialog.dismiss<void>();
     if (res case Success(:final response)) {
       final first = response.durl?.firstOrNull;
       if (first == null || first.playUrls.isEmpty) {
@@ -2401,7 +2401,7 @@ class VideoDetailController extends ViewModel
       final url = VideoUtils.getCdnUrl(first.playUrls, isBangumi: !isUgc);
 
       final title = _intro?.videoDetail.peek().title;
-      nav.open(RouteId.dlna, parameters: {'url': url, 'title': ?title});
+      nav.open<void>(RouteId.dlna, parameters: {'url': url, 'title': ?title});
     } else {
       res.toast();
     }

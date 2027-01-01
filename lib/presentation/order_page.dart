@@ -74,7 +74,7 @@ class _OrderPageState<T extends Object> extends State<_OrderPage<T>>
   bool _isCurrent() {
     if (!mounted) return false;
     if (widget.active?.call() == false) {
-      finishRoute(context);
+      dismissRoute(context);
       return false;
     }
     return true;
@@ -109,7 +109,7 @@ class _OrderPageState<T extends Object> extends State<_OrderPage<T>>
   Future<void> _save() async {
     if (_saving || _loading || !_isCurrent()) return;
     if (!draft.changed) {
-      finishRoute(context);
+      dismissRoute(context);
       return;
     }
     setState(() => _saving = true);

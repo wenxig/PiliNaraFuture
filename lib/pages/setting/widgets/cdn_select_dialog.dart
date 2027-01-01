@@ -294,7 +294,7 @@ class _CdnInputDialogState extends State<_CdnInputDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.widgets.cdn_select_dialog.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),

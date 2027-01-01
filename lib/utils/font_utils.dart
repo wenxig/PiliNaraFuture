@@ -160,7 +160,7 @@ abstract final class FontUtils {
       String? firstFont;
       var failed = 0;
       // loading 只覆盖落盘与解析，不覆盖用户在系统文件选择器里的操作
-      SmartDialog.showLoading();
+      SmartDialog.showLoading<void>();
       try {
         final dir = Directory(_kFontDir);
         if (!dir.existsSync()) {
@@ -187,7 +187,7 @@ abstract final class FontUtils {
       } finally {
         // 必须指定 loading：默认的 smart 关的是最顶层弹窗，
         // 若之后弹了 toast，被关掉的就是 toast，loading 会一直转下去
-        SmartDialog.dismiss(status: SmartStatus.loading);
+        SmartDialog.dismiss<void>(status: SmartStatus.loading);
       }
 
       if (failed != 0) {
@@ -199,7 +199,7 @@ abstract final class FontUtils {
       }
       return firstFont;
     } catch (_) {
-      SmartDialog.dismiss(status: SmartStatus.loading);
+      SmartDialog.dismiss<void>(status: SmartStatus.loading);
       if (kDebugMode) rethrow;
       SmartDialog.showToast(tr('utils.font_utils.showtoast_4cc7d0a7'));
     }

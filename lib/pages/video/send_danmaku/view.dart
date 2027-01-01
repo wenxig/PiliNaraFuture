@@ -421,7 +421,7 @@ class _SendDanmakuPanelState extends PlainTextComposerState<SendDanmakuPanel> {
   }
 
   void _showColorPicker() {
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         clipBehavior: Clip.hardEdge,
@@ -453,7 +453,7 @@ class _SendDanmakuPanelState extends PlainTextComposerState<SendDanmakuPanel> {
     if (!mounted) return;
     if (result.isSuccess) {
       if (_draft == snapshot) {
-        hasPub = finishRoute(context);
+        hasPub = dismissRoute(context);
         if (!hasPub) {
           editController.clear();
           enablePublish.value = false;

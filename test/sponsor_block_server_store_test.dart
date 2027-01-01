@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/utils/sponsor_block_server_store.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('normalizeUrl', () {
@@ -208,8 +209,11 @@ void main() {
 
     test('returns null when payload is invalid or has no valid servers', () {
       expect(SponsorBlockServerStore.parseServers(null), null);
-      expect(SponsorBlockServerStore.parseServers([]), null);
-      expect(SponsorBlockServerStore.parseServers({'servers': []}), null);
+      expect(SponsorBlockServerStore.parseServers(<Object?>[]), null);
+      expect(
+        SponsorBlockServerStore.parseServers({'servers': <Object?>[]}),
+        null,
+      );
       expect(
         SponsorBlockServerStore.parseServers({
           'servers': [

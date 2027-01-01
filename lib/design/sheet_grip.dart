@@ -8,7 +8,7 @@ class SheetGrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     borderRadius: Style.bottomSheetRadius,
-    onTap: () => finishRoute(context),
+    onTap: () => dismissRoute(context),
     child: Semantics(
       label: MaterialLocalizations.of(context).closeButtonLabel,
       button: true,

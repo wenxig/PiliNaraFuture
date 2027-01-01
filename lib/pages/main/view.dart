@@ -466,7 +466,7 @@ class _MainAppState extends PopScopeState<MainApp>
             Icons.search_outlined,
             semanticLabel: tr('pages.main.view.semanticlabel_44ce7ae9'),
           ),
-          onPressed: () => nav.open(RouteId.search),
+          onPressed: () => nav.open<void>(RouteId.search),
         ),
       ],
     );

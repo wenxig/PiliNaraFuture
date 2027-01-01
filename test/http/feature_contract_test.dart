@@ -91,7 +91,7 @@ void main() {
     expect(write.contentType, Headers.formUrlEncodedContentType);
     body = {
       'code': 0,
-      'data': {'list': []},
+      'data': {'list': <Object?>[]},
     };
     expect((await LiveHttp.liveAreaList()).data, isEmpty);
     expect(requests.last.path, Api.liveAreaList);

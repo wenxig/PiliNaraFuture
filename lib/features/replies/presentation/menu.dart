@@ -211,7 +211,7 @@ Future<void> showReplyActions(
           ModalRoute.isCurrentOf(context) != true) {
         return;
       }
-      SmartDialog.showLoading(
+      SmartDialog.showLoading<void>(
         msg: tr('pages.video.reply.widgets.reply_item_grpc.msg_4669785a'),
       );
       final LoadingState<void> result;
@@ -222,7 +222,7 @@ Future<void> showReplyActions(
           rpid: item.id.toInt(),
         );
       } finally {
-        SmartDialog.dismiss(status: SmartStatus.loading);
+        SmartDialog.dismiss<void>(status: SmartStatus.loading);
       }
       if (!current()) return;
       if (result.isSuccess) {

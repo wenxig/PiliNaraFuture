@@ -111,7 +111,7 @@ class _PgcReviewPageState extends State<PgcReviewPage>
               kFloatingActionButtonMargin,
         ),
         child: FloatingActionButton(
-          onPressed: () => showAppDialog(
+          onPressed: () => showAppDialog<void>(
             context: context,
             builder: (dialog) => SimpleDialog(
               clipBehavior: Clip.hardEdge,
@@ -123,7 +123,7 @@ class _PgcReviewPageState extends State<PgcReviewPage>
                     style: const TextStyle(fontSize: 14),
                   ),
                   onPressed: () async {
-                    if (!finishRoute(dialog)) return;
+                    if (!dismissRoute(dialog)) return;
                     final saved = await editReview(
                       context,
                       name: widget.name,
@@ -140,8 +140,8 @@ class _PgcReviewPageState extends State<PgcReviewPage>
                     style: const TextStyle(fontSize: 14),
                   ),
                   onPressed: () {
-                    if (!finishRoute(dialog)) return;
-                    nav.open(
+                    if (!dismissRoute(dialog)) return;
+                    nav.open<void>(
                       RouteId.webview,
                       parameters: {
                         'url':

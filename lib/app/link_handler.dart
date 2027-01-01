@@ -43,7 +43,7 @@ final class AppLinkHandler extends LinkNavigation {
     if (preferExternal) {
       launch(url);
     } else {
-      nav.open(
+      nav.open<void>(
         RouteId.webview,
         parameters: {'url': url},
         arguments: const {'inApp': true},
@@ -188,13 +188,13 @@ final class AppLinkHandler extends LinkNavigation {
               nav.results(keyword, off: off);
               return true;
             }
-            nav.open(RouteId.search);
+            nav.open<void>(RouteId.search);
             return true;
           case 'article':
             // bilibili://article/40679479?jump_opus=1&jump_opus_type=1&opus_type=article&h5awaken=random
             String? id = uriDigitRegExp.firstMatch(path)?.group(1);
             if (id != null) {
-              nav.openAnother(
+              nav.openAnother<void>(
                 RouteId.articlePage,
                 parameters: {'id': id, 'type': 'read'},
                 off: off,
@@ -274,7 +274,7 @@ final class AppLinkHandler extends LinkNavigation {
               caseSensitive: false,
             ).matchAsPrefix(path)?.group(1);
             if (cvid != null) {
-              nav.openAnother(
+              nav.openAnother<void>(
                 RouteId.articlePage,
                 parameters: {'id': cvid, 'type': 'read'},
                 off: off,
@@ -306,7 +306,7 @@ final class AppLinkHandler extends LinkNavigation {
           case 'medialist':
             String? mediaId = uriDigitRegExp.firstMatch(path)?.group(1);
             if (mediaId != null) {
-              nav.openAnother(
+              nav.openAnother<void>(
                 RouteId.favDetail,
                 parameters: {
                   'mediaId': mediaId,
@@ -330,7 +330,7 @@ final class AppLinkHandler extends LinkNavigation {
             // bilibili://m.bilibili.com/topic-detail?topic_id=1028161&frommodule=H5&h5awaken=xxx
             final id = uri.queryParameters['topic_id'];
             if (id != null) {
-              nav.openAnother(
+              nav.openAnother<void>(
                 RouteId.dynTopic,
                 parameters: {'id': id},
                 off: off,
@@ -347,30 +347,30 @@ final class AppLinkHandler extends LinkNavigation {
             }
             return false;
           case 'history':
-            nav.open(RouteId.history);
+            nav.open<void>(RouteId.history);
             return true;
           case 'main':
             if (path.startsWith('/favorite')) {
               final tab = uri.queryParameters['tab'];
               final index = FavTabType.values.asNameMap()[tab]?.index ?? 0;
-              nav.open(RouteId.fav, arguments: index);
+              nav.open<void>(RouteId.fav, arguments: index);
               return true;
             }
             return false;
           case 'livearea':
-            nav.open(RouteId.live);
+            nav.open<void>(RouteId.live);
             return true;
           case 'rank':
-            nav.open(RouteId.rank);
+            nav.open<void>(RouteId.rank);
             return true;
           case 'login':
-            nav.open(RouteId.loginPage);
+            nav.open<void>(RouteId.loginPage);
             return true;
           case 'music':
             if (path.startsWith('/playlist/')) {
               final mediaId = uriDigitRegExp.firstMatch(path)?.group(1);
               if (mediaId != null) {
-                nav.open(
+                nav.open<void>(
                   RouteId.favDetail,
                   parameters: {
                     'mediaId': mediaId,
@@ -382,7 +382,7 @@ final class AppLinkHandler extends LinkNavigation {
             }
             return false;
           case 'download':
-            nav.open(RouteId.download);
+            nav.open<void>(RouteId.download);
             return true;
           default:
             if (!selfHandle) {
@@ -553,7 +553,7 @@ final class AppLinkHandler extends LinkNavigation {
       if (path.contains('music-detail')) {
         final musicId = uri.queryParameters['music_id'];
         if (musicId != null && musicId.startsWith('MA')) {
-          nav.openAnother(
+          nav.openAnother<void>(
             RouteId.musicDetail,
             parameters: {'musicId': musicId},
           );
@@ -578,7 +578,7 @@ final class AppLinkHandler extends LinkNavigation {
       case 'note' || 'note-app':
         String? id = uri.queryParameters['cvid'];
         if (id != null) {
-          nav.openAnother(
+          nav.openAnother<void>(
             RouteId.articlePage,
             parameters: {'id': id, 'type': 'read'},
             off: off,
@@ -667,7 +667,7 @@ final class AppLinkHandler extends LinkNavigation {
             caseSensitive: false,
           ).firstMatch(path)?.group(1);
           if (id != null) {
-            nav.openAnother(
+            nav.openAnother<void>(
               RouteId.articleList,
               parameters: {'id': id},
               off: off,
@@ -683,7 +683,7 @@ final class AppLinkHandler extends LinkNavigation {
           caseSensitive: false,
         ).firstMatch(path)?.group(1);
         if (id != null) {
-          nav.openAnother(
+          nav.openAnother<void>(
             RouteId.articlePage,
             parameters: {'id': id, 'type': 'read'},
             off: off,
@@ -704,7 +704,7 @@ final class AppLinkHandler extends LinkNavigation {
       case 'medialist':
         String? mediaId = RegExp(r'/ml(\d+)').firstMatch(path)?.group(1);
         if (mediaId != null) {
-          nav.openAnother(
+          nav.openAnother<void>(
             RouteId.favDetail,
             parameters: {
               'mediaId': mediaId,
@@ -719,7 +719,7 @@ final class AppLinkHandler extends LinkNavigation {
       case 'topic' || 'topic-detail':
         String? id = uri.queryParameters['topic_id'];
         if (id != null) {
-          nav.openAnother(
+          nav.openAnother<void>(
             RouteId.dynTopic,
             parameters: {'id': id},
             off: off,
@@ -762,7 +762,7 @@ final class AppLinkHandler extends LinkNavigation {
             path.contains('match/singledata')) {
           String? cid = uriDigitRegExp.firstMatch(path)?.group(1);
           if (cid != null) {
-            nav.openAnother(
+            nav.openAnother<void>(
               RouteId.matchInfo,
               parameters: {'cid': cid},
               off: off,
@@ -852,7 +852,7 @@ final class AppLinkHandler extends LinkNavigation {
   }
 
   static void _toWebview(String url, bool off, Map? parameters) {
-    nav.openAnother(
+    nav.openAnother<void>(
       RouteId.webview,
       parameters: {'url': url, ...?parameters},
       off: off,
@@ -876,7 +876,7 @@ final class AppLinkHandler extends LinkNavigation {
       aid ??= IdUtils.bv2av(bvid!);
       bvid ??= IdUtils.av2bv(aid);
       if (showDialog) {
-        SmartDialog.showLoading<dynamic>(msg: tr('links.fetching'));
+        SmartDialog.showLoading<void>(msg: tr('links.fetching'));
       }
       final res = await resolveVideoPart(
         bvid: bvid,
@@ -885,7 +885,7 @@ final class AppLinkHandler extends LinkNavigation {
       );
       final cid = res?.cid;
       if (showDialog) {
-        SmartDialog.dismiss();
+        SmartDialog.dismiss<void>();
       }
       if (cid != null) {
         openVideo(
@@ -901,7 +901,7 @@ final class AppLinkHandler extends LinkNavigation {
         );
       }
     } catch (e) {
-      if (showDialog) SmartDialog.dismiss();
+      if (showDialog) SmartDialog.dismiss<void>();
       SmartDialog.showToast(
         tr('utils.app_scheme.showtoast_9ade860d', [e.runtimeType]),
       );

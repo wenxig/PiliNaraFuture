@@ -25,7 +25,7 @@ List<SettingsModel> get dmSettings => [
   NormalModel(
     title: tr('pages.setting.models.dm_settings.title_7a23b5ec'),
     leading: const Icon(Icons.block),
-    onTap: (context, setState) => nav.open(RouteId.danmakuBlock),
+    onTap: (context, setState) => nav.open<void>(RouteId.danmakuBlock),
   ),
   NormalModel(
     title: tr('pages.setting.models.dm_settings.title_0f19adad'),
@@ -207,7 +207,7 @@ List<SettingsModel> get dmSettings => [
     leading: const Icon(Icons.merge),
     onTap: (context, setState) async {
       await Navigator.of(context).push(
-        MaterialPageRoute(
+        MaterialPageRoute<void>(
           builder: (context) => const DanmakuMergeSettingPage(),
         ),
       );
@@ -227,7 +227,7 @@ List<SettingsModel> get dmSettings => [
 
 void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
   String danmakuLineHeight = prefs.read(K.danmakuLineHeight).toString();
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.dm_settings.text_ffcef9ad')),
@@ -240,7 +240,7 @@ void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.dm_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -253,7 +253,7 @@ void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
                 1.0,
                 double.parse(danmakuLineHeight).toPrecision(1),
               );
-              finishRoute(context);
+              dismissRoute(context);
               await prefs.write(K.danmakuLineHeight.to(val));
               setState();
             } catch (e) {

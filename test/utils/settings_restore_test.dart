@@ -3,10 +3,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/settings/buffered_box.dart';
+import 'package:pilinarafuture/settings/restore.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
-import 'package:pilinarafuture/settings/restore.dart';
-import 'package:pilinarafuture/settings/buffered_box.dart';
 
 void main() {
   setUpAll(() async {
@@ -48,7 +49,7 @@ void main() {
     },
   );
   test('interrupted restore is rolled back on reopening journal', () async {
-    final journal = await Hive.openBox('settingsRestore');
+    final journal = await Hive.openBox<dynamic>('settingsRestore');
     await journal.put('pending', {
       'setting': {'autoShortsMode': false, 'newValue': null},
       'video': {'playSpeedDefault': 2.0},
@@ -67,13 +68,13 @@ void main() {
   });
 
   test('observers only see committed cross-box changes', () async {
-    final raw = await Hive.openBox('first');
-    final second = await Hive.openBox('second');
+    final raw = await Hive.openBox<dynamic>('first');
+    final second = await Hive.openBox<dynamic>('second');
     await raw.put('a', 1);
     await second.put('b', 2);
     final first = BufferedBox(raw);
     final other = BufferedBox(second);
-    final journal = await Hive.openBox('testJournal');
+    final journal = await Hive.openBox<dynamic>('testJournal');
     final batch = RestoreBatch({'first': first, 'second': other}, journal);
     final during = <Object?>[];
     final after = <Object?>[];

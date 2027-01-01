@@ -98,7 +98,7 @@ class _FavTopicPageState extends State<FavTopicPage>
           color: theme.colorScheme.onInverseSurface,
           borderRadius: const BorderRadius.all(Radius.circular(6)),
           child: InkWell(
-            onTap: () => nav.open(
+            onTap: () => nav.open<void>(
               RouteId.dynTopic,
               parameters: {
                 'id': item.id!.toString(),

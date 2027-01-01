@@ -132,7 +132,7 @@ class _SettingPageState extends State<SettingPage> {
         AppListTile(
           leading: const Icon(Icons.info_outline),
           title: Text(tr('models.settingType.about')),
-          onTap: () => nav.open(RouteId.about),
+          onTap: () => nav.open<void>(RouteId.about),
         ),
       ],
     );
@@ -144,7 +144,7 @@ class _SettingPageState extends State<SettingPage> {
       color: theme.colorScheme.onInverseSurface,
       borderRadius: const BorderRadius.all(Radius.circular(50)),
       child: InkWell(
-        onTap: () => nav.open(RouteId.settingsSearch),
+        onTap: () => nav.open<void>(RouteId.settingsSearch),
         borderRadius: const BorderRadius.all(Radius.circular(50)),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),

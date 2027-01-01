@@ -65,7 +65,7 @@ void main() {
         await tester.pump();
         if (!dismiss) {
           expect(find.text('second'), findsOneWidget);
-          unawaited(SmartDialog.dismiss(status: SmartStatus.allToast));
+          unawaited(SmartDialog.dismiss<void>(status: SmartStatus.allToast));
           nav.pop();
           await tester.pumpAndSettle();
         }

@@ -34,7 +34,7 @@ Future<void> showAccountSwitcher(BuildContext parent) async {
       case null:
         return;
       case LoginRequested():
-        await nav.open(RouteId.loginPage);
+        await nav.open<void>(RouteId.loginPage);
       case RolesChosen(:final changes):
         try {
           await accountActions.assign(changes, expectedRevision: revision);
@@ -189,7 +189,7 @@ class _SwitcherState extends State<AccountSwitcher> {
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.login.controller.text_2cd0f3be'),
             style: TextStyle(color: colors.outline),

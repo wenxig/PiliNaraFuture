@@ -84,7 +84,7 @@ class _PostPanelState extends State<PostPanel> with CommonSlideMixin {
                 size: 32,
                 context: context,
                 tooltip: tr('pages.video.post_panel.view.tooltip_3fd47edc'),
-                onPressed: () => finishRoute(context),
+                onPressed: () => dismissRoute(context),
                 icon: const Icon(Icons.close),
               ),
               const SizedBox(width: 16),
@@ -146,7 +146,7 @@ class _PostPanelState extends State<PostPanel> with CommonSlideMixin {
     if (result case Success(:final response)) {
       await panel.applied(response);
       if (!mounted || !panel.current()) return;
-      if (panel.draft.rows.isEmpty) finishRoute(context);
+      if (panel.draft.rows.isEmpty) dismissRoute(context);
       SmartDialog.showToast(
         tr('pages.video.post_panel.view.showtoast_205dfc7c'),
       );

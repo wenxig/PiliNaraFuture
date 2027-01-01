@@ -27,7 +27,7 @@ class MemberComicItem extends StatelessWidget {
       type: MaterialType.transparency,
       child: InkWell(
         onTap: () {
-          nav.open(
+          nav.open<void>(
             RouteId.webview,
             parameters: {
               'url': 'https://manga.bilibili.com/detail/mc${item.param}',

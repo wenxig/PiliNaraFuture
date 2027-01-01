@@ -177,7 +177,7 @@ class _MediaPageState extends CommonPageState<MinePage>
               padding: padding,
               style: style,
               tooltip: tr('pages.mine.view.tooltip_44ce7ae9'),
-              onPressed: () => nav.open(RouteId.search),
+              onPressed: () => nav.open<void>(RouteId.search),
               icon: const Icon(Icons.search),
             ),
             msgBadge(shell),
@@ -188,7 +188,7 @@ class _MediaPageState extends CommonPageState<MinePage>
               padding: padding,
               style: style,
               tooltip: tr('pages.mine.view.tooltip_442957cd'),
-              onPressed: () => nav.open(RouteId.myReply),
+              onPressed: () => nav.open<void>(RouteId.myReply),
               icon: const Icon(Icons.message_outlined),
             ),
           ValueListenableBuilder(
@@ -237,7 +237,7 @@ class _MediaPageState extends CommonPageState<MinePage>
             style: style,
             tooltip: tr('pages.mine.view.tooltip_df3d58c7'),
             onPressed: () =>
-                nav.open(RouteId.setting, preventDuplicates: false),
+                nav.open<void>(RouteId.setting, preventDuplicates: false),
             icon: const Icon(Icons.settings_outlined),
           ),
           const SizedBox(width: 16),
@@ -471,7 +471,7 @@ class _MediaPageState extends CommonPageState<MinePage>
         onPop: () => _autoRefresh(controller.favCtr!),
       ),
       onPushDetail: () => nav
-          .open(RouteId.fav)
+          .open<void>(RouteId.fav)
           ?.whenComplete(() => _autoRefresh(controller.favCtr!)),
     );
   }
@@ -485,7 +485,7 @@ class _MediaPageState extends CommonPageState<MinePage>
         onPop: () => _autoRefresh(controller.historyCtr!),
       ),
       onPushDetail: () => nav
-          .open(RouteId.history)
+          .open<void>(RouteId.history)
           ?.whenComplete(() => _autoRefresh(controller.historyCtr!)),
     );
   }
@@ -499,7 +499,7 @@ class _MediaPageState extends CommonPageState<MinePage>
         onPop: () => _autoRefresh(controller.laterCtr!),
       ),
       onPushDetail: () => nav
-          .open(RouteId.later)
+          .open<void>(RouteId.later)
           ?.whenComplete(() => _autoRefresh(controller.laterCtr!)),
     );
   }
@@ -513,7 +513,7 @@ class _MediaPageState extends CommonPageState<MinePage>
         onPop: () => _autoRefresh(controller.subCtr!),
       ),
       onPushDetail: () => nav
-          .open(RouteId.subscription)
+          .open<void>(RouteId.subscription)
           ?.whenComplete(() => _autoRefresh(controller.subCtr!)),
     );
   }

@@ -335,7 +335,7 @@ class EpisodePanelState extends State<EpisodePanel>
   }
 
   void _pop() {
-    if (finishRoute(context)) _removeListener();
+    if (dismissRoute(context)) _removeListener();
   }
 
   @override
@@ -781,7 +781,7 @@ class EpisodePanelState extends State<EpisodePanel>
             iconSize: 22,
             tooltip: tr('pages.episode_panel.view.tooltip_3fd47edc'),
             icon: const Icon(Icons.close),
-            onPressed: () => finishRoute(context),
+            onPressed: () => dismissRoute(context),
           ),
       ],
     ),

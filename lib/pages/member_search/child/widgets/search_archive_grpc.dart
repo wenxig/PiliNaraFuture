@@ -130,7 +130,7 @@ class SearchArchiveGrpc extends StatelessWidget {
                 size: 17,
               ),
               itemBuilder: (context) => [
-                PopupMenuItem(
+                PopupMenuItem<void>(
                   height: 45,
                   onTap: () => Utils.copyText(bvid),
                   child: Row(
@@ -141,7 +141,7 @@ class SearchArchiveGrpc extends StatelessWidget {
                     ],
                   ),
                 ),
-                PopupMenuItem(
+                PopupMenuItem<void>(
                   height: 45,
                   onTap: () => addToWatchLater(bvid: bvid),
                   child: Row(

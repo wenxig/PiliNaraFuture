@@ -37,7 +37,7 @@ import 'package:pilinarafuture/settings/settings.dart';
 class PgcIntroPage extends StatefulWidget {
   final PgcIntroController controller;
   final ShowEpisodes showEpisodes;
-  final Function(PgcInfoModel videoDetail, List<VideoTagItem>? videoTags)
+  final void Function(PgcInfoModel videoDetail, List<VideoTagItem>? videoTags)
   showIntroDetail;
   final double maxWidth;
   final bool isPortrait;

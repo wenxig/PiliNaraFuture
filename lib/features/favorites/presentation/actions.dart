@@ -66,7 +66,7 @@ mixin FavMixin {
     final edit = _beginAssignment();
     if (edit == null) return;
     final preferred = prefs.stored(K.quickFavId);
-    SmartDialog.showLoading(
+    SmartDialog.showLoading<void>(
       msg: tr('pages.common.common_intro_controller.msg_7af78bc8'),
     );
     LoadingState<bool>? ack;
@@ -81,7 +81,7 @@ mixin FavMixin {
         },
       );
     } finally {
-      SmartDialog.dismiss();
+      SmartDialog.dismiss<void>();
       if (identical(_pending, edit)) _pending = null;
     }
     if (ack case Success(:final response)) {

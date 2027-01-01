@@ -74,7 +74,7 @@ class _DownloadPageState extends State<DownloadPage>
     if (checkUpdateCount(_controller.checkedCount)) return false;
 
     bool dismiss = false;
-    SmartDialog.showLoading(
+    SmartDialog.showLoading<void>(
       onDismiss: () {
         dismiss = true;
         _controller.handleSelect();
@@ -141,7 +141,7 @@ class _DownloadPageState extends State<DownloadPage>
   }
 
   Future<void> _openFolderManagePage() async {
-    await nav.open(RouteId.downloadFolders);
+    await nav.open<void>(RouteId.downloadFolders);
   }
 
   Future<void> _addSelectedToFolders() async {
@@ -255,7 +255,7 @@ class _DownloadPageState extends State<DownloadPage>
                   count: entries.length,
                   entry: entries.firstOrNull,
                   onTap: () async {
-                    await nav.open(
+                    await nav.open<void>(
                       RouteId.downloadFolder,
                       parameters: {'folderId': folder.id},
                     );

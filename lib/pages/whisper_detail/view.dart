@@ -283,7 +283,7 @@ class _WhisperDetailPageState extends RichTextComposerState<WhisperDetailPage>
       return;
     }
     Feedback.forLongPress(context);
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         clipBehavior: Clip.hardEdge,
@@ -291,7 +291,7 @@ class _WhisperDetailPageState extends RichTextComposerState<WhisperDetailPage>
         content: isOwner
             ? ListTile(
                 onTap: () {
-                  finishRoute(context);
+                  dismissRoute(context);
                   _recall(item);
                 },
                 dense: true,
@@ -302,7 +302,7 @@ class _WhisperDetailPageState extends RichTextComposerState<WhisperDetailPage>
               )
             : ListTile(
                 onTap: () {
-                  finishRoute(context);
+                  dismissRoute(context);
                   onReport(item);
                 },
                 dense: true,

@@ -1,10 +1,10 @@
-import 'fixtures.dart';
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/features/discovery/data/decoder.dart';
 import 'package:pilinarafuture/features/discovery/domain/pages.dart';
 import 'package:pilinarafuture/features/discovery/domain/rules.dart';
+
+import 'fixtures.dart';
 
 void main() {
   final rules = VideoRules(videoPolicy);
@@ -43,7 +43,7 @@ void main() {
       appCard(11, mid: '1')..['rcmd_reason'] = '已关注',
       appCard(12, mid: '2')..['can_play'] = 0,
       appCard(13, mid: '9')..['can_play'] = 0,
-      appCard(14)..['ad_info'] = {},
+      appCard(14)..['ad_info'] = <String, dynamic>{},
       appCard(15, target: 'ad_web_s'),
       appCard(16, target: 'bangumi')..remove('param'),
       appCard(17, target: 'picture'),
@@ -93,7 +93,7 @@ void main() {
     expect(more.list, isEmpty);
     expect(more.noMore, isFalse);
     expect(more.rawCount, 1);
-    expect(decode.popular({'list': []}, full: true).noMore, isTrue);
+    expect(decode.popular({'list': <Object?>[]}, full: true).noMore, isTrue);
     expect(
       decode.popular({
         'list': [webCard(9)],

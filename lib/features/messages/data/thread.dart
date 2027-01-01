@@ -91,6 +91,6 @@ final class ThreadRequests implements ThreadSource {
         reasonType: reason,
         reasonDesc: description,
         comment: {'group_id': 0, 'msg_key': row.msgKey.toString()},
-        extra: {"msg_keys": []},
+        extra: {"msg_keys": <String>[]},
       );
 }

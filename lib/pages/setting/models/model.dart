@@ -555,7 +555,7 @@ SettingsModel getVideoFilterSelectModel({
       if (result != null) {
         if (result == -1 && context.mounted) {
           String valueStr = '';
-          await showAppDialog(
+          await showAppDialog<void>(
             context: context,
             builder: (context) => AlertDialog(
               title: Text(
@@ -570,7 +570,7 @@ SettingsModel getVideoFilterSelectModel({
               ),
               actions: [
                 TextButton(
-                  onPressed: () => finishRoute(context),
+                  onPressed: () => dismissRoute(context),
                   child: Text(
                     tr('pages.setting.models.model.text_2cd0f3be'),
                     style: TextStyle(color: ColorScheme.of(context).outline),
@@ -592,7 +592,7 @@ SettingsModel getVideoFilterSelectModel({
                         return;
                       }
                       result = parsed;
-                      finishRoute(context);
+                      dismissRoute(context);
                     } catch (e) {
                       SmartDialog.showToast(e.toString());
                     }

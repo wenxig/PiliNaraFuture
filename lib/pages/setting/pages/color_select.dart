@@ -184,7 +184,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               return PressTarget(
                 behavior: .opaque,
                 onTap: () {
-                  showAppDialog(
+                  showAppDialog<void>(
                     context: context,
                     builder: (context) => AlertDialog(
                       clipBehavior: .hardEdge,

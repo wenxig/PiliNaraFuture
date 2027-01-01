@@ -135,7 +135,7 @@ class _PopularSeriesPageState extends State<PopularSeriesPage>
         final controller = ScrollController(
           initialScrollOffset: max(0, currIndex * 44 + 34 - width / 2),
         );
-        showAppDialog(
+        showAppDialog<void>(
           context: context,
           builder: (context) => Dialog(
             clipBehavior: Clip.hardEdge,
@@ -155,7 +155,7 @@ class _PopularSeriesPageState extends State<PopularSeriesPage>
                     minTileHeight: 44,
                     enabled: !isCurr,
                     onTap: () {
-                      finishRoute(context);
+                      dismissRoute(context);
                       if (!isCurr) {
                         _controller
                           ..number = item.number!

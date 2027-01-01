@@ -126,7 +126,7 @@ class _FontSettingPageState extends State<FontSettingPage> {
       K.customDanmakuFontFamily.optional(danmakuFamily),
     ]);
 
-    finishRoute(context);
+    dismissRoute(context);
     appTheme.refresh();
   }
 
@@ -179,9 +179,9 @@ class _FontSettingPageState extends State<FontSettingPage> {
   }
 
   Future<void> _clearFonts() async {
-    SmartDialog.showLoading();
+    SmartDialog.showLoading<void>();
     await FontUtils.clearFonts();
-    SmartDialog.dismiss(status: SmartStatus.loading);
+    SmartDialog.dismiss<void>(status: SmartStatus.loading);
     if (!mounted) return;
     setState(() {
       // 选中的是系统字体时不受影响，只回收指向导入池的选择

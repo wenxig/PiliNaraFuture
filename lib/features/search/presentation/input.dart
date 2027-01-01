@@ -45,7 +45,7 @@ mixin SearchInput<W extends StatefulWidget> on State<W> {
           icon: const Icon(Icons.clear, size: 22),
           onPressed: () {
             if (draft.text.isEmpty) {
-              finishRoute(context);
+              dismissRoute(context);
               return;
             }
             draft.clear();

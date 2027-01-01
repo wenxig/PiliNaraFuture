@@ -91,7 +91,7 @@ class RepostButton extends StatelessWidget {
     );
     if (key == null) return button(onMissing);
     void open(VoidCallback success) {
-      showAppSheet(
+      showAppSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,

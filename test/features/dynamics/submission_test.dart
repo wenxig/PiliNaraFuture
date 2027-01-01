@@ -83,7 +83,7 @@ void main() {
       expect(data['dyn_id_str'], '15');
       expect(data['web_repost_src'], {'dyn_id_str': '16'});
       expect(data['dyn_req']['scene'], 4);
-      expect(data['dyn_req']['content'], {'contents': []});
+      expect(data['dyn_req']['content'], {'contents': <Object?>[]});
       expect(data['dyn_req']['option'], {'private_pub': 1, 'close_comment': 1});
       expect(data['dyn_req']['upload_id'], 'same');
       expect(post.checkVisibility, isFalse);

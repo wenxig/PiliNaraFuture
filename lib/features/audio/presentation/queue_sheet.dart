@@ -64,7 +64,7 @@ class _QueueSheetState extends State<_QueueSheet> {
   }
 
   void _choose(DetailItem item, {Int64? part}) {
-    if (!finishRoute(context)) return;
+    if (!dismissRoute(context)) return;
     final selection = widget.queue.choose(item, part: part);
     if (selection != null) widget.choose(selection);
   }
@@ -106,7 +106,7 @@ class _QueueSheetState extends State<_QueueSheet> {
               bottom: MediaQuery.viewPaddingOf(context).bottom,
             ),
             child: InkWell(
-              onTap: () => finishRoute(context),
+              onTap: () => dismissRoute(context),
               child: SizedBox(
                 height: 45,
                 child: Center(

@@ -1,18 +1,20 @@
-import 'package:pilinarafuture/features/accounts/data/records.dart';
-import 'package:pilinarafuture/services/logger.dart';
-
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:hive_ce/hive.dart';
+import 'package:path/path.dart' as path;
 
-import 'package:pilinarafuture/settings/buffered_box.dart';
-import 'package:pilinarafuture/utils/write_buffer.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/settings/restore.dart';
+import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule_adapter.dart';
 import 'package:pilinarafuture/models/user/info.dart';
+import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/settings/buffered_box.dart';
+import 'package:pilinarafuture/settings/restore.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/accounts/account_adapter.dart';
 import 'package:pilinarafuture/utils/accounts/account_type_adapter.dart';
 import 'package:pilinarafuture/utils/accounts/cookie_jar_adapter.dart';
@@ -20,10 +22,7 @@ import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/set_int_adapter.dart';
 import 'package:pilinarafuture/utils/settings_transfer.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:hive_ce/hive.dart';
-import 'package:path/path.dart' as path;
+import 'package:pilinarafuture/utils/write_buffer.dart';
 
 final appStorage = LocalStorage(localBoxes, accountRecords);
 
@@ -68,23 +67,25 @@ final class LocalStorage {
         },
       ).then((res) => _boxes.userInfo = res),
       // 本地缓存
-      Hive.openBox(
+      Hive.openBox<dynamic>(
         'localCache',
         compactionStrategy: (int entries, int deletedEntries) {
           return deletedEntries > 4;
         },
       ).then((res) => _boxes.localCache = BufferedBox(res)),
       // 设置
-      Hive.openBox('setting').then((res) => _boxes.setting = BufferedBox(res)),
+      Hive.openBox<dynamic>('setting')
+          .then((res) => _boxes.setting = BufferedBox(res)),
       // 搜索历史
-      Hive.openBox(
+      Hive.openBox<dynamic>(
         'historyWord',
         compactionStrategy: (int entries, int deletedEntries) {
           return deletedEntries > 10;
         },
       ).then((res) => _boxes.historyWord = res),
       // 视频设置
-      Hive.openBox('video').then((res) => _boxes.video = BufferedBox(res)),
+      Hive.openBox<dynamic>('video')
+          .then((res) => _boxes.video = BufferedBox(res)),
       _accounts.open(),
       Hive.openBox<int>(
         'watchProgress',

@@ -40,7 +40,7 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    router.open(RouteId.search);
+    router.open<void>(RouteId.search);
     await t.pump();
     await t.pump();
     final field = find.byType(TextField);

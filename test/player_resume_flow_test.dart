@@ -276,7 +276,7 @@ void main() {
                 data:
                     options.uri.pathSegments.last ==
                         SponsorBlockApi.skipSegments
-                    ? const []
+                    ? const <Map<String, dynamic>>[]
                     : {'code': 0, 'data': data},
               ),
             );
@@ -716,7 +716,7 @@ void main() {
       });
       expect(reportedProgress, [2]);
       await player.positions.close();
-      unawaited(SmartDialog.dismiss(status: SmartStatus.allToast));
+      unawaited(SmartDialog.dismiss<void>(status: SmartStatus.allToast));
       await tester.pumpAndSettle();
     },
   );
@@ -750,7 +750,7 @@ void main() {
       expect(player.seeks, [const Duration(seconds: 3360)]);
       block.cancelBlockListener();
       await player.positions.close();
-      unawaited(SmartDialog.dismiss(status: SmartStatus.allToast));
+      unawaited(SmartDialog.dismiss<void>(status: SmartStatus.allToast));
       await tester.pumpAndSettle();
     },
   );

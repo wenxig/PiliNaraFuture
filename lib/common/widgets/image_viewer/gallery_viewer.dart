@@ -335,7 +335,7 @@ class _GalleryViewerState extends State<GalleryViewer>
         details.velocity.pixelsPerSecond.dy,
         dy,
       )) {
-        finishRoute(context);
+        dismissRoute(context);
       } else if (MediaQuery.disableAnimationsOf(context)) {
         _animateController.reset();
       } else {
@@ -607,14 +607,14 @@ class _GalleryViewerState extends State<GalleryViewer>
         _kTapDiff) {
       return;
     }
-    finishRoute(context);
+    dismissRoute(context);
   }
 
   void _onLongPress() {
     final item = widget.sources[_currIndex.value];
     if (item.sourceType == .fileImage) return;
     HapticFeedback.mediumImpact();
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
@@ -623,7 +623,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           if (PlatformUtils.isMobile)
             DialogOption(
               onPressed: () {
-                finishRoute(context);
+                dismissRoute(context);
                 ImageUtils.onShareImg(item.url);
               },
               child: Text(
@@ -633,7 +633,7 @@ class _GalleryViewerState extends State<GalleryViewer>
             ),
           DialogOption(
             onPressed: () {
-              finishRoute(context);
+              dismissRoute(context);
               Utils.copyText(item.url);
             },
             child: Text(
@@ -643,7 +643,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           ),
           DialogOption(
             onPressed: () {
-              finishRoute(context);
+              dismissRoute(context);
               ImageUtils.downloadImg([item.url]);
             },
             child: Text(
@@ -654,7 +654,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           if (PlatformUtils.isDesktop) ...[
             DialogOption(
               onPressed: () {
-                finishRoute(context);
+                dismissRoute(context);
                 ImageUtils.copyImg(item.url);
               },
               child: Text(
@@ -664,7 +664,7 @@ class _GalleryViewerState extends State<GalleryViewer>
             ),
             DialogOption(
               onPressed: () {
-                finishRoute(context);
+                dismissRoute(context);
                 LinkOpener.open(item.url);
               },
               child: Text(
@@ -676,7 +676,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           if (widget.sources.length > 1)
             DialogOption(
               onPressed: () {
-                finishRoute(context);
+                dismissRoute(context);
                 ImageUtils.downloadImg(
                   widget.sources.map((item) => item.url).toList(),
                 );
@@ -689,7 +689,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           if (item.sourceType == SourceType.livePhoto)
             DialogOption(
               onPressed: () {
-                finishRoute(context);
+                dismissRoute(context);
                 ImageUtils.downloadLivePhoto(
                   url: item.url,
                   liveUrl: item.liveUrl!,

@@ -81,7 +81,7 @@ class _DualFontPageState extends State<DualFontPage> {
     SmartDialog.showToast(
       tr('pages.setting.pages.dual_font_page.showtoast_0d2dbbfa'),
     );
-    finishRoute(context);
+    dismissRoute(context);
   }
 
   Widget _row(String title, String? value, VoidCallback onTap) {
@@ -154,7 +154,7 @@ class _DualFontPageState extends State<DualFontPage> {
           ListTile(
             title: Text(tr('pages.setting.pages.dual_font_page.text_ae76471b')),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => nav.open(RouteId.fontSetting),
+            onTap: () => nav.open<void>(RouteId.fontSetting),
           ),
           Padding(
             padding: const EdgeInsets.all(16),

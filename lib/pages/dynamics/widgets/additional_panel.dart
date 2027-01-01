@@ -133,7 +133,7 @@ Widget? addWidget(
                                         ? null
                                         : (rowLinks.tap()
                                             ..onTap = () {
-                                              nav.open(
+                                              nav.open<void>(
                                                 RouteId.webview,
                                                 parameters: {
                                                   'url':
@@ -273,7 +273,7 @@ Widget? addWidget(
                                     ? null
                                     : (links.tap()
                                         ..onTap = () {
-                                          nav.open(
+                                          nav.open<void>(
                                             RouteId.webview,
                                             parameters: {
                                               'url': content.desc!.jumpUrl!,

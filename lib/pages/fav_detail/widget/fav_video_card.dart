@@ -219,7 +219,7 @@ class FavVideoCardH extends StatelessWidget {
                   'pages.fav_detail.widget.fav_video_card.tooltip_dca60869',
                 ),
                 iconColor: colorScheme.outline,
-                onPressed: () => showAppDialog(
+                onPressed: () => showAppDialog<void>(
                   context: context,
                   builder: (context) => AlertDialog(
                     title: Text(
@@ -234,7 +234,7 @@ class FavVideoCardH extends StatelessWidget {
                     ),
                     actions: [
                       TextButton(
-                        onPressed: () => finishRoute(context),
+                        onPressed: () => dismissRoute(context),
                         child: Text(
                           tr(
                             'pages.fav_detail.widget.fav_video_card.text_2cd0f3be',
@@ -244,7 +244,7 @@ class FavVideoCardH extends StatelessWidget {
                       ),
                       TextButton(
                         onPressed: () {
-                          finishRoute(context);
+                          dismissRoute(context);
                           ctr!.onCancelFav(item);
                         },
                         child: Text(

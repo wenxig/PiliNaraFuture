@@ -20,14 +20,14 @@ Future<AiConclusionResult?> loadVideoSummary(
     );
     return null;
   }
-  SmartDialog.showLoading(
+  SmartDialog.showLoading<void>(
     msg: tr('pages.video.introduction.ugc.controller.msg_fd0fd438'),
   );
   final res = await VideoHttp.aiConclusion(
     bvid: bvid,
     cid: cid,
     upMid: mid,
-  ).whenComplete(() => SmartDialog.dismiss(status: SmartStatus.loading));
+  ).whenComplete(() => SmartDialog.dismiss<void>(status: SmartStatus.loading));
   if (!active() || activeAccounts.revision != revision) return null;
   if (res case Success(:final response)) {
     return response.modelResult;

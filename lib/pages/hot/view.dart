@@ -121,19 +121,19 @@ class _HotPageState extends State<HotPage>
                           final home = context
                               .maybeReadFeature<HomeController>();
                           if (home?.select(HomeTabType.rank) != true) {
-                            nav.open(RouteId.rank);
+                            nav.open<void>(RouteId.rank);
                           }
                         },
                       ),
                       _buildEntranceItem(
                         iconUrl: 'https://i0.hdslb.com/bfs/archive/552ebe8c4794aeef30ebd1568b59ad35f15e21ad.png',
                         title: tr('pages.hot.view.title_f0de070a'),
-                        onTap: () => nav.open(RouteId.popularSeries),
+                        onTap: () => nav.open<void>(RouteId.popularSeries),
                       ),
                       _buildEntranceItem(
                         iconUrl: 'https://i0.hdslb.com/bfs/archive/3693ec9335b78ca57353ac0734f36a46f3d179a9.png',
                         title: tr('pages.hot.view.title_ecf9a0a8'),
-                        onTap: () => nav.open(RouteId.popularPrecious),
+                        onTap: () => nav.open<void>(RouteId.popularPrecious),
                       ),
                     ],
                   ),

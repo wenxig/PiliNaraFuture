@@ -42,7 +42,7 @@ void toastUpdateResult(bool dismiss, bool isSuccess) {
       tr('pages.download.download_action_mixin.showtoast_ec99e5c4'),
     );
   }
-  SmartDialog.dismiss();
+  SmartDialog.dismiss<void>();
 }
 
 mixin CommonDownloadActionMixin<T extends StatefulWidget>
@@ -54,7 +54,7 @@ mixin CommonDownloadActionMixin<T extends StatefulWidget>
     if (checkUpdateCount(multiSelectCtr.checkedCount)) return false;
 
     bool dismiss = false;
-    SmartDialog.showLoading(
+    SmartDialog.showLoading<void>(
       onDismiss: () {
         dismiss = true;
         multiSelectCtr.handleSelect();
@@ -114,7 +114,7 @@ mixin BaseDownloadActionMixin<T extends StatefulWidget, E> on State<T> {
     if (checkUpdateCount(pageInfo.entries.length)) return false;
 
     bool dismiss = false;
-    SmartDialog.showLoading(onDismiss: () => dismiss = true);
+    SmartDialog.showLoading<void>(onDismiss: () => dismiss = true);
 
     bool isSuccess = true;
     for (final chunk in pageInfo.entries.mapChunked(
@@ -162,7 +162,7 @@ mixin BaseDownloadActionMixin<T extends StatefulWidget, E> on State<T> {
     }
 
     bool dismiss = false;
-    SmartDialog.showLoading(onDismiss: () => dismiss = true);
+    SmartDialog.showLoading<void>(onDismiss: () => dismiss = true);
 
     bool isSuccess = true;
     for (final page in season.pages) {
@@ -209,23 +209,23 @@ mixin BaseDownloadActionMixin<T extends StatefulWidget, E> on State<T> {
         renderBox.localToGlobal(renderBox.size.bottomLeft(.zero)),
       ),
       items: [
-        PopupMenuItem(
+        PopupMenuItem<void>(
           onTap: _onUpdateDm,
           child: Text(tr('pages.download.download_action_mixin.text_58d9f3e2')),
         ),
-        PopupMenuItem(
+        PopupMenuItem<void>(
           onTap: _onUpdateSeg,
           child: Text(tr('pages.download.download_action_mixin.text_600f77b2')),
         ),
-        PopupMenuItem(
+        PopupMenuItem<void>(
           onTap: _onUpdateSeasonInfo,
           child: Text(tr('pages.download.download_action_mixin.text_b3d6f089')),
         ),
-        PopupMenuItem(
+        PopupMenuItem<void>(
           onTap: _onUpdateVolume,
           child: Text(tr('pages.download.download_action_mixin.text_5fc269cf')),
         ),
-        PopupMenuItem(
+        PopupMenuItem<void>(
           onTap: _onUpdatePlayInfo,
           child: Text(tr('pages.download.download_action_mixin.text_2686c51c')),
         ),

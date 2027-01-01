@@ -221,7 +221,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
                     videoItem: videoItem,
                     bvid: widget.bvid,
                     onTap: () {
-                      if (!finishRoute(context)) return;
+                      if (!dismissRoute(context)) return;
                       widget.onSelect(videoItem);
                     },
                   ),
@@ -318,7 +318,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
               ),
               onPressed: () {
                 if (widget.mid == account.mid) {
-                  nav.open(RouteId.editProfile);
+                  nav.open<void>(RouteId.editProfile);
                 } else {
                   if (!account.isLogin) {
                     SmartDialog.showToast(

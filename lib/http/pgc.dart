@@ -1,8 +1,11 @@
-import 'package:pilinarafuture/http/transport/response.dart';
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/endpoint.dart';
-import 'package:pilinarafuture/http/client.dart';
+import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/endpoint.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/data.dart';
@@ -10,16 +13,14 @@ import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/pgc_timeline.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/result.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:dio/dio.dart';
 
 abstract final class PgcHttp {
   static Future<LoadingState<PgcIndexResult>> pgcIndexResult({
     required int page,
     required Map<String, dynamic> params,
-    seasonType,
-    type,
-    indexType,
+    int? seasonType,
+    int? type,
+    int? indexType,
   }) async {
     final res = await biliHttp.get(
       Api.pgcIndexResult,
@@ -100,7 +101,7 @@ abstract final class PgcHttp {
 
   static Future<LoadingState<PgcReviewData>> pgcReview({
     required PgcReviewType type,
-    required mediaId,
+    required int mediaId,
     int sort = 0,
     String? next,
   }) async {
@@ -175,7 +176,7 @@ abstract final class PgcHttp {
     required Object mediaId,
     required int score,
     required String content,
-    required reviewId,
+    required int reviewId,
   }) async {
     final res = await biliHttp.post(
       Api.pgcReviewMod,

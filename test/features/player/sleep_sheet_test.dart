@@ -67,7 +67,7 @@ void main() {
 
   Future<void> close(WidgetTester tester) async {
     timer.close();
-    unawaited(SmartDialog.dismiss(status: SmartStatus.allToast));
+    unawaited(SmartDialog.dismiss<void>(status: SmartStatus.allToast));
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox());
   }

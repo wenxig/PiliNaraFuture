@@ -75,7 +75,7 @@ class CreateDynPanel extends RichTextComposer {
     Pair<int, String>? topic,
     ({Object dynId, Object? repostDynId})? editConfig,
     VoidCallback? onSuccess,
-  }) => showAppSheet(
+  }) => showAppSheet<void>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

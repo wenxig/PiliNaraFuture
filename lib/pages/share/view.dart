@@ -84,7 +84,7 @@ class _SharePanelState extends State<_SharePanel> {
                   iconSize: 18,
                   tooltip: tr('pages.share.view.tooltip_3fd47edc'),
                   icon: const Icon(Icons.clear),
-                  onPressed: () => finishRoute(context),
+                  onPressed: () => dismissRoute(context),
                 ),
               ],
             ),
@@ -216,7 +216,7 @@ class _SharePanelState extends State<_SharePanel> {
     final outcome = await result;
     if (!mounted || outcome == ShareResult.busy) return;
     if (outcome == ShareResult.sent) {
-      finishRoute(context);
+      dismissRoute(context);
     } else {
       setState(() {});
     }

@@ -181,7 +181,7 @@ class _VolumeButtonState extends State<VolumeButton> {
       renderBox.size.topCenter(const Offset(0, -6)),
     );
     Navigator.of(context).push(
-      appDialogRoute(
+      appDialogRoute<void>(
         context: context,
         useSafeArea: false,
         barrierColor: Colors.transparent,

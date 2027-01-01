@@ -8,7 +8,7 @@ abstract final class UrlUtils {
   static Future<String?> parseRedirectUrl(String url) async {
     String? redirectUrl;
     try {
-      final response = await biliHttp.api.head(
+      final response = await biliHttp.api.head<void>(
         url,
         options: Options(
           followRedirects: false,

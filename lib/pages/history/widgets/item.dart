@@ -124,7 +124,7 @@ class HistoryItem extends StatelessWidget {
                 itemBuilder: (_) => [
                   if (item.authorMid != null &&
                       item.authorName?.isNotEmpty == true)
-                    PopupMenuItem(
+                    PopupMenuItem<void>(
                       onTap: () => nav.space(item.authorMid),
                       height: 38,
                       child: Row(
@@ -145,7 +145,7 @@ class HistoryItem extends StatelessWidget {
                       item.tagName?.contains('动画') != true &&
                       business != 'live' &&
                       business?.contains('article') != true)
-                    PopupMenuItem(
+                    PopupMenuItem<void>(
                       onTap: () => addToWatchLater(bvid: item.history.bvid),
                       height: 38,
                       child: Row(
@@ -159,7 +159,7 @@ class HistoryItem extends StatelessWidget {
                         ],
                       ),
                     ),
-                  PopupMenuItem(
+                  PopupMenuItem<void>(
                     onTap: onDelete,
                     height: 38,
                     child: Row(
@@ -251,7 +251,7 @@ class HistoryItem extends StatelessWidget {
 Future<void> onPushHistory(HistoryItemModel item) async {
   final business = item.history.business;
   if (business?.contains('article') == true) {
-    nav.openAnother(
+    nav.openAnother<void>(
       RouteId.articlePage,
       parameters: {
         'id': business == 'article-list'

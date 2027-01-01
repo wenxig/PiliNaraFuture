@@ -58,7 +58,7 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
   }
 
   void onReset() {
-    if (!finishRoute(context)) return;
+    if (!dismissRoute(context)) return;
     prefs.remove(key);
     SmartDialog.showToast(tr('pages.setting.pages.bar_set.showtoast_75d1ba66'));
   }

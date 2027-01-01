@@ -181,18 +181,20 @@ class RouteRestoreService extends NavigatorObserver {
     final uri = Uri.tryParse(settings.name ?? '');
     if (uri == null) return null;
     final args = settings.arguments;
-    final map = args is Map ? args : const {};
+    final map = args is Map ? args : const <Object?, Object?>{};
     parameters = {...uri.queryParameters, ...?parameters};
+    final aid = map['aid'];
+    final cid = map['cid'];
     final data = switch (uri.path) {
       '/videoV'
           when map['sourceType'] != SourceType.file &&
-              map['aid'] is int &&
-              map['aid'] > 0 &&
-              map['cid'] is int &&
-              map['cid'] > 0 =>
+              aid is int &&
+              aid > 0 &&
+              cid is int &&
+              cid > 0 =>
         {
-          'aid': map['aid'],
-          'cid': map['cid'],
+          'aid': aid,
+          'cid': cid,
           'type': map['videoType'] is VideoType
               ? (map['videoType'] as VideoType).name
               : null,

@@ -104,7 +104,7 @@ List<SettingsModel> get dynamicsSettings => [
 
 void _showDynDialog(BuildContext context) {
   String dynamicPeriod = prefs.read(K.dynamicPeriod).toString();
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.dynamics_settings.text_6e7065be')),
@@ -122,7 +122,7 @@ void _showDynDialog(BuildContext context) {
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.dynamics_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -132,7 +132,7 @@ void _showDynDialog(BuildContext context) {
           onPressed: () {
             try {
               final val = int.parse(dynamicPeriod);
-              finishRoute(context);
+              dismissRoute(context);
               prefs.write(K.dynamicPeriod.to(val));
             } catch (e) {
               SmartDialog.showToast(e.toString());

@@ -45,11 +45,11 @@ void main() {
       });
       await tester.pumpAndSettle();
       final second = host.showBottomSheet((context) => const Text('B'));
-      expect(finishRoute(first), isFalse);
+      expect(dismissRoute(first), isFalse);
       await tester.pumpAndSettle();
       final source = tester.element(find.text('B'));
-      expect(finishRoute(source), isTrue);
-      expect(finishRoute(source), isFalse);
+      expect(dismissRoute(source), isTrue);
+      expect(dismissRoute(source), isFalse);
       await tester.pumpAndSettle();
       await second;
       expect(find.text('detail'), findsOneWidget);

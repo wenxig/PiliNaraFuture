@@ -47,11 +47,11 @@ void main() {
         MaterialPageRoute<void>(builder: (_) => const Text('next')),
       );
       await tester.pumpAndSettle();
-      expect(finishRoute(previous), isFalse);
+      expect(dismissRoute(previous), isFalse);
       expect(find.text('next'), findsOneWidget);
       inner.currentState!.pop();
       await tester.pumpAndSettle();
-      expect(finishRoute(previous), isTrue);
+      expect(dismissRoute(previous), isTrue);
       await tester.pumpAndSettle();
       expect(find.text('open'), findsOneWidget);
       expect(tester.takeException(), isNull);

@@ -120,7 +120,7 @@ class _MediaListPanelState extends State<MediaListPanel>
                     _ => const Icon(MdiIcons.sortAscending),
                   },
                   onPressed: () {
-                    if (!finishRoute(context)) return;
+                    if (!dismissRoute(context)) return;
                     widget.onReverse();
                   },
                 ),
@@ -128,7 +128,7 @@ class _MediaListPanelState extends State<MediaListPanel>
                   iconSize: 20,
                   tooltip: tr('pages.video.medialist.view.tooltip_3fd47edc'),
                   icon: const Icon(Icons.close),
-                  onPressed: () => finishRoute(context),
+                  onPressed: () => dismissRoute(context),
                 ),
                 const SizedBox(width: 14),
               ],
@@ -226,7 +226,7 @@ class _MediaListPanelState extends State<MediaListPanel>
               );
               return;
             }
-            if (!finishRoute(context)) return;
+            if (!dismissRoute(context)) return;
             widget.onChangeEpisode(item, manual: true);
           },
           onLongPress: onLongPress,

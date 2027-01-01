@@ -620,7 +620,7 @@ class _DownloadPanelState extends State<DownloadPanel> {
           ),
           _buildBottomBtn(
             text: tr('pages.video.download_panel.view.text_7442094a'),
-            onTap: () => nav.open(RouteId.download),
+            onTap: () => nav.open<void>(RouteId.download),
           ),
         ],
       ),

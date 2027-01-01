@@ -104,7 +104,7 @@ class _MemberOpusState extends State<MemberOpus>
                   bottom: kFloatingActionButtonMargin + bottom,
                 ),
                 child: FloatingActionButton.extended(
-                  onPressed: () => showAppDialog(
+                  onPressed: () => showAppDialog<void>(
                     context: context,
                     builder: (context) => SimpleDialog(
                       clipBehavior: Clip.hardEdge,
@@ -119,7 +119,7 @@ class _MemberOpusState extends State<MemberOpus>
                                 if (e == _controller.type.value) {
                                   return;
                                 }
-                                finishRoute(context);
+                                dismissRoute(context);
                                 _controller
                                   ..type.value = e
                                   ..onReload();

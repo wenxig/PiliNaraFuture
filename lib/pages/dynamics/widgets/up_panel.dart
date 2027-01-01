@@ -34,7 +34,7 @@ class _UpPanelState extends State<UpPanel> {
   late final controller = widget.dynamicsController;
   late final isTop = controller.upPanelPosition == UpPanelPosition.top;
 
-  void toFollowPage() => nav.open(RouteId.liveFollow);
+  void toFollowPage() => nav.open<void>(RouteId.liveFollow);
 
   @override
   Widget build(BuildContext context) {

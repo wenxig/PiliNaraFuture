@@ -53,7 +53,7 @@ void main() {
       expect(prefs.windowPosition, [-680.0, 45.0]);
       expect(prefs.dynamicDetailRatio, [55.0, 45.0]);
       for (final broken in [
-        [],
+        <Object?>[],
         [1],
         [1, 2, 3],
         [double.nan, 1],

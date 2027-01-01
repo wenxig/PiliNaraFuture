@@ -87,7 +87,7 @@ class QuickNavSheet extends StatelessWidget {
                         tr('pages.quick_nav.view.text_e5f5e22a'),
                         style: const TextStyle(fontSize: 12),
                       ),
-                      onTap: () => nav.open(RouteId.shorts),
+                      onTap: () => nav.open<void>(RouteId.shorts),
                     ),
                     AppListTile(
                       title: Text(tr('pages.quick_nav.view.text_b8109e80')),
@@ -96,7 +96,7 @@ class QuickNavSheet extends StatelessWidget {
                         tr('pages.quick_nav.view.text_0905b679'),
                         style: const TextStyle(fontSize: 12),
                       ),
-                      onTap: () => nav.open(RouteId.upload),
+                      onTap: () => nav.open<void>(RouteId.upload),
                     ),
                     AppListTile(
                       title: Text(tr('pages.quick_nav.view.text_3a161c6a')),
@@ -105,10 +105,10 @@ class QuickNavSheet extends StatelessWidget {
                         tr('pages.quick_nav.view.text_cf912b06'),
                         style: const TextStyle(fontSize: 12),
                       ),
-                      onTap: () => nav.open(RouteId.customRules),
+                      onTap: () => nav.open<void>(RouteId.customRules),
                     ),
                     AppListTile(
-                      onTap: () => nav.open(RouteId.dualFont),
+                      onTap: () => nav.open<void>(RouteId.dualFont),
                       leading: const Icon(Icons.translate_outlined),
                       title: Text(tr('pages.quick_nav.view.text_29b95390')),
                       subtitle: Text(

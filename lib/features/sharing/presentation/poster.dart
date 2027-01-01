@@ -81,7 +81,7 @@ class _SharePosterState extends State<SharePoster> {
       if (!mounted) return;
       final boundary = boundaryKey.currentContext?.findRenderObject();
       if (boundary is! RenderRepaintBoundary || !boundary.attached) return;
-      SmartDialog.showLoading();
+      SmartDialog.showLoading<void>();
       try {
         final image = await boundary.toImage(pixelRatio: 3);
         final data = await encodePng(image, dispose: true);
@@ -91,7 +91,7 @@ class _SharePosterState extends State<SharePoster> {
             "${Constants.appName}_${widget.label}_${DateFormatUtils.only0_9.format(DateTime.now())}";
         if (isShare) {
           final origin = await ShareUtils.sharePositionOrigin;
-          if (!mounted || !finishRoute(context)) return;
+          if (!mounted || !dismissRoute(context)) return;
           await SharePlus.instance.share(
             ShareParams(
               files: [XFile.fromData(data, name: name, mimeType: 'image/png')],
@@ -104,10 +104,10 @@ class _SharePosterState extends State<SharePoster> {
             fileName: name,
             showLoading: false,
           );
-          if (mounted && result) finishRoute(context);
+          if (mounted && result) dismissRoute(context);
         }
       } finally {
-        SmartDialog.dismiss(status: SmartStatus.loading);
+        SmartDialog.dismiss<void>(status: SmartStatus.loading);
       }
     } catch (e) {
       if (kDebugMode) debugPrint('Share failed: ${e.runtimeType}');
@@ -337,7 +337,7 @@ class _SharePosterState extends State<SharePoster> {
                     size: 42,
                     tooltip: tr('pages.save_panel.view.tooltip_3fd47edc'),
                     icon: const Icon(Icons.clear),
-                    onPressed: () => finishRoute(context),
+                    onPressed: () => dismissRoute(context),
                     bgColor: colorScheme.onInverseSurface,
                     iconColor: colorScheme.onSurfaceVariant,
                   ),

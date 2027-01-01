@@ -90,7 +90,7 @@ class _WhisperSettingsPageState extends State<_Settings> with ModelOwner {
         ),
       );
     } else if (item.redirect.hasWindowSelect()) {
-      showAppDialog(
+      showAppDialog<void>(
         context: context,
         builder: (context) => SimpleDialog(
           clipBehavior: Clip.hardEdge,
@@ -99,7 +99,7 @@ class _WhisperSettingsPageState extends State<_Settings> with ModelOwner {
             (e) {
               return DialogOption(
                 onPressed: () {
-                  finishRoute(context);
+                  dismissRoute(context);
                   if (mounted && !e.selected) onSet(field, item, e);
                 },
                 child: Text(
@@ -116,9 +116,9 @@ class _WhisperSettingsPageState extends State<_Settings> with ModelOwner {
       );
     } else if (item.redirect.otherPage.hasUrl()) {
       if (item.redirect.title == '黑名单') {
-        nav.open(RouteId.blackListPage);
+        nav.open<void>(RouteId.blackListPage);
       } else if (item.redirect.otherPage.url.startsWith('http')) {
-        nav.open(
+        nav.open<void>(
           RouteId.webview,
           parameters: {'url': item.redirect.otherPage.url},
         );
@@ -127,9 +127,9 @@ class _WhisperSettingsPageState extends State<_Settings> with ModelOwner {
       }
     } else if (item.redirect.settingPage.hasUrl()) {
       if (item.redirect.title == '消息屏蔽词') {
-        nav.open(RouteId.whisperBlock);
+        nav.open<void>(RouteId.whisperBlock);
       } else if (item.redirect.settingPage.url.startsWith('http')) {
-        nav.open(
+        nav.open<void>(
           RouteId.webview,
           parameters: {'url': item.redirect.settingPage.url},
         );

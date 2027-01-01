@@ -15,7 +15,7 @@ import 'package:pilinarafuture/utils/shorts_gate.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 void reportVideo(int aid) {
-  nav.open(
+  nav.open<void>(
     RouteId.webview,
     parameters: {'url': 'https://www.bilibili.com/appeal/?avid=$aid'},
   );
@@ -120,7 +120,7 @@ Future<void> _showEpisode(
   required bool off,
   required bool viewLater,
 }) async {
-  SmartDialog.showLoading(msg: tr('links.fetching'));
+  SmartDialog.showLoading<void>(msg: tr('links.fetching'));
   final LoadingState<ResolvedEpisode> result;
   try {
     result = await request.load();
@@ -128,7 +128,7 @@ Future<void> _showEpisode(
     SmartDialog.showToast(tr('utils.page_utils.showtoast_57533634'));
     return;
   } finally {
-    SmartDialog.dismiss();
+    SmartDialog.dismiss<void>();
   }
   if (result case Failure(:final kind)) {
     if (kind == FailureKind.unavailable) {

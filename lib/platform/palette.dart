@@ -1,6 +1,8 @@
 import 'package:dynamic_color/dynamic_color.dart' show DynamicColorPlugin;
+import 'package:flex_seed_scheme/flex_seed_scheme.dart';
 import 'package:flutter/services.dart';
 import 'package:material_color_utilities/palettes/core_palettes.dart';
+
 import 'package:pilinarafuture/design/theme/controller.dart';
 import 'package:pilinarafuture/design/theme/core_palettes.dart';
 
@@ -26,7 +28,9 @@ Future<SystemPalette?> readSystemPalette() async {
   }
   try {
     final color = await DynamicColorPlugin.getAccentColor();
-    if (color != null) return (variant) => seedSchemes(color, variant);
+    if (color != null) {
+      return (FlexSchemeVariant variant) => seedSchemes(color, variant);
+    }
   } on PlatformException {
     return null;
   }

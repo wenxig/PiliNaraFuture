@@ -70,7 +70,7 @@ extension MemberActions on MemberController {
                   child: Text(tr('pages.member.controller.text_384a3e67')),
                 ),
                 TextButton(
-                  onPressed: () => finishRoute(dialog),
+                  onPressed: () => dismissRoute(dialog),
                   child: Text(
                     tr('pages.member.controller.text_2cd0f3be'),
                     style: TextStyle(color: ColorScheme.of(dialog).outline),
@@ -105,7 +105,7 @@ extension MemberActions on MemberController {
   Future<void> onFollow(BuildContext context) async {
     if (!current) return;
     if (mid == account.mid) {
-      nav.open(RouteId.editProfile);
+      nav.open<void>(RouteId.editProfile);
     } else if (relation.peek() == 128) {
       final result = await setBlocked(false);
       if (current && !result.isSuccess) result.toast();

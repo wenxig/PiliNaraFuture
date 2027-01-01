@@ -29,7 +29,10 @@ class SearchArticleController
     if (cvid != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (disposed) return;
-        nav.open(RouteId.articlePage, parameters: {'id': cvid, 'type': 'read'});
+        nav.open<void>(
+          RouteId.articlePage,
+          parameters: {'id': cvid, 'type': 'read'},
+        );
       });
     }
   }

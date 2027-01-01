@@ -56,7 +56,7 @@ class _DynTopicRcmdPageState extends State<DynTopicRcmdPage> with ModelOwner {
           itemBuilder: (context, index) {
             return DynTopicItem(
               item: response[index],
-              onTap: (item) => nav.open(
+              onTap: (item) => nav.open<void>(
                 RouteId.dynTopic,
                 parameters: {'id': item.id.toString(), 'name': item.name},
               ),

@@ -40,7 +40,7 @@ void imageSaveDialog(
   double aspectRatio = Style.aspectRatio16x9,
 }) {
   Navigator.of(context).push(
-    PublishRoute(
+    PublishRoute<void>(
       motion: PublishMotion.scale,
       pageBuilder: (context, animation, secondaryAnimation) {
         final colorScheme = ColorScheme.of(context);
@@ -99,7 +99,7 @@ void imageSaveDialog(
                               'common.widgets.image.image_save.tooltip_5d2cb017',
                             ),
                             onPressed: () {
-                              if (finishRoute(context)) {
+                              if (dismissRoute(context)) {
                                 addToWatchLater(aid: aid, bvid: bvid);
                               }
                             },
@@ -113,7 +113,7 @@ void imageSaveDialog(
                                 'common.widgets.image.image_save.tooltip_7e564575',
                               ),
                               onPressed: () {
-                                if (!finishRoute(context)) return;
+                                if (!dismissRoute(context)) return;
                                 ImageUtils.onShareImg(cover);
                               },
                               icon: const Icon(Icons.share),
@@ -125,7 +125,7 @@ void imageSaveDialog(
                                 'common.widgets.image.image_save.tooltip_8e86f9b1',
                               ),
                               onPressed: () {
-                                if (!finishRoute(context)) return;
+                                if (!dismissRoute(context)) return;
                                 Utils.copyText(cover);
                               },
                               icon: const Icon(Icons.copy),
@@ -140,7 +140,7 @@ void imageSaveDialog(
                                 cover,
                               ]);
                               if (saveStatus && context.mounted) {
-                                finishRoute(context);
+                                dismissRoute(context);
                               }
                             },
                             icon: const Icon(Icons.download),

@@ -185,7 +185,7 @@ class _LivePageState extends State<LivePage>
             context: context,
             tooltip: tr('pages.live.view.tooltip_0f05a7a1'),
             icon: const Icon(Icons.gamepad),
-            onPressed: () => nav.open(
+            onPressed: () => nav.open<void>(
               RouteId.webview,
               parameters: {
                 'uaType': 'mob',
@@ -201,7 +201,7 @@ class _LivePageState extends State<LivePage>
             context: context,
             tooltip: tr('pages.live.view.tooltip_b709cb12'),
             icon: const Icon(Icons.widgets),
-            onPressed: () => nav.open(RouteId.liveArea),
+            onPressed: () => nav.open<void>(RouteId.liveArea),
           ),
         ],
       ),
@@ -326,7 +326,7 @@ class _LivePageState extends State<LivePage>
             ),
           ),
           moreTextButton(
-            onTap: () => nav.open(RouteId.liveFollow),
+            onTap: () => nav.open<void>(RouteId.liveFollow),
             color: colorScheme.outline,
           ),
         ],
@@ -355,7 +355,7 @@ class _LivePageState extends State<LivePage>
                 return Align(
                   alignment: const Alignment(0, -0.3),
                   child: PressTarget(
-                    onTap: () => nav.open(RouteId.liveFollow),
+                    onTap: () => nav.open<void>(RouteId.liveFollow),
                     child: Container(
                       width: 40,
                       height: 40,

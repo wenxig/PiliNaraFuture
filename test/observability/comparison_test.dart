@@ -63,7 +63,7 @@ void main() {
 
   test('missing, lost, duplicate or unmatched samples cannot pass', () {
     for (final rows in [
-      [],
+      <Object?>[],
       [_run(0)],
       [_run(1)..['lost'] = 1],
       [_run(1), _run(1)],

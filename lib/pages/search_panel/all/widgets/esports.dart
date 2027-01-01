@@ -22,7 +22,7 @@ class SearchEsportsItem extends StatelessWidget {
       child: Center(
         child: PressTarget(
           behavior: .opaque,
-          onTap: () => nav.open(
+          onTap: () => nav.open<void>(
             RouteId.matchInfo,
             parameters: {'cid': contest.id.toString()},
           ),

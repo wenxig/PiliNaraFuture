@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'sample.dart';
-
 import 'package:pilinarafuture/features/live/data/decoder.dart';
 import 'package:pilinarafuture/features/live/domain/event.dart';
+
+import 'sample.dart';
 
 void main() {
   bool medals = true;
@@ -60,7 +60,7 @@ void main() {
     for (final packet in <RoomPacket>[
       {},
       {'cmd': 1},
-      {'cmd': 'DANMU_MSG', 'info': []},
+      {'cmd': 'DANMU_MSG', 'info': <Object?>[]},
       comment(command: 'DANMU_MSG_UNKNOWN'),
       comment(extra: '[]'),
       comment(extra: '{'),

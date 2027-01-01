@@ -14,7 +14,7 @@ Future<void> showUserRealName(BuildContext context, String mid) async {
   if (!context.mounted) return;
   if (res case Success(:final response)) {
     final show = !response.name.isNullOrEmpty;
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: SelectionText(
@@ -23,7 +23,7 @@ Future<void> showUserRealName(BuildContext context, String mid) async {
         content: show ? null : Text(response.rejectPage?.text ?? ''),
         actions: [
           TextButton(
-            onPressed: () => finishRoute(context),
+            onPressed: () => dismissRoute(context),
             child: Text(tr('utils.request_utils.text_3fd47edc')),
           ),
         ],

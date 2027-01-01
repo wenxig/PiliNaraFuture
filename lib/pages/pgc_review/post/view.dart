@@ -109,7 +109,7 @@ class _ReviewEditorState extends State<_ReviewEditor> {
             actions: [
               IconButton(
                 icon: const Icon(Icons.clear, size: 20),
-                onPressed: () => finishRoute(context),
+                onPressed: () => dismissRoute(context),
               ),
               const SizedBox(width: 2),
             ],

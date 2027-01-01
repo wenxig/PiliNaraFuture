@@ -282,7 +282,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
       DmBlockType.uid => tr('pages.danmaku_block.view.hinttext_c4ff9c17'),
     };
     final isUid = type == DmBlockType.uid;
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
@@ -311,7 +311,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
         ),
         actions: [
           TextButton(
-            onPressed: () => finishRoute(context),
+            onPressed: () => dismissRoute(context),
             child: Text(
               tr('pages.danmaku_block.view.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
@@ -321,7 +321,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
             child: Text(tr('pages.danmaku_block.view.text_fac2a67a')),
             onPressed: () async {
               if (filter.trim().isNotEmpty && filter != initFilter) {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 await _controller.save(
                   filter: filter,
                   type: type,

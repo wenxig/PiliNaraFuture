@@ -49,7 +49,7 @@ void main() {
             {'keyword': 'all'},
           ],
         },
-        {'values': []},
+        {'values': <Object?>[]},
       ],
     }),
   );

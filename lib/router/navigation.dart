@@ -429,7 +429,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     if (roomId == null) {
       return;
     }
-    open(
+    open<void>(
       RouteId.liveRoom,
       arguments: roomId,
       off: off,

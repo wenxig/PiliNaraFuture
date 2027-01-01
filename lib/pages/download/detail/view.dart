@@ -91,7 +91,7 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
       _downloadItems.clear();
       // 这一页的缓存被删光时退出，避免停在空列表上。
       if (hadItems && mounted) {
-        finishRoute(context);
+        dismissRoute(context);
       }
       return;
     }

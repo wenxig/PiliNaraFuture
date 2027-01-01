@@ -934,11 +934,11 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                   _ => item.tagName!,
                 },
                 onTap: switch (item.tagType) {
-                  'bgm' => (_) => nav.open(
+                  'bgm' => (_) => nav.open<void>(
                     RouteId.musicDetail,
                     parameters: {'musicId': item.musicId!},
                   ),
-                  'topic' => (_) => nav.open(
+                  'topic' => (_) => nav.open<void>(
                     RouteId.dynTopic,
                     parameters: {'id': item.tagId!.toString()},
                   ),

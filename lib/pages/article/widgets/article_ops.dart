@@ -64,7 +64,7 @@ class ArticleOpus extends StatelessWidget {
                       switch (item.attributes?.clazz) {
                         case 'article-card card':
                           if (card.id != null) {
-                            nav.open(
+                            nav.open<void>(
                               RouteId.articlePage,
                               parameters: {
                                 'id': card.id!.substring(2),

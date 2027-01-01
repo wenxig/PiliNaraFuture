@@ -131,7 +131,7 @@ void main() {
     final account =
         LoginResponse.password(
               reply(0, {
-                'token_info': {},
+                'token_info': <String, dynamic>{},
                 'cookie_info': {
                   'cookies': [
                     {'name': 'DedeUserID', 'value': '24'},

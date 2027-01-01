@@ -118,7 +118,7 @@ class _ViewPointsPageState extends State<ViewPointsPage>
               size: 30,
               icon: const Icon(Icons.clear),
               tooltip: tr('pages.video.view_point.view.tooltip_3fd47edc'),
-              onPressed: () => finishRoute(context),
+              onPressed: () => dismissRoute(context),
             ),
             const SizedBox(width: 16),
           ],
@@ -162,7 +162,7 @@ class _ViewPointsPageState extends State<ViewPointsPage>
       child: InkWell(
         onTap: segment.from != null
             ? () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 plPlayerController?.seekTo(Duration(seconds: segment.from!));
               }
             : null,

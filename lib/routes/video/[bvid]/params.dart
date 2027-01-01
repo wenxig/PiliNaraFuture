@@ -1,10 +1,10 @@
-import 'package:pilinarafuture/router/route_id.dart';
-import 'package:pilinarafuture/router/route_input.dart';
-import 'package:pilinarafuture/router/route_contract.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
-import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/router/play_fields.dart';
+import 'package:pilinarafuture/router/route_contract.dart';
+import 'package:pilinarafuture/router/route_id.dart';
+import 'package:pilinarafuture/router/route_input.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
 
 RouteInput? _alias(String path, Fields q) {
   final episode = RegExp(r'^/(bangumi|cheese)/play/(ep|ss)([1-9]\d*)$')
@@ -63,7 +63,7 @@ Uri? _encode(RouteInput input) {
   final fields = {...input.params};
   final query = <String, String>{};
   final args = input.arguments;
-  final data = args is Map ? args : const {};
+  final data = args is Map ? args : const <Object?, Object?>{};
   var pattern = input.id.pattern;
   if (data['sourceType'] == SourceType.file) return null;
   if (data['videoType'] == VideoType.pgc ||
@@ -75,11 +75,10 @@ Uri? _encode(RouteInput input) {
     if (!RegExp(r'^(ep|ss)[1-9]\d*$').hasMatch(key)) return null;
     pattern = '/$prefix/play/$key';
   } else {
+    final aid = data['aid'];
     fields['bvid'] =
         data['bvid']?.toString() ??
-        (data['aid'] is int
-            ? IdUtils.av2bv(data['aid'])
-            : fields['bvid'] ?? '');
+        (aid is int ? IdUtils.av2bv(aid) : fields['bvid'] ?? '');
     if (fields['p'] case final p?) {
       if (!validField('p', p)) return null;
       query['p'] = p;

@@ -72,7 +72,7 @@ List<SettingsModel> get extraSettings => [
     ),
     switchModel: SwitchModel.split(
       field: K.enableSponsorBlock,
-      onTap: (context) => nav.open(RouteId.sponsorBlock),
+      onTap: (context) => nav.open<void>(RouteId.sponsorBlock),
     ),
   ),
   PopupModel<SkipType>(
@@ -88,7 +88,7 @@ List<SettingsModel> get extraSettings => [
     leading: const Icon(Icons.auto_awesome),
     getSubtitle: () =>
         tr('pages.setting.models.extra_settings.getsubtitle_619415e5'),
-    onTap: (context, _) => nav.open(RouteId.aiSetting),
+    onTap: (context, _) => nav.open<void>(RouteId.aiSetting),
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_eb1ec83f'),
@@ -325,7 +325,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
     }
   }
 
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => SimpleDialog(
       clipBehavior: Clip.hardEdge,
@@ -333,14 +333,14 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
       children: [
         DialogOption(
           onPressed: () {
-            finishRoute(context);
+            dismissRoute(context);
             PathUtils.openDir(downloadPath);
           },
           child: Text(tr('pages.setting.models.extra_settings.text_c771248e')),
         ),
         DialogOption(
           onPressed: () {
-            finishRoute(context);
+            dismissRoute(context);
             Utils.copyText(downloadPath);
           },
           child: Text(
@@ -350,7 +350,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
         ),
         DialogOption(
           onPressed: () {
-            finishRoute(context);
+            dismissRoute(context);
             select(defDownloadPath);
           },
           child: Text(
@@ -360,7 +360,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
         ),
         DialogOption(
           onPressed: () async {
-            finishRoute(context);
+            dismissRoute(context);
             final directory = await FilePicker.pickDirectory(
               initialDirectory: Directory(downloadPath).existsSync()
                   ? downloadPath
@@ -381,7 +381,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
 
 void _showTouchSlopDialog(BuildContext context, VoidCallback setState) {
   String initialValue = prefs.touchSlopH.toString();
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.extra_settings.text_9eadad4f')),
@@ -394,7 +394,7 @@ void _showTouchSlopDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.extra_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -404,7 +404,7 @@ void _showTouchSlopDialog(BuildContext context, VoidCallback setState) {
           onPressed: () async {
             try {
               final val = double.parse(initialValue);
-              finishRoute(context);
+              dismissRoute(context);
               await prefs.write(K.touchSlopH.to(val));
               setState();
             } catch (e) {
@@ -449,7 +449,7 @@ Future<void> _showFavDialog(BuildContext context) async {
       }
       final quickFavId = prefs.stored(K.quickFavId);
       if (!context.mounted) return;
-      showAppDialog(
+      showAppDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           clipBehavior: Clip.hardEdge,
@@ -458,7 +458,7 @@ Future<void> _showFavDialog(BuildContext context) async {
           content: SingleChildScrollView(
             child: RadioGroup(
               onChanged: (value) {
-                finishRoute(context);
+                dismissRoute(context);
                 prefs.write(K.quickFavId.optional(value));
                 SmartDialog.showToast(
                   tr('pages.setting.models.extra_settings.showtoast_c48405ac'),
@@ -538,7 +538,7 @@ Future<void> _showReplyDelayDialog(
 
 void _showCacheDialog(BuildContext context, VoidCallback setState) {
   String valueStr = '';
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.extra_settings.text_4e78f558')),
@@ -556,7 +556,7 @@ void _showCacheDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.extra_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -566,7 +566,7 @@ void _showCacheDialog(BuildContext context, VoidCallback setState) {
           onPressed: () async {
             try {
               final val = num.parse(valueStr);
-              finishRoute(context);
+              dismissRoute(context);
               await prefs.write(K.maxCacheSize.to((val * 1024 * 1024).round()));
               setState();
             } catch (e) {

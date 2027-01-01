@@ -112,7 +112,7 @@ class TimeRangeEditor extends StatelessWidget {
           contentPadding: const EdgeInsets.fromLTRB(24, 6, 24, 16),
           actions: [
             TextButton(
-              onPressed: () => finishRoute(dialog),
+              onPressed: () => dismissRoute(dialog),
               child: Text(
                 cancel,
                 style: TextStyle(color: ColorScheme.of(dialog).outline),
@@ -146,7 +146,7 @@ class TimeRangeEditor extends StatelessWidget {
                     size: 34,
                     iconSize: 19,
                     tooltip: cancel,
-                    onPressed: () => finishRoute(sheet),
+                    onPressed: () => dismissRoute(sheet),
                     iconColor: colors.outline,
                     bgColor: colors.onInverseSurface,
                     icon: const Icon(Icons.clear),

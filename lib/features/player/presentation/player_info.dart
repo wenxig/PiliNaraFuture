@@ -30,7 +30,7 @@ void showPlayerInfo(BuildContext context, {required NativePlayer player}) {
         onTap: () => Utils.copyText('$key\n$value'),
       );
 
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.video.widgets.header_control.text_e3c4de28')),
@@ -111,7 +111,7 @@ void showPlayerInfo(BuildContext context, {required NativePlayer player}) {
       ),
       actions: [
         TextButton(
-          onPressed: () => finishRoute(context),
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.video.widgets.header_control.text_fac2a67a'),
             style: TextStyle(color: ColorScheme.of(context).outline),

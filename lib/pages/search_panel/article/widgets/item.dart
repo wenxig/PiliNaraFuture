@@ -31,7 +31,7 @@ class SearchArticleItem extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => nav.open(
+        onTap: () => nav.open<void>(
           RouteId.articlePage,
           parameters: {'id': '${item.id}', 'type': 'read'},
         ),

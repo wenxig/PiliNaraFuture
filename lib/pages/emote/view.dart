@@ -19,7 +19,7 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
 class EmotePanel extends StatefulWidget {
-  final Function(Emote emote, double? width, double? height) onChoose;
+  final void Function(Emote emote, double? width, double? height) onChoose;
 
   const EmotePanel({super.key, required this.onChoose});
 
@@ -148,7 +148,7 @@ class _EmotePanelState extends State<EmotePanel>
                           iconSize: 20,
                           iconColor: theme.colorScheme.onSurfaceVariant
                               .withValues(alpha: 0.8),
-                          onPressed: () => nav.open(
+                          onPressed: () => nav.open<void>(
                             RouteId.webview,
                             parameters: {
                               'url':

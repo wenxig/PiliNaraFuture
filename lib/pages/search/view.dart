@@ -121,7 +121,7 @@ class _SearchPageState extends State<SearchPage> with ModelOwner {
         tooltip: tr('pages.search.view.tooltip_1ef3de06'),
         icon: const Icon(Icons.clear, size: 22),
         onPressed: () {
-          if (!_searchController.clearInput()) finishRoute(context);
+          if (!_searchController.clearInput()) dismissRoute(context);
         },
       ),
       IconButton(
@@ -202,7 +202,8 @@ class _SearchPageState extends State<SearchPage> with ModelOwner {
                                   .symmetric(horizontal: 10),
                                 ),
                               ),
-                              onPressed: () => nav.open(RouteId.searchTrending),
+                              onPressed: () =>
+                                  nav.open<void>(RouteId.searchTrending),
                               child: Row(
                                 children: [
                                   Text(

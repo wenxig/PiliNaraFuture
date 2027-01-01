@@ -43,7 +43,7 @@ Future<void> autoWrapReportDialog(
       return false;
     }
     if (actor == activeAccounts.revision) return true;
-    finishRoute(dialog);
+    dismissRoute(dialog);
     SmartDialog.showToast(tr('report.accountChanged'));
     return false;
   }
@@ -74,7 +74,7 @@ Future<void> autoWrapReportDialog(
         iconButton(
           iconSize: 21,
           tooltip: tr('common.widgets.dialog.report.tooltip_9451f9fa'),
-          onPressed: () => nav.open(
+          onPressed: () => nav.open<void>(
             RouteId.webview,
             parameters: {
               'url': reportUrl,
@@ -188,14 +188,14 @@ Future<void> autoWrapReportDialog(
                         onRemove?.call();
                       }
                       if (!context.mounted) return;
-                      if (!saved || !finishRoute(context)) {
+                      if (!saved || !dismissRoute(context)) {
                         redraw(() => pending = false);
                       }
                     },
               child: Text(tr('common.widgets.dialog.report.text_384a3e67')),
             ),
           TextButton(
-            onPressed: () => finishRoute(context),
+            onPressed: () => dismissRoute(context),
             child: Text(
               tr('common.widgets.dialog.report.text_2cd0f3be'),
               style: TextStyle(color: ColorScheme.of(context).outline),
@@ -224,11 +224,11 @@ Future<void> autoWrapReportDialog(
                     }
                     if (!context.mounted) return;
                     if (actor != activeAccounts.revision) {
-                      finishRoute(context);
+                      dismissRoute(context);
                       return;
                     }
                     if (result.isSuccess) {
-                      if (finishRoute(context)) {
+                      if (dismissRoute(context)) {
                         SmartDialog.showToast(
                           tr('common.widgets.dialog.report.showtoast_8927af8e'),
                         );

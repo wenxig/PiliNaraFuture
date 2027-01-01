@@ -63,10 +63,12 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
   }
 
   Future<void> _syncBuiltin() async {
-    SmartDialog.showLoading(msg: tr('pages.custom_rules.view.msg_6db6ff4a'));
+    SmartDialog.showLoading<void>(
+      msg: tr('pages.custom_rules.view.msg_6db6ff4a'),
+    );
     try {
       final added = await KazumiBuiltin.sync();
-      await SmartDialog.dismiss();
+      await SmartDialog.dismiss<void>();
       _load();
       SmartDialog.showToast(
         added > 0
@@ -74,7 +76,7 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
             : tr('pages.custom_rules.view.showtoast_e318b2de', [_rules.length]),
       );
     } catch (e) {
-      await SmartDialog.dismiss();
+      await SmartDialog.dismiss<void>();
       SmartDialog.showToast(
         tr('pages.custom_rules.view.showtoast_feb5e41b', [e]),
       );
@@ -211,7 +213,7 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
               tr('pages.custom_rules.view.text_a227bf48'),
               style: const TextStyle(fontSize: 12),
             ),
-            onTap: () => nav.open(RouteId.ruleSearch),
+            onTap: () => nav.open<void>(RouteId.ruleSearch),
           ),
           AppListTile(
             leading: const Icon(Icons.content_paste_outlined),

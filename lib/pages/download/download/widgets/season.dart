@@ -60,7 +60,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
         return;
       }
       final menuContext = context;
-      showAppDialog(
+      showAppDialog<void>(
         context: context,
         builder: (context) => SimpleDialog(
           clipBehavior: Clip.hardEdge,
@@ -68,7 +68,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
           children: [
             DialogOption(
               onPressed: () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 confirmDeletePages(
                   context: menuContext,
                   pages: season.pages,
@@ -84,7 +84,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 updateSeasonDm(season);
               },
               child: Text(
@@ -94,7 +94,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 updateSeasonSeg(season);
               },
               child: Text(
@@ -103,7 +103,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 updateSeasonSeasonInfo(season);
               },
               child: Text(
@@ -112,7 +112,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 updateSeasonVolume(season);
               },
               child: Text(
@@ -121,7 +121,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                if (!finishRoute(context)) return;
+                if (!dismissRoute(context)) return;
                 updateSeasonPlayInfo(season);
               },
               child: Text(

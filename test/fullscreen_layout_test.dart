@@ -36,7 +36,7 @@ void main() {
     for (final data in [
       null,
       'invalid',
-      [],
+      <Object?>[],
       {'version': 99},
     ]) {
       expect(FullscreenLayout.fromJson(data, fallback: legacy), same(legacy));

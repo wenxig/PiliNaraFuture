@@ -292,15 +292,15 @@ class _LaterPageState extends State<LaterPage>
               ),
             ),
             itemBuilder: (_) => [
-              PopupMenuItem(
+              PopupMenuItem<void>(
                 onTap: () => _clear(1),
                 child: Text(tr('pages.later.view.text_56f6c43e')),
               ),
-              PopupMenuItem(
+              PopupMenuItem<void>(
                 onTap: () => _clear(2),
                 child: Text(tr('pages.later.view.text_5e87e8a4')),
               ),
-              PopupMenuItem(
+              PopupMenuItem<void>(
                 onTap: _clear,
                 child: Text(tr('pages.later.view.text_1b590914')),
               ),

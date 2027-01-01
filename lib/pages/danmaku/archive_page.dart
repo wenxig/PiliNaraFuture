@@ -120,7 +120,7 @@ class _ArchiveState extends State<_ArchiveContent> {
           ),
           actions: [
             TextButton(
-              onPressed: () => finishRoute(c),
+              onPressed: () => dismissRoute(c),
               child: Text(tr('pages.danmaku.archive_page.text_3fd47edc')),
             ),
           ],

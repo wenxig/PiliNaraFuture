@@ -143,7 +143,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
       }
     }
 
-    void showMore() => showAppDialog(
+    void showMore() => showAppDialog<void>(
       context: context,
       builder: (dialog) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
@@ -157,7 +157,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () async {
-                if (!finishRoute(dialog)) return;
+                if (!dismissRoute(dialog)) return;
                 final saved = await editReview(
                   context,
                   name: widget.name,
@@ -176,7 +176,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                if (!finishRoute(dialog)) return;
+                if (!dismissRoute(dialog)) return;
                 showConfirmDialog(
                   context: context,
                   title: Text(tr('pages.pgc_review.child.view.text_aa1be1f4')),
@@ -191,8 +191,8 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              if (!finishRoute(dialog)) return;
-              nav.open(
+              if (!dismissRoute(dialog)) return;
+              nav.open<void>(
                 RouteId.webview,
                 parameters: {
                   'url':
@@ -209,7 +209,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
       type: MaterialType.transparency,
       child: InkWell(
         onTap: isLongReview && item.articleId != null
-            ? () => nav.open(
+            ? () => nav.open<void>(
                 RouteId.articlePage,
                 parameters: {'id': item.articleId!.toString(), 'type': 'read'},
               )

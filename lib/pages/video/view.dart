@@ -1119,7 +1119,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                           size: 15,
                           color: colorScheme.onSurface,
                         ),
-                        onPressed: () => finishRoute(context),
+                        onPressed: () => dismissRoute(context),
                       ),
                     ),
                     SizedBox(
@@ -1598,7 +1598,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                         color: Colors.white,
                         shadows: [Shadow(blurRadius: 1.5, color: Colors.black)],
                       ),
-                      onPressed: () => finishRoute(context),
+                      onPressed: () => dismissRoute(context),
                     ),
                   ),
                   SizedBox(
@@ -2563,7 +2563,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     }
     videoDetailController.plPlayerController.onPopInvokedWithResult(
       didPop,
-      close: () => finishRoute(context),
+      close: () => dismissRoute(context),
       // 当前页被 pop 掉，但下层仍是另一个视频页时，播放器单例的 owner
       // 会在 didPopNext 中切回可见页面；这里不能再由旧页面去 pause 共享播放器。
       pauseOnPop:
@@ -2661,7 +2661,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       }
     }
     _manualPipRequested = true;
-    if (!finishRoute(context)) _manualPipRequested = false;
+    if (!dismissRoute(context)) _manualPipRequested = false;
   }
 
   void _startInAppPipIfNeeded({bool fromPop = false, bool manual = false}) {
@@ -2716,7 +2716,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             'progress': player.positionInMilliseconds,
             'fromPip': true,
           });
-        nav.open(RouteId.videoV, arguments: args);
+        nav.open<void>(RouteId.videoV, arguments: args);
       },
     );
   }

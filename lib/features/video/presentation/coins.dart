@@ -1,5 +1,5 @@
-import 'dart:math' as math;
 import 'dart:math' show max;
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -514,7 +514,7 @@ class _CoinChooserState extends State<_CoinChooser>
                         label: MaterialLocalizations.of(context)
                             .closeButtonLabel,
                         child: PressTarget(
-                          onTap: () => finishRoute(context),
+                          onTap: () => dismissRoute(context),
                           behavior: HitTestBehavior.opaque,
                           child: SizedBox(
                             width: 30,

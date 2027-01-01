@@ -163,7 +163,7 @@ class _SliderEditorState<T> extends State<_SliderEditor<T>> {
     ),
     actions: [
       TextButton(
-        onPressed: () => finishRoute(context),
+        onPressed: () => dismissRoute(context),
         child: Text(
           tr('pages.setting.widgets.slider_dialog.text_2cd0f3be'),
           style: TextStyle(color: ColorScheme.of(context).outline),

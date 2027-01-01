@@ -72,7 +72,7 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
               icon: const Icon(size: 18, Icons.block, color: Colors.white),
               onTap: () {
                 if (kDebugMode || liveRoomCtr.isMainLogin) {
-                  nav.open(
+                  nav.open<void>(
                     RouteId.liveDmBlockPage,
                     parameters: {'roomId': liveRoomCtr.roomId.toString()},
                     arguments: liveRoomCtr.editBlockRules(),

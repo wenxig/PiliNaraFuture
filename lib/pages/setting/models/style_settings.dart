@@ -117,7 +117,7 @@ List<SettingsModel> get styleSettings => [
     title: tr('pages.setting.models.style_settings.title_5b6aa682'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_8ca15eee'),
     leading: const Icon(Icons.text_fields),
-    onTap: (context, setState) => nav.open(RouteId.fontSetting),
+    onTap: (context, setState) => nav.open<void>(RouteId.fontSetting),
   ),
   NormalModel(
     title: tr('pages.setting.models.style_settings.title_3a3ebd8a'),
@@ -417,7 +417,7 @@ List<SettingsModel> get styleSettings => [
     onChanged: (_) => appTheme.refresh(),
   ),
   NormalModel(
-    onTap: (context, setState) => nav.open(RouteId.colorSetting),
+    onTap: (context, setState) => nav.open<void>(RouteId.colorSetting),
     leading: const Icon(Icons.color_lens_outlined),
     title: tr('pages.setting.models.style_settings.title_0e61f173'),
     getSubtitle: () =>
@@ -455,7 +455,7 @@ List<SettingsModel> get styleSettings => [
     onTap: (context, _) => showSpringDialog(context),
   ),
   NormalModel(
-    onTap: (context, setState) => nav.open(
+    onTap: (context, setState) => nav.open<void>(
       RouteId.barSetting,
       arguments: BarLayout.tabs,
     ),
@@ -464,7 +464,7 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(Icons.toc_outlined),
   ),
   NormalModel(
-    onTap: (context, setState) => nav.open(
+    onTap: (context, setState) => nav.open<void>(
       RouteId.barSetting,
       arguments: BarLayout.navigation,
     ),
@@ -487,7 +487,7 @@ List<SettingsModel> get styleSettings => [
   ),
   if (PlatformUtils.isAndroid)
     NormalModel(
-      onTap: (context, setState) => nav.open(RouteId.displayModeSetting),
+      onTap: (context, setState) => nav.open<void>(RouteId.displayModeSetting),
       title: tr('pages.setting.models.style_settings.title_a392a634'),
       leading: const Icon(Icons.autofps_select_outlined),
     ),
@@ -680,7 +680,7 @@ Future<void> _showCardWidthDialog(
 
 void _showSideBarThresholdDialog(BuildContext context) {
   double threshold = prefs.sideBarThreshold;
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
@@ -716,7 +716,7 @@ void _showSideBarThresholdDialog(BuildContext context) {
           TextButton(
             onPressed: () async {
               await prefs.write(K.sideBarThreshold.to(threshold));
-              if (context.mounted) finishRoute(context);
+              if (context.mounted) dismissRoute(context);
             },
             child: Text(
               tr('pages.setting.models.style_settings.text_fac2a67a'),
@@ -761,7 +761,7 @@ Future<void> _showMsgUnReadDialog(
 
 void _showReduceColorDialog(BuildContext context, VoidCallback setState) {
   final reduceLuxColor = prefs.reduceLuxColor;
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       clipBehavior: Clip.hardEdge,

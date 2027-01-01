@@ -134,7 +134,7 @@ void main() {
       receipt.complete(const Success(null));
       await tester.pump();
       expect(find.byType(LiveSendDmPanel), findsOneWidget);
-      unawaited(SmartDialog.dismiss(status: SmartStatus.allToast));
+      unawaited(SmartDialog.dismiss<void>(status: SmartStatus.allToast));
       nav.pop();
       await tester.pumpAndSettle();
       final saved = draft.begin(42, actor, active: () => true).initial;

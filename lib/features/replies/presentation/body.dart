@@ -194,7 +194,7 @@ final class ReplyBody extends LinkedContent {
                   String? cvid =
                       match?.group(1) ?? match?.group(2) ?? match?.group(3);
                   if (cvid != null) {
-                    nav.open(
+                    nav.open<void>(
                       RouteId.articlePage,
                       parameters: {'id': cvid, 'type': 'read'},
                     );
@@ -341,7 +341,7 @@ final class ReplyBody extends LinkedContent {
         recognizer = links.tap()
           ..onTap = () => hasClickUrl
               ? nav.links.routeUrl(content.richText.note.clickUrl)
-              : nav.open(
+              : nav.open<void>(
                   RouteId.articlePage,
                   parameters: {
                     'id': content.richText.opus.opusId.toString(),

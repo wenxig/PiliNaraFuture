@@ -63,7 +63,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage>
         title: Text(widget.parentName),
         actions: [
           IconButton(
-            onPressed: () => nav.open(RouteId.liveSearch),
+            onPressed: () => nav.open<void>(RouteId.liveSearch),
             icon: const Icon(Icons.search),
           ),
           const SizedBox(width: 16),
@@ -211,7 +211,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage>
     double bottom,
     List<AreaItem> list,
   ) {
-    showAppSheet(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -233,7 +233,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage>
                   title: Text(widget.parentName),
                   actions: [
                     IconButton(
-                      onPressed: () => finishRoute(sheet),
+                      onPressed: () => dismissRoute(sheet),
                       icon: const Icon(Icons.clear),
                     ),
                     const SizedBox(width: 12),
@@ -256,7 +256,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage>
                         theme: theme,
                         item: list[index],
                         onTap: () {
-                          if (!finishRoute(sheet)) return;
+                          if (!dismissRoute(sheet)) return;
                           _controller.tabController?.index = index;
                         },
                       );

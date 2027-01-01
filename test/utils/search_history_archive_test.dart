@@ -1,15 +1,16 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:hive_ce/hive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/features/search/data/history.dart';
 
 void main() {
   test(
     'privacy, import, deletion and two views share immutable snapshots',
     () async {
-      final box = await Hive.openBox('history', bytes: Uint8List(0));
+      final box = await Hive.openBox<dynamic>('history', bytes: Uint8List(0));
       addTearDown(Hive.close);
       final history = SearchHistory(box);
       final first = <List<String>>[], second = <List<String>>[];
@@ -53,9 +54,9 @@ void main() {
       ['番剧'],
     );
     expect(SearchHistory.decode(['游戏']), ['游戏']);
-    expect(SearchHistory.decode({'historyWord': {}}), isEmpty);
+    expect(SearchHistory.decode({'historyWord': <String, dynamic>{}}), isEmpty);
     expect(
-      () => SearchHistory.decode({'setting': {}}),
+      () => SearchHistory.decode({'setting': <String, dynamic>{}}),
       throwsFormatException,
     );
   });

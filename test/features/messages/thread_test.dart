@@ -201,7 +201,7 @@ void main() {
           path: 'file',
           release: () {
             releases++;
-            return Future.value();
+            return Future<void>.value();
           },
         ),
       );
@@ -228,7 +228,7 @@ void main() {
       path: 'file',
       release: () {
         released = true;
-        return Future.value();
+        return Future<void>.value();
       },
     ));
     expect((await sending).isSuccess, isFalse);

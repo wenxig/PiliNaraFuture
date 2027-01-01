@@ -19,7 +19,7 @@ import 'package:pilinarafuture/runtime/view_model.dart';
 
 class LiveEmotePanel extends StatefulWidget {
   final int roomId;
-  final Function(Emoticon emote, double? width, double? height) onChoose;
+  final void Function(Emoticon emote, double? width, double? height) onChoose;
   final ValueChanged<Emoticon> onSendEmoticonUnique;
   const LiveEmotePanel({
     super.key,

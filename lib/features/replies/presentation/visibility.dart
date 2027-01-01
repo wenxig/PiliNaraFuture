@@ -75,7 +75,7 @@ Future<void> checkReplyVisibility(
     case .inconclusive:
       SmartDialog.showToast(tr('reply.visibilityUnknown'));
     case .direct when !isManual:
-      SmartDialog.showNotify(
+      SmartDialog.showNotify<void>(
         msg: tr('utils.reply_utils.showreplycheckresult_8f4f1d0f', [
           oid,
           id,

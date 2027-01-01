@@ -49,7 +49,7 @@ Future<void> openVideoDownload(
       .followedBy(queue.waitDownloadQueue)
       .map((e) => e.cid)
       .toSet();
-  showAppSheet(
+  showAppSheet<void>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

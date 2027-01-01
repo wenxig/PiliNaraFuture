@@ -189,17 +189,29 @@ void main() {
       final resources = createResourceClient();
       try {
         NetworkProxy.current = ProxyPolicy(mode: .custom, http: proxy);
-        expect((await api.get('http://api.invalid/foo')).data, 'ok');
-        expect((await resources.get('http://cdn.invalid/bar')).data, 'direct');
+        expect((await api.get<String>('http://api.invalid/foo')).data, 'ok');
+        expect(
+          (await resources.get<String>('http://cdn.invalid/bar')).data,
+          'direct',
+        );
         NetworkProxy.current = ProxyPolicy(
           mode: .custom,
           http: proxy,
           all: true,
         );
-        expect((await resources.get('http://cdn.invalid/bar')).data, 'ok');
+        expect(
+          (await resources.get<String>('http://cdn.invalid/bar')).data,
+          'ok',
+        );
         NetworkProxy.current = const ProxyPolicy(mode: .direct);
-        expect((await resources.get('http://cdn.invalid/bar')).data, 'direct');
-        expect((await api.get('http://api.invalid/foo')).data, 'direct');
+        expect(
+          (await resources.get<String>('http://cdn.invalid/bar')).data,
+          'direct',
+        );
+        expect(
+          (await api.get<String>('http://api.invalid/foo')).data,
+          'direct',
+        );
         expect(requests, ['http://api.invalid/foo', 'http://cdn.invalid/bar']);
         expect(
           auth,

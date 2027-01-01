@@ -81,7 +81,7 @@ final class InboxRequests implements InboxSource {
       return MsgHttp.setMsgDnd(
         uid: _session.account.mid,
         setting: action == InboxAction.mute ? 1 : 0,
-        dndUid: uid,
+        dndUid: uid.toInt(),
       );
     }
     final detail = await ImGrpc.sessionDetail(talkerId: uid, sessionType: 1);

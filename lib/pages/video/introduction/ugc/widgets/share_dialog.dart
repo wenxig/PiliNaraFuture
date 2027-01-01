@@ -34,7 +34,7 @@ void showVideoShareDialog(
   final canRepost = isLogin && detail != null;
   final videoUrl =
       '${HttpString.baseUrl}/video/$bvid/${addIndex ? '?p=${partIndex + 1}' : ''}';
-  showAppDialog(
+  showAppDialog<void>(
     context: context,
     builder: (dialogContext) => SimpleDialog(
       clipBehavior: Clip.hardEdge,
@@ -47,7 +47,7 @@ void showVideoShareDialog(
             style: const TextStyle(fontSize: 14),
           ),
           onTap: () {
-            finishRoute(dialogContext);
+            dismissRoute(dialogContext);
             Utils.copyText(videoUrl);
             onShared?.call();
           },
@@ -58,7 +58,7 @@ void showVideoShareDialog(
                   ),
                   icon: const Icon(Icons.timer_outlined),
                   onPressed: () {
-                    finishRoute(dialogContext);
+                    dismissRoute(dialogContext);
                     Utils.copyText('$videoUrl$playedTimePos');
                     onShared?.call();
                   },
@@ -72,7 +72,7 @@ void showVideoShareDialog(
             style: const TextStyle(fontSize: 14),
           ),
           onTap: () {
-            finishRoute(dialogContext);
+            dismissRoute(dialogContext);
             PiliAndroidHelper.openUrl(videoUrl);
           },
         ),
@@ -83,7 +83,7 @@ void showVideoShareDialog(
             style: const TextStyle(fontSize: 14),
           ),
           onTap: () {
-            finishRoute(dialogContext);
+            dismissRoute(dialogContext);
             ShareUtils.shareText(
               author == null || author.isEmpty
                   ? '$title $videoUrl'
@@ -100,7 +100,7 @@ void showVideoShareDialog(
               style: const TextStyle(fontSize: 14),
             ),
             onTap: () {
-              finishRoute(dialogContext);
+              dismissRoute(dialogContext);
               onOpenDetail();
             },
           ),
@@ -112,8 +112,8 @@ void showVideoShareDialog(
               style: const TextStyle(fontSize: 14),
             ),
             onTap: () {
-              finishRoute(dialogContext);
-              showAppSheet(
+              dismissRoute(dialogContext);
+              showAppSheet<void>(
                 context: context,
                 isScrollControlled: true,
                 useSafeArea: true,
@@ -144,7 +144,7 @@ void showVideoShareDialog(
               style: const TextStyle(fontSize: 14),
             ),
             onTap: () {
-              finishRoute(dialogContext);
+              dismissRoute(dialogContext);
               try {
                 showPrivateShare(
                   context,

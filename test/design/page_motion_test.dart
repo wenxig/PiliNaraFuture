@@ -75,7 +75,7 @@ void main() {
       final reduced = tester.element(find.text('target'));
       expect(ModalRoute.of(reduced)!.animation!.isCompleted, isTrue);
       expect(pageMotionEnabled(reduced), isFalse);
-      finishRoute(reduced);
+      dismissRoute(reduced);
       await tester.pump();
       expect(find.text('target', skipOffstage: false), findsNothing);
       expect(tester.takeException(), isNull);

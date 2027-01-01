@@ -79,7 +79,7 @@ class _WhisperPageState extends State<WhisperPage> with ModelOwner {
           if (widget.folder == null) ...[
             IconButton(
               tooltip: tr('pages.whisper.view.tooltip_4867c3ac'),
-              onPressed: () => nav.open(
+              onPressed: () => nav.open<void>(
                 RouteId.webview,
                 parameters: {
                   'url':
@@ -119,7 +119,7 @@ class _WhisperPageState extends State<WhisperPage> with ModelOwner {
                   itemBuilder: (context) {
                     return threeDotItems
                         .map(
-                          (e) => PopupMenuItem(
+                          (e) => PopupMenuItem<void>(
                             onTap: () => e.type.action(
                               context: context,
                               controller: _controller,
@@ -265,7 +265,7 @@ class _WhisperPageState extends State<WhisperPage> with ModelOwner {
                   return;
                 }
                 home.openFeed(index);
-                nav.open(item.route);
+                nav.open<void>(item.route);
               },
             );
           }),

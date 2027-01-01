@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/transport/replay.dart';
@@ -97,7 +98,7 @@ void main() {
     final client = _client(adapter, delay: 50);
     final token = CancelToken();
     final pending = expectLater(
-      client.get(target, cancelToken: token),
+      client.get<Object?>(target, cancelToken: token),
       throwsA(
         isA<DioException>().having(
           (e) => e.type,
@@ -118,7 +119,7 @@ void main() {
     final adapter = RecordingAdapter((r) => throw _disconnected(r));
     final client = _client(adapter);
     await expectLater(
-      client.post(target, data: {'value': 1}),
+      client.post<Object?>(target, data: {'value': 1}),
       throwsA(isA<DioException>()),
     );
     expect(adapter.requests, hasLength(1));

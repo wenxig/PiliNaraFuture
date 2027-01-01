@@ -32,9 +32,9 @@ Future<void> showVisibilityResult(
         actions: [
           TextButton(
             onPressed: () {
-              finishRoute(context);
+              dismissRoute(context);
               if (reference != null) Utils.copyText(reference);
-              nav.open(
+              nav.open<void>(
                 RouteId.webview,
                 parameters: {
                   'url':
@@ -45,7 +45,7 @@ Future<void> showVisibilityResult(
             child: Text(tr('utils.request_utils.text_559724a3')),
           ),
           TextButton(
-            onPressed: () => finishRoute(context),
+            onPressed: () => dismissRoute(context),
             child: Text(tr('utils.request_utils.text_3fd47edc')),
           ),
         ],

@@ -56,11 +56,11 @@ class DownloadSearchController
   Future<void> onRemove() async {
     final selected = allChecked.toList();
     if (selected.isEmpty || !await _confirm()) return;
-    SmartDialog.showLoading();
+    SmartDialog.showLoading<void>();
     try {
       await _remove(selected);
     } finally {
-      SmartDialog.dismiss();
+      SmartDialog.dismiss<void>();
     }
   }
 }

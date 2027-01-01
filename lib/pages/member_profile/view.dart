@@ -226,7 +226,7 @@ class _EditProfilePageState extends State<EditProfilePage> with ModelOwner {
   }) {
     var draft = text;
     final lines = type == ProfileType.uname ? 1 : 4;
-    showAppDialog(
+    showAppDialog<void>(
       context: context,
       builder: (BuildContext context) {
         final theme = Theme.of(context);
@@ -257,7 +257,7 @@ class _EditProfilePageState extends State<EditProfilePage> with ModelOwner {
           ),
           actions: [
             TextButton(
-              onPressed: () => finishRoute(context),
+              onPressed: () => dismissRoute(context),
               child: Text(
                 tr('pages.member_profile.view.text_2cd0f3be'),
                 style: TextStyle(color: theme.colorScheme.outline),
@@ -276,7 +276,7 @@ class _EditProfilePageState extends State<EditProfilePage> with ModelOwner {
                           );
                         } else if (await _submit(_editor.edit(type, draft)) &&
                             context.mounted) {
-                          finishRoute(context);
+                          dismissRoute(context);
                         }
                       },
                 child: Text(tr('pages.member_profile.view.text_fac2a67a')),

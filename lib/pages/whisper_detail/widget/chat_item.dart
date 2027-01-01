@@ -167,7 +167,7 @@ class ChatItem extends LinkedContent {
     required Color textColor,
   }) {
     try {
-      final content = jsonDecode(item.content);
+      final content = jsonDecode(item.content) as Map<String, dynamic>;
       switch (msgTypeFromValue(item.msgType)) {
         case MsgType.EN_MSG_TYPE_NOTIFY_MSG:
           return msgTypeNotifyMsg_10(theme, content);
@@ -203,7 +203,10 @@ class ChatItem extends LinkedContent {
     }
   }
 
-  Widget msgTypeCommonShareCard_14(dynamic content, Color textColor) {
+  Widget msgTypeCommonShareCard_14(
+    Map<String, dynamic> content,
+    Color textColor,
+  ) {
     if (content['source'] == '直播') {
       return PressTarget(
         behavior: .opaque,
@@ -248,10 +251,10 @@ class ChatItem extends LinkedContent {
     }
   }
 
-  Widget msgTypeArticleCard_12(dynamic content, Color textColor) {
+  Widget msgTypeArticleCard_12(Map<String, dynamic> content, Color textColor) {
     return PressTarget(
       behavior: .opaque,
-      onTap: () => nav.open(
+      onTap: () => nav.open<void>(
         RouteId.articlePage,
         parameters: {'id': '${content['rid']}', 'type': "read"},
       ),
@@ -298,7 +301,11 @@ class ChatItem extends LinkedContent {
     );
   }
 
-  Widget msgType_16(ThemeData theme, content, Color textColor) {
+  Widget msgType_16(
+    ThemeData theme,
+    Map<String, dynamic> content,
+    Color textColor,
+  ) {
     return Center(
       child: Container(
         constraints: const BoxConstraints(maxWidth: 400),
@@ -331,12 +338,12 @@ class ChatItem extends LinkedContent {
                           ?.group(0);
                       if (bvid != null) {
                         try {
-                          SmartDialog.showLoading();
+                          SmartDialog.showLoading<void>();
                           final res = await resolveVideoPart(
                             bvid: bvid,
                           );
                           final cid = res?.cid;
-                          SmartDialog.dismiss();
+                          SmartDialog.dismiss<void>();
                           if (cid != null) {
                             openVideo(
                               bvid: bvid,
@@ -347,7 +354,7 @@ class ChatItem extends LinkedContent {
                             );
                           }
                         } catch (err) {
-                          SmartDialog.dismiss();
+                          SmartDialog.dismiss<void>();
                           SmartDialog.showToast(err.toString());
                         }
                       } else {
@@ -418,7 +425,7 @@ class ChatItem extends LinkedContent {
   Widget msgTypeVideoCard_11(
     BuildContext context,
     ThemeData theme,
-    content,
+    Map<String, dynamic> content,
     Color textColor,
     TextLinks links,
   ) {
@@ -445,11 +452,11 @@ class ChatItem extends LinkedContent {
               behavior: HitTestBehavior.opaque,
               onTap: flight.tap(() async {
                 try {
-                  SmartDialog.showLoading();
+                  SmartDialog.showLoading<void>();
                   final bvid = content["bvid"];
                   final res = await resolveVideoPart(bvid: bvid);
                   final cid = res?.cid;
-                  SmartDialog.dismiss();
+                  SmartDialog.dismiss<void>();
                   if (cid != null) {
                     openVideo(
                       bvid: bvid,
@@ -460,7 +467,7 @@ class ChatItem extends LinkedContent {
                     );
                   }
                 } catch (err) {
-                  SmartDialog.dismiss();
+                  SmartDialog.dismiss<void>();
                   SmartDialog.showToast(err.toString());
                 }
               }),
@@ -528,7 +535,7 @@ class ChatItem extends LinkedContent {
 
   Widget msgTypeShareV2_7(
     BuildContext context,
-    dynamic content,
+    Map<String, dynamic> content,
     Color textColor,
   ) {
     final flight = VideoCardFlight(context, content['thumb']);
@@ -556,10 +563,10 @@ class ChatItem extends LinkedContent {
             );
           }
           bvid ??= IdUtils.av2bv(aid);
-          SmartDialog.showLoading();
+          SmartDialog.showLoading<void>();
           final res = await resolveVideoPart(bvid: bvid);
           final cid = res?.cid;
-          SmartDialog.dismiss();
+          SmartDialog.dismiss<void>();
           if (cid != null) {
             openVideo(
               aid: aid,
@@ -576,7 +583,7 @@ class ChatItem extends LinkedContent {
       // article
       case 6:
         type = '专栏';
-        onTap = () => nav.open(
+        onTap = () => nav.open<void>(
           RouteId.articlePage,
           parameters: {'id': '${content['id']}', 'type': 'read'},
         );
@@ -649,7 +656,7 @@ class ChatItem extends LinkedContent {
     );
   }
 
-  Widget msgTypePic_2(Map content) {
+  Widget msgTypePic_2(Map<String, dynamic> content) {
     final url = content['url'];
     final imgWidth = (content['width'] as num).toDouble();
     final imgHeight = (content['height'] as num).toDouble();
@@ -669,11 +676,14 @@ class ChatItem extends LinkedContent {
     );
   }
 
-  Widget msgTypeTipMessage_18(ThemeData theme, content) {
+  Widget msgTypeTipMessage_18(ThemeData theme, Map<String, dynamic> content) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Text(
-        jsonDecode(content['content']).map((e) => e['text']).join("\n"),
+        (jsonDecode(content['content'] as String) as List<Object?>)
+            .cast<Map<String, dynamic>>()
+            .map((entry) => entry['text'])
+            .join("\n"),
         textAlign: TextAlign.center,
         style: TextStyle(
           height: 1.5,
@@ -736,7 +746,7 @@ class ChatItem extends LinkedContent {
     return SelectionText.rich(TextSpan(children: children));
   }
 
-  Widget msgTypeNotifyMsg_10(ThemeData theme, content) {
+  Widget msgTypeNotifyMsg_10(ThemeData theme, Map<String, dynamic> content) {
     List? modules = content['modules'] as List?;
     List<Widget>? jumpItem([String index = '']) {
       final String? uri = content['jump_uri$index'];
@@ -806,7 +816,7 @@ class ChatItem extends LinkedContent {
     );
   }
 
-  Widget msgTypePictureCard_13(dynamic content) {
+  Widget msgTypePictureCard_13(Map<String, dynamic> content) {
     final String? url = content['jump_url'];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -835,7 +845,7 @@ class ChatItem extends LinkedContent {
     );
   }
 
-  Widget def(Color textColor, {err}) {
+  Widget def(Color textColor, {Object? err}) {
     return Text(
       '${item.content}${err != null ? tr('pages.whisper_detail.widget.chat_item.text_54947bf7', [msgTypeFromValue(item.msgType), err]) : ''}',
       style: TextStyle(

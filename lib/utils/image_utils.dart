@@ -44,7 +44,7 @@ abstract final class ImageUtils {
   // 图片分享
   static Future<void> onShareImg(String url) async {
     try {
-      SmartDialog.showLoading();
+      SmartDialog.showLoading<void>();
       final XFile image;
       try {
         final file = await _load(url);
@@ -57,7 +57,7 @@ abstract final class ImageUtils {
               )
             : XFile(file.path);
       } finally {
-        SmartDialog.dismiss(status: SmartStatus.loading);
+        SmartDialog.dismiss<void>(status: SmartStatus.loading);
       }
       await SharePlus.instance.share(
         ShareParams(
@@ -147,7 +147,7 @@ abstract final class ImageUtils {
 
   // 复制图片到剪贴板
   static Future<void> copyImg(String url) async {
-    SmartDialog.showLoading(msg: tr('images.copying'));
+    SmartDialog.showLoading<void>(msg: tr('images.copying'));
     try {
       final original = await _load(resolveClipboardUrl(url));
       final png = await transcodeToPng(await original.readAsBytes());
@@ -160,7 +160,7 @@ abstract final class ImageUtils {
     } catch (_) {
       SmartDialog.showToast(tr('images.copyFailed'));
     } finally {
-      SmartDialog.dismiss(status: SmartStatus.loading);
+      SmartDialog.dismiss<void>(status: SmartStatus.loading);
     }
   }
 
@@ -171,14 +171,14 @@ abstract final class ImageUtils {
         : await Permission.photos.request();
     if (status == PermissionStatus.denied ||
         status == PermissionStatus.permanentlyDenied) {
-      SmartDialog.show(
+      SmartDialog.show<void>(
         builder: (context) => AlertDialog(
           title: Text(tr('utils.image_utils.text_f56c6c82')),
           content: Text(tr('utils.image_utils.text_b810a84d')),
           actions: [
             TextButton(
               onPressed: () {
-                SmartDialog.dismiss();
+                SmartDialog.dismiss<void>();
                 openAppSettings();
               },
               child: Text(tr('utils.image_utils.text_254f4dad')),
@@ -217,7 +217,7 @@ abstract final class ImageUtils {
         return false;
       }
       if (progress) {
-        SmartDialog.showLoading(msg: tr('images.downloading'));
+        SmartDialog.showLoading<void>(msg: tr('images.downloading'));
         loading = true;
       }
       final name =
@@ -236,7 +236,7 @@ abstract final class ImageUtils {
       final videoPath = path.join(workspace.path, name);
       final result = await biliHttp.downloadFile(liveUrl.http2https, videoPath);
       if (result.statusCode != 200) throw StateError('Video not available');
-      if (progress) SmartDialog.showLoading(msg: tr('images.saving'));
+      if (progress) SmartDialog.showLoading<void>(msg: tr('images.saving'));
       if (PlatformUtils.isIOS) {
         final imageFile = await _load(url);
         final ok = await LivePhotoMaker.create(
@@ -252,7 +252,7 @@ abstract final class ImageUtils {
     } catch (_) {
       return _announce(false);
     } finally {
-      if (loading) SmartDialog.dismiss(status: SmartStatus.loading);
+      if (loading) SmartDialog.dismiss<void>(status: SmartStatus.loading);
       await workspace?.tryDel(recursive: true);
     }
   }
@@ -272,7 +272,7 @@ abstract final class ImageUtils {
         destination = Directory(folder.toFilePath());
       }
       if (_progress) {
-        SmartDialog.showLoading(msg: tr('images.originals'));
+        SmartDialog.showLoading<void>(msg: tr('images.originals'));
         loading = true;
       }
       final result = await appPerformance.measure<ImageReceipt>(
@@ -315,7 +315,7 @@ abstract final class ImageUtils {
     } catch (_) {
       return _announce(false);
     } finally {
-      if (loading) SmartDialog.dismiss(status: SmartStatus.loading);
+      if (loading) SmartDialog.dismiss<void>(status: SmartStatus.loading);
     }
   }
 
@@ -385,7 +385,7 @@ abstract final class ImageUtils {
     required Future<bool> Function() export,
     bool showLoading = false,
   }) async {
-    if (showLoading) SmartDialog.showLoading(msg: tr('images.saving'));
+    if (showLoading) SmartDialog.showLoading<void>(msg: tr('images.saving'));
     try {
       if (PlatformUtils.isMobile) {
         return _announce((await gallery()).isSuccess);
@@ -395,7 +395,7 @@ abstract final class ImageUtils {
     } catch (_) {
       return _announce(false);
     } finally {
-      if (showLoading) SmartDialog.dismiss(status: SmartStatus.loading);
+      if (showLoading) SmartDialog.dismiss<void>(status: SmartStatus.loading);
     }
   }
 }

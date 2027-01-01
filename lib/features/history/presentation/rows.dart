@@ -76,12 +76,12 @@ mixin HistoryRows
     try {
       if (confirm && (!await confirmDeletion() || disposed)) return;
       if (loading) {
-        SmartDialog.showLoading(
+        SmartDialog.showLoading<void>(
           msg: tr('pages.history.controller.msg_7af78bc8'),
         );
       }
       final result = await source.session.delete(snapshot).whenComplete(() {
-        if (loading) SmartDialog.dismiss();
+        if (loading) SmartDialog.dismiss<void>();
       });
       if (disposed) return;
       if (result.isSuccess) {

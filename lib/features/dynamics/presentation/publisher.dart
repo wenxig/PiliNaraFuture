@@ -209,12 +209,12 @@ abstract class RichTextComposerState<T extends RichTextComposer>
       case FilePicModel e:
         path = e.path;
       case OpusPicModel e:
-        SmartDialog.showLoading();
+        SmartDialog.showLoading<void>();
         try {
           path = (await CacheManager.manager.getSingleFile(e.url.http2https))
               .path;
         } finally {
-          await SmartDialog.dismiss(status: SmartStatus.loading);
+          await SmartDialog.dismiss<void>(status: SmartStatus.loading);
         }
     }
     if (!mounted ||
@@ -449,7 +449,7 @@ abstract class RichTextComposerState<T extends RichTextComposer>
     List<PublicationImage>? pictures;
     if (imageList.isNotEmpty) {
       final batch = _pendingImages = PublicationImages();
-      SmartDialog.showLoading(
+      SmartDialog.showLoading<void>(
         msg: tr('pages.common.publish.common_rich_text_pub_page.msg_86e2c1b4'),
       );
       final LoadingState<List<PublicationImage>> result;
@@ -457,7 +457,7 @@ abstract class RichTextComposerState<T extends RichTextComposer>
         result = await batch.prepare(imageList);
       } finally {
         _pendingImages = null;
-        SmartDialog.dismiss(status: SmartStatus.loading);
+        SmartDialog.dismiss<void>(status: SmartStatus.loading);
       }
       if (!confirmAuthor()) return;
       if (result case Failure(:final errMsg, :final kind)) {
