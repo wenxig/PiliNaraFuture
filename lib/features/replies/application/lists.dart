@@ -3,10 +3,10 @@ import 'package:fixnum/fixnum.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart';
 import 'package:pilinarafuture/grpc/bilibili/pagination.pb.dart';
 import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/services/ai_reply/filter.dart';
 
 final replyLists = ReplyLists(
   revision: () => activeAccounts.revision,

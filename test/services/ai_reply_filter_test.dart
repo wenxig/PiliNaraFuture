@@ -11,13 +11,14 @@ import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
+import 'package:pilinarafuture/features/replies/application/filter.dart';
+import 'package:pilinarafuture/features/replies/application/review.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
 import 'package:pilinarafuture/features/replies/data/worker.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     as pb;
 import 'package:pilinarafuture/models_new/reply/reply.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
@@ -401,7 +402,7 @@ void main() {
         final Json decision = result['decisions']['text'];
         expect(
           result['confidence'],
-          ReplyFilter.textConfidence(
+          textConfidence(
             decision['score'],
             decision['threshold'],
           ),
@@ -430,8 +431,8 @@ void main() {
     expect(ReplyFilter.defaults['textLowThreshold'], 50);
     expect(ReplyFilter.defaults['textHighThreshold'], 75);
     expect(ReplyFilter.defaults['imageThreshold'], 50);
-    expect(ReplyFilter.textConfidence(-0.65, -0.65), 50);
-    expect(ReplyFilter.textConfidence(0.35, -0.65), closeTo(73.1, 0.2));
+    expect(textConfidence(-0.65, -0.65), 50);
+    expect(textConfidence(0.35, -0.65), closeTo(73.1, 0.2));
   });
 
   test('retention keeps a comment with its real text confidence', () async {

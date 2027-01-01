@@ -6,10 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/reply_result_popover.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
 import 'package:pilinarafuture/i18n/reply_strings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/services/ai_reply/filter.dart';
 
 class AiReplyFilter extends StatefulWidget {
   const AiReplyFilter({

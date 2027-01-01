@@ -1,19 +1,15 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import 'package:pilinarafuture/features/replies/application/inference.dart';
+import 'package:pilinarafuture/features/replies/application/review.dart';
 import 'package:pilinarafuture/features/replies/data/avatar_model.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
 import 'package:pilinarafuture/features/replies/data/review_preferences.dart';
-import 'package:pilinarafuture/features/replies/data/worker.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/features/replies/domain/rules.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/services/ai_reply/prediction_queue.dart';
-import 'package:pilinarafuture/services/ai_reply/text_input.dart';
-import 'package:pilinarafuture/utils/cache_manager.dart';
-import 'package:pilinarafuture/utils/extension/string_ext.dart';
 
 export 'package:pilinarafuture/models_new/reply/sample.dart'
     show ReplySample, Json;
@@ -52,16 +48,12 @@ class ReplyReview {
 class ReplyFilter extends ChangeNotifier {
   static final instance = ReplyFilter();
   static const defaults = ReviewPolicy.defaults;
-  static final supported = ReplyInferenceWorker.supported;
+  static final supported = ReplyInference.supported;
   bool get enabled => supported && policy.enabled;
   bool get textEnabled => enabled && policy.stages.contains(ReviewStage.text);
 
-  late final model = ReplyAvatarModel(beforeRemove: _avatarWorker.reset);
-  int _modelRevision = 0;
-  final _worker = ReplyInferenceWorker();
-  final _avatarWorker = ReplyInferenceWorker();
-  final _fast = PredictionQueue();
-  final _avatars = PredictionQueue();
+  final _inference = ReplyInference();
+  ReplyAvatarModel get model => _inference.model;
   final _cache = <_ReviewKey, ReplyReview>{};
   final logs = ValueNotifier<List<Json>>([]);
   // Includes pagination-time rules as well as AI decisions; independent of
@@ -168,15 +160,11 @@ class ReplyFilter extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _fast.close();
-    _avatars.close();
-    unawaited(_worker.close());
-    unawaited(_avatarWorker.close());
+    model.installed.removeListener(_modelChanged);
+    unawaited(_inference.close());
     filteredChanges.dispose();
     logs.dispose();
     _stopWatching();
-    model.installed.removeListener(_modelChanged);
-    model.dispose();
     super.dispose();
   }
 
@@ -210,8 +198,7 @@ class ReplyFilter extends ChangeNotifier {
   }
 
   void _modelChanged() {
-    _modelRevision++;
-    _avatars.clearAvatars();
+    _inference.modelChanged();
     _invalidate();
   }
 
@@ -287,8 +274,7 @@ class ReplyFilter extends ChangeNotifier {
 
   void _discardUnused() {
     _cleanupScheduled = false;
-    _fast.discardUnused();
-    _avatars.discardUnused();
+    _inference.discardUnused();
   }
 
   ReplyReview _review(
@@ -307,13 +293,7 @@ class ReplyFilter extends ChangeNotifier {
     }
     final revision = _revision;
     final policy = this.policy;
-    final avatarRevision = _modelRevision;
-    final snapshot = {
-      ...policy.values,
-      'modelVersion': ReplyAvatarModel.version,
-      'avatarInstalled': model.installed.value,
-    };
-    final baseline = supported ? policy.baseline : null;
+    final models = _inference.models;
     final rules = _rules;
     final review = ReplyReview._(key);
     if (!manual) {
@@ -322,28 +302,18 @@ class ReplyFilter extends ChangeNotifier {
     }
     review.decision = Future.microtask(() async {
       try {
-        var rule = manual ? null : rules.match(sample, intro: intro);
-        final time = sample.ctime;
-        // 时间基线只跳过自动推理，不覆盖常规屏蔽规则。
-        if (!manual &&
-            rule?.filtered != true &&
-            baseline != null &&
-            time != null &&
-            time > 0 &&
-            time < baseline) {
-          rule = ReplyRule.baseline;
-        }
+        final run = ReviewRun(
+          sample: sample,
+          policy: policy,
+          models: models,
+          manual: manual,
+          visible: review._visibility,
+          active: () => !review._abandoned,
+          progress: (value) => review.progress.value = value,
+        );
         final verdict = await appPerformance.measure(
           Operation.commentFilter,
-          () => _infer(
-            sample,
-            policy,
-            snapshot,
-            review,
-            rule,
-            manual,
-            avatarRevision,
-          ),
+          () => run.evaluate(manual ? null : rules.match(sample, intro: intro)),
         );
         final sampleKey = _key(sample);
         if (verdict['origin'] == 'ai' && !isAcquitted(sampleKey)) {
@@ -381,257 +351,5 @@ class ReplyFilter extends ChangeNotifier {
       }
     });
     return review;
-  }
-
-  Future<Json> _infer(
-    ReplySample sample,
-    ReviewPolicy policy,
-    Json cfg,
-    ReplyReview review,
-    ReplyRule? rule,
-    bool manual,
-    int avatarRevision,
-  ) async {
-    final decisions = <String, Json>{};
-    double? confidence;
-    final visible = review._visibility;
-    final enabled = supported && (policy.enabled || manual);
-    final plan = policy.stages;
-    late final textInput = prepareAiReplyText(sample.text, sample.mentions);
-
-    void publish(String stage, Json decision) {
-      decisions[stage] = decision;
-      review.progress.value = {
-        'confidence': confidence,
-        'decisions': Map.of(decisions),
-      };
-    }
-
-    void publishText(Json result) {
-      confidence = _confidence(result);
-      if (confidence != null) result['confidence'] = confidence;
-      publish('text', result);
-    }
-
-    Future<void> checkText() async {
-      publishText(
-        await _fast.predict(
-          .text,
-          visible,
-          () => _worker.predict(text: textInput),
-        ),
-      );
-    }
-
-    Future<bool> checkSender() async {
-      if (sample.username.trim().isEmpty) {
-        publish('username', {'skipped': '用户名为空'});
-        await checkText();
-        return false;
-      }
-      final results = await _fast.sender(
-        visible,
-        (pending) => _worker.predict(
-          username: pending.contains(ReviewStage.username)
-              ? sample.username
-              : null,
-          text: pending.contains(ReviewStage.text) ? textInput : null,
-        ),
-      );
-      final name = results['username']!;
-      decisions['username'] = name;
-      publishText(results['text']!);
-      return name['label'] == 'avatar_match';
-    }
-
-    Future<bool> checkUsername() async {
-      final result = sample.username.trim().isEmpty
-          ? <String, dynamic>{'skipped': '用户名为空'}
-          : await _fast.predict(
-              .username,
-              visible,
-              () => _worker.predict(username: sample.username),
-            );
-      publish('username', result);
-      return result['label'] == 'avatar_match';
-    }
-
-    Future<double?> checkImage() async {
-      final result = await _predictImage(sample, cfg, visible, avatarRevision);
-      final probability = result['present'];
-      double? score;
-      if (probability is num && probability.isFinite) {
-        score = probability.clamp(0, 1).toDouble() * 100;
-        result['confidence'] = score;
-      }
-      publish('image', result);
-      return score;
-    }
-
-    const stages = ['text', 'username', 'image'];
-    if (rule != null &&
-        (rule.filtered ||
-            rule == ReplyRule.baseline ||
-            policy.followRetention)) {
-      for (final stage in stages) {
-        decisions[stage] = {'skipped': rule.reason};
-      }
-      if (!rule.filtered &&
-          rule != ReplyRule.baseline &&
-          enabled &&
-          plan.contains(ReviewStage.text) &&
-          textInput.trim().isNotEmpty) {
-        await checkText();
-      }
-      return {
-        'config': cfg,
-        'origin': 'rule',
-        'reason': rule.reason,
-        'filtered': rule.filtered,
-        'retained': !rule.filtered,
-        'decisions': decisions,
-        'confidence': confidence,
-      };
-    }
-    if (!enabled) {
-      return {
-        'config': cfg,
-        'decisions': {
-          for (final stage in stages)
-            stage: {'skipped': supported ? '过滤未启用' : '设备架构不支持'},
-        },
-        'confidence': null,
-        'filtered': false,
-      };
-    }
-
-    final preset = policy.preset;
-    var filtered = false;
-    var reason = '评论正文为空';
-    if (textInput.trim().isEmpty) {
-      decisions['text'] = {'skipped': reason};
-    } else {
-      // If the avatar takes precedence, compute text concurrently for the
-      // label, but only apply its threshold at the configured position.
-      Future<void>? text;
-      Future<void> startText() => text ??= checkText();
-      final senderFirst = preset == ReviewPreset.senderFirst;
-      if (senderFirst) {
-        final name = checkSender();
-        final image = checkImage();
-        final nameMatched = await name;
-        final score = await image;
-        filtered = score != null && score > (nameMatched ? 50 : 70);
-        if (filtered) reason = '发送者模型判定匹配';
-      }
-      for (final stage in plan) {
-        if (filtered || review._abandoned) break;
-        if (senderFirst && stage != ReviewStage.text) continue;
-        if (stage == ReviewStage.text) {
-          if (!senderFirst) await startText();
-          final score = confidence;
-          filtered = score != null && score > policy.high;
-          reason = filtered ? '正文置信度超过过滤阈值' : '正文置信度未超过过滤阈值';
-          if (filtered) {
-            for (final key in ['username', 'image']) {
-              decisions.putIfAbsent(key, () => {'skipped': '正文置信度已超过直接过滤阈值'});
-            }
-          }
-          if (preset == ReviewPreset.textFirst &&
-              score != null &&
-              score <= policy.low) {
-            break;
-          }
-        } else if (stage == ReviewStage.username) {
-          filtered = await checkUsername();
-          reason = filtered ? '用户名模型判定匹配' : '用户名模型未判定匹配';
-        } else {
-          if (plan.contains(ReviewStage.text)) unawaited(startText());
-          final score = await checkImage();
-          if (score != null) {
-            filtered = score > policy.image;
-            reason = filtered ? '头像置信度超过过滤阈值' : '头像置信度未超过过滤阈值';
-          }
-        }
-      }
-      if (text != null) await text;
-    }
-    for (final stage in stages) {
-      decisions.putIfAbsent(stage, () => {'skipped': '规则未运行'});
-    }
-    return {
-      'origin': 'ai',
-      'time': DateTime.now().toUtc().toIso8601String(),
-      'config': cfg,
-      'decisions': decisions,
-      'confidence': confidence,
-      'reason': reason,
-      'filtered': policy.enabled && filtered,
-    };
-  }
-
-  double? _confidence(Json decision) {
-    final score = decision['score'];
-    final threshold = decision['threshold'];
-    if (score is! num ||
-        threshold is! num ||
-        !score.isFinite ||
-        !threshold.isFinite) {
-      return null;
-    }
-    return textConfidence(score.toDouble(), threshold.toDouble());
-  }
-
-  static double textConfidence(double score, double modelThreshold) {
-    final margin = score - modelThreshold;
-    if (margin >= 0) {
-      return 100 / (1 + math.exp(-margin));
-    }
-    final odds = math.exp(margin);
-    return 100 * odds / (1 + odds);
-  }
-
-  Future<Json> _predictImage(
-    ReplySample sample,
-    Json cfg,
-    Visibility visible,
-    int avatarRevision,
-  ) async {
-    bool current() =>
-        !_disposed && _modelRevision == avatarRevision && model.installed.value;
-    if (sample.avatar.trim().isEmpty) return {'skipped': '头像为空'};
-    if (cfg['avatarInstalled'] != true || !current()) {
-      return {'skipped': '未下载头像模型'};
-    }
-    final url = sample.avatar.http2https;
-    final oid = sample.oid;
-    return _avatars.predict(
-      .image,
-      () => current() ? visible() : null,
-      () async {
-        final file = await appPerformance.measure(
-          Operation.commentImageLoad,
-          () => CacheManager.manager
-              .getSingleFile(url)
-              .timeout(const Duration(seconds: 10)),
-        );
-        if (!current()) {
-          return {
-            'image': {'skipped': '未下载头像模型'},
-          };
-        }
-        return appPerformance.measure(
-          Operation.commentImageModel,
-          () => _avatarWorker.predict(
-            avatar: file.path,
-            encoder: model.file.path,
-          ),
-          classify: (output) => PredictionQueue.valid(.image, output['image'])
-              ? .success
-              : .failed,
-        );
-      },
-      avatar: oid.isEmpty || oid == 'null' || oid == '0' ? null : (oid, url),
-    );
   }
 }

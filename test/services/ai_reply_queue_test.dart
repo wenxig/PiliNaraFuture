@@ -3,10 +3,10 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/features/replies/application/prediction_queue.dart';
 import 'package:pilinarafuture/features/replies/data/worker.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/services/ai_reply/prediction_queue.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -2,9 +2,9 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/i18n/reply_strings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/services/ai_reply/filter.dart';
 
 class FilteredRepliesButton extends StatelessWidget {
   const FilteredRepliesButton({

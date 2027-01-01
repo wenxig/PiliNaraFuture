@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/features/replies/data/avatar_model.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
@@ -10,7 +11,6 @@ import 'package:pilinarafuture/features/replies/presentation/feedback_export.dar
 import 'package:pilinarafuture/i18n/reply_strings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_log.dart';
-import 'package:pilinarafuture/services/ai_reply/filter.dart';
 
 class AiReplySetting extends StatefulWidget {
   const AiReplySetting({super.key});
