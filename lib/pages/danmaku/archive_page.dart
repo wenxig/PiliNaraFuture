@@ -6,13 +6,16 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/features/danmaku/domain/catalog.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 
 enum _ArchiveAction {
@@ -63,7 +66,34 @@ class _ArchiveContent extends StatefulWidget {
 
 class _ArchiveState extends State<_ArchiveContent> {
   final queue = archiveSession.current!;
-  final selected = <int>{};
+  final selected = SetSignal(<int>{});
+  late ArchiveCatalog catalog;
+
+  @override
+  void initState() {
+    super.initState();
+    catalog = queue.catalog(focus: widget.cid);
+    queue.addListener(_refresh);
+  }
+
+  void _refresh() {
+    final next = queue.catalog(focus: widget.cid);
+    if (selected.isNotEmpty) selected.retainAll(next.exportable);
+    setState(() => catalog = next);
+  }
+
+  @override
+  void didUpdateWidget(_ArchiveContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.cid != widget.cid) catalog = queue.catalog(focus: widget.cid);
+  }
+
+  @override
+  void dispose() {
+    queue.removeListener(_refresh);
+    super.dispose();
+  }
+
   bool exporting = false;
 
   Future<void> export(List<int> ids) async {
@@ -154,9 +184,9 @@ class _ArchiveState extends State<_ArchiveContent> {
       case _ArchiveAction.refresh:
         await queue.update(cid);
       case _ArchiveAction.pause:
-        await queue.change(cid, 'paused');
+        await queue.change(cid, .paused);
       case _ArchiveAction.cancel:
-        await queue.change(cid, 'cancelled');
+        await queue.change(cid, .cancelled);
       case _ArchiveAction.delete:
         final confirmed = await showAppDialog<bool>(
           context: context,
@@ -178,24 +208,16 @@ class _ArchiveState extends State<_ArchiveContent> {
           ),
         );
         if (confirmed == true) {
-          selected.remove(cid);
           await queue.remove(cid);
         }
       case _ArchiveAction.resume:
-        await queue.change(cid, 'queued');
+        await queue.change(cid, .queued);
     }
   }
 
   Widget list(bool downloaded) {
-    final entries = queue.entries
-        .where(
-          (r) => downloaded
-              ? r['count'] != 0 || r['state'] == 'done'
-              : r['state'] != 'done' && r['state'] != 'cancelled',
-        )
-        .toList();
-    final focus = entries.indexWhere((r) => r['cid'] == widget.cid);
-    if (focus > 0) entries.insert(0, entries.removeAt(focus));
+    final entries = downloaded ? catalog.archives : catalog.tasks;
+    final until = catalog.nextRequest;
     if (entries.isEmpty) {
       return Center(
         child: Text(
@@ -208,59 +230,68 @@ class _ArchiveState extends State<_ArchiveContent> {
     return ListView.builder(
       itemCount: entries.length,
       itemBuilder: (context, index) {
-        final r = entries[index], cid = r['cid'] as int, state = r['state'];
-        final until = DateTime.fromMillisecondsSinceEpoch(queue.until);
+        final r = entries[index], cid = r.cid, state = r.state;
         final status = switch (state) {
-          'queued' =>
-            queue.activeCid == cid
+          ArchiveState.queued =>
+            catalog.active == cid
                 ? tr('pages.danmaku.archive_page.status_e2fc571a')
                 : until.difference(DateTime.now()).inSeconds > 2
                 ? tr('pages.danmaku.archive_page.status_35d0ad16', [until])
                 : tr('pages.danmaku.archive_page.status_d6f766f2'),
-          'done' => tr('pages.danmaku.archive_page.status_f28461bb'),
-          'login' => tr('pages.danmaku.archive_page.status_d7f81b49'),
-          'paused' => tr('pages.danmaku.archive_page.status_eb0c326b'),
-          'cancelled' => tr('pages.danmaku.archive_page.status_a37778f1'),
-          _ => tr('pages.danmaku.archive_page.status_8a03e35a'),
+          ArchiveState.done => tr('pages.danmaku.archive_page.status_f28461bb'),
+          ArchiveState.login => tr(
+            'pages.danmaku.archive_page.status_d7f81b49',
+          ),
+          ArchiveState.paused => tr(
+            'pages.danmaku.archive_page.status_eb0c326b',
+          ),
+          ArchiveState.cancelled => tr(
+            'pages.danmaku.archive_page.status_a37778f1',
+          ),
+          ArchiveState.failed => tr(
+            'pages.danmaku.archive_page.status_8a03e35a',
+          ),
         };
-        final updated = r['updated'] as int;
         final actions = [
-          if (state == 'queued')
+          if (state == ArchiveState.queued)
             _ArchiveAction.pause
-          else if (state == 'done')
+          else if (r.finished)
             _ArchiveAction.refresh
           else
             _ArchiveAction.resume,
-          if (state != 'done' && state != 'cancelled') _ArchiveAction.cancel,
+          if (r.runnable) _ArchiveAction.cancel,
           if (downloaded) _ArchiveAction.export,
           _ArchiveAction.delete,
         ];
         return ListTile(
+          key: ValueKey(cid),
           selected: cid == widget.cid,
           leading: downloaded
-              ? Checkbox(
-                  value: selected.contains(cid),
-                  onChanged: (_) => setState(() {
-                    if (!selected.remove(cid)) selected.add(cid);
-                  }),
+              ? SignalBuilder(
+                  builder: (_) => Checkbox(
+                    value: selected.contains(cid),
+                    onChanged: (_) {
+                      if (!selected.remove(cid)) selected.add(cid);
+                    },
+                  ),
                 )
               : null,
-          title: Text([r['title'], if (r['part'] != '') r['part']].join(' · ')),
+          title: Text(r.label),
           subtitle: Text(
             [
               tr('pages.danmaku.archive_page.text_365ac075', [
                 cid,
                 status,
-                r['count'],
+                r.count,
               ]),
-              if (r['visited'] != null)
-                tr('pages.danmaku.archive_page.text_b87423cf', [r['visited']]),
+              if (r.lastVisited != null)
+                tr('pages.danmaku.archive_page.text_b87423cf', [r.lastVisited]),
               if (downloaded)
                 tr('pages.danmaku.archive_page.text_b6b85216', [
-                  r['bytes'],
-                  DateTime.fromMillisecondsSinceEpoch(updated),
+                  r.bytes,
+                  r.updated,
                 ]),
-              if (r['error'] != '') r['error'],
+              if (r.error != '') r.error,
             ].join('\n'),
           ),
           trailing: StaticPopupMenuButton<_ArchiveAction>(
@@ -278,23 +309,25 @@ class _ArchiveState extends State<_ArchiveContent> {
   @override
   Widget build(BuildContext context) => AppTabs(
     length: 2,
-    initialIndex:
-        queue.entries.any((r) => r['cid'] == widget.cid && r['state'] == 'done')
-        ? 1
-        : 0,
+    initialIndex: catalog.initialIndex,
     child: Scaffold(
       appBar: AppBar(
         title: Text(tr('pages.danmaku.archive_page.text_a08d53b5')),
         actions: [
-          if (selected.isNotEmpty)
-            TextButton(
-              onPressed: exporting ? null : () => export(selected.toList()),
-              child: Text(
-                tr('pages.danmaku.archive_page.text_0acfa65d', [
-                  selected.length,
-                ]),
-              ),
-            ),
+          SignalBuilder(
+            builder: (_) => selected.isEmpty
+                ? const SizedBox.shrink()
+                : TextButton(
+                    onPressed: exporting
+                        ? null
+                        : () => export(selected.toList()),
+                    child: Text(
+                      tr('pages.danmaku.archive_page.text_0acfa65d', [
+                        selected.length,
+                      ]),
+                    ),
+                  ),
+          ),
         ],
         bottom: TabBar(
           tabs: [
@@ -303,10 +336,7 @@ class _ArchiveState extends State<_ArchiveContent> {
           ],
         ),
       ),
-      body: ListenableBuilder(
-        listenable: queue,
-        builder: (_, _) => TabBarView(children: [list(false), list(true)]),
-      ),
+      body: TabBarView(children: [list(false), list(true)]),
     ),
   );
 }

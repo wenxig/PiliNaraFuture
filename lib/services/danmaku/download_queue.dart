@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:synchronized/synchronized.dart';
 
 import 'package:pilinarafuture/features/danmaku/domain/archive_request.dart';
+import 'package:pilinarafuture/features/danmaku/domain/catalog.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
 
@@ -44,6 +45,12 @@ class DanmakuDownloadQueue extends ChangeNotifier {
           as int;
   List<Map<String, Object?>> get entries =>
       archive.db.select('SELECT * FROM tasks ORDER BY title,part,cid');
+  ArchiveCatalog catalog({int? focus}) => ArchiveCatalog(
+    entries,
+    active: activeCid,
+    nextRequest: DateTime.fromMillisecondsSinceEpoch(until),
+    focus: focus,
+  );
   String get today => beijingDate(now());
 
   Future<void> _edit(
@@ -85,12 +92,12 @@ class DanmakuDownloadQueue extends ChangeNotifier {
     ),
   );
 
-  Future<void> change(int cid, String state) {
+  Future<void> change(int cid, ArchiveState state) {
     if (activeCid == cid) _epoch++;
     return _edit(
       () => archive.db.execute(
         "UPDATE tasks SET state=?,error='',failures=0 WHERE cid=?",
-        [state, cid],
+        [state.name, cid],
       ),
     );
   }

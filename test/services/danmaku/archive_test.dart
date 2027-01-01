@@ -383,7 +383,7 @@ void main() {
     final run = queue.start();
     await inFlight.future;
     expect(time.difference(date).inSeconds, 90);
-    queue.change(10, 'paused');
+    queue.change(10, .paused);
     pending.complete([]);
     await run;
     expect(queue.entries.first['state'], 'paused');
