@@ -95,8 +95,6 @@ import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart'
-    show shutdownTimerService;
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -524,10 +522,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       bool exitFlag = true;
 
       /// 顺序播放 列表循环
-      final shuttingDown = shutdownTimerService.isWaiting;
-      if (shuttingDown) {
-        shutdownTimerService.handleWaiting();
-      } else {
+      final shuttingDown = playbackTimer.complete(introController.mediaOwner);
+      if (!shuttingDown) {
         switch (plPlayerController!.playRepeat) {
           case PlayRepeat.singleCycle:
             exitFlag = false;

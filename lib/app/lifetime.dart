@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:pilinarafuture/app/platform_links.dart';
+import 'package:pilinarafuture/app/playback.dart';
 import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
@@ -12,7 +13,6 @@ import 'package:pilinarafuture/runtime/app_host.dart';
 import 'package:pilinarafuture/runtime/lifetime.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/desktop/tray_controller.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
@@ -41,7 +41,7 @@ AppHost hostApplication({
     release: {
       'keys': () =>
           FocusManager.instance.removeEarlyKeyEventHandler(keyHandler),
-      'timer': shutdownTimerService.reset,
+      'timer': playbackTimer.close,
       if (mediaSystem case final media?) 'media': media.close,
       'links': links.close,
       if (desktop) ...{
@@ -70,7 +70,7 @@ AppHost hostApplication({
     onAttach: () {
       // Include ESC from hardware keyboards on phones and tablets.
       FocusManager.instance.addEarlyKeyEventHandler(keyHandler);
-      shutdownTimerService.onExit = lifetime.quit;
+      connectPlaybackTimer(lifetime.quit);
       if (desktop) {
         final window = WindowController.instance;
         final tray = TrayController.instance;

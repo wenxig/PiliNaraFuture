@@ -4,9 +4,9 @@ import 'dart:math' show max, min;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -767,7 +767,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }) {
     _playCallBack = callback;
     _playOwner = playOwner;
-    mediaSystem?.controls.activate(playOwner);
+    claimPlayback(playOwner);
   }
 
   static void releaseOwner(MediaOwner owner) {
@@ -775,7 +775,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       _playCallBack = null;
       _playOwner = null;
     }
-    mediaSystem?.controls.release(owner);
+    releasePlayback(owner);
   }
 
   static MediaOwner? _playOwner;

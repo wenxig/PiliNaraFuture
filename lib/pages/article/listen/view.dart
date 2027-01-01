@@ -9,7 +9,9 @@ import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/article/article_list/article.dart';
@@ -17,7 +19,8 @@ import 'package:pilinarafuture/pages/article/listen/controller.dart';
 import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
 import 'package:pilinarafuture/pages/article/listen/speech_text.dart';
 import 'package:pilinarafuture/pages/audio/widgets/transport_controls.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/sleep_timer.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 
 class ArticleListeningPage extends StatefulWidget {
@@ -30,7 +33,7 @@ class ArticleListeningPage extends StatefulWidget {
     this.collectionId,
     this.articleId,
     this.opusId,
-    this.handoffTimer = false,
+    this.handoffTimer,
   });
   final List<String> chunks;
   final String title;
@@ -39,7 +42,7 @@ class ArticleListeningPage extends StatefulWidget {
   final int? collectionId;
   final int? articleId;
   final String? opusId;
-  final bool handoffTimer;
+  final SleepTransfer? handoffTimer;
   @override
   State<ArticleListeningPage> createState() => _ArticleListeningPageState();
 }
@@ -53,9 +56,10 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
     title: widget.title,
     cover: widget.cover,
     author: widget.author,
+    transfer: widget.handoffTimer,
   );
   bool _compactCover = false;
-  bool _handingOffTimer = false;
+  bool _switching = false;
   final _lyricScroll = ScrollController();
   List<String>? _displayedItems;
   List<GlobalKey> _lyricKeys = [];
@@ -93,7 +97,10 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
             Scrollable.ensureVisible(
               target,
               alignment: .5,
-              duration: const Duration(milliseconds: 550),
+              duration: AppMotion.duration(
+                context,
+                const Duration(milliseconds: 550),
+              ),
               curve: Curves.easeInOutCubic,
             ),
           );
@@ -137,11 +144,15 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
   }
 
   Future<void> _openArticle(ArticleListItemModel item) async {
+    if (_switching) return;
     Navigator.pop(context);
     if ((item.id != null && item.id == widget.articleId) ||
         (item.dynIdStr != null && item.dynIdStr == widget.opusId)) {
       return;
     }
+    _switching = true;
+    SleepTransfer? pending;
+    var prepared = false;
     SmartDialog.showLoading(msg: tr('pages.article.listen.view.msg_a4c063eb'));
     try {
       List<String> chunks = [];
@@ -181,12 +192,11 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
       }
       await SmartDialog.dismiss(status: SmartStatus.loading);
       if (!mounted) return;
-      _handingOffTimer = shutdownTimerService.beginAudioHandoff(
-        controller.pause,
-      );
+      pending = controller.beginTimerTransfer();
+      prepared = true;
       await controller.prepareArticleSwitch();
       if (!mounted) {
-        if (_handingOffTimer) shutdownTimerService.reset();
+        playbackTimer.abandon(pending);
         return;
       }
       final page = ArticleListeningPage(
@@ -197,7 +207,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
         collectionId: widget.collectionId,
         articleId: item.id,
         opusId: opusId,
-        handoffTimer: _handingOffTimer,
+        handoffTimer: pending,
       );
       unawaited(
         Navigator.pushReplacement<void, void>(
@@ -206,11 +216,16 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
         ),
       );
     } catch (_) {
-      if (_handingOffTimer && mounted) {
-        shutdownTimerService.cancelAudioHandoff();
-        _handingOffTimer = false;
+      _switching = false;
+      if (!mounted) {
+        playbackTimer.abandon(pending);
+        return;
       }
-      if (mounted) controller.cancelArticleSwitch();
+      if (prepared) {
+        controller
+          ..cancelArticleSwitch()
+          ..cancelTimerTransfer(pending);
+      }
       SmartDialog.showToast(tr('pages.article.listen.view.showtoast_a9bb11d6'));
     } finally {
       await SmartDialog.dismiss(status: SmartStatus.loading);
@@ -333,14 +348,6 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
 
   @override
   void dispose() {
-    if (!_handingOffTimer &&
-        (shutdownTimerService.onPause == controller.pause ||
-            widget.handoffTimer)) {
-      shutdownTimerService
-        ..onPause = null
-        ..isPlaying = null
-        ..reset();
-    }
     controller.removeListener(_updateAnimation);
     controller.dispose();
     _lyricVersion.dispose();
@@ -463,14 +470,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
           IconButton(
             tooltip: tr('pages.article.listen.view.tooltip_8e4a4f2e'),
             icon: const Icon(Icons.schedule),
-            onPressed: () => shutdownTimerService
-              ..onPause = controller.pause
-              ..isPlaying = (() => controller.wantsPlay)
-              ..showScheduleExitDialog(
-                context,
-                isFullScreen: false,
-                isAudio: true,
-              ),
+            onPressed: () => showPlaybackTimer(context, audio: true),
           ),
           TextButton.icon(
             onPressed: _settings,

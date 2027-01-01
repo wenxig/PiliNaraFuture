@@ -27,6 +27,7 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
@@ -50,7 +51,6 @@ import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
@@ -152,14 +152,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
             ),
           IconButton(
             tooltip: tr('pages.audio.view.tooltip_8e4a4f2e'),
-            onPressed: () => shutdownTimerService
-              ..onPause = _controller.onPause
-              ..isPlaying = _controller.isPlaying
-              ..showScheduleExitDialog(
-                context,
-                isFullScreen: false,
-                isAudio: true,
-              ),
+            onPressed: () => showPlaybackTimer(context, audio: true),
             icon: const Icon(Icons.schedule, size: 22),
           ),
           if (_controller.isUgc)

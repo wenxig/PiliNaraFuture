@@ -1,7 +1,9 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_mpris/audio_service_mpris.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/audio_focus.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
@@ -13,19 +15,38 @@ import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-Future<void> installMediaSystem() async {
-  final active = ActiveMedia(
-    PlaybackTransport(
-      decoder: () => PlPlayerController.instance?.videoPlayerController,
-      isPlaying: () =>
-          PlPlayerController.instance?.playerStatus.isPlaying ?? false,
-      play: PlPlayerController.playIfExists,
-      pause: PlPlayerController.pauseIfExists,
-      interrupt: () => PlPlayerController.pauseIfExists(isInterrupt: true),
-      seek: PlPlayerController.seekToIfExists,
-      duck: (lower) => PlPlayerController.instance?.handleDuck(lower),
-    ),
+final _videoCommands = PlaybackTransport(
+  decoder: () => PlPlayerController.instance?.videoPlayerController,
+  isPlaying: () => PlPlayerController.instance?.playerStatus.isPlaying ?? false,
+  play: PlPlayerController.playIfExists,
+  pause: PlPlayerController.pauseIfExists,
+  interrupt: () => PlPlayerController.pauseIfExists(isInterrupt: true),
+  seek: PlPlayerController.seekToIfExists,
+  duck: (lower) => PlPlayerController.instance?.handleDuck(lower),
+);
+
+void connectPlaybackTimer(Future<void> Function() quit) {
+  playbackTimer.connect(
+    video: _videoCommands,
+    flush: () {
+      final player = PlPlayerController.instance;
+      return player?.makeHeartBeat(
+        player.position.value,
+        type: .completed,
+        isManual: true,
+      );
+    },
+    exit: quit,
+    paused: () =>
+        SmartDialog.showToast(tr('ui_metadata.shutdown_timer.paused')),
+    failed: (type) => LoggerUtils.recordDiagnostic('定时播放操作失败', {
+      'errorType': type.toString(),
+    }, enabled: Pref.enableLog),
   );
+}
+
+Future<void> installMediaSystem() async {
+  final active = ActiveMedia(_videoCommands);
   final controls = await _initControls(active);
   mediaSystem = MediaSystem(
     controls,

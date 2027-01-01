@@ -15,6 +15,7 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/player/presentation/control_button.dart';
+import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
@@ -23,8 +24,6 @@ import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart'
-    show shutdownTimerService;
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
@@ -270,11 +269,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
             tooltip: tr(
               'pages.live_room.widgets.header_control.tooltip_8e4a4f2e',
             ),
-            onTap: () => shutdownTimerService.showScheduleExitDialog(
-              context,
-              isFullScreen: isFullScreen,
-              isLive: true,
-            ),
+            onTap: () => showPlaybackTimer(context, live: true),
             icon: const Icon(size: 18, Icons.schedule, color: Colors.white),
           ),
           if (plPlayerController.videoPlayerController case final player?)

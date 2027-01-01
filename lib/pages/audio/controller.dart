@@ -50,7 +50,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
@@ -234,13 +233,7 @@ class AudioController extends ViewModel
   void initialize() {
     super.initialize();
     _activeInstances.add(this);
-    mediaSystem?.controls.activate(_mediaOwner);
-
-    if (shutdownTimerService.isActive) {
-      shutdownTimerService
-        ..onPause = onPause
-        ..isPlaying = isPlaying;
-    }
+    claimPlayback(_mediaOwner);
     if (player case final attached?) {
       _hasInit = true;
       cacheAudioQa = Pref.defaultAudioQa;
@@ -547,9 +540,7 @@ class AudioController extends ViewModel
           }
           _playerStatus = .completed;
           _startStatusTimer();
-          if (shutdownTimerService.isWaiting) {
-            shutdownTimerService.handleWaiting();
-          } else {
+          if (!playbackTimer.complete(_mediaOwner)) {
             switch (playMode.value) {
               case PlayRepeat.pause:
                 break;
@@ -922,13 +913,7 @@ class AudioController extends ViewModel
     _origin = null;
     closeSegments();
     _stopStatusTimer();
-    if (shutdownTimerService.onPause == onPause) {
-      shutdownTimerService
-        ..onPause = null
-        ..isPlaying = null
-        ..reset();
-    }
-    mediaSystem?.controls.release(_mediaOwner);
+    releasePlayback(_mediaOwner);
     _subscriptions?.forEach((e) => e.cancel());
     _subscriptions?.clear();
     _subscriptions = null;

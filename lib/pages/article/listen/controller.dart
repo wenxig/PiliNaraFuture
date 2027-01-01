@@ -14,8 +14,8 @@ import 'package:pilinarafuture/pages/article/listen/synthesizer.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/sleep_timer.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -27,6 +27,7 @@ class ArticleListeningController extends ChangeNotifier {
     this.author,
     this.paragraphIndexes,
     this.sourceParagraphs,
+    this.transfer,
   }) : assert(
          paragraphIndexes == null || paragraphIndexes.length == chunks.length,
        );
@@ -36,6 +37,7 @@ class ArticleListeningController extends ChangeNotifier {
   final String? author;
   List<int>? paragraphIndexes;
   final List<String>? sourceParagraphs;
+  final SleepTransfer? transfer;
   bool _resumeAfterSettings = false;
   bool _settingsChanged = false;
   int _paragraphOf(int segment) => paragraphIndexes?[segment] ?? segment;
@@ -263,6 +265,7 @@ class ArticleListeningController extends ChangeNotifier {
         _publish();
       }
     } catch (failure) {
+      playbackTimer.abandon(transfer);
       if (!_closed) {
         loading = false;
         final reason = failure is TimeoutException
@@ -288,9 +291,8 @@ class ArticleListeningController extends ChangeNotifier {
         index != completedIndex) {
       return;
     }
-    if (shutdownTimerService.isWaiting) {
+    if (playbackTimer.complete(_mediaOwner)) {
       _wanted = false;
-      shutdownTimerService.handleWaiting();
       _publish();
     } else if (index + 1 < chunks.length) {
       await select(index + 1);
@@ -318,15 +320,17 @@ class ArticleListeningController extends ChangeNotifier {
     ),
   );
 
+  SleepTransfer? beginTimerTransfer() =>
+      playbackTimer.beginTransfer(_mediaOwner);
+
+  void cancelTimerTransfer(SleepTransfer? key) =>
+      playbackTimer.resumeTransfer(key, _mediaOwner, replaced: false);
+
   void _claimSession() {
-    shutdownTimerService
-      ..onPause = pause
-      ..isPlaying = (() => _wanted);
-    final handler = mediaSystem?.controls;
-    if (handler != null && !identical(handler.owner, _mediaOwner)) {
+    if (!identical(mediaSystem?.controls.owner, _mediaOwner)) {
       _mediaIndex = null;
-      handler.activate(_mediaOwner);
     }
+    claimPlayback(_mediaOwner, transfer: transfer);
   }
 
   Future<void> select(int target, {Duration? startAt, bool play = true}) async {
@@ -339,7 +343,7 @@ class ArticleListeningController extends ChangeNotifier {
     final generation = ++_generation;
     _pendingSeek = startAt;
     _wanted = play;
-    shutdownTimerService.completeAudioHandoff();
+    playbackTimer.resumeTransfer(transfer, _mediaOwner);
     loading = true;
     _mediaLoaded = false;
     status = tr('speech.prepare', [_paragraphOf(target) + 1]);
@@ -858,12 +862,8 @@ class ArticleListeningController extends ChangeNotifier {
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }
-    final ownsSession = mediaSystem?.controls.release(_mediaOwner) ?? false;
-    if (shutdownTimerService.onPause == pause) {
-      shutdownTimerService
-        ..onPause = null
-        ..isPlaying = null;
-    }
+    final ownsSession = releasePlayback(_mediaOwner);
+    playbackTimer.abandon(transfer);
     unawaited(_cleanup(ownsSession));
     super.dispose();
   }

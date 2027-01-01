@@ -28,6 +28,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/http/danmaku_block.dart';
@@ -49,6 +50,8 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dar
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
 import 'package:pilinarafuture/pages/video/widgets/video_buttons.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/sleep_timer.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
@@ -56,8 +59,6 @@ import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show NativePlayer;
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
 import 'package:pilinarafuture/runtime/throttle.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart'
-    show shutdownTimerService, ShutdownPanel;
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
@@ -752,36 +753,25 @@ class HeaderControlState extends State<HeaderControl>
                     style: titleStyle,
                   ),
                 ),
-              ListTile(
-                dense: true,
-                onTap: () {
-                  finishRoute(context);
-                  shutdownTimerService.showScheduleExitDialog(
-                    this.context,
-                    isFullScreen: isFullScreen,
-                  );
-                },
-                leading: const Icon(Icons.hourglass_top_outlined, size: 20),
-                title: Text(
-                  tr('pages.video.widgets.header_control.text_8e4a4f2e'),
-                  style: titleStyle,
-                ),
-                subtitle: shutdownTimerService.isActive
-                    ? ShutdownPanel(
-                        buildCountdownText: (text) => Text(
-                          text == null
-                              ? tr(
-                                  'pages.video.widgets.header_control.text_d79b1d0e',
-                                )
-                              : tr(
-                                  'pages.video.widgets.header_control.text_05122b0c',
-                                  [text],
-                                ),
+              SignalBuilder(
+                builder: (_) => ListTile(
+                  dense: true,
+                  onTap: () {
+                    finishRoute(context);
+                    showPlaybackTimer(this.context);
+                  },
+                  leading: const Icon(Icons.hourglass_top_outlined, size: 20),
+                  title: Text(
+                    tr('pages.video.widgets.header_control.text_8e4a4f2e'),
+                    style: titleStyle,
+                  ),
+                  subtitle: playbackTimer.state.value.phase == SleepPhase.idle
+                      ? null
+                      : SleepCountdown(
+                          timer: playbackTimer,
+                          showRemaining: true,
                         ),
-                        builder: (context, countdown, onCountdown, setState) =>
-                            countdown,
-                      )
-                    : null,
+                ),
               ),
               // 全屏下也提供入口（点击后先退全屏再收起）；系统 PiP 中没有控制栏，
               // 排除。非全屏时仍按 canPopPage 收口，不摆出点了只会 toast 的入口
