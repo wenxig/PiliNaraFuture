@@ -4,9 +4,9 @@ import 'dart:math' show max, min;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -25,6 +25,7 @@ import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/player/application/seek_preview.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/domain/speed_lock_hint.dart';
+import 'package:pilinarafuture/features/video/data/history.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/video.dart';
@@ -45,7 +46,9 @@ import 'package:pilinarafuture/playback/listeners.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/progress.dart';
 import 'package:pilinarafuture/playback/recovery.dart';
+import 'package:pilinarafuture/playback/resume.dart';
 import 'package:pilinarafuture/playback/session.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/playback/status.dart';
@@ -54,9 +57,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.da
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/duration.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/media.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
@@ -189,17 +190,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     Pref.continuePlayInBackground,
   );
 
-  // 记录历史记录
-  int? _aid;
-  String? _bvid;
-  int? cid;
+  final _progress = PlaybackProgress(reportWatchProgress);
+  PlaybackResume get _playbackResume => _progress.resume;
+  String? get _bvid => _progress.target?.bvid;
+  int? get cid => _progress.target?.cid;
+  VideoType get _videoType => _progress.target?.type ?? VideoType.ugc;
   int? roomId;
-  int? _epid;
-  int? _seasonId;
-  int? _pgcType;
-  VideoType _videoType = VideoType.ugc;
-  int _heartDuration = 0;
-  PlaybackResume? _playbackResume;
   int? width;
   int? height;
 
@@ -900,8 +896,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   /// Shorts 自行管理播放器和订阅，仅向弹幕层转发播放事件。
   PlPlayerController.forShorts(Player player, int videoCid, Duration total)
-    : _videoPlayerController = player,
-      cid = videoCid {
+    : _videoPlayerController = player {
+    _progress.bind(ProgressVideo(cid: videoCid));
     _playerCount = 1;
     enableHeart = false;
     updateDuration(total);
@@ -1346,7 +1342,21 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     int? rotate,
   }) async {
     if (_playerCount == 0) return false;
-    _playbackResume = playbackResume;
+    final nextVideoType = videoType ?? VideoType.ugc;
+    _progress.bind(
+      cid == null
+          ? null
+          : ProgressVideo(
+              cid: cid,
+              aid: aid,
+              bvid: bvid,
+              episode: epid,
+              season: seasonId,
+              subtype: pgcType,
+              type: nextVideoType,
+            ),
+      resume: playbackResume,
+    );
     _recovery.reset();
     try {
       final result = await _session.open(
@@ -1357,7 +1367,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           await releaseSpeedLock();
           if (!load.current) return;
           final nextVideoContextKey = identifyVideo(
-            videoType: videoType ?? VideoType.ugc,
+            videoType: nextVideoType,
             bvid: bvid,
             cid: cid,
             epId: epid,
@@ -1368,7 +1378,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
               _activeVideoContextKey != null &&
               nextVideoContextKey != null &&
               nextVideoContextKey != _activeVideoContextKey;
-          final nextVideoType = videoType ?? VideoType.ugc;
           // 非 UGC/live 先回全局基准，再 resetTempSettings，避免 temp 重置时仍用作者 playSpeedDefault
           // UGC 的 mid 注入由 intro / playerInit 的 applyAuthorDefaultSpeed 负责
           if (isLive || nextVideoType != VideoType.ugc) {
@@ -1397,7 +1406,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
             _audioReopened = true;
           }
           this.isLive = isLive;
-          _videoType = nextVideoType;
           this.width = width;
           this.height = height;
           this.dataSource = dataSource;
@@ -1408,13 +1416,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           _backupSourceIndex = 0;
           // 初始化全屏方向
           _isVertical = isVertical ?? false;
-          _aid = aid;
-          _bvid = bvid;
-          this.cid = cid;
           this.roomId = roomId;
-          _epid = epid;
-          _seasonId = seasonId;
-          _pgcType = pgcType;
 
           if (showSeekPreview) {
             seekPreview.clear();
@@ -1475,7 +1477,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     );
   }
 
-  late final isAnim = _pgcType == 1 || _pgcType == 4;
+  bool get isAnim => _isAnimPgcType(_progress.target?.subtype);
   late final Signal<SuperResolutionType> superResolutionType = signal(
     (isAnim ? Pref.superResolutionType : SuperResolutionType.disable),
   );
@@ -1604,7 +1606,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   ) async {
     currentVolume.value = volume;
     isBuffering.value = false;
-    _heartDuration = 0;
     position.value = seekTo?.inSeconds ?? 0;
     buffered.value = 0;
     danmakuController?.clear();
@@ -1624,7 +1625,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     final media = playbackMedia(
       dataSource.tracks,
       audioOnly: onlyPlayAudio.value,
-      start: _playbackResume?.pendingTarget ?? seekTo,
+      start: _playbackResume.pendingTarget ?? seekTo,
       options: {
         if (dataSource is FileSource)
           'cache': 'no'
@@ -1704,7 +1705,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
             : _lastBackupMedia;
         if (previous == null) return false;
         final start =
-            _playbackResume?.pendingTarget ??
+            _playbackResume.pendingTarget ??
             (player.current.isEmpty ? previous.start : player.state.position);
         final Media next;
         if (failed != null) {
@@ -1831,7 +1832,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
         final seconds = player.state.position.inSeconds;
         if (seconds != 0) {
-          makeHeartBeat(seconds, type: .status);
+          _recordProgress(seconds, event: .status);
         }
         // Listeners may synchronously change the source or release the player.
         _statusListeners.emit(playing ? .playing : .paused);
@@ -1843,7 +1844,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           playerStatus = .completed;
           _startWakeLockTimer();
 
-          makeHeartBeat(-1, type: .completed);
+          _recordProgress(-1, event: .finished);
           _statusListeners.emit(.completed);
         }
       }),
@@ -1872,7 +1873,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
           this.position.value = posInSeconds;
 
-          makeHeartBeat(posInSeconds);
+          _recordProgress(posInSeconds);
         }
 
         _positionListeners.emit(position);
@@ -2017,20 +2018,20 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (userInitiated) {
       if (processing ||
           _nativePosition == null ||
-          _playbackResume?.hasUserTarget == true) {
-        (_playbackResume ??= PlaybackResume()).selectByUser(position);
+          _playbackResume.hasUserTarget) {
+        _playbackResume.selectByUser(position);
         await _updatePlaybackResume();
         return;
       }
-      _playbackResume?.cancel();
-    } else if (processing || _playbackResume?.hasUserTarget == true) {
+      _playbackResume.cancel();
+    } else if (processing || _playbackResume.hasUserTarget) {
       return;
     }
     await _seekPlayer(position);
   }
 
   Future<void> _seekPlayer(Duration position) async {
-    _heartDuration = position.inSeconds;
+    _progress.anchor(position);
 
     danmakuController?.clear();
     try {
@@ -2060,18 +2061,18 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (processing ||
         _playerCount == 0 ||
         dataStatus.value != DataStatus.loaded ||
-        resume?.pendingTarget == null) {
+        resume.pendingTarget == null) {
       return null;
     }
     // 应用的 loaded 和 open Future 均早于原生就绪，不能用界面的预设位置确认。
     final position = _nativePosition;
     if (position == null) return null;
-    if (resume!.takeUserSeek() case final target?) {
+    if (resume.takeUserSeek() case final target?) {
       return _seekPlayer(target);
     }
     final userSelected = resume.hasUserTarget;
     if (resume.confirm(position)) {
-      _heartDuration = position.inSeconds;
+      _progress.anchor(position);
       if (!userSelected) {
         SmartDialog.showToast(
           tr('plugin.pl_player.controller.showtoast_761d1bcd'),
@@ -2821,69 +2822,48 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   void removeStatusListener(ValueChanged<PlayerStatus> listener) =>
       _statusListeners.remove(listener);
 
-  // 记录播放记录
-  Future<void>? makeHeartBeat(
-    int progress, {
-    HeartBeatType type = .playing,
-    bool isManual = false,
-    PlaybackResume? playbackResume,
-    dynamic aid,
-    dynamic bvid,
-    dynamic cid,
-    dynamic epid,
-    dynamic seasonId,
-    dynamic pgcType,
-    VideoType? videoType,
+  void _recordProgress(
+    int seconds, {
+    ProgressEvent event = ProgressEvent.position,
   }) {
-    // 旧页面退出时播放器可能已换源，指定视频的上报只读取该页的状态。
-    final resume = bvid != null || cid != null
-        ? playbackResume
-        : _playbackResume;
-    if (resume?.pendingTarget != null) {
-      return null;
-    }
-    if (!isManual && dataStatus.value != DataStatus.loaded) {
-      return null;
-    }
     if (isLive ||
         !enableHeart ||
-        progress == 0 ||
-        (playerStatus.isPaused && !isManual)) {
+        dataStatus.peek() != DataStatus.loaded ||
+        playerStatus.isPaused) {
+      return;
+    }
+    unawaited(_progress.tick(seconds, event: event));
+  }
+
+  Future<void>? flushProgress() {
+    final video = _progress.target;
+    if (video == null ||
+        isLive ||
+        !enableHeart ||
+        dataStatus.peek() != DataStatus.loaded) {
       return null;
     }
+    return _progress.flush(
+      video: video,
+      resume: _progress.resume,
+      position: Duration(milliseconds: positionInMilliseconds),
+      durationMs: playerStatus.isCompleted ? durationInMilliseconds : null,
+    );
+  }
 
-    Future<void> send() {
-      return VideoHttp.heartBeat(
-        aid: aid ?? _aid,
-        bvid: bvid ?? _bvid,
-        cid: cid ?? this.cid,
-        progress: progress,
-        epid: epid ?? _epid,
-        seasonId: seasonId ?? _seasonId,
-        subType: pgcType ?? _pgcType,
-        videoType: videoType ?? _videoType,
-      );
-    }
-
-    switch (type) {
-      case .playing:
-        if (progress - _heartDuration >= 5) {
-          _heartDuration = progress;
-          return send();
-        }
-      case .status:
-        if (progress - _heartDuration >= 2) {
-          _heartDuration = progress;
-          return send();
-        }
-      case .completed:
-        if (playerStatus.isCompleted &&
-            (durationInMilliseconds - positionInMilliseconds) <= 1000) {
-          progress = -1;
-        }
-        return send();
-    }
-    return null;
+  Future<void>? savePageProgress({
+    required ProgressVideo video,
+    required PlaybackResume resume,
+    required Duration position,
+    int? durationMs,
+  }) {
+    if (!enableHeart) return null;
+    return _progress.flush(
+      video: video,
+      resume: resume,
+      position: position,
+      durationMs: durationMs,
+    );
   }
 
   void setPlayRepeat(PlayRepeat type) {
@@ -3206,7 +3186,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         }
         await player.openMedia(
           player.current.last.copyWith(
-            start: _playbackResume?.pendingTarget ?? player.state.position,
+            start: _playbackResume.pendingTarget ?? player.state.position,
           ),
           play: load.autoplay && player.state.playing,
         );

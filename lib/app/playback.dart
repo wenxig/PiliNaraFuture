@@ -28,14 +28,7 @@ final _videoCommands = PlaybackTransport(
 void connectPlaybackTimer(Future<void> Function() quit) {
   playbackTimer.connect(
     video: _videoCommands,
-    flush: () {
-      final player = PlPlayerController.instance;
-      return player?.makeHeartBeat(
-        player.position.value,
-        type: .completed,
-        isManual: true,
-      );
-    },
+    flush: () => PlPlayerController.instance?.flushProgress(),
     exit: quit,
     paused: () =>
         SmartDialog.showToast(tr('ui_metadata.shutdown_timer.paused')),

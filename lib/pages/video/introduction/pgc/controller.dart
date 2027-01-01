@@ -325,7 +325,7 @@ class PgcIntroController extends CommonIntroController {
 
       videoDetailCtr
         ..plPlayerController.pause()
-        ..makeHeartBeat()
+        ..saveWatchProgress()
         ..onReset()
         ..epId = epId
         ..bvid = bvid

@@ -88,12 +88,12 @@ import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/progress.dart';
+import 'package:pilinarafuture/playback/resume.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/playback/tracks.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     hide Subtitle;
 import 'package:pilinarafuture/router/navigation.dart';
@@ -219,7 +219,7 @@ class VideoDetailController extends ViewModel
       playedTime = Duration(milliseconds: player.positionInMilliseconds);
     }
     if (isFileSource) cacheLocalProgress();
-    makeHeartBeat();
+    saveWatchProgress();
   }
 
   @override
@@ -2131,30 +2131,30 @@ class VideoDetailController extends ViewModel
     }
   }
 
-  void makeHeartBeat() {
-    if (plPlayerController.enableHeart &&
-        !plPlayerController.playerStatus.isCompleted &&
-        playedTime != null) {
-      try {
-        plPlayerController.makeHeartBeat(
-          data.timeLength != null
-              ? (data.timeLength! - playedTime!.inMilliseconds).abs() <= 1000
-                    ? -1
-                    : playedTime!.inSeconds
-              : playedTime!.inSeconds,
-          type: HeartBeatType.completed,
-          isManual: true,
-          playbackResume: _playbackResume,
+  void saveWatchProgress() {
+    final clock = playedTime;
+    final player = plPlayerController;
+    if (clock == null || !player.enableHeart) return;
+    if (player.playerStatus.isCompleted &&
+        player.matchesVideoSource(bvid: bvid, cid: cid.peek())) {
+      return;
+    }
+    unawaited(
+      player.savePageProgress(
+        video: ProgressVideo(
           aid: aid,
           bvid: bvid,
-          cid: cid.value,
-          epid: isUgc ? null : epId,
-          seasonId: isUgc ? null : seasonId,
-          pgcType: isUgc ? null : pgcType,
-          videoType: videoType,
-        );
-      } catch (_) {}
-    }
+          cid: cid.peek(),
+          episode: isUgc ? null : epId,
+          season: isUgc ? null : seasonId,
+          subtype: isUgc ? null : pgcType,
+          type: videoType,
+        ),
+        resume: _playbackResume,
+        position: clock,
+        durationMs: data.timeLength,
+      ),
+    );
   }
 
   void _disposeOwnedResources() {

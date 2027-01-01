@@ -722,7 +722,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     // 4. 处理播放器实例
     if (plPlayerController != null) {
-      videoDetailController.makeHeartBeat();
+      videoDetailController.saveWatchProgress();
       plPlayerController!
         ..removeStatusListener(playerListener)
         ..removePositionListener(positionListener);

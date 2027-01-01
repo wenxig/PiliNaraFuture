@@ -28,11 +28,11 @@ import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
+import 'package:pilinarafuture/playback/progress.dart';
+import 'package:pilinarafuture/playback/resume.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -592,13 +592,10 @@ void main() {
       expect(resume.pendingTarget, Duration.zero);
       controller.enableHeart = true;
       expect(
-        controller.makeHeartBeat(
-          6,
-          type: HeartBeatType.completed,
-          isManual: true,
-          playbackResume: resume,
-          bvid: 'BV1test',
-          cid: 1,
+        controller.savePageProgress(
+          video: const ProgressVideo(bvid: 'BV1test', cid: 1),
+          resume: resume,
+          position: const Duration(seconds: 6),
         ),
         isNull,
       );
@@ -610,13 +607,10 @@ void main() {
         ..emit(const Duration(seconds: 2));
       expect(resume.pendingTarget, isNull);
       await tester.runAsync(() async {
-        await controller.makeHeartBeat(
-          2,
-          type: HeartBeatType.completed,
-          isManual: true,
-          playbackResume: resume,
-          bvid: 'BV1test',
-          cid: 1,
+        await controller.savePageProgress(
+          video: const ProgressVideo(bvid: 'BV1test', cid: 1),
+          resume: resume,
+          position: const Duration(seconds: 2),
         );
       });
       expect(reportedProgress, [2]);
@@ -664,13 +658,10 @@ void main() {
         ..emit(const Duration(seconds: 2));
       controller.enableHeart = true;
       await tester.runAsync(() async {
-        await controller.makeHeartBeat(
-          2,
-          type: HeartBeatType.completed,
-          isManual: true,
-          playbackResume: resume,
-          bvid: 'BV1test',
-          cid: 1,
+        await controller.savePageProgress(
+          video: const ProgressVideo(bvid: 'BV1test', cid: 1),
+          resume: resume,
+          position: const Duration(seconds: 2),
         );
       });
       expect(reportedProgress, [2]);
