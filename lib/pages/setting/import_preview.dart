@@ -1,19 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/domain/import_cancelled.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
-
-class SettingsImportCancelled implements Exception {
-  const SettingsImportCancelled();
-}
 
 Future<void> previewSettingsImport(
   BuildContext context,
   Map<String, dynamic> input,
 ) async {
-  if (!context.mounted) throw const SettingsImportCancelled();
+  if (!context.mounted) throw const ImportCancelled();
   final preview = appStorage.prepareSettingsImport(input);
   final labels = {
     for (final (node, path) in catalogEntries())
@@ -61,6 +58,6 @@ Future<void> previewSettingsImport(
       ],
     ),
   );
-  if (merge == null) throw const SettingsImportCancelled();
+  if (merge == null) throw const ImportCancelled();
   await preview.apply(merge: merge);
 }

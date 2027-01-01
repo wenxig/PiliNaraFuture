@@ -11,17 +11,16 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/import_cancelled.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/danmaku/data/rules.dart';
 import 'package:pilinarafuture/features/danmaku/presentation/local_senders.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dm_block_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
-import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/pages/danmaku_block/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
@@ -60,22 +59,6 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
   void dispose() {
     _tabs.dispose();
     DanmakuOptions.saveFilterEnabled();
-    if (_controller.hasLoadedRules) {
-      final ruleFilter = RuleFilter.fromRuleTypeEntries(
-        _controller.rules,
-        onInvalid: (rule, trace) {
-          final text = rule.filter;
-          final label = text.length <= 40
-              ? text
-              : '${text.substring(0, 40)}...';
-          SmartDialog.showToast(
-            tr('models.user.danmaku_rule.showtoast_8b5ed1c4', [label]),
-          );
-          Utils.reportError('Invalid danmaku regular expression', trace);
-        },
-      );
-      saveLocalChange(() => danmakuRules.replaceSynced(ruleFilter));
-    }
     super.dispose();
   }
 
@@ -102,7 +85,17 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
                 title: tr('pages.danmaku_block.view.title_7a23b5ec'),
                 onExport: () =>
                     Utils.jsonEncoder.convert(_controller.exportRules()),
-                onImport: _controller.importDanmakuFilter,
+                onImport: (input) async {
+                  final saved = await _controller.restore(
+                    input,
+                    (add, remove) => showConfirmDialog(
+                      context: context,
+                      title: Text(tr('danmaku.block.review')),
+                      content: Text(tr('danmaku.block.changes', [add, remove])),
+                    ),
+                  );
+                  if (!saved) throw const ImportCancelled();
+                },
                 localFileName: () => 'danmaku_block',
               );
             },
@@ -136,12 +129,23 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
                   (e) => SignalBuilder(
                     builder: (_) => Tab(
                       text: _controller.hasLoadedRules
-                          ? '${e.label}(${_controller.rules[e.index].length})'
+                          ? '${e.label}(${_controller.rules[e.index].value.length})'
                           : e.label,
                     ),
                   ),
                 )
                 .toList(),
+          ),
+          SignalBuilder(
+            builder: (_) {
+              final message = _controller.progress.value;
+              return MotionSize(
+                alignment: Alignment.topCenter,
+                child: message == null
+                    ? const SizedBox(width: double.infinity)
+                    : LinearProgressIndicator(semanticsLabel: message),
+              );
+            },
           ),
           MotionSize(
             alignment: Alignment.topCenter,
@@ -191,7 +195,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
                           ),
                           Success() => tabViewBuilder(
                             e.index,
-                            _controller.rules[e.index],
+                            _controller.rules[e.index].value,
                           ),
                         },
                       ),
@@ -234,11 +238,11 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
           onPressed: () => showConfirmDialog(
             context: context,
             title: Text(tr('pages.danmaku_block.view.text_657597d8')),
-            onConfirm: () =>
-                _controller.danmakuFilterDel(tabIndex, itemIndex, item.id),
+            onConfirm: () => _controller.remove(item),
           ),
         );
         return ListTile(
+          key: ValueKey(item.id),
           title: Text(
             item.filter,
             style: Theme.of(context).textTheme.bodyMedium,
@@ -253,10 +257,8 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
                       tooltip: tr('pages.danmaku_block.view.tooltip_05183656'),
                       icon: const Icon(Icons.edit_outlined),
                       onPressed: () => _showAddDialog(
-                        DmBlockType.values[_tabs.index],
-                        initFilter: item.filter,
-                        itemIndex: itemIndex,
-                        itemId: item.id,
+                        DmBlockType.values[tabIndex],
+                        original: item,
                       ),
                     ),
                     child,
@@ -269,12 +271,10 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
 
   void _showAddDialog(
     DmBlockType type, {
-    String initFilter = '',
-    int? itemIndex,
-    int? itemId,
+    SimpleRule? original,
   }) {
     if (!_controller.ensureRulesLoaded()) return;
-    assert((itemIndex == null) == (itemId == null));
+    final initFilter = original?.filter ?? '';
     String filter = initFilter;
     final hintText = switch (type) {
       DmBlockType.keyword => tr('pages.danmaku_block.view.hinttext_ad59f8ba'),
@@ -287,7 +287,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
       builder: (context) => AlertDialog(
         title: Text(
           tr('pages.danmaku_block.view.text_30697ad2', [
-            itemId != null
+            original != null
                 ? tr('pages.danmaku_block.view.argument_05183656')
                 : tr('pages.danmaku_block.view.argument_b9fa2ae8'),
             type.label,
@@ -311,7 +311,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => finishRoute(context),
             child: Text(
               tr('pages.danmaku_block.view.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
@@ -320,23 +320,17 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
           TextButton(
             child: Text(tr('pages.danmaku_block.view.text_fac2a67a')),
             onPressed: () async {
-              if (filter != initFilter) {
-                Navigator.pop(context);
-                if (itemId != null) {
-                  await _controller.danmakuFilterDel(
-                    type.index,
-                    itemIndex!,
-                    itemId,
-                  );
-                }
-                await _controller.danmakuFilterAdd(
+              if (filter.trim().isNotEmpty && filter != initFilter) {
+                if (!finishRoute(context)) return;
+                await _controller.save(
                   filter: filter,
-                  type: type.index,
+                  type: type,
+                  original: original,
                 );
               } else {
                 SmartDialog.showToast(
                   tr('pages.danmaku_block.view.showtoast_d1ab55b3', [
-                    filter.isEmpty
+                    filter.trim().isEmpty
                         ? tr('pages.danmaku_block.view.argument_8f1ac1c9')
                         : tr('pages.danmaku_block.view.argument_a5086221'),
                   ]),

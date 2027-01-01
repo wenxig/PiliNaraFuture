@@ -1,16 +1,17 @@
-import 'package:flutter/widgets.dart' show BuildContext;
-import 'package:pilinarafuture/pages/setting/import_preview.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:convert';
 
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
-import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/storage/local_storage.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:webdav_client/webdav_client.dart' as webdav;
+
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/import_cancelled.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/setting/import_preview.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
+import 'package:pilinarafuture/utils/device_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 typedef _WebDavConfig = ({
   String uri,
@@ -133,7 +134,7 @@ class WebDav {
           context,
           jsonDecode(utf8.decode(data)) as Map<String, dynamic>,
         );
-      } on SettingsImportCancelled {
+      } on ImportCancelled {
         return;
       }
       SmartDialog.showToast(tr('pages.webdav.webdav.showtoast_9161dcfa'));

@@ -16,6 +16,7 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/domain/import_cancelled.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/import_preview.dart';
 import 'package:pilinarafuture/utils/config_archive.dart';
@@ -112,7 +113,7 @@ Future<void> importFromClipBoard<T>(
         SmartDialog.showToast(
           tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
         );
-      } on SettingsImportCancelled {
+      } on ImportCancelled {
         return;
       } catch (e) {
         SmartDialog.showToast(
@@ -151,7 +152,7 @@ Future<void> importFromLocalFile<T>({
       SmartDialog.showToast(
         tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
       );
-    } on SettingsImportCancelled {
+    } on ImportCancelled {
       return;
     } catch (e) {
       SmartDialog.showToast(
@@ -217,7 +218,7 @@ void importFromInput<T>(
                   tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
                 );
                 return;
-              } on SettingsImportCancelled {
+              } on ImportCancelled {
                 return;
               } catch (e) {
                 forceErrorText = '导入失败：$e';
@@ -320,7 +321,7 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
               ]),
       );
     }
-  } on SettingsImportCancelled {
+  } on ImportCancelled {
     return;
   } catch (e) {
     SmartDialog.showToast(

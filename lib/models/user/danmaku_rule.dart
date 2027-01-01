@@ -1,10 +1,13 @@
+import 'package:collection/collection.dart';
+
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
-import 'package:collection/collection.dart';
 
 class RuleFilter {
   static final _regExp = RegExp(r'^/(.*)/$');
 
+  static RegExp compile(String raw) =>
+      RegExp(_regExp.matchAsPrefix(raw)?.group(1) ?? raw, caseSensitive: false);
   final List<String> _dmFilterString;
   final List<RegExp> _dmRegExp;
   final Set<String> _dmUid;
@@ -33,10 +36,8 @@ class RuleFilter {
   }) {
     final dmRegExp = <RegExp>[];
     for (final e in rules[1]) {
-      final raw = e.filter;
-      final normalized = _regExp.matchAsPrefix(raw)?.group(1) ?? raw;
       try {
-        dmRegExp.add(RegExp(normalized, caseSensitive: false));
+        dmRegExp.add(compile(e.filter));
       } on FormatException catch (_, trace) {
         onInvalid(e, trace);
       }
