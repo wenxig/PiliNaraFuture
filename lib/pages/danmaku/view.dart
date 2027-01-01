@@ -47,7 +47,12 @@ class PlDanmaku extends StatelessWidget {
               ? Opacity(
                   opacity: playerController.danmakuOpacity.value,
                   child: FullDanmakuPlayback(
-                    config: this,
+                    key: ValueKey((playerController, cid, isFileSource)),
+                    player: playerController,
+                    cid: cid,
+                    file: isFileSource,
+                    size: size,
+                    notFullscreen: notFullscreen,
                     revision: playerController.fullDanmakuSettings.value,
                   ),
                 )
