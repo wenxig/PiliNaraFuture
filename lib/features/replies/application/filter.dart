@@ -7,6 +7,7 @@ import 'package:pilinarafuture/features/replies/application/review.dart';
 import 'package:pilinarafuture/features/replies/data/avatar_model.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
 import 'package:pilinarafuture/features/replies/data/review_preferences.dart';
+import 'package:pilinarafuture/features/replies/domain/hidden.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/features/replies/domain/rules.dart';
 import 'package:pilinarafuture/observability/performance.dart';
@@ -14,12 +15,8 @@ import 'package:pilinarafuture/observability/performance.dart';
 export 'package:pilinarafuture/models_new/reply/sample.dart'
     show ReplySample, Json;
 
-class FilteredReply {
-  const FilteredReply(this.sample, this.decision);
-
-  final ReplySample sample;
-  final Json decision;
-}
+export 'package:pilinarafuture/features/replies/domain/hidden.dart'
+    show FilteredReply;
 
 typedef _ReviewKey = (ReplySample sample, String? intro);
 
@@ -65,7 +62,7 @@ class ReplyFilter extends ChangeNotifier {
   // Includes pagination-time rules as well as AI decisions; independent of
   // whether the user opted into the AI processing log.
   final filteredChanges = ValueNotifier<int>(0);
-  final _hidden = <(String, String), FilteredReply>{};
+  final _hidden = HiddenReplies();
   final _acquitted = <(String, String)>{};
   final _acquitting = <(String, String), Future<void>>{};
   final _reads = <Future<bool>>{};
@@ -94,35 +91,20 @@ class ReplyFilter extends ChangeNotifier {
     String oid, {
     int? replyType,
     String? rootId,
-  }) => _hidden.values.toList().reversed.where((record) {
-    final sample = record.sample;
-    return sample.oid == oid &&
-        (replyType == null ||
-            sample.replyType == null ||
-            sample.replyType == 0 ||
-            sample.replyType == replyType) &&
-        (rootId == null || sample.rootId == rootId || sample.id == rootId);
-  }).toList();
+  }) => _hidden.rows(oid, replyType: replyType, rootId: rootId);
+  int filteredCount(String oid, {int? replyType, String? rootId}) =>
+      _hidden.count(oid, replyType: replyType, rootId: rootId);
 
-  void _remember(ReplySample sample, Json decision) {
+  void _remember(ReplySample sample, Json decision, String? intro) {
     final key = _key(sample);
     if (!ReplyFeedback.validIdentity(key)) return;
-    if (decision['filtered'] == true &&
-        !(decision['origin'] == 'ai' && isAcquitted(key))) {
-      final previous = _hidden[key];
-      if (previous != null &&
-          previous.decision['reason'] == decision['reason'] &&
-          previous.decision['origin'] == decision['origin'] &&
-          previous.sample.text == sample.text) {
-        return;
-      }
-      _hidden.remove(key);
-      if (_hidden.length >= 1000) _hidden.remove(_hidden.keys.first);
-      _hidden[key] = FilteredReply(sample, decision);
-    } else if (_hidden.remove(key) == null) {
-      return;
-    }
-    filteredChanges.value++;
+    final hidden =
+        decision['filtered'] == true &&
+        !(decision['origin'] == 'ai' && isAcquitted(key));
+    final changed = hidden
+        ? _hidden.remember(FilteredReply(sample, decision, intro: intro))
+        : _hidden.remove(key);
+    if (changed) filteredChanges.value++;
   }
 
   Future<void> acquit(Json comment, Json decision) {
@@ -137,7 +119,7 @@ class ReplyFilter extends ChangeNotifier {
         await ReplyFeedback.acquit(key, comment, verdict);
         if (_disposed || _session != session) return;
         _acquitted.add(key);
-        if (_hidden[key]?.decision['origin'] == 'ai') {
+        if (_hidden[key]?.automatic == true) {
           _hidden.remove(key);
           filteredChanges.value++;
         }
@@ -161,7 +143,7 @@ class ReplyFilter extends ChangeNotifier {
     _stopWatching = reviewPreferences.watch(
       rulesChanged: () {
         _currentRules = null;
-        _invalidate();
+        _invalidate(rulesChanged: true);
       },
       policyChanged: () => _apply(reviewPreferences.policy),
     );
@@ -239,16 +221,13 @@ class ReplyFilter extends ChangeNotifier {
     _invalidate();
   }
 
-  void _invalidate({bool clearRules = false}) {
+  void _invalidate({bool clearRules = false, bool rulesChanged = false}) {
     _revision++;
     _cache.clear();
-    final oldSize = _hidden.length;
-    if (clearRules) {
-      _hidden.clear();
-    } else {
-      _hidden.removeWhere((_, record) => record.decision['origin'] == 'ai');
-    }
-    if (_hidden.length != oldSize) filteredChanges.value++;
+    final changed = clearRules
+        ? _hidden.clear()
+        : _hidden.invalidate(rules: rulesChanged ? _rules : null);
+    if (changed) filteredChanges.value++;
     notifyListeners();
   }
 
@@ -261,23 +240,27 @@ class ReplyFilter extends ChangeNotifier {
     void Function(T)? onRemoved,
   }) {
     if (_disposed) return;
+    var changed = false;
+    final rules = _rules;
     rows.removeWhere((row) {
       final comment = sample(row);
-      final rule = _rules.match(comment, intro: intro);
+      final key = _key(comment);
+      final rule = rules.match(comment, intro: intro);
       if (rule == null || !rule.filtered) {
-        if (_hidden[_key(comment)]?.decision['origin'] == 'rule') {
-          _remember(comment, const {'filtered': false});
+        if (_hidden[key]?.automatic == false) {
+          _hidden.remove(key);
+          changed = true;
         }
         return false;
       }
-      _remember(comment, {
-        'origin': 'rule',
-        'filtered': true,
-        'reason': rule.reason,
-      });
+      if (ReplyFeedback.validIdentity(key) &&
+          _hidden.remember(FilteredReply.byRule(comment, rule, intro))) {
+        changed = true;
+      }
       onRemoved?.call(row);
       return true;
     });
+    if (changed) filteredChanges.value++;
   }
 
   // Callers outside the list (tests, manual checks and feedback) need the
@@ -387,7 +370,9 @@ class ReplyFilter extends ChangeNotifier {
             ? {...verdict, 'filtered': false, 'acquitted': true}
             : verdict;
         if (active()) {
-          if (!manual && revision == _revision) _remember(sample, result);
+          if (!manual && revision == _revision) {
+            _remember(sample, result, intro);
+          }
           if (verdict['origin'] == 'ai' &&
               policy.logging &&
               this.policy.logging) {

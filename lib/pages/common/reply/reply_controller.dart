@@ -84,7 +84,9 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
   late final Signal<ReplySortType> sortType;
   late Mode mode;
 
-  final _drafts = ReplyDrafts<RichTextItem>();
+  final _drafts = ReplyDrafts<RichTextItem>(
+    session: () => activeAccounts.mainRevision.value,
+  );
 
   Int64? upMid;
   final _index = ReplyPageIndex();
@@ -245,12 +247,14 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
     final target = oid ?? item!.oid.toInt();
     final parent = oid != null ? 0 : item!.id.toInt();
     final type = replyType ?? item?.type.toInt() ?? this.replyType;
+    final author = activeAccounts.mainRevision.value;
     final draft = _drafts.open((oid: target, type: type, parent: parent));
     final origin = playback;
     final navigator = Navigator.of(context);
     final posted = await navigator.push(
       PublishRoute<ReplyInfo>(
         pageBuilder: (_, _, _) => ReplyPage(
+          author: author,
           hint: hint,
           oid: target,
           root: parent,
@@ -264,7 +268,7 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
         ),
       ),
     );
-    if (posted == null) return null;
+    if (posted == null || !draft.current) return null;
     draft.discard();
     if (disposed || (origin != null && !origin.active())) return null;
     if (enableCommAntifraud && navigator.mounted) {

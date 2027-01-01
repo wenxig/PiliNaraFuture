@@ -10,11 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/features/replies/application/review.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
 import 'package:pilinarafuture/features/replies/data/worker.dart';
+import 'package:pilinarafuture/features/replies/presentation/ai_reply_filter.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     as pb;
 import 'package:pilinarafuture/models_new/reply/reply.dart';

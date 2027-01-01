@@ -1,8 +1,11 @@
 import 'dart:math' show max;
 
 import 'package:chat_bottom_container/chat_bottom_container.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/publish_panel_type.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -29,6 +32,16 @@ abstract class CommonPublishPage<T> extends StatefulWidget {
 abstract class CommonPublishPageState<T extends CommonPublishPage>
     extends State<T>
     with WidgetsBindingObserver {
+  int get openingAuthor => activeAccounts.mainRevision.value;
+  late final int _author;
+  bool get ownsEditor =>
+      mounted && activeAccounts.mainRevision.value == _author;
+  bool confirmAuthor() {
+    if (ownsEditor) return true;
+    if (mounted) SmartDialog.showToast(tr('publish.accountChanged'));
+    return false;
+  }
+
   late bool _paused = false;
   late final FocusNode focusNode;
   late final ChatBottomPanelContainerController<PanelType> controller;
@@ -52,6 +65,7 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
   @override
   void initState() {
     super.initState();
+    _author = openingAuthor;
     final panelType = widget.panelType;
     this.panelType = Signal(panelType);
     controller = ChatBottomPanelContainerController<PanelType>(
@@ -86,7 +100,7 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
   @override
   void dispose() {
     _stopWaiting();
-    if (!hasPub) {
+    if (!hasPub && ownsEditor) {
       onSave();
     }
     focusNode.dispose();
@@ -220,7 +234,7 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
   Future<void> submit() => publishOnce(onPublish);
 
   Future<void> publishOnce(Future<void> Function() task) async {
-    if (!mounted || hasPub || _publishing.peek()) return;
+    if (hasPub || _publishing.peek() || !confirmAuthor()) return;
     _publishing.value = true;
     try {
       await task();

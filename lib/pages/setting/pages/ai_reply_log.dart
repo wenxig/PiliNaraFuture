@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
+import 'package:pilinarafuture/features/replies/presentation/filtered_replies.dart';
 import 'package:pilinarafuture/i18n/reply_strings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 

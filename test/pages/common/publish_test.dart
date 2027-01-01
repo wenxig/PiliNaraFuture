@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/pages/common/publish/common_text_pub_page.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
 
 class _Composer extends CommonTextPubPage {
   const _Composer({super.key, super.onSave}) : super(initialValue: 'draft');
@@ -36,6 +39,46 @@ void main() {
     localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
     addTearDown(Hive.close);
   });
+  testWidgets(
+    'a playback-only switch preserves the editor, changing the author cancels it even after switching back',
+    (tester) async {
+      final key = GlobalKey<_ComposerState>();
+      final drafts = <String>[];
+      LoginAccount account(String id) => LoginAccount(
+        BiliCookieJar.fromJson({'DedeUserID': id}),
+        null,
+        null,
+        null,
+        'test',
+      );
+      final owner = account('17');
+      final other = account('42');
+      activeAccounts.apply({.main: owner}, hasLogin: true);
+      addTearDown(() => activeAccounts.restore([]));
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: FlutterSmartDialog.init(),
+          home: _Composer(key: key, onSave: drafts.add),
+        ),
+      );
+      final editor = key.currentState!;
+      activeAccounts.apply({.video: other}, hasLogin: true);
+      expect(editor.ownsEditor, isTrue);
+      activeAccounts
+        ..apply({.main: other}, hasLogin: true)
+        ..apply({.main: owner}, hasLogin: true);
+      expect(editor.ownsEditor, isFalse);
+      await editor.submit();
+      expect(editor.posts, isEmpty);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+      expect(drafts, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'focus waits for the real transition and is cancelled by an early pop',
     (tester) async {

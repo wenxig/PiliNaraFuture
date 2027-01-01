@@ -5,16 +5,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/application/tree.dart';
 import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show MainListReply, ReplyInfo;
+    show MainListReply, ReplyInfo, DialogListReply;
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
+import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 
 class _Controller extends MainReplyController {
@@ -81,7 +83,59 @@ class _Changing extends VideoReplyController {
   );
 }
 
+class _Thread extends VideoReplyReplyController {
+  _Thread()
+    : super(
+        hasRoot: true,
+        id: null,
+        oid: 4,
+        rpid: Int64.ONE,
+        dialog: null,
+        replyType: 1,
+      );
+
+  int reads = 0;
+  @override
+  ReplySortType get prefSortType => .time;
+
+  @override
+  Future<LoadingState<ThreadPage>> customGetData() async {
+    final page = DialogListReply(
+      replies: [ReplyInfo(id: Int64(2 + reads++), parent: Int64.ONE)],
+    );
+    return Success(ThreadPage.dialog(page));
+  }
+}
+
 void main() {
+  test(
+    'refresh discards old tree, gaps and focus even when showing the flat list',
+    () async {
+      final thread = _Thread()..start();
+      addTearDown(thread.dispose);
+      await thread.queryData();
+      for (final treeMode in [false, true]) {
+        final row = thread.loadingState.peek().dataOrNull!.single;
+        final before = thread.reads;
+        thread.removedReply[row.id] = row;
+        thread.replyTree.value = ReplyTree.build(
+          data: [row],
+          removed: {},
+          rootId: Int64.ONE,
+        );
+        thread.showReplyTree = treeMode;
+        thread.jumpTarget.value = row;
+        await thread.onRefresh();
+        expect(thread.reads, before + 1);
+        expect(thread.replyTree.peek(), isNull);
+        expect(thread.jumpTarget.peek(), isNull);
+        expect(thread.removedReply, isEmpty);
+        expect(thread.showReplyTree, isFalse);
+        expect(thread.loadingState.peek().dataOrNull!.single.id, isNot(row.id));
+      }
+    },
+  );
+
   test('关闭楼中楼后立即可以重开，跨列表无需等待，失败或页面释放均不残留入口', () async {
     final first = _Changing(_Source())..start();
     final other = _Changing(_Source())..start();

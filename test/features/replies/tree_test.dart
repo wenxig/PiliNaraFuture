@@ -27,6 +27,36 @@ ReplyTree _project(
 List<int> _ids(ReplyTree tree) => tree.map((n) => n.reply.id.toInt()).toList();
 
 void main() {
+  test('a downstream reply stays with its parent during cycle repair', () {
+    final tree = _project([_row(4, 3), _row(3, 2), _row(2, 3), _row(5, 2)]);
+    expect(_ids(tree), [3, 2, 5, 4]);
+    expect(tree[3].parent, same(tree[0]));
+    expect(tree[2].parent, same(tree[1]));
+  });
+  test('an unresolved dialog and its direct children use one placeholder', () {
+    for (final reverse in [false, true]) {
+      final rows = [_row(10, 9), _row(3, 2), _row(7, 6)];
+      final tree = _project(reverse ? rows.reversed.toList() : rows);
+      expect(_ids(tree), [2, 3, 6, 7, 9, 10]);
+      expect(tree[0].reason, ReasonType.deleted);
+      expect(tree[2].parent, same(tree[0]));
+      expect(tree[4].parent, same(tree[0]));
+    }
+  });
+  test('stale objects cannot change refreshed rows, including local IDs', () {
+    final live = _row(2, 1);
+    final local = _row(0, 0);
+    final tree = _project([live, local, local]);
+    expect(tree, hasLength(2));
+    expect(tree.removeReply(_row(2, 1)), isFalse);
+    expect(tree.removeReply(_row(0, 0)), isFalse);
+    expect(tree.insert(_row(3, 2), parent: _row(2, 1)), isFalse);
+    expect(tree.insert(_row(2, 1)), isFalse);
+    expect(tree.removeReply(local), isTrue);
+    expect(tree.insert(local), isTrue);
+    expect(tree.insert(local), isFalse);
+  });
+
   test('a 10000-level chain can be folded and reopened without recursion', () {
     final rows = List.generate(10000, (i) => _row(i + 2, i + 1));
     final tree = _project(rows, fold: 2);

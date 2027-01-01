@@ -8,11 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
-import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
+import 'package:pilinarafuture/features/replies/domain/hidden.dart';
+import 'package:pilinarafuture/features/replies/presentation/ai_reply_filter.dart';
+import 'package:pilinarafuture/features/replies/presentation/filtered_replies.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_log.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -80,6 +82,70 @@ void main() {
     await ReplyFilter.shutdown();
     await Hive.close();
     await directory.delete(recursive: true);
+  });
+
+  test('one page produces one notification, unchanged rows none, changed rules refresh the count', () async {
+    final filter = ReplyFilter();
+    addTearDown(filter.dispose);
+    var changes = 0;
+    filter.filteredChanges.addListener(() => changes++);
+    for (var i = 0; i < 2; i++) {
+      final input = [rule, other];
+      filter.prune(input, (row) => row);
+      expect(input, isEmpty);
+      expect(changes, 1);
+    }
+    expect(filter.filteredCount('456', replyType: 1, rootId: '93'), 1);
+    expect(filter.filteredCount('456', replyType: 11), 0);
+    expect(filter.filteredCount('456', rootId: '92'), 0);
+    await prefs.write(K.banWordForReply.to('different'));
+    await Future<void>.delayed(Duration.zero);
+    expect(changes, 2);
+    expect(filter.filteredCount('456'), 0);
+    expect(filter.filteredFor('457'), isEmpty);
+  });
+
+  test(
+    'rule changes keep the intro context and an independent blocked reason',
+    () async {
+      await prefs.write(K.filterIntro.to(true));
+      addTearDown(() => prefs.write(K.filterIntro.clear));
+      addTearDown(() => prefs.write(K.blackMids.clear));
+      final filter = ReplyFilter();
+      addTearDown(filter.dispose);
+      filter
+        ..prune([rule], (row) => row, intro: rule.text)
+        ..prune([other], (row) => row);
+      await prefs.write(K.blackMids.to({791}));
+      await prefs.write(K.banWordForReply.to('unmatched'));
+      await Future<void>.delayed(Duration.zero);
+      expect(filter.filteredFor('456').single.decision['reason'], '评论复制简介');
+      expect(filter.filteredFor('457').single.decision['reason'], '全局黑名单');
+      await prefs.write(K.filterIntro.to(false));
+      await Future<void>.delayed(Duration.zero);
+      expect(filter.filteredFor('456'), isEmpty);
+      expect(filter.filteredCount('457'), 1);
+    },
+  );
+
+  test('eviction and refreshing a record update both subject indexes', () {
+    final hidden = HiddenReplies(limit: 2);
+    FilteredReply row(ReplySample sample, String reason) =>
+        FilteredReply(sample, {'reason': reason});
+    hidden
+      ..remember(row(ai, 'first'))
+      ..remember(row(other, 'second'))
+      ..remember(row(ai, 'new'))
+      ..remember(row(rule, 'third'));
+    expect(hidden.count('457'), 0);
+    expect(hidden.rows('457'), isEmpty);
+    expect(hidden.count('456'), 2);
+    expect(hidden.rows('456').map((r) => r.sample), [rule, ai]);
+    expect(hidden.rows('456', rootId: '92').single.decision['reason'], 'new');
+    expect(hidden.remove(('456', '102')), isTrue);
+    expect(hidden.count('456'), 1);
+    expect(hidden.clear(), isTrue);
+    expect(hidden.count('456'), 0);
   });
 
   test('changing accounts invalidates unfinished work and clears only transient history', () async {

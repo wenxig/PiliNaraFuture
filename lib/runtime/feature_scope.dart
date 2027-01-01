@@ -19,9 +19,10 @@ extension FeatureAccess on BuildContext {
   T readFeature<T extends Object>() => maybeReadFeature<T>() ?? _missing<T>();
 
   /// React only to session replacement. Use signals for its individual fields.
-  T watchFeature<T extends Object>() =>
-      dependOnInheritedWidgetOfExactType<FeatureScope<T>>()?.value ??
-      _missing<T>();
+  T? maybeWatchFeature<T extends Object>() =>
+      dependOnInheritedWidgetOfExactType<FeatureScope<T>>()?.value;
+
+  T watchFeature<T extends Object>() => maybeWatchFeature<T>() ?? _missing<T>();
 
   Never _missing<T>() =>
       throw FlutterError('No FeatureScope<$T> above $widget');

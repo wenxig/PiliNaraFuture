@@ -27,7 +27,11 @@ class FilteredRepliesButton extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: filter.filteredChanges,
       builder: (context, _, _) {
-        final count = _rows(filter).length;
+        final count = filter.filteredCount(
+          oid,
+          replyType: replyType,
+          rootId: rootId,
+        );
         return FloatingActionButton.small(
           heroTag: null,
           tooltip: count == 0

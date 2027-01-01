@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
+import 'package:pilinarafuture/features/replies/presentation/ai_reply_filter.dart';
 
 void main() {
   const first = ValueKey('first');

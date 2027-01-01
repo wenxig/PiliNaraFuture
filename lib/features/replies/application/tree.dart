@@ -9,12 +9,19 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
 enum ReasonType { deleted, blocked }
 
 final class ReplyTreeNode {
-  ReplyTreeNode._(this.reply, this.parent, this.reason)
-    : depth = parent == null ? 0 : parent.depth + 1;
+  ReplyTreeNode._(this.reply, [this.reason]);
 
   final ReplyInfo reply;
-  final int depth;
-  final ReplyTreeNode? parent;
+  int _depth = -1;
+  int get depth => _depth;
+  ReplyTreeNode? _parent;
+  ReplyTreeNode? get parent => _parent;
+
+  void _adopt(ReplyTreeNode child) {
+    child._parent = this;
+    (_children ??= []).add(child);
+  }
+
   ReasonType? reason;
   int collapsed = 0;
   List<ReplyTreeNode>? _children;
@@ -40,7 +47,25 @@ final class ReplyTree extends Iterable<ReplyTreeNode> {
   ReplyTree._();
 
   final _vis = <ReplyTreeNode>[];
-  final _nodes = HashMap<ReplyInfo, ReplyTreeNode>.identity();
+  final _nodes = HashMap<Int64, ReplyTreeNode>();
+  Map<ReplyInfo, ReplyTreeNode>? _locals;
+
+  ReplyTreeNode? _find(ReplyInfo reply) {
+    if (reply.id.isZero) return _locals?[reply];
+    final node = _nodes[reply.id];
+    return identical(node?.reply, reply) ? node : null;
+  }
+
+  ReplyTreeNode? _register(ReplyInfo reply) {
+    final id = reply.id;
+    if (id.isZero) {
+      final local = _locals ??= HashMap.identity();
+      if (local.containsKey(reply)) return null;
+      return local[reply] = ReplyTreeNode._(reply);
+    }
+    if (_nodes.containsKey(id)) return null;
+    return _nodes[id] = ReplyTreeNode._(reply);
+  }
 
   @override
   Iterator<ReplyTreeNode> get iterator => _vis.iterator;
@@ -55,60 +80,7 @@ final class ReplyTree extends Iterable<ReplyTreeNode> {
     required Int64 rootId,
     required Map<Int64, ReplyInfo> removed,
     int foldDepth = 0,
-  }) {
-    final tree = ReplyTree._();
-    final source = _ThreadSource(rootId)..collect(data, removed);
-    final pending = <(ReplyInfo, ReplyTreeNode?, ReplyTreeNode?)>[];
-    final reason = source.reason.isEmpty ? null : source.reason;
-
-    void enqueue(Int64 id, ReplyTreeNode? parent, ReplyTreeNode? folded) {
-      final children = source.children[id];
-      if (children == null) return;
-      for (var i = 1; i < children.length; i++) {
-        if (_compare(children[i - 1], children[i]) > 0) {
-          children.sort(_compare);
-          break;
-        }
-      }
-      for (var i = children.length - 1; i >= 0; i--) {
-        pending.add((children[i], parent, folded));
-      }
-    }
-
-    void walk() {
-      while (pending.isNotEmpty) {
-        final (reply, parent, folded) = pending.removeLast();
-        if (tree._nodes.containsKey(reply)) continue;
-        final node = ReplyTreeNode._(reply, parent, reason?[reply.id]);
-        tree._nodes[reply] = node;
-        if (parent != null) {
-          (parent._children ??= []).add(node);
-        }
-        if (folded == null) {
-          tree._vis.add(node);
-        } else {
-          folded.collapsed++;
-        }
-        if (!reply.id.isZero) {
-          final foldHere = foldDepth > 0 && node.depth == foldDepth;
-          enqueue(reply.id, node, foldHere ? node : folded);
-        }
-      }
-    }
-
-    enqueue(rootId, null, null);
-    walk();
-    // A malformed cycle may have no path to the root. Preserve every real
-    // comment once, breaking only the unreachable edge for presentation.
-    if (tree._nodes.length < source.rows.length) {
-      for (final row in source.rows) {
-        if (tree._nodes.containsKey(row)) continue;
-        pending.add((row, null, null));
-        walk();
-      }
-    }
-    return tree;
-  }
+  }) => _TreeBuilder(rootId).build(data, removed, foldDepth);
 
   int _end(int index) {
     final depth = _vis[index].depth;
@@ -148,11 +120,13 @@ final class ReplyTree extends Iterable<ReplyTreeNode> {
   /// A composer may finish after a branch was folded or the view switched
   /// back to the flat list. Only the nearest collapsed count changes.
   bool insert(ReplyInfo reply, {ReplyInfo? parent}) {
-    if (_nodes.containsKey(reply)) return false;
-    final owner = parent == null ? null : _nodes[parent];
+    final owner = parent == null ? null : _find(parent);
     if (parent != null && owner == null) return false;
-    final node = ReplyTreeNode._(reply, owner, null);
-    _nodes[reply] = node;
+    final node = _register(reply);
+    if (node == null) return false;
+    node
+      .._parent = owner
+      .._depth = (owner?.depth ?? -1) + 1;
     if (owner == null) {
       final next = _vis.indexWhere(
         (item) => item.parent == null && _compare(reply, item.reply) < 0,
@@ -178,8 +152,13 @@ final class ReplyTree extends Iterable<ReplyTreeNode> {
   }
 
   bool removeReply(ReplyInfo reply) {
-    final node = _nodes.remove(reply);
+    final node = _find(reply);
     if (node == null) return false;
+    if (reply.id.isZero) {
+      _locals!.remove(reply);
+    } else {
+      _nodes.remove(reply.id);
+    }
     if (!node.isLeaf) {
       node.reason = ReasonType.deleted;
     } else {
@@ -194,95 +173,166 @@ final class ReplyTree extends Iterable<ReplyTreeNode> {
   }
 }
 
-/// Resolve blocked ancestors first, then create placeholders for unavailable
-/// parents and their dialog anchors. Never mutate the flat list or its messages.
-final class _ThreadSource {
-  _ThreadSource(this.root);
+int _order(ReplyTreeNode a, ReplyTreeNode b) => _compare(a.reply, b.reply);
+
+/// The index and child lists used to assemble a thread ARE the final tree.
+/// Only unresolved edges require a temporary lookup. Never edit the original
+/// messages, as the same rows also back the flat list.
+final class _TreeBuilder {
+  _TreeBuilder(this.root);
+
   final Int64 root;
-  final rows = <ReplyInfo>[];
-  final children = HashMap<Int64, List<ReplyInfo>>();
-  final reason = HashMap<Int64, ReasonType>();
-  final _known = HashSet<Int64>();
+  final tree = ReplyTree._();
+  final rows = <ReplyTreeNode>[];
+  final roots = <ReplyTreeNode>[];
 
-  void collect(List<ReplyInfo> input, Map<Int64, ReplyInfo> removed) {
-    void attach(ReplyInfo item) {
-      rows.add(item);
-      final parent = item.parent.isZero || item.parent == item.id
-          ? root
-          : item.parent;
-      (children[parent] ??= []).add(item);
-    }
-
+  ReplyTree build(
+    List<ReplyInfo> input,
+    Map<Int64, ReplyInfo> removed,
+    int foldDepth,
+  ) {
     for (final item in input) {
-      if (item.id.isZero || item.id != root && _known.add(item.id)) {
-        attach(item);
-      }
+      if (item.id == root && !root.isZero) continue;
+      if (tree._register(item) case final node?) rows.add(node);
     }
 
-    // Most trees already have every parent. Delay dialog indexing and
-    // placeholder allocation until an actual gap is encountered.
-    final missing = <Int64>{};
-    final absent = [
-      for (final id in children.keys)
-        if (id != root && !_known.contains(id)) id,
-    ];
-    if (absent.isEmpty) return;
-    for (final id in absent) {
-      var parent = id;
-      while (!parent.isZero && parent != root && !_known.contains(parent)) {
-        final hidden = removed[parent];
-        if (hidden == null || hidden.id != parent) {
-          missing.add(parent);
-          break;
-        }
-        _known.add(parent);
-        reason[parent] = ReasonType.blocked;
-        attach(hidden);
-        parent = hidden.parent;
+    final gaps = <Int64, List<ReplyTreeNode>>{};
+    // Append blocked parents to the same work list so a long chain of
+    // blocked ancestors cannot overflow the stack.
+    for (var i = 0; i < rows.length; i++) {
+      final node = rows[i];
+      final parent = node.reply.parent;
+      if (parent == root || parent.isZero || parent == node.reply.id) {
+        roots.add(node);
+        continue;
       }
+      var owner = tree._nodes[parent];
+      if (owner == null) {
+        final blocked = removed[parent];
+        if (blocked == null || blocked.id != parent) {
+          (gaps[parent] ??= []).add(node);
+          continue;
+        }
+        owner = _ancestor(blocked, ReasonType.blocked);
+      }
+      owner._adopt(node);
     }
-    if (missing.isEmpty) return;
-    final dialogs = HashSet<Int64>.of(rows.map((item) => item.dialog));
-    final anchors = <Int64>{};
-    for (final id in missing) {
-      final kids = children[id]!;
+    if (gaps.isNotEmpty) _repair(gaps, removed);
+    _project(foldDepth);
+    return tree;
+  }
+
+  ReplyTreeNode _ancestor(ReplyInfo row, ReasonType reason) {
+    final node = ReplyTreeNode._(row, reason);
+    rows.add(node);
+    tree._nodes[row.id] = node;
+    return node;
+  }
+
+  void _repair(
+    Map<Int64, List<ReplyTreeNode>> gaps,
+    Map<Int64, ReplyInfo> removed,
+  ) {
+    final dialogs = HashSet<Int64>.of(rows.map((node) => node.reply.dialog));
+    final anchors = <Int64, List<ReplyTreeNode>>{};
+    for (final entry in gaps.entries) {
+      final id = entry.key;
+      final kids = entry.value;
       var parent = root;
       if (!dialogs.contains(id)) {
         for (final kid in kids) {
-          final dialog = kid.dialog;
-          if (!dialog.isZero &&
-              dialog != root &&
-              dialog != id &&
-              dialog != kid.id) {
+          final dialog = kid.reply.dialog;
+          if (!dialog.isZero && dialog != root && dialog != kid.reply.id) {
             parent = dialog;
-            if (!_known.contains(parent)) {
-              anchors.add(parent);
-            }
             break;
           }
         }
       }
-      _placeholder(id, parent, kids);
-    }
-    for (final id in anchors) {
-      if (_known.contains(id)) continue;
-      final hidden = removed[id];
-      if (hidden != null && hidden.id == id) {
-        reason[id] = ReasonType.blocked;
-        rows.add(hidden);
-        (children[root] ??= []).add(hidden);
+      final node = _placeholder(id, parent, kids);
+      for (final kid in kids) {
+        node._adopt(kid);
+      }
+      if (parent == root) {
+        roots.add(node);
       } else {
-        _placeholder(id, root, children[id]!);
+        (anchors[parent] ??= []).add(node);
+      }
+    }
+
+    // A dialog anchor may itself be one of the missing direct parents.
+    for (final entry in anchors.entries) {
+      final id = entry.key;
+      var owner = tree._nodes[id];
+      if (owner == null) {
+        final hidden = removed[id];
+        owner = hidden != null && hidden.id == id
+            ? _ancestor(hidden, ReasonType.blocked)
+            : _placeholder(id, root, entry.value);
+        roots.add(owner);
+      }
+      for (final node in entry.value) {
+        owner._adopt(node);
       }
     }
   }
 
-  void _placeholder(Int64 id, Int64 parent, List<ReplyInfo> kids) {
+  void _project(int foldDepth) {
+    final pending = <ReplyTreeNode>[];
+    void enqueue(List<ReplyTreeNode> children) {
+      for (var i = 1; i < children.length; i++) {
+        if (_order(children[i - 1], children[i]) > 0) {
+          children.sort(_order);
+          break;
+        }
+      }
+      for (var i = children.length - 1; i >= 0; i--) {
+        pending.add(children[i]);
+      }
+    }
+
+    var visited = 0;
+    void walk() {
+      ReplyTreeNode? folded;
+      while (pending.isNotEmpty) {
+        final node = pending.removeLast();
+        final depth = node._depth = (node._parent?._depth ?? -1) + 1;
+        if (foldDepth > 0 && depth > foldDepth) {
+          folded!.collapsed++;
+        } else {
+          tree._vis.add(node);
+          if (depth == foldDepth) folded = node;
+        }
+        if (node._children case final children?) enqueue(children);
+        visited++;
+      }
+    }
+
+    enqueue(roots);
+    walk();
+    if (visited == rows.length) return;
+    // Each node owns one parent edge at most. Only cycles can be disconnected.
+    // Cut one edge in the cycle itself, leaving all downstream replies intact.
+    for (final node in rows) {
+      if (node._depth >= 0) continue;
+      var anchor = node;
+      while (anchor._depth == -1) {
+        anchor._depth = -2;
+        anchor = anchor._parent!;
+      }
+      anchor._parent!._children!.remove(anchor);
+      anchor._parent = null;
+      pending.add(anchor);
+      walk();
+    }
+  }
+
+  ReplyTreeNode _placeholder(Int64 id, Int64 parent, List<ReplyTreeNode> kids) {
     var first = Int64.MAX_VALUE;
     Member? mention;
     var priority = 1 << 30;
     var latest = Int64.MIN_VALUE;
-    for (final child in kids) {
+    for (final kid in kids) {
+      final child = kid.reply;
       if (child.ctime < first) first = child.ctime;
       final (order, member) = _extractMention(child);
       if (order < priority || order == priority && child.ctime > latest) {
@@ -300,10 +350,7 @@ final class _ThreadSource {
       mid: mention?.mid,
       member: mention,
     );
-    _known.add(id);
-    rows.add(stub);
-    (children[parent] ??= []).add(stub);
-    reason[id] = ReasonType.deleted;
+    return _ancestor(stub, ReasonType.deleted);
   }
 
   static (int, Member?) _extractMention(ReplyInfo reply) {

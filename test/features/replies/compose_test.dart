@@ -7,6 +7,26 @@ import 'package:pilinarafuture/features/replies/application/drafts.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 
 void main() {
+  test('a draft can neither cross login boundaries nor return after A-B-A', () {
+    var revision = 1;
+    final drafts = ReplyDrafts<String>(session: () => revision);
+    const key = (type: 1, oid: 50, parent: 4);
+    final first = drafts.open(key)..save(['only A']);
+    expect(first.current, isTrue);
+    revision++;
+    expect(first.current, isFalse);
+    expect(first.content, isNull);
+    final next = drafts.open(key);
+    expect(next.content, isNull);
+    next.save(['only B']);
+    first.discard();
+    expect(next.content, ['only B']);
+    revision++;
+    next.save(['late B']);
+    expect(drafts.open(key).content, isNull);
+    drafts.close();
+  });
+
   test('drafts distinguish equal sums, type and disposed editors', () {
     final drafts = ReplyDrafts<String>();
     const first = (type: 1, oid: 50, parent: 4);

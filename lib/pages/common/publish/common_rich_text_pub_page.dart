@@ -76,20 +76,25 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     if (editController.rawText.trim().isNotEmpty) {
       enablePublish.value = true;
     }
-    imageList = ListSignal<PicModel>(widget.pics ?? <PicModel>[]);
+    imageList = ListSignal<PicModel>([...?widget.pics]);
+    if (imageList.isNotEmpty) enablePublish.value = true;
+    activeAccounts.mainRevision.addListener(_cancelUploads);
   }
 
   PublicationImages? _pendingImages;
+  void _cancelUploads() => _pendingImages?.cancel();
+
+  void _releasePicture(PicModel image) {
+    if (image case FilePicModel(:final path, temporary: true)) {
+      File(path).tryDel();
+    }
+  }
+
   @override
   void dispose() {
-    _pendingImages?.cancel();
-    if (PlatformUtils.isMobile) {
-      for (final img in imageList) {
-        if (img is FilePicModel) {
-          File(img.path).tryDel();
-        }
-      }
-    }
+    activeAccounts.mainRevision.removeListener(_cancelUploads);
+    _cancelUploads();
+    imageList.forEach(_releasePicture);
     super.dispose();
   }
 
@@ -103,19 +108,18 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     final color = Theme.of(context).colorScheme.secondaryContainer
         .withValues(alpha: 0.5);
 
+    final image = imageList[index];
     void onClear() {
-      final image = imageList.removeAt(index);
-      if (PlatformUtils.isMobile) {
-        if (image is FilePicModel) {
-          File(image.path).tryDel();
-        }
-      }
+      if (!mounted || submitting) return;
+      final position = imageList.indexWhere((item) => identical(item, image));
+      if (position < 0) return;
+      imageList.removeAt(position);
+      _releasePicture(image);
       if (imageList.isEmpty && editController.rawText.trim().isEmpty) {
         enablePublish.value = false;
       }
     }
 
-    final image = imageList[index];
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -172,7 +176,7 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
             right: 5,
             child: iconButton(
               icon: const Icon(Icons.edit),
-              onPressed: () => onCropImage(index, image),
+              onPressed: () => onCropImage(image),
               size: 24,
               iconSize: 14,
               bgColor: color,
@@ -193,18 +197,40 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     );
   }
 
-  Future<void> onCropImage(int index, PicModel image) async {
-    String? path;
+  bool _cropping = false;
+  Future<void> onCropImage(PicModel image) async {
+    if (_cropping || submitting || !confirmAuthor()) return;
+    _cropping = true;
+    try {
+      await _crop(image);
+    } catch (_) {
+      if (ownsEditor) SmartDialog.showToast(tr('publish.cropFailed'));
+    } finally {
+      _cropping = false;
+    }
+  }
+
+  Future<void> _crop(PicModel image) async {
+    final String path;
     switch (image) {
       case FilePicModel e:
         path = e.path;
       case OpusPicModel e:
         SmartDialog.showLoading();
-        path = (await CacheManager.manager.getSingleFile(e.url.http2https))
-            .path;
-        await SmartDialog.dismiss();
+        try {
+          path = (await CacheManager.manager.getSingleFile(e.url.http2https))
+              .path;
+        } finally {
+          await SmartDialog.dismiss(status: SmartStatus.loading);
+        }
     }
-    if (!mounted || path.isEmpty) return;
+    if (!mounted ||
+        !ownsEditor ||
+        submitting ||
+        path.isEmpty ||
+        !imageList.contains(image)) {
+      return;
+    }
     late final colorScheme = ColorScheme.of(context);
     final croppedFile = await ImageCropper.platform.cropImage(
       sourcePath: path,
@@ -224,18 +250,21 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
         ),
       ],
     );
-    if (croppedFile != null) {
-      if (image is FilePicModel) {
-        File(image.path).tryDel();
-      }
-      imageList[index] = FilePicModel(path: croppedFile.path);
+    if (croppedFile == null || path == croppedFile.path) return;
+    final cropped = FilePicModel(path: croppedFile.path, temporary: true);
+    final index = imageList.indexWhere((item) => identical(item, image));
+    if (!ownsEditor || submitting || index < 0) {
+      _releasePicture(cropped);
+      return;
     }
+    imageList[index] = cropped;
+    _releasePicture(image);
   }
 
   bool _picking = false;
 
   Future<void> pickImages([VoidCallback? callback]) async {
-    if (_picking || !mounted) return;
+    if (_picking || submitting || !confirmAuthor()) return;
     _picking = true;
     try {
       final pickedFiles = await imagePicker.pickMultiImage(
@@ -243,9 +272,9 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
         imageQuality: 100,
         requestFullMetadata: false,
       );
-      if (mounted && pickedFiles.isNotEmpty) {
+      if (ownsEditor && !submitting && pickedFiles.isNotEmpty) {
         for (int i = 0; i < pickedFiles.length; i++) {
-          if (imageList.length == limit) {
+          if (imageList.length >= limit) {
             SmartDialog.showToast(
               tr(
                 'pages.common.publish.common_rich_text_pub_page.showtoast_75fb5435',
@@ -254,7 +283,13 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
             );
             break;
           } else {
-            imageList.add(FilePicModel(path: pickedFiles[i].path));
+            imageList.add(
+              FilePicModel(
+                path: pickedFiles[i].path,
+                temporary: PlatformUtils.isMobile,
+              ),
+            );
+            enablePublish.value = true;
           }
         }
         callback?.call();
@@ -490,7 +525,6 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     feedBack();
     List<PublicationImage>? pictures;
     if (imageList.isNotEmpty) {
-      final actor = activeAccounts.main;
       final batch = _pendingImages = PublicationImages();
       SmartDialog.showLoading(
         msg: tr('pages.common.publish.common_rich_text_pub_page.msg_86e2c1b4'),
@@ -502,7 +536,7 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
         _pendingImages = null;
         SmartDialog.dismiss(status: SmartStatus.loading);
       }
-      if (!mounted || !identical(actor, activeAccounts.main)) return;
+      if (!confirmAuthor()) return;
       if (result case Failure(:final errMsg, :final kind)) {
         if (kind == FailureKind.unavailable && errMsg == null) {
           SmartDialog.showToast(tr('publish.uploadFailed'));

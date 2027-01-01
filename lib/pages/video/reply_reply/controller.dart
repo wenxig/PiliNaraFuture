@@ -133,14 +133,6 @@ class VideoReplyReplyController extends ReplyController<ThreadPage>
         );
 
   @override
-  Future<void> onReload() {
-    if (loadingState.value.isSuccess) {
-      jumpTarget.value = null;
-    }
-    return super.onReload();
-  }
-
-  @override
   Future<void> onReply(
     BuildContext context,
     covariant ReplyInfo replyItem, {
@@ -197,14 +189,13 @@ class VideoReplyReplyController extends ReplyController<ThreadPage>
   Future<void> onLoadMore() => _pages.advance() ?? super.onLoadMore();
 
   @override
-  void queryBySort() {
-    if (replyTree.peek() != null) return;
-    super.queryBySort();
-  }
-
-  @override
   Future<void> onRefresh() {
-    if (replyTree.peek() != null || disposed) return Future<void>.value();
+    if (disposed) return Future<void>.value();
+    // A tree belongs to exactly one ordering and cursor generation. Keep it
+    // while switching modes, but never project refreshed rows through it.
+    showReplyTree = false;
+    replyTree.value = null;
+    jumpTarget.value = null;
     _pages.stop();
     removedReply.clear();
     progress.value = 0;

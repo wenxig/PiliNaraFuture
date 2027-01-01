@@ -24,6 +24,7 @@ import 'package:pilinarafuture/common/widgets/scale_app.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
+import 'package:pilinarafuture/features/replies/presentation/appearance.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/http/browser_relay.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
@@ -296,7 +297,7 @@ class MyApp extends StatelessWidget {
       android: PlatformUtils.isAndroid,
       applyScale: (scale) =>
           ScaledWidgetsFlutterBinding.instance.scaleFactor = scale,
-      child: child!,
+      child: ReplyDisplay.scope(child!),
     ),
   );
 }

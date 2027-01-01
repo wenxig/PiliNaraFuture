@@ -3,16 +3,10 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/common/widgets/text_ellipsis/text_ellipsis.dart';
 import 'package:pilinarafuture/common/widgets/text_more/text_more.dart';
 import 'package:pilinarafuture/common/widgets/translucent_row.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
@@ -27,13 +21,16 @@ import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/features/replies/application/translation.dart';
 import 'package:pilinarafuture/features/replies/application/tree.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/ai_reply_filter.dart';
+import 'package:pilinarafuture/features/replies/presentation/appearance.dart';
+import 'package:pilinarafuture/features/replies/presentation/body.dart';
 import 'package:pilinarafuture/features/replies/presentation/indent.dart';
 import 'package:pilinarafuture/features/replies/presentation/menu.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/features/replies/presentation/poster.dart';
 import 'package:pilinarafuture/features/sharing/presentation/poster.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo, ReplyControl, Content, Url, ReplyControl_VoteOption;
+    show ReplyInfo, ReplyControl, Content, ReplyControl_VoteOption;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/avatar_layers.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
@@ -48,11 +45,7 @@ import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 const _replyTextButtonStyle = ButtonStyle(
   visualDensity: VisualDensity.compact,
@@ -354,11 +347,6 @@ class ReplyItemGrpc extends StatelessWidget {
   final VoidCallback? toggleCollapse;
   final VoidCallback? onScrollLeft;
 
-  static final _voteRegExp = RegExp(r"^\{vote:\d+?\}$");
-  static final _timeRegExp = RegExp(r'^(?:\d+[:：])?\d+[:：]\d+$');
-  static bool enableWordRe = Pref.enableWordRe;
-  static int? replyLengthLimit = Pref.replyLengthLimit;
-
   SharePoster _poster(ReplyInfo item, {bool thread = false}) => replyPoster(
     item: item,
     share: share?.call() ?? const ReplyShare(),
@@ -452,8 +440,14 @@ class ReplyItemGrpc extends StatelessWidget {
         ? replyTranslations.forRow(replyItem)
         : null;
 
-    Widget message(Content content) =>
-        _buildMessageWidget(context, colorScheme, replyControl, content);
+    Widget message(Content content) => ReplyBody(
+      key: ObjectKey(content),
+      content: content,
+      control: replyControl,
+      topLevel: replyLevel == 1,
+      playback: playback,
+      vote: showVoteDialog,
+    );
     late final original = message(replyItem.content);
 
     return _replyItemLayout(
@@ -474,16 +468,22 @@ class ReplyItemGrpc extends StatelessWidget {
             ? original
             : ListenableBuilder(
                 listenable: translation,
-                builder: (_, _) => MotionSize(
-                  alignment: Alignment.topLeft,
-                  child: !translation.changed
+                child: original,
+                builder: (_, original) {
+                  final body = translation.showing
                       ? message(translation.content)
-                      : EntryFade(
-                          key: ValueKey(translation.showing),
-                          duration: AppMotion.feedback,
-                          child: message(translation.content),
-                        ),
-                ),
+                      : original!;
+                  return MotionSize(
+                    alignment: Alignment.topLeft,
+                    child: !translation.changed
+                        ? body
+                        : EntryFade(
+                            key: ValueKey(translation.showing),
+                            duration: AppMotion.feedback,
+                            child: body,
+                          ),
+                  );
+                },
               ),
         pictures: _buildPictures(),
         actions: replyLevel == 0
@@ -531,7 +531,7 @@ class ReplyItemGrpc extends StatelessWidget {
             replyItem.memberV2.basic.avatarItem.pendantUrl ??
             member.garbPendantImage,
       ),
-      userInfo: _buildUserInfo(colorScheme),
+      userInfo: _buildUserInfo(context, colorScheme),
       cardImage: hasCard ? replyItem.memberV2.garb.cardImage : null,
       cardNumber: hasCardNumber
           ? '${replyItem.memberV2.garb.fanNumPrefix}\n${replyItem.memberV2.garb.cardNumber}'
@@ -542,7 +542,7 @@ class ReplyItemGrpc extends StatelessWidget {
     );
   }
 
-  Widget _buildUserInfo(ColorScheme colorScheme) {
+  Widget _buildUserInfo(BuildContext context, ColorScheme colorScheme) {
     final member = replyItem.member;
     final isVip = member.vipStatus > 0 && member.vipType == 2;
 
@@ -554,7 +554,7 @@ class ReplyItemGrpc extends StatelessWidget {
         isStack: false,
         fontSize: 9,
       );
-    } else if (Pref.showMedal && member.hasFansMedalLevel()) {
+    } else if (member.hasFansMedalLevel() && ReplyDisplay.of(context).medals) {
       trailing = MedalWidget(
         medalName: member.fansMedalName,
         level: member.fansMedalLevel.toInt(),
@@ -635,43 +635,6 @@ class ReplyItemGrpc extends StatelessWidget {
         height: 1.75,
         fontSize: 12,
         color: colorScheme.onSurfaceVariant,
-      ),
-    );
-  }
-
-  Widget _buildMessageWidget(
-    BuildContext context,
-    ColorScheme colorScheme,
-    ReplyControl replyControl,
-    Content content,
-  ) {
-    return TextMore.rich(
-      primary: colorScheme.primary,
-      style: const TextStyle(height: 1.75, fontSize: 14),
-      maxLines: replyLevel == 1 ? replyLengthLimit : null,
-      TextSpan(
-        children: [
-          if (replyControl.isUpTop) ...[
-            const WidgetSpan(
-              alignment: .middle,
-              child: PBadge(
-                text: 'TOP',
-                size: .small,
-                isStack: false,
-                type: .line_primary,
-                fontSize: 9,
-                textScaleFactor: 1,
-              ),
-            ),
-            const TextSpan(text: ' '),
-          ],
-          _buildMessage(
-            context,
-            colorScheme,
-            content,
-            replyControl,
-          ),
-        ],
       ),
     );
   }
@@ -863,54 +826,14 @@ class ReplyItemGrpc extends StatelessWidget {
               onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
               child: Padding(
                 padding: padding,
-                child: TextEllipsis.rich(
-                  style: TextStyle(
-                    height: 1.6,
-                    fontSize: 14,
-                    color: colorScheme.onSurface.withValues(alpha: 0.85),
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 2,
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: remarkedName(
-                          childReply.member.mid.toInt(),
-                          childReply.member.name,
-                        ),
-                        style: TextStyle(color: colorScheme.primary),
-                        recognizer: NoDeadlineTapGestureRecognizer()
-                          ..onTap = () {
-                            feedBack();
-                            nav.space(childReply.member.mid);
-                          },
-                      ),
-                      if (childReply.mid == upMid) ...[
-                        const TextSpan(text: ' '),
-                        const WidgetSpan(
-                          alignment: .middle,
-                          child: PBadge(
-                            text: 'UP',
-                            size: .small,
-                            isStack: false,
-                            fontSize: 9,
-                            textScaleFactor: 1,
-                          ),
-                        ),
-                        const TextSpan(text: ' '),
-                      ],
-                      if (childReply.root == childReply.parent)
-                        const TextSpan(text: ': ')
-                      else if (childReply.mid != upMid)
-                        const TextSpan(text: ' '),
-                      _buildMessage(
-                        context,
-                        colorScheme,
-                        childReply.content,
-                        childReply.replyControl,
-                      ),
-                    ],
-                  ),
+                child: ReplyBody(
+                  key: ObjectKey(childReply.content),
+                  content: childReply.content,
+                  control: childReply.replyControl,
+                  preview: childReply,
+                  upMid: upMid,
+                  playback: playback,
+                  vote: showVoteDialog,
                 ),
               ),
             ),
@@ -965,280 +888,5 @@ class ReplyItemGrpc extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  InlineSpan _buildMessage(
-    BuildContext context,
-    ColorScheme colorScheme,
-    Content content,
-    ReplyControl replyControl,
-  ) {
-    final List<InlineSpan> spanChildren = <InlineSpan>[];
-    bool hasNote = false;
-
-    final urlKeys = content.urls.keys;
-    // 构建正则表达式
-    final List<String> specialTokens = [
-      ...content.emotes.keys,
-      ...content.topics.keys.map((e) => '#$e#'),
-      ...content.atNameToMid.keys.map((e) => '@$e'),
-      ...urlKeys,
-    ];
-    String patternStr = [
-      ...specialTokens.map(RegExp.escape),
-      r'(?:\d+[:：])?\d+[:：]\d+',
-      r'\{vote:\d+?\}',
-      Constants.urlRegex.pattern,
-    ].join('|');
-    final RegExp pattern = RegExp(patternStr);
-
-    late List<String> matchedUrls = [];
-
-    void addPlainTextSpan(str) {
-      spanChildren.add(TextSpan(text: str));
-    }
-
-    void addUrl(String matchStr, Url url, {bool addPlainText = false}) {
-      if (url.extra.isWordSearch && !enableWordRe) {
-        if (addPlainText) {
-          addPlainTextSpan(matchStr);
-        }
-        return;
-      }
-      final isCv = url.clickReport.startsWith('{"cvid');
-      if (isCv) {
-        hasNote = true;
-      }
-      final children = [
-        if (!isCv && url.hasPrefixIcon())
-          WidgetSpan(
-            child: CachedNetworkImage(
-              height: 19,
-              memCacheHeight: 19.cacheSize(context),
-              color: colorScheme.primary,
-              imageUrl: thumbnailUrl(url.prefixIcon),
-              placeholder: (_, _) => const SizedBox.shrink(),
-            ),
-          ),
-        TextSpan(
-          text: isCv
-              ? tr('pages.video.reply.widgets.reply_item_grpc.text_c69f1570')
-              : url.title,
-          style: TextStyle(color: colorScheme.primary),
-          recognizer: NoDeadlineTapGestureRecognizer()
-            ..onTap = () {
-              if (url.appUrlSchema.isEmpty) {
-                if (RegExp(
-                  r'^(av|bv)',
-                  caseSensitive: false,
-                ).hasMatch(matchStr)) {
-                  final ids = IdUtils.matchAvorBv(input: matchStr);
-                  if (ids.isNotEmpty) {
-                    nav.links.video(ids.av, ids.bv, showDialog: false);
-                  } else {
-                    SmartDialog.showToast(tr('links.unknown'));
-                  }
-                } else {
-                  RegExpMatch? match = RegExp(
-                    r'^cv(\d+)$|/read/cv(\d+)|note-app/view\?cvid=(\d+)',
-                    caseSensitive: false,
-                  ).firstMatch(matchStr);
-                  String? cvid =
-                      match?.group(1) ?? match?.group(2) ?? match?.group(3);
-                  if (cvid != null) {
-                    nav.open(
-                      RouteId.articlePage,
-                      parameters: {'id': cvid, 'type': 'read'},
-                    );
-                    return;
-                  }
-                  openLink(matchStr);
-                }
-              } else {
-                if (url.extra.isWordSearch) {
-                  nav.results(url.title);
-                } else {
-                  openLink(matchStr);
-                }
-              }
-            },
-        ),
-      ];
-      if (isCv) {
-        spanChildren.insertAll(0, children);
-      } else {
-        spanChildren.addAll(children);
-      }
-    }
-
-    // 分割文本并处理每个部分
-    content.message.splitMapJoin(
-      pattern,
-      onMatch: (Match match) {
-        String matchStr = match[0]!;
-        late final name = matchStr.substring(1);
-        late final topic = matchStr.substring1;
-        if (content.emotes.containsKey(matchStr)) {
-          // 处理表情
-          final emote = content.emotes[matchStr]!;
-          final size = emote.size.toInt() * 20.0;
-          final url = emote.hasWebpUrl()
-              ? emote.webpUrl
-              : emote.hasGifUrl()
-              ? emote.gifUrl
-              : emote.url;
-          spanChildren.add(
-            WidgetSpan(
-              child: emoteTooltipBuilder(
-                url: url,
-                emote: matchStr,
-                triggerMode: .tap,
-                jumpUrl: emote.hasJumpUrl() ? emote.jumpUrl : null,
-                colorScheme: colorScheme,
-                child: NetworkImgLayer(
-                  src: url,
-                  type: .emote,
-                  width: size,
-                  height: size,
-                ),
-              ),
-            ),
-          );
-        } else if (matchStr.startsWith("@") &&
-            content.atNameToMid.containsKey(name)) {
-          // 处理@用户
-          spanChildren.add(
-            TextSpan(
-              text: matchStr,
-              style: TextStyle(color: colorScheme.primary),
-              recognizer: NoDeadlineTapGestureRecognizer()
-                ..onTap = () => nav.space(content.atNameToMid[name]),
-            ),
-          );
-        } else if (_voteRegExp.hasMatch(matchStr)) {
-          spanChildren.add(
-            TextSpan(
-              text: tr(
-                'pages.video.reply.widgets.reply_item_grpc.text_30571325',
-                [content.vote.title],
-              ),
-              style: TextStyle(color: colorScheme.primary),
-              recognizer: NoDeadlineTapGestureRecognizer()
-                ..onTap = () =>
-                    showVoteDialog(context, content.vote.id.toInt()),
-            ),
-          );
-        } else if (_timeRegExp.hasMatch(matchStr)) {
-          matchStr = matchStr.replaceAll('：', ':');
-          final seconds = DurationUtils.parseDuration(matchStr);
-          final player = playback;
-          final isValid = player != null && player.accepts(seconds);
-          spanChildren.add(
-            TextSpan(
-              text: isValid ? ' $matchStr ' : matchStr,
-              style: isValid ? TextStyle(color: colorScheme.primary) : null,
-              recognizer: isValid
-                  ? (NoDeadlineTapGestureRecognizer()
-                      ..onTap = () {
-                        try {
-                          if (!player.jump(seconds)) return;
-                          SmartDialog.showToast(
-                            tr(
-                              'pages.video.reply.widgets.reply_item_grpc.showtoast_2b5cb06a',
-                              [matchStr],
-                            ),
-                          );
-                        } catch (e) {
-                          SmartDialog.showToast(
-                            tr(
-                              'pages.video.reply.widgets.reply_item_grpc.showtoast_8a6d0c77',
-                              [e],
-                            ),
-                          );
-                        }
-                      })
-                  : null,
-            ),
-          );
-        } else {
-          final url = content.urls[matchStr];
-          if (url != null && !matchedUrls.contains(matchStr)) {
-            addUrl(matchStr, url, addPlainText: true);
-            // 只显示一次
-            matchedUrls.add(matchStr);
-          } else if (matchStr.length > 1 && content.topics[topic] != null) {
-            spanChildren.add(
-              TextSpan(
-                text: matchStr,
-                style: TextStyle(color: colorScheme.primary),
-                recognizer: NoDeadlineTapGestureRecognizer()
-                  ..onTap = () {
-                    nav.results(topic);
-                  },
-              ),
-            );
-          } else if (Constants.urlRegex.hasMatch(matchStr)) {
-            spanChildren.add(
-              TextSpan(
-                text: matchStr,
-                style: TextStyle(color: colorScheme.primary),
-                recognizer: NoDeadlineTapGestureRecognizer()
-                  ..onTap = () => openLink(matchStr),
-              ),
-            );
-          } else {
-            addPlainTextSpan(matchStr);
-          }
-        }
-        return '';
-      },
-      onNonMatch: (String nonMatchStr) {
-        addPlainTextSpan(nonMatchStr);
-        return nonMatchStr;
-      },
-    );
-
-    // if (urlKeys.isNotEmpty) {
-    //   List<String> unmatchedItems = urlKeys
-    //       .where((url) => !matchedUrls.contains(url))
-    //       .toList();
-    //   if (unmatchedItems.isNotEmpty) {
-    //     for (final patternStr in unmatchedItems) {
-    //       addUrl(patternStr, content.urls[patternStr]!);
-    //     }
-    //   }
-    // }
-
-    if (!hasNote && replyControl.isNote && replyControl.isNoteV2) {
-      final Color color;
-      NoDeadlineTapGestureRecognizer? recognizer;
-
-      final hasClickUrl = content.richText.note.hasClickUrl();
-      if (hasClickUrl || content.richText.opus.hasOpusId()) {
-        color = colorScheme.primary;
-        recognizer = NoDeadlineTapGestureRecognizer()
-          ..onTap = () => hasClickUrl
-              ? nav.links.routeUrl(content.richText.note.clickUrl)
-              : nav.open(
-                  RouteId.articlePage,
-                  parameters: {
-                    'id': content.richText.opus.opusId.toString(),
-                    'type': 'opus',
-                  },
-                );
-      } else {
-        color = colorScheme.secondary;
-      }
-      spanChildren.insert(
-        0,
-        TextSpan(
-          text: tr('pages.video.reply.widgets.reply_item_grpc.text_c69f1570'),
-          style: TextStyle(color: color),
-          recognizer: recognizer,
-        ),
-      );
-    }
-
-    return TextSpan(children: spanChildren);
   }
 }

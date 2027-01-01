@@ -1111,10 +1111,12 @@ class DynamicNoneModel {
 sealed class PicModel {}
 
 class FilePicModel extends PicModel {
-  String path;
+  final String path;
+  final bool temporary;
 
   FilePicModel({
     required this.path,
+    this.temporary = false,
   });
 }
 

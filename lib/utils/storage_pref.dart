@@ -444,14 +444,6 @@ abstract final class Pref {
 
   static bool get horizontalMemberPage => prefs.read(K.horizontalMemberPage);
 
-  static int? get replyLengthLimit {
-    int length = prefs.stored(K.replyLengthLimit) ?? 6;
-    if (length <= 0) {
-      return null;
-    }
-    return length;
-  }
-
   static int get defaultPicQa => prefs.read(K.defaultPicQa);
 
   static double get danmakuLineHeight => prefs.read(K.danmakuLineHeight);
@@ -856,8 +848,6 @@ abstract final class Pref {
   static bool get enableBackgroundPlay => prefs.read(K.enableBackgroundPlay);
 
   static bool get disableLikeMsg => prefs.read(K.disableLikeMsg);
-
-  static bool get enableWordRe => prefs.read(K.enableWordRe);
 
   static bool get autoExitFullscreen => prefs.read(K.enableAutoExit);
 

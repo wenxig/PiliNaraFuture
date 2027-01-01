@@ -44,6 +44,7 @@ class ReplyPage extends CommonRichTextPubPage {
   const ReplyPage({
     super.key,
     super.items,
+    this.author,
     super.imageLengthLimit,
     super.onSave,
     required this.oid,
@@ -57,6 +58,7 @@ class ReplyPage extends CommonRichTextPubPage {
     this.mentionItem,
   });
 
+  final int? author;
   final int oid;
   final int root;
   final int parent;
@@ -73,6 +75,9 @@ class ReplyPage extends CommonRichTextPubPage {
 }
 
 class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
+  @override
+  int get openingAuthor => widget.author ?? super.openingAuthor;
+
   final Signal<bool> _syncToDynamic = signal(false);
   bool _capturing = false;
 
@@ -327,25 +332,34 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
                     );
                     return;
                   }
-                  if (_capturing) return;
+                  if (_capturing || submitting || !confirmAuthor()) return;
                   _capturing = true;
                   try {
                     final bytes = await encodePng(
                       await controls.capture(),
                       dispose: true,
                     );
-                    if (bytes == null || !mounted || !controls.active()) return;
+                    if (bytes == null ||
+                        !ownsEditor ||
+                        submitting ||
+                        !controls.active()) {
+                      return;
+                    }
                     final file = File(
                       '$tmpDirPath/${Utils.generateRandomString(8)}.png',
                     );
                     await file.writeAsBytes(bytes);
-                    if (!mounted ||
+                    if (!ownsEditor ||
+                        submitting ||
                         imageList.length >= limit ||
                         !controls.active()) {
                       await file.tryDel();
                       return;
                     }
-                    imageList.add(FilePicModel(path: file.path));
+                    imageList.add(
+                      FilePicModel(path: file.path, temporary: true),
+                    );
+                    enablePublish.value = true;
                   } catch (e) {
                     debugPrint('Screenshot failed: ${e.runtimeType}');
                   } finally {
@@ -389,7 +403,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
       pictures: pictures,
       syncToDynamic: _syncToDynamic.value,
     );
-    if (!mounted) return;
+    if (!mounted || !confirmAuthor()) return;
     if (res case Success(:final response)) {
       hasPub = true;
       SmartDialog.showToast(

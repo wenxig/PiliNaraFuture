@@ -5,15 +5,16 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/replies/presentation/appearance.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -54,9 +55,13 @@ List<SettingsModel> get replySettings => [
     subtitle: tr('pages.setting.models.reply_settings.subtitle_a3b83026'),
     leading: const Icon(Icons.compress),
     getTrailing: (theme) => Text(
-      tr('pages.setting.models.reply_settings.text_bc148f7c', [
-        ReplyItemGrpc.replyLengthLimit,
-      ]),
+      switch (ReplyDisplay.lineLimit(prefs)) {
+        final lines? => tr(
+          'pages.setting.models.reply_settings.text_bc148f7c',
+          [lines],
+        ),
+        null => tr('reply.lines.unlimited'),
+      },
       style: theme.textTheme.titleSmall,
     ),
     onTap: _showReplyLengthDialog,
@@ -95,7 +100,6 @@ List<SettingsModel> get replySettings => [
     leading: const Icon(Icons.search_outlined),
     setKey: SettingBoxKey.enableWordRe,
     defaultVal: true,
-    onChanged: (value) => ReplyItemGrpc.enableWordRe = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_e4629ad3'),
@@ -205,7 +209,8 @@ List<SettingsModel> get replySettings => [
 ];
 
 void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
-  String replyLengthLimit = ReplyItemGrpc.replyLengthLimit.toString();
+  var replyLengthLimit = (ReplyDisplay.lineLimit(prefs) ?? 0).toString();
+  var saving = false;
   showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
@@ -232,15 +237,20 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
         ),
         TextButton(
           onPressed: () async {
-            try {
-              final val = int.parse(replyLengthLimit);
-              finishRoute(context);
-              ReplyItemGrpc.replyLengthLimit = val == 0 ? null : val;
-              await prefs.write(K.replyLengthLimit.to(val));
-              setState();
-            } catch (e) {
-              SmartDialog.showToast(e.toString());
+            if (saving) return;
+            final lines = int.tryParse(replyLengthLimit);
+            if (lines == null || lines < 0 || lines > 0x7fffffff) {
+              SmartDialog.showToast(tr('settings.invalid'));
+              return;
             }
+            saving = true;
+            final saved = await saveLocalChange(
+              () => prefs.write(K.replyLengthLimit.to(lines)),
+            );
+            saving = false;
+            if (!saved) return;
+            setState();
+            if (context.mounted) finishRoute(context);
           },
           child: Text(tr('pages.setting.models.reply_settings.text_fac2a67a')),
         ),
