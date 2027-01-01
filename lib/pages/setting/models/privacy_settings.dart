@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
 
 import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
 import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -52,7 +53,7 @@ List<SettingsModel> get privacySettings => [
   ),
   NormalModel(
     onTap: (context, setState) {
-      showDialog(
+      showAppDialog(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(
@@ -109,7 +110,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
       (i) => (i, TextEditingController(text: i.buvid)),
     ),
   ];
-  showDialog<bool>(
+  showAppDialog<bool>(
     context: context,
     builder: (context) {
       final theme = Theme.of(context);

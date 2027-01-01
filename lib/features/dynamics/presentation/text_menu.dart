@@ -6,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -116,7 +117,7 @@ void _showEmoteDialog(BuildContext context, ModuleDynamicModel? moduleDynamic) {
     }
   }
   if (emotes.isEmpty) return;
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => Dialog(
       child: Padding(
@@ -155,7 +156,7 @@ void _showEmoteDialog(BuildContext context, ModuleDynamicModel? moduleDynamic) {
 }
 
 void _showTextDialog(BuildContext context, String text) {
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => Dialog(
       child: Padding(

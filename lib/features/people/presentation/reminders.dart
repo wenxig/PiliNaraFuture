@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/route_result.dart';
@@ -22,7 +23,7 @@ class SpaceRemindersButton extends StatelessWidget {
     final colors = ColorScheme.of(context);
     return IconButton(
       tooltip: tr('pages.member.view.tooltip_352cdc80'),
-      onPressed: () => showModalBottomSheet<void>(
+      onPressed: () => showAppSheet<void>(
         context: context,
         useSafeArea: true,
         isScrollControlled: true,

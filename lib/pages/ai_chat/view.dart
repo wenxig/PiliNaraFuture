@@ -15,6 +15,7 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/chat/application/message.dart';
@@ -538,7 +539,7 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
       return;
     }
 
-    final selected = await showDialog<Map<String, String>>(
+    final selected = await showAppDialog<Map<String, String>>(
       context: context,
       builder: (context) =>
           _AiModelDialog(profiles: profiles, current: chatCtl.currentProfile),
@@ -1124,7 +1125,7 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
     final parts = chatCtl.videoParts;
     if (parts.isEmpty) return;
 
-    final selected = await showModalBottomSheet<List<Part>>(
+    final selected = await showAppSheet<List<Part>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

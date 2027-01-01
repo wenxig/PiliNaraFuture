@@ -11,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -97,7 +98,7 @@ class _BubblePageState extends State<BubblePage>
               if (item != null) {
                 return FloatingActionButton.extended(
                   tooltip: tr('pages.bubble.view.tooltip_a96c9a85'),
-                  onPressed: () => showDialog(
+                  onPressed: () => showAppDialog(
                     context: context,
                     builder: (context) => SimpleDialog(
                       clipBehavior: .hardEdge,

@@ -6,6 +6,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
@@ -86,7 +87,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
         dense: true,
         onTap: () {
           _textController.text = _blockLimit.toString();
-          showDialog(
+          showAppDialog(
             context: context,
             builder: (dialogContext) => AlertDialog(
               title: Text(
@@ -171,7 +172,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
         onTap: () {
           final key = GlobalKey<FormFieldState<String>>();
           _textController.text = _userId;
-          showDialog(
+          showAppDialog(
             context: context,
             builder: (dialogContext) {
               return AlertDialog(
@@ -367,7 +368,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
       return ListTile(
         dense: true,
         onTap: () async {
-          final result = await showDialog<SponsorBlockServerResult>(
+          final result = await showAppDialog<SponsorBlockServerResult>(
             context: context,
             builder: (_) =>
                 SponsorBlockServerDialog(currentServer: _blockServer),
@@ -443,7 +444,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     Color color,
     Pair<SegmentType, SkipType> item,
   ) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (_) => AlertDialog(
         clipBehavior: Clip.hardEdge,

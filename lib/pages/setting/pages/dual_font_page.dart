@@ -1,6 +1,7 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -29,7 +30,7 @@ class _DualFontPageState extends State<DualFontPage> {
       : (FontUtils.isCustomFont(v) ? FontUtils.displayName(v) : v);
 
   Future<void> _pick(bool forCjk) async {
-    final chosen = await showDialog<String>(
+    final chosen = await showAppDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
         title: Text(

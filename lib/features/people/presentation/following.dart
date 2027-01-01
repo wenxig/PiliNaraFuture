@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/people/application/relationships.dart';
@@ -56,7 +57,7 @@ Future<void> editFollowing({
   final label = tr(
     special ? 'following.removeSpecial' : 'following.addSpecial',
   );
-  final choice = await showDialog<_Choice>(
+  final choice = await showAppDialog<_Choice>(
     context: context,
     builder: (dialog) => SimpleDialog(
       clipBehavior: Clip.hardEdge,

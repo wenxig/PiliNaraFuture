@@ -8,6 +8,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
@@ -443,7 +444,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
 
   void _openComments() {
     final interaction = _it;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

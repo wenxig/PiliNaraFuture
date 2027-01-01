@@ -2,6 +2,7 @@ import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/domain/media_range.dart';
@@ -103,7 +104,7 @@ class TimeRangeEditor extends StatelessWidget {
     final save = tr('pages.video.post_panel.view.text_fac2a67a');
     if (PlatformUtils.isDesktop ||
         MediaQuery.sizeOf(context).shortestSide >= 600) {
-      return showDialog<String>(
+      return showAppDialog<String>(
         context: context,
         builder: (dialog) => AlertDialog(
           title: Text('$label: ', style: const TextStyle(fontSize: 16)),
@@ -125,7 +126,7 @@ class TimeRangeEditor extends StatelessWidget {
         ),
       );
     }
-    return showModalBottomSheet<String>(
+    return showAppSheet<String>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

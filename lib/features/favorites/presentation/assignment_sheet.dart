@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/favorites/application/assignment.dart';
@@ -20,7 +21,7 @@ import 'package:pilinarafuture/utils/num_utils.dart';
 Future<void> showAssignmentSheet(
   BuildContext context,
   FavoriteAssignment assignment,
-) => showModalBottomSheet<void>(
+) => showAppSheet<void>(
   context: context,
   useSafeArea: true,
   isScrollControlled: true,

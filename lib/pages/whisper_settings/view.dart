@@ -6,6 +6,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -89,7 +90,7 @@ class _WhisperSettingsPageState extends State<WhisperSettingsPage>
       );
     } else if (item.redirect.hasWindowSelect()) {
       String? selected;
-      showDialog(
+      showAppDialog(
         context: context,
         builder: (context) => SimpleDialog(
           clipBehavior: Clip.hardEdge,

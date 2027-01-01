@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/data/cookie_login.dart';
@@ -259,7 +260,7 @@ class _WebLoginViewState extends State<WebLoginView>
       return;
     }
     final target = uri.uriValue;
-    final open = await showDialog<bool>(
+    final open = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('pages.login.web_login_view.text_7a44fe4d')),

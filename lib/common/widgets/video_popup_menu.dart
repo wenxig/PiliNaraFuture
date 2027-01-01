@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -159,7 +160,7 @@ class VideoPopupMenu extends StatelessWidget {
     required String actionLabel,
     ValueChanged<BuildContext>? action,
   }) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) {
         final theme = Theme.of(context);
@@ -427,7 +428,7 @@ class VideoPopupMenu extends StatelessWidget {
                 videoItem.owner.mid,
               );
               if (res != null && context.mounted) {
-                showDialog(
+                showAppDialog(
                   context: context,
                   builder: (context) => Dialog(
                     child: Padding(
@@ -474,7 +475,7 @@ class VideoPopupMenu extends StatelessWidget {
             videoItem.owner.name,
           ]),
           const Icon(MdiIcons.cancel, size: 16),
-          () => showDialog(
+          () => showAppDialog(
             context: context,
             builder: (context) {
               return AlertDialog(

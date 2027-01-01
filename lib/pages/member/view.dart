@@ -15,6 +15,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -527,7 +528,7 @@ class _MemberPageState extends State<MemberPage>
   Future<void> _showFollowTime() async {
     void onShow() {
       if (!mounted) return;
-      showDialog(
+      showAppDialog(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(_userController.username ?? ''),
@@ -568,7 +569,7 @@ class _MemberPageState extends State<MemberPage>
   Future<void> _showLiveMedalWall() async {
     void onShow() {
       if (!mounted) return;
-      showDialog(
+      showAppDialog(
         context: context,
         builder: (context) => MedalWall(mid: _mid, response: _cacheMedalData!),
       );

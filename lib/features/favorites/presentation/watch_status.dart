@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -43,7 +44,7 @@ Future<void> showPgcFollowDialog({
   required int followStatus,
   required ValueChanged<int> onUpdateStatus,
 }) async {
-  final action = await showDialog<int>(
+  final action = await showAppDialog<int>(
     context: context,
     builder: (context) {
       Widget action(int code, String label) {

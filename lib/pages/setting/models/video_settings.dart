@@ -4,6 +4,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
@@ -335,7 +336,7 @@ List<SettingsModel> get videoSettings => [
 ];
 
 Future<void> _showCDNDialog(BuildContext context, VoidCallback setState) async {
-  final res = await showDialog<CdnSelectResult>(
+  final res = await showAppDialog<CdnSelectResult>(
     context: context,
     builder: (context) => const CdnSelectDialog(),
   );
@@ -350,7 +351,7 @@ Future<void> _showLiveCDNDialog(
   VoidCallback setState,
 ) async {
   String host = Pref.liveCdnUrl ?? '';
-  String? res = await showDialog<String>(
+  String? res = await showAppDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.video_settings.text_1c208e16')),
@@ -370,7 +371,7 @@ Future<void> _showLiveCDNDialog(
               tr('pages.setting.models.video_settings.text_c1449dae'),
             ),
             onPressed: () async {
-              final node = await showDialog<String>(
+              final node = await showAppDialog<String>(
                 context: context,
                 builder: (context) => const CdnNodeDialog(isLive: true),
               );
@@ -415,7 +416,7 @@ Future<void> _showVideoQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_58df37d0'),
@@ -434,7 +435,7 @@ Future<void> _showVideoQaHalfScreenDialog(
   VoidCallback setState,
 ) async {
   final currentQa = Pref.defaultVideoQaHalfScreen;
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_6ee257b2'),
@@ -455,7 +456,7 @@ Future<void> _showVideoCellularQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_5de68a42'),
@@ -473,7 +474,7 @@ Future<void> _showBlockedVideoQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<Set<int>>(
+  final res = await showAppDialog<Set<int>>(
     context: context,
     builder: (context) => MultiSelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_d91d1e07'),
@@ -494,7 +495,7 @@ Future<void> _showAudioQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_58bc6b23'),
@@ -512,7 +513,7 @@ Future<void> _showAudioCellularQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_53e3f533'),
@@ -530,7 +531,7 @@ Future<void> _showLiveQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_41fb1b55'),
@@ -548,7 +549,7 @@ Future<void> _showLiveCellularQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_01b46797'),
@@ -566,7 +567,7 @@ Future<void> _showCodecsDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<List<VideoDecodeFormatType>>(
+  final res = await showAppDialog<List<VideoDecodeFormatType>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<VideoDecodeFormatType>(
       title: Text(tr('pages.setting.models.video_settings.text_1cd1e9e3')),
@@ -584,7 +585,7 @@ Future<void> _showCellularCodecsDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<List<VideoDecodeFormatType>>(
+  final res = await showAppDialog<List<VideoDecodeFormatType>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<VideoDecodeFormatType>(
       title: Text(tr('pages.setting.models.video_settings.text_19d86f9e')),
@@ -604,7 +605,7 @@ Future<void> _showAudioOutputDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<List<String>>(
+  final res = await showAppDialog<List<String>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<String>(
       title: Text(tr('pages.setting.models.video_settings.text_0ac93aa7')),
@@ -622,7 +623,7 @@ Future<void> _showVideoSyncDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<String>(
+  final res = await showAppDialog<String>(
     context: context,
     builder: (context) => SelectDialog<String>(
       title: tr('pages.setting.models.video_settings.title_795dd7d2'),
@@ -650,7 +651,7 @@ Future<void> _showHwDecDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<List<String>>(
+  final res = await showAppDialog<List<String>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<String>(
       title: Text(tr('pages.setting.models.video_settings.text_01f8ad68')),
@@ -668,7 +669,7 @@ Future<void> _showHwDecDialog(
 
 void _showAutoSyncDialog(BuildContext context, VoidCallback setState) {
   String autosync = Pref.autosync.toString();
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.video_settings.text_6e9adb42')),
@@ -715,7 +716,7 @@ void _showDecimalDialog(
   required String? suffix,
 }) {
   String value = prefs.read(key).toString();
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),

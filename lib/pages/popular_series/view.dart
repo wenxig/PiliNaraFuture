@@ -11,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
@@ -131,7 +132,7 @@ class _PopularSeriesPageState extends State<PopularSeriesPage>
         final controller = ScrollController(
           initialScrollOffset: max(0, currIndex * 44 + 34 - width / 2),
         );
-        showDialog(
+        showAppDialog(
           context: context,
           builder: (context) => Dialog(
             clipBehavior: Clip.hardEdge,

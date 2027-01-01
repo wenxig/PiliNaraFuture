@@ -1,22 +1,21 @@
-import 'package:pilinarafuture/design/menu/popup.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/platform/environment.dart';
-
 import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/node_slider.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/article/listen/microsoft_catalog.dart';
 import 'package:pilinarafuture/pages/article/listen/qwen_catalog.dart';
 import 'package:pilinarafuture/pages/article/listen/settings.dart';
 import 'package:pilinarafuture/pages/article/listen/speech_cache.dart';
 import 'package:pilinarafuture/pages/article/listen/synthesizer.dart';
 import 'package:pilinarafuture/pages/article/listen/voice.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class ArticleSpeechSettingsPage extends StatefulWidget {
   const ArticleSpeechSettingsPage({
@@ -132,7 +131,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
   }
 
   Future<void> _clearSpeechCache() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('pages.article.listen.settings_view.text_0662d2cd')),
@@ -193,7 +192,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
 
   Future<void> _pickQwenModel() async {
     final models = qwenVoices.map((e) => e.model).toSet().toList();
-    final selected = await showDialog<String>(
+    final selected = await showAppDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
         title: Text(tr('pages.article.listen.settings_view.text_1b9a106b')),
@@ -247,7 +246,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
   ) {
     var query = '';
     var gender = '';
-    return showDialog<SpeechVoice>(
+    return showAppDialog<SpeechVoice>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) {

@@ -18,6 +18,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/design/theme/seeds.dart';
@@ -527,7 +528,7 @@ void _showQualityDialog({
   required int initValue,
   required ValueChanged<int> onChanged,
 }) {
-  showDialog<double>(
+  showAppDialog<double>(
     context: context,
     builder: (context) => SliderDialog(
       value: initValue.toDouble(),
@@ -560,7 +561,7 @@ Future<void> _showUiScaleDialog(
     text: uiScale.toStringAsFixed(2),
   );
 
-  final selection = await showDialog<({double? scale})>(
+  final selection = await showAppDialog<({double? scale})>(
     context: context,
     builder: (context) => AlertDialog(
       scrollable: true,
@@ -682,7 +683,7 @@ void _showSpringDialog(BuildContext context, _) {
     springDescription[2] = damping.toString();
   }
 
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
       title: Row(
@@ -818,7 +819,7 @@ Future<void> _showTransitionDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<PageMotion>(
+  final res = await showAppDialog<PageMotion>(
     context: context,
     builder: (context) => SelectDialog<PageMotion>(
       title: tr('pages.setting.models.style_settings.title_27fdbda5'),
@@ -837,7 +838,7 @@ Future<void> _showCardWidthDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<(double, double)>(
+  final res = await showAppDialog<(double, double)>(
     context: context,
     builder: (context) => DualSliderDialog(
       title: Text(tr('pages.setting.models.style_settings.text_0d8bebbb')),
@@ -869,7 +870,7 @@ Future<void> _showCardWidthDialog(
 
 void _showSideBarThresholdDialog(BuildContext context) {
   double threshold = Pref.sideBarThreshold;
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
@@ -929,7 +930,7 @@ Future<void> _showMsgUnReadDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<Set<MsgUnReadType>>(
+  final res = await showAppDialog<Set<MsgUnReadType>>(
     context: context,
     builder: (context) => MultiSelectDialog<MsgUnReadType>(
       title: tr('pages.setting.models.style_settings.title_309cb8cf'),
@@ -950,7 +951,7 @@ Future<void> _showMsgUnReadDialog(
 
 void _showReduceColorDialog(BuildContext context, VoidCallback setState) {
   final reduceLuxColor = Pref.reduceLuxColor;
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
       clipBehavior: Clip.hardEdge,
@@ -1008,7 +1009,7 @@ Future<void> _showToastDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<double>(
+  final res = await showAppDialog<double>(
     context: context,
     builder: (context) => SliderDialog(
       title: Text(tr('pages.setting.models.style_settings.text_930fd61a')),
@@ -1087,7 +1088,7 @@ Future<void> _showMineTabsDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<List<MineTabType>>(
+  final res = await showAppDialog<List<MineTabType>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<MineTabType>(
       title: Text(tr('pages.setting.models.style_settings.text_413292d8')),
@@ -1108,7 +1109,7 @@ Future<void> _showMemberTabDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<MemberTabType>(
+  final res = await showAppDialog<MemberTabType>(
     context: context,
     builder: (context) => SelectDialog<MemberTabType>(
       title: tr('pages.setting.models.style_settings.title_ea1515c0'),
@@ -1123,7 +1124,7 @@ Future<void> _showMemberTabDialog(
 }
 
 void showReadingSettings(BuildContext context, VoidCallback setState) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

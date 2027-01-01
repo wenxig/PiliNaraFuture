@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
@@ -52,7 +53,7 @@ extension MemberActions on MemberController {
     if (!current) return;
     final blocked = relation.peek() == 128;
     final scope = account.isLogin
-        ? await showDialog<_BlockScope>(
+        ? await showAppDialog<_BlockScope>(
             context: context,
             builder: (dialog) => AlertDialog(
               title: Text(tr('pages.member.controller.text_f56c6c82')),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -66,7 +67,7 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
   }
 
   void _open(RuleChapter c) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(

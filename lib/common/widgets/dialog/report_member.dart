@@ -3,6 +3,7 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -34,7 +35,7 @@ Future<void> showMemberReportDialog(
   final Set<int> reason = {};
   int? reasonV2;
 
-  return showDialog(
+  return showAppDialog(
     context: context,
     builder: (context) {
       final theme = Theme.of(context);

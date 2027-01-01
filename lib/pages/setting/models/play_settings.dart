@@ -4,6 +4,7 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
@@ -717,7 +718,7 @@ Future<void> _showSubtitleDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<SubtitlePrefType>(
+  final res = await showAppDialog<SubtitlePrefType>(
     context: context,
     builder: (context) => SelectDialog<SubtitlePrefType>(
       title: tr('pages.setting.models.play_settings.title_50848c3d'),
@@ -735,7 +736,7 @@ Future<void> _showSuperChatTimeDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<SuperChatTimeType>(
+  final res = await showAppDialog<SuperChatTimeType>(
     context: context,
     builder: (context) => SelectDialog<SuperChatTimeType>(
       title: tr('pages.setting.models.play_settings.title_a94f98ff'),
@@ -753,7 +754,7 @@ Future<void> _showFullScreenModeDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<FullScreenMode>(
+  final res = await showAppDialog<FullScreenMode>(
     context: context,
     builder: (context) => SelectDialog<FullScreenMode>(
       title: tr('pages.setting.models.play_settings.title_26dec83f'),
@@ -771,7 +772,7 @@ Future<void> _showAngleDegreesDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<double>(
+  final res = await showAppDialog<double>(
     context: context,
     builder: (context) => SliderDialog(
       title: Text(tr('pages.setting.models.play_settings.text_e4103971')),
@@ -836,7 +837,7 @@ Future<void> showVolumeDialog(
   required double value,
   required ValueChanged<double> onChanged,
 }) async {
-  final res = await showDialog<double>(
+  final res = await showAppDialog<double>(
     context: context,
     builder: (context) => SliderDialog(
       title: title,
@@ -857,7 +858,7 @@ Future<void> _showSuperResolutionDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<SuperResolutionType>(
+  final res = await showAppDialog<SuperResolutionType>(
     context: context,
     builder: (context) => SelectDialog<SuperResolutionType>(
       title: tr('pages.setting.models.play_settings.title_909e8c29'),

@@ -5,6 +5,7 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -205,7 +206,7 @@ List<SettingsModel> get replySettings => [
 
 void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
   String replyLengthLimit = ReplyItemGrpc.replyLengthLimit.toString();
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.reply_settings.text_c76ddeb3')),
@@ -266,7 +267,7 @@ Future<void> _showReplyAtBlockDialog(
   VoidCallback setState,
 ) async {
   var countStr = Pref.blockReplyAtCount?.toString();
-  final result = await showDialog<int>(
+  final result = await showAppDialog<int>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.reply_settings.text_cdec2b9b')),
@@ -314,7 +315,7 @@ Future<void> _showReplyDepthDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<double>(
+  final res = await showAppDialog<double>(
     context: context,
     builder: (context) => SliderDialog(
       title: Text(tr('pages.setting.models.reply_settings.text_a39ad4f2')),

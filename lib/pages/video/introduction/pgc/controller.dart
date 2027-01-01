@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
@@ -162,7 +163,7 @@ class PgcIntroController extends CommonIntroController {
   void actionShareVideo(BuildContext context) {
     String videoUrl =
         '${HttpString.baseUrl}/bangumi/play/ep$epId${videoDetailCtr.playedTimePos(false)}';
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
@@ -211,7 +212,7 @@ class PgcIntroController extends CommonIntroController {
               onPressed: () {
                 finishRoute(dialogContext);
                 final item = findEpisode(cid.value);
-                showModalBottomSheet(
+                showAppSheet(
                   context: context,
                   isScrollControlled: true,
                   useSafeArea: true,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/live/presentation/medal_settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -65,7 +66,7 @@ mixin LiveMedalMixin<T extends StatefulWidget> on State<T> {
   Future<void> showMedalDialog() async {
     final isPortrait =
         (MediaQuery.orientationOf(context) == Orientation.portrait);
-    final action = await showModalBottomSheet<_MedalAction>(
+    final action = await showAppSheet<_MedalAction>(
       context: context,
       useSafeArea: true,
       clipBehavior: Clip.hardEdge,

@@ -2,6 +2,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/favorites/presentation/media_actions.dart';
@@ -47,7 +48,7 @@ Future<void> _chooseFolder<T>(
   }
   final folders = result.data.list;
   if (folders == null || folders.isEmpty) return;
-  await showDialog<void>(
+  await showAppDialog<void>(
     context: context,
     builder: (_) => _TransferDialog(
       folders: folders,

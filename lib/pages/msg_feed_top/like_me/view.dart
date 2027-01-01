@@ -12,6 +12,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -204,7 +205,7 @@ class _LikeMePageState extends State<LikeMePage> with ModelOwner {
         ),
       );
     }
-    void onLongPress() => showDialog(
+    void onLongPress() => showAppDialog(
       context: context,
       builder: (context) {
         final isNotice = item.noticeState == 0;

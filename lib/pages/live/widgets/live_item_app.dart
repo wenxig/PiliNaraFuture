@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/http/live.dart';
@@ -110,7 +111,7 @@ class LiveCardVApp extends StatelessWidget {
                 );
 
                 final feedback = item.feedback!;
-                showDialog(
+                showAppDialog(
                   context: context,
                   builder: (context) {
                     return SimpleDialog(

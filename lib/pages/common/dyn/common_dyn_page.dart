@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
@@ -314,7 +315,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
 
   Widget ratioWidget(double maxWidth) => IconButton(
     tooltip: tr('pages.common.dyn.common_dyn_page.tooltip_59a9e969'),
-    onPressed: () => showDialog(
+    onPressed: () => showAppDialog(
       context: context,
       builder: (context) => Align(
         alignment: Alignment.topRight,

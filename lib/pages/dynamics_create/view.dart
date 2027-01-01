@@ -18,6 +18,7 @@ import 'package:pilinarafuture/common/widgets/time_picker.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
@@ -73,7 +74,7 @@ class CreateDynPanel extends CommonRichTextPubPage {
     Pair<int, String>? topic,
     ({Object dynId, Object? repostDynId})? editConfig,
     VoidCallback? onSuccess,
-  }) => showModalBottomSheet(
+  }) => showAppSheet(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

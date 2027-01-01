@@ -1,10 +1,11 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
 
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/member_video/video_filter.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 // 用户空间视频列表过滤设置弹窗：触控滑块设置播放量区间 + 显式确认按钮应用。
 // 非确认关闭（下滑 / 遮罩 / 返回）撤销草稿，不写回 filter。
@@ -18,7 +19,7 @@ abstract final class MemberVideoFilterDialog {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return showModalBottomSheet<void>(
+    return showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -44,7 +45,7 @@ abstract final class MemberVideoFilterDialog {
             final initial = isMin
                 ? (current <= 0 ? '' : NumUtils.numFormat(current.round()))
                 : (current >= max ? '' : NumUtils.numFormat(current.round()));
-            final result = await showDialog<int>(
+            final result = await showAppDialog<int>(
               context: context,
               builder: (dialogContext) =>
                   _NumberInputDialog(isMin: isMin, initial: initial),

@@ -2,6 +2,7 @@ import 'dart:math' show min;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 
 /// Describe the visible actions, then let the originating page handle the
@@ -17,7 +18,7 @@ final class SheetChoice<T extends Object> {
 Future<T?> chooseAction<T extends Object>(
   BuildContext context,
   List<SheetChoice<T>> choices,
-) => showModalBottomSheet<T>(
+) => showAppSheet<T>(
   context: context,
   useSafeArea: true,
   isScrollControlled: true,

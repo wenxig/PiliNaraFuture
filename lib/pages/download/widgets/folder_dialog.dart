@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -11,7 +12,7 @@ Future<String?> showDownloadFolderNameDialog({
   String? initialValue,
 }) async {
   final controller = TextEditingController(text: initialValue);
-  final value = await showDialog<String>(
+  final value = await showAppDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text(title),
@@ -59,7 +60,7 @@ Future<List<String>?> showDownloadFolderPickerDialog({
     return null;
   }
   final selectedIds = <String>{};
-  return showDialog<List<String>>(
+  return showAppDialog<List<String>>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(

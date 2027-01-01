@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
@@ -156,7 +157,7 @@ abstract final class RequestUtils {
     if (!context.mounted) return;
     if (res case Success(:final response)) {
       final show = !response.name.isNullOrEmpty;
-      showDialog(
+      showAppDialog(
         context: context,
         builder: (context) => AlertDialog(
           title: SelectionText(

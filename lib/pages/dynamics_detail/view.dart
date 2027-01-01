@@ -21,6 +21,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/common/widgets/tap_region_surface.dart';
 import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -571,7 +572,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                         icon: FontAwesomeIcons.shareFromSquare,
                         text: tr('pages.dynamics_detail.view.text_02107ba3'),
                         stat: forward,
-                        onPressed: (_) => showModalBottomSheet(
+                        onPressed: (_) => showAppSheet(
                           context: context,
                           isScrollControlled: true,
                           useSafeArea: true,

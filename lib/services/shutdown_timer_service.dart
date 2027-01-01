@@ -10,6 +10,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/node_slider.dart';
 import 'package:pilinarafuture/common/widgets/video_sheet.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
@@ -247,7 +248,7 @@ class ShutdownTimerService {
     final hourController = FixedExtentScrollController(initialItem: hour);
     final minuteController = FixedExtentScrollController(initialItem: minute);
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         contentPadding: const .fromLTRB(20, 6, 20, 0),
@@ -303,7 +304,7 @@ class ShutdownTimerService {
     var minutes = _durationInMinutes;
     const presets = {0, 5, 10, 15, 20, 30, 45, 60, 90, 120};
     var options = {...presets, minutes}.sorted(Comparable.compare);
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

@@ -18,6 +18,7 @@ import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart'
     show routeObserver;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -550,7 +551,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
             },
             onDownloadStartRequest: PlatformUtils.isAndroid
                 ? (controller, request) {
-                    showDialog(
+                    showAppDialog(
                       context: context,
                       builder: (context) {
                         String suggestedFilename = request.suggestedFilename

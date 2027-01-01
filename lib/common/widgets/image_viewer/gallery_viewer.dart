@@ -41,6 +41,7 @@ import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/menu/transition.dart';
 import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/design/motion/color.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/viewport.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
@@ -604,7 +605,7 @@ class _GalleryViewerState extends State<GalleryViewer>
     final item = widget.sources[_currIndex.value];
     if (item.sourceType == .fileImage) return;
     HapticFeedback.mediumImpact();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => SimpleDialog(
         clipBehavior: Clip.hardEdge,

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' hide ListTile;
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/search/domain/query.dart';
@@ -70,7 +71,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
       return;
     }
     double selected = speedList.contains(initial) ? initial : speedList.first;
-    final res = await showDialog<double>(
+    final res = await showAppDialog<double>(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -147,7 +148,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
     final keywordCtrl = TextEditingController();
     final uidCtrl = TextEditingController();
     try {
-      final result = await showDialog<({int mid, String name})>(
+      final result = await showAppDialog<({int mid, String name})>(
         context: context,
         builder: (context) {
           var searching = false;
@@ -339,7 +340,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
   // 添加自定义倍速
   void onAddSpeed() {
     String initialValue = '';
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('pages.setting.pages.play_speed_set.text_c6428e35')),
@@ -401,7 +402,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
 
   // 设定倍速弹窗
   void showBottomSheet(ThemeData theme, int index) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

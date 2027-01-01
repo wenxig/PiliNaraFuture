@@ -3,6 +3,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart' hide PopupMenuItemSelected;
 
 import 'package:pilinarafuture/design/list_editor_dialog.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
@@ -277,7 +278,7 @@ SettingsModel getListBanWordModel({
       ]);
     },
     onTap: (context, setState) async {
-      final result = await showDialog<List<String>>(
+      final result = await showAppDialog<List<String>>(
         context: context,
         builder: (context) {
           return ListEditorDialog(
@@ -339,7 +340,7 @@ SettingsModel getListUidWithNameModel({
         return '${e.value} (${e.key})';
       }).toList();
 
-      final result = await showDialog<List<String>>(
+      final result = await showAppDialog<List<String>>(
         context: context,
         builder: (context) {
           return ListEditorDialog(
@@ -425,7 +426,7 @@ SettingsModel getListUidModel({
       final uids = getUids();
       final items = uids.map((e) => e.toString()).toList();
 
-      final result = await showDialog<List<String>>(
+      final result = await showAppDialog<List<String>>(
         context: context,
         builder: (context) {
           return ListEditorDialog(
@@ -533,7 +534,7 @@ SettingsModel getVideoFilterSelectModel({
           }
         : null,
     onTap: (context, setState) async {
-      var result = await showDialog<int>(
+      var result = await showAppDialog<int>(
         context: context,
         builder: (context) => SelectDialog<int>(
           title: tr('pages.setting.models.model.title_5bb1546d', [
@@ -557,7 +558,7 @@ SettingsModel getVideoFilterSelectModel({
       if (result != null) {
         if (result == -1 && context.mounted) {
           String valueStr = '';
-          await showDialog(
+          await showAppDialog(
             context: context,
             builder: (context) => AlertDialog(
               title: Text(
@@ -644,7 +645,7 @@ SettingsModel sliderSetting({
         DoubleKey k => k.precision ?? 2,
         _ => isInt ? 0 : 1,
       };
-      final result = await showDialog<double>(
+      final result = await showAppDialog<double>(
         context: context,
         builder: (_) => SliderDialog(
           title: Text(title),

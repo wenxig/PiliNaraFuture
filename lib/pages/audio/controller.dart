@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
@@ -696,7 +697,7 @@ class AudioController extends ViewModel
     final audioUrl = isUgc
         ? '${HttpString.baseUrl}/video/${IdUtils.av2bv(oid.toInt())}'
         : '${HttpString.baseUrl}/audio/au$oid';
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
@@ -747,7 +748,7 @@ class AudioController extends ViewModel
               onPressed: () {
                 finishRoute(dialogContext);
                 if (audioItem.value case DetailItem(:final arc, :final owner)) {
-                  showModalBottomSheet(
+                  showAppSheet(
                     context: context,
                     isScrollControlled: true,
                     useSafeArea: true,

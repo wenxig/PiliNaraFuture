@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/node_slider.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
@@ -218,7 +219,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
 
   void _playlist() {
     _collection ??= _loadCollection();
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -292,7 +293,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage> {
 
   void _speed() {
     var rate = controller.settings.rate;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       builder: (context) => StatefulBuilder(

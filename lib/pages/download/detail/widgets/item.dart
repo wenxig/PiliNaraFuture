@@ -11,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/select_mask.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/features/downloads/presentation/progress_badge.dart';
@@ -67,7 +68,7 @@ class DetailItem extends StatelessWidget {
   final MultiSelectBase controller;
   final Object? selectionItem;
 
-  void showSegmentsDetail(BuildContext context) => showDialog(
+  void showSegmentsDetail(BuildContext context) => showAppDialog(
     context: context,
     builder: (context) => SimpleDialog(
       clipBehavior: .hardEdge,

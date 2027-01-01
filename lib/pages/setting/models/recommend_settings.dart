@@ -1,6 +1,7 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -232,7 +233,7 @@ Future<void> _showRcmdModeDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<List<RcmdSource>>(
+  final res = await showAppDialog<List<RcmdSource>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<RcmdSource>(
       title: Text(tr('pages.setting.models.recommend_settings.text_58502cb7')),

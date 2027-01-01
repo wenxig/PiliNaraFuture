@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/debounced_input.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
@@ -10,7 +11,7 @@ Future<T?> showComposerPicker<T>(
   BuildContext context, {
   required double offset,
   required Widget Function(ScrollController) builder,
-}) => showModalBottomSheet<T>(
+}) => showAppSheet<T>(
   context: context,
   useSafeArea: true,
   isScrollControlled: true,

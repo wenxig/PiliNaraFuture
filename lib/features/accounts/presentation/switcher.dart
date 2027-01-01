@@ -2,6 +2,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/radio_widget.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
@@ -25,7 +26,7 @@ Future<void> showAccountSwitcher(BuildContext parent) async {
           entry.value: entry.key,
       },
     );
-    final result = await showDialog<AccountChoice>(
+    final result = await showAppDialog<AccountChoice>(
       context: parent,
       builder: (_) => dialog,
     );

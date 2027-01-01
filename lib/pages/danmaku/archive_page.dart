@@ -1,18 +1,18 @@
-import 'package:pilinarafuture/design/menu/popup.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
-
-import 'package:pilinarafuture/platform/environment.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:share_plus/share_plus.dart';
+
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:share_plus/share_plus.dart';
 
 enum _ArchiveAction {
   resume('pages.danmaku.archive_page.actions_7c969119'),
@@ -129,7 +129,7 @@ class _ArchiveState extends State<_ArchiveContent> {
     } finally {
       if (mounted) {
         setState(() => exporting = false);
-        await showDialog<void>(
+        await showAppDialog<void>(
           context: context,
           builder: (c) => AlertDialog(
             title: Text(tr('pages.danmaku.archive_page.text_1a418b92')),
@@ -157,7 +157,7 @@ class _ArchiveState extends State<_ArchiveContent> {
       case _ArchiveAction.cancel:
         queue.change(cid, 'cancelled');
       case _ArchiveAction.delete:
-        final confirmed = await showDialog<bool>(
+        final confirmed = await showAppDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
             title: Text(tr('pages.danmaku.archive_page.text_00019153')),

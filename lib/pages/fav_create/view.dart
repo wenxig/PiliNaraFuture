@@ -12,6 +12,7 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/design/view_insets.dart';
@@ -108,7 +109,7 @@ class _CreateFavPageState extends State<CreateFavPage> with ModelOwner {
 
   Future<LoadingState<String>?> _chooseCover() async {
     if (_editor.cover.peek().isNotEmpty) {
-      final action = await showDialog<_CoverAction>(
+      final action = await showAppDialog<_CoverAction>(
         context: context,
         builder: (context) => SimpleDialog(
           clipBehavior: Clip.hardEdge,

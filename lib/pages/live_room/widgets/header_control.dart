@@ -11,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
 import 'package:pilinarafuture/common/widgets/marquee.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -441,7 +442,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
       );
       return;
     }
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

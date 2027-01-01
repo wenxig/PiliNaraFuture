@@ -18,6 +18,7 @@ import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -2602,7 +2603,7 @@ class VideoDetailController extends ViewModel
           : cid.value;
       final index = episodes.indexWhere((e) => e.cid == targetCid);
 
-      showModalBottomSheet(
+      showAppSheet(
         context: context,
         useSafeArea: true,
         isScrollControlled: true,

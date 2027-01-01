@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -26,7 +27,7 @@ Future<StreamAddresses?> editStreamAddresses(
       border: const OutlineInputBorder(),
     ),
   );
-  return showDialog<StreamAddresses>(
+  return showAppDialog<StreamAddresses>(
     context: context,
     builder: (context) => AlertDialog(
       scrollable: true,

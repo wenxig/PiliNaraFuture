@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/radio_widget.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -84,7 +85,7 @@ Future<void> autoWrapReportDialog(
     );
   }
 
-  return showDialog(
+  return showAppDialog(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, redraw) => AlertDialog(

@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -191,7 +192,7 @@ class _EditProfilePageState extends State<EditProfilePage> with ModelOwner {
   }
 
   Future<void> _chooseSex(int? current) async {
-    final selected = await showDialog<int>(
+    final selected = await showAppDialog<int>(
       context: context,
       builder: (dialog) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
@@ -225,7 +226,7 @@ class _EditProfilePageState extends State<EditProfilePage> with ModelOwner {
   }) {
     var draft = text;
     final lines = type == ProfileType.uname ? 1 : 4;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (BuildContext context) {
         final theme = Theme.of(context);

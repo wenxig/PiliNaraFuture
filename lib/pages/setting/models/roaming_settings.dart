@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -99,7 +100,7 @@ Future<void> _showUpos(
   VoidCallback setState, {
   required bool speedTest,
 }) async {
-  final result = await showDialog<CdnSelectResult>(
+  final result = await showAppDialog<CdnSelectResult>(
     context: context,
     builder: (context) => CdnSelectDialog(uposOnly: true, speedTest: speedTest),
   );
@@ -125,7 +126,7 @@ Future<void> _showRegionServers(
   final original = Pref.bangumiRegionServers;
   final values = Map<String, String>.of(original);
   final formKey = GlobalKey<FormState>();
-  final result = await showDialog<Map<String, String>>(
+  final result = await showAppDialog<Map<String, String>>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.roaming_settings.text_7f771df2')),
@@ -208,7 +209,7 @@ Future<void> _showBangumiRoamingDialog(
 }) async {
   var address = search ? Pref.bangumiSearchUrl : Pref.bangumiRoamingUrl;
   final formKey = GlobalKey<FormState>();
-  final result = await showDialog<String>(
+  final result = await showAppDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(

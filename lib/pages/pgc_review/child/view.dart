@@ -13,6 +13,7 @@ import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -139,7 +140,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
       }
     }
 
-    void showMore() => showDialog(
+    void showMore() => showAppDialog(
       context: context,
       builder: (dialog) => SimpleDialog(
         clipBehavior: Clip.hardEdge,

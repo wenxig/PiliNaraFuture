@@ -21,6 +21,8 @@ import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -508,7 +510,9 @@ class HeaderControlState extends State<HeaderControl>
       await showGeneralDialog<void>(
         context: context,
         requestFocus: true,
-        transitionDuration: const Duration(milliseconds: 150),
+        transitionDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMotion.title,
         pageBuilder: (context, animation, secondaryAnimation) =>
             FullscreenLayoutEditor(
               initial: controller.fullscreenLayout.value,
@@ -954,7 +958,7 @@ class HeaderControlState extends State<HeaderControl>
                   ),
                   onTap: () async {
                     finishRoute(context);
-                    final result = await showDialog<CdnSelectResult>(
+                    final result = await showAppDialog<CdnSelectResult>(
                       context: context,
                       builder: (context) => CdnSelectDialog(
                         sample: videoInfo.dash?.video?.firstOrNull,
@@ -1213,7 +1217,7 @@ class HeaderControlState extends State<HeaderControl>
       selected = speedList.first;
     }
     const removeFlag = 'removeAuthorSpeed';
-    final res = await showDialog<Object>(
+    final res = await showAppDialog<Object>(
       context: context,
       builder: (context) {
         return StatefulBuilder(
@@ -1304,7 +1308,7 @@ class HeaderControlState extends State<HeaderControl>
     final af = player.getProperty('af');
     final volume =
         '${(double.tryParse(player.getProperty('volume')) ?? 0).toStringAsFixed(1)}%';
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) {
         final state = player.state;
@@ -1700,7 +1704,7 @@ class HeaderControlState extends State<HeaderControl>
   }
 
   void onExportSubtitle() {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) {
         SubtitleFormat format = .vtt;

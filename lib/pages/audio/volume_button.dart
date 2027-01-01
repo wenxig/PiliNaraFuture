@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/vertical_slider.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -179,7 +180,7 @@ class _VolumeButtonState extends State<VolumeButton> {
       renderBox.size.topCenter(const Offset(0, -6)),
     );
     Navigator.of(context).push(
-      DialogRoute(
+      appDialogRoute(
         context: context,
         useSafeArea: false,
         barrierColor: Colors.transparent,

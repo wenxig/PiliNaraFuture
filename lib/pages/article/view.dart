@@ -24,6 +24,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
@@ -90,7 +91,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
 
   Future<void> _showReadingSettings() async {
     setState(() => readingSettings = ArticleReadingSettings.load());
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -706,7 +707,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                                 return;
                               }
                               final summary = controller.summary;
-                              showModalBottomSheet(
+                              showAppSheet(
                                 context: context,
                                 isScrollControlled: true,
                                 useSafeArea: true,

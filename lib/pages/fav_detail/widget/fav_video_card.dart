@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/select_mask.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/design/style.dart';
@@ -218,7 +219,7 @@ class FavVideoCardH extends StatelessWidget {
                   'pages.fav_detail.widget.fav_video_card.tooltip_dca60869',
                 ),
                 iconColor: colorScheme.outline,
-                onPressed: () => showDialog(
+                onPressed: () => showAppDialog(
                   context: context,
                   builder: (context) => AlertDialog(
                     title: Text(

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/people/application/relationships.dart';
@@ -55,7 +56,7 @@ Future<Set<int>?> editFollowGroups(
   Relationships session,
   int mid,
   List<int> tags,
-) => showModalBottomSheet<Set<int>>(
+) => showAppSheet<Set<int>>(
   context: context,
   useSafeArea: true,
   isScrollControlled: true,

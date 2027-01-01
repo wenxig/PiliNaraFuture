@@ -16,6 +16,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/entry.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/png.dart';
 import 'package:pilinarafuture/design/route_result.dart';
@@ -54,7 +55,7 @@ class _LoginPageState extends State<LoginPage>
       onLoggedIn: _close,
       chooseRoles: () => showAccountSwitcher(context),
       captcha: _showCaptcha,
-      checkPhone: (check, number, challenges) => showDialog<LoginAccount>(
+      checkPhone: (check, number, challenges) => showAppDialog<LoginAccount>(
         context: context,
         builder: (_) => PhoneVerification(
           check: check,
@@ -316,7 +317,7 @@ class _LoginPageState extends State<LoginPage>
   }
 
   Future<void> _openWebLogin() async {
-    final account = await showModalBottomSheet<LoginAccount>(
+    final account = await showAppSheet<LoginAccount>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -414,7 +415,7 @@ class _LoginPageState extends State<LoginPage>
               onPressed: () {
                 //https://passport.bilibili.com/h5-app/passport/login/findPassword
                 //https://passport.bilibili.com/passport/findPassword
-                showDialog(
+                showAppDialog(
                   context: context,
                   builder: (context) => SimpleDialog(
                     clipBehavior: Clip.hardEdge,

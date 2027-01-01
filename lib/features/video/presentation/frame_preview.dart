@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/in_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -40,7 +41,7 @@ final class FramePreview {
       }
       notify(tr('plugin.pl_player.controller.showtoast_bc53f83d'));
       final navigator = Navigator.of(context);
-      final route = DialogRoute<bool>(
+      final route = appDialogRoute<bool>(
         context: context,
         requestFocus: true,
         builder: (context) => _Preview(image: captured),

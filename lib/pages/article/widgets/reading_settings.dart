@@ -1,18 +1,18 @@
-import 'package:pilinarafuture/design/menu/popup.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-
 import 'dart:io';
 
 import 'package:flutter/foundation.dart'
     show LicenseEntryWithLineBreaks, LicenseRegistry;
-import 'package:flutter/services.dart' show rootBundle;
-
-import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
-import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/font_utils.dart';
 
 class ArticleReadingSettings {
   const ArticleReadingSettings({
@@ -375,7 +375,7 @@ class _ArticleReadingSettingsPanelState
                         'pages.article.widgets.reading_settings.text_4eafa9e9',
                       ),
               ),
-              onPressed: () => showDialog<void>(
+              onPressed: () => showAppDialog<void>(
                 context: context,
                 builder: (_) => Theme(
                   data: settings.readerTheme(Theme.of(context)),

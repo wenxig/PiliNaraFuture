@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -260,7 +261,7 @@ class _FollowPageState extends State<FollowPage>
   }
 
   void _onHandleTag(MemberTagItemModel item) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialog) => SimpleDialog(
         clipBehavior: Clip.hardEdge,

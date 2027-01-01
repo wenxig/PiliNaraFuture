@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/widgets/color_palette.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/design/theme/seeds.dart';
@@ -92,7 +93,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
         children: [
           ListTile(
             onTap: () async {
-              final result = await showDialog<ThemeType>(
+              final result = await showAppDialog<ThemeType>(
                 context: context,
                 builder: (context) => SelectDialog<ThemeType>(
                   title: tr('pages.setting.pages.color_select.title_44fb814b'),
@@ -181,7 +182,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               return GestureDetector(
                 behavior: .opaque,
                 onTap: () {
-                  showDialog(
+                  showAppDialog(
                     context: context,
                     builder: (context) => AlertDialog(
                       clipBehavior: .hardEdge,

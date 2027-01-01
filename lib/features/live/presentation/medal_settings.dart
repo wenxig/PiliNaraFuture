@@ -2,6 +2,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -21,7 +22,7 @@ Future<void> showMedalSettings(BuildContext context, {ThemeData? theme}) async {
     return;
   }
   bool busy = false;
-  await showDialog<void>(
+  await showAppDialog<void>(
     context: context,
     builder: (_) => StatefulBuilder(
       builder: (context, update) {

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
@@ -17,7 +19,7 @@ Future<void> previewSettingsImport(
     for (final (node, path) in catalogEntries())
       node.id: '$path › ${tr(node.title)}',
   };
-  final merge = await showDialog<bool>(
+  final merge = await showAppDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(tr('settings.import.title')),

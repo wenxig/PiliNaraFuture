@@ -2,6 +2,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -34,7 +35,7 @@ Future<bool> showDeleteConfirm({
     tr('pages.download.utils.cache_delete_confirm.messages_0e31f451'),
   ];
   final colorScheme = ColorScheme.of(context);
-  return showDialog<bool>(
+  return showAppDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(

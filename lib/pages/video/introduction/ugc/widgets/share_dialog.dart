@@ -2,6 +2,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -33,7 +34,7 @@ void showVideoShareDialog(
   final canRepost = isLogin && detail != null;
   final videoUrl =
       '${HttpString.baseUrl}/video/$bvid/${addIndex ? '?p=${partIndex + 1}' : ''}';
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (dialogContext) => SimpleDialog(
       clipBehavior: Clip.hardEdge,
@@ -112,7 +113,7 @@ void showVideoShareDialog(
             ),
             onTap: () {
               finishRoute(dialogContext);
-              showModalBottomSheet(
+              showAppSheet(
                 context: context,
                 isScrollControlled: true,
                 useSafeArea: true,

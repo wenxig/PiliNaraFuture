@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 
@@ -76,7 +77,7 @@ Future<T?> showSearchablePicker<T>({
       useDialogOverride ?? (PlatformUtils.isDesktop || size.width >= 600);
 
   if (useDialog) {
-    return showDialog<T>(
+    return showAppDialog<T>(
       context: context,
       builder: (context) => _SearchablePickerDialog<T>(
         title: title,
@@ -93,7 +94,7 @@ Future<T?> showSearchablePicker<T>({
     );
   }
 
-  return showModalBottomSheet<T>(
+  return showAppSheet<T>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

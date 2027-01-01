@@ -3,6 +3,7 @@ import 'dart:math' show min;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
@@ -20,7 +21,7 @@ import 'package:pilinarafuture/utils/date_utils.dart';
 Future<void> showSearchFilters(
   BuildContext context,
   SearchPanelController model,
-) => showModalBottomSheet<void>(
+) => showAppSheet<void>(
   context: context,
   useSafeArea: true,
   isScrollControlled: true,

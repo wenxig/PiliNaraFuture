@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/design/list_editor_dialog.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -147,7 +148,7 @@ class SearchKeywordEditor extends StatelessWidget {
           ? 'pages.search_panel.controller.title_26f33d5c'
           : 'pages.search_panel.controller.title_4b75b363',
     );
-    final result = await showDialog<List<String>>(
+    final result = await showAppDialog<List<String>>(
       context: context,
       builder: (context) => ListEditorDialog(
         title: title,

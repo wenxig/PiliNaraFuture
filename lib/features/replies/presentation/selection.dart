@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show Emote;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -19,7 +20,7 @@ void showReplyCopyDialog(
   Map<String, Emote> emotes,
 ) {
   bool showEmote = false;
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, redraw) => Dialog(

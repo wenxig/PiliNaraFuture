@@ -1,13 +1,15 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/m3e_loading_indicator.dart';
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart'
-    show M3eOptionItem;
-import 'package:pilinarafuture/utils/sponsor_block_server_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/loading_widget/m3e_loading_indicator.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart'
+    show M3eOptionItem;
+import 'package:pilinarafuture/utils/sponsor_block_server_store.dart';
 
 sealed class SponsorBlockServerResult {
   const SponsorBlockServerResult();
@@ -110,7 +112,7 @@ class _SponsorBlockServerDialogState extends State<SponsorBlockServerDialog> {
   }
 
   Future<void> _inputCustom() async {
-    final result = await showDialog<SponsorBlockServerResult>(
+    final result = await showAppDialog<SponsorBlockServerResult>(
       context: context,
       builder: (context) =>
           _ServerInputDialog(initialValue: _normalizedCurrent),

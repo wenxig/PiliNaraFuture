@@ -11,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show RefreshIndicator, displacement, refreshDragExtent;
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -280,7 +281,7 @@ List<SettingsModel> get extraSettings => [
     },
     leading: const Icon(Icons.settings_ethernet),
     onTap: (context, refresh) async {
-      if (await showDialog<bool>(
+      if (await showAppDialog<bool>(
             context: context,
             builder: (_) => kIsWeb
                 ? const BrowserRelayDialog()
@@ -351,7 +352,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
     }
   }
 
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => SimpleDialog(
       clipBehavior: Clip.hardEdge,
@@ -407,7 +408,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
 
 void _showTouchSlopDialog(BuildContext context, VoidCallback setState) {
   String initialValue = Pref.touchSlopH.toString();
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.extra_settings.text_9eadad4f')),
@@ -448,7 +449,7 @@ Future<void> _showRefreshDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<double>(
+  final res = await showAppDialog<double>(
     context: context,
     builder: (context) => SliderDialog(
       title: Text(tr('pages.setting.models.extra_settings.text_07d73f9d')),
@@ -487,7 +488,7 @@ Future<void> _showFavDialog(BuildContext context) async {
       }
       final quickFavId = Pref.quickFavId;
       if (!context.mounted) return;
-      showDialog(
+      showAppDialog(
         context: context,
         builder: (context) => AlertDialog(
           clipBehavior: Clip.hardEdge,
@@ -529,7 +530,7 @@ Future<void> _showReplyCountDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<double>(
+  final res = await showAppDialog<double>(
     context: context,
     builder: (context) => SliderDialog(
       title: Text(tr('pages.setting.models.extra_settings.text_8b942af7')),
@@ -553,7 +554,7 @@ Future<void> _showReplyDelayDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<double>(
+  final res = await showAppDialog<double>(
     context: context,
     builder: (context) => SliderDialog(
       title: Text(tr('pages.setting.models.extra_settings.text_b7ac5df1')),
@@ -576,7 +577,7 @@ Future<void> _showReplyDelayDialog(
 
 void _showCacheDialog(BuildContext context, VoidCallback setState) {
   String valueStr = '';
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.extra_settings.text_4e78f558')),

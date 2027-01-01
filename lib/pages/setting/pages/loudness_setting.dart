@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
@@ -92,7 +93,7 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
       (AudioNormalization.customCode, AudioNormalization.custom.title),
     ];
 
-    final res = await showDialog<String>(
+    final res = await showAppDialog<String>(
       context: context,
       builder: (context) => SelectDialog<String>(
         title: isFallback
@@ -148,7 +149,7 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
 
   Future<String?> _promptCustomParam({String initialValue = ''}) {
     final textController = TextEditingController(text: initialValue);
-    return showDialog<String>(
+    return showAppDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('pages.setting.pages.loudness_setting.text_416093be')),

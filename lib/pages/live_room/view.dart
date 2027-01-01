@@ -24,6 +24,7 @@ import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/count.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
@@ -1203,7 +1204,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       return;
     }
     final resumeEpoch = _onPushPopupRoute();
-    final selected = await showModalBottomSheet<RoomEntry>(
+    final selected = await showAppSheet<RoomEntry>(
       context: context,
       useSafeArea: true,
       clipBehavior: .hardEdge,

@@ -1,8 +1,10 @@
-import 'package:pilinarafuture/design/menu/popup.dart';
-import 'package:pilinarafuture/i18n/reply_strings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/i18n/reply_strings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_log.dart';
 import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
@@ -30,7 +32,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
         ? (config['textHighThreshold'] as int) - 1
         : 100;
     var value = current;
-    final result = await showDialog<int>(
+    final result = await showAppDialog<int>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(

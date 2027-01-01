@@ -1,24 +1,25 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/video.dart';
-import 'package:pilinarafuture/models/common/video/cdn_type.dart';
-import 'package:pilinarafuture/models/common/video/base_quality.dart';
-import 'package:pilinarafuture/models/common/video/video_type.dart';
-import 'package:pilinarafuture/models/video/play/url.dart';
-import 'package:pilinarafuture/pages/setting/widgets/cdn_node_dialog.dart';
-import 'package:pilinarafuture/utils/cdn_node_store.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/video_utils.dart';
-
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:pilinarafuture/http/bili_client.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/http/bili_client.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/video/base_quality.dart';
+import 'package:pilinarafuture/models/common/video/cdn_type.dart';
+import 'package:pilinarafuture/models/common/video/video_type.dart';
+import 'package:pilinarafuture/models/video/play/url.dart';
+import 'package:pilinarafuture/pages/setting/widgets/cdn_node_dialog.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/cdn_node_store.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/video_utils.dart';
 
 sealed class CdnSelectResult {
   const CdnSelectResult();
@@ -384,7 +385,7 @@ class _CdnSelectDialogState extends State<CdnSelectDialog> {
   }
 
   Future<void> _pickNode() async {
-    final host = await showDialog<String>(
+    final host = await showAppDialog<String>(
       context: context,
       builder: (context) =>
           CdnNodeDialog(sample: _tester?.sample ?? widget.sample),
@@ -395,7 +396,7 @@ class _CdnSelectDialogState extends State<CdnSelectDialog> {
   }
 
   Future<void> _inputCustom() async {
-    final host = await showDialog<String>(
+    final host = await showAppDialog<String>(
       context: context,
       builder: (context) =>
           _CdnInputDialog(initialValue: VideoUtils.customCDNUrl),

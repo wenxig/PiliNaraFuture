@@ -12,6 +12,7 @@ import 'package:pilinarafuture/common/widgets/translucent_row.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
@@ -277,7 +278,7 @@ class AuthorPanel extends StatelessWidget {
     } catch (_) {}
     final commentType = item.basic!.commentType;
 
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -535,7 +536,7 @@ class AuthorPanel extends StatelessWidget {
                       );
                       if (res case Success(:final response)) {
                         if (context.mounted) {
-                          showDialog(
+                          showAppDialog(
                             context: context,
                             builder: (context) {
                               final selection = response.upReplySelection;
@@ -633,7 +634,7 @@ class AuthorPanel extends StatelessWidget {
                         }
                       }
 
-                      showDialog(
+                      showAppDialog(
                         context: context,
                         builder: (context) => SimpleDialog(
                           clipBehavior: Clip.hardEdge,
@@ -689,7 +690,7 @@ class AuthorPanel extends StatelessWidget {
                   ListTile(
                     onTap: () {
                       finishRoute(context1);
-                      showDialog(
+                      showAppDialog(
                         context: context,
                         builder: (context) => AlertDialog(
                           title: Text(

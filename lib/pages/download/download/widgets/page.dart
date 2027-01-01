@@ -4,6 +4,7 @@ import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
@@ -60,7 +61,7 @@ class PageInfoItem<T> extends StatelessWidget {
         return;
       }
       final menuContext = context;
-      showDialog(
+      showAppDialog(
         context: context,
         builder: (context) => SimpleDialog(
           clipBehavior: Clip.hardEdge,

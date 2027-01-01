@@ -11,6 +11,7 @@ import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -320,7 +321,7 @@ class _FavDetailPageState extends State<FavDetailPage>
                 ),
               if (FolderAccess(folderInfo.attr).isPublic)
                 PopupMenuItem(
-                  onTap: () => showModalBottomSheet(
+                  onTap: () => showAppSheet(
                     context: context,
                     isScrollControlled: true,
                     useSafeArea: true,

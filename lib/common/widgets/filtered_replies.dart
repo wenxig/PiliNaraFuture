@@ -1,7 +1,9 @@
-import 'package:pilinarafuture/i18n/reply_strings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/i18n/reply_strings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 
 class FilteredRepliesButton extends StatelessWidget {
@@ -31,7 +33,7 @@ class FilteredRepliesButton extends StatelessWidget {
           tooltip: count == 0
               ? tr('common.widgets.filtered_replies.tooltip_bc835f29')
               : tr('common.widgets.filtered_replies.tooltip_079e5917', [count]),
-          onPressed: () => showModalBottomSheet<void>(
+          onPressed: () => showAppSheet<void>(
             context: context,
             useRootNavigator: true,
             isScrollControlled: true,

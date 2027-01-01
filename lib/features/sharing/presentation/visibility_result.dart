@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/http/web_theme.dart';
@@ -18,7 +19,7 @@ Future<void> showVisibilityResult(
   if (!navigator.mounted) return;
   final overlay = navigator.overlay;
   if (overlay == null || !overlay.mounted) return;
-  await showDialog<void>(
+  await showAppDialog<void>(
     context: overlay.context,
     barrierDismissible: manual,
     builder: (context) {

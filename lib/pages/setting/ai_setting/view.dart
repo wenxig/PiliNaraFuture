@@ -6,6 +6,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/ai_setting/controller.dart';
 import 'package:pilinarafuture/pages/setting/widgets/searchable_picker.dart';
@@ -152,7 +153,7 @@ class _AiSettingPageState extends State<AiSettingPage> with ModelOwner {
                             ),
                             onPressed: controller.profiles.length > 1
                                 ? () async {
-                                    final confirmed = await showDialog<bool>(
+                                    final confirmed = await showAppDialog<bool>(
                                       context: context,
                                       builder: (context) => AlertDialog(
                                         title: Text(
@@ -541,7 +542,7 @@ class _AiSettingPageState extends State<AiSettingPage> with ModelOwner {
     String? currentName,
   }) async {
     var name = currentName ?? '';
-    final result = await showDialog<String>(
+    final result = await showAppDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
@@ -694,7 +695,7 @@ class _AiSettingPageState extends State<AiSettingPage> with ModelOwner {
     BuildContext context,
     AiSettingController controller,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -706,7 +707,7 @@ class _AiSettingPageState extends State<AiSettingPage> with ModelOwner {
   }
 
   Future<bool?> _confirmDeleteTemplate(BuildContext context, String name) {
-    return showDialog<bool>(
+    return showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('pages.setting.ai_setting.view.text_f5a3ec56')),
@@ -737,7 +738,7 @@ class _AiSettingPageState extends State<AiSettingPage> with ModelOwner {
     BuildContext context,
     AiSettingController controller,
   ) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('pages.setting.ai_setting.view.text_b19acac7')),
@@ -772,7 +773,7 @@ class _AiSettingPageState extends State<AiSettingPage> with ModelOwner {
     final nameCtl = TextEditingController(text: existing?.name ?? '');
     final promptCtl = TextEditingController(text: existing?.prompt ?? '');
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
@@ -988,7 +989,7 @@ class _CodexAccountState extends State<_CodexAccount> {
   late Future<bool> signedIn = Codex.instance.signedIn();
 
   Future<void> _login() async {
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => const _CodexLogin(),

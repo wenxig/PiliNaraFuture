@@ -3,6 +3,7 @@ import 'dart:convert' show jsonDecode;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -27,7 +28,7 @@ class GeetestWebviewDialog extends StatefulWidget {
   ) {
     final verify = nativeGeetest;
     if (verify != null) return verify(gt, challenge);
-    return showDialog<Map<String, dynamic>>(
+    return showAppDialog<Map<String, dynamic>>(
       context: context,
       builder: (context) => GeetestWebviewDialog(gt, challenge),
     );

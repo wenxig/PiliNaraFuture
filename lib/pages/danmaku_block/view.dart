@@ -11,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -276,7 +277,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
       DmBlockType.uid => tr('pages.danmaku_block.view.hinttext_c4ff9c17'),
     };
     final isUid = type == DmBlockType.uid;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(

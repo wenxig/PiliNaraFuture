@@ -22,6 +22,7 @@ import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -223,7 +224,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
       final scrollController = ScrollController(
         initialScrollOffset: initialScrollOffset,
       );
-      showModalBottomSheet(
+      showAppSheet(
         context: context,
         useSafeArea: true,
         isScrollControlled: true,
@@ -461,7 +462,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
   }
 
   void _showPlaySettings() {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -608,7 +609,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
   }
 
   void _showMore() {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

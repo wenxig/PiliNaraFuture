@@ -6,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/motion/press.dart';
 import 'package:pilinarafuture/design/route_result.dart';
@@ -29,7 +30,7 @@ Future<void> showPrivateShare(
     if (recipient != null) draft.choose(recipient);
   }
   if (!context.mounted || !source.current) return;
-  await showModalBottomSheet<void>(
+  await showAppSheet<void>(
     context: context,
     builder: (_) => _SharePanel(draft: draft),
     useSafeArea: true,

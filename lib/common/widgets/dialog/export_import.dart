@@ -12,6 +12,7 @@ import 'package:re_highlight/styles/base16/github.dart';
 import 'package:re_highlight/styles/github-dark.dart';
 
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -66,7 +67,7 @@ Future<void> importFromClipBoard<T>(
       final result = highlight.highlight(code: formatText, language: 'json');
       late TextSpanRenderer renderer;
       bool? isDarkMode;
-      executeImport = await showDialog<bool>(
+      executeImport = await showAppDialog<bool>(
         context: context,
         builder: (context) {
           final colorScheme = ColorScheme.of(context);
@@ -169,7 +170,7 @@ void importFromInput<T>(
   late T json;
   String? forceErrorText;
 
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(
@@ -280,7 +281,7 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
     ),
   ];
 
-  final res = await showDialog<bool>(
+  final res = await showAppDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('common.widgets.dialog.export_import.text_f70b41ad')),
@@ -297,7 +298,7 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
       onSettings: (data) => previewSettingsImport(context, data),
       onWarning: (warning) async {
         if (!context.mounted) return false;
-        return await showDialog<bool>(
+        return await showAppDialog<bool>(
               context: context,
               builder: (context) => AlertDialog(
                 title: Text(
@@ -330,7 +331,7 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
 
 Future<void> showDataImportExportDialog(BuildContext context) {
   final pageContext = context;
-  return showDialog(
+  return showAppDialog(
     context: context,
     builder: (context) {
       const style = TextStyle(fontSize: 15);
@@ -370,7 +371,7 @@ Future<void> showImportExportDialog<T>(
   required ValueGetter<String> onExport,
   required FutureOr<void> Function(T json) onImport,
   required ValueGetter<String> localFileName,
-}) => showDialog(
+}) => showAppDialog(
   context: context,
   builder: (context) {
     const style = TextStyle(fontSize: 15);

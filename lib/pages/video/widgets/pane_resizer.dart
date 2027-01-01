@@ -1,11 +1,12 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/pages/video/models/pane_geometry.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/video/models/pane_geometry.dart';
 
 class VideoPaneResizer extends StatefulWidget {
   const VideoPaneResizer({
@@ -166,7 +167,7 @@ class VideoPaneResizerState extends State<VideoPaneResizer> {
     });
     late final DialogRoute<void> dialog;
     final navigator = Navigator.of(context, rootNavigator: true);
-    dialog = DialogRoute<void>(
+    dialog = appDialogRoute<void>(
       context: context,
       requestFocus: true,
       barrierColor: Colors.black12,

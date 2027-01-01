@@ -5,6 +5,7 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dm_chart_source.dart';
@@ -237,7 +238,7 @@ List<SettingsModel> get dmSettings => [
 
 void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
   String danmakuLineHeight = Pref.danmakuLineHeight.toString();
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.dm_settings.text_ffcef9ad')),
@@ -281,7 +282,7 @@ Future<void> _showDmChartSourceDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<DmChartSource>(
+  final res = await showAppDialog<DmChartSource>(
     context: context,
     builder: (context) => SelectDialog<DmChartSource>(
       title: tr('pages.setting.models.dm_settings.title_16d3d3be'),
@@ -303,7 +304,7 @@ Future<void> _showBlockTypes(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final types = await showDialog<Set<int>>(
+  final types = await showAppDialog<Set<int>>(
     context: context,
     builder: (_) => MultiSelectDialog<int>(
       initValues: DanmakuOptions.blockTypes,

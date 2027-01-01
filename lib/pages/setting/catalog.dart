@@ -1,18 +1,20 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
-import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
 import 'package:pilinarafuture/pages/setting/models/style_settings.dart'
     show showReadingSettings;
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
+import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 
@@ -233,7 +235,7 @@ class _CatalogTileState extends State<CatalogTile> {
   Future<void> execute(Node n) async {
     if (n.action != SettingAction.clearCache) {
       if (n.action == SettingAction.networkProxy) {
-        await showDialog<bool>(
+        await showAppDialog<bool>(
           context: context,
           builder: (_) =>
               kIsWeb ? const BrowserRelayDialog() : const NetworkProxyDialog(),
@@ -283,7 +285,7 @@ class _CatalogTileState extends State<CatalogTile> {
       await nav.open(route);
       return;
     }
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr(n.confirm!)),
@@ -330,7 +332,7 @@ class _CatalogTileState extends State<CatalogTile> {
       }
     }
 
-    final result = await showDialog<Change>(
+    final result = await showAppDialog<Change>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr(widget.node.title)),
