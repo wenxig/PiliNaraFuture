@@ -45,6 +45,7 @@ import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/platform/android_pip.dart';
 import 'package:pilinarafuture/playback/audio_filters.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/auto_audio_only_state.dart';
@@ -701,7 +702,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late final Signal<SubtitleViewConfiguration> subtitleConfig = signal(
     getSubConfig,
   );
-  String? _activeVideoContextKey;
+  VideoIdentity? _activeVideoContextKey;
 
   SubtitleViewConfiguration get getSubConfig {
     final subTitleStyle = this.subTitleStyle;
@@ -1336,7 +1337,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       // 换视频/换P：结束长按及倍速锁定，恢复长按前速度。
       // 必须先于临时配置重置执行，否则 lastPlaybackSpeed 会被先行覆盖
       await releaseSpeedLock();
-      final nextVideoContextKey = PipOverlayService.buildVideoContextKey(
+      final nextVideoContextKey = identifyVideo(
         videoType: videoType ?? VideoType.ugc,
         bvid: bvid,
         cid: cid,
@@ -3331,6 +3332,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void dispose() {
+    // Older pages can release their share after a new session takes over.
+    // Only the last release may reset rotation, gestures and audio timers.
+    if (_playerCount <= 0) return;
+    if (_playerCount > 1) {
+      _playerCount--;
+      return;
+    }
     _cancelAutoAudioOnlyTimer();
     _interruptAutoAudioRestore();
     _autoAudioState = AutoAudioOnlyState.idle;
@@ -3343,12 +3351,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     speedLocked = false;
     _speedLockArmed = false;
     speedLockHint.value = SpeedLockHint.none;
-    if (_playerCount > 1) {
-      _playerCount -= 1;
-      _heartDuration = 0;
-      return;
-    }
-
     _playerCount = 0;
     _endBuffering(Outcome.cancelled);
     if (removeSafeArea) {
@@ -3402,7 +3404,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _videoController = null;
     _activeVideoContextKey = null;
     danmakuMaskPath.dispose();
-    _instance = null;
+    if (identical(_instance, this)) _instance = null;
   }
 
   static void updatePlayCount() {

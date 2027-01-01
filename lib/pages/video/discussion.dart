@@ -22,14 +22,14 @@ final class DetailDiscussion extends VideoDiscussion {
   @override
   GlobalKey<MiniScaffoldState> get sheetKey => video.childKey;
   @override
-  MentionItem? get mentionItem => !video.isClosed && video.isUgc
+  MentionItem? get mentionItem => !video.disposed && video.isUgc
       ? video.ugcIntroCtr.videoDetail.value.owner?.mentionItem
       : null;
   (int, int, ReplyPlayback)? _playback;
 
   @override
   ReplyPlayback? get playback {
-    if (video.isClosed) return null;
+    if (video.disposed) return null;
     final current = video.aid;
     final part = video.cid.peek();
     final cached = _playback;
@@ -38,7 +38,7 @@ final class DetailDiscussion extends VideoDiscussion {
     }
     final controls = ReplyPlayback(
       active: () =>
-          !video.isClosed && video.aid == current && video.cid.peek() == part,
+          !video.disposed && video.aid == current && video.cid.peek() == part,
       durationMs: () =>
           video.timeLength ?? video.plPlayerController.durationInMilliseconds,
       position: () =>
@@ -53,7 +53,7 @@ final class DetailDiscussion extends VideoDiscussion {
 
   @override
   ReplyShare share() {
-    if (video.isClosed) return const ReplyShare(video: true);
+    if (video.disposed) return const ReplyShare(video: true);
     if (videoType == VideoType.pgc || videoType == VideoType.pugv) {
       final intro = video.pgcIntroCtr;
       final info = intro.pgcItem;

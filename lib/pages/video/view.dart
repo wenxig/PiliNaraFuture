@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart' show kDebugMode, clampDouble;
 import 'package:flutter/services.dart' show SystemChrome;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -79,6 +78,7 @@ import 'package:pilinarafuture/pages/video/widgets/pane_resizer.dart';
 import 'package:pilinarafuture/pages/video/widgets/player_focus.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/metadata.dart';
+import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
@@ -171,19 +171,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     return tabs;
   }
 
-  late final String heroTag;
+  late final VoidCallback _detach;
 
   late final VideoDetailController videoDetailController;
   late final VideoReplyController _videoReplyController;
   PlPlayerController? plPlayerController;
 
-  // 标志位：是否正在进入 PiP 模式（用于防止 dispose/didPushNext 时清理播放器状态）
-  bool _isEnteringPipMode = false;
-
-  // 标志位：本页持有的 +1 播放器引用计数是否已正式转交给应用内小窗。
-  // 不能用共享 controller 是否属于小窗（isCurrentOwner）代替本页引用归属，
-  // 否则展开动画中途快速返回（_pipRestoreInFlight）会误判保活导致计数泄漏。
-  bool _transferredPlayerRefToPip = false;
+  bool get _isEnteringPipMode => videoDetailController.isEnteringPip;
 
   // 标志位：_onPopInvokedWithResult 触发了 didPop=true 但 PiP 被其他视频/直播抢占，
   // 需要在 didPopNext 关闭其他 PiP 后重试启动
@@ -192,9 +186,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   // 标志位：三点菜单「应用内画中画」发起的 pop，一次性；由 _onPopInvokedWithResult 消费，
   // 让本次收起绕过设置开关与嵌套栈判断
   bool _manualPipRequested = false;
-
-  // 从 PiP 恢复时提前取出的 additional controllers（在 stopPip 清空前保存）
-  dynamic _savedIntroControllerFromPip;
 
   // 归位动画进行中：页面播放器以透明占位先行布局（供量取目标矩形），
   // 恢复握手完成后亮出，期间小窗是唯一可见端
@@ -219,16 +210,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     if (_canAdjustPageRatio) _paneResizerKey.currentState?.showRatioDialog();
   }
 
-  // intro ctr
-  late final CommonIntroController introController =
-      videoDetailController.isFileSource
-      ? localIntroController
-      : videoDetailController.isUgc
-      ? ugcIntroController
-      : pgcIntroController;
-  late final UgcIntroController ugcIntroController;
-  late final PgcIntroController pgcIntroController;
-  late final LocalIntroController localIntroController;
+  late final CommonIntroController introController;
+  UgcIntroController get ugcIntroController =>
+      introController as UgcIntroController;
+  PgcIntroController get pgcIntroController =>
+      introController as PgcIntroController;
+  LocalIntroController get localIntroController =>
+      introController as LocalIntroController;
 
   void _logSponsorBlock(String message) {
     if (!kDebugMode) return;
@@ -275,36 +263,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       return ugcIntroController.videoDetail.value.hasSeasonOrParts;
     }
     return pgcIntroController.pgcItem.hasEpisodesOrSeasons;
-  }
-
-  void _resetEnteringPipFlags() {
-    _isEnteringPipMode = false;
-    _transferredPlayerRefToPip = false;
-    videoDetailController.isEnteringPip = false;
-    if (videoDetailController.isFileSource) {
-      localIntroController.isEnteringPip = false;
-    } else if (videoDetailController.isUgc) {
-      ugcIntroController.isEnteringPip = false;
-    } else {
-      pgcIntroController.isEnteringPip = false;
-    }
-  }
-
-  /// 将从小窗复用的 controller 重新绑定到当前路由：
-  /// 若为 Pop 收起后 300ms 退场动画尚未结束即闪电展开，旧注册项仍留在 GetX 中，
-  /// 通过 markAsDirty + expectStaleRouteDelete 让新路由接管注册项并吸收旧路由的
-  /// 延迟 delete，避免误销毁活跃页面资源。
-  void _rebindRestoredController<T extends GetxController>(
-    T controller, {
-    required bool restoredFromPop,
-    required VoidCallback expectStaleDelete,
-  }) {
-    if (restoredFromPop && Get.isRegistered<T>(tag: heroTag)) {
-      expectStaleDelete();
-      GetInstance().markAsDirty<T>(tag: heroTag);
-    }
-    controller.$reopenLifeCycle();
-    Get.put<T>(controller, tag: heroTag);
   }
 
   final videoReplyPanelKey = GlobalKey();
@@ -357,6 +315,11 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   void _attachPipRestore() {
     if (!mounted || !_pipRestoreInFlight) return;
+    if (!_isPageOwner ||
+        !PipOverlayService.isCurrentOwner(videoDetailController)) {
+      setState(() => _pipRestoreInFlight = false);
+      return;
+    }
     final targetRect = _playerRect(relativeToPage: true);
     if (targetRect == null && _pipRestoreRectAttempts++ < 10) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _attachPipRestore());
@@ -376,7 +339,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         if (isShowing) {
           plPlayerController?.controls = false;
         }
-        _resetEnteringPipFlags();
       },
     );
   }
@@ -384,141 +346,28 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   @override
   void initState() {
     super.initState();
-    final bool fromPip = widget.args['fromPip'] ?? false;
-    final String? targetContextKey = PipOverlayService.contextKeyFromArgs(
-      widget.args,
-    );
-    // 同视频复用：从推荐流/动态等入口点开 PiP 中正在播放的同一视频
-    // （videoType|bvid|cid|epId|seasonId 完全匹配）时，走与 fromPip
-    // 相同的 controller 恢复路径，避免重新加载。cid 不同则正常加载。
-    final bool isSameVideo =
-        !fromPip &&
-        targetContextKey != null &&
-        targetContextKey == PipOverlayService.savedVideoContextKey;
-    final bool shouldRestoreFromPip = fromPip || isSameVideo;
-    final restoredController =
-        shouldRestoreFromPip && PipOverlayService.isInPipMode
-        ? PipOverlayService.getSavedController<VideoDetailController>()
-        : null;
-    final bool restoringFromPip = restoredController != null;
-    // 在 stopPip 清空小窗标志前消费并记录小窗来源：
-    // true = Pop 收起（接管小窗持有的 +1 播放器计数）；
-    // false = Push 收起（原页仍在栈内，本页须通过 getInstance() 补记一份计数）
-    final bool restoredFromPop =
-        restoringFromPip && PipOverlayService.consumeFromPop();
-
-    // heroTag 是这组 GetX controller 的作用域标识。复用已有 controller
-    // 时必须沿用其原 tag；这里只在页面初始化时决定一次，之后保持不变。
-    heroTag = restoredController?.heroTag ?? widget.args['heroTag'];
-    if (restoredController != null) {
-      // 复用小窗播放器的页面作用域。
-      widget.args['heroTag'] = heroTag;
-    }
-
-    // 如果有直播间 PiP 在运行，关闭它（Pop 收起时释放小窗独立持有的 +1 计数，
-    // 避免 _playerCount 永久虚高导致后续视频小窗被非自动播放视频抢占时 dispose 早返回漏停播）
-    if (!fromPip) LivePipOverlayService.handoff();
-
-    if (shouldRestoreFromPip && PipOverlayService.isInPipMode) {
-      final savedController = restoredController;
-      if (savedController != null) {
-        // 必须在 stopPip 之前取出所有 additional controllers，
-        // 因为 stopPip 会调用 _savedControllers.clear() 清空缓存
-        final savedIntroControllerFromPip =
-            PipOverlayService.getAdditionalController('intro');
-
-        // 直接使用保存的控制器
-        videoDetailController = savedController;
-        videoDetailController.isEnteringPip = false; // 重置标志
-        _rebindRestoredController<VideoDetailController>(
-          savedController,
-          restoredFromPop: restoredFromPop,
-          expectStaleDelete: savedController.expectStaleRouteDelete,
-        );
-
-        // 点击展开（归位动画中）：小窗仍在飞向本页，非销毁式 stopPip 推迟到
-        // 握手完成由协调器触发 _finalizeRestore 执行；本页播放器先透明占位。
-        // 其余场景（如从听视频页带 fromPip 返回）维持旧的瞬时关闭
-        if (PipOverlayService.transition.phase == PipPhase.restoring &&
-            targetContextKey != null &&
-            targetContextKey == PipOverlayService.savedVideoContextKey) {
-          _pipRestoreInFlight = true;
-          _schedulePipRestoreAttach();
-        } else {
-          PipOverlayService.stopPip(
-            callOnClose: false,
-            immediate: true,
-            targetContextKey: targetContextKey,
-          );
-        }
-
-        // 将提前取出的 additional controllers 存回局部变量供后续使用
-        _savedIntroControllerFromPip = savedIntroControllerFromPip;
-        _logSponsorBlock(
-          'Restored controller from PiP, hashCode: ${savedController.hashCode}, segmentList.length: ${savedController.segmentList.length}',
-        );
-
-        // 强制刷新 UI 状态
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          _logSponsorBlock('Refreshing videoState and cid after return');
-          videoDetailController.videoState.notifyMutation();
-          videoDetailController.cid.notifyMutation();
-          if (videoDetailController.isUgc) {
-            ugcIntroController.updateIndex(force: true);
-          }
-          videoDetailController.update();
-        });
+    final saved = PipOverlayService.matchingSource(widget.args);
+    final restoringFromPip = saved is VideoDetailController;
+    if (restoringFromPip) {
+      videoDetailController = saved;
+      _detach = saved.retain();
+      widget.args['heroTag'] = saved.heroTag;
+      if (PipOverlayService.transition.phase == PipPhase.restoring) {
+        _pipRestoreInFlight = true;
+        _schedulePipRestoreAttach();
       } else {
-        // 没有保存的控制器，创建新的
-        PipOverlayService.stopPip(
-          callOnClose: false,
-          immediate: true,
-          targetContextKey: targetContextKey,
-        );
-        videoDetailController = Get.put(
-          VideoDetailController(
-            widget.args,
-            visitId: widget.visitId,
-            offline: context.downloads.library,
-          ),
-          tag: heroTag,
-        );
+        PipOverlayService.stopPip(MiniPlayerExit.restored);
       }
     } else {
-      // 非 PiP 返回，正常流程（包括原页面还留在栈中或由于某些原因被销毁重构）
-      if (PipOverlayService.isInPipMode) {
-        // 关闭小窗，释放旧页面 owner（清媒体会话、dispose 播放器，
-        // 从列表点击视频应该停止旧的播放）
-        final savedController =
-            PipOverlayService.getSavedController<VideoDetailController>();
-        final savedWasPlaying =
-            !PipOverlayService.isFromPop &&
-            (savedController?.plPlayerController.playerStatus.isPlaying ??
-                false);
-        if (savedWasPlaying) {
-          savedController!.playerStatus = PlayerStatus.playing;
-        }
-        PipOverlayService.stopPip(
-          callOnClose: false,
-          immediate: true,
-          targetContextKey: targetContextKey,
-          releaseSavedOwner: true,
-          // 仅 Pop 收起时小窗独立持有播放器计数；Push 收起时原页仍在栈内，
-          // 只暂停不 dispose，保留播放器实例与计数供返回时恢复
-          disposeSavedOwnerPlayer: PipOverlayService.isFromPop,
-        );
-      }
-      videoDetailController = Get.put(
-        VideoDetailController(
-          widget.args,
-          visitId: widget.visitId,
-          offline: context.downloads.library,
-        ),
-        tag: heroTag,
-      );
+      LivePipOverlayService.handoff();
+      PipOverlayService.stopPip(MiniPlayerExit.preempted);
+      videoDetailController = VideoDetailController(
+        widget.args,
+        visitId: widget.visitId,
+        offline: context.downloads.library,
+      )..start();
+      _detach = videoDetailController.retain();
     }
-
     videoDetailController.visitId = widget.visitId;
     if (videoDetailController.removeSafeArea) {
       hideSystemBar();
@@ -530,72 +379,17 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       );
     }
 
-    // 尝试从 PiP 恢复 IntroController
-    // 注意：_savedIntroControllerFromPip 在 stopPip 之前已提前取出
-    final savedIntroController =
-        _savedIntroControllerFromPip ??
-        (restoringFromPip
-            ? PipOverlayService.getAdditionalController('intro')
-            : null);
-
-    if (videoDetailController.isFileSource) {
-      if (savedIntroController != null &&
-          savedIntroController is LocalIntroController) {
-        localIntroController = savedIntroController
-          ..isEnteringPip = false; // 重置标志
-        _rebindRestoredController<LocalIntroController>(
-          localIntroController,
-          restoredFromPop: restoredFromPop,
-          expectStaleDelete: localIntroController.expectStaleRouteDelete,
-        );
-        _logSponsorBlock('Restored LocalIntroController from PiP');
-      } else {
-        localIntroController = Get.put(
-          LocalIntroController(videoDetailController),
-          tag: heroTag,
-        );
+    introController = videoDetailController.bindIntro(() {
+      if (videoDetailController.isFileSource) {
+        return LocalIntroController(videoDetailController);
       }
-    } else if (videoDetailController.isUgc) {
-      if (savedIntroController != null &&
-          savedIntroController is UgcIntroController) {
-        ugcIntroController = savedIntroController
-          ..isEnteringPip = false; // 重置标志
-        _rebindRestoredController<UgcIntroController>(
-          ugcIntroController,
-          restoredFromPop: restoredFromPop,
-          expectStaleDelete: ugcIntroController.expectStaleRouteDelete,
-        );
-        _logSponsorBlock(
-          'Restored UgcIntroController from PiP, videoDetail.bvid: ${ugcIntroController.videoDetail.value.bvid}',
-        );
-      } else {
-        ugcIntroController = Get.put(
-          UgcIntroController(videoDetailController),
-          tag: heroTag,
-        );
+      if (videoDetailController.isUgc) {
+        return UgcIntroController(videoDetailController);
       }
-    } else {
-      if (savedIntroController != null &&
-          savedIntroController is PgcIntroController) {
-        pgcIntroController = savedIntroController
-          ..isEnteringPip = false; // 重置标志
-        _rebindRestoredController<PgcIntroController>(
-          pgcIntroController,
-          restoredFromPop: restoredFromPop,
-          expectStaleDelete: pgcIntroController.expectStaleRouteDelete,
-        );
-        _logSponsorBlock('Restored PgcIntroController from PiP');
-      } else {
-        pgcIntroController = Get.put(
-          PgcIntroController(videoDetailController),
-          tag: heroTag,
-        );
-      }
-    }
-
+      return PgcIntroController(videoDetailController);
+    });
     _setPlayCallBack();
 
-    // 必须在 videoDetailController 三条赋值路径（恢复/新建）汇合之后绑定
     videoDetailController.onRequestInAppPip = _enterInAppPipManually;
     // 认领 controller 级 GlobalKey 的挂载权。复用路径下旧页仍驻栈，
     // 其后的重建不再挂这些 key（见 _ownedKey / plPlayer）
@@ -606,107 +400,27 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     _tabs = _makeTabs(videoDetailController.showReply ? 2 : 1);
 
     if (restoringFromPip) {
-      plPlayerController = restoredFromPop
-          ? videoDetailController.plPlayerController
-          : PlPlayerController.getInstance();
+      final player = plPlayerController =
+          videoDetailController.plPlayerController;
       videoDetailController.bindNeedsPlayerInit();
       introController.startTimer();
-      final wasPlaying = plPlayerController!.playerStatus.isPlaying;
-
-      plPlayerController!
+      player
         ..addStatusLister(playerListener)
         ..addPositionListener(positionListener);
-
-      if (plPlayerController!.isFullScreen.value) {
-        plPlayerController!.triggerFullScreen(status: false);
-      }
-      // 控制栏保持收起：置 true 会把状态卡在"打开"（挂载前置位无视觉），
-      // 底部进度/高能条被 offstage 到自动隐藏计时结束，且首次点击变成关闭
-      plPlayerController!.controls = false;
-
-      _logSponsorBlock(
-        'Returning from PiP, segmentList.length: ${videoDetailController.segmentList.length}',
-      );
-      _logSponsorBlock(
-        'videoDetailController status: videoState=${videoDetailController.videoState.value}, isClosed=${videoDetailController.isClosed}',
-      );
-
-      // 立即调用 setState 触发 build
-      if (mounted) {
-        setState(() {});
-      }
-
-      // 然后在下一帧刷新所有 observable
+      if (player.isFullScreen.value) player.triggerFullScreen(status: false);
+      player.controls = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-
-        _logSponsorBlock('First postFrameCallback executing');
-
-        // 复用时随 childKey 一起接管了旧页的 MiniScaffoldState，其中可能还开着
-        // 旧页的侧栏 sheet（LocalHistoryEntry 挂在旧页路由上，本页返回键关不掉），
-        // 这里主动关掉；旧页路由仍在栈内，移除 entry 是安全的
+        if (!mounted || !_isPageOwner || !isShowing) return;
         videoDetailController.childKey.currentState?.closeBottomSheet();
-
         videoDetailController.videoState.value = true;
-        videoDetailController.videoState.notifyMutation();
-        if (wasPlaying && !plPlayerController!.playerStatus.isPlaying) {
-          plPlayerController!.play();
+        if (introController case final UgcIntroController intro) {
+          intro.updateIndex(force: true);
         }
-        videoDetailController.cid.notifyMutation();
-        if (videoDetailController.isUgc) {
-          ugcIntroController.updateIndex(force: true);
+        if (player.enableSponsorBlock &&
+            videoDetailController.segmentList.isNotEmpty) {
+          videoDetailController.initSkip();
         }
-        videoDetailController.cover.notifyMutation();
-
-        // 确保 IntroController 的数据被 UI 识别
-        if (videoDetailController.isUgc &&
-            savedIntroController is UgcIntroController) {
-          _logSponsorBlock(
-            'UgcIntroController status: ${savedIntroController.status.value}, videoDetail items: ${savedIntroController.videoDetail.value.pages?.length}',
-          );
-          savedIntroController.videoDetail.notifyMutation();
-          savedIntroController.status.notifyMutation();
-          savedIntroController.update();
-        } else if (videoDetailController.isFileSource &&
-            savedIntroController is LocalIntroController) {
-          savedIntroController.videoDetail.notifyMutation();
-          savedIntroController.update();
-        } else if (!videoDetailController.isUgc &&
-            !videoDetailController.isFileSource &&
-            savedIntroController is PgcIntroController) {
-          savedIntroController.videoDetail.notifyMutation();
-          savedIntroController.update();
-        } else if (videoDetailController.isFileSource &&
-            savedIntroController is LocalIntroController) {
-          savedIntroController.videoDetail.notifyMutation();
-          savedIntroController.update();
-        }
-
-        // 强制 VideoDetailController 也更新
-        videoDetailController.update();
-
-        // 再次触发 setState 确保本组件重绘
-        if (mounted) setState(() {});
-
-        _logSponsorBlock('Completed postFrameCallback UI refresh');
       });
-
-      // 确保 SponsorBlock 监听器正常工作
-      // 从 PiP 返回时，必须重新创建 positionSubscription，因为是新页面实例
-      if (videoDetailController.plPlayerController.enableSponsorBlock &&
-          videoDetailController.segmentList.isNotEmpty) {
-        _logSponsorBlock(
-          'Re-creating position subscription for new page instance',
-        );
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            videoDetailController.initSkip();
-            _logSponsorBlock(
-              'Re-initialized SponsorBlock after PiP return, segmentList.length: ${videoDetailController.segmentList.length}',
-            );
-          }
-        });
-      }
     } else {
       videoSourceInit();
     }
@@ -916,38 +630,17 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     if (wasPageOwner) {
       videoDetailController.pageOwner = null;
     }
-    final bool wasRestoreInFlight = _pipRestoreInFlight;
-    if (_pipRestoreInFlight) {
-      _pipRestoreInFlight = false;
-      if (PipOverlayService.isCurrentOwner(videoDetailController)) {
-        // 展开动画尚未握手完成本页即卸载（如入场早期快速返回），
-        // 同步中止归位小窗，避免 overlay 残留或后续误判本页仍受小窗保活
-        PipOverlayService.stopPip(
-          callOnClose: false,
-          immediate: true,
-          resetState: true,
-        );
-      }
-    }
-    if (!wasRestoreInFlight &&
-        !_transferredPlayerRefToPip &&
-        _isEnteringPipMode &&
+    if (_pipRestoreInFlight &&
         wasPageOwner &&
-        PipOverlayService.transition.phase != PipPhase.restoring &&
         PipOverlayService.isCurrentOwner(videoDetailController)) {
-      // Push 收起原页在小窗存活期间被强行移出栈（如 Get.offAll），且尚无恢复页
-      // 接管 pageOwner，将本页持有的 +1 计数转交给活跃小窗，避免小窗后续关闭时漏 dispose
-      PipOverlayService.adoptDetachedOwnerRef(videoDetailController);
-      _transferredPlayerRefToPip = true;
+      PipOverlayService.stopPip(MiniPlayerExit.cancelled);
     }
-    final isInAppPip =
-        _transferredPlayerRefToPip ||
-        PipOverlayService.isCurrentOwner(videoDetailController);
-    // 如果 _pipRetryPending=true 但用户没有继续 pop（_onPopInvokedWithResult 未触发），
-    // 说明用户通过其他方式离开（点导航栏、Get.offAll 等），需要主动暂停播放器。
-    if (_pipRetryPending && !isInAppPip && !_isEnteringPipMode) {
+    _pipRestoreInFlight = false;
+    if (_pipRetryPending &&
+        wasPageOwner &&
+        !_isEnteringPipMode &&
+        videoDetailController.ownsPlayback) {
       plPlayerController?.pause();
-      _pipRetryPending = false;
     }
 
     plPlayerController
@@ -961,51 +654,15 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     _creatorVideos?.dispose();
 
-    if (!videoDetailController.isFileSource &&
-        wasPageOwner &&
-        !isInAppPip &&
-        !_isEnteringPipMode) {
+    if (wasPageOwner && !_isEnteringPipMode) {
       introController.cancelTimer();
-    }
-
-    if (!videoDetailController.removeSafeArea) {
-      showSystemBar();
-    }
-
-    if (videoDetailController.plPlayerController.isCloseAll) {
-      videoDetailController.plPlayerController.dispose();
-    } else {
-      if (_transferredPlayerRefToPip) {
-        // 本页持有的 +1 播放器计数已转交给小窗，不再重复 dispose；
-        // 仅当小窗仍存活时补一次心跳（小窗若已先关闭/抢占，清理路径已上报）
-        if (PipOverlayService.isCurrentOwner(videoDetailController)) {
-          videoDetailController.makeHeartBeat();
-        }
-      } else {
-        if (wasPageOwner) {
-          videoDetailController.releaseMedia();
-        }
-        if (plPlayerController != null) {
-          if (videoDetailController.isFileSource) {
-            if (!plPlayerController!.isLive &&
-                plPlayerController!.isCurrentVideoSource(
-                  bvid: videoDetailController.bvid,
-                  cid: videoDetailController.cid.value,
-                )) {
-              videoDetailController.playedTime = Duration(
-                milliseconds: plPlayerController!.positionInMilliseconds,
-              );
-            }
-            // 在 dispose 播放器单例之前直接落盘离线进度，消除与 GetX onClose 的顺序耦合
-            videoDetailController.cacheLocalProgress();
-          }
-          videoDetailController.makeHeartBeat();
-          plPlayerController!.dispose();
-        } else {
-          PlPlayerController.updatePlayCount();
-        }
+      if (!videoDetailController.plPlayerController.isCloseAll &&
+          plPlayerController != null) {
+        videoDetailController.saveBeforeLeaving();
       }
     }
+    if (!videoDetailController.removeSafeArea) showSystemBar();
+    _detach();
     removeObserverMobile(this);
 
     playerFocusNode.dispose();
@@ -1035,10 +692,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         _shouldStartInAppPip();
 
     // 确定是否需要释放/暂停资源
-    final bool shouldKeepAlive =
-        _isEnteringPipMode ||
-        PipOverlayService.isCurrentOwner(videoDetailController) ||
-        willStartPip;
+    final bool shouldKeepAlive = _isEnteringPipMode || willStartPip;
 
     introController.cancelTimer();
 
@@ -1089,6 +743,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     // 视频页正在离开，本页随后的 setState 会重新挂 key 把 element 接回来。
     // 放在 isCloseAll 早返回之前：认领只是改一个字段，任何路径都不该跳过
     videoDetailController.pageOwner = this;
+    videoDetailController.onRequestInAppPip = _enterInAppPipManually;
     _layoutVideo();
 
     if (videoDetailController.plPlayerController.isCloseAll) {
@@ -1106,61 +761,20 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     plPlayerController?.isLive = false;
 
-    // 如果是从应用内小窗返回（例如从子页面 Pop 回来，或者手动点击展开）
-    if (PipOverlayService.isInPipMode) {
-      // 用视频上下文 key 比较（而非 controller 实例），因为 controller 可能已被
-      // dispose 再重建，实例比较会失败
-      final isSameVideo =
-          PipOverlayService.savedVideoContextKey ==
-          PipOverlayService.contextKeyFromArgs(videoDetailController.args);
-      if (isSameVideo) {
-        _logSponsorBlock(
-          'Returning to video page with matching active PiP, closing PiP overlay',
-        );
-        // 若该小窗是由同视频复用页（Page 2）Pop 收起产生的，小窗多持有一份 +1 计数；
-        // 本页自身已有一份计数，回收小窗时须归还那份多余计数
-        if (PipOverlayService.consumeFromPop()) {
-          PlPlayerController.updatePlayCount();
-        }
-        // 小窗里的实际状态是用户最新的播放意图（可能在小窗中手动暂停过），
-        // 先于关闭小窗记录，交由 didPopNext 末尾统一对账
-        videoDetailController.playerStatus = plPlayerController?.playerStatus;
-        // 返回展开：小窗飞回页内播放器位置，非销毁式 stopPip 推迟到握手完成；
-        // 无法归位（无小窗会话）则维持旧的瞬时关闭
-        if (PipOverlayService.transition.beginRestore()) {
-          _pipRestoreInFlight = true;
-          _schedulePipRestoreAttach();
-        } else {
-          _pipRestoreInFlight = false;
-          PipOverlayService.stopPip(
-            callOnClose: false,
-            immediate: true,
-            targetContextKey: PipOverlayService.contextKeyFromArgs(
-              videoDetailController.args,
-            ),
-          );
-          _resetEnteringPipFlags();
-          // 控制栏保持收起，避免状态卡"打开"导致高能条 offstage、首点失效
-          plPlayerController?.controls = false;
-        }
+    if (PipOverlayService.isCurrentOwner(videoDetailController)) {
+      videoDetailController.playerStatus = plPlayerController?.playerStatus;
+      _pipRestoreInFlight = PipOverlayService.transition.beginRestore();
+      if (_pipRestoreInFlight) {
+        _schedulePipRestoreAttach();
       } else {
-        // 小窗里播放的是其他视频，返回到新的视频页面时必须关闭小窗，否则会同时播放两个视频
-        _logSponsorBlock(
-          'Returning to video page but PiP has different controller, closing PiP',
-        );
-        PipOverlayService.stopPip(callOnClose: true, immediate: true);
-        _pipRestoreInFlight = false;
-        // 当前页面之前可能曾尝试进入小窗（didPushNext 设置了 _isEnteringPipMode = true），
-        // 但被其他视频抢占。需要重置该标志，否则 dispose 会跳过播放器清理，
-        // 且 PopScope 不在 widget tree 中导致后续返回无法触发新的小窗
-        _resetEnteringPipFlags();
-        // 标记需要重试 PiP：关了别人的 PiP，恢复播放器后应尝试启动自己的 PiP
-        _pipRetryPending = true;
+        PipOverlayService.stopPip(MiniPlayerExit.restored);
+        plPlayerController?.controls = false;
       }
     } else {
       _pipRestoreInFlight = false;
-      if (_isEnteringPipMode || videoDetailController.isEnteringPip) {
-        _resetEnteringPipFlags();
+      if (PipOverlayService.isInPipMode) {
+        PipOverlayService.stopPip(MiniPlayerExit.preempted);
+        _pipRetryPending = true;
       }
     }
     // 视频页返回时，若直播小窗仍在运行，也需关闭
@@ -2857,7 +2471,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       (context) => AiConclusionPanel(
         item: ugcIntroController.aiConclusionResult!,
         onSeek: (target) {
-          if (mounted && !current.isClosed && current.cid.peek() == part) {
+          if (mounted && !current.disposed && current.cid.peek() == part) {
             current.seekTo(target);
           }
         },
@@ -3047,13 +2661,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         // 进入小窗标志，确保下方的 pauseOnPop 立即生效、不会残留旧小窗或误跳过清理。
         _pipRestoreInFlight = false;
         if (PipOverlayService.isCurrentOwner(videoDetailController)) {
-          PipOverlayService.stopPip(
-            callOnClose: false,
-            immediate: true,
-            resetState: true,
-          );
+          PipOverlayService.stopPip(MiniPlayerExit.cancelled);
         }
-        _resetEnteringPipFlags();
       }
       final manual = _manualPipRequested;
       _manualPipRequested = false;
@@ -3187,155 +2796,55 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     }
 
     // 设置标志，防止 didPushNext 清理 SponsorBlock 数据
-    _isEnteringPipMode = true;
-    // 小窗不展示同时在看人数，进入小窗即停止轮询（Push 收起已在 didPushNext 停止，
-    // Pop 收起不走 didPushNext，必须在此同步取消，防止小窗期间及关闭后持续发请求）
-    introController.cancelTimer();
-    _logSponsorBlock(
-      'Starting PiP mode, segmentList.length: ${videoDetailController.segmentList.length}',
-    );
+    _showMiniPlayer(context, videoDetailController, _playerRect());
+  }
 
-    // 设置控制器标志，防止 onClose 清理资源
-    videoDetailController.isEnteringPip = true;
-
-    // 保存所有相关控制器
-    final additionalControllers = <String, dynamic>{};
-    if (videoDetailController.isFileSource) {
-      try {
-        final intro = Get.find<LocalIntroController>(tag: heroTag)
-          ..isEnteringPip = true;
-        additionalControllers['intro'] = intro;
-      } catch (_) {}
-    } else if (videoDetailController.isUgc) {
-      try {
-        final intro = Get.find<UgcIntroController>(tag: heroTag)
-          ..isEnteringPip = true;
-        additionalControllers['intro'] = intro;
-      } catch (_) {}
-    } else {
-      try {
-        final intro = Get.find<PgcIntroController>(tag: heroTag)
-          ..isEnteringPip = true;
-        additionalControllers['intro'] = intro;
-      } catch (_) {}
-    }
-    _logSponsorBlock(
-      'Saved ${additionalControllers.length} additional controllers',
-    );
-
-    // 收起动画源矩形：页面播放器当前屏幕位置（pop/push 甫一触发，页面尚未
-    // 移动，全局坐标即所见位置）；量取失败则无动画直接以活跃态出现
-    final sourceRect = _playerRect();
-
+  /// Overlay callbacks must not keep the departing page State alive.
+  static void _showMiniPlayer(
+    BuildContext context,
+    VideoDetailController video,
+    Rect? sourceRect,
+  ) {
+    final player = video.plPlayerController;
     PipOverlayService.startPip(
-      plPlayerController: plPlayerController!,
-      controller: videoDetailController,
-      additionalControllers: additionalControllers,
+      plPlayerController: player,
+      controller: video,
       context: context,
       sourceRect: sourceRect,
-      fromPop: fromPop,
-      // 轻量小窗内容：纹理+弹幕+缓冲指示，不再复用完整 PLVideoPlayer，
-      // 小窗副本与页面副本彻底解耦（字幕随之不在小窗显示）
-      videoPlayerBuilder: (isNative, w, h) => PipMiniVideoContent(
-        plPlayerController: plPlayerController!,
+      videoPlayerBuilder: (_, w, h) => PipMiniVideoContent(
+        plPlayerController: player,
         transition: PipOverlayService.transition,
-        danmuWidget: pipNoDanmaku
+        danmuWidget: player.pipNoDanmaku
             ? null
             : SignalBuilder(
                 builder: (_) => PlDanmaku(
-                  key: ValueKey(videoDetailController.cid.value),
+                  key: ValueKey(video.cid.value),
                   isPipMode: true,
-                  cid: videoDetailController.cid.value,
-                  playerController: plPlayerController!,
+                  cid: video.cid.value,
+                  playerController: player,
                   isFullScreen: false,
-                  isFileSource: videoDetailController.isFileSource,
+                  isFileSource: video.isFileSource,
                   size: Size(w, h),
                 ),
               ),
       ),
-      onClose: () {
-        _isEnteringPipMode = false;
-        _logSponsorBlock('PiP closed by user');
-        _handleInAppPipCloseCleanup();
-      },
       onTapToReturn: () {
-        // 不取消 position subscription，让它在新页面继续工作
-        _logSponsorBlock(
-          'Returning from PiP, positionSubscription will be preserved',
-        );
-        final currentPosition = plPlayerController?.positionInMilliseconds;
-        final args = Map<String, dynamic>.from(videoDetailController.args);
-        final progress =
-            currentPosition ?? videoDetailController.playedTime?.inMilliseconds;
-        if (progress != null) {
-          args['progress'] = progress;
-        }
-        args['fromPip'] = true;
-
-        // 不提前清除 _isEnteringPipMode：若展开超时回退到 active 态，原页仍须
-        // 保留小窗归属标记以支持 adoptDetachedOwnerRef 与正常清理；真正回到原页
-        // （didPopNext）或点击 X（onClose）时再重置。
-        _logSponsorBlock(
-          'Tap to return from PiP, args contains: bvid=${args['bvid']}, cid=${args['cid']}, heroTag=${args['heroTag']}, title=${args['title']}, segmentList.length: ${videoDetailController.segmentList.length}',
-        );
-
+        final args = Map<String, dynamic>.from(video.args)
+          ..addAll({
+            'bvid': video.bvid,
+            'aid': video.aid,
+            'cid': video.cid.peek(),
+            'videoType': video.videoType,
+            'heroTag': video.heroTag,
+            'epId': video.epId,
+            'seasonId': video.seasonId,
+            if (video.isFileSource) 'entry': video.entry,
+            'progress': player.positionInMilliseconds,
+            'fromPip': true,
+          });
         nav.open(RouteId.videoV, arguments: args);
       },
     );
-
-    if (fromPop && PipOverlayService.isCurrentOwner(videoDetailController)) {
-      _transferredPlayerRefToPip = true;
-    }
-
-    // 不需要重新初始化 SponsorBlock，因为 positionSubscription 已经存在并在工作
-    // 重新调用 initSkip() 会取消并重新创建 subscription，可能导致失效
-    _logSponsorBlock('PiP started, positionSubscription preserved');
-  }
-
-  void _handleInAppPipCloseCleanup() {
-    if (videoDetailController.plPlayerController.isCloseAll) {
-      return;
-    }
-    if (PlatformUtils.isAndroid) {
-      ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
-    }
-    videoDetailController.releaseMedia();
-    plPlayerController ??= videoDetailController.plPlayerController;
-    if (plPlayerController != null) {
-      if (videoDetailController.isFileSource) {
-        if (!plPlayerController!.isLive &&
-            plPlayerController!.isCurrentVideoSource(
-              bvid: videoDetailController.bvid,
-              cid: videoDetailController.cid.value,
-            )) {
-          videoDetailController.playedTime = Duration(
-            milliseconds: plPlayerController!.positionInMilliseconds,
-          );
-        }
-        videoDetailController.cacheLocalProgress();
-      }
-      videoDetailController
-        ..makeHeartBeat()
-        // 按 X 是明确的停止意图，改写快照使同 controller 下层原页返回时保持暂停而非续播
-        ..playerStatus = PlayerStatus.paused;
-      if (mounted && !_transferredPlayerRefToPip) {
-        // owner 页面仍在路由栈内且未转交引用，只能暂停：dispose 会消耗页面持有的
-        // _playerCount，返回后恢复时 setDataSource 会因计数为 0 静默中止，
-        // 播放器区域永久黑屏且失去交互
-        plPlayerController!.pause();
-      } else {
-        plPlayerController!.dispose();
-        if (plPlayerController!.videoPlayerController != null &&
-            plPlayerController!.matchesVideoSource(
-              bvid: videoDetailController.bvid,
-              cid: videoDetailController.cid.value,
-            )) {
-          plPlayerController!.pause();
-        }
-      }
-    } else {
-      PlPlayerController.updatePlayCount();
-    }
   }
 
   void _syncCurrentMediaSessionOnResume() {

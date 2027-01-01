@@ -54,8 +54,8 @@ class LocalIntroController extends CommonIntroController {
   bool get hasEpisodes => list.length > 1;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     videoDetail.value.title = videoDetailCtr.args['title'];
     unawaited(
       _initPlaylist(
@@ -72,7 +72,7 @@ class LocalIntroController extends CommonIntroController {
     DownloadVideoPlayContext? playContext,
   ) async {
     await libraryService.waitForInitialization;
-    if (isClosed) {
+    if (disposed) {
       return;
     }
     final list = libraryService.resolvePlaylist(playContext);

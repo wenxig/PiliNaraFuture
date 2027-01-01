@@ -9,10 +9,11 @@ import 'package:pilinarafuture/state/signals.dart';
 
 void main() {
   final nativePip = signal(false);
+  var vertical = false;
   setUp(() {
     PipWindowMemory.scale = 1.0;
     PipWindowMemory.position = null;
-    PipOverlayService.isVertical = false;
+    vertical = false;
     nativePip.value = false;
     PipOverlayService.transition.reset();
   });
@@ -20,7 +21,7 @@ void main() {
   tearDown(() {
     PipWindowMemory.scale = 1.0;
     PipWindowMemory.position = null;
-    PipOverlayService.isVertical = false;
+    vertical = false;
     nativePip.value = false;
     PipOverlayService.transition.reset();
   });
@@ -74,7 +75,7 @@ void main() {
                   children: [
                     PipWindow(
                       transition: PipOverlayService.transition,
-                      isVertical: PipOverlayService.isVertical,
+                      isVertical: vertical,
                       nativePip: nativePip,
                       onDispose: () {},
                       player: () => null,
@@ -133,7 +134,7 @@ void main() {
       // 横屏下竖屏小窗上限 = 300 * 0.95 / 200 = 1.425（低于意图值 2.0）
       const landscape = Size(800, 300);
 
-      PipOverlayService.isVertical = true;
+      vertical = true;
       PipWindowMemory.scale = 2.0;
       PipOverlayService.transition.beginEnter();
 
@@ -153,7 +154,7 @@ void main() {
                   children: [
                     PipWindow(
                       transition: PipOverlayService.transition,
-                      isVertical: PipOverlayService.isVertical,
+                      isVertical: vertical,
                       nativePip: nativePip,
                       onDispose: () {},
                       player: () => null,
@@ -220,7 +221,7 @@ void main() {
       // 横屏下竖屏小窗上限 = 300 * 0.95 / 200 = 1.425，意图 2.0 被钳到 1.425
       const landscape = Size(800, 300);
 
-      PipOverlayService.isVertical = true;
+      vertical = true;
       PipWindowMemory.scale = 2.0;
       PipOverlayService.transition.beginEnter();
 
@@ -233,7 +234,7 @@ void main() {
               children: [
                 PipWindow(
                   transition: PipOverlayService.transition,
-                  isVertical: PipOverlayService.isVertical,
+                  isVertical: vertical,
                   nativePip: nativePip,
                   onDispose: () {},
                   player: () => null,

@@ -4,11 +4,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'package:pilinarafuture/common/widgets/pip_window.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
@@ -20,6 +20,7 @@ import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/chat.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/discussion.dart';
+import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
@@ -27,7 +28,6 @@ import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
-import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 
@@ -108,7 +108,7 @@ class _FakeDownloadLibraryService extends Fake
 }
 
 class _FastCancelRestoreRoute extends StatefulWidget {
-  final Object sharedOwner;
+  final VideoDetailController sharedOwner;
   final VoidCallback onDisposed;
 
   const _FastCancelRestoreRoute({
@@ -122,29 +122,20 @@ class _FastCancelRestoreRoute extends StatefulWidget {
 }
 
 class _FastCancelRestoreRouteState extends State<_FastCancelRestoreRoute> {
-  late final PlPlayerController _pagePlayer;
-  bool _pipRestoreInFlight = true;
+  late final VoidCallback _detach;
 
   @override
   void initState() {
     super.initState();
-    // 模拟 Push 小窗点击展开：原视频页仍在栈内，恢复页通过 getInstance() 补记 +1 计数
-    _pagePlayer = PlPlayerController.getInstance();
+    _detach = widget.sharedOwner.retain();
   }
 
   @override
   void dispose() {
-    if (_pipRestoreInFlight) {
-      _pipRestoreInFlight = false;
-      if (PipOverlayService.isCurrentOwner(widget.sharedOwner)) {
-        PipOverlayService.stopPip(
-          callOnClose: false,
-          immediate: true,
-          resetState: true,
-        );
-      }
+    if (PipOverlayService.isCurrentOwner(widget.sharedOwner)) {
+      PipOverlayService.stopPip(MiniPlayerExit.cancelled);
     }
-    _pagePlayer.dispose();
+    _detach();
     widget.onDisposed();
     super.dispose();
   }
@@ -153,11 +144,8 @@ class _FastCancelRestoreRouteState extends State<_FastCancelRestoreRoute> {
   Widget build(BuildContext context) => const SizedBox.expand();
 }
 
-class _FakeDetail extends Fake implements VideoDetailController {}
-
 class _TestIntroController extends CommonIntroController {
-  _TestIntroController([VideoDetailController? detail])
-    : super(detail ?? _FakeDetail());
+  _TestIntroController(super.videoDetailCtr);
   int onlineQueryCount = 0;
   int disposedCount = 0;
 
@@ -199,7 +187,7 @@ class _TestIntroController extends CommonIntroController {
 
   @override
   Future<void> queryOnlineTotal() async {
-    if (isClosed) return;
+    if (disposed) return;
     onlineQueryCount++;
   }
 
@@ -213,7 +201,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory tempDir;
-  late PlPlayerController player;
 
   setUpAll(() async {
     tempDir = await Directory('.dart_tool').createTemp('pip-lifecycle-test-');
@@ -251,7 +238,6 @@ void main() {
         );
     // 初始化匿名账号的请求走上面的模拟拦截器，避免在首个组件测试内创建网络定时器。
     activeAccounts.heartbeat;
-    player = PlPlayerController.forTesting(_FakePlayer());
   });
 
   tearDownAll(() async {
@@ -267,7 +253,7 @@ void main() {
 
   tearDown(() {
     if (PipOverlayService.isInPipMode) {
-      PipOverlayService.stopPip(callOnClose: false, immediate: true);
+      PipOverlayService.stopPip();
     }
     PipOverlayService.transition.reset();
     if (LivePipOverlayService.isInPipMode) {
@@ -308,7 +294,7 @@ void main() {
   Future<BuildContext> mountHost(WidgetTester tester) async {
     late BuildContext captured;
     await tester.pumpWidget(
-      GetMaterialApp(
+      MaterialApp(
         builder: FlutterSmartDialog.init(),
         home: Builder(
           builder: (context) {
@@ -321,255 +307,208 @@ void main() {
     return captured;
   }
 
-  testWidgets(
-    'Pop Shrink PiP closed via X cancels onlineTotal timer synchronously and disposes retired intro controller once',
-    (tester) async {
-      final context = await mountHost(tester);
-      final intro = _TestIntroController()..startTimer();
-      expect(intro.timer?.isActive, isTrue);
-      expect(intro.onlineQueryCount, 1);
-
-      // 模拟 Pop 收起进入应用内小窗：先停定时器并标保活，随后 GetX 注销原路由置 isClosed=true
-      intro
-        ..cancelTimer()
-        ..isEnteringPip = true;
-      expect(intro.timer, isNull);
-
-      final ownerToken = Object();
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: player,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        controller: ownerToken,
-        additionalControllers: {'intro': intro},
-        fromPop: true,
-      );
-      await tester.pump();
-
-      expect(PipOverlayService.isFromPop, isTrue);
-      expect(PipOverlayService.isCurrentOwner(ownerToken), isTrue);
-      expect(PipOverlayService.isCurrentOwner(Object()), isFalse);
-
-      // 模拟 GetX 路由注销：isClosed 变为 true，但 onClose 因 isEnteringPip 跳过资源释放
-      intro.onDelete();
-      expect(intro.isClosed, isTrue);
-      expect(intro.disposedCount, 0);
-
-      // 点击小窗 X 关闭
-      PipOverlayService.stopPip(callOnClose: true, immediate: true);
-      expect(intro.isEnteringPip, isFalse);
-      expect(intro.timer, isNull);
-      expect(PipOverlayService.isFromPop, isFalse);
-      expect(PipOverlayService.isCurrentOwner(ownerToken), isFalse);
-
-      // 下一帧执行退休控制器清理，且重复调用保持幂等
-      await tester.pump();
-      expect(intro.disposedCount, 1);
-      intro.disposeAfterPip();
-      expect(intro.disposedCount, 1);
-
-      // 已关闭后再次尝试启动定时器不会重新拉起轮询
-      intro.startTimer();
-      expect(intro.timer, isNull);
-      expect(intro.onlineQueryCount, 1);
+  VideoDetailController makeVideo({
+    PlPlayerController? player,
+    String bvid = 'BV1test',
+    int cid = 1,
+    DownloadLibraryService? offline,
+  }) => VideoDetailController(
+    {
+      'aid': cid,
+      'bvid': bvid,
+      'cid': cid,
+      'videoType': VideoType.ugc,
+      'heroTag': 'video-$cid',
     },
-  );
+    player: player ?? PlPlayerController.forTesting(_FakePlayer()),
+    offline: offline,
+  )..start();
 
-  testWidgets(
-    'stopPip synchronously cancels stray onlineTotal timer on Pop Shrink preemption',
-    (tester) async {
-      final context = await mountHost(tester);
-      final intro = _TestIntroController()
-        ..startTimer()
-        ..isEnteringPip = true;
+  void showWindow(
+    BuildContext context,
+    VideoDetailController video, {
+    VoidCallback? restore,
+  }) {
+    PipOverlayService.startPip(
+      context: context,
+      plPlayerController: video.plPlayerController,
+      controller: video,
+      videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
+      onTapToReturn: restore ?? () {},
+    );
+  }
 
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: player,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        additionalControllers: {'intro': intro},
-        fromPop: true,
-      );
-      await tester.pump();
+  _TestIntroController introOf(VideoDetailController video) =>
+      video.bindIntro(() => _TestIntroController(video))
+          as _TestIntroController;
 
-      intro.onDelete();
-      expect(intro.isClosed, isTrue);
-      expect(intro.timer?.isActive, isTrue);
+  for (final exit in [MiniPlayerExit.closed, MiniPlayerExit.preempted]) {
+    testWidgets(
+      'a detached mini player stops counters and retires only on unmount ($exit)',
+      (tester) async {
+        final context = await mountHost(tester);
+        final video = makeVideo();
+        final detach = video.retain();
+        final intro = introOf(video);
+        expect(intro.timer?.isActive, isTrue);
+        expect(intro.onlineQueryCount, 1);
+        showWindow(context, video);
+        expect(intro.timer, isNull);
+        detach();
+        await tester.pumpAndSettle();
+        expect(intro.disposed, isFalse);
+        expect(video.isEnteringPip, isTrue);
+        intro.startTimer();
+        expect(intro.timer?.isActive, isTrue);
+        PipOverlayService.stopPip(exit);
+        expect(video.isEnteringPip, isFalse);
+        expect(intro.timer, isNull);
+        expect(intro.disposed, isFalse);
+        final requests = intro.onlineQueryCount;
+        await tester.pump();
+        expect(video.disposed, isTrue);
+        expect(intro.disposedCount, 1);
+        await tester.pump(const Duration(seconds: 11));
+        expect(intro.onlineQueryCount, requests);
+        detach();
+        PipOverlayService.stopPip();
+        expect(intro.disposedCount, 1);
+      },
+    );
+  }
 
-      // 打开新视频抢占小窗（shouldResetState == true）
-      PipOverlayService.stopPip(
-        callOnClose: false,
-        immediate: true,
-        targetContextKey: 'different-video',
-      );
-      // 必须同步停止定时器，不等待 post-frame
-      expect(intro.timer, isNull);
-      expect(intro.isEnteringPip, isFalse);
+  testWidgets('a covered page keeps the session after the window closes', (
+    tester,
+  ) async {
+    final context = await mountHost(tester);
+    final video = makeVideo();
+    final detach = video.retain();
+    final intro = introOf(video);
+    showWindow(context, video);
+    await tester.pumpAndSettle();
+    intro.startTimer();
+    PipOverlayService.stopPip();
+    expect(intro.timer, isNull);
+    await tester.pump();
+    expect(intro.disposedCount, 0);
+    expect(video.disposed, isFalse);
+    detach();
+    expect(intro.disposedCount, 1);
+    expect(video.disposed, isTrue);
+  });
 
-      await tester.pump();
-      expect(intro.disposedCount, 1);
-    },
-  );
+  test(
+    'a late page release preserves chat and replies until the last owner exits',
+    () {
+      final video = makeVideo();
+      final closeOld = video.retain();
+      final intro = introOf(video);
+      final discussion = video.bindDiscussion(DetailDiscussion(video));
+      discussion.count.value = 43;
+      final chat = video.bindChat(DetailChat(video));
+      chat.hasVideoContext.value = true;
 
-  testWidgets(
-    'Push Shrink PiP closed via X stops timer without disposing mounted controller resources',
-    (tester) async {
-      final context = await mountHost(tester);
-      final intro = _TestIntroController()
-        ..startTimer()
-        ..isEnteringPip = true;
-
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: player,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        additionalControllers: {'intro': intro},
-        fromPop: false,
-      );
-      await tester.pump();
-
-      expect(PipOverlayService.isFromPop, isFalse);
-      expect(intro.isClosed, isFalse);
-
-      PipOverlayService.stopPip(callOnClose: true, immediate: true);
-      expect(intro.timer, isNull);
-      expect(intro.isEnteringPip, isFalse);
-
-      // 原页面仍在路由栈内（isClosed == false），不得释放其控制器资源
-      await tester.pump();
+      final closeWindow = video.retain();
+      final closeNew = video.retain();
+      closeWindow();
+      closeOld();
+      expect(video.bindDiscussion(DetailDiscussion(video)), same(discussion));
+      expect(discussion.count.value, 43);
+      expect(discussion.disposed, isFalse);
+      expect(video.bindChat(DetailChat(video)), same(chat));
+      expect(chat.hasVideoContext.value, isTrue);
+      expect(chat.disposed, isFalse);
       expect(intro.disposedCount, 0);
 
-      // 最终原页面正常退出时，onClose 完整释放资源
-      intro.onDelete();
-      expect(intro.isClosed, isTrue);
-      expect(intro.disposedCount, 1);
-    },
-  );
-
-  testWidgets(
-    'Pop Shrink restore reopens intro lifecycle, restarts timer, and disposes cleanly on later close',
-    (tester) async {
-      final context = await mountHost(tester);
-      final intro = _TestIntroController()..startTimer();
-      expect(intro.onlineQueryCount, 1);
-
-      intro
-        ..cancelTimer()
-        ..isEnteringPip = true;
-
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: player,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        additionalControllers: {'intro': intro},
-        fromPop: true,
-      );
-      await tester.pump();
-
-      // 路由 pop 注销
-      intro.onDelete();
-      expect(intro.isClosed, isTrue);
-      expect(intro.disposedCount, 0);
-
-      // 模拟点击展开恢复：消费 fromPop、重新激活生命周期、重启定时器
-      expect(PipOverlayService.consumeFromPop(), isTrue);
-      expect(PipOverlayService.consumeFromPop(), isFalse);
-
-      intro
-        ..isEnteringPip = false
-        ..$reopenLifeCycle();
-      expect(intro.isClosed, isFalse);
-
-      PipOverlayService.stopPip(
-        callOnClose: false,
-        immediate: true,
-        resetState: false,
-      );
-      intro.startTimer();
-      expect(intro.timer?.isActive, isTrue);
-      expect(intro.onlineQueryCount, 2);
-
-      await tester.pump();
-      expect(intro.disposedCount, 0);
-
-      // 恢复后的页面正常退出，GetX 调 onDelete 能正常跑完 onClose
-      intro.onDelete();
-      expect(intro.isClosed, isTrue);
-      expect(intro.timer, isNull);
+      closeNew();
+      expect(video.disposed, isTrue);
+      expect(discussion.disposed, isTrue);
+      expect(chat.disposed, isTrue);
+      expect(video.replies, isNull);
       expect(intro.disposedCount, 1);
     },
   );
 
+  for (final overlapping in [false, true]) {
+    testWidgets(
+      'restore from a mini player with overlapping pages = $overlapping',
+      (tester) async {
+        final context = await mountHost(tester);
+        final video = makeVideo();
+        final oldPage = video.retain();
+        final intro = introOf(video);
+        showWindow(context, video);
+        await tester.pumpAndSettle();
+        if (!overlapping) oldPage();
+        expect(PipOverlayService.matchingSource(video.args), same(video));
+        expect(
+          PipOverlayService.matchingSource({...video.args, 'cid': 42}),
+          isNull,
+        );
+        video.cid.value = 42;
+        expect(PipOverlayService.matchingSource(video.args), isNull);
+        expect(
+          PipOverlayService.matchingSource({...video.args, 'cid': '42'}),
+          same(video),
+        );
+        final newPage = video.retain();
+        PipOverlayService.stopPip(MiniPlayerExit.restored);
+        expect(introOf(video), same(intro));
+        intro.startTimer();
+        await tester.pump();
+        oldPage();
+        expect(intro.disposed, isFalse);
+        expect(video.disposed, isFalse);
+        expect(intro.timer?.isActive, isTrue);
+        expect(intro.onlineQueryCount, 2);
+        await tester.pump(const Duration(seconds: 10));
+        expect(intro.onlineQueryCount, 3);
+        newPage();
+        expect(intro.disposedCount, 1);
+        expect(intro.timer, isNull);
+        expect(video.retain, throwsStateError);
+      },
+    );
+  }
+
   testWidgets(
-    'fast-canceling Push Shrink expand releases restore page refcount cleanly and adoptDetachedOwnerRef hands ref to PiP',
+    'cancelling restore and removing an underlying page release exactly one player',
     (tester) async {
       final context = await mountHost(tester);
-      // 模拟原视频页（Page 1）持有单例播放器第 1 份引用
-      final page1Player = PlPlayerController.getInstance();
-      expect(PlPlayerController.instanceExists(), isTrue);
-
-      final sharedOwner = Object();
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: page1Player,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        controller: sharedOwner,
-        fromPop: false,
-      );
-      await tester.pump();
-      expect(PipOverlayService.isFromPop, isFalse);
-
-      // 模拟点击小窗展开，进入归位相位（尚未完成 300ms 握手）
+      final video = makeVideo(player: PlPlayerController.getInstance());
+      final page = video.retain();
+      showWindow(context, video);
+      await tester.pumpAndSettle();
       expect(PipOverlayService.transition.beginRestore(), isTrue);
-      expect(PipOverlayService.transition.phase, PipPhase.restoring);
-
-      bool routeDisposed = false;
+      var routeDisposed = false;
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => _FastCancelRestoreRoute(
-            sharedOwner: sharedOwner,
+            sharedOwner: video,
             onDisposed: () => routeDisposed = true,
           ),
         ),
       );
-      // 入场早期（远早于 300ms 握手完成）
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(PipOverlayService.isInPipMode, isTrue);
-
-      // 立即返回取消展开：恢复页在握手完成前卸载
       Navigator.of(context).pop();
       await tester.pumpAndSettle();
-
       expect(routeDisposed, isTrue);
-      expect(PipOverlayService.isInPipMode, isFalse);
       expect(PipOverlayService.transition.phase, PipPhase.hidden);
-      // Page 2 已归还自己的 +1（2 -> 1），Page 1 仍健康持有单例
       expect(PlPlayerController.instanceExists(), isTrue);
-
-      // Page 1 最终退出（1 -> 0）：单例必须彻底归零销毁，无计数泄漏
-      page1Player.dispose();
+      expect(video.disposed, isFalse);
+      page();
       expect(PlPlayerController.instanceExists(), isFalse);
 
-      // 验证 Push 小窗原页强行离栈（如 Get.offAll）时 adoptDetachedOwnerRef 将计数转交小窗
-      final detachedPlayer = PlPlayerController.getInstance();
-      final detachedOwner = Object();
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: detachedPlayer,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        controller: detachedOwner,
-        fromPop: false,
-      );
+      final detached = makeVideo(player: PlPlayerController.getInstance());
+      final release = detached.retain();
+      showWindow(context, detached);
+      release();
+      expect(PlPlayerController.instanceExists(), isTrue);
+      PipOverlayService.stopPip();
       await tester.pump();
-      expect(PipOverlayService.isFromPop, isFalse);
-      PipOverlayService.adoptDetachedOwnerRef(detachedOwner);
-      expect(PipOverlayService.isFromPop, isTrue);
-      expect(PipOverlayService.consumeFromPop(), isTrue);
-      PipOverlayService.stopPip(callOnClose: false, immediate: true);
-      detachedPlayer.dispose();
       expect(PlPlayerController.instanceExists(), isFalse);
-      await tester.pump();
     },
   );
 
@@ -604,17 +543,16 @@ void main() {
       );
 
       final videoCtr =
-          VideoDetailController(<String, dynamic>{}, offline: fakeLibrary)
-            ..bvid = 'BV1offline'
-            ..aid = 100
-            ..cid = signal(1001)
-            ..heroTag = 'offline-pip-test'
-            ..videoType = VideoType.ugc
+          makeVideo(
+              bvid: 'BV1offline',
+              cid: 1001,
+              player: offlinePlayer,
+              offline: fakeLibrary,
+            )
             ..isFileSource = true
             ..entry = entry
-            ..isVertical = signal(false)
-            ..playedTime = const Duration(seconds: 10)
-            ..plPlayerController = offlinePlayer;
+            ..playedTime = const Duration(seconds: 10);
+      final page = videoCtr.retain();
 
       await offlinePlayer.setDataSource(
         FileSource(
@@ -630,27 +568,11 @@ void main() {
       // 模拟在小窗中继续播放到了 75 秒（原页面 positionListener 已移除，playedTime 仍停在 10 秒）
       fakeNative.state.position = const Duration(seconds: 75);
 
-      videoCtr.isEnteringPip = true;
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: offlinePlayer,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        controller: videoCtr,
-        fromPop: true,
-      );
-      await tester.pump();
-
-      videoCtr.onDelete();
-      expect(videoCtr.isClosed, isTrue);
-
-      // 被新视频/直播/听视频抢占（callOnClose: false, releaseSavedOwner: true）
-      PipOverlayService.stopPip(
-        callOnClose: false,
-        immediate: true,
-        targetContextKey: 'other-video',
-        releaseSavedOwner: true,
-        disposeSavedOwnerPlayer: PipOverlayService.isFromPop,
-      );
+      showWindow(context, videoCtr);
+      await tester.pumpAndSettle();
+      page();
+      expect(videoCtr.disposed, isFalse);
+      PipOverlayService.stopPip(MiniPlayerExit.preempted);
 
       expect(videoCtr.playedTime, const Duration(seconds: 75));
       expect(localBoxes.watchProgress.get('1001'), 75000);
@@ -662,128 +584,68 @@ void main() {
   );
 
   testWidgets(
-    'delayed video PiP release does not pause a newly started live stream while immediate release pauses same source',
+    'a live source remains untouched when a video closes and late cleanup cannot pause a new owner',
     (tester) async {
       final context = await mountHost(tester);
-      final fakeNative = _FakePlayer();
-      final sharedPlayer = PlPlayerController.forTesting(fakeNative);
-
-      final videoCtr = VideoDetailController(<String, dynamic>{})
-        ..bvid = 'BV1race'
-        ..aid = 200
-        ..cid = signal(2002)
-        ..heroTag = 'race-pip-test'
-        ..videoType = VideoType.ugc
-        ..isFileSource = false
-        ..isVertical = signal(false)
-        ..plPlayerController = sharedPlayer;
-
-      await sharedPlayer.setDataSource(
+      final native = _FakePlayer();
+      final player = PlPlayerController.forTesting(native, playerCount: 2);
+      final video = makeVideo(player: player, bvid: 'BV1race', cid: 2002);
+      final release = video.retain();
+      await player.setDataSource(
         NetworkSource(videoSource: 'test://video', audioSource: null),
         bvid: 'BV1race',
         cid: 2002,
         autoplay: false,
       );
-
-      // 场景 1：若走延迟清理（immediate: false），300ms 内直播已接管同一单例，不得误暂停直播
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: sharedPlayer,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        controller: videoCtr,
-        fromPop: false,
-      );
+      showWindow(context, video);
+      await tester.pumpAndSettle();
+      player.isLive = true;
+      PipOverlayService.stopPip(MiniPlayerExit.preempted);
       await tester.pump();
-
-      PipOverlayService.stopPip(
-        callOnClose: false,
-        immediate: false,
-        releaseSavedOwner: true,
-        disposeSavedOwnerPlayer: PipOverlayService.isFromPop,
-      );
-      // 模拟直播页在延迟清理触发前已接管单例
-      sharedPlayer.isLive = true;
-
+      expect(native.pauseCount, 0);
+      player.isLive = false;
+      showWindow(context, video);
+      await tester.pumpAndSettle();
+      release();
+      PipOverlayService.stopPip(MiniPlayerExit.preempted);
+      expect(native.pauseCount, 1);
+      player.isLive = true;
       await tester.pump(const Duration(milliseconds: 350));
-      expect(fakeNative.pauseCount, 0);
-
-      // 场景 2：immediate: true 在同源仍归旧视频时同步暂停旧视频
-      sharedPlayer.isLive = false;
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: sharedPlayer,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        controller: videoCtr,
-        fromPop: false,
-      );
-      await tester.pump();
-
-      PipOverlayService.stopPip(
-        callOnClose: false,
-        immediate: true,
-        releaseSavedOwner: true,
-        disposeSavedOwnerPlayer: PipOverlayService.isFromPop,
-      );
-      expect(fakeNative.pauseCount, 1);
-
-      videoCtr.onDelete();
+      expect(native.pauseCount, 1);
+      expect(native.disposeCount, 0);
+      player.dispose();
+      expect(native.disposeCount, 1);
     },
   );
 
   test(
-    'onNeedsPlayerInit survives Pop Shrink, rebinds cleanly, and never lets a non-owner onClose clobber the active owner',
+    'a second session cannot revoke callbacks after returning to the first',
     () {
-      final sharedPlayer = PlPlayerController.forTesting(_FakePlayer());
-
-      VideoDetailController makeController(String tag, int cid) =>
-          VideoDetailController(<String, dynamic>{})
-            ..bvid = 'BV1$tag'
-            ..aid = cid
-            ..cid = signal(cid)
-            ..heroTag = tag
-            ..videoType = VideoType.ugc
-            ..isFileSource = false
-            ..isVertical = signal(false)
-            ..plPlayerController = sharedPlayer;
-
-      final ctrlA = makeController('video-a', 3001)..bindNeedsPlayerInit();
-      final callbackA = sharedPlayer.onNeedsPlayerInit;
-      expect(callbackA, isNotNull);
-
-      // 1. Pop 收起注销：isEnteringPip == true 时不得清掉 onNeedsPlayerInit
-      ctrlA
-        ..isEnteringPip = true
-        ..onDelete();
-      expect(ctrlA.isClosed, isTrue);
-      expect(sharedPlayer.onNeedsPlayerInit, same(callbackA));
-
-      // 2. 从小窗展开恢复：reopen 并重绑
-      ctrlA
-        ..isEnteringPip = false
-        ..$reopenLifeCycle()
-        ..bindNeedsPlayerInit();
-      expect(sharedPlayer.onNeedsPlayerInit, same(callbackA));
-
-      // 3. 压入新视频 B 覆盖回调，随后返回视频 A（didPopNext 重绑 A），最后 B 的延迟 onClose 不得清掉 A
-      final ctrlB = makeController('video-b', 3002)..bindNeedsPlayerInit();
-      expect(sharedPlayer.onNeedsPlayerInit, isNot(same(callbackA)));
-
-      ctrlA.bindNeedsPlayerInit();
-      expect(sharedPlayer.onNeedsPlayerInit, same(callbackA));
-
-      ctrlB.onDelete();
-      expect(sharedPlayer.onNeedsPlayerInit, same(callbackA));
-
-      // 4. 非当前 owner 的 disposeAfterPip 也不得清掉当前 owner
-      makeController('video-c', 3003)
-        ..isEnteringPip = true
-        ..onDelete()
-        ..disposeAfterPip();
-      expect(sharedPlayer.onNeedsPlayerInit, same(callbackA));
-
-      // 5. 当前 owner 正常关闭时清理回调，避免单例强引用已销毁 controller
-      ctrlA.onDelete();
-      expect(sharedPlayer.onNeedsPlayerInit, isNull);
+      final player = PlPlayerController.forTesting(
+        _FakePlayer(),
+        playerCount: 3,
+      );
+      final a = makeVideo(player: player);
+      final close1 = a.retain();
+      final callback = player.onNeedsPlayerInit;
+      expect(callback, isNotNull);
+      final overlay = a.retain();
+      close1();
+      expect(player.onNeedsPlayerInit, same(callback));
+      final close2 = a.retain();
+      overlay();
+      final b = makeVideo(player: player, cid: 2);
+      expect(player.onNeedsPlayerInit, isNot(same(callback)));
+      a.bindNeedsPlayerInit();
+      b.dispose();
+      expect(player.onNeedsPlayerInit, same(callback));
+      final c = makeVideo(player: player, cid: 3);
+      final delayed = c.retain();
+      a.bindNeedsPlayerInit();
+      delayed();
+      expect(player.onNeedsPlayerInit, same(callback));
+      close2();
+      expect(player.onNeedsPlayerInit, isNull);
     },
   );
 
@@ -816,138 +678,52 @@ void main() {
   );
 
   testWidgets(
-    'delayed dispose of old PipWidget does not clear callbacks of a newly started PiP session',
+    'old overlay removal cannot close or hijack a replacement in the same frame',
     (tester) async {
       final context = await mountHost(tester);
-      int newTapCount = 0;
-      int newCloseCount = 0;
-
-      // 启动旧小窗并以 immediate: false 停止（overlay 300ms 后才移除并 dispose）
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: player,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-      );
-      await tester.pump();
-
-      PipOverlayService.stopPip(callOnClose: false, immediate: false);
-
-      // 在旧小窗 300ms 延迟移除前，新小窗立刻启动
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: player,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        onClose: () => newCloseCount++,
-        onTapToReturn: () => newTapCount++,
-      );
-      await tester.pump();
-
-      // 等待旧小窗的 300ms 延迟移除并触发旧 _PipWidgetState.dispose()
-      await tester.pump(const Duration(milliseconds: 350));
-
-      // 新小窗的 onTapToReturn 回调仍完好，未被旧小窗 dispose 清空
-      expect(PipOverlayService.isInPipMode, isTrue);
+      final old = makeVideo();
+      final next = makeVideo(cid: 2);
+      var taps = 0;
+      showWindow(context, old, restore: () => fail('stale restore'));
+      await tester.pumpAndSettle();
+      final previous = tester.widget<PipWindow>(find.byType(PipWindow));
+      PipOverlayService.stopPip(MiniPlayerExit.preempted);
+      showWindow(context, next, restore: () => taps++);
+      previous.onClose();
+      previous.onTapToReturn();
+      await tester.pumpAndSettle();
+      expect(old.disposed, isTrue);
+      expect(next.disposed, isFalse);
+      expect(PipOverlayService.isCurrentOwner(next), isTrue);
+      expect(taps, 0);
       PipOverlayService.onTapToReturn();
-      expect(newTapCount, 1);
-      expect(newCloseCount, 0);
-
-      PipOverlayService.stopPip(callOnClose: false, immediate: true);
+      PipOverlayService.onTapToReturn();
+      expect(taps, 1);
+      PipOverlayService.stopPip();
       await tester.pump();
-    },
-  );
-
-  test(
-    'expectStaleRouteDelete absorbs delayed old-route delete on fast Pop Shrink restore while preserving final close',
-    () {
-      final sharedPlayer = PlPlayerController.forTesting(_FakePlayer());
-      const tag = 'fast-restore-tag';
-      final prevArgs = Get.routing.args;
-      Get.routing.args = <String, dynamic>{
-        'videoType': VideoType.ugc,
-        'bvid': 'BV1fast',
-        'aid': 400,
-        'cid': 4001,
-        'heroTag': tag,
-        'cover': '',
-        'isVertical': false,
-      };
-      addTearDown(() => Get.routing.args = prevArgs);
-
-      final videoCtr = VideoDetailController(Get.routing.args)
-        ..plPlayerController = sharedPlayer;
-      final introCtr = _TestIntroController(videoCtr);
-
-      Get
-        ..put<VideoDetailController>(videoCtr, tag: tag)
-        ..put<_TestIntroController>(introCtr, tag: tag);
-
-      final discussion = videoCtr.bindDiscussion(DetailDiscussion(videoCtr));
-      discussion.count.value = 43;
-      final chat = videoCtr.bindChat(DetailChat(videoCtr));
-      chat.hasVideoContext.value = true;
-      // 1. Pop 收起后 300ms 内闪电展开：旧注册项尚未被 Route1 删除，
-      // 通过 markAsDirty + expectStaleRouteDelete + Get.put 绑定新路由
-      videoCtr
-        ..isEnteringPip = false
-        ..expectStaleRouteDelete();
-      GetInstance().markAsDirty<VideoDetailController>(tag: tag);
-      videoCtr.$reopenLifeCycle();
-      Get.put<VideoDetailController>(videoCtr, tag: tag);
-
-      introCtr
-        ..isEnteringPip = false
-        ..expectStaleRouteDelete();
-      GetInstance().markAsDirty<_TestIntroController>(tag: tag);
-      introCtr.$reopenLifeCycle();
-      Get.put<_TestIntroController>(introCtr, tag: tag);
-
-      // 2. 模拟 Route1 退场动画结束触发延迟 delete：必须被精准吸收，
-      // 不关闭活跃 controller，且仍保留在 Get 注册表中
-      GetInstance().delete<VideoDetailController>(tag: tag);
-      GetInstance().delete<_TestIntroController>(tag: tag);
-
-      expect(videoCtr.isClosed, isFalse);
-      expect(introCtr.isClosed, isFalse);
-      expect(introCtr.disposedCount, 0);
-      expect(Get.isRegistered<VideoDetailController>(tag: tag), isTrue);
-      expect(Get.isRegistered<_TestIntroController>(tag: tag), isTrue);
-
-      expect(
-        videoCtr.bindDiscussion(DetailDiscussion(videoCtr)),
-        same(discussion),
-      );
-      expect(videoCtr.bindChat(DetailChat(videoCtr)), same(chat));
-      expect(chat.hasVideoContext.value, isTrue);
-      expect(chat.disposed, isFalse);
-      expect(discussion.count.value, 43);
-      expect(discussion.disposed, isFalse);
-
-      // 3. 模拟 Route2 最终正常退出触发 delete：彻底关闭并释放资源
-      GetInstance().delete<VideoDetailController>(tag: tag);
-      GetInstance().delete<_TestIntroController>(tag: tag);
-
-      expect(videoCtr.isClosed, isTrue);
-      expect(discussion.disposed, isTrue);
-      expect(chat.disposed, isTrue);
-      expect(videoCtr.replies, isNull);
-      expect(introCtr.isClosed, isTrue);
-      expect(introCtr.disposedCount, 1);
-      expect(Get.isRegistered<VideoDetailController>(tag: tag), isFalse);
-      expect(Get.isRegistered<_TestIntroController>(tag: tag), isFalse);
+      expect(next.disposed, isTrue);
     },
   );
 
   testWidgets(
-    'preempting Pop Shrink PiP pauses audio even when _playerCount > 1 causes dispose to only decrement refcount',
+    'overlay loses its host before insertion and releases the session',
     (tester) async {
       final context = await mountHost(tester);
-      final fakeMultiRef = _FakePlayer();
-      // 模拟另一驻栈播放页仍持有 +1 引用（_playerCount == 2，如 Push->展开->Pop 或历史泄漏场景）
-      final multiRefPlayer = PlPlayerController.forTesting(
-        fakeMultiRef,
-        playerCount: 2,
-      );
-      await multiRefPlayer.setDataSource(
+      final video = makeVideo();
+      showWindow(context, video);
+      await tester.pumpWidget(const SizedBox());
+      expect(PipOverlayService.isInPipMode, isFalse);
+      expect(video.disposed, isTrue);
+    },
+  );
+
+  testWidgets(
+    'preemption pauses the covered session while loading and releases the decoder only on the last exit',
+    (tester) async {
+      final context = await mountHost(tester);
+      final native = _FakePlayer();
+      final player = PlPlayerController.forTesting(native, playerCount: 2);
+      await player.setDataSource(
         NetworkSource(
           videoSource: 'https://test.invalid/a.mp4',
           audioSource: null,
@@ -956,87 +732,33 @@ void main() {
         cid: 5001,
         autoplay: false,
       );
-
-      final controller = VideoDetailController(<String, dynamic>{})
-        ..bvid = 'BV1multi'
-        ..aid = 500
-        ..cid = signal(5001)
-        ..heroTag = 'multi-ref-video'
-        ..videoType = VideoType.ugc
-        ..isFileSource = false
-        ..isVertical = signal(false)
-        ..plPlayerController = multiRefPlayer;
-
-      // 1. Pop 收起 + _playerCount == 2 时被非自动播放视频 B 抢占：
-      // dispose() 仅将计数从 2 扣到 1 不销毁底层播放器，必须显式 pause() 避免后台继续发声
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: multiRefPlayer,
-        controller: controller,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        fromPop: true,
-      );
+      VideoDetailController start() =>
+          makeVideo(player: player, bvid: 'BV1multi', cid: 5001);
+      final first = start();
+      showWindow(context, first);
+      await tester.pumpAndSettle();
+      PipOverlayService.stopPip(MiniPlayerExit.preempted);
       await tester.pump();
-
-      PipOverlayService.stopPip(
-        callOnClose: false,
-        immediate: true,
-        targetContextKey: 'other-video-b',
-        releaseSavedOwner: true,
-        disposeSavedOwnerPlayer: PipOverlayService.isFromPop,
-      );
+      expect(first.disposed, isTrue);
+      expect(native.disposeCount, 0);
+      expect(native.pauseCount, 1);
+      final second = start();
+      final page = second.retain();
+      player.dataStatus.value = DataStatus.loading;
+      showWindow(context, second);
+      await tester.pumpAndSettle();
+      PipOverlayService.stopPip(MiniPlayerExit.preempted);
       await tester.pump();
-
-      expect(fakeMultiRef.disposeCount, 0);
-      expect(fakeMultiRef.pauseCount, 1);
-
-      // 2. Push 收起但播放器处于 loading 状态（dataStatus != loaded）：
-      // 同步抢占（immediate: true, disposeSavedOwnerPlayer: false）仍必须暂停旧视频
-      multiRefPlayer.dataStatus.value = DataStatus.loading;
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: multiRefPlayer,
-        controller: controller,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        fromPop: false,
-      );
+      expect(native.pauseCount, 2);
+      expect(native.disposeCount, 0);
+      player.dataStatus.value = DataStatus.loaded;
+      showWindow(context, second);
+      page();
+      await tester.pumpAndSettle();
+      PipOverlayService.stopPip(MiniPlayerExit.preempted);
       await tester.pump();
-
-      PipOverlayService.stopPip(
-        callOnClose: false,
-        immediate: true,
-        targetContextKey: 'other-video-c',
-        releaseSavedOwner: true,
-        disposeSavedOwnerPlayer: PipOverlayService.isFromPop,
-      );
-      await tester.pump();
-
-      expect(fakeMultiRef.pauseCount, 2);
-      expect(fakeMultiRef.disposeCount, 0);
-
-      // 3. 计数已回落至 1 后再次 Pop 收起并被抢占：销毁底层播放器且不在已销毁实例上多调 pause
-      multiRefPlayer.dataStatus.value = DataStatus.loaded;
-      PipOverlayService.startPip(
-        context: context,
-        plPlayerController: multiRefPlayer,
-        controller: controller,
-        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
-        fromPop: true,
-      );
-      await tester.pump();
-
-      PipOverlayService.stopPip(
-        callOnClose: false,
-        immediate: true,
-        targetContextKey: 'other-video-d',
-        releaseSavedOwner: true,
-        disposeSavedOwnerPlayer: PipOverlayService.isFromPop,
-      );
-      await tester.pump();
-
-      expect(fakeMultiRef.disposeCount, 1);
-      expect(fakeMultiRef.pauseCount, 2);
-      controller.disposeAfterPip();
+      expect(native.disposeCount, 1);
+      expect(native.pauseCount, 3);
     },
   );
 

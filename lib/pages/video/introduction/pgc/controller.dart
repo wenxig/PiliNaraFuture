@@ -31,7 +31,6 @@ import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/metadata.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
-import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
@@ -80,7 +79,7 @@ class PgcIntroController extends CommonIntroController {
   late int pvIndex = 0;
 
   @override
-  void onInit() {
+  void initialize() {
     final args = videoDetailCtr.args;
     seasonId = args['seasonId'];
     epId = args['epId'];
@@ -93,7 +92,7 @@ class PgcIntroController extends CommonIntroController {
       episodeType = .episode;
     }
 
-    super.onInit();
+    super.initialize();
 
     seasonIndex =
         pgcItem.seasons?.indexWhere((e) => e.seasonId == seasonId) ?? 0;
@@ -116,16 +115,6 @@ class PgcIntroController extends CommonIntroController {
   void disposeIntroResources() {
     seasonController?.dispose();
     seasonController = null;
-  }
-
-  @override
-  void onClose() {
-    if (kDebugMode) {
-      logger.i(
-        '[PgcIntroController] onClose() called, isEnteringPip: $isEnteringPip',
-      );
-    }
-    super.onClose();
   }
 
   // 获取点赞/投币/收藏状态

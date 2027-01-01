@@ -1,7 +1,6 @@
 import 'dart:async' show FutureOr, Timer;
 
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
@@ -21,11 +20,12 @@ import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-abstract class CommonIntroController extends GetxController
+abstract class CommonIntroController extends ViewModel
     with TripleMixin, FavMixin {
   CommonIntroController(this.videoDetailCtr);
   String get heroTag => videoDetailCtr.heroTag;
@@ -51,8 +51,11 @@ abstract class CommonIntroController extends GetxController
   Future<void> handleAction(FutureOr Function() action) async {
     if (!isProcessing) {
       isProcessing = true;
-      await action();
-      isProcessing = false;
+      try {
+        await action();
+      } finally {
+        isProcessing = false;
+      }
     }
   }
 
@@ -62,7 +65,7 @@ abstract class CommonIntroController extends GetxController
   StatDetail? getStat();
 
   @override
-  bool get favoriteActive => !isClosed;
+  bool get favoriteActive => !disposed;
   @override
   void updateFavCount(int count) {
     getStat()?.favorite += count;
@@ -88,17 +91,6 @@ abstract class CommonIntroController extends GetxController
   bool _fullscreenOnlineTotal = false;
   bool get _needsOnlineTotal => isShowOnlineTotal || _fullscreenOnlineTotal;
 
-  // 是否正在进入应用内小窗
-  bool isEnteringPip = false;
-  bool _resourcesDisposed = false;
-  int _pendingStaleRouteDeletes = 0;
-
-  /// Pop 收起动画未结束即被新页面复用时，标记即将到达的旧路由延迟删除，
-  /// 防止旧路由 dispose 误关闭已复用的活跃 controller。
-  void expectStaleRouteDelete() {
-    _pendingStaleRouteDeletes++;
-  }
-
   void setFullscreenOnlineTotal(bool show) {
     if (_fullscreenOnlineTotal == show) return;
     final wasNeeded = _needsOnlineTotal;
@@ -114,8 +106,8 @@ abstract class CommonIntroController extends GetxController
   Timer? timer;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     final args = videoDetailCtr.args;
     hasLater = Signal<bool>(
       args['viewLater'] ?? args['sourceType'] == SourceType.watchLater,
@@ -126,11 +118,11 @@ abstract class CommonIntroController extends GetxController
   }
 
   void startTimer() {
-    if (isClosed) return;
+    if (disposed) return;
     if (_needsOnlineTotal) {
       queryOnlineTotal();
       timer ??= Timer.periodic(const Duration(seconds: 10), (Timer timer) {
-        if (isClosed) {
+        if (disposed) {
           cancelTimer();
           return;
         }
@@ -146,7 +138,7 @@ abstract class CommonIntroController extends GetxController
 
   // 查看同时在看人数
   Future<void> queryOnlineTotal() async {
-    if (isClosed || !_needsOnlineTotal) {
+    if (disposed || !_needsOnlineTotal) {
       return;
     }
     final result = await VideoHttp.onlineTotal(
@@ -154,45 +146,22 @@ abstract class CommonIntroController extends GetxController
       bvid: bvid,
       cid: cid.value,
     );
-    if (!isClosed) {
+    if (!disposed) {
       if (result case Success(:final response)) {
         total.value = response;
       }
     }
   }
 
-  /// 子类覆写以释放自身持有的资源（如 ValueNotifier / ScrollController）；
-  /// 由 [onClose] 与 [disposeAfterPip] 经幂等门控统一调用。
+  /// 子类覆写以释放自身持有的资源（如 ValueNotifier / ScrollController）。
   @protected
   void disposeIntroResources() {}
 
-  /// 退休小窗保活的旧简介 controller：路由 pop 时 onClose 因 isEnteringPip
-  /// 跳过了清理，小窗关闭或被抢占后在此补执行资源释放（含在线人数轮询定时器）。
-  void disposeAfterPip() {
-    isEnteringPip = false;
-    _pendingStaleRouteDeletes = 0;
-    cancelTimer();
-    if (_resourcesDisposed) return;
-    _resourcesDisposed = true;
-    disposeIntroResources();
-    super.onClose();
-  }
-
   @override
-  void onClose() {
-    if (_pendingStaleRouteDeletes > 0) {
-      _pendingStaleRouteDeletes--;
-      $reopenLifeCycle();
-      return;
-    }
-    if (isEnteringPip) {
-      return;
-    }
+  void release() {
     cancelTimer();
-    if (_resourcesDisposed) return;
-    _resourcesDisposed = true;
     disposeIntroResources();
-    super.onClose();
+    super.release();
   }
 
   @override

@@ -38,6 +38,7 @@ import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart'
     show HeaderControlState;
+import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
@@ -116,13 +117,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
     super.initState();
     // 进入听视频界面时，确保关闭所有应用内小窗
     if (PipOverlayService.isInPipMode) {
-      PipOverlayService.stopPip(
-        callOnClose: false,
-        immediate: true,
-        releaseSavedOwner: true,
-        // 仅 Pop 收起时小窗独立持有播放器计数；Push 收起时原页仍在栈内，只暂停不 dispose
-        disposeSavedOwnerPlayer: PipOverlayService.isFromPop,
-      );
+      PipOverlayService.stopPip(MiniPlayerExit.preempted);
     }
     LivePipOverlayService.handoff();
   }

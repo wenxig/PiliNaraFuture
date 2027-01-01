@@ -10,9 +10,9 @@ import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
+import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
@@ -69,6 +69,7 @@ import 'package:pilinarafuture/models_new/video/video_stein_edgeinfo/data.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/audio/view.dart';
+import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
@@ -82,6 +83,7 @@ import 'package:pilinarafuture/pages/video/note/view.dart';
 import 'package:pilinarafuture/pages/video/post_panel/view.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
+import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -92,8 +94,9 @@ import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     hide Subtitle;
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/session_lifetime.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
-import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/services/thread_ripper/thread_ripper_manager.dart';
@@ -110,13 +113,17 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
-class VideoDetailController extends GetxController with BlockMixin {
+class VideoDetailController extends ViewModel
+    with BlockMixin
+    implements MiniPlayerSource {
   /// 路由传参
   VideoDetailController(
     this.args, {
     this.visitId,
     this._offline,
-  });
+    PlPlayerController? player,
+  }) : plPlayerController =
+           player ?? (PlPlayerController.getInstance()..brightness.value = -1);
 
   final DownloadLibraryService? _offline;
   DownloadLibraryService get offline =>
@@ -147,10 +154,97 @@ class VideoDetailController extends GetxController with BlockMixin {
   @override
   late final isUgc = videoType == VideoType.ugc;
   VideoType? _actualVideoType;
-  late final ugcIntroCtr = Get.find<UgcIntroController>(tag: heroTag);
-  late final pgcIntroCtr = Get.find<PgcIntroController>(tag: heroTag);
+  CommonIntroController? _intro;
+  CommonIntroController bindIntro(CommonIntroController Function() build) {
+    if (disposed) throw StateError('Closed playback session');
+    if (_intro case final existing?) return existing;
+    final intro = _intro = build();
+    return intro..start();
+  }
 
-  // 页面来源 稍后再看 收藏夹
+  UgcIntroController get ugcIntroCtr => _intro as UgcIntroController;
+  PgcIntroController get pgcIntroCtr => _intro as PgcIntroController;
+
+  late final _lifetime = SessionLifetime(dispose);
+
+  @override
+  VoidCallback retain() {
+    if (disposed) throw StateError('Closed playback session');
+    return _lifetime.retain();
+  }
+
+  @override
+  bool get verticalSource => isVertical.peek();
+
+  @override
+  VideoIdentity? get videoIdentity => identifyVideo(
+    videoType: videoType,
+    bvid: bvid,
+    cid: cid.peek(),
+    epId: epId,
+    seasonId: seasonId,
+  );
+
+  bool _inMiniPlayer = false;
+  bool get isEnteringPip => _inMiniPlayer;
+
+  @override
+  void enterMiniPlayer() {
+    _inMiniPlayer = true;
+    _intro?.cancelTimer();
+    if (_mediaOwner case final owner?) {
+      PlPlayerController.setPlayCallBack(
+        plPlayerController.play,
+        playOwner: owner,
+      );
+    }
+  }
+
+  bool get _controlsPlayer =>
+      _mediaOwner != null &&
+      identical(PlPlayerController.playOwner, _mediaOwner);
+
+  bool _savedOnExit = false;
+
+  /// Save while the shared player still points at this video. A late release
+  /// from an old overlay must never read the replacement's position.
+  void saveBeforeLeaving() {
+    if (_savedOnExit) return;
+    _savedOnExit = true;
+    final player = plPlayerController;
+    if (!player.isLive &&
+        player.isCurrentVideoSource(bvid: bvid, cid: cid.peek())) {
+      playedTime = Duration(milliseconds: player.positionInMilliseconds);
+    }
+    if (isFileSource) cacheLocalProgress();
+    makeHeartBeat();
+  }
+
+  @override
+  void leaveMiniPlayer(MiniPlayerExit exit) {
+    _inMiniPlayer = false;
+    if (exit == MiniPlayerExit.restored) return;
+    cancelBlockListener();
+    stopSkipTimer();
+    _intro?.cancelTimer();
+    if (exit == MiniPlayerExit.cancelled) return;
+    if (exit == MiniPlayerExit.closed && PlatformUtils.isAndroid) {
+      ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
+    }
+    final player = plPlayerController;
+    saveBeforeLeaving();
+    playerStatus = exit == MiniPlayerExit.preempted
+        ? player.playerStatus
+        : PlayerStatus.paused;
+    if (!player.isLive &&
+        (_controlsPlayer ||
+            (PlPlayerController.playOwner == null &&
+                player.matchesVideoSource(bvid: bvid, cid: cid.peek())))) {
+      player.pause();
+    }
+    releaseMedia();
+  }
+
   late bool isPlayAll;
   late SourceType sourceType;
   late BiliDownloadEntryInfo entry;
@@ -165,9 +259,6 @@ class VideoDetailController extends GetxController with BlockMixin {
     <MediaListItemModel>[],
   );
   late String watchLaterTitle;
-
-  // 是否正在进入应用内小窗
-  bool isEnteringPip = false;
 
   // 三点菜单「应用内画中画」的触发入口，由视频页 State 绑定：
   // 小窗流程依赖页面的路由生命周期（pop 收起），controller 自身无法发起
@@ -210,8 +301,7 @@ class VideoDetailController extends GetxController with BlockMixin {
   final videoPlayerKey = GlobalKey();
   final childKey = GlobalKey<MiniScaffoldState>();
 
-  PlPlayerController plPlayerController = PlPlayerController.getInstance()
-    ..brightness.value = -1;
+  PlPlayerController plPlayerController;
   bool get setSystemBrightness => plPlayerController.setSystemBrightness;
   bool get removeSafeArea => plPlayerController.removeSafeArea;
   double get uiScale => plPlayerController.uiScale;
@@ -280,7 +370,7 @@ class VideoDetailController extends GetxController with BlockMixin {
   // Restoring a page reuses the list, offset, filters and outstanding drafts.
   RelatedVideos? _related;
   RelatedVideos get related {
-    assert(!_resourcesDisposed);
+    assert(!disposed);
     return _related ??= (RelatedVideos(bvid)..start());
   }
 
@@ -288,7 +378,7 @@ class VideoDetailController extends GetxController with BlockMixin {
 
   AiChatController? _chat;
   AiChatController bindChat(ChatPlayback playback) {
-    if (_resourcesDisposed) throw StateError('Closed playback session');
+    if (disposed) throw StateError('Closed playback session');
     return _chat ??= (AiChatController(playback)..start());
   }
 
@@ -298,7 +388,7 @@ class VideoDetailController extends GetxController with BlockMixin {
   VideoReplyController? get replies => _replies;
 
   VideoReplyController bindDiscussion(VideoDiscussion source) {
-    if (_resourcesDisposed) throw StateError('Closed playback session');
+    if (disposed) throw StateError('Closed playback session');
     return _replies ??= (VideoReplyController(
       source,
       startAt: ReplyStart.from(args),
@@ -337,7 +427,7 @@ class VideoDetailController extends GetxController with BlockMixin {
       var width = firstVideo.width;
       var height = firstVideo.height;
       if (width == null || height == null) {
-        if (isUgc && !isFileSource) {
+        if (_intro is UgcIntroController) {
           final cid = this.cid.value;
           final part = ugcIntroCtr.videoDetail.value.pages?.firstWhereOrNull(
             (e) => e.cid == cid,
@@ -510,8 +600,9 @@ class VideoDetailController extends GetxController with BlockMixin {
   }
 
   /// 绑定或恢复播放器单例的重初始化兜底回调（供自动只听第三层恢复使用）。
-  /// PlPlayerController 为全局单例，需在 onInit、从小窗恢复及 didPopNext 时重绑。
+  /// PlPlayerController 为全局单例，需在 初始化、从小窗恢复及 didPopNext 时重绑。
   void bindNeedsPlayerInit() {
+    _savedOnExit = false;
     plPlayerController.onNeedsPlayerInit = _needsPlayerInitCallback;
   }
 
@@ -525,26 +616,9 @@ class VideoDetailController extends GetxController with BlockMixin {
   }
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     bindNeedsPlayerInit();
-
-    // 开启新视频时，如果存在前代播放器的应用内小窗，则按播放上下文决定是否重置旧状态
-    // 避免不同视频/分P之间 SponsorBlock 片段状态污染，同时保留同上下文无缝恢复能力
-    if (PipOverlayService.isInPipMode) {
-      if (kDebugMode) {
-        debugPrint(
-          '[VideoDetailController] Active PiP detected, closing before new video initialization with context-aware reset',
-        );
-      }
-      PipOverlayService.stopPip(
-        immediate: true,
-        targetContextKey: PipOverlayService.contextKeyFromArgs(args),
-      );
-      // 同步清理旧视频的 SponsorBlock 状态，避免污染新视频
-      // 不能放在 stopPip 里异步执行，否则会与新视频初始化竞态
-      resetBlock();
-    }
 
     videoType = args['videoType'];
     if (videoType == VideoType.pgc) {
@@ -887,7 +961,7 @@ class VideoDetailController extends GetxController with BlockMixin {
     final video = bvid;
     final player = plPlayerController;
     return () =>
-        !_resourcesDisposed &&
+        !disposed &&
         revision == _sourceRevision &&
         cid.peek() == id &&
         bvid == video &&
@@ -1161,34 +1235,23 @@ class VideoDetailController extends GetxController with BlockMixin {
     }
 
     // 切集 / 开播：UGC 仅在 bvid/cid 变化时 force 重套；同集 reinits（画质/音轨/didPopNext）只更基准
-    if (isUgc) {
-      try {
-        final mid = Get.find<UgcIntroController>(tag: heroTag)
-            .videoDetail
-            .value
-            .owner
-            ?.mid;
-        final contentKey = '$bvid-${cid.value}';
-        final contentChanged = _authorSpeedContentKey != contentKey;
-        _authorSpeedContentKey = contentKey;
-        await plPlayerController.applyAuthorDefaultSpeed(
-          mid,
-          force: contentChanged,
-        );
-      } catch (_) {
-        // intro 尚未就绪时忽略；queryVideoIntro 成功后会再套一次
-      }
-    } else {
+    if (_intro case final UgcIntroController intro) {
+      final mid = intro.videoDetail.peek().owner?.mid;
+      final contentKey = '$bvid-${cid.value}';
+      final contentChanged = _authorSpeedContentKey != contentKey;
+      _authorSpeedContentKey = contentKey;
+      await plPlayerController.applyAuthorDefaultSpeed(
+        mid,
+        force: contentChanged,
+      );
+    } else if (!isUgc) {
       plPlayerController.resetAuthorDefaultSpeedToGlobal(force: false);
     }
   }
 
   bool isQuerying = false;
 
-  bool get ownsPlayback =>
-      (!isClosed || isEnteringPip) &&
-      _mediaOwner != null &&
-      identical(PlPlayerController.playOwner, _mediaOwner);
+  bool get ownsPlayback => !disposed && _controlsPlayer;
 
   String? _lastQueryBvid;
   int? _lastQueryCid;
@@ -1683,7 +1746,7 @@ class VideoDetailController extends GetxController with BlockMixin {
         (jsonDecode(await metaFile.readAsString()) as Map)
             .cast<String, dynamic>(),
       );
-      if (isClosed || entry != localEntry || cid.value != localCid) return;
+      if (disposed || entry != localEntry || cid.value != localCid) return;
       final durationMs = data.timeLength ?? entry.totalTimeMilli;
       final chapters = meta.chapters;
       if (plPlayerController.showViewPoints &&
@@ -1731,7 +1794,7 @@ class VideoDetailController extends GetxController with BlockMixin {
         (sub) => File(sub.path).existsSync(),
       ),
     ];
-    if (isClosed || entry != localEntry || cid.value != localCid) return;
+    if (disposed || entry != localEntry || cid.value != localCid) return;
     final indexFile = File(
       path.join(
         entry.entryDirPath,
@@ -1750,7 +1813,7 @@ class VideoDetailController extends GetxController with BlockMixin {
       }
     }
 
-    if (isClosed || entry != localEntry || cid.value != localCid) return;
+    if (disposed || entry != localEntry || cid.value != localCid) return;
 
     final languages = validSubs.map((sub) => sub.lan).toSet();
     final legacyPaths = <Subtitle, String>{};
@@ -1768,7 +1831,7 @@ class VideoDetailController extends GetxController with BlockMixin {
       }
     }
     if (validSubs.isEmpty ||
-        isClosed ||
+        disposed ||
         entry != localEntry ||
         cid.value != localCid) {
       return;
@@ -1791,7 +1854,7 @@ class VideoDetailController extends GetxController with BlockMixin {
       lanDoc: name.split('.').firstOrNull ?? name,
     );
     final asset = await subtitleLibrary.local(path, name);
-    if (isClosed || source != _sourceRevision) return;
+    if (disposed || source != _sourceRevision) return;
     subtitleLibrary.remember(track, asset);
     subtitles.add(track);
     await setSubtitle(subtitles.length);
@@ -1812,7 +1875,7 @@ class VideoDetailController extends GetxController with BlockMixin {
     }
 
     final subUri = await _resolveVttUri(index - 1);
-    if (isClosed || subUri == null) return;
+    if (disposed || subUri == null) return;
     final sub = subtitles[index - 1];
     await plPlayerController.videoPlayerController?.setSubtitleTrack(
       SubtitleTrack(subUri, sub.lanDoc, sub.lan, uri: true),
@@ -1837,7 +1900,7 @@ class VideoDetailController extends GetxController with BlockMixin {
     if (player == null) return;
 
     final subUri = await _resolveVttUri(index - 1);
-    if (isClosed || subUri == null) return;
+    if (disposed || subUri == null) return;
     final sub = subtitles[index - 1];
     await player.setSecondarySubtitleTrack(
       SubtitleTrack(subUri, sub.lanDoc, sub.lan, uri: true),
@@ -1850,7 +1913,7 @@ class VideoDetailController extends GetxController with BlockMixin {
     final track = subtitles[subIdx];
     final source = _sourceRevision;
     bool current() =>
-        !isClosed &&
+        !disposed &&
         source == _sourceRevision &&
         subIdx < subtitles.length &&
         identical(track, subtitles[subIdx]);
@@ -2020,7 +2083,7 @@ class VideoDetailController extends GetxController with BlockMixin {
       if (isUgc &&
           continuePlayingPart &&
           !_partResumeChecked &&
-          Get.isRegistered<UgcIntroController>(tag: heroTag)) {
+          _intro is UgcIntroController) {
         // 播放信息和分 P 列表并行加载，等两者都就绪再决定是否切换。
         if (ugcIntroCtr.videoDetail.value.pages == null) {
           _pendingPartResume = () {
@@ -2073,7 +2136,7 @@ class VideoDetailController extends GetxController with BlockMixin {
             ? 1
             : 0,
     };
-    if (!isClosed &&
+    if (!disposed &&
         cid.value == subtitleCid &&
         identical(subtitles.firstOrNull, sub.firstOrNull)) {
       await setSubtitle(idx);
@@ -2116,16 +2179,9 @@ class VideoDetailController extends GetxController with BlockMixin {
     }
   }
 
-  bool _resourcesDisposed = false;
-  int _pendingStaleRouteDeletes = 0;
-
-  /// Pop 收起动画未结束即被新页面复用时，标记即将到达的旧路由延迟删除，
-  /// 防止旧路由 dispose 误关闭已复用的活跃 controller。
-  void expectStaleRouteDelete() {
-    _pendingStaleRouteDeletes++;
-  }
-
   void _disposeOwnedResources() {
+    _intro?.dispose();
+    _intro = null;
     _related?.dispose();
     _related = null;
     _chat?.dispose();
@@ -2139,7 +2195,7 @@ class VideoDetailController extends GetxController with BlockMixin {
     _dmFetchTaskId++;
     cid.dispose();
     // 退出页面（小窗保留除外）：丢弃 Thread Ripper 会话与代理登记
-    ThreadRipperManager.I.endVideo();
+    if (PlPlayerController.playOwner == null) ThreadRipperManager.I.endVideo();
     introScrollCtr?.dispose();
     introScrollCtr = null;
     _scrollCtr?.dispose();
@@ -2151,44 +2207,20 @@ class VideoDetailController extends GetxController with BlockMixin {
     danmakuMaskController.dispose();
   }
 
-  /// 退休小窗保活的旧视频详情 controller：路由 pop 时 onClose 因 isEnteringPip
-  /// 跳过了清理，小窗关闭或被抢占后在 overlay 移除且脱离 build 阶段后调用。
-  /// 仅当单例仍绑定本实例回调时才解绑 onNeedsPlayerInit，且不 pause，避免误伤新视频。
-  void disposeAfterPip() {
-    isEnteringPip = false;
-    _pendingStaleRouteDeletes = 0;
-    _unbindNeedsPlayerInitIfOwned();
-    if (_resourcesDisposed) return;
-    _resourcesDisposed = true;
-    _disposeOwnedResources();
-    super.onClose();
-  }
-
   @override
-  void onClose() {
-    if (_pendingStaleRouteDeletes > 0) {
-      _pendingStaleRouteDeletes--;
-      $reopenLifeCycle();
-      return;
-    }
-    if (isEnteringPip) {
-      // 正在进入小窗，保留资源与 onNeedsPlayerInit 回调
-      return;
-    }
+  void release() {
     _unbindNeedsPlayerInitIfOwned();
-    if (_resourcesDisposed) return;
-    _resourcesDisposed = true;
-    // 页面 pop 后 GetX 才延迟触发 onClose，此时播放器单例可能已被下层视频页
-    // 重新接管（didPopNext -> playerInit 恢复播放）；仅当单例仍持有本页内容时
-    // 才暂停，否则会与下层页面的恢复播放竞速
-    if (plPlayerController.isCurrentVideoSource(bvid: bvid, cid: cid.value)) {
-      plPlayerController.pause();
+    try {
+      if (_controlsPlayer && !plPlayerController.isCloseAll) {
+        saveBeforeLeaving();
+        plPlayerController.pause();
+      }
+      releaseMedia();
+      _disposeOwnedResources();
+    } finally {
+      plPlayerController.dispose();
+      super.release();
     }
-    if (isFileSource) {
-      cacheLocalProgress();
-    }
-    _disposeOwnedResources();
-    super.onClose();
   }
 
   void onReset({bool isStein = false}) {
@@ -2232,7 +2264,7 @@ class VideoDetailController extends GetxController with BlockMixin {
       viewPointList.clear();
     }
     // 小窗模式保留播放进度上下文，不重置跳过片段（上游无小窗概念，条件来自本 fork）
-    if (!PipOverlayService.isInPipMode && blockConfig.enableBlock) {
+    if (!isEnteringPip && blockConfig.enableBlock) {
       resetBlock();
     }
 
@@ -2273,7 +2305,7 @@ class VideoDetailController extends GetxController with BlockMixin {
       return cached;
     }
     final taskId = ++_dmFetchTaskId;
-    bool shouldCancel() => taskId != _dmFetchTaskId || isClosed;
+    bool shouldCancel() => taskId != _dmFetchTaskId || disposed;
     final durationMs =
         data.timeLength ?? plPlayerController.durationInMilliseconds;
     final future =
@@ -2298,12 +2330,12 @@ class VideoDetailController extends GetxController with BlockMixin {
     if (isFileSource) return;
     final requestCid = cid.value;
     final elems = await _fetchAllDanmaku();
-    if (elems == null || isClosed || cid.value != requestCid) return;
+    if (elems == null || disposed || cid.value != requestCid) return;
     dmCount.value = elems.length;
   }
 
   Future<void> ensureDmCount() async {
-    if (!isClosed &&
+    if (!disposed &&
         !isFileSource &&
         dmCount.value == null &&
         videoState.value) {
@@ -2323,7 +2355,7 @@ class VideoDetailController extends GetxController with BlockMixin {
     final localDir = isFileSource ? entry.entryDirPath : null;
     bool shouldCancel() =>
         taskId != _dmTrendTaskId ||
-        isClosed ||
+        disposed ||
         cid.value != requestCid ||
         (localDir != null && entry.entryDirPath != localDir);
 
@@ -2491,14 +2523,12 @@ class VideoDetailController extends GetxController with BlockMixin {
       id = args['mediaId'];
       extraId = sourceType.extraId;
       from = sourceType.playlistSource!;
-    } else if (isUgc) {
-      try {
-        id = ugcIntroCtr.videoDetail.value.ugcSeason?.id;
-        if (id != null) {
-          extraId = 8;
-          from = PlaylistSource.MEDIA_LIST;
-        }
-      } catch (_) {}
+    } else if (_intro case final UgcIntroController intro) {
+      id = intro.videoDetail.peek().ugcSeason?.id;
+      if (id != null) {
+        extraId = 8;
+        from = PlaylistSource.MEDIA_LIST;
+      }
     }
     _pendingAudioSyncPosition = null;
     final origin = _audioOrigin = _autoPlay.value ? Object() : null;
@@ -2617,7 +2647,7 @@ class VideoDetailController extends GetxController with BlockMixin {
       audio: audioUrl ?? '',
     );
     if (!context.mounted ||
-        _resourcesDisposed ||
+        disposed ||
         version != _sourceRevision ||
         result == null) {
       return;
@@ -2647,23 +2677,7 @@ class VideoDetailController extends GetxController with BlockMixin {
       }
       final url = VideoUtils.getCdnUrl(first.playUrls, isBangumi: !isUgc);
 
-      String? title;
-      try {
-        if (isUgc) {
-          title = Get.find<UgcIntroController>(tag: heroTag)
-              .videoDetail
-              .value
-              .title;
-        } else {
-          title = Get.find<PgcIntroController>(tag: heroTag)
-              .videoDetail
-              .value
-              .title;
-        }
-      } catch (_) {}
-      if (kDebugMode) {
-        debugPrint(title);
-      }
+      final title = _intro?.videoDetail.peek().title;
       nav.open(RouteId.dlna, parameters: {'url': url, 'title': ?title});
     } else {
       res.toast();

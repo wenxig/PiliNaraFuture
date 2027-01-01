@@ -472,7 +472,7 @@ class HeaderControlState extends State<HeaderControl>
 
   @override
   void onFullscreenLayoutChanged() {
-    if (introController.isClosed || videoDetailCtr.isClosed) return;
+    if (introController.disposed || videoDetailCtr.disposed) return;
     final layout = plPlayerController.usesFullscreenLayout
         ? plPlayerController.fullscreenLayout.value
         : null;
@@ -486,7 +486,7 @@ class HeaderControlState extends State<HeaderControl>
 
   @override
   void dispose() {
-    if (!introController.isClosed) {
+    if (!introController.disposed) {
       introController.setFullscreenOnlineTotal(false);
     }
     super.dispose();
@@ -527,7 +527,7 @@ class HeaderControlState extends State<HeaderControl>
     } finally {
       final sameSession =
           mounted &&
-          !videoDetailCtr.isClosed &&
+          !videoDetailCtr.disposed &&
           identical(player, controller.videoPlayerController) &&
           identical(source, controller.dataSource);
       final isResumed =

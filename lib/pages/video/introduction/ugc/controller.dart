@@ -35,7 +35,6 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/metadata.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
-import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
@@ -87,8 +86,8 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   }
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     final alwaysExpandIntroPanel = Pref.alwaysExpandIntroPanel;
     expand = Signal<bool>(alwaysExpandIntroPanel);
     if (!alwaysExpandIntroPanel && Pref.expandIntroPanelH) {
@@ -106,7 +105,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   Future<void> queryVideoIntro() async {
     queryVideoTags();
     final res = await VideoHttp.videoIntro(bvid: bvid);
-    if (isClosed) return;
+    if (disposed) return;
     if (res case Success(:final response)) {
       if (response.redirectUrl != null &&
           videoDetailCtr.epId == null &&
@@ -365,13 +364,13 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
 
   // 查询关注状态
   Future<void> queryFollowStatus() async {
-    if (isClosed) return;
+    if (disposed) return;
     final videoDetail = this.videoDetail.value;
     if (videoDetail.owner == null || videoDetail.staff?.isNotEmpty == true) {
       return;
     }
     final res = await activeRelationships.read(videoDetail.owner!.mid!);
-    if (!isClosed) {
+    if (!disposed) {
       if (res case Success(:final response)
           when this.videoDetail.value.owner?.mid == videoDetail.owner?.mid) {
         followStatus.value = response;
@@ -395,7 +394,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     if (mid == null) {
       return;
     }
-    bool current() => !isClosed && this.videoDetail.peek().owner?.mid == mid;
+    bool current() => !disposed && this.videoDetail.peek().owner?.mid == mid;
     final status = followStatus.peek();
     if (status.displayAttribute == 128) {
       final result = await activeRelationships.change(mid, .unblock);
@@ -515,16 +514,6 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   @override
   void disposeIntroResources() {
     indexNotifier.dispose();
-  }
-
-  @override
-  void onClose() {
-    if (kDebugMode) {
-      logger.i(
-        '[UgcIntroController] onClose() called, isEnteringPip: $isEnteringPip',
-      );
-    }
-    super.onClose();
   }
 
   bool _isShuffleMode(bool isPart) {

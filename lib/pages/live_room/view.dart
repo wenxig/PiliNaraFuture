@@ -46,6 +46,7 @@ import 'package:pilinarafuture/pages/live_room/widgets/room_board.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/wide_layout.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/pages/video/widgets/player_focus.dart';
+import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
@@ -217,13 +218,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
     // 如果有视频小窗也关闭
     if (PipOverlayService.isInPipMode) {
-      PipOverlayService.stopPip(
-        callOnClose: false,
-        immediate: true,
-        releaseSavedOwner: true,
-        // 仅 Pop 收起时小窗独立持有播放器计数；Push 收起时原页仍在栈内，只暂停不 dispose
-        disposeSavedOwnerPlayer: PipOverlayService.isFromPop,
-      );
+      PipOverlayService.stopPip(MiniPlayerExit.preempted);
     }
 
     liveController =
@@ -934,7 +929,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     _transferredPlayerRefToPip = false;
 
     if (PipOverlayService.isInPipMode) {
-      PipOverlayService.stopPip(callOnClose: true, immediate: true);
+      PipOverlayService.stopPip();
     }
 
     if (!LivePipOverlayService.isInPipMode) {
