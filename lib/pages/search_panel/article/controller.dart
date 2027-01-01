@@ -45,6 +45,6 @@ class SearchArticleController
       discoveryPreferences.searchResults(
         response.list,
         (item) => item.mid,
-        (item) => item.title.map((e) => e.text).join(),
+        (item) => item.subTitle ?? item.title.map((e) => e.text).join(),
       );
 }

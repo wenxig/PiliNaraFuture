@@ -1,9 +1,9 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/discovery/data/preferences.dart';
-import 'package:pilinarafuture/features/replies/application/lists.dart';
+import 'package:pilinarafuture/features/replies/data/review_preferences.dart';
+import 'package:pilinarafuture/features/search/application/previews.dart';
 import 'package:pilinarafuture/features/search/domain/query.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show Mode;
 import 'package:pilinarafuture/models/common/search/video_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
@@ -57,7 +57,9 @@ mixin SearchVideoMixin on SearchVideoController {
       nav.links.video(null, keyword, showDialog: false);
     } else if (_b23Regex.hasMatch(keyword)) {
       _hasJump2Video = true;
+      final revision = activeAccounts.searchRevision.value;
       final redirectUrl = await UrlUtils.parseRedirectUrl(keyword);
+      if (revision != activeAccounts.searchRevision.value) return;
       if (!disposed && redirectUrl != null) {
         final matchRes = IdUtils.matchAvorBv(input: redirectUrl);
         final aid = matchRes.av;
@@ -76,7 +78,8 @@ class SearchVideoController
   SearchVideoController({
     required super.session,
     required super.searchType,
-  });
+    SearchPreviews? previews,
+  }) : _previews = previews ?? SearchPreviews();
 
   VideoDurationType videoDurationType = .all;
   VideoZoneType videoZoneType = .all;
@@ -98,35 +101,45 @@ class SearchVideoController
         (item) => item.title,
       );
 
-  final _previews = <int, Future<VideoReplyPreview?>>{};
+  final SearchPreviews _previews;
+  final _previewRevision = signal(0);
+  ReadonlySignal<int> get previewRevision => _previewRevision;
+  void Function()? _stopWatching;
 
-  Future<VideoReplyPreview?> previewFor(int aid) =>
-      _previews.putIfAbsent(aid, () async {
-        try {
-          final result = await replyLists.mainList(
-            type: 1,
-            oid: aid,
-            mode: Mode.MAIN_LIST_HOT,
-            skipEmptyPages: false,
-            offset: null,
-          );
-          final data = result.dataOrNull;
-          if (data == null) return null;
-          for (final reply in data.replies) {
-            final text = reply.content.message.trim();
-            if (text.isNotEmpty && reply.id.toInt() > 0) {
-              return VideoReplyPreview(
-                id: reply.id,
-                author: reply.member.name,
-                text: text,
-              );
-            }
-          }
-        } catch (_) {
-          // A preview is optional and can contain private text.
-        }
-        return null;
-      });
+  @override
+  void initialize() {
+    super.initialize();
+    activeAccounts.mainRevision.addListener(_invalidatePreviews);
+  }
+
+  void _invalidatePreviews() {
+    if (disposed) return;
+    _previews.clear();
+    _previewRevision.value = _previewRevision.peek() + 1;
+  }
+
+  @override
+  bool customHandleResponse(bool isRefresh, Success<SearchVideoData> response) {
+    if (isRefresh) _invalidatePreviews();
+    return super.customHandleResponse(isRefresh, response);
+  }
+
+  Future<VideoReplyPreview?> previewFor(int aid) {
+    if (disposed) return Future.value();
+    _stopWatching ??= reviewPreferences.watch(
+      rulesChanged: _invalidatePreviews,
+      policyChanged: _invalidatePreviews,
+    );
+    return _previews.forVideo(aid);
+  }
+
+  @override
+  void release() {
+    _stopWatching?.call();
+    activeAccounts.mainRevision.removeListener(_invalidatePreviews);
+    _previews.close();
+    super.release();
+  }
 
   final Signal<ArchiveFilterType> selectedType = signal(
     ArchiveFilterType.totalrank,

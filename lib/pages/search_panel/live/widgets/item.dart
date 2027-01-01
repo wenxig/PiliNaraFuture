@@ -24,7 +24,7 @@ class LiveItem extends StatelessWidget {
     );
     return Card(
       child: InkWell(
-        onTap: () => nav.live(liveItem.roomid),
+        onTap: liveItem.roomid == null ? null : () => nav.live(liveItem.roomid),
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         borderRadius: const .all(.circular(12)),
@@ -71,30 +71,36 @@ class LiveItem extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text.rich(
-            TextSpan(
-              children: liveItem.title
-                  .map(
-                    (e) => TextSpan(
-                      text: e.text,
-                      style: TextStyle(
-                        color: e.isEm
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.onSurface,
+          Flexible(
+            child: Text.rich(
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              TextSpan(
+                children: liveItem.title
+                    .map(
+                      (e) => TextSpan(
+                        text: e.text,
+                        style: TextStyle(
+                          color: e.isEm
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.onSurface,
+                        ),
                       ),
-                    ),
-                  )
-                  .toList(),
+                    )
+                    .toList(),
+              ),
             ),
           ),
-          Text(
-            liveItem.uname!,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: theme.textTheme.labelMedium!.fontSize,
-              color: theme.colorScheme.outline,
+          if (liveItem.uname case final name? when name.isNotEmpty)
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: theme.textTheme.labelMedium!.fontSize,
+                color: theme.colorScheme.outline,
+              ),
             ),
-          ),
         ],
       ),
     ),
@@ -115,15 +121,25 @@ class LiveItem extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            cateName!,
-            style: const TextStyle(fontSize: 11, color: Colors.white),
+          Expanded(
+            child: Text(
+              cateName ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: Colors.white),
+            ),
           ),
-          Text(
-            tr('pages.search_panel.live.widgets.item.text_04e4e2d7', [
-              NumUtils.numFormat(online),
-            ]),
-            style: const TextStyle(fontSize: 11, color: Colors.white),
+          const SizedBox(width: 4),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                tr('pages.search_panel.live.widgets.item.text_04e4e2d7', [
+                  NumUtils.numFormat(online),
+                ]),
+                style: const TextStyle(fontSize: 11, color: Colors.white),
+              ),
+            ),
           ),
         ],
       ),

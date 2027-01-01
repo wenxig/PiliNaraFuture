@@ -171,6 +171,10 @@ mixin ListQuery<R, T> on PageQuery<R, T> {
   int page = 1;
   bool isEnd = false;
   bool get endIfNullOrEmpty => true;
+
+  /// A locally filtered server page has consumed its cursor. The caller
+  /// decides how to present the next page without looping automatically.
+  bool consumeFilteredPage(R response) => false;
   bool get hasFooter => false;
 
   @override
@@ -220,7 +224,11 @@ mixin ListQuery<R, T> on PageQuery<R, T> {
     if (!customHandleResponse(isRefresh, response)) {
       final rows = getDataList(response.response);
       if (rows == null || rows.isEmpty) {
-        if (endIfNullOrEmpty) isEnd = true;
+        if (consumeFilteredPage(response.response)) {
+          page++;
+        } else if (endIfNullOrEmpty) {
+          isEnd = true;
+        }
         if (isRefresh) {
           loadingState.value = Success(rows?.toList());
         } else if (hasFooter) {

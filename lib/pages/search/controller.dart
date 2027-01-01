@@ -60,6 +60,7 @@ final class SearchInputModel extends ViewModel {
   @override
   void initialize() {
     super.initialize();
+    activeAccounts.searchRevision.addListener(_searchChanged);
     _historySetting = prefs.watch(K.recordSearchHistory).listen((enabled) {
       if (!disposed) recordSearchHistory.value = enabled;
     });
@@ -77,6 +78,26 @@ final class SearchInputModel extends ViewModel {
 
     if (enableSearchRcmd) {
       recommendData = signal(LoadingState<SearchRcmdData>.loading());
+      queryRecommendList();
+    }
+  }
+
+  void _searchChanged() {
+    if (disposed) return;
+    _clearSuggestions();
+    if (searchSuggestion &&
+        controller.text.isNotEmpty &&
+        searchFocusNode.hasFocus) {
+      _input.schedule(controller.text);
+    }
+    if (enableTrending) {
+      _trending.invalidate();
+      trendingState.value = LoadingState.loading();
+      queryTrendingList();
+    }
+    if (enableSearchRcmd) {
+      _recommendations.invalidate();
+      recommendData.value = LoadingState.loading();
       queryRecommendList();
     }
   }
@@ -177,6 +198,7 @@ final class SearchInputModel extends ViewModel {
 
   @override
   void release() {
+    activeAccounts.searchRevision.removeListener(_searchChanged);
     _historySetting?.cancel();
     _submission.close();
     _trending.close();

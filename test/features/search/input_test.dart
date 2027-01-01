@@ -4,9 +4,11 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/pages/search/controller.dart';
 import 'package:pilinarafuture/routes/search/results/params.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
 
 void main() {
   setUpAll(() async {
@@ -23,6 +25,38 @@ void main() {
     });
   });
   tearDownAll(Hive.close);
+
+  testWidgets(
+    'switching the effective search identity discards an earlier submission and retains its draft',
+    (tester) async {
+      final result = Completer<bool>();
+      var visits = 0;
+      final model = SearchInputModel(
+        'draft',
+        null,
+        routeLink: (_) => result.future,
+        showResults: (_, _) async {
+          visits++;
+          return true;
+        },
+      )..start();
+      addTearDown(() => activeAccounts.restore([]));
+      addTearDown(model.dispose);
+      final submit = model.submit();
+      activeAccounts.apply({
+        .recommend: LoginAccount(
+          BiliCookieJar.fromJson({'DedeUserID': '42'}),
+          null,
+          null,
+        ),
+      }, hasLogin: true);
+      result.complete(false);
+      await submit;
+      expect(visits, 0);
+      expect(model.controller.text, 'draft');
+      expect(localBoxes.historyWord.isEmpty, isTrue);
+    },
+  );
 
   testWidgets('re-entering the same text cannot revive an earlier submission', (
     tester,

@@ -15,6 +15,9 @@ final class AccountSelection {
   );
   final _anonymous = ValueNotifier(false);
   ValueListenable<bool> get anonymity => _anonymous;
+  final _searchRevision = ValueNotifier(0);
+  ValueListenable<int> get searchRevision => _searchRevision;
+  Account? get _searchAccount => _anonymous.value ? null : get(.recommend);
   bool canRecordSearch({required bool enabled}) => enabled && !_anonymous.value;
   final _versions = {
     for (final type in AccountType.values) type: ValueNotifier(0),
@@ -58,6 +61,7 @@ final class AccountSelection {
   }
 
   void apply(Map<AccountType, Account> changes, {required bool hasLogin}) {
+    final previousSearch = _searchAccount;
     final changed = <AccountType>[];
     for (final entry in changes.entries) {
       if (identical(get(entry.key), entry.value)) continue;
@@ -66,6 +70,7 @@ final class AccountSelection {
     }
     _revision++;
     _anonymous.value = hasLogin && !heartbeat.isLogin;
+    if (!identical(previousSearch, _searchAccount)) _searchRevision.value++;
     for (final type in changed) {
       _versions[type]!.value++;
     }

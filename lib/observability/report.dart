@@ -78,7 +78,13 @@ enum Operation {
   danmakuMerge,
 }
 
-enum CacheKind { replyReview, replyAvatar, danmakuSegment, recommendationBatch }
+enum CacheKind {
+  replyReview,
+  replyAvatar,
+  danmakuSegment,
+  recommendationBatch,
+  searchPreview,
+}
 
 enum CacheAccess { hit, shared, miss }
 

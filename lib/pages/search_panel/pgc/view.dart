@@ -43,7 +43,7 @@ class _SearchPgcPanelState
       gridDelegate: gridDelegate,
       itemBuilder: (BuildContext context, int index) {
         if (index == list.length - 1) {
-          controller.onLoadMore();
+          requestNextPage();
         }
         return SearchPgcItem(item: list[index]);
       },

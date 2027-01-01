@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,10 +10,14 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/design/list_editor_dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/user_visibility.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/search/application/previews.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/search/search_esports.dart';
+import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/models_new/match/match_info/contest.dart';
 import 'package:pilinarafuture/models_new/match/match_info/season.dart';
 import 'package:pilinarafuture/models_new/match/match_info/team.dart';
@@ -23,15 +28,18 @@ import 'package:pilinarafuture/pages/search_panel/all/widgets/esports.dart';
 import 'package:pilinarafuture/pages/search_panel/all/widgets/user.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/keyword_editor.dart';
+import 'package:pilinarafuture/pages/search_panel/live/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/pgc/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/user/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/user/view.dart';
 import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/video/view.dart';
 import 'package:pilinarafuture/pages/search_result/controller.dart';
+import 'package:pilinarafuture/presentation/pagination.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
 
 SearchResultController _session() {
   final session = SearchResultController('filter-test')..start();
@@ -57,16 +65,18 @@ class _Users extends SearchUserController {
 }
 
 class _SearchController extends SearchAllController {
-  _SearchController({super.searchType = SearchType.all})
+  _SearchController({super.searchType = SearchType.all, super.previews})
     : super(session: _session());
 
   final responses = <LoadingState<SearchVideoData>>[];
+  final requestedPages = <int>[];
   bool loadMoreEnabled = false;
   int requests = 0;
 
   @override
   Future<LoadingState<SearchVideoData>> customGetData() async {
     requests++;
+    requestedPages.add(page);
     return responses.removeAt(0);
   }
 
@@ -197,6 +207,187 @@ void main() {
     PendantAvatar.showDecorate = previousShowDecorate;
     await Hive.close();
     await tempDir.delete(recursive: true);
+  });
+
+  testWidgets('直播卡片保留标题，缺失分类和主播名或大字号时不溢出', (tester) async {
+    for (final extra in [false, true]) {
+      final item = SearchLiveItemModel.fromJson({
+        'title': '这是非常长的直播间标题和副标题' * 5,
+        'roomid': 12,
+        'online': 25002,
+        if (extra) 'cate_name': '分类' * 12,
+        if (extra) 'uname': '主播昵称' * 10,
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.8)),
+            child: Center(
+              child: SizedBox(
+                width: 158,
+                height: 240,
+                child: LiveItem(liveItem: item),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('非常长', findRichText: true), findsWidgets);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  test('视频标签按需拆分，保留原始值且源内容变化时失效', () {
+    final video = _video('title', 1, ' a, ,英语, c++, ,');
+    final tags = video.tags;
+    expect(tags, ['a', '英语', 'c++']);
+    expect(video.tags, same(tags));
+    expect(() => tags.add('x'), throwsUnsupportedError);
+    video.tag = 'new';
+    expect(video.tags, ['new']);
+    expect(tags.first, 'a');
+    video.tag = null;
+    expect(video.tags, isEmpty);
+  });
+
+  testWidgets('整页用户被屏蔽后可继续，失败保留页码，空尾页给出规则提示', (tester) async {
+    SearchVideoData hidden() => SearchVideoData.fromJson({
+      'result': [
+        {'mid': '10'},
+      ],
+    }, visibility: UserVisibility(blocked: {10}, allowed: (_) => false));
+    final controller = _SearchController()
+      ..loadMoreEnabled = true
+      ..seed(hidden())
+      ..responses.add(const Failure('offline'))
+      ..seed(hidden())
+      ..seed(SearchVideoData(list: []));
+    await _pumpPanel(tester, controller);
+    expect(controller.requestedPages, [1]);
+    expect(controller.isEnd, isFalse);
+    expect(find.text('当前页结果已被过滤'), findsOneWidget);
+    for (final label in ['继续加载', '重试加载', '继续加载']) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    expect(controller.requestedPages, [1, 2, 2, 3]);
+    expect(controller.isEnd, isTrue);
+    expect(find.text('没有更多结果，请调整过滤规则'), findsOneWidget);
+    expect(find.byType(PaginationButton), findsNothing);
+  });
+
+  testWidgets('推荐流规则整页命中后保留首屏分区与后续视频', (tester) async {
+    await tester.runAsync(
+      () => prefs.writeAll([
+        K.applyFilterToSearch.to(true),
+        K.banWordForRecommend.to('隐藏'),
+      ]),
+    );
+    addTearDown(
+      () => prefs.writeAll([
+        K.applyFilterToSearch.clear,
+        K.banWordForRecommend.clear,
+      ]),
+    );
+    final keep = _video('保留', 2);
+    final controller = _SearchController()
+      ..seed(
+        SearchVideoData(list: [_video('隐藏')])
+          ..searchActivity = [_activity('活动')],
+      )
+      ..seed(SearchVideoData(list: [keep]));
+    await _pumpPanel(tester, controller);
+    expect(find.byType(SearchActivityItem), findsOneWidget);
+    await tester.tap(find.text('继续加载'));
+    await tester.pumpAndSettle();
+    expect(controller.requestedPages, [1, 2]);
+    expect(_visibleVideos(tester), [keep]);
+    expect(find.byType(SearchActivityItem), findsOneWidget);
+    expect(find.byType(PaginationButton), findsNothing);
+  });
+
+  testWidgets('自动加载失败停在原列表，命中下一页时恢复自动加载', (tester) async {
+    final keep = _video('保留');
+    final next = _video('新增', 2);
+    final controller = _SearchController()
+      ..loadMoreEnabled = true
+      ..seed(SearchVideoData(list: [keep]))
+      ..responses.add(const Failure('offline'))
+      ..seed(SearchVideoData(list: [next]))
+      ..seed(SearchVideoData(list: []));
+    await _pumpPanel(tester, controller);
+    expect(controller.requestedPages, [1, 2]);
+    expect(_visibleVideos(tester), [keep]);
+    await tester.tap(find.text('重试加载'));
+    await tester.pumpAndSettle();
+    expect(controller.requestedPages, [1, 2, 2, 3]);
+    expect(_visibleVideos(tester), [keep, next]);
+    expect(controller.isEnd, isTrue);
+  });
+
+  testWidgets('小幅滚动复用可见卡片，修改过滤条件时替换行', (tester) async {
+    final rows = List.generate(90, (index) => _video('视频 $index', index + 1));
+    final controller = _SearchController(searchType: .video)
+      ..seed(SearchVideoData(list: rows));
+    await _pumpPanel(tester, controller);
+    VideoCardH first() =>
+        tester.widget<VideoCardH>(find.byType(VideoCardH).first);
+    final tile = first();
+    for (var i = 1; i <= 5; i++) {
+      controller.scrollController.jumpTo(i * 2.0);
+      await tester.pump();
+      expect(first(), same(tile));
+    }
+    controller.excludeKeywords.add(r'视频 0$');
+    await tester.pumpAndSettle();
+    expect(first().videoItem, same(rows[1]));
+  });
+
+  testWidgets('主账号和评论规则变化时撤下旧预览，延迟响应不能串回', (tester) async {
+    final user = LoginAccount(
+      BiliCookieJar.fromJson({'DedeUserID': '42'}),
+      null,
+      null,
+    );
+    activeAccounts.apply({.heartbeat: user}, hasLogin: true);
+    addTearDown(() => activeAccounts.restore([]));
+    final reads = <Completer<LoadingState<VideoReplyPreview?>>>[];
+    final cache = SearchPreviews(
+      read: (aid, token) {
+        final read = Completer<LoadingState<VideoReplyPreview?>>();
+        reads.add(read);
+        return read.future;
+      },
+    );
+    final row = _video('标题');
+    (row.stat as SearchStat).reply = 1;
+    final controller = _SearchController(previews: cache)
+      ..seed(SearchVideoData(list: [row]));
+    await _pumpPanel(tester, controller);
+    void show(String text) => reads.last.complete(
+      Success(VideoReplyPreview(author: '作者', text: text)),
+    );
+    show('旧预览');
+    await tester.pumpAndSettle();
+    expect(find.text('作者：旧预览'), findsOneWidget);
+    activeAccounts.apply({.main: user}, hasLogin: true);
+    await tester.pumpAndSettle();
+    expect(reads, hasLength(2));
+    expect(find.text('作者：旧预览'), findsNothing);
+    final pending = reads.last;
+    addTearDown(() => prefs.write(K.banWordForReply.clear));
+    await tester.runAsync(() => prefs.write(K.banWordForReply.to('过滤词')));
+    await tester.pumpAndSettle();
+    expect(reads, hasLength(3));
+    show('新预览');
+    pending.complete(
+      const Success(VideoReplyPreview(author: '作者', text: '迟到')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('作者：新预览'), findsOneWidget);
+    expect(find.text('作者：迟到'), findsNothing);
+    expect(controller.requests, 1);
   });
 
   test('关键词沿用正则 OR、忽略大小写、排除优先和 null 放行', () {

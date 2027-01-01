@@ -51,7 +51,7 @@ class _SearchLivePanelState
         gridDelegate: gridDelegate,
         itemBuilder: (context, index) {
           if (index == list.length - 1) {
-            controller.onLoadMore();
+            requestNextPage();
           }
           return LiveItem(liveItem: list[index]);
         },

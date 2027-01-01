@@ -7,6 +7,7 @@ class SearchAllController extends SearchVideoController with SearchVideoMixin {
   SearchAllController({
     required super.session,
     required super.searchType,
+    super.previews,
   });
 
   List<SearchUser>? searchUser;

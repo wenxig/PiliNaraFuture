@@ -13,6 +13,7 @@ import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/hot/controller.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/pagination.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -33,7 +34,10 @@ class _HotPageState extends State<HotPage>
   late final HotController controller = own(
     widget.create?.call() ?? HotController(),
   );
-  bool _loadMoreScheduled = false;
+  late final _tail = PageTail(
+    controller,
+    enabled: () => mounted && !controller.hitAutoLoadCap,
+  );
   bool _hasConsumedScrollReset = false;
 
   @override
@@ -47,27 +51,6 @@ class _HotPageState extends State<HotPage>
 
   @override
   bool get wantKeepAlive => true;
-
-  void _scheduleLoadMore() {
-    if (_loadMoreScheduled ||
-        controller.isLoading ||
-        controller.isEnd ||
-        controller.hitAutoLoadCap) {
-      return;
-    }
-    _loadMoreScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadMoreScheduled = false;
-      if (!mounted ||
-          controller.disposed ||
-          controller.isLoading ||
-          controller.isEnd ||
-          controller.hitAutoLoadCap) {
-        return;
-      }
-      controller.onLoadMore();
-    });
-  }
 
   Widget _buildEntranceItem({
     required String iconUrl,
@@ -187,7 +170,7 @@ class _HotPageState extends State<HotPage>
     final grid = ReflowGrid(
       items: response,
       gridDelegate: gridDelegate,
-      onEnd: controller.hitAutoLoadCap ? null : _scheduleLoadMore,
+      onEnd: controller.hitAutoLoadCap ? null : _tail.schedule,
       itemBuilder: (context, item) => VideoCardH(
         videoItem: item,
         onRemove: () => controller.removeItem(item),
@@ -245,25 +228,9 @@ class _HotPageState extends State<HotPage>
                   ),
                   const SizedBox(height: 16),
                   if (!controller.isEnd) ...[
-                    FilledButton.tonalIcon(
-                      onPressed: loadingMore
-                          ? null
-                          : controller.onManualLoadMore,
-                      icon: loadingMore
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(
-                              Icons.keyboard_double_arrow_down,
-                              size: 18,
-                            ),
-                      label: Text(
-                        loadingMore
-                            ? tr('plugin.pl_player.view.view.text_9dc0825f')
-                            : tr('pagination.resume'),
-                      ),
+                    PaginationButton(
+                      busy: loadingMore,
+                      onPressed: controller.onManualLoadMore,
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -278,7 +245,7 @@ class _HotPageState extends State<HotPage>
                     FilledButton.tonalIcon(
                       onPressed: controller.onReload,
                       icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('重新加载'),
+                      label: Text(tr('pagination.reload')),
                     ),
                 ],
               );
@@ -301,23 +268,9 @@ class _HotPageState extends State<HotPage>
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  FilledButton.tonalIcon(
-                    onPressed: loadingMore ? null : controller.onManualLoadMore,
-                    icon: loadingMore
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(
-                            Icons.keyboard_double_arrow_down,
-                            size: 18,
-                          ),
-                    label: Text(
-                      loadingMore
-                          ? tr('plugin.pl_player.view.view.text_9dc0825f')
-                          : tr('pagination.resume'),
-                    ),
+                  PaginationButton(
+                    busy: loadingMore,
+                    onPressed: controller.onManualLoadMore,
                   ),
                   if (controller.hitAutoLoadCap && !loadingMore) ...[
                     const SizedBox(height: 6),

@@ -3,6 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/features/search/domain/filter.dart';
 
 void main() {
+  test(
+    'keep separate backreferences and skip only the invalid legacy term',
+    () {
+      final filter = SearchFilter([r'^(a)\1$', r'^(b)\1$', '['], ['(', 'zz']);
+      expect(filter.accepts('ab', null), isFalse);
+      expect(filter.accepts('bb', null), isTrue);
+      expect(filter.accepts('aa', null), isTrue);
+      expect(SearchFilter([], ['(', 'promo']).accepts('PROMO', null), isFalse);
+    },
+  );
+
   test('missing titles, missing tags and empty tags remain distinct', () {
     final terms = SearchFilter(['dart', '#music'], ['news', '#ad']);
     expect(terms.accepts(null, null), isTrue);

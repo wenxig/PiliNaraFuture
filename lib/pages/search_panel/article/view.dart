@@ -34,7 +34,7 @@ class _SearchArticlePanelState
     with GridMixin {
   @override
   String? getTitle(SearchArticleItemModel item) =>
-      item.title.map((e) => e.text).join();
+      item.subTitle ?? item.title.map((e) => e.text).join();
 
   @override
   Widget buildHeader() {
@@ -98,7 +98,7 @@ class _SearchArticlePanelState
       gridDelegate: gridDelegate,
       itemBuilder: (context, index) {
         if (index == list.length - 1) {
-          controller.onLoadMore();
+          requestNextPage();
         }
         return SearchArticleItem(item: list[index]);
       },

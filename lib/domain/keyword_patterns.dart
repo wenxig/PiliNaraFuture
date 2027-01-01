@@ -36,8 +36,10 @@ abstract final class KeywordPatterns {
 
   /// 逐项编译关键词为独立正则，命中任一即过滤。
   /// 单项非法时只跳过该项，不影响同列表其他项。
-  static List<RegExp> compile(String stored) =>
-      List.unmodifiable(parse(stored).map(_tryCompile).whereType<RegExp>());
+  static List<RegExp> compile(String stored) => compileEntries(parse(stored));
+
+  static List<RegExp> compileEntries(Iterable<String> patterns) =>
+      List.unmodifiable(patterns.map(_tryCompile).whereType<RegExp>());
 
   static bool isValid(String pattern) => _tryCompile(pattern) != null;
 
@@ -54,6 +56,7 @@ abstract final class KeywordPatterns {
 /// 关键词过滤规则列表的匹配入口，语义等价于逐项独立匹配、命中任一。
 extension RegExpListMatch on List<RegExp> {
   bool hasMatch(String input) {
+    if (length == 1) return first.hasMatch(input);
     for (final rule in this) {
       if (rule.hasMatch(input)) return true;
     }

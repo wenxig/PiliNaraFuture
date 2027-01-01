@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
+
+import 'package:pilinarafuture/domain/user_visibility.dart';
 import 'package:pilinarafuture/models/horizontal_video_model.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
@@ -6,9 +9,7 @@ import 'package:pilinarafuture/models/search/search_esports.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/em.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/domain/user_visibility.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 
 abstract class SearchNumData<T> {
   SearchNumData({
@@ -18,6 +19,26 @@ abstract class SearchNumData<T> {
 
   int? numResults;
   List<T>? list;
+
+  // A nonempty server page can become empty in the decoder and again
+  // under the user's local recommendation rules.
+  int? _sourceCount;
+  bool get hasSourceRows => (_sourceCount ?? list?.length ?? 0) > 0;
+
+  void _readPage(
+    List? source,
+    UserVisibility visibility,
+    T Function(Map<String, dynamic>) decode, {
+    String field = 'mid',
+  }) {
+    _sourceCount = source?.length ?? 0;
+    list = source == null
+        ? null
+        : [
+            for (final item in source)
+              if (visibility.accepts(safeToInt(item[field]))) decode(item),
+          ];
+  }
 }
 
 class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
@@ -31,10 +52,11 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
     required UserVisibility visibility,
   }) {
     numResults = (json['numResults'] as num?)?.toInt();
-    list = (json['result'] as List?)
-        ?.where((e) => visibility.accepts(e['mid']))
-        .map((e) => SearchVideoItemModel.fromJson(e))
-        .toList();
+    _readPage(
+      json['result'] as List?,
+      visibility,
+      SearchVideoItemModel.fromJson,
+    );
   }
 
   List<SearchUser>? searchUser;
@@ -52,14 +74,15 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
       for (final item in result) {
         switch (item['result_type']) {
           case 'video':
-            list = (item['data'] as List?)
-                ?.where((e) => visibility.accepts(e['mid']))
-                .map((e) => SearchVideoItemModel.fromJson(e))
-                .toList();
+            _readPage(
+              item['data'] as List?,
+              visibility,
+              SearchVideoItemModel.fromJson,
+            );
           case 'bili_user':
             if (item['data'] case List users when users.isNotEmpty) {
               for (final e in users) {
-                if (!visibility.blocked.contains(e['mid'])) {
+                if (!visibility.blocked.contains(safeToInt(e['mid']))) {
                   (searchUser ??= <SearchUser>[]).add(SearchUser.fromJson(e));
                 }
               }
@@ -168,7 +191,7 @@ class SearchUser {
   });
 
   factory SearchUser.fromJson(Map<String, dynamic> json) => SearchUser(
-    mid: json['mid'] as int?,
+    mid: safeToInt(json['mid']),
     uname: json['uname'] as String?,
     usign: json['usign'] as String?,
     fans: json['fans'] as int?,
@@ -195,7 +218,24 @@ class SearchUser {
 class SearchVideoItemModel extends HorizontalVideoModel {
   int? id;
   String? arcurl;
-  String? tag;
+  String? _tag;
+  List<String>? _tags;
+  String? get tag => _tag;
+  set tag(String? value) {
+    if (value == _tag) return;
+    _tag = value;
+    _tags = null;
+  }
+
+  /// Parse on the first tag query only, not for every keyword edit.
+  List<String> get tags => _tags ??= _tag == null || _tag!.isEmpty
+      ? const []
+      : List.unmodifiable(
+          _tag!
+              .split(',')
+              .map((part) => part.trim())
+              .where((part) => part.isNotEmpty),
+        );
   int? ctime;
 
   @override
@@ -249,7 +289,7 @@ class SearchStat extends BaseStat {
 
 class SearchOwner extends Owner {
   SearchOwner.fromJson(Map<String, dynamic> json) {
-    mid = json["mid"];
+    mid = safeToInt(json['mid']);
     name = json["author"];
     face = json['upic'];
   }
@@ -266,10 +306,11 @@ class SearchUserData extends SearchNumData<SearchUserItemModel> {
     required UserVisibility visibility,
   }) {
     numResults = (json['numResults'] as num?)?.toInt();
-    list = (json['result'] as List?)
-        ?.where((e) => visibility.accepts(e['mid']))
-        .map<SearchUserItemModel>((e) => SearchUserItemModel.fromJson(e))
-        .toList();
+    _readPage(
+      json['result'] as List?,
+      visibility,
+      SearchUserItemModel.fromJson,
+    );
   }
 }
 
@@ -314,7 +355,7 @@ class SearchUserItemModel {
 
   SearchUserItemModel.fromJson(Map<String, dynamic> json) {
     type = json['type'];
-    mid = json['mid'];
+    mid = safeToInt(json['mid']);
     uname = json['uname'];
     usign = json['usign'];
     fans = json['fans'];
@@ -346,10 +387,12 @@ class SearchLiveData extends SearchNumData<SearchLiveItemModel> {
     required UserVisibility visibility,
   }) {
     numResults = (json['numResults'] as num?)?.toInt();
-    list = (json['result'] as List?)
-        ?.where((e) => visibility.accepts(e['uid']))
-        .map((e) => SearchLiveItemModel.fromJson(e))
-        .toList();
+    _readPage(
+      json['result'] as List?,
+      visibility,
+      SearchLiveItemModel.fromJson,
+      field: 'uid',
+    );
   }
 }
 
@@ -397,7 +440,7 @@ class SearchLiveItemModel {
 
   SearchLiveItemModel.fromJson(Map<String, dynamic> json) {
     rankOffset = json['rank_offset'];
-    uid = json['uid'];
+    uid = safeToInt(json['uid']);
     tags = json['tags'];
     liveTime = json['live_time'];
     uname = json['uname'];
@@ -413,7 +456,7 @@ class SearchLiveItemModel {
     rankScore = json['rank_score'];
     roomid = json['roomid'];
     attentions = json['attentions'];
-    cateName = Em.regCate(json['cate_name']);
+    if (json['cate_name'] case String name) cateName = Em.regCate(name);
   }
 }
 
@@ -526,10 +569,11 @@ class SearchArticleData extends SearchNumData<SearchArticleItemModel> {
     required UserVisibility visibility,
   }) {
     numResults = (json['numResults'] as num?)?.toInt();
-    list = (json['result'] as List?)
-        ?.where((e) => visibility.accepts(e['mid']))
-        .map((e) => SearchArticleItemModel.fromJson(e))
-        .toList();
+    _readPage(
+      json['result'] as List?,
+      visibility,
+      SearchArticleItemModel.fromJson,
+    );
   }
 }
 
@@ -576,7 +620,7 @@ class SearchArticleItemModel {
     title = Em.regTitle(json['title']);
     subTitle = title.map((e) => e.text).join();
     rankOffset = json['rank_offset'];
-    mid = json['mid'];
+    mid = safeToInt(json['mid']);
     imageUrls = (json['image_urls'] as List?)?.fromCast();
     id = json['id'];
     categoryId = json['category_id'];

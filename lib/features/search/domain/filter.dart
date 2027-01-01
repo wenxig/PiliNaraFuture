@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/domain/keyword_patterns.dart';
+
 /// One immutable predicate per edit. Titles are regexes. Tags after a leading
 /// "#" are literal substrings. A missing source is not an empty source:
 /// e.g. courses do not participate in tag matching, untagged videos do.
@@ -12,11 +14,11 @@ final class SearchFilter {
   bool get empty => _include.empty && _exclude.empty;
 
   bool accepts(String? title, Iterable<String>? tags) {
-    if (title != null && _exclude.title?.hasMatch(title) == true) return false;
-    final byTitle = title != null && _include.title != null;
+    if (title != null && _exclude.title.hasMatch(title)) return false;
+    final byTitle = title != null && _include.title.isNotEmpty;
     final byTag = tags != null && _include.tags.isNotEmpty;
     var accepted =
-        (!byTitle && !byTag) || (byTitle && _include.title!.hasMatch(title));
+        (!byTitle && !byTag) || (byTitle && _include.title.hasMatch(title));
     if (tags != null && (!accepted && byTag || _exclude.tags.isNotEmpty)) {
       for (final tag in tags) {
         final folded = tag.toLowerCase();
@@ -55,26 +57,29 @@ final class _Terms {
         final tag = word.substring(1).trim().toLowerCase();
         if (tag.isNotEmpty) tags.add(tag);
       } else {
-        patterns.add(
-          word.contains('|') && !word.startsWith('(') ? '($word)' : word,
-        );
+        patterns.add(word);
       }
     }
-    RegExp? title;
-    if (patterns.isNotEmpty) {
-      try {
-        title = RegExp(patterns.join('|'), caseSensitive: false);
-      } on FormatException {
-        // Legacy imports may contain an invalid regex. Keep valid tag rules.
-      }
-    }
+    // Validate separately so an invalid imported rule cannot hide its peers.
+    // Group-free alternatives share a scan. Keep captures independent to
+    // preserve backreference numbers and allow repeated named groups.
+    final valid = KeywordPatterns.compileEntries(patterns);
+    final title =
+        valid.length > 1 && valid.every((rule) => !rule.pattern.contains('('))
+        ? [
+            RegExp(
+              valid.map((rule) => rule.pattern).join('|'),
+              caseSensitive: false,
+            ),
+          ]
+        : valid;
     return _Terms._(title, tags.toList(growable: false));
   }
 
   const _Terms._(this.title, this.tags);
-  final RegExp? title;
+  final List<RegExp> title;
   final List<String> tags;
-  bool get empty => title == null && tags.isEmpty;
+  bool get empty => title.isEmpty && tags.isEmpty;
 
   bool contains(String tag) {
     for (final term in tags) {
