@@ -20,6 +20,7 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/video/domain/directory.dart';
 import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
 import 'package:pilinarafuture/features/video/presentation/episode_scrolls.dart';
 import 'package:pilinarafuture/http/fav.dart';
@@ -35,7 +36,6 @@ import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     as ugc;
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/section.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
@@ -80,7 +80,7 @@ class EpisodePanelState extends State<EpisodePanel>
   late final bool _isUgc;
   TabController? _tabController;
   bool get _hasSections => _tabController != null;
-  late List<SectionItem> _sections;
+  late List<EpisodeSeries<ugc.EpisodeItem>> _sections;
   late VideoDetailData _videoDetail;
   PgcEpisodeType get _episodeType =>
       widget.episodeType ?? _pgcController.episodeType;
@@ -142,10 +142,10 @@ class EpisodePanelState extends State<EpisodePanel>
       _scrolls.controller(_visibleSection);
 
   void _setSections(int tab) {
-    _sections = _videoDetail.ugcSeason?.sections ?? const [];
+    _sections = _ugcController.directory.peek().sections;
     final count = _sections.length;
     final selected = count > 0 ? tab.clamp(0, count - 1) : 0;
-    _episodes = count > 0 ? _sections[selected].episodes ?? const [] : const [];
+    _episodes = count > 0 ? _sections[selected].items : const [];
     if ((_tabController?.length ?? 0) == (count > 1 ? count : 0)) return;
     _scrolls.cancel();
     _tabController
@@ -159,13 +159,7 @@ class EpisodePanelState extends State<EpisodePanel>
     _rxTabIndex.value = selected;
   }
 
-  void _addUgcListener() {
-    _ugcController.indexNotifier.addListener(_refresh);
-  }
-
-  void _removeUgcListener() {
-    _ugcController.indexNotifier.removeListener(_refresh);
-  }
+  EffectCleanup? _subscription;
 
   void _refresh([_]) {
     if (!mounted) return;
@@ -192,7 +186,7 @@ class EpisodePanelState extends State<EpisodePanel>
     switch (_type) {
       case .part:
         _videoDetail = _ugcController.videoDetail.peek();
-        _episodes = _videoDetail.pages ?? const [];
+        _episodes = _ugcController.directory.peek().parts.items;
       case .season:
         _videoDetail = _ugcController.videoDetail.peek();
         _setSections(tabIndex);
@@ -200,17 +194,6 @@ class EpisodePanelState extends State<EpisodePanel>
         _pgcItem = _pgcController.pgcItem;
         _episodes = _pgcEpisodes;
     }
-  }
-
-  EffectCleanup? _pgcListener;
-
-  void _addPgcListener() {
-    _pgcListener = _pgcController.cid.listenChanges(_onCidChanged);
-  }
-
-  void _removePgcListener() {
-    _pgcListener?.call();
-    _pgcListener = null;
   }
 
   void _onCidChanged([_]) {
@@ -234,8 +217,8 @@ class EpisodePanelState extends State<EpisodePanel>
         _tabIndex = () => 0;
         _itemIndex = () => _ugcController.partIndex;
         _videoDetail = _ugcController.videoDetail.peek();
-        _episodes = _videoDetail.pages ?? const [];
-        _addUgcListener();
+        _episodes = _ugcController.directory.peek().parts.items;
+        _subscription = _ugcController.directory.listenChanges(_refresh);
 
       case .season:
         _isUgc = true;
@@ -243,10 +226,11 @@ class EpisodePanelState extends State<EpisodePanel>
         _itemIndex = () => _ugcController.seasonIndex;
         _videoDetail = _ugcController.videoDetail.peek();
         _setSections(_tabIndex());
-        _addUgcListener();
+        _subscription = _ugcController.directory.listenChanges(_refresh);
 
-        if (activeAccounts.main.isLogin) {
-          _seasonId = _videoDetail.seasonId!;
+        final seasonId = _videoDetail.seasonId ?? _videoDetail.ugcSeason?.id;
+        if (activeAccounts.main.isLogin && seasonId != null) {
+          _seasonId = seasonId;
           final favState = _ugcController.seasonFavState[_seasonId];
           if (favState != null) {
             _favState = Signal<bool?>(favState);
@@ -273,7 +257,7 @@ class EpisodePanelState extends State<EpisodePanel>
                   : _pgcController.pvIndex;
         _pgcItem = _pgcController.pgcItem;
         _episodes = _pgcEpisodes;
-        _addPgcListener();
+        _subscription = _pgcController.cid.listenChanges(_onCidChanged);
     }
 
     _lastTabIndex = _tabIndex();
@@ -312,9 +296,7 @@ class EpisodePanelState extends State<EpisodePanel>
               ? position.minScrollExtent
               : position.maxScrollExtent;
         }
-        final items = _hasSections
-            ? _sections[tab].episodes ?? const []
-            : _episodes;
+        final items = _hasSections ? _sections[tab].items : _episodes;
         return EpisodeLayout.offset(
           items,
           index!,
@@ -339,11 +321,8 @@ class EpisodePanelState extends State<EpisodePanel>
   }
 
   void _removeListener() {
-    if (_isUgc) {
-      _removeUgcListener();
-    } else {
-      _removePgcListener();
-    }
+    _subscription?.call();
+    _subscription = null;
   }
 
   bool _popIfNeeded() {
@@ -388,7 +367,7 @@ class EpisodePanelState extends State<EpisodePanel>
         horizontalDragGestureRecognizer: horizontalDragGestureRecognizer,
         children: _sections
             .mapIndexed(
-              (i, e) => _buildBody(e.episodes ?? const [], tabIndex: i),
+              (i, e) => _buildBody(e.items, tabIndex: i),
             )
             .toList(),
       );
@@ -725,8 +704,8 @@ class EpisodePanelState extends State<EpisodePanel>
         return const SizedBox.shrink();
       }
       final order = switch (_type) {
-        .part => _videoDetail.listOrder,
-        .season => _sections[tabIndex].listOrder,
+        .part => _ugcController.directory.value.parts.order,
+        .season => _sections[tabIndex].order,
         .pgc => throw UnimplementedError(),
       };
       return iconButton(

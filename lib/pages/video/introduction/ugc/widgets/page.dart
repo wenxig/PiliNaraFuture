@@ -9,6 +9,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class PagePanel extends StatefulWidget {
   const PagePanel({
@@ -47,34 +48,32 @@ class PagePanel extends StatefulWidget {
 }
 
 class _PagePanelState extends State<PagePanel> {
-  String? _bvid;
-  late List<Part> _parts;
-  late bool _isCurr;
-  int get _index => _ugcController.partIndex;
-
-  late ColorScheme colorScheme;
-  late final ScrollController _scrollController;
-  late final _ugcController = widget.ugcIntroController;
-  late final _videoDetailCtr = _ugcController.videoDetailCtr;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    colorScheme = .of(context);
-  }
+  final _scrolls = EpisodeScrolls();
+  EffectCleanup? _selection;
+  UgcIntroController get _ugcController => widget.ugcIntroController;
+  bool get _isCurr => widget.parts == null;
+  List<Part> get _parts =>
+      widget.parts ?? _ugcController.directory.peek().parts.items;
+  int get _index => _isCurr
+      ? _ugcController.partIndex
+      : _parts.indexWhere((item) => item.cid == _ugcController.cid.peek());
+  ColorScheme get colorScheme => ColorScheme.of(context);
 
   @override
   void didUpdateWidget(PagePanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.parts != oldWidget.parts) {
+    if (widget.parts != oldWidget.parts ||
+        widget.ugcIntroController != oldWidget.ugcIntroController ||
+        widget.showList != oldWidget.showList ||
+        widget.isCurr != oldWidget.isCurr) {
       _reset();
     }
   }
 
   @override
   void dispose() {
-    _ugcController.indexNotifier.removeListener(_listener);
-    _scrollController.dispose();
+    _selection?.call();
+    _scrolls.dispose();
     super.dispose();
   }
 
@@ -82,57 +81,44 @@ class _PagePanelState extends State<PagePanel> {
   void initState() {
     super.initState();
     _reset();
-    _scrollController = ScrollController(keepScrollOffset: false);
   }
 
-  void _jumpToCurrent([_, bool anim = false]) {
-    if (!widget.showList) return;
-    final position = _scrollController.position;
-    final scrollOffset = calcPageItemOffset(
-      index: _index,
-      itemCount: _parts.length,
-      viewportDimension: position.viewportDimension,
+  void _jumpToCurrent({required bool animate}) {
+    if (!widget.showList || !(_isCurr || widget.isCurr == true)) return;
+    _scrolls.reveal(
+      0,
+      animate: animate,
+      target: (position) {
+        final index = _index;
+        if (index < 0 || index >= _parts.length) return null;
+        return calcPageItemOffset(
+          index: index,
+          itemCount: _parts.length,
+          viewportDimension: position.viewportDimension,
+        );
+      },
     );
-    scrollToEpisode(position, scrollOffset, animate: anim);
   }
 
   void _reset() {
-    if (_isCurr = widget.parts == null) {
-      _initIfNeeded();
-      _ugcController.indexNotifier.addListener(_listener);
-    } else {
-      _ugcController.indexNotifier.removeListener(_listener);
-      _parts = widget.parts!;
+    _selection?.call();
+    _selection = null;
+    _scrolls.cancel();
+    if (_isCurr) {
+      var video = _ugcController.bvid;
+      _selection = _ugcController.directory.listenChanges((_) {
+        if (!mounted) return;
+        setState(() {});
+        _jumpToCurrent(animate: video == _ugcController.bvid);
+        video = _ugcController.bvid;
+      });
     }
-    if ((_isCurr || widget.isCurr == true) && _index > 0) {
-      WidgetsBinding.instance.addPostFrameCallback(_jumpToCurrent);
-    }
-  }
-
-  (bool bvidChanged, bool dispose) _initIfNeeded() {
-    assert(_isCurr);
-    final videoDetail = _ugcController.videoDetail.peek();
-    if (!videoDetail.hasParts) return const (true, true);
-    final bvidChanged = _bvid != _videoDetailCtr.bvid;
-    _bvid = _videoDetailCtr.bvid;
-    _parts = videoDetail.pages!;
-    return (bvidChanged, false);
-  }
-
-  void _listener() {
-    final (bool bvidChanged, bool dispose) = _initIfNeeded();
-    if (dispose) return;
-    if (!mounted) return;
-    setState(() {});
-    if (bvidChanged) {
-      _jumpToCurrent();
-    } else {
-      _jumpToCurrent(null, true);
-    }
+    _jumpToCurrent(animate: false);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_parts.isEmpty) return const SizedBox.shrink();
     final child = widget.showList
         ? SizedBox(
             height: 45,
@@ -141,7 +127,7 @@ class _PagePanelState extends State<PagePanel> {
               itemExtent: kPageItemExtent,
               itemCount: _parts.length,
               scrollDirection: .horizontal,
-              controller: _scrollController,
+              controller: _scrolls.controller(0),
               physics: const AlwaysScrollableScrollPhysics(),
               itemBuilder: (context, index) => _buildItem(index),
             ),
@@ -158,7 +144,7 @@ class _PagePanelState extends State<PagePanel> {
             Expanded(
               child: Text(
                 tr('pages.video.introduction.ugc.widgets.page.text_71586ed9', [
-                  _parts[_index].part,
+                  _parts.elementAtOrNull(_index)?.part,
                 ]),
                 overflow: .ellipsis,
                 style: TextStyle(fontSize: 12, color: colorScheme.outline),
@@ -236,7 +222,7 @@ class _PagePanelState extends State<PagePanel> {
                     ),
                   ),
                   child: Text(
-                    (index + 1).toString(),
+                    (item.page ?? index + 1).toString(),
                     style: TextStyle(
                       fontSize: 10.5,
                       color: colorScheme.onSecondaryContainer,

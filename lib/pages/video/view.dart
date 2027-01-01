@@ -42,7 +42,6 @@ import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/episode_panel_type.dart';
-import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/models/common/pgc_episode_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode_base.dart';
@@ -418,7 +417,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         videoDetailController.childKey.currentState?.closeBottomSheet();
         videoDetailController.videoState.value = true;
         if (introController case final UgcIntroController intro) {
-          intro.updateIndex(force: true);
+          intro.updateIndex();
         }
         if (player.enableSponsorBlock &&
             videoDetailController.segmentList.isNotEmpty) {
@@ -2422,7 +2421,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                   type: .part,
                   isSidePanel: true,
                   enableSlide: false,
-                  onReverse: () => onReversePlay(isSeason: false),
+                  onReverse: () =>
+                      ugcIntroController.rotateOrder(season: false),
                   introController: introController,
                 ),
               ),
@@ -2448,7 +2448,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                 type: .season,
                 isSidePanel: true,
                 enableSlide: false,
-                onReverse: () => onReversePlay(isSeason: true),
+                onReverse: () => ugcIntroController.rotateOrder(season: true),
                 introController: introController,
               ),
             ),
@@ -2514,7 +2514,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       episodeType: episodeType,
       isSidePanel: false,
       enableSlide: !isModal,
-      onReverse: () => onReversePlay(isSeason: type == .season),
+      onReverse: () => ugcIntroController.rotateOrder(season: type == .season),
       introController: introController,
     );
     if (isModal) {
@@ -2525,104 +2525,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         (context) => child,
       );
     }
-  }
-
-  void onReversePlay({required bool isSeason}) {
-    if (isSeason && videoDetailController.isPlayAll) {
-      SmartDialog.showToast(tr('pages.video.view.showtoast_3f6a98b5'));
-      return;
-    }
-
-    final videoDetail = ugcIntroController.videoDetail.value;
-
-    void updateIndex() {
-      ugcIntroController.updateIndex(data: videoDetail, force: true);
-    }
-
-    if (isSeason) {
-      final item =
-          videoDetail.ugcSeason!.sections![ugcIntroController.sectionIndex];
-      final nextOrder = item.listOrder.next;
-      _applyListOrder(
-        nextOrder: nextOrder,
-        list: item.episodes!,
-        getList: () => item.episodes,
-        setList: (v) => item.episodes = v,
-        backup: item.originalEpisodes,
-        setBackup: (v) => item.originalEpisodes = v,
-        setOrder: (v) => item.listOrder = v,
-      );
-      // refresh or switch episode
-      if (!videoDetailController.plPlayerController.reverseFromFirst ||
-          nextOrder.isShuffle) {
-        updateIndex();
-      } else {
-        final episode = item.episodes!.first;
-        if (episode.cid != videoDetailController.cid.value) {
-          ugcIntroController.onChangeEpisode(episode);
-        } else {
-          updateIndex();
-        }
-      }
-    } else {
-      final nextOrder = videoDetail.listOrder.next;
-      _applyListOrder(
-        nextOrder: nextOrder,
-        list: videoDetail.pages!,
-        getList: () => videoDetail.pages,
-        setList: (v) => videoDetail.pages = v,
-        backup: videoDetail.originalPages,
-        setBackup: (v) => videoDetail.originalPages = v,
-        setOrder: (v) => videoDetail.listOrder = v,
-      );
-      if (!videoDetailController.plPlayerController.reverseFromFirst ||
-          nextOrder.isShuffle) {
-        updateIndex();
-      } else {
-        final episode = videoDetail.pages!.first;
-        if (episode.cid != videoDetailController.cid.value) {
-          ugcIntroController.onChangeEpisode(episode);
-        } else {
-          updateIndex();
-        }
-      }
-    }
-  }
-
-  void _applyListOrder<T>({
-    required ListOrder nextOrder,
-    required List<T> list,
-    required List<T>? Function() getList,
-    required void Function(List<T>) setList,
-    required List<T>? backup,
-    required void Function(List<T>?) setBackup,
-    required void Function(ListOrder) setOrder,
-  }) {
-    if (nextOrder.isShuffle) {
-      // entering shuffle: backup then shuffle
-      setBackup(List.of(list));
-      list.shuffle();
-    } else if (nextOrder.isDesc) {
-      if (backup != null) {
-        // shuffle → desc: restore backup then reverse
-        setList(backup.reversed.toList());
-        setBackup(null);
-      } else {
-        // asc → desc: reverse current
-        setList(list.reversed.toList());
-      }
-    } else {
-      // nextOrder == asc
-      if (backup != null) {
-        // shuffle → asc: restore backup
-        setList(List.of(backup));
-        setBackup(null);
-      } else {
-        // desc → asc: reverse current
-        setList(list.reversed.toList());
-      }
-    }
-    setOrder(nextOrder);
   }
 
   void showViewPoints() {

@@ -1,4 +1,3 @@
-import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 
 class SectionItem {
@@ -7,8 +6,6 @@ class SectionItem {
   String? title;
   int? type;
   List<EpisodeItem>? episodes;
-  ListOrder listOrder = ListOrder.asc;
-  List<EpisodeItem>? originalEpisodes;
 
   SectionItem.fromJson(Map<String, dynamic> json)
     : seasonId = json['season_id'] as int?,

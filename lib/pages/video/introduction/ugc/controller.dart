@@ -8,11 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/latest_intent.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
+import 'package:pilinarafuture/features/video/domain/directory.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/api.dart';
@@ -24,7 +26,6 @@ import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/member_card_info/data.dart';
 import 'package:pilinarafuture/models_new/relation/data.dart';
 import 'package:pilinarafuture/models_new/video/video_ai_conclusion/model_result.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
@@ -67,15 +68,17 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
 
   late final Map<int?, bool> seasonFavState = {};
 
-  int? _seasonCid;
-  int? get seasonCid => _seasonCid;
-  late int _sectionIndex = 0;
-  int get sectionIndex => _sectionIndex;
-  late int _seasonIndex = 0;
-  int get seasonIndex => _seasonIndex;
-  late int _partIndex = 0;
-  int get partIndex => _partIndex;
-  final indexNotifier = ValueNotifier(null);
+  final _introRequest = LatestIntent();
+  final _selection = LatestIntent();
+  late final _directory = signal(
+    EpisodeDirectory.read(videoDetail.peek(), cid.peek()),
+  );
+  ReadonlySignal<EpisodeDirectory> get directory => _directory;
+
+  int? get seasonCid => directory.peek().cursor.seasonCid;
+  int get sectionIndex => directory.peek().cursor.section;
+  int get seasonIndex => directory.peek().cursor.episode;
+  int get partIndex => directory.peek().partIndex;
 
   @override
   bool get hasEpisodes {
@@ -92,7 +95,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     expand = Signal<bool>(alwaysExpandIntroPanel);
     if (!alwaysExpandIntroPanel && Pref.expandIntroPanelH) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!expand.value && !DeviceUtils.size.isPortrait) {
+        if (!disposed && !expand.value && !DeviceUtils.size.isPortrait) {
           expand.invert();
         }
       });
@@ -103,9 +106,12 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   // 获取视频简介&分p
   @override
   Future<void> queryVideoIntro() async {
-    queryVideoTags();
-    final res = await VideoHttp.videoIntro(bvid: bvid);
     if (disposed) return;
+    final active = _introRequest.begin();
+    final video = bvid;
+    queryVideoTags();
+    final res = await VideoHttp.videoIntro(bvid: video);
+    if (disposed || !active() || bvid != video) return;
     if (res case Success(:final response)) {
       if (response.redirectUrl != null &&
           videoDetailCtr.epId == null &&
@@ -114,20 +120,14 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
         return;
       }
       mediaSystem?.controls.publish(mediaOwner.videoTrack(response, cid.value));
-      final currentDetail = videoDetail.value;
-      if (currentDetail.ugcSeason?.id == response.ugcSeason?.id) {
-        // keep reversed season
-        response.ugcSeason = currentDetail.ugcSeason;
-      }
-      if (currentDetail.cid == response.cid) {
-        // keep reversed pages
-        response
-          ..pages = currentDetail.pages
-          ..listOrder = currentDetail.listOrder
-          ..originalPages = currentDetail.originalPages;
-      }
+      final updated = EpisodeDirectory.read(
+        response,
+        cid.peek(),
+        previous: directory.peek(),
+      );
       videoDetail.value = response;
-      updateIndex(data: response);
+      _directory.value = updated;
+      status.value = true;
       // UGC 开播 / 切稿件：按作者注入 effective 默认倍速（幂等，可与 playerInit 重复调用）
       unawaited(
         videoDetailCtr.plPlayerController.applyAuthorDefaultSpeed(
@@ -159,42 +159,29 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     }
   }
 
-  void updateIndex({VideoDetailData? data, bool force = false}) {
-    data ??= videoDetail.peek();
-
-    final pages = data.pages;
-    if (pages != null && pages.length > 1) {
-      final cid = this.cid.peek();
-      _partIndex = math.max(0, pages.indexWhere((e) => e.cid == cid));
-    } else {
-      _partIndex = 0;
-    }
-
-    final seasonCid = data.cid;
-    if (force || _seasonCid != seasonCid) {
-      _seasonCid = seasonCid;
-      final season = data.ugcSeason;
-      if (season == null) {
-        _seasonIndex = 0;
-      } else {
-        for (final (sectionIndex, section) in season.sections!.indexed) {
-          final episodes = section.episodes!;
-          for (final (seasonIndex, episode) in episodes.indexed) {
-            if (episode.cid == seasonCid) {
-              _sectionIndex = sectionIndex;
-              _seasonIndex = seasonIndex;
-              break;
-            }
-          }
-        }
-      }
-    }
-
-    // ignore: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
-    indexNotifier.notifyListeners();
+  void updateIndex() {
+    _directory.value = directory.peek().at(cid.peek());
   }
 
-  // 获取up主粉丝数
+  void rotateOrder({required bool season}) {
+    if (disposed) return;
+    if (season && videoDetailCtr.isPlayAll) {
+      SmartDialog.showToast(tr('pages.video.view.showtoast_3f6a98b5'));
+      return;
+    }
+    final next = directory.peek().rotate(season: season);
+    _directory.value = next;
+    final series = next.series(season: season);
+    if (series == null ||
+        series.items.isEmpty ||
+        series.order.isShuffle ||
+        !videoDetailCtr.plPlayerController.reverseFromFirst) {
+      return;
+    }
+    final first = series.items.first;
+    if (first.cid != cid.peek()) onChangeEpisode(first);
+  }
+
   Future<void> queryUserStat(List<Staff>? staff) async {
     if (staff != null && staff.isNotEmpty) {
       final res = await biliHttp.get(
@@ -426,6 +413,8 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     Duration? seekTo,
   }) async {
     try {
+      if (disposed) return false;
+      final selected = _selection.begin();
       final String bvid = episode.bvid ?? this.bvid;
       final int aid = episode.aid ?? IdUtils.bv2av(bvid);
       int? cid = episode.cid;
@@ -436,7 +425,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
           dimension = res.dimension;
         }
       }
-      if (cid == null) {
+      if (disposed || !selected() || cid == null) {
         return false;
       }
 
@@ -513,20 +502,17 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
 
   @override
   void disposeIntroResources() {
-    indexNotifier.dispose();
+    _introRequest.cancel();
+    _selection.cancel();
   }
 
   bool _isShuffleMode(bool isPart) {
-    final videoDetail = this.videoDetail.value;
-    if (isPart) return videoDetail.listOrder.isShuffle;
-    if (videoDetailCtr.isPlayAll) return videoDetailCtr.listOrder.isShuffle;
-    if (videoDetail.ugcSeason != null) {
-      return videoDetail.ugcSeason!.sections![sectionIndex].listOrder.isShuffle;
+    if (!isPart && videoDetailCtr.isPlayAll) {
+      return videoDetailCtr.listOrder.isShuffle;
     }
-    return false;
+    return directory.peek().series(season: !isPart)?.order.isShuffle ?? false;
   }
 
-  /// 播放上一个
   @override
   bool prevPlay({bool skipPart = false, bool manual = false}) {
     final List<BaseEpisodeItem> episodes = <BaseEpisodeItem>[];
@@ -534,12 +520,12 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     final videoDetail = this.videoDetail.value;
     if (!skipPart && videoDetail.hasParts) {
       isPart = true;
-      episodes.addAll(videoDetail.pages!);
+      episodes.addAll(directory.peek().parts.items);
     } else if (videoDetailCtr.isPlayAll) {
       episodes.addAll(videoDetailCtr.mediaList);
     } else if (videoDetail.hasSeason) {
-      for (final section in videoDetail.ugcSeason!.sections!) {
-        episodes.addAll(section.episodes!);
+      for (final section in directory.peek().sections) {
+        episodes.addAll(section.items);
       }
     }
 
@@ -593,13 +579,12 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       // part -> playall -> season
       if (!skipPart && videoDetail.hasParts) {
         isPart = true;
-        final List<Part> pages = videoDetail.pages!;
-        episodes.addAll(pages);
+        episodes.addAll(directory.peek().parts.items);
       } else if (videoDetailCtr.isPlayAll) {
         episodes.addAll(videoDetailCtr.mediaList);
       } else if (videoDetail.ugcSeason != null) {
-        for (final section in videoDetail.ugcSeason!.sections!) {
-          episodes.addAll(section.episodes!);
+        for (final section in directory.peek().sections) {
+          episodes.addAll(section.items);
         }
       }
 

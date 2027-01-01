@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
 
-import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/argue_info.dart';
@@ -39,10 +38,8 @@ class VideoDetailData {
   UgcSeason? ugcSeason;
   List<Staff>? staff;
   String? redirectUrl;
-  ListOrder listOrder = ListOrder.asc;
-  List<Part>? originalPages;
-
-  bool get hasSeason => ugcSeason != null;
+  bool get hasSeason =>
+      ugcSeason?.sections?.any((s) => s.episodes?.isNotEmpty == true) == true;
 
   bool get hasParts => pages != null && pages!.length > 1;
 
