@@ -4,9 +4,14 @@ import 'dart:math' show max, min;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
-    show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
+    show
+        ValueNotifier,
+        clampDouble,
+        debugPrint,
+        kDebugMode,
+        kIsWeb,
+        visibleForTesting;
 import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -81,6 +86,7 @@ import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/settings/seek.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/settings/sound.dart';
+import 'package:pilinarafuture/settings/speeds.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/asset_utils.dart';
@@ -133,10 +139,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   int _playerCount = 0;
 
   late double lastPlaybackSpeed = 1.0;
-  final Signal<double> _playbackSpeed = signal(Pref.playSpeedDefault);
-  late final Signal<double> _longPressSpeed = signal(
-    Pref.longPressSpeedDefault,
-  );
+  final Signal<double> _playbackSpeed = signal(prefs.defaultSpeed);
 
   final _volume = PlaybackVolume(
     PlatformUtils.isDesktop ? prefs.desktopVolume : 1.0,
@@ -253,7 +256,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   double get playbackSpeed => _playbackSpeed.value;
 
   // 长按倍速
-  double get longPressSpeed => _longPressSpeed.value;
+  double get longPressSpeed => prefs.holdSpeed;
 
   /// [videoPlayerController] instance of Player
   Player? get videoPlayerController => _videoPlayerController;
@@ -580,8 +583,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   ).toRadixString(16);
   late final Signal<double> danmakuOpacity = signal(Pref.danmakuOpacity);
 
-  late List<double> speedList = Pref.speedList;
-  late bool enableAutoLongPressSpeed = Pref.enableAutoLongPressSpeed;
+  List<double> get speedList => prefs.speedList;
+  bool get enableAutoLongPressSpeed => prefs.read(K.enableAutoLongPressSpeed);
   late final showControlDuration = Pref.enableLongShowControl
       ? const Duration(seconds: 30)
       : const Duration(seconds: 3);
@@ -2134,16 +2137,15 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   // 当前视频 effective 默认倍速（UGC 可为作者专属，非 UGC/live 回退全局）
-  double playSpeedDefault = Pref.playSpeedDefault;
+  double get playSpeedDefault => prefs.playSpeedForAuthor(_authorMidForSpeed);
   int? _authorMidForSpeed;
 
   /// 按作者更新当前视频的默认倍速。
   /// [force] 为 true 时立即 setPlaybackSpeed；为 false 时只更新 playSpeedDefault 基准。
   Future<void> applyAuthorDefaultSpeed(int? mid, {bool force = true}) async {
-    final next = Pref.playSpeedForAuthor(mid);
+    final next = prefs.playSpeedForAuthor(mid);
     final midChanged = _authorMidForSpeed != mid;
     _authorMidForSpeed = mid;
-    playSpeedDefault = next;
     if (force && (midChanged || _playbackSpeed.value != next)) {
       await setPlaybackSpeed(next);
     }
@@ -2153,7 +2155,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   void resetAuthorDefaultSpeedToGlobal({bool force = false}) {
     final hadAuthor = _authorMidForSpeed != null;
     _authorMidForSpeed = null;
-    playSpeedDefault = Pref.playSpeedDefault;
     if (force && (hadAuthor || _playbackSpeed.value != playSpeedDefault)) {
       unawaited(setPlaybackSpeed(playSpeedDefault));
     }
@@ -2498,7 +2499,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
             enableAutoLongPressSpeed ? playbackSpeed * 2 : longPressSpeed,
           );
           if (longPressStatus.value) {
-            speedLockHint.value = Pref.enableLongPressSpeedLock
+            speedLockHint.value = prefs.read(K.enableLongPressSpeedLock)
                 ? SpeedLockHint.swipeUpToLock
                 : SpeedLockHint.none;
           }
@@ -2509,7 +2510,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       final bool commit =
           _speedLockArmed &&
           !isCancel &&
-          (speedLocked || Pref.enableLongPressSpeedLock);
+          (speedLocked || prefs.read(K.enableLongPressSpeedLock));
       _speedLockArmed = false;
       longPressStatus.value = val;
       if (speedLocked) {
@@ -2547,7 +2548,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   /// 越线进入预备态、滑回取消预备，均可反复，提交只发生在松手
   void onLongPressMove(double dy, double playerHeight) {
     if (!longPressStatus.value ||
-        (!speedLocked && !Pref.enableLongPressSpeedLock)) {
+        (!speedLocked && !prefs.read(K.enableLongPressSpeedLock))) {
       return;
     }
     final double threshold = clampDouble(

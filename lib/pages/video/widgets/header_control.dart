@@ -22,6 +22,7 @@ import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/danmaku/presentation/list.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/author_speed.dart';
 import 'package:pilinarafuture/features/player/presentation/header_status.dart';
 import 'package:pilinarafuture/features/player/presentation/player_info.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
@@ -29,7 +30,6 @@ import 'package:pilinarafuture/features/player/presentation/volume_setting.dart'
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
-import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/common/video/play_repeat.dart';
 import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
@@ -51,11 +51,11 @@ import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/speeds.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
@@ -467,7 +467,7 @@ class HeaderControlState extends State<HeaderControl>
                     style: titleStyle,
                   ),
                   subtitle: () {
-                    final existing = Pref.authorPlaySpeeds[owner!.mid!];
+                    final existing = prefs.authorPlaySpeeds[owner!.mid!];
                     final authorName =
                         owner.name ??
                         tr(
@@ -823,99 +823,34 @@ class HeaderControlState extends State<HeaderControl>
     final authorName =
         owner.name ??
         tr('pages.video.widgets.header_control.authorname_bc23331f');
-    final speedList = Pref.speedList;
-    if (speedList.isEmpty) {
-      SmartDialog.showToast(
-        tr('pages.video.widgets.header_control.showtoast_6b8defe2'),
-      );
-      return;
-    }
-    final existing = Pref.authorPlaySpeeds[mid];
-    var selected = existing?.speed ?? Pref.playSpeedDefault;
-    if (!speedList.contains(selected)) {
-      selected = speedList.first;
-    }
-    const removeFlag = 'removeAuthorSpeed';
-    final res = await showAppDialog<Object>(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(
-                tr('pages.video.widgets.header_control.text_b9c001b4'),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(authorName, style: const TextStyle(fontSize: 13)),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: speedList
-                        .map(
-                          (s) => ChoiceChip(
-                            label: Text(s.toString()),
-                            selected: selected == s,
-                            onSelected: (_) =>
-                                setDialogState(() => selected = s),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ],
-              ),
-              actions: [
-                if (existing != null)
-                  TextButton(
-                    onPressed: () => finishRoute(context, removeFlag),
-                    child: Text(
-                      tr('pages.video.widgets.header_control.text_b7cccb29'),
-                    ),
-                  ),
-                TextButton(
-                  onPressed: () => finishRoute(context),
-                  child: Text(
-                    tr('pages.video.widgets.header_control.text_2cd0f3be'),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => finishRoute(context, selected),
-                  child: Text(
-                    tr('pages.video.widgets.header_control.text_a7ec01a6'),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+
+    final current = videoDetailCtr.guardSource();
+    final result = await showAuthorSpeed(
+      context,
+      mid: mid,
+      name: authorName,
+      title: tr('pages.video.widgets.header_control.text_b9c001b4'),
+      quick: true,
     );
-    if (res == removeFlag) {
-      Pref.removeAuthorPlaySpeed(mid);
+    if (!mounted || !current() || result == null) return;
+    final speed = result.speed;
+    if (speed == null) {
       plPlayerController.resetAuthorDefaultSpeedToGlobal(force: true);
       SmartDialog.showToast(
         tr('pages.video.widgets.header_control.showtoast_7ab0d5b4', [
           authorName,
         ]),
       );
-      return;
+    } else {
+      await plPlayerController.applyAuthorDefaultSpeed(mid, force: true);
+      if (!mounted || !current()) return;
+      SmartDialog.showToast(
+        tr('pages.video.widgets.header_control.showtoast_7b7de6f8', [
+          authorName,
+          speed,
+        ]),
+      );
     }
-    if (res is! double) {
-      return;
-    }
-    Pref.upsertAuthorPlaySpeed(
-      AuthorPlaySpeed(mid: mid, name: authorName, speed: res),
-    );
-    await plPlayerController.applyAuthorDefaultSpeed(mid, force: true);
-    SmartDialog.showToast(
-      tr('pages.video.widgets.header_control.showtoast_7b7de6f8', [
-        authorName,
-        res,
-      ]),
-    );
   }
 
   /// 选择画质

@@ -27,7 +27,6 @@ import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
 import 'package:pilinarafuture/models/common/super_chat_type.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
-import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/common/video/cdn_type.dart';
 import 'package:pilinarafuture/models/common/video/play_repeat.dart';
@@ -78,8 +77,6 @@ abstract final class Pref {
   }
 
   static ThemeMode get themeMode => themeType.toThemeMode;
-
-  static List<double> get speedList => List.of(prefs.read(K.speedsList));
 
   static bool get feedBackEnable => prefs.read(K.feedBackEnable);
 
@@ -845,42 +842,6 @@ abstract final class Pref {
   static bool get enableDmCount => prefs.read(K.enableDmCount);
 
   static bool get autoEnterFullScreen => prefs.read(K.enableAutoEnter);
-
-  static bool get enableAutoLongPressSpeed =>
-      prefs.read(K.enableAutoLongPressSpeed);
-
-  static bool get enableLongPressSpeedLock =>
-      prefs.read(K.enableLongPressSpeedLock);
-
-  static double get playSpeedDefault => prefs.read(K.playSpeedDefault);
-  static double get longPressSpeedDefault =>
-      prefs.read(K.longPressSpeedDefault);
-  static Map<int, AuthorPlaySpeed> get authorPlaySpeeds =>
-      prefs.read(K.authorPlaySpeeds);
-  static set authorPlaySpeeds(Map<int, AuthorPlaySpeed> value) {
-    prefs.write(K.authorPlaySpeeds.to(value));
-  }
-
-  static double playSpeedForAuthor(int? mid) {
-    return resolvePlaySpeedForAuthor(
-      mid: mid,
-      authorSpeeds: authorPlaySpeeds,
-      defaultSpeed: playSpeedDefault,
-    );
-  }
-
-  static void upsertAuthorPlaySpeed(AuthorPlaySpeed entry) {
-    final map = Map<int, AuthorPlaySpeed>.from(authorPlaySpeeds);
-    map[entry.mid] = entry;
-    authorPlaySpeeds = map;
-  }
-
-  static void removeAuthorPlaySpeed(int mid) {
-    final map = Map<int, AuthorPlaySpeed>.from(authorPlaySpeeds);
-    if (map.remove(mid) != null) {
-      authorPlaySpeeds = map;
-    }
-  }
 
   static bool get defaultShowComment => prefs.read(K.defaultShowComment);
 
