@@ -548,8 +548,14 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     int like = 0,
     bool isHot = false,
   }) {
-    VideoDanmaku create() =>
-        DanmakuBadge(id: id, mid: mid, like: like, isHot: isHot);
+    VideoDanmaku create() => DanmakuBadge(
+      cid: cid,
+      account: activeAccounts.revision,
+      id: id,
+      mid: mid,
+      like: like,
+      isHot: isHot,
+    );
     if (id <= 0) return create();
     final scope = (cid, activeAccounts.revision);
     if (_danmakuLikeScope != scope) {

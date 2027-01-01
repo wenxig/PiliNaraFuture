@@ -1413,6 +1413,7 @@
   "pages.danmaku.grade_card.showtoast_cc98097b": "Couldn’t submit rating. Try again.",
   "pages.danmaku.grade_card.text_9d9ec405": "{0} participants",
   "pages.danmaku.grade_card.text_acf531be": "Average ",
+  "danmaku.action.changed": "Account changed. Reopen this danmaku.",
   "danmaku.block.invalid": "Check the rule types, text and regular expressions.",
   "danmaku.block.review": "Sync to the current account?",
   "danmaku.block.changes": "This will add {0} and remove {1} online rules. Additions run first. If a change fails, syncing stops and earlier changes are kept. Senders blocked on this device are unaffected.",

@@ -13,6 +13,7 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/menu/transition.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/actions.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_danmaku/danmaku_msg.dart';
@@ -21,7 +22,6 @@ import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/send_danmaku/open.dart';
 import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
-import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -297,7 +297,7 @@ class LiveRoomChatPanel extends StatelessWidget {
           ),
           CustomPopupMenuItem(
             height: 38,
-            onTap: () => HeaderControl.reportLiveDanmaku(
+            onTap: () => DanmakuActions.reportLive(
               context,
               roomId: liveRoomController.roomId,
               msg: item.text,

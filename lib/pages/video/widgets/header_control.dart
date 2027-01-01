@@ -1,4 +1,3 @@
-import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -8,31 +7,24 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart' hide showBottomSheet;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/marquee.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/icons.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
-import 'package:pilinarafuture/domain/danmaku/metadata.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/danmaku/data/rules.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/list.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/presentation/header_status.dart';
 import 'package:pilinarafuture/features/player/presentation/player_info.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
-import 'package:pilinarafuture/http/danmaku.dart';
-import 'package:pilinarafuture/http/danmaku_block.dart';
-import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
@@ -87,139 +79,6 @@ class HeaderControl extends StatefulWidget {
 
   @override
   State<HeaderControl> createState() => HeaderControlState();
-
-  static Future<bool> likeDanmaku(VideoDanmaku extra, int cid) async {
-    if (!activeAccounts.main.isLogin) {
-      SmartDialog.showToast(
-        tr('pages.video.widgets.header_control.showtoast_48144f96'),
-      );
-      return false;
-    }
-    final isLike = !extra.isLike;
-    final res = await DanmakuHttp.danmakuLike(
-      isLike: isLike,
-      cid: cid,
-      id: extra.id,
-    );
-    if (res.isSuccess) {
-      final delta = isLike == extra.isLike ? 0 : (isLike ? 1 : -1);
-      extra.setLike(isLike, extra.like + delta);
-      SmartDialog.showToast(
-        isLike ? tr('action.liked') : tr('action.unliked'),
-      );
-      return true;
-    } else {
-      res.toast();
-      if (res case Failure(:final code)) {
-        if (code == 65006) {
-          extra.setLike(true, extra.like);
-          return true;
-        }
-        if (code == 65004) {
-          extra.setLike(false, extra.like);
-          return true;
-        }
-      }
-      return false;
-    }
-  }
-
-  static Future<bool> deleteDanmaku(int id, int cid) async {
-    final res = await DanmakuHttp.danmakuRecall(cid: cid, id: id);
-    if (res.isSuccess) {
-      SmartDialog.showToast(
-        tr('pages.video.widgets.header_control.showtoast_5223f91b'),
-      );
-      return true;
-    } else {
-      res.toast();
-      return false;
-    }
-  }
-
-  static Future<void> reportDanmaku(
-    BuildContext context, {
-    required VideoDanmaku extra,
-    required PlPlayerController ctr,
-  }) {
-    if (activeAccounts.main.isLogin) {
-      final cid = ctr.cid;
-      if (cid == null) return Future.value();
-      final revision = activeAccounts.revision;
-      return autoWrapReportDialog(
-        context,
-        blockLocally: extra.mid.isEmpty
-            ? null
-            : () => danmakuRules.blockLocal(extra.mid),
-        blockLabel: tr('danmaku.block.sender'),
-        ReportOptions.danmakuReport,
-        withContent: ReportOptions.danmakuReportCheck,
-        contentRequired: ReportOptions.danmakuReportCheck,
-        (reasonType, reasonDesc, banUid) async {
-          if (banUid && extra.mid.isNotEmpty) {
-            final added = await DanmakuFilterHttp.danmakuFilterAdd(
-              filter: extra.mid,
-              type: 2,
-            );
-            if (revision != activeAccounts.revision) {
-              return const Failure(null, kind: FailureKind.cancelled);
-            }
-            if (added.isSuccess) {
-              await saveLocalChange(() => danmakuRules.addSynced(extra.mid));
-            } else {
-              added.toast();
-            }
-            if (revision != activeAccounts.revision) {
-              return const Failure(null, kind: FailureKind.cancelled);
-            }
-          }
-          return DanmakuHttp.danmakuReport(
-            reason: reasonType,
-            cid: cid,
-            id: extra.id,
-            content: reasonDesc,
-          );
-        },
-      );
-    } else {
-      return SmartDialog.showToast(
-        tr('pages.video.widgets.header_control.showtoast_48144f96'),
-      );
-    }
-  }
-
-  static Future<void> reportLiveDanmaku(
-    BuildContext context, {
-    required int roomId,
-    required String msg,
-    required LiveDanmaku extra,
-  }) {
-    if (activeAccounts.main.isLogin) {
-      return autoWrapReportDialog(
-        context,
-        ReportOptions.liveDanmakuReport,
-        withContent: ReportOptions.liveDanmakuReportCheck,
-        contentRequired: ReportOptions.liveDanmakuReportCheck,
-        (reasonType, reasonDesc, banUid) {
-          return LiveHttp.liveDmReport(
-            roomId: roomId,
-            mid: extra.mid,
-            msg: msg,
-            reason: ReportOptions.liveDanmakuReport['']![reasonType]!,
-            reasonId: reasonType,
-            dmType: extra.dmType,
-            idStr: extra.id,
-            ts: extra.ts,
-            sign: extra.ct,
-          );
-        },
-      );
-    } else {
-      return SmartDialog.showToast(
-        tr('pages.video.widgets.header_control.showtoast_48144f96'),
-      );
-    }
-  }
 }
 
 class HeaderControlState extends State<HeaderControl>
@@ -1789,11 +1648,11 @@ class HeaderControlState extends State<HeaderControl>
                 ),
                 child: CustomScrollView(
                   slivers: [
-                    ?_buildDanmakuList(ctr.staticDanmaku.nonNulls.toList()),
-                    ?_buildDanmakuList(
+                    ?danmakuList(ctr.staticDanmaku.nonNulls.toList()),
+                    ?danmakuList(
                       ctr.scrollDanmaku.expand((e) => e).toList(),
                     ),
-                    ?_buildDanmakuList(ctr.specialDanmaku.toList()),
+                    ?danmakuList(ctr.specialDanmaku.toList()),
                     const SliverToBoxAdapter(child: SizedBox(height: 12)),
                   ],
                 ),
@@ -1803,80 +1662,6 @@ class HeaderControlState extends State<HeaderControl>
         ),
       );
     });
-  }
-
-  Widget? _buildDanmakuList(List<DanmakuItem<DanmakuExtra>> list) {
-    if (list.isEmpty) return null;
-
-    return SliverList.builder(
-      itemCount: list.length,
-      itemBuilder: (context, index) {
-        final item = list[index];
-        final extra = item.content.extra! as VideoDanmaku;
-        return ListTile(
-          dense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-          onLongPress: () => Utils.copyText(item.content.text),
-          title: Text(item.content.text, style: const TextStyle(fontSize: 14)),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Builder(
-                builder: (context) => Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    iconButton(
-                      onPressed: () async {
-                        if (await HeaderControl.likeDanmaku(
-                              extra,
-                              plPlayerController.cid!,
-                            ) &&
-                            context.mounted) {
-                          (context as Element).markNeedsBuild();
-                        }
-                      },
-                      icon: extra.isLike
-                          ? const Icon(CustomIcons.player_dm_tip_like_solid)
-                          : const Icon(CustomIcons.player_dm_tip_like),
-                    ),
-                    if (extra.like > 0)
-                      Positioned(
-                        left: 24.5,
-                        top: 1.5,
-                        child: Text(
-                          extra.like.toString(),
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            letterSpacing: 0,
-                            // fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              if (item.content.selfSend)
-                iconButton(
-                  onPressed: () => HeaderControl.deleteDanmaku(
-                    extra.id,
-                    plPlayerController.cid!,
-                  ).then((_) => item.expired = true),
-                  icon: const Icon(CustomIcons.player_dm_tip_recall),
-                )
-              else
-                iconButton(
-                  onPressed: () => HeaderControl.reportDanmaku(
-                    context,
-                    extra: extra,
-                    ctr: plPlayerController,
-                  ),
-                  icon: const Icon(CustomIcons.player_dm_tip_back),
-                ),
-            ],
-          ),
-        );
-      },
-    );
   }
 
   late final isFileSource = videoDetailCtr.isFileSource;

@@ -38,6 +38,8 @@ import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/design/time_range_editor.dart';
 import 'package:pilinarafuture/design/value_menu.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/actions.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/like_control.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/presentation/control_button.dart';
 import 'package:pilinarafuture/features/player/presentation/control_transition.dart';
@@ -62,7 +64,6 @@ import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/send_danmaku/open.dart';
-import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/pages/video/widgets/video_buttons.dart';
 import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
@@ -2829,8 +2830,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     return PressTarget(
       behavior: HitTestBehavior.opaque,
       onTap: () async {
+        final target = _suspendedDm;
         await onTap();
-        _removeDmAction();
+        if (mounted && identical(target, _suspendedDm)) _removeDmAction();
       },
       child: SizedBox(
         width: _actionItemWidth,
@@ -2904,41 +2906,15 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             children: switch (extra) {
               null => throw UnimplementedError(),
               VideoDanmaku() => [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    _dmActionItem(
-                      extra.isLike
-                          ? const Icon(
-                              size: 20,
-                              CustomIcons.player_dm_tip_like_solid,
-                              color: Colors.white,
-                            )
-                          : const Icon(
-                              size: 20,
-                              CustomIcons.player_dm_tip_like,
-                              color: Colors.white,
-                            ),
-                      onTap: () => HeaderControl.likeDanmaku(
-                        extra,
-                        plPlayerController.cid!,
-                      ),
-                    ),
-                    if (extra.like > 0)
-                      Positioned(
-                        left: _actionItemWidth - 10.5,
-                        top: 0,
-                        child: Text(
-                          extra.like.toString(),
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                  ],
+                DanmakuLikeControl(
+                  item: extra,
+                  offset: const Offset(_actionItemWidth - 10.5, 0),
+                  color: Colors.white,
+                  button: (icon, tap) => _dmActionItem(
+                    Icon(icon, size: 20, color: Colors.white),
+                    onTap: tap,
+                  ),
                 ),
-
                 _dmActionItem(
                   const Icon(
                     size: 19,
@@ -2954,10 +2930,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                       CustomIcons.player_dm_tip_recall,
                       color: Colors.white,
                     ),
-                    onTap: () => HeaderControl.deleteDanmaku(
-                      extra.id,
-                      plPlayerController.cid!,
-                    ),
+                    onTap: () => DanmakuActions.recall(item, extra),
                   )
                 else
                   _dmActionItem(
@@ -2966,11 +2939,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                       CustomIcons.player_dm_tip_back,
                       color: Colors.white,
                     ),
-                    onTap: () => HeaderControl.reportDanmaku(
-                      context,
-                      extra: extra,
-                      ctr: plPlayerController,
-                    ),
+                    onTap: () => DanmakuActions.report(context, extra: extra),
                   ),
                 if (seekOffset != null)
                   _dmActionItem(
@@ -3007,7 +2976,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                     CustomIcons.player_dm_tip_back,
                     color: Colors.white,
                   ),
-                  onTap: () => HeaderControl.reportLiveDanmaku(
+                  onTap: () => DanmakuActions.reportLive(
                     context,
                     roomId: (widget.bottomControl as live_bottom.BottomControl)
                         .liveRoomCtr

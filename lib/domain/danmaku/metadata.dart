@@ -11,6 +11,11 @@ base class VideoDanmaku extends DanmakuExtra {
   @override
   final String mid;
 
+  final int cid;
+  final int account;
+  bool _recalled = false;
+  bool get recalled => _recalled;
+  void markRecalled() => _recalled = true;
   int like;
 
   final bool isHot;
@@ -26,6 +31,8 @@ base class VideoDanmaku extends DanmakuExtra {
   }
 
   VideoDanmaku({
+    required this.cid,
+    required this.account,
     required this.id,
     required this.mid,
     this.like = 0,

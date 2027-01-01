@@ -175,6 +175,8 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
       for (DanmakuElem e in currentDanmakuList) {
         if (e.weight < danmakuWeight) continue;
         if (filterEnabled && !e.isSelf && filters.remove(e)) continue;
+        final metadata = _plDanmakuController.metadataFor(e);
+        if (metadata.recalled) continue;
         if (e.mode == 7) {
           if (kDebugMode &&
               !_loggedEarlySpecialDanmaku &&
@@ -192,7 +194,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
                 DmUtils.decimalToColor(e.color),
                 e.fontsize.toDouble(),
                 jsonDecode(e.content.replaceAll('\n', '\\n')),
-                extra: _plDanmakuController.metadataFor(e),
+                extra: metadata,
               ),
             );
           } catch (_) {}
@@ -224,7 +226,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
               isSmall: e.fontsize == smallDanmakuFontSize,
               fontScale: _plDanmakuController.fontScaleFor(e.count),
               selfSend: e.isSelf,
-              extra: _plDanmakuController.metadataFor(e),
+              extra: metadata,
             ),
           );
         }

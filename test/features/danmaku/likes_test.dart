@@ -18,7 +18,10 @@ void main() {
     errors = [];
     enumerated = 0;
     account = 1;
-    items = List.generate(230, (i) => VideoDanmaku(id: i, mid: 'user'));
+    items = List.generate(
+      230,
+      (i) => VideoDanmaku(cid: 7, account: 1, id: i, mid: 'user'),
+    );
     likes = DanmakuLikeWindow(
       viewer: () => account,
       itemsAt: (tick) sync* {
