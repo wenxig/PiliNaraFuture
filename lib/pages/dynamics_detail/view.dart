@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/dyn_tab_bar.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -20,6 +19,7 @@ import 'package:pilinarafuture/common/widgets/tap_region_surface.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/composer.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -171,77 +171,52 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
     final richTextNodes = desc?.richTextNodes ?? opus?.summary?.richTextNodes;
     if (richTextNodes != null && richTextNodes.isNotEmpty) {
       items = <RichTextItem>[];
-      final buffer = StringBuffer();
-      try {
-        for (final e in richTextNodes) {
-          if (e.type == 'RICH_TEXT_NODE_TYPE_EMOJI') {
-            items.add(
-              RichTextItem(
-                text: Style.placeHolder,
-                rawText: e.origText,
-                type: .emoji,
-                range: TextRange(
-                  start: buffer.length,
-                  end: buffer.length + Style.placeHolder.length,
-                ),
-                emote: Emote(url: e.emoji!.url!, width: 22),
-              ),
-            );
-            buffer.write(Style.placeHolder);
-            continue;
-          }
-          final range = TextRange(
-            start: buffer.length,
-            end: buffer.length + e.origText!.length,
-          );
-          final item = switch (e.type) {
-            'RICH_TEXT_NODE_TYPE_AT' => RichTextItem(
-              text: e.origText!,
-              type: .at,
-              range: range,
-              id: e.rid,
-            ),
-            'RICH_TEXT_NODE_TYPE_BV' ||
-            'RICH_TEXT_NODE_TYPE_TOPIC' ||
-            'RICH_TEXT_NODE_TYPE_LOTTERY' ||
-            'RICH_TEXT_NODE_TYPE_VIEW_PICTURE' => RichTextItem(
-              text: e.origText!,
-              type: .common,
-              range: range,
-              id: e.rid,
-            ),
-            'RICH_TEXT_NODE_TYPE_VOTE' => RichTextItem(
-              text: e.origText!,
-              type: .vote,
-              range: range,
-              id: e.rid,
-            ),
-            _ => RichTextItem(text: e.origText!, range: range),
-          };
-          items.add(item);
-          buffer.write(e.origText!);
-        }
 
-        bool isValid = true;
-        int cursor = 0;
-        for (final e in items) {
-          final range = e.range;
-          if (range.start == cursor) {
-            cursor = range.end;
-          } else {
-            isValid = false;
-            break;
-          }
+      for (final node in richTextNodes) {
+        final text = node.origText ?? '';
+        final kind = node.type;
+        if (kind == 'RICH_TEXT_NODE_TYPE_EMOJI' && node.emoji?.url != null) {
+          items.add(
+            RichTextItem(
+              Style.placeHolder,
+              rawText: text,
+              type: .emoji,
+              emote: InlineEmote(url: node.emoji!.url!, width: 22),
+            ),
+          );
+          continue;
         }
-        assert(isValid);
-      } catch (e) {
-        if (kDebugMode) rethrow;
+        if (text.isEmpty) continue;
+        items.add(switch (kind) {
+          'RICH_TEXT_NODE_TYPE_AT' => RichTextItem(
+            text,
+            type: .at,
+            id: node.rid,
+            rawText: text.startsWith('@')
+                ? text.substring(1).trimRight()
+                : text,
+          ),
+          'RICH_TEXT_NODE_TYPE_BV' ||
+          'RICH_TEXT_NODE_TYPE_TOPIC' ||
+          'RICH_TEXT_NODE_TYPE_LOTTERY' ||
+          'RICH_TEXT_NODE_TYPE_VIEW_PICTURE' => RichTextItem(
+            text,
+            type: .common,
+            id: node.rid,
+          ),
+          'RICH_TEXT_NODE_TYPE_VOTE' => RichTextItem(
+            ' $text ',
+            rawText: text,
+            type: .vote,
+            id: node.rid,
+          ),
+          _ => RichTextItem(text),
+        });
       }
-    } else {
+    }
+    if (items == null || items.isEmpty) {
       final text = desc?.text ?? opus?.summary?.text;
-      if (text != null && text.isNotEmpty) {
-        items = [RichTextItem.fromStart(text)];
-      }
+      if (text != null && text.isNotEmpty) items = [RichTextItem(text)];
     }
     ReplyOptionType? replyOption;
     if (controller.loadingState.value case Failure(:final code)) {

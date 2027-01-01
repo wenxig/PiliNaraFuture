@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
+import 'package:pilinarafuture/domain/composer.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/live/presentation/chat_draft.dart';
 import 'package:pilinarafuture/models_new/live/live_emote/emoticon.dart';
@@ -37,13 +37,14 @@ void main() {
     }
 
     final first = open();
-    final item = RichTextItem.fromStart('old');
-    first.save([item]);
-    item.text = 'unsaved';
+    const item = RichTextItem('old');
+    final original = [item];
+    first.save(original);
+    original[0] = const RichTextItem('unsaved');
     final second = open();
     expect(second.initial!.single.text, 'old');
     first.save([]);
-    second.initial!.single.text = 'editing';
+    second.initial![0] = const RichTextItem('editing');
     expect(open().initial!.single.text, 'old');
     final pending = open();
     actor = b;
@@ -73,14 +74,14 @@ void main() {
         42,
         actor,
         active: () => true,
-        initial: [
-          RichTextItem.fromStart(
+        initial: const [
+          RichTextItem(
             '@test ',
             rawText: '123',
             type: .at,
             id: '456',
           ),
-          RichTextItem.fromStart('draft'),
+          RichTextItem('draft'),
         ],
       );
       final sent = <LiveMessage>[];
@@ -122,7 +123,14 @@ void main() {
             ? (text: 'special', replyMid: 0, replyId: '', emote: true)
             : (text: 'draft', replyMid: 123, replyId: '456', emote: false),
       );
-      if (!direct) input.editController.items.last.text = 'next';
+      if (!direct) {
+        final old = input.editController.items.last;
+        input.editController.replace(
+          old.start,
+          old.end,
+          const RichTextItem('next'),
+        );
+      }
       receipt.complete(const Success(null));
       await tester.pump();
       expect(find.byType(LiveSendDmPanel), findsOneWidget);

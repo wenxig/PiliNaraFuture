@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
+import 'package:pilinarafuture/domain/composer.dart';
 
 typedef LiveMessage = ({String text, int replyMid, String replyId, bool emote});
 
@@ -44,13 +44,11 @@ final class LiveChatDraft {
     final revision = ++_revision;
     bool current() => revision == _revision && active();
     return ChatEditor._(
-      (initial ?? _items)?.map((item) => item.copy()).toList(),
+      (initial ?? _items)?.toList(),
       current,
       (items) {
         if (!current()) return;
-        _items = items.isEmpty
-            ? null
-            : items.map((item) => item.copy()).toList();
+        _items = items.isEmpty ? null : List.unmodifiable(items);
       },
     );
   }

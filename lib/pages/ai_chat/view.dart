@@ -6,12 +6,10 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_markdown_plus_latex/flutter_markdown_plus_latex.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:markdown/markdown.dart' as md;
-import 'package:material_ui/material_ui.dart' hide TextField;
+import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/expandable.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/bars.dart';
@@ -46,7 +44,7 @@ class AiChatPage extends CommonSlidePage {
 
 class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
   AiChatController get chatCtl => widget.controller;
-  final _inputCtl = RichTextEditingController();
+  final _inputCtl = TextEditingController();
   final _focusNode = FocusNode(onKeyEvent: _handleKeyEvent);
   final _scrollCtl = ConversationScroll(automatic: () => Pref.aiAutoScroll);
   final _ribbonScrollCtl = ScrollController();
@@ -1335,7 +1333,7 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
       child: Row(
         children: [
           Expanded(
-            child: RichTextField(
+            child: TextField(
               controller: _inputCtl,
               focusNode: _focusNode,
               maxLines: 3,

@@ -9,9 +9,8 @@ import 'package:material_ui/material_ui.dart' hide showTimePicker;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
+import 'package:pilinarafuture/common/widgets/composer/field.dart';
 import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/time_picker.dart';
@@ -23,6 +22,7 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/composer.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/features/dynamics/domain/post_payload.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/post_editor.dart';
@@ -658,33 +658,26 @@ class _CreateDynPanelState extends PostEditor<CreateDynPanel> {
       final voteItem = editController.items.firstWhereOrNull(
         (e) => e.type == RichTextType.vote,
       );
+      final revision = editController.revision;
       final voteInfo = await openPage<VoteInfo>(
         context,
         (_) => CreateVotePage(
           voteId: voteItem?.id == null ? null : int.parse(voteItem!.id!),
         ),
       );
-      if (mounted && voteInfo != null) {
+      if (mounted && voteInfo != null && revision == editController.revision) {
         if (voteItem != null) {
-          final range = voteItem.range;
-          final text = ' ${voteInfo.title} ';
-          final selection = TextSelection.collapsed(
-            offset: range.start + text.length,
+          editController.replace(
+            voteItem.start,
+            voteItem.end,
+            RichTextItem(
+              ' ${voteInfo.title} ',
+              type: .vote,
+              id: voteInfo.voteId.toString(),
+              rawText: voteInfo.title,
+            ),
           );
-          final delta = RichTextEditingDeltaReplacement(
-            oldText: editController.text,
-            replacementText: text,
-            replacedRange: range,
-            selection: selection,
-            composing: TextRange.empty,
-            type: RichTextType.vote,
-            id: voteInfo.voteId.toString(),
-            rawText: voteInfo.title,
-          );
-          final newValue = delta.apply(editController.value);
-          editController
-            ..syncRichText(delta)
-            ..value = newValue;
+          key.currentState?.revealCaret();
         } else {
           onInsertText('我发起了一个投票', RichTextType.text);
           onInsertText(

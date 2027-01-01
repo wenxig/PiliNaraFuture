@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/composer.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -79,7 +79,7 @@ extension LiveComposer on LiveRoomController {
       context,
       false,
       initial: [
-        RichTextItem.fromStart(
+        RichTextItem(
           '@${item.name} ',
           rawText: item.extra.mid.toString(),
           type: .at,

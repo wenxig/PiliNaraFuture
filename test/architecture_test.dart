@@ -142,7 +142,9 @@ void main() {
       'routes/web.dart': Source('routes/web.dart', "part 'child.dart';"),
       'routes/child.dart': Source('routes/child.dart', "part of 'web.dart';"),
     });
-    expect(graph.violations, isEmpty);
+    expect(graph.violations, [
+      'Dependency cycle: router/entry.dart, routes/[id]/page.dart',
+    ]);
     expect(graph.modules['router'], {'routes': 2});
     expect(graph.sources['routes/[id]/page.dart']!.symbols, [
       'Example',
@@ -195,10 +197,14 @@ void main() {
       '''),
       'http/feed.dart': Source('http/feed.dart', ''),
     });
-    expect(graph.violations, hasLength(3));
     expect(
       graph.violations,
-      everyElement(contains('router/navigation.dart ->')),
+      unorderedEquals([
+        contains('router/navigation.dart -> app/pages.dart'),
+        contains('router/navigation.dart -> pages/home.dart'),
+        contains('router/navigation.dart -> http/feed.dart'),
+        'Dependency cycle: app/pages.dart, pages/home.dart, router/navigation.dart',
+      ]),
     );
   });
 

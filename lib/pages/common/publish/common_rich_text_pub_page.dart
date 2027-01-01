@@ -1,7 +1,6 @@
 import 'dart:io' show File;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
+import 'package:pilinarafuture/common/widgets/composer/controller.dart';
+import 'package:pilinarafuture/common/widgets/composer/field.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart'
     hide CacheManager;
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
@@ -20,6 +19,7 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/domain/composer.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/dynamics/data/images.dart';
@@ -96,12 +96,6 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     _cancelUploads();
     imageList.forEach(_releasePicture);
     super.dispose();
-  }
-
-  @override
-  void didChangeDependencies() {
-    editController.richStyle = null;
-    super.didChangeDependencies();
   }
 
   Widget buildImage(int index, double height) {
@@ -310,14 +304,14 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
         rawText: emote.text!,
         emote: isTextEmote
             ? null
-            : Emote(url: emote.url!, width: width, height: height),
+            : InlineEmote(url: emote.url!, width: width, height: height),
       );
     } else if (emote is Emoticon) {
       onInsertText(
         Style.placeHolder,
         .emoji,
         rawText: emote.emoji!,
-        emote: Emote(url: emote.url!, width: width!, height: height),
+        emote: InlineEmote(url: emote.url!, width: width!, height: height),
       );
     }
   }
@@ -327,7 +321,7 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     final list = <Map<String, dynamic>>[];
     for (final e in editController.items) {
       switch (e.type) {
-        case .text || .composing || .common || .latex:
+        case .text || .common || .latex:
           list.add({"raw_text": e.text, "type": 1, "biz_id": ""});
         case .at:
           list
@@ -347,13 +341,22 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
   late double _mentionOffset = 0;
   MentionItem? get topMentionItem => null;
   Future<void>? onMention([bool fromClick = false]) async {
+    final account = activeAccounts.mainRevision.value;
+    final revision = editController.revision;
+    final selection = editController.selection;
     final res = await DynMentionPanel.onDynMention(
       context,
       offset: _mentionOffset,
       onCachePos: (offset) => _mentionOffset = offset,
       top: topMentionItem,
     );
-    if (!mounted || res == null) return;
+    if (!mounted ||
+        res == null ||
+        activeAccounts.mainRevision.value != account ||
+        editController.revision != revision) {
+      return;
+    }
+    if (selection.isValid) editController.selection = selection;
     for (final item in res) {
       _onInsertUser(item, fromClick);
       fromClick = true;
@@ -374,7 +377,7 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     String text,
     RichTextType type, {
     String? rawText,
-    Emote? emote,
+    InlineEmote? emote,
     String? id,
     bool? fromClick,
   }) {
@@ -384,90 +387,11 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
 
     enablePublish.value = true;
 
-    final oldValue = editController.value;
-    final selection = oldValue.selection;
-
-    if (selection.isValid) {
-      TextEditingDelta delta;
-
-      if (selection.isCollapsed) {
-        if (type == .at && fromClick == false) {
-          delta = RichTextEditingDeltaReplacement(
-            oldText: oldValue.text,
-            replacementText: text,
-            replacedRange: TextRange(
-              start: selection.start - 1,
-              end: selection.end,
-            ),
-            selection: TextSelection.collapsed(
-              offset: selection.start - 1 + text.length,
-            ),
-            composing: TextRange.empty,
-            rawText: rawText,
-            type: type,
-            emote: emote,
-            id: id,
-          );
-        } else {
-          delta = RichTextEditingDeltaInsertion(
-            oldText: oldValue.text,
-            textInserted: text,
-            insertionOffset: selection.start,
-            selection: TextSelection.collapsed(
-              offset: selection.start + text.length,
-            ),
-            composing: TextRange.empty,
-            rawText: rawText,
-            type: type,
-            emote: emote,
-            id: id,
-          );
-        }
-      } else {
-        delta = RichTextEditingDeltaReplacement(
-          oldText: oldValue.text,
-          replacementText: text,
-          replacedRange: selection,
-          selection: TextSelection.collapsed(
-            offset: selection.start + text.length,
-          ),
-          composing: TextRange.empty,
-          rawText: rawText,
-          type: type,
-          emote: emote,
-          id: id,
-        );
-      }
-
-      final newValue = delta.apply(oldValue);
-
-      if (oldValue == newValue) {
-        return;
-      }
-
-      editController
-        ..syncRichText(delta)
-        ..value = newValue;
-    } else {
-      editController.items
-        ..clear()
-        ..add(
-          RichTextItem(
-            type: type,
-            text: text,
-            rawText: rawText,
-            range: TextRange(start: 0, end: text.length),
-            emote: emote,
-            id: id,
-          ),
-        );
-      editController.value = TextEditingValue(
-        text: text,
-        selection: TextSelection.collapsed(offset: text.length),
-      );
-    }
-
-    key.currentState?.scheduleShowCaretOnScreen(withAnimation: true);
+    editController.insert(
+      RichTextItem(text, type: type, rawText: rawText, emote: emote, id: id),
+      replaceAt: type == .at && fromClick == false,
+    );
+    key.currentState?.revealCaret();
   }
 
   @override

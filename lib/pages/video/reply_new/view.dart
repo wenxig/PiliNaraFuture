@@ -3,13 +3,11 @@ import 'dart:io';
 import 'dart:math' show max;
 
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart' hide TextField;
+import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart'
-    show RichTextType, RichTextEditingDeltaReplacement;
-import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
+import 'package:pilinarafuture/common/widgets/composer/field.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
@@ -20,6 +18,7 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/png.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/composer.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
@@ -429,13 +428,15 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
 
   Future<void> _latexify() async {
     // value.text is the display space (\uFFFC per emote), the same space
-    // _replaceBlocks applies deltas in; formula spans hold no items, so the
-    // text there is byte-equivalent to rawText.
+    // used for the formula offsets. Never consume a mention or an emote.
     final rawText = editController.value.text;
     if (rawText.trim().isEmpty) return;
 
     final (spans, warnings) = LatexToUnicode.convertSpans(rawText);
-    if (spans.isEmpty) {
+    final formulas = spans
+        .where((span) => !editController.overlaps(span.start, span.end))
+        .toList(growable: false);
+    if (formulas.isEmpty) {
       SmartDialog.showToast(
         warnings.isEmpty
             ? tr('pages.video.reply_new.view.showtoast_0447cbc2')
@@ -446,7 +447,18 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
       return;
     }
 
-    _replaceBlocks(spans, rawText);
+    for (final span in formulas.reversed) {
+      editController.replace(
+        span.start,
+        span.end,
+        RichTextItem(
+          span.converted,
+          type: .latex,
+          rawText: rawText.substring(span.start, span.end),
+        ),
+      );
+    }
+    key.currentState?.revealCaret();
     _latexOn.value = true;
     if (warnings.isNotEmpty) {
       SmartDialog.showToast(
@@ -458,62 +470,16 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
   }
 
   void _unlatexify() {
-    // id 'latex' marks blocks created by _latexify.
-    final blocks = editController.items
-        .where((e) => e.type == .latex)
-        .toList(growable: false);
-    if (blocks.isEmpty) {
-      _latexOn.value = false;
-      return;
-    }
-    for (final item in blocks.reversed) {
-      final oldValue = editController.value;
-      final delta = RichTextEditingDeltaReplacement(
-        oldText: oldValue.text,
-        replacementText: item.rawText,
-        replacedRange: TextRange(start: item.range.start, end: item.range.end),
-        selection: TextSelection.collapsed(
-          offset: item.range.start + item.rawText.length,
-        ),
-        composing: TextRange.empty,
-        type: RichTextType.text,
+    for (final item in editController.items.reversed) {
+      if (item.type != .latex) continue;
+      editController.replace(
+        item.start,
+        item.end,
+        RichTextItem(item.rawText),
       );
-      final newValue = delta.apply(oldValue);
-      if (oldValue == newValue) continue;
-      editController
-        ..syncRichText(delta)
-        ..value = newValue;
     }
     _latexOn.value = false;
-  }
-
-  /// Replaces each formula span with a locked common-type block: the
-  /// rendered Unicode goes into the block text, the LaTeX source into its
-  /// rawText, and id 'latex' marks the block for toggling back.
-  void _replaceBlocks(
-    List<({int start, int end, String converted})> spans,
-    String rawText,
-  ) {
-    for (final span in spans.reversed) {
-      final oldValue = editController.value;
-      final source = rawText.substring(span.start, span.end);
-      final delta = RichTextEditingDeltaReplacement(
-        oldText: oldValue.text,
-        replacementText: span.converted,
-        replacedRange: TextRange(start: span.start, end: span.end),
-        selection: TextSelection.collapsed(
-          offset: span.start + span.converted.length,
-        ),
-        composing: TextRange.empty,
-        type: RichTextType.latex,
-        rawText: source,
-      );
-      final newValue = delta.apply(oldValue);
-      if (oldValue == newValue) continue;
-      editController
-        ..syncRichText(delta)
-        ..value = newValue;
-    }
+    key.currentState?.revealCaret();
   }
 
   @override

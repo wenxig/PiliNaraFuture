@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'contracts/api.dart';
-import 'contracts/motion.dart';
-
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:collection/collection.dart';
+
+import 'contracts/api.dart';
+import 'contracts/motion.dart';
 
 const _prefix = 'package:pilinarafuture/';
 
@@ -172,18 +172,6 @@ final class Architecture {
     }
   }
 
-  static const _foundation = {
-    ..._models,
-    'domain',
-    'observability',
-    'runtime',
-    'design',
-    'http',
-    'storage',
-    'settings',
-    'grpc',
-  };
-
   static String? _featureLayer(String path) {
     final parts = path.split('/');
     return parts.length >= 4 && parts.first == 'features' ? parts[2] : null;
@@ -276,13 +264,7 @@ final class Architecture {
       }
     }
     for (final cycle in cycles) {
-      if (cycle.any(
-        (f) =>
-            _foundation.contains(moduleOf(f)) ||
-            _featureLayer(f) != null && _featureLayer(f) != 'presentation',
-      )) {
-        yield 'Dependency cycle: ${cycle.join(", ")}';
-      }
+      yield 'Dependency cycle: ${cycle.join(", ")}';
     }
   }
 
