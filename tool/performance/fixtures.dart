@@ -5,21 +5,22 @@ import 'dart:typed_data';
 import 'package:fixnum/fixnum.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/skeleton/dynamic_card.dart';
 import 'package:pilinarafuture/common/skeleton/skeleton.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, Member, Content;
 import 'package:pilinarafuture/models/model_rec_video_item.dart';
 import 'package:pilinarafuture/models_new/live/live_danmaku/danmaku_msg.dart';
 import 'package:pilinarafuture/observability/report.dart';
-import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/chat_panel.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
 late final Directory _sandbox;
@@ -78,7 +79,8 @@ DanmakuMsg _message(int i) => DanmakuMsg(
 /// Keep inputs and controllers outside the timed interval. No login, network
 /// transport, production cache or persisted preferences are initialized.
 class ScrollFixture with DynMixin {
-  ScrollFixture(this.scene);
+  ScrollFixture(this.scene, {this.homeCard});
+  final Widget Function(RcmdVideoItemModel)? homeCard;
   final Scene scene;
   final controller = ScrollController();
   static const cases = [
@@ -107,7 +109,8 @@ class ScrollFixture with DynMixin {
             crossAxisSpacing: 8,
             mainAxisSpacing: 8,
           ),
-          itemBuilder: (_, i) => VideoCardV(videoItem: videos[i]),
+          itemBuilder: (_, i) =>
+              homeCard?.call(videos[i]) ?? VideoCardV(videoItem: videos[i]),
         );
       case Scene.comments:
         final replies = List.generate(240, _comment);

@@ -1,12 +1,14 @@
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:material_ui/material_ui.dart';
 
 class PBadge extends StatelessWidget {
   final String? text;
 
   final bool isStack;
+  final int? maxLines;
   final double? top;
   final double? right;
   final double? bottom;
@@ -30,6 +32,7 @@ class PBadge extends StatelessWidget {
     this.type = PBadgeType.primary,
     this.size = PBadgeSize.medium,
     this.isStack = true,
+    this.maxLines,
     this.fontSize = 11,
     this.isBold = true,
     this.textScaleFactor,
@@ -96,6 +99,8 @@ class PBadge extends StatelessWidget {
       ),
       child: Text(
         text!,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
         textScaler: textScaleFactor != null ? .linear(textScaleFactor!) : null,
         style: TextStyle(
           height: 1,

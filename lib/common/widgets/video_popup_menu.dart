@@ -574,17 +574,13 @@ class VideoPopupMenu extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Builder(
-      builder: (context) => IconButton(
-        padding: EdgeInsets.zero,
-        onPressed: () => _showPopupMenu(context),
-        icon: Icon(
-          Icons.more_vert_outlined,
-          color: Theme.of(context).colorScheme.outline,
-          size: iconSize,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => IconButton(
+    padding: EdgeInsets.zero,
+    onPressed: () => _showPopupMenu(context),
+    icon: Icon(
+      Icons.more_vert_outlined,
+      color: ColorScheme.of(context).outline,
+      size: iconSize,
+    ),
+  );
 }

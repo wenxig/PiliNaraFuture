@@ -99,23 +99,28 @@ class NetworkImgLayer extends StatelessWidget {
     required bool isEmote,
     required bool isAvatar,
   }) {
-    return Container(
+    final shade = reduce ? reduceLuxColor : null;
+    return SizedBox(
       width: width,
       height: height,
-      clipBehavior: isEmote ? Clip.none : Clip.antiAlias,
-      decoration: BoxDecoration(
-        shape: isAvatar ? BoxShape.circle : BoxShape.rectangle,
-        color: ColorScheme.of(context).onInverseSurface.withValues(alpha: 0.4),
-        borderRadius: isEmote || isAvatar ? null : borderRadius,
-      ),
-      child: Center(
-        child: Image.asset(
-          isAvatar ? Assets.avatarPlaceHolder : Assets.loading,
-          width: width,
-          height: height,
-          cacheWidth: width.cacheSize(context),
-          colorBlendMode: reduce ? BlendMode.modulate : null,
-          color: reduce ? reduceLuxColor : null,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: isAvatar ? BoxShape.circle : BoxShape.rectangle,
+          color: ColorScheme.of(context).onInverseSurface.withValues(alpha: .4),
+          borderRadius: isEmote || isAvatar ? null : borderRadius,
+          // Paint the placeholder with its background so the decoration can
+          // supply the clip without an extra image widget and clipping layer.
+          image: DecorationImage(
+            image: ResizeImage.resizeIfNeeded(
+              width.cacheSize(context),
+              null,
+              AssetImage(isAvatar ? Assets.avatarPlaceHolder : Assets.loading),
+            ),
+            fit: BoxFit.scaleDown,
+            colorFilter: shade == null
+                ? null
+                : ColorFilter.mode(shade, BlendMode.modulate),
+          ),
         ),
       ),
     );

@@ -1,5 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:pilinarafuture/design/motion/tokens.dart';
@@ -47,6 +48,36 @@ class _Order<T> {
       last = index;
     }
     return true;
+  }
+}
+
+/// Move through consecutive grid slots, including row wraps. Using the
+/// delegate's geometry keeps RTL, spacing and interrupted moves consistent.
+final class _SlotMotion extends Animatable<Offset> {
+  _SlotMotion(this.layout, int index, this.from, this.to)
+    : base = layout.getGeometryForChildIndex(index);
+  final SliverGridLayout layout;
+  final SliverGridGeometry base;
+  final double from, to;
+
+  Offset _origin(int index) {
+    final g = layout.getGeometryForChildIndex(index);
+    return Offset(g.crossAxisOffset, g.scrollOffset);
+  }
+
+  @override
+  Offset transform(double t) {
+    final slot = lerpDouble(from, to, t)!;
+    final lower = slot.floor();
+    final p = Offset.lerp(_origin(lower), _origin(slot.ceil()), slot - lower)!;
+    return Offset(
+      base.crossAxisExtent == 0
+          ? 0
+          : (p.dx - base.crossAxisOffset) / base.crossAxisExtent,
+      base.mainAxisExtent == 0
+          ? 0
+          : (p.dy - base.scrollOffset) / base.mainAxisExtent,
+    );
   }
 }
 
@@ -155,11 +186,6 @@ class _ReflowGridState<T> extends State<ReflowGrid<T>>
         if (size == current) return grid;
         size = current;
         final layout = widget.gridDelegate.getLayout(constraints);
-        Offset origin(int i) {
-          final g = layout.getGeometryForChildIndex(i);
-          return Offset(g.crossAxisOffset, g.scrollOffset);
-        }
-
         final order = _display;
         return grid = SliverGrid.builder(
           gridDelegate: widget.gridDelegate,
@@ -171,35 +197,36 @@ class _ReflowGridState<T> extends State<ReflowGrid<T>>
               widget.onEnd?.call();
             }
             final item = order.items[index];
-            final leaving = !_target.indexes.containsKey(item);
             final key = order.unique ? ObjectKey(item) : ValueKey(index);
-            final base = origin(index);
-            return AnimatedBuilder(
+            final start = _starts?[item];
+            final target = start == null ? index : _target.indexes[item];
+            final leaving = target == null;
+            final slot = (target ?? index).toDouble();
+            final alpha = leaving ? 0.0 : 1.0;
+            final position =
+                start != null && (start.slot != slot || slot != index)
+                ? _progress.drive(_SlotMotion(layout, index, start.slot, slot))
+                : const AlwaysStoppedAnimation(Offset.zero);
+            final opacity = start != null && start.opacity != alpha
+                ? _progress.drive(
+                    Tween<double>(begin: start.opacity, end: alpha),
+                  )
+                : (leaving
+                      ? kAlwaysDismissedAnimation
+                      : kAlwaysCompleteAnimation);
+            return SlideTransition(
               key: key,
-              animation: _starts == null ? kAlwaysCompleteAnimation : _motion,
-              child: widget.itemBuilder(context, item),
-              builder: (context, child) {
-                final pose = _pose(item, index);
-                final lower = pose.slot.floor();
-                final offset = pose.slot == index
-                    ? Offset.zero
-                    : Offset.lerp(
-                            origin(lower),
-                            origin(pose.slot.ceil()),
-                            pose.slot - lower,
-                          )! -
-                          base;
-                return Transform.translate(
-                  offset: offset,
-                  child: IgnorePointer(
-                    ignoring: leaving,
-                    child: ExcludeSemantics(
-                      excluding: leaving,
-                      child: Opacity(opacity: pose.opacity, child: child),
-                    ),
+              position: position,
+              child: IgnorePointer(
+                ignoring: leaving,
+                child: ExcludeSemantics(
+                  excluding: leaving,
+                  child: FadeTransition(
+                    opacity: opacity,
+                    child: widget.itemBuilder(context, item),
                   ),
-                );
-              },
+                ),
+              ),
             );
           },
         );

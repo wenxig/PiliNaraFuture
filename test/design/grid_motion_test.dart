@@ -63,6 +63,30 @@ void main() {
     ),
   );
 
+  testWidgets('a removal drives only moving slots and the leaving opacity', (
+    t,
+  ) async {
+    await t.pumpWidget(grid());
+    SlideTransition slide(int id) => t.widget<SlideTransition>(
+      find.ancestor(of: tile(id), matching: find.byType(SlideTransition)).first,
+    );
+    FadeTransition fade(int id) => t.widget<FadeTransition>(
+      find.ancestor(of: tile(id), matching: find.byType(FadeTransition)).first,
+    );
+    final retained = t.element(tile(2));
+    expect(slide(4).position, isA<AlwaysStoppedAnimation<Offset>>());
+    rows.removeAt(3);
+    await t.pumpWidget(grid());
+    expect(slide(2).position, isA<AlwaysStoppedAnimation<Offset>>());
+    expect(slide(4).position, isNot(isA<AlwaysStoppedAnimation<Offset>>()));
+    expect(fade(4).opacity, same(kAlwaysCompleteAnimation));
+    await t.pump(const Duration(milliseconds: 65));
+    expect(fade(3).opacity.value, inExclusiveRange(0, 1));
+    expect(t.element(tile(2)), same(retained));
+    await t.pumpAndSettle();
+    expect(t.element(tile(2)), same(retained));
+    expect(slide(4).position, isA<AlwaysStoppedAnimation<Offset>>());
+  });
   testWidgets(
     'a removal shifts survivors without rebuilding cards on ticks and can be interrupted',
     (t) async {
