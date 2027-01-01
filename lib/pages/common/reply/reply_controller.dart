@@ -89,6 +89,17 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
   Int64? upMid;
   String? nextOffset;
   final _seenOffsets = <String>{};
+  final paginationError = signal<Failure?>(null);
+
+  @override
+  void onPaginationFailure(Failure error) => paginationError.value = error;
+
+  @override
+  void applyPage(bool isRefresh, Success<R> response) {
+    super.applyPage(isRefresh, response);
+    paginationError.value = null;
+  }
+
   SubjectControl? subjectControl;
   late bool hasUpTop = false;
 
@@ -171,6 +182,7 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
 
   @override
   Future<void> onRefresh() {
+    paginationError.value = null;
     _seenOffsets.clear();
     nextOffset = null;
     subjectControl = null;

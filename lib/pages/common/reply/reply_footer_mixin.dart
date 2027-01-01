@@ -1,9 +1,11 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show FoldCard;
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
-import 'package:material_ui/material_ui.dart';
 
 mixin ReplyFooterMixin<T extends StatefulWidget, R> on State<T> {
   late EdgeInsets padding;
@@ -16,13 +18,29 @@ mixin ReplyFooterMixin<T extends StatefulWidget, R> on State<T> {
     padding = MediaQuery.viewPaddingOf(context);
   }
 
-  Widget buildFooter() {
-    final fold = controller.foldCard;
-    if (fold != null) return _buildFoldItem(fold);
-
-    controller.onLoadMore();
-    return buildEndItem();
-  }
+  Widget buildFooter() => SignalBuilder(
+    builder: (_) {
+      final fold = controller.foldCard;
+      if (fold != null) return _buildFoldItem(fold);
+      if (controller.paginationError.value != null) {
+        return Padding(
+          padding: EdgeInsets.only(bottom: padding.bottom),
+          child: SizedBox(
+            height: 125,
+            child: Center(
+              child: TextButton.icon(
+                onPressed: controller.onLoadMore,
+                icon: const Icon(Icons.refresh),
+                label: Text(tr('collection.retry')),
+              ),
+            ),
+          ),
+        );
+      }
+      controller.onLoadMore();
+      return buildEndItem();
+    },
+  );
 
   Widget _buildFoldItem(FoldCard fold) {
     return Container(

@@ -3,6 +3,7 @@ import 'dart:collection';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
@@ -11,6 +12,7 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo;
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
+import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
@@ -19,9 +21,32 @@ import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 class _Controller extends MainReplyController {
   _Controller() : super((oid: 1, replyType: 1, playback: null));
   late MainListReply result;
+  Failure? failure;
+  int requests = 0;
 
   @override
-  Future<LoadingState<MainListReply>> customGetData() async => Success(result);
+  Future<LoadingState<MainListReply>> customGetData() async {
+    requests++;
+    return failure ?? Success(result);
+  }
+}
+
+class _Footer extends StatefulWidget {
+  const _Footer(this.controller);
+  final _Controller controller;
+
+  @override
+  State<_Footer> createState() => _FooterState();
+}
+
+class _FooterState extends State<_Footer>
+    with ReplyFooterMixin<_Footer, MainListReply> {
+  @override
+  _Controller get controller => widget.controller;
+  @override
+  ColorScheme get colorScheme => Theme.of(context).colorScheme;
+  @override
+  Widget build(BuildContext context) => buildFooter();
 }
 
 class _Focused extends VideoReplyController {
@@ -227,6 +252,52 @@ void main() {
     },
   );
 
+  testWidgets('错误页脚不会在重建时重复请求，手动重试成功后回到末尾', (tester) async {
+    final controller = _Controller()..failure = const Failure('offline');
+    Widget page() => MaterialApp(home: Scaffold(body: _Footer(controller)));
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.refresh), findsOneWidget);
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    expect(controller.requests, 1);
+    controller
+      ..failure = null
+      ..result = MainListReply(replies: [ReplyInfo(id: Int64(2))]);
+    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pumpAndSettle();
+    expect(controller.requests, 2);
+    expect(controller.isEnd, isTrue);
+    expect(find.byIcon(Icons.refresh), findsNothing);
+  });
+  test('分页失败保留已读行和游标，重试成功后撤下入口，取消不会出现错误', () async {
+    final controller = _Controller();
+    final first = ReplyInfo(id: Int64.ONE);
+    controller.result = MainListReply(replies: [first])
+      ..ensureSubjectControl().count = Int64(9)
+      ..ensurePaginationReply().nextOffset = 'second';
+    await controller.queryData();
+    const failure = Failure('offline', kind: FailureKind.network);
+    controller.failure = failure;
+    await controller.onLoadMore();
+    expect(controller.paginationError.peek(), same(failure));
+    expect(controller.loadingState.peek().data!.single, same(first));
+    expect(controller.nextOffset, 'second');
+    expect(controller.isEnd, isFalse);
+    controller
+      ..failure = null
+      ..result = (MainListReply(replies: [ReplyInfo(id: Int64(2))])
+        ..ensureSubjectControl().count = Int64(9)
+        ..ensurePaginationReply().nextOffset = 'third');
+    await controller.onLoadMore();
+    expect(controller.paginationError.peek(), isNull);
+    expect(controller.loadingState.peek().data!.first, same(first));
+    expect(controller.loadingState.peek().data!, hasLength(2));
+    controller.failure = const Failure(null, kind: FailureKind.cancelled);
+    await controller.onLoadMore();
+    expect(controller.paginationError.peek(), isNull);
+    expect(controller.nextOffset, 'third');
+  });
   test('置顶、页内和跨页重复保留首次出现的评论，重复页后可以继续加载和刷新', () async {
     final controller = _Controller();
     ReplyInfo reply(int id) => ReplyInfo(id: Int64(id));

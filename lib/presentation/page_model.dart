@@ -107,13 +107,21 @@ mixin PageQuery<R, T> on RefreshImplMixin {
           }
         },
       );
-      if (!attempt.current || disposed || !isRefresh) return;
+      if (!attempt.current || disposed) return;
       if (result case final Failure error
           when error.kind != FailureKind.cancelled) {
-        if (!handleError(error.errMsg)) loadingState.value = error;
+        if (!isRefresh) {
+          onPaginationFailure(error);
+        } else if (!handleError(error.errMsg)) {
+          loadingState.value = error;
+        }
       }
     });
   }
+
+  // The current rows remain usable when a later page fails. Views with a
+  // footer may offer a retry without converting the whole list to a failure.
+  void onPaginationFailure(Failure error) {}
 
   void applyPage(bool isRefresh, Success<R> response);
 
