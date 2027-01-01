@@ -149,7 +149,8 @@ videoButtons(BuildContext context, CommonIntroController introController) {
           );
         },
       ),
-    if (!isFileSource && (kDebugMode || plPlayerController.enableSponsorBlock))
+    if (!isFileSource &&
+        (kDebugMode || plPlayerController.blockConfig.enableSponsorBlock))
       PlayerLayoutControl.sponsorSubmit: SizedBox(
         width: playerBtnWidth,
         height: playerBtnHeight,
@@ -164,7 +165,7 @@ videoButtons(BuildContext context, CommonIntroController introController) {
           ),
         ),
       ),
-    if (plPlayerController.enableBlock)
+    if (plPlayerController.blockConfig.enableBlock)
       PlayerLayoutControl.sponsorInfo: SignalBuilder(
         builder: (_) => videoDetailCtr.segmentProgressList.isNotEmpty
             ? SizedBox(

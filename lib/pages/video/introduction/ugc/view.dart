@@ -443,7 +443,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
       );
     }
 
-    if (videoDetailCtr.plPlayerController.enableSponsorBlock) {
+    if (videoDetailCtr.plPlayerController.blockConfig.enableSponsorBlock) {
       return SignalBuilder(builder: (_) => child());
     }
     return child();
@@ -563,7 +563,8 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
 
   Reupload? _reupload() {
     final detail = videoDetailCtr;
-    if (!detail.ownsPlayback || !detail.plPlayerController.enableSponsorBlock) {
+    if (!detail.ownsPlayback ||
+        !detail.plPlayerController.blockConfig.enableSponsorBlock) {
       return null;
     }
     final milliseconds =
@@ -579,7 +580,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           mounted &&
           identical(videoDetailCtr, detail) &&
           source() &&
-          detail.plPlayerController.enableSponsorBlock,
+          detail.plPlayerController.blockConfig.enableSponsorBlock,
     );
   }
 

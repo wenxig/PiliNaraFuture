@@ -1,7 +1,8 @@
-import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
-import 'package:pilinarafuture/pages/danmaku/mask/geometry.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/features/danmaku/rendering/mask/frame.dart';
+import 'package:pilinarafuture/features/danmaku/rendering/mask/geometry.dart';
 
 typedef DanmakuMaskInputs = ({Size videoSize, Matrix4 videoToLayer});
 

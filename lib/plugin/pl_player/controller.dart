@@ -36,6 +36,7 @@ import 'package:pilinarafuture/features/player/domain/double_tap_seek_layout.dar
 import 'package:pilinarafuture/features/player/domain/double_tap_type.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/domain/speed_lock_hint.dart';
+import 'package:pilinarafuture/features/segments/application/policy.dart';
 import 'package:pilinarafuture/features/video/data/history.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
@@ -50,7 +51,6 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/platform/android_pip.dart';
 import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
@@ -106,7 +106,8 @@ import 'package:pilinarafuture/utils/video_utils.dart';
 typedef PlayCallback = Future<void>? Function();
 typedef PlayerInitCallback = Future<void> Function();
 
-class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
+class PlPlayerController with AudioNormalizationMixin {
+  late final blockConfig = SegmentPolicy(prefs);
   Player? _videoPlayerController;
   VideoController? _videoController;
 

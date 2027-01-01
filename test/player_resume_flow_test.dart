@@ -10,6 +10,8 @@ import 'package:media_kit/media_kit.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/segments/application/policy.dart';
+import 'package:pilinarafuture/features/segments/presentation/skip_controls.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
@@ -25,7 +27,6 @@ import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
-import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
@@ -167,7 +168,7 @@ class _Player extends Fake implements NativePlayer {
   }
 }
 
-class _BlockController with BlockMixin {
+class _BlockController with SegmentPlaybackMixin {
   _BlockController(this.controller, this.resume, this.player);
   final pending = <Completer<LoadingState<List<SegmentItemModel>>>>[];
   @override
@@ -185,7 +186,7 @@ class _BlockController with BlockMixin {
   @override
   final _Player player;
   @override
-  BlockConfigMixin get blockConfig => controller;
+  SegmentPolicy get blockConfig => controller.blockConfig;
   @override
   bool get canAutoSkip => !controller.processing && !resume.hasUserTarget;
   @override

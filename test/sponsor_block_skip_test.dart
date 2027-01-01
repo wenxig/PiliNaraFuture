@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'package:pilinarafuture/features/segments/application/policy.dart';
+import 'package:pilinarafuture/features/segments/presentation/skip_controls.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
-import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 
 class _FakePlayer extends Fake implements Player {
   _FakePlayer({
@@ -47,7 +48,7 @@ class _FakePlayer extends Fake implements Player {
   Future<void> close() => positions.close();
 }
 
-class _FakeBlockConfig extends Fake implements BlockConfigMixin {
+class _FakeBlockConfig extends Fake implements SegmentPolicy {
   _FakeBlockConfig({this.skipWhenSeekInto = false});
 
   bool skipWhenSeekInto;
@@ -59,7 +60,7 @@ class _FakeBlockConfig extends Fake implements BlockConfigMixin {
   bool get enableBlock => true;
 }
 
-class _TestBlockController with BlockMixin {
+class _TestBlockController with SegmentPlaybackMixin {
   _TestBlockController(this.player, this.blockConfig);
 
   @override

@@ -414,7 +414,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         if (introController case final UgcIntroController intro) {
           intro.updateIndex();
         }
-        if (player.enableSponsorBlock &&
+        if (player.blockConfig.enableSponsorBlock &&
             videoDetailController.segmentList.isNotEmpty) {
           videoDetailController.initSkip();
         }
@@ -788,7 +788,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     introController.startTimer();
 
     // 重新恢复 SponsorBlock (针对常规导航返回)
-    if (videoDetailController.plPlayerController.enableSponsorBlock &&
+    if (videoDetailController
+            .plPlayerController
+            .blockConfig
+            .enableSponsorBlock &&
         videoDetailController.segmentList.isNotEmpty) {
       videoDetailController.initSkip();
     }
@@ -2079,7 +2082,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                     videoDetailController.bvid == widget.args['bvid'])
               Positioned.fill(child: playerCoverTarget(tag)),
 
-            if (videoDetailController.plPlayerController.enableBlock ||
+            if (videoDetailController
+                    .plPlayerController
+                    .blockConfig
+                    .enableBlock ||
                 videoDetailController.continuePlayingPart)
               Positioned(
                 left: 16,

@@ -4,11 +4,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/presentation/download_speed.dart';
+import 'package:pilinarafuture/features/segments/application/policy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/bottom_control.dart';
 import 'package:pilinarafuture/state/signals.dart';
+
+class _Disabled extends Fake implements SegmentPolicy {
+  @override
+  bool get enableBlock => false;
+}
 
 class _Player extends Fake implements PlPlayerController {
   @override
@@ -18,7 +24,7 @@ class _Player extends Fake implements PlPlayerController {
   @override
   bool get usesFullscreenLayout => isFullScreen.value;
   @override
-  bool get enableBlock => false;
+  final blockConfig = _Disabled();
   @override
   bool get showViewPoints => false;
   @override

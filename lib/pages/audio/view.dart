@@ -101,7 +101,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
     return SimpleScaffold(
       appBar: AppBar(
         actions: [
-          if (_controller.enableSponsorBlock)
+          if (_controller.blockConfig.enableSponsorBlock)
             SignalBuilder(
               builder: (_) {
                 if (_controller.segmentProgressList.isNotEmpty) {
@@ -520,7 +520,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
         onSeek: _onSeek,
       ),
     );
-    if (_controller.enableSponsorBlock) {
+    if (_controller.blockConfig.enableSponsorBlock) {
       child = Stack(
         children: [
           child,

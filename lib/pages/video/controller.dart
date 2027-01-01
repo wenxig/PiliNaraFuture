@@ -23,12 +23,15 @@ import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/audio/presentation/navigation.dart';
 import 'package:pilinarafuture/features/chat/application/playback.dart';
+import 'package:pilinarafuture/features/danmaku/rendering/mask/controller.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/presentation/first_frame.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/features/segments/application/drafts.dart';
+import 'package:pilinarafuture/features/segments/application/policy.dart';
 import 'package:pilinarafuture/features/segments/application/preview.dart';
+import 'package:pilinarafuture/features/segments/presentation/skip_controls.dart';
 import 'package:pilinarafuture/features/subtitles/application/library.dart';
 import 'package:pilinarafuture/features/subtitles/application/session.dart';
 import 'package:pilinarafuture/features/subtitles/data/source.dart';
@@ -70,8 +73,6 @@ import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
 import 'package:pilinarafuture/models_new/video/video_stein_edgeinfo/data.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
-import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
-import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/end_screen_state.dart';
 import 'package:pilinarafuture/pages/video/medialist/view.dart';
 import 'package:pilinarafuture/pages/video/note/view.dart';
@@ -110,7 +111,7 @@ import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
 class VideoDetailController extends ViewModel
-    with BlockMixin, RetainedSession
+    with SegmentPlaybackMixin, RetainedSession
     implements MiniPlayerSource {
   /// 路由传参
   VideoDetailController(
@@ -454,13 +455,13 @@ class VideoDetailController extends ViewModel
   }
 
   void _initLocalSkipIfNeeded() {
-    if (plPlayerController.enableBlock) {
+    if (blockConfig.enableBlock) {
       resetBlock();
       if (entry.segments case final list? when list.isNotEmpty) {
         final isPgc = entry.ep != null;
         if (isPgc
-            ? plPlayerController.enablePgcSkip
-            : plPlayerController.enableSponsorBlock) {
+            ? blockConfig.enablePgcSkip
+            : blockConfig.enableSponsorBlock) {
           handleSBData(list, useBlockConfig: !isPgc, isBlockSource: !isPgc);
         }
       }
@@ -731,7 +732,7 @@ class VideoDetailController extends ViewModel
   @override
   int? get timeLength => data.timeLength;
   @override
-  BlockConfigMixin get blockConfig => plPlayerController;
+  SegmentPolicy get blockConfig => plPlayerController.blockConfig;
   @override
   Player? get player => plPlayerController.videoPlayerController;
   @override
@@ -1026,7 +1027,7 @@ class VideoDetailController extends ViewModel
 
     if (!loaded || !current()) return;
 
-    if (plPlayerController.enableBlock) {
+    if (blockConfig.enableBlock) {
       initSkip();
     }
     if (plPlayerController.showDmChart &&
@@ -1180,7 +1181,7 @@ class VideoDetailController extends ViewModel
     );
     if (!isCurrent()) return;
 
-    if (plPlayerController.enableSponsorBlock && isBlock && !fromReset) {
+    if (blockConfig.enableSponsorBlock && isBlock && !fromReset) {
       querySponsorBlock(bvid: bvid, cid: cid.value);
     }
     if (network != null && needsProfile) {
@@ -1269,7 +1270,7 @@ class VideoDetailController extends ViewModel
         _initialProgressSelected = true;
       }
 
-      if (!isUgc && !fromReset && plPlayerController.enablePgcSkip) {
+      if (!isUgc && !fromReset && blockConfig.enablePgcSkip) {
         if (data.clipInfoList case final clipInfoList?) {
           resetBlock();
           handleSBData(clipInfoList);
@@ -1329,8 +1330,7 @@ class VideoDetailController extends ViewModel
             await initPlayerIfNeeded(autoFullScreenFlag);
           } else {
             // 从 PiP 返回时，重新初始化 SponsorBlock
-            if (plPlayerController.enableSponsorBlock &&
-                segmentList.isNotEmpty) {
+            if (blockConfig.enableSponsorBlock && segmentList.isNotEmpty) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 initSkip();
               });
@@ -1443,7 +1443,7 @@ class VideoDetailController extends ViewModel
         await initPlayerIfNeeded(autoFullScreenFlag);
       } else {
         // 从 PiP 返回时，播放器已在运行，但需要重新初始化 SponsorBlock 的跳过监听器
-        if (plPlayerController.enableSponsorBlock && segmentList.isNotEmpty) {
+        if (blockConfig.enableSponsorBlock && segmentList.isNotEmpty) {
           // 等待播放器就绪
           WidgetsBinding.instance.addPostFrameCallback((_) {
             initSkip();
@@ -1562,7 +1562,7 @@ class VideoDetailController extends ViewModel
   _resolveLocalSkipSegments(DownloadPlaybackMeta meta) {
     final clipInfo = meta.clipInfo;
     if (entry.ep != null &&
-        plPlayerController.enablePgcSkip &&
+        blockConfig.enablePgcSkip &&
         clipInfo != null &&
         clipInfo.items.isNotEmpty) {
       return (
@@ -1572,7 +1572,7 @@ class VideoDetailController extends ViewModel
       );
     }
     final sponsorBlock = meta.sponsorBlock;
-    if (plPlayerController.enableSponsorBlock &&
+    if (blockConfig.enableSponsorBlock &&
         sponsorBlock != null &&
         sponsorBlock.items.isNotEmpty) {
       return (
@@ -2276,7 +2276,7 @@ class VideoDetailController extends ViewModel
   @pragma('vm:notify-debugger-on-exception')
   bool onSkipSegment() {
     try {
-      if (plPlayerController.enableBlock) {
+      if (blockConfig.enableBlock) {
         if (listData.lastOrNull case final SegmentModel item) {
           onSkip(item);
           onRemoveItem(item);

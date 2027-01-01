@@ -17,13 +17,34 @@ final class WebMaskHeader {
   final int segmentCount;
 }
 
-final class WebMaskSegmentIndex {
+abstract interface class _Timed {
+  int get timeMs;
+}
+
+/// Last sample at or before the playhead. Repeated timestamps select the
+/// last replacement. No active frame before the first sample.
+int _atOrBefore(List<_Timed> rows, int positionMs) {
+  var low = 0;
+  var high = rows.length;
+  while (low < high) {
+    final mid = (low + high) >> 1;
+    if (rows[mid].timeMs <= positionMs) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  return low - 1;
+}
+
+final class WebMaskSegmentIndex implements _Timed {
   const WebMaskSegmentIndex({
     required this.timeMs,
     required this.start,
     required this.end,
   });
 
+  @override
   final int timeMs;
   final int start;
   final int end;
@@ -35,19 +56,8 @@ final class WebMaskIndex {
   final List<WebMaskSegmentIndex> segments;
   final int totalLength;
 
-  int segmentFor(int positionMs) {
-    var low = 0;
-    var high = segments.length;
-    while (low < high) {
-      final mid = (low + high) >> 1;
-      if (segments[mid].timeMs <= positionMs) {
-        low = mid + 1;
-      } else {
-        high = mid;
-      }
-    }
-    return (low - 1).clamp(0, segments.length - 1);
-  }
+  int segmentFor(int positionMs) =>
+      math.max(0, _atOrBefore(segments, positionMs));
 }
 
 final class WebMaskPathData {
@@ -57,7 +67,7 @@ final class WebMaskPathData {
   final List<double> transform;
 }
 
-final class WebMaskFrameData {
+final class WebMaskFrameData implements _Timed {
   const WebMaskFrameData({
     required this.timeMs,
     required this.viewBox,
@@ -66,6 +76,7 @@ final class WebMaskFrameData {
 
   const WebMaskFrameData.invalid(this.timeMs) : viewBox = null, paths = null;
 
+  @override
   final int timeMs;
   final List<double>? viewBox;
   final List<WebMaskPathData>? paths;
@@ -78,19 +89,7 @@ final class WebMaskSegmentData {
 
   final List<WebMaskFrameData> frames;
 
-  int frameFor(int positionMs) {
-    var low = 0;
-    var high = frames.length;
-    while (low < high) {
-      final mid = (low + high) >> 1;
-      if (frames[mid].timeMs <= positionMs) {
-        low = mid + 1;
-      } else {
-        high = mid;
-      }
-    }
-    return low - 1;
-  }
+  int frameFor(int positionMs) => _atOrBefore(frames, positionMs);
 }
 
 WebMaskHeader parseWebMaskHeader(Uint8List bytes) {
@@ -108,18 +107,20 @@ WebMaskHeader parseWebMaskHeader(Uint8List bytes) {
   return WebMaskHeader(segmentCount: segmentCount);
 }
 
-WebMaskIndex parseWebMaskIndex(Uint8List bytes, int totalLength) {
-  final header = parseWebMaskHeader(bytes);
+WebMaskIndex parseWebMaskTable(
+  WebMaskHeader header,
+  Uint8List bytes,
+  int totalLength,
+) {
   final indexEnd = 16 + header.segmentCount * 16;
-  if (bytes.length < indexEnd || indexEnd >= totalLength) {
+  if (bytes.length != indexEnd - 16 || indexEnd >= totalLength) {
     throw const FormatException('Invalid webmask index length');
   }
-
   final data = ByteData.sublistView(bytes);
   final times = List<int>.filled(header.segmentCount, 0);
   final offsets = List<int>.filled(header.segmentCount, 0);
   for (var i = 0; i < header.segmentCount; i++) {
-    final offset = 16 + i * 16;
+    final offset = i * 16;
     final timeMs = data.getInt64(offset, Endian.big);
     final dataOffset = data.getInt64(offset + 8, Endian.big);
     if (timeMs < 0 ||
@@ -164,13 +165,14 @@ WebMaskSegmentData parseWebMaskSegment(Uint8List compressed) {
     final timeMs = data.getInt32(offset + 8, Endian.big);
     final end = offset + 12 + length;
     if (length < _dataUriPrefix.length ||
+        timeMs < 0 ||
         timeMs < lastTimeMs ||
         end > decoded.length) {
       throw const FormatException('Invalid webmask frame');
     }
 
     try {
-      final uri = utf8.decode(decoded.sublist(offset + 12, end));
+      final uri = utf8.decode(Uint8List.sublistView(decoded, offset + 12, end));
       if (!uri.startsWith(_dataUriPrefix)) {
         throw const FormatException('Invalid webmask SVG data URI');
       }
@@ -332,4 +334,3 @@ List<double> _numbers(String source) {
 }
 
 const _identity = <double>[1, 0, 0, 1, 0, 0];
-

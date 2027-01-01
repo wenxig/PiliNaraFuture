@@ -87,12 +87,17 @@ enum Operation {
   danmakuIndex,
   danmakuLayout,
   danmakuMerge,
+  maskIndex,
+  maskSegment,
+  maskDecode,
+  maskOutline,
 }
 
 enum CacheKind {
   replyReview,
   replyAvatar,
   danmakuSegment,
+  maskSegment,
   recommendationBatch,
   searchPreview,
 }

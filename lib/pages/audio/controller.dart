@@ -22,6 +22,8 @@ import 'package:pilinarafuture/features/audio/data/playlist.dart';
 import 'package:pilinarafuture/features/audio/data/stream.dart';
 import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
+import 'package:pilinarafuture/features/segments/application/policy.dart';
+import 'package:pilinarafuture/features/segments/presentation/skip_controls.dart';
 import 'package:pilinarafuture/features/video/application/reactions.dart';
 import 'package:pilinarafuture/features/video/presentation/reactions.dart';
 import 'package:pilinarafuture/grpc/audio.dart';
@@ -38,7 +40,6 @@ import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/main_reply/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
-import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/audio_filters.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
@@ -61,12 +62,7 @@ import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class AudioController extends ViewModel
-    with
-        TripleMixin,
-        FavMixin,
-        BlockConfigMixin,
-        BlockMixin,
-        AudioNormalizationMixin {
+    with TripleMixin, FavMixin, SegmentPlaybackMixin, AudioNormalizationMixin {
   AudioController(
     AudioRequest request, {
     this.player,
@@ -337,7 +333,10 @@ class AudioController extends ViewModel
     duration.value = state.duration.inSeconds;
     playing.value = state.playing;
     _playerStatus = state.playing ? PlayerStatus.playing : PlayerStatus.paused;
-    if (isUgc && enableSponsorBlock && subId.isNotEmpty && oid > Int64.ZERO) {
+    if (isUgc &&
+        blockConfig.enableSponsorBlock &&
+        subId.isNotEmpty &&
+        oid > Int64.ZERO) {
       unawaited(
         querySponsorBlock(
           bvid: IdUtils.av2bv(oid.toInt()),
@@ -663,7 +662,7 @@ class AudioController extends ViewModel
   }
 
   @override
-  BlockConfigMixin get blockConfig => this;
+  late final blockConfig = SegmentPolicy(prefs);
 
   @override
   int get currPosInMilliseconds => player?.state.position.inMilliseconds ?? 0;

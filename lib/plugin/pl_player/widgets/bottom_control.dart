@@ -149,7 +149,7 @@ class BottomControl extends StatelessWidget {
                             : null,
                       ),
                     ),
-                    if (controller.enableBlock &&
+                    if (controller.blockConfig.enableBlock &&
                         videoDetailController.segmentProgressList.isNotEmpty)
                       Positioned(
                         left: 0,
