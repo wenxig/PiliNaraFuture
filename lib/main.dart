@@ -22,6 +22,7 @@ import 'package:pilinarafuture/common/widgets/back_detector.dart';
 import 'package:pilinarafuture/common/widgets/custom_toast.dart';
 import 'package:pilinarafuture/common/widgets/scale_app.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/http/browser_relay.dart';
@@ -269,6 +270,8 @@ class MyApp extends StatelessWidget {
       theme: appTheme.lightTheme,
       darkTheme: appTheme.darkTheme,
       themeMode: appTheme.mode,
+      themeAnimationDuration: AppMotion.duration(context),
+      themeAnimationCurve: AppMotion.out,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       locale: appLocale,
       supportedLocales: appLocales,

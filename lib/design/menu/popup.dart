@@ -4,8 +4,8 @@
 
 // ignore_for_file: prefer_initializing_formals
 
-import 'package:material_ui/material_ui.dart' hide PopupMenuItem;
 import 'package:material_ui/material_ui.dart' as material show PopupMenuItem;
+import 'package:material_ui/material_ui.dart' hide PopupMenuItem;
 
 import 'package:pilinarafuture/design/menu/transition.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
@@ -334,7 +334,7 @@ class CustomPopupMenuItemState<T> extends State<CustomPopupMenuItem<T>> {
             child: AnimatedDefaultTextStyle(
               curve: AppMotion.out,
               style: style,
-              duration: kThemeChangeDuration,
+              duration: AppMotion.duration(context),
               child: IconTheme.merge(
                 data: IconThemeData(
                   size: 20,

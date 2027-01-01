@@ -5,6 +5,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -317,7 +318,10 @@ class _VoteRow extends StatelessWidget {
             color: const Color(0xbb202023),
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: voted ? 1.0 : 0.0),
-              duration: const Duration(milliseconds: 750),
+              duration: AppMotion.duration(
+                context,
+                const Duration(milliseconds: 750),
+              ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: _VoteLine(
@@ -389,11 +393,8 @@ class _VoteLine extends StatelessWidget {
           textScaler: scaler,
         ) +
         (percent == null ? 0 : gap);
-    final stats = TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
+    final stats = EntryFade(
       duration: AppMotion.standard,
-      curve: AppMotion.out,
-      builder: (_, t, child) => Opacity(opacity: t, child: child),
       child: Wrap(
         alignment: WrapAlignment.end,
         spacing: gap,

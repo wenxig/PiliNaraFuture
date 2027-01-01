@@ -2275,7 +2275,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                     return AnimatedOpacity(
                       curve: AppMotion.out,
                       opacity: hint.isNone ? 0.0 : 1.0,
-                      duration: AppMotion.title,
+                      duration: AppMotion.duration(context, AppMotion.title),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -2334,7 +2334,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                   Widget child = AnimatedOpacity(
                     curve: AppMotion.out,
                     opacity: opacity,
-                    duration: AppMotion.title,
+                    duration: AppMotion.duration(context, AppMotion.title),
                     child: Container(
                       decoration: const BoxDecoration(
                         color: Color(0x88000000),
@@ -2411,7 +2411,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 return AnimatedOpacity(
                   curve: AppMotion.out,
                   opacity: plPlayerController.volumeIndicator.value ? 1.0 : 0.0,
-                  duration: AppMotion.title,
+                  duration: AppMotion.duration(context, AppMotion.title),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -2460,7 +2460,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
               builder: (_) => AnimatedOpacity(
                 curve: AppMotion.out,
                 opacity: _brightnessIndicator.value ? 1.0 : 0.0,
-                duration: AppMotion.title,
+                duration: AppMotion.duration(context, AppMotion.title),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
@@ -25,11 +27,8 @@ class VideoEndScreen extends StatelessWidget {
     final player = detail.plPlayerController;
     return MouseRegion(
       cursor: SystemMouseCursors.basic,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutQuart,
-        builder: (_, value, child) => Opacity(opacity: value, child: child),
+      child: EntryFade(
+        duration: AppMotion.layout,
         child: ColoredBox(
           color: const Color(0xED171719),
           child: SafeArea(
@@ -213,8 +212,16 @@ class EndScreenLayout extends StatelessWidget {
                       ),
                     ),
                     TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 1, end: 0),
-                      duration: const Duration(milliseconds: 320),
+                      tween: Tween(
+                        begin: MediaQuery.disableAnimationsOf(context)
+                            ? 0.0
+                            : 1.0,
+                        end: 0,
+                      ),
+                      duration: AppMotion.duration(
+                        context,
+                        const Duration(milliseconds: 320),
+                      ),
                       curve: Curves.easeOutQuart,
                       builder: (_, offset, child) => FractionalTranslation(
                         translation: Offset(offset, 0),

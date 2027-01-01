@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/models/pane_geometry.dart';
 
@@ -322,7 +323,7 @@ class VideoPaneResizerState extends State<VideoPaneResizer> {
                         key: const ValueKey('video-pane-line'),
                         duration: _pressed || _dragging
                             ? Duration.zero
-                            : const Duration(milliseconds: 100),
+                            : AppMotion.duration(context, AppMotion.instant),
                         curve: Curves.easeOut,
                         width: highlighted ? 2 : 1,
                         color: highlighted
@@ -365,7 +366,7 @@ class VideoPaneResizerState extends State<VideoPaneResizer> {
                   child: Center(
                     child: AnimatedContainer(
                       key: const ValueKey('video-pane-handle'),
-                      duration: const Duration(milliseconds: 220),
+                      duration: AppMotion.duration(context, AppMotion.layout),
                       curve: mobileHandleActive
                           ? Curves.easeOutBack
                           : Curves.easeOutCubic,

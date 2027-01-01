@@ -75,7 +75,7 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
           offset: _favNoteController.enableMultiSelect.value
               ? const Offset(0, -1)
               : Offset.zero,
-          duration: const Duration(milliseconds: 150),
+          duration: AppMotion.duration(context, AppMotion.press),
           child: Container(
             padding: .only(bottom: padding.bottom),
             decoration: BoxDecoration(

@@ -1,6 +1,6 @@
-import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/http/browser_relay.dart';
 
 // Match the constructor used by the native conditional export.
@@ -62,7 +62,10 @@ class CachedNetworkImage extends StatelessWidget {
       final content = frame == null
           ? placeholder?.call(context, imageUrl) ?? const SizedBox.shrink()
           : child;
-      if (fadeInDuration == Duration.zero) return content;
+      if (fadeInDuration == Duration.zero ||
+          MediaQuery.disableAnimationsOf(context)) {
+        return content;
+      }
       return AnimatedSwitcher(
         switchInCurve: AppMotion.out,
         switchOutCurve: AppMotion.out.flipped,

@@ -1,10 +1,9 @@
-import 'package:pilinarafuture/design/motion/tokens.dart';
-
 import 'dart:async' show StreamSubscription;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:web/web.dart' as web;
 
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player_web.dart';
 
 class VideoControllerConfiguration {
@@ -160,7 +159,7 @@ class _SubtitleViewState extends State<SubtitleView> {
     return AnimatedContainer(
       curve: AppMotion.out,
       margin: _padding,
-      duration: const Duration(milliseconds: 100),
+      duration: AppMotion.duration(context, AppMotion.instant),
       alignment: Alignment.bottomCenter,
       child: widget.enableDragSubtitle
           ? GestureDetector(

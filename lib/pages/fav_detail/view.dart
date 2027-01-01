@@ -133,7 +133,7 @@ class _FavDetailPageState extends State<FavDetailPage>
                         offset: controller.isPlayAll.value
                             ? Offset.zero
                             : const Offset(0.75, 0),
-                        duration: const Duration(milliseconds: 120),
+                        duration: AppMotion.duration(context, AppMotion.press),
                         child: GestureDetector(
                           onHorizontalDragDown: (details) =>
                               controller.dx = details.localPosition.dx,

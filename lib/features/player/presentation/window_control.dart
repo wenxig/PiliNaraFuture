@@ -48,7 +48,7 @@ class _PipControlButtonState extends State<PipControlButton> {
           dimension: widget.targetSize,
           child: AnimatedContainer(
             curve: AppMotion.out,
-            duration: const Duration(milliseconds: 120),
+            duration: AppMotion.duration(context, AppMotion.press),
             decoration: BoxDecoration(
               color: _hovering
                   ? Colors.white.withValues(alpha: 0.15)

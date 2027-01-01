@@ -266,7 +266,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
         opacity: playerController.enableShowDanmaku.value
             ? playerController.danmakuOpacity.value
             : 0,
-        duration: const Duration(milliseconds: 100),
+        duration: AppMotion.duration(context, AppMotion.instant),
         child: Stack(
           children: [
             DanmakuScreen<DanmakuExtra>(

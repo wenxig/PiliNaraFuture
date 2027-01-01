@@ -281,7 +281,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
           return AnimatedOpacity(
             curve: AppMotion.out,
             opacity: showTitle ? 1 : 0,
-            duration: const Duration(milliseconds: 300),
+            duration: AppMotion.duration(context, AppMotion.title),
             child: IgnorePointer(
               ignoring: !showTitle,
               child: AuthorPanel(

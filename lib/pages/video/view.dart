@@ -29,6 +29,7 @@ import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -1442,7 +1443,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             width: max(0.0, size.width - width),
             height: size.height,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: AppMotion.duration(context),
               curve: Curves.easeOutCubic,
               color: highlightRightPane
                   ? colorScheme.surfaceContainerLow

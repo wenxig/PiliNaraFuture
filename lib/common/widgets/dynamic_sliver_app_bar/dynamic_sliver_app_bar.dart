@@ -18,16 +18,17 @@ import 'package:pilinarafuture/design/motion/tokens.dart';
 
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/widgets/custom_height_widget.dart';
-import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/rendering/sliver_persistent_header.dart';
-import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/sliver_persistent_header.dart';
-import 'package:pilinarafuture/common/widgets/only_layout_widget.dart'
-    show LayoutCallback;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show RenderOpacity, OpacityLayer;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart'
     hide SliverPersistentHeader, SliverPersistentHeaderDelegate;
+
+import 'package:pilinarafuture/common/widgets/custom_height_widget.dart';
+import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/rendering/sliver_persistent_header.dart';
+import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/sliver_persistent_header.dart';
+import 'package:pilinarafuture/common/widgets/only_layout_widget.dart'
+    show LayoutCallback;
 
 /// ref [SliverAppBar]
 class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
@@ -118,7 +119,7 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
         (shrinkOffset > maxExtent - minExtent);
     final effectiveTitle = AnimatedOpacity(
       opacity: isScrolledUnder ? 1 : 0,
-      duration: AppMotion.title,
+      duration: AppMotion.duration(context, AppMotion.title),
       curve: AppMotion.out,
       child: title,
     );

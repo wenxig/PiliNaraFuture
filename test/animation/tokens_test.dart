@@ -1,7 +1,30 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/design/motion/tokens.dart';
 
 void main() {
+  testWidgets('a motion preference change updates only duration dependents', (
+    t,
+  ) async {
+    late Duration duration;
+    final child = Builder(
+      builder: (context) {
+        duration = AppMotion.duration(context, AppMotion.press);
+        return const SizedBox();
+      },
+    );
+    for (final reduced in [false, true, false]) {
+      await t.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: child,
+        ),
+      );
+      expect(duration, reduced ? Duration.zero : AppMotion.press);
+    }
+  });
+
   test('interaction durations and curves', () {
     expect(
       [

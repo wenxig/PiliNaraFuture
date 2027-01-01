@@ -1,4 +1,5 @@
-import 'package:flutter/widgets.dart' show WidgetsBinding;
+import 'package:flutter/widgets.dart'
+    show BuildContext, MediaQuery, WidgetsBinding;
 import 'package:material_ui/material_ui.dart' show Cubic;
 
 abstract final class AppMotion {
@@ -8,6 +9,13 @@ abstract final class AppMotion {
       .platformDispatcher
       .accessibilityFeatures
       .disableAnimations;
+
+  /// For implicit animations and route styles which accept zero. Scroll
+  /// positions and physics simulations must explicitly jump to their target.
+  static Duration duration(
+    BuildContext context, [
+    Duration normal = standard,
+  ]) => MediaQuery.disableAnimationsOf(context) ? Duration.zero : normal;
 
   static const out = Cubic(0.23, 1, 0.32, 1);
   static const move = Cubic(0.77, 0, 0.175, 1);
