@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
+import 'package:pilinarafuture/design/motion/grid.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -108,22 +109,18 @@ class _RcmdPageState extends State<RcmdPage>
     List<BaseRcmdVideoItemModel> rows,
   ) {
     final marker = controller.lastRefreshAt;
-    final count = rows.length + (marker == null ? 0 : 1);
-    return SliverGrid.builder(
+    return ReflowGrid<BaseRcmdVideoItemModel?>(
+      items: marker == null
+          ? rows
+          : (List<BaseRcmdVideoItemModel?>.of(rows)..insert(marker, null)),
       gridDelegate: gridDelegate,
-      itemCount: count,
-      itemBuilder: (context, index) {
-        if (index == count - 1 && Pref.rcmdLoadLimit == 0) {
-          controller.onLoadMore();
-        }
-        if (index == marker) return _divider(colors);
-        final item = rows[marker != null && index > marker ? index - 1 : index];
-        return VideoCardV(
-          key: ObjectKey(item),
-          videoItem: item,
-          onRemove: () => controller.removeRecommendation(item),
-        );
-      },
+      onEnd: Pref.rcmdLoadLimit == 0 ? controller.onLoadMore : null,
+      itemBuilder: (context, item) => item == null
+          ? _divider(colors)
+          : VideoCardV(
+              videoItem: item,
+              onRemove: () => controller.removeRecommendation(item),
+            ),
     );
   }
 

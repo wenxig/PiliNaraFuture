@@ -204,13 +204,6 @@ class HotController extends ListPageModel<HotVideoListData, HotVideoItemModel> {
     return true;
   }
 
-  void removeItem(HotVideoItemModel item) {
-    if (loadingState.value case Success(:final response)
-        when response != null) {
-      if (response.remove(item)) {
-        hasFilteredOut = true;
-        loadingState.notifyMutation();
-      }
-    }
-  }
+  void removeItem(HotVideoItemModel item) =>
+      removeRow(item, beforeRemove: (_) => hasFilteredOut = true);
 }

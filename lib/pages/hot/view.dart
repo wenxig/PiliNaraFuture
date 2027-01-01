@@ -4,6 +4,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
+import 'package:pilinarafuture/design/motion/grid.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -183,29 +184,23 @@ class _HotPageState extends State<HotPage>
     BuildContext context,
     List<HotVideoItemModel> response,
   ) {
-    final grid = SliverGrid.builder(
+    final grid = ReflowGrid(
+      items: response,
       gridDelegate: gridDelegate,
-      itemBuilder: (context, index) {
-        if (index == response.length - 1 && !controller.hitAutoLoadCap) {
-          _scheduleLoadMore();
-        }
-        final item = response[index];
-        return VideoCardH(
-          videoItem: item,
-          onRemove: () => controller.removeItem(item),
-        );
-      },
-      itemCount: response.length,
+      onEnd: controller.hitAutoLoadCap ? null : _scheduleLoadMore,
+      itemBuilder: (context, item) => VideoCardH(
+        videoItem: item,
+        onRemove: () => controller.removeItem(item),
+      ),
     );
     final showFooter =
         !controller.isEnd &&
         (controller.hitAutoLoadCap ||
             (controller.hasActiveFilter && response.length <= 5));
-    if (!showFooter) return grid;
     return SliverMainAxisGroup(
       slivers: [
         grid,
-        _buildInlineFooter(context),
+        if (showFooter) _buildInlineFooter(context),
       ],
     );
   }

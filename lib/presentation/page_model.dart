@@ -177,6 +177,18 @@ mixin ListQuery<R, T> on PageQuery<R, T> {
     LoadingState<List<T>?>.loading(),
   );
 
+  /// Remove only the original row, even if a different page now contains the
+  /// same video. Publish a new list so the outgoing tile can finish its exit.
+  void removeRow(T item, {void Function(int index)? beforeRemove}) {
+    if (disposed) return;
+    final rows = loadingState.peek().dataOrNull;
+    if (rows == null) return;
+    final index = rows.indexWhere((row) => identical(item, row));
+    if (index < 0) return;
+    beforeRemove?.call(index);
+    loadingState.value = Success(rows.toList()..removeAt(index));
+  }
+
   /// Resolve an async acknowledgement against current rows, never against
   /// a position captured before an intervening refresh or another removal.
   int removeRows(bool Function(T row) matches) {

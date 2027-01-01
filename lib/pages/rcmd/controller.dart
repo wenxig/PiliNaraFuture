@@ -56,19 +56,14 @@ class RcmdController
     super.release();
   }
 
-  /// A menu may finish after a refresh, a deletion or a switch of accounts.
-  /// Only the actual recommendation that opened it can be removed.
-  void removeRecommendation(BaseRcmdVideoItemModel item) {
-    if (disposed) return;
-    final rows = loadingState.peek().dataOrNull;
-    if (rows == null) return;
-    final index = rows.indexWhere((row) => identical(item, row));
-    if (index < 0) return;
-    if (lastRefreshAt case final marker? when index < marker) {
-      lastRefreshAt = marker - 1;
-    }
-    loadingState.value = Success(rows.toList()..removeAt(index));
-  }
+  void removeRecommendation(BaseRcmdVideoItemModel item) => removeRow(
+    item,
+    beforeRemove: (index) {
+      if (lastRefreshAt case final marker? when index < marker) {
+        lastRefreshAt = marker - 1;
+      }
+    },
+  );
 
   void _updateRetention() {
     enableSaveLastData = Pref.enableSaveLastData;
