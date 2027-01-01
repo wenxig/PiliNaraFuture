@@ -52,6 +52,7 @@ dart tool/performance/compare.dart build/measure/before.json build/measure/after
 第二版基准（`fixture: 2`）在临时设置中关闭挂件补全。尝试创建 HTTP 客户端，或录制里出现 API、资源、gRPC 请求时，整轮失败。测量中禁止缺失帧时序。比较工具拒绝把第一版原始数据和第二版混合，也会拒绝缺少结束标记、场景不一致及帧数统计不符的日志。
 
 - 在构建命令追加 `--dart-define=BENCH_THREADS=true`，会在一级评论旁增加独立的 `commentThreads` 场景。每三个一级评论中有一个显示一条楼中楼，子回复 ID 独立于一级评论。默认三轮的结束标记变为 `PNF_DONE 21`。
+- 追加 `--dart-define=BENCH_BANDS=true` 加入等高双色条带的对照。它用相同的窗口、滚动距离、时间、背景和录制开关，不创建业务卡片、文字、图片或视频。带楼中楼时每进程共 27 条记录。也可以单独指定 `--dart-define=BENCH_SCENE=bands`，每轮各一次开关对照。它能估计当前环境运行简单滚动的开销，不能直接从应用耗时中减去。
 - 仅复测评论时，再追加 `--dart-define=BENCH_SCENE=comments`。两种评论共六条记录。也可单独指定 `home`、`live`、`settings` 或 `dynamics`。单测不与整组数据合并。
 
 要测原版，使用独立的 `303e1010b` 源码副本，在其根目录执行 `git apply /绝对路径/replay-v2.diff`。这份[测量入口差异](performance/before/replay-v2.diff)只改测试数据、窗口初始化、时序计数及校验，并移除旧版构造函数不接受的测试参数 `number`。旧版自带权重，构建时只加 `--dart-define=BENCH_THREADS=true`。新版还要开启下文的 `BENCH_MODELS`。两个版本都在对应源码目录完成依赖解析、gRPC 生成和平台准备。

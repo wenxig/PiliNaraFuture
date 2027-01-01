@@ -102,7 +102,11 @@ class ScrollFixture with DynMixin {
   ScrollFixture(this.scene, {this.homeCard, this.previews = false})
     : assert(!previews || scene == Scene.comments);
   final bool previews;
-  String get label => previews ? 'commentThreads' : scene.name;
+  String get label => scene == Scene.other
+      ? 'bands'
+      : previews
+      ? 'commentThreads'
+      : scene.name;
   final Widget Function(RcmdVideoItemModel)? homeCard;
   final Scene scene;
   final controller = ScrollController();
@@ -122,6 +126,18 @@ class ScrollFixture with DynMixin {
 
   Widget _create() {
     switch (scene) {
+      case Scene.other:
+        // Keep the viewport, gestures, frame scheduling and clipping, but
+        // remove all app cards, text, textures and network dependencies.
+        return ListView.builder(
+          controller: controller,
+          itemExtent: 80,
+          itemCount: 240,
+          addRepaintBoundaries: false,
+          itemBuilder: (_, i) => i.isEven
+              ? const ColoredBox(color: Color(0xffccdde0))
+              : const ColoredBox(color: Color(0xffaac5ce)),
+        );
       case Scene.home:
         final videos = List.generate(240, _video);
         return GridView.builder(

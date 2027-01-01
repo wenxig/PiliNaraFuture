@@ -17,6 +17,7 @@ import 'window.dart';
 
 const _scene = String.fromEnvironment('BENCH_SCENE');
 const _threads = bool.fromEnvironment('BENCH_THREADS');
+const _bands = bool.fromEnvironment('BENCH_BANDS');
 const _runs = int.fromEnvironment('BENCH_RUNS', defaultValue: 3);
 const _duration = Duration(milliseconds: 1600);
 const _distance = 6000.0;
@@ -89,12 +90,13 @@ Future<void> _run() async {
           (scene, false),
           if (_threads && scene == Scene.comments) (scene, true),
         ],
+      if (_scene == 'bands' || _bands && _scene.isEmpty) (Scene.other, false),
     ];
     if (_runs <= 0 || workloads.isEmpty) throw ArgumentError('Empty profile');
     for (var run = 0; run <= _runs; run++) {
       final cases = run.isEven ? workloads.reversed : workloads;
       for (final (scene, previews) in cases) {
-        final modes = scene == Scene.home && run > 0
+        final modes = (scene == Scene.home || scene == Scene.other) && run > 0
             ? [run.isOdd, run.isEven]
             : [true];
         for (final enabled in modes) {

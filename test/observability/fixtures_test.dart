@@ -14,6 +14,7 @@ void main() {
   for (final (scene, previews) in [
     for (final scene in ScrollFixture.cases) (scene, false),
     (Scene.comments, true),
+    (Scene.other, false),
   ]) {
     testWidgets(
       'offline profile ${scene.name} previews=$previews supports a round trip',
@@ -33,6 +34,11 @@ void main() {
         );
         await tester.pump();
         expect(tester.takeException(), isNull);
+        if (scene == Scene.other) {
+          expect(fixture.label, 'bands');
+          expect(find.byType(Text), findsNothing);
+          expect(find.byType(ColoredBox), findsWidgets);
+        }
         if (scene == Scene.comments) {
           expect(PendantAvatar.showDecorate, isFalse);
           final children = tester
