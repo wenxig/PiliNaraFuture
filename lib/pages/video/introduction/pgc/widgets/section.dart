@@ -3,13 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
 import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_scrolls.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/section.dart';
@@ -21,7 +22,6 @@ import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
 
 const double _itemExtent = 140;
 
@@ -104,7 +104,7 @@ class _SectionPanelState extends State<SectionPanel> {
 
   void _jumpToCurrent([_, bool anim = false]) {
     final position = _scrollController.position;
-    final scrollOffset = calcPageItemOffsetSeparated(
+    final scrollOffset = calcPageItemOffset(
       index: _index,
       separator: 10,
       extent: _itemExtent,

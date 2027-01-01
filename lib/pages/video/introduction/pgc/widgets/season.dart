@@ -1,7 +1,8 @@
-import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
-import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
-import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_scrolls.dart';
+import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 
 class SeasonPanel extends StatelessWidget {
   const SeasonPanel({

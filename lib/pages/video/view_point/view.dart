@@ -9,13 +9,13 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
 
 class ViewPointsPage extends CommonSlidePage {
   const ViewPointsPage({
@@ -136,11 +136,12 @@ class _ViewPointsPageState extends State<ViewPointsPage>
       slivers: [
         SliverPadding(
           padding: EdgeInsets.only(
-            top: 7,
-            bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
+            top: EpisodeLayout.top,
+            bottom:
+                MediaQuery.viewPaddingOf(context).bottom + EpisodeLayout.bottom,
           ),
           sliver: SliverFixedExtentList.builder(
-            itemExtent: 112,
+            itemExtent: EpisodeLayout.single,
             itemCount: videoDetailController.viewPointList.length,
             itemBuilder: (context, index) {
               final segment = videoDetailController.viewPointList[index];

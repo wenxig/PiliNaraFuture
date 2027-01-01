@@ -278,7 +278,11 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   final tabContentFocusNode = FocusNode();
 
   /// 播放列表 tab 的 EpisodePanel，方向键滚动其当前列表
-  final seasonEpisodeKey = GlobalKey<EpisodePanelState>();
+  // The same side panel can switch between parts and seasons. A panel
+  // owns its tab controllers and subscriptions for one source type.
+  final _episodeKeys = {
+    for (final type in EpisodeType.values) type: GlobalKey<EpisodePanelState>(),
+  };
 
   /// 量取页面播放器矩形。relativeToPage 时以页面根为参照系(用于归位目标,
   /// 规避路由转场偏移),否则为全局坐标(用于收起源矩形,pop/push 甫一触发
@@ -1860,17 +1864,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }) {
     return KeyboardScrollable(
       controller: resolveCtr,
-      position: () {
-        final index = _tabs.index;
-        if (_shouldShowSeasonPanel &&
-            index == (videoDetailController.showReply ? 2 : 1)) {
-          return seasonEpisodeKey.currentState?.activeScrollPosition;
-        }
-        final controller = resolveCtr();
-        return controller != null && controller.hasClients
-            ? controller.position
-            : null;
-      },
       focusNode: tabContentFocusNode,
       child: child,
     );
@@ -1892,8 +1885,14 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }
 
   /// 播放列表 tab 的滚动目标：EpisodePanel 当前子列表
-  ScrollController? _seasonScrollCtr() =>
-      seasonEpisodeKey.currentState?.activeScrollController;
+  ScrollController? _seasonScrollCtr() {
+    final type = !videoDetailController.isUgc
+        ? EpisodeType.pgc
+        : ugcIntroController.videoDetail.peek().ugcSeason != null
+        ? EpisodeType.season
+        : EpisodeType.part;
+    return _episodeKeys[type]?.currentState?.activeScrollController;
+  }
 
   Widget buildTabBar({
     bool needIndicator = true,
@@ -2361,7 +2360,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   Widget get pgcSeasonPanel {
     Widget child = EpisodePanel(
-      key: seasonEpisodeKey,
+      key: _episodeKeys[EpisodeType.pgc],
       type: .pgc,
       isSidePanel: true,
       enableSlide: false,
@@ -2412,7 +2411,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             else
               Expanded(
                 child: EpisodePanel(
-                  key: seasonEpisodeKey,
+                  key: _episodeKeys[EpisodeType.part],
                   type: .part,
                   isSidePanel: true,
                   enableSlide: false,
@@ -2438,7 +2437,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             ),
             Expanded(
               child: EpisodePanel(
-                key: seasonEpisodeKey,
+                key: _episodeKeys[EpisodeType.season],
                 type: .season,
                 isSidePanel: true,
                 enableSlide: false,

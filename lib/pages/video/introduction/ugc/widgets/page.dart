@@ -2,13 +2,13 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_scrolls.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
 
 class PagePanel extends StatefulWidget {
   const PagePanel({

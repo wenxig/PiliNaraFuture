@@ -1,5 +1,4 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +20,8 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_scrolls.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -46,7 +47,6 @@ import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
 
 class EpisodePanel extends CommonSlidePage {
   const EpisodePanel({
@@ -79,7 +79,7 @@ class EpisodePanelState extends State<EpisodePanel>
   // ugc
   late final bool _isUgc;
   TabController? _tabController;
-  late final _hasSections = _tabController != null;
+  bool get _hasSections => _tabController != null;
   late List<SectionItem> _sections;
   late VideoDetailData _videoDetail;
   PgcEpisodeType get _episodeType =>
@@ -100,19 +100,24 @@ class EpisodePanelState extends State<EpisodePanel>
 
   // reverse
   late final _rxTabIndex = Signal(_tabIndex());
-  late bool _reverse;
-  late final List<bool> _reverseList;
+  bool _reverse = false;
+  final _reversedSections = <int>{};
 
   bool _isReversed(int tabIndex) {
     if (_hasSections) {
-      return _reverseList[tabIndex];
+      return _reversedSections.contains(tabIndex);
     }
     return _reverse;
   }
 
   void _setReverse(int tabIndex, bool value) {
     if (_hasSections) {
-      _reverseList[tabIndex] = value;
+      if (value) {
+        _reversedSections.add(tabIndex);
+      } else {
+        _reversedSections.remove(tabIndex);
+      }
+      return;
     }
     _reverse = value;
   }
@@ -120,7 +125,9 @@ class EpisodePanelState extends State<EpisodePanel>
   late final _change = Debouncer<VoidCallback>((select) => select());
 
   void _tabListener() {
-    _rxTabIndex.value = _tabController!.index;
+    final tab = _tabController!.index;
+    _scrolls.select(tab);
+    _rxTabIndex.value = tab;
   }
 
   late int _lastTabIndex;
@@ -129,26 +136,27 @@ class EpisodePanelState extends State<EpisodePanel>
   late final int Function() _itemIndex;
   late List<ugc.BaseEpisodeItem> _episodes;
 
-  final _scrollController = ScrollController();
-  ScrollController get activeScrollController => _scrollController;
-  ScrollPosition? get activeScrollPosition {
-    if (!_scrollController.hasClients) return null;
-    if (!_hasSections) return _scrollController.position;
-    final index = _posList[_tabController!.index];
-    if (index == null || index >= _scrollController.positions.length) {
-      return null;
-    }
-    return _scrollController.positions.elementAt(index);
-  }
+  final _scrolls = EpisodeScrolls();
+  int get _visibleSection => _tabController?.index ?? 0;
+  ScrollController get activeScrollController =>
+      _scrolls.controller(_visibleSection);
 
-  late final List<int?> _posList;
-
-  int _posIndex(int tabIndex) {
-    return _posList[tabIndex]!;
-  }
-
-  void setPosIndex(int tabIndex) {
-    _posList[tabIndex] ??= _scrollController.positions.length;
+  void _setSections(int tab) {
+    _sections = _videoDetail.ugcSeason?.sections ?? const [];
+    final count = _sections.length;
+    final selected = count > 0 ? tab.clamp(0, count - 1) : 0;
+    _episodes = count > 0 ? _sections[selected].episodes ?? const [] : const [];
+    if ((_tabController?.length ?? 0) == (count > 1 ? count : 0)) return;
+    _scrolls.cancel();
+    _tabController
+      ?..removeListener(_tabListener)
+      ..dispose();
+    _reversedSections.removeWhere((index) => index >= count);
+    _tabController = count > 1
+        ? (AppTabController(vsync: this, length: count, initialIndex: selected)
+            ..addListener(_tabListener))
+        : null;
+    _rxTabIndex.value = selected;
   }
 
   void _addUgcListener() {
@@ -184,11 +192,10 @@ class EpisodePanelState extends State<EpisodePanel>
     switch (_type) {
       case .part:
         _videoDetail = _ugcController.videoDetail.peek();
-        _episodes = _videoDetail.pages!;
+        _episodes = _videoDetail.pages ?? const [];
       case .season:
         _videoDetail = _ugcController.videoDetail.peek();
-        _sections = _videoDetail.ugcSeason!.sections!;
-        _episodes = _sections[tabIndex].episodes!;
+        _setSections(tabIndex);
       case .pgc:
         _pgcItem = _pgcController.pgcItem;
         _episodes = _pgcEpisodes;
@@ -224,11 +231,10 @@ class EpisodePanelState extends State<EpisodePanel>
     switch (_type) {
       case .part:
         _isUgc = true;
-        _reverse = false;
         _tabIndex = () => 0;
         _itemIndex = () => _ugcController.partIndex;
         _videoDetail = _ugcController.videoDetail.peek();
-        _episodes = _videoDetail.pages!;
+        _episodes = _videoDetail.pages ?? const [];
         _addUgcListener();
 
       case .season:
@@ -236,20 +242,7 @@ class EpisodePanelState extends State<EpisodePanel>
         _tabIndex = () => _ugcController.sectionIndex;
         _itemIndex = () => _ugcController.seasonIndex;
         _videoDetail = _ugcController.videoDetail.peek();
-        _sections = _videoDetail.ugcSeason!.sections!;
-        if (_sections.length > 1) {
-          _tabController = AppTabController(
-            vsync: this,
-            length: _sections.length,
-            initialIndex: _ugcController.sectionIndex,
-          )..addListener(_tabListener);
-          _episodes = _sections[_tabIndex()].episodes!;
-          _reverseList = List.filled(_sections.length, false);
-          _posList = List.filled(_sections.length, null);
-        } else {
-          _reverse = false;
-          _episodes = _sections.first.episodes!;
-        }
+        _setSections(_tabIndex());
         _addUgcListener();
 
         if (activeAccounts.main.isLogin) {
@@ -272,7 +265,6 @@ class EpisodePanelState extends State<EpisodePanel>
 
       case .pgc:
         _isUgc = false;
-        _reverse = false;
         _tabIndex = () => _pgcController.seasonIndex;
         _itemIndex = _isSidePanel
             ? () => _pgcController.episodeIndex
@@ -287,69 +279,51 @@ class EpisodePanelState extends State<EpisodePanel>
     _lastTabIndex = _tabIndex();
     _lastItemIndex = _itemIndex();
     if (_lastItemIndex > 0) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _jumpToIndex(index: _lastItemIndex),
-      );
+      _locate(index: _lastItemIndex, animate: false);
     }
   }
 
-  void _jumpToTop() => _jumpToIndex(top: true);
+  void _jumpToTop() => _locate(top: true);
 
-  void _jumpToBottom() => _jumpToIndex(top: false);
+  void _jumpToBottom() => _locate(top: false);
 
-  Future<void> _jumpToCurrent() async {
-    final itemIndex = _itemIndex();
-    if (itemIndex == -1) return; // pgc
-
-    if (_hasSections) {
-      final tabIndex = _tabIndex();
-      if (_tabController!.index != tabIndex) {
-        _tabController!.animateTo(tabIndex);
-        await Future.pause(const Duration(milliseconds: 225));
-        if (!mounted) return;
-      }
+  void _jumpToCurrent() {
+    final item = _itemIndex();
+    if (item < 0) return;
+    final tabs = _tabController;
+    if (tabs != null) {
+      final tab = _tabIndex();
+      if (tab < 0 || tab >= tabs.length) return;
+      if (tab != tabs.index) tabs.animateTo(tab);
     }
-
-    _jumpToIndex(index: itemIndex);
+    _locate(index: item);
   }
 
-  void _jumpToIndex({int? index, bool? top}) {
-    if (!_scrollController.hasClients) {
-      if (kDebugMode) assert(false);
-      return;
-    }
-
-    int itemIndex;
-    final int tabIndex;
-    final List<ugc.BaseEpisodeItem> episodes;
-    if (_hasSections) {
-      tabIndex = _tabController!.index;
-      episodes = _sections[tabIndex].episodes!;
-    } else {
-      tabIndex = 0;
-      episodes = _episodes;
-    }
-    final isReversed = _isReversed(tabIndex);
-    itemIndex = index ?? (top! ^ isReversed ? 0 : episodes.length - 1);
-
-    final (double height, double offset, double remain) = calcItemOffset(
-      index: itemIndex,
-      episodes: episodes,
-      isReversed: isReversed,
-      bottomPadding: padding.bottom + 100,
+  void _locate({int? index, bool? top, bool animate = true}) {
+    final tab = _visibleSection;
+    _scrolls.reveal(
+      tab,
+      animate: animate,
+      target: (position) {
+        if (!mounted || tab != _visibleSection) return null;
+        final reversed = _isReversed(tab);
+        if (top != null) {
+          return top != reversed
+              ? position.minScrollExtent
+              : position.maxScrollExtent;
+        }
+        final items = _hasSections
+            ? _sections[tab].episodes ?? const []
+            : _episodes;
+        return EpisodeLayout.offset(
+          items,
+          index!,
+          viewport: position.viewportDimension,
+          reversed: reversed,
+          safeBottom: padding.bottom,
+        );
+      },
     );
-
-    final position = _hasSections
-        ? _scrollController.positions.elementAt(_posIndex(tabIndex))
-        : _scrollController.position;
-    final adjustOffset = adjustScrollOffset(
-      extent: height,
-      offset: offset,
-      remain: remain,
-      viewportDimension: position.viewportDimension,
-      isReversed: isReversed,
-    );
-    position.jumpTo(adjustOffset);
   }
 
   @override
@@ -360,7 +334,7 @@ class EpisodePanelState extends State<EpisodePanel>
       ..dispose();
     _tabController = null;
     _removeListener();
-    _scrollController.dispose();
+    _scrolls.dispose();
     super.dispose();
   }
 
@@ -413,7 +387,9 @@ class EpisodePanelState extends State<EpisodePanel>
         physics: tabBarScrollPhysics,
         horizontalDragGestureRecognizer: horizontalDragGestureRecognizer,
         children: _sections
-            .mapIndexed((i, e) => _buildBody(e.episodes!, tabIndex: i))
+            .mapIndexed(
+              (i, e) => _buildBody(e.episodes ?? const [], tabIndex: i),
+            )
             .toList(),
       );
     }
@@ -436,7 +412,7 @@ class EpisodePanelState extends State<EpisodePanel>
           length: episodes.length,
           isCurrItem: isCurrItem,
         );
-        if (episode is ugc.EpisodeItem && episode.pages!.length > 1) {
+        if (episode is ugc.EpisodeItem && EpisodeLayout.hasParts(episode)) {
           return Column(
             mainAxisSize: .min,
             crossAxisAlignment: .start,
@@ -458,32 +434,25 @@ class EpisodePanelState extends State<EpisodePanel>
         }
         return episodeItem;
       },
-      itemExtentBuilder: (index, _) => calcItemHeight(episodes[index]),
+      itemExtentBuilder: (index, _) => EpisodeLayout.height(episodes[index]),
     );
 
     child = CustomScrollView(
-      controller: _scrollController,
+      controller: _scrolls.controller(_hasSections ? tabIndex : 0),
       reverse: _isReversed(tabIndex),
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverPadding(
           padding: EdgeInsets.only(
-            top: 7,
-            bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
+            top: EpisodeLayout.top,
+            bottom: padding.bottom + EpisodeLayout.bottom,
           ),
           sliver: child,
         ),
       ],
     );
 
-    if (_hasSections) {
-      return KeepAliveWrapper(
-        onBuild: () => setPosIndex(tabIndex),
-        child: child,
-      );
-    } else {
-      return child;
-    }
+    return _hasSections ? KeepAliveWrapper(child: child) : child;
   }
 
   late final _isVip = activeAccounts.isVideoVip;
@@ -751,7 +720,10 @@ class EpisodePanelState extends State<EpisodePanel>
   Widget get _buildDataReverseBtn => SignalBuilder(
     builder: (_) {
       final tabIndex = _rxTabIndex.value;
-      if (tabIndex != _tabIndex()) return const SizedBox.shrink();
+      if (tabIndex != _tabIndex() ||
+          (_type == .season && tabIndex >= _sections.length)) {
+        return const SizedBox.shrink();
+      }
       final order = switch (_type) {
         .part => _videoDetail.listOrder,
         .season => _sections[tabIndex].listOrder,

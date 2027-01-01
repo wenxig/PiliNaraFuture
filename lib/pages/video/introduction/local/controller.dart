@@ -1,10 +1,8 @@
 import 'dart:async' show unawaited;
 
-import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
-    show ExtendedNestedScrollController;
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 
+import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
@@ -16,7 +14,6 @@ import 'package:pilinarafuture/playback/metadata.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
 
 class LocalIntroController extends CommonIntroController {
   LocalIntroController(super.videoDetailCtr);
@@ -85,35 +82,23 @@ class LocalIntroController extends CommonIntroController {
     }
     if (this.index.value != 0) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
-        final (double offset, double remain) = calcFixedItemOffset(
-          index: index,
-          itemCount: list.length,
-          // bottomPadding: ignore view padding
-        );
-        try {
-          final state = videoDetailCtr.scrollKey.currentState;
-          if (state != null && state.mounted) {
-            final position =
-                (state.innerController as ExtendedNestedScrollController)
-                    .nestedPositions
-                    .first;
-            final adjustOffset = adjustScrollOffset(
-              offset: offset,
-              remain: remain,
-              viewportDimension: position.viewportDimension,
-            );
-            position.localJumpTo(adjustOffset);
-          } else if (videoDetailCtr.introScrollCtr?.hasClients ?? false) {
-            final position = videoDetailCtr.introScrollCtr!.position;
-            final adjustOffset = adjustScrollOffset(
-              offset: offset,
-              remain: remain,
-              viewportDimension: position.viewportDimension,
-            );
-            position.jumpTo(adjustOffset);
+        if (disposed ||
+            index != this.index.value ||
+            currCid != videoDetailCtr.cid.value) {
+          return;
+        }
+        final state = videoDetailCtr.scrollKey.currentState;
+        if (state != null && state.mounted) {
+          final nested = state.innerNestedPositions.firstOrNull;
+          if (nested != null && nested.hasContentDimensions) {
+            nested.localJumpTo(EpisodeLayout.fixed(index, nested));
           }
-        } catch (_) {
-          if (kDebugMode) rethrow;
+        } else {
+          final position =
+              videoDetailCtr.introScrollCtr?.positions.singleOrNull;
+          if (position != null && position.hasContentDimensions) {
+            position.jumpTo(EpisodeLayout.fixed(index, position));
+          }
         }
       });
     }

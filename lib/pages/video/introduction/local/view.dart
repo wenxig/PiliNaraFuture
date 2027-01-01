@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/pages/download/widgets/entry_actions.dart';
 import 'package:pilinarafuture/pages/video/introduction/local/controller.dart';
@@ -43,7 +44,7 @@ class _LocalIntroPanelState extends State<LocalIntroPanel>
             final item = _controller.list[index];
             return _buildItem(theme, currIndex == index, index, item);
           },
-          itemExtent: 112,
+          itemExtent: EpisodeLayout.single,
         );
       },
     );

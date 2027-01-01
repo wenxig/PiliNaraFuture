@@ -13,6 +13,7 @@ import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models/common/list_order.dart';
@@ -23,7 +24,6 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
 
 class MediaListPanel extends CommonSlidePage {
   const MediaListPanel({
@@ -153,12 +153,13 @@ class _MediaListPanelState extends State<MediaListPanel>
       slivers: [
         SliverPadding(
           padding: EdgeInsets.only(
-            top: 7,
-            bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
+            top: EpisodeLayout.top,
+            bottom:
+                MediaQuery.viewPaddingOf(context).bottom + EpisodeLayout.bottom,
           ),
           sliver: SignalBuilder(
             builder: (_) => SliverFixedExtentList.builder(
-              itemExtent: 112,
+              itemExtent: EpisodeLayout.single,
               itemCount: widget.mediaList.length,
               itemBuilder: (context, index) {
                 if (index == widget.mediaList.length - 1 &&
