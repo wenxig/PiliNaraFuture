@@ -85,18 +85,10 @@ class _PagePanelState extends State<PagePanel> {
 
   void _jumpToCurrent({required bool animate}) {
     if (!widget.showList || !(_isCurr || widget.isCurr == true)) return;
-    _scrolls.reveal(
-      0,
+    _scrolls.revealHorizontal(
+      index: _index,
+      count: _parts.length,
       animate: animate,
-      target: (position) {
-        final index = _index;
-        if (index < 0 || index >= _parts.length) return null;
-        return calcPageItemOffset(
-          index: index,
-          itemCount: _parts.length,
-          viewportDimension: position.viewportDimension,
-        );
-      },
     );
   }
 

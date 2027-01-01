@@ -265,8 +265,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }
 
   final videoReplyPanelKey = GlobalKey();
-  final videoRelatedKey = GlobalKey();
   final videoIntroKey = GlobalKey();
+  final videoRelatedKey = GlobalKey();
 
   /// 播放器键盘焦点：点/悬停视频区、切换 tab 时抢回，方向键恢复音量控制
   final playerFocusNode = FocusNode();
@@ -2355,40 +2355,29 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     return pgcSeasonPanel;
   }
 
-  Widget get pgcSeasonPanel {
-    Widget child = EpisodePanel(
-      key: _episodeKeys[EpisodeType.pgc],
-      type: .pgc,
-      isSidePanel: true,
-      enableSlide: false,
-      introController: introController,
-    );
-    if (pgcIntroController.pgcItem.hasSeasons) {
-      child = Column(
-        children: [
-          Padding(
-            padding: const .only(left: 12, top: 8, right: 12),
-            child: Builder(
-              builder: (context) {
-                return pgc.SeasonPanel(
-                  pgcController: pgcIntroController,
-                  onSeasonChanged: () {
-                    if (context.mounted) (context as Element).markNeedsBuild();
-                    final introState = videoIntroKey.currentState;
-                    if (introState != null && introState.mounted) {
-                      introState.setState(() {});
-                    }
-                  },
-                );
-              },
-            ),
-          ),
-          Expanded(child: child),
-        ],
+  Widget get pgcSeasonPanel => SignalBuilder(
+    builder: (_) {
+      Widget child = EpisodePanel(
+        key: _episodeKeys[EpisodeType.pgc],
+        type: .pgc,
+        isSidePanel: true,
+        enableSlide: false,
+        introController: introController,
       );
-    }
-    return KeepAliveWrapper(child: child);
-  }
+      if (pgcIntroController.catalog.value.hasSeasons) {
+        child = Column(
+          children: [
+            Padding(
+              padding: const .only(left: 12, top: 8, right: 12),
+              child: pgc.SeasonPanel(pgcController: pgcIntroController),
+            ),
+            Expanded(child: child),
+          ],
+        );
+      }
+      return KeepAliveWrapper(child: child);
+    },
+  );
 
   Widget get ugcSeasonPanel {
     final videoDetail = ugcIntroController.videoDetail.peek();

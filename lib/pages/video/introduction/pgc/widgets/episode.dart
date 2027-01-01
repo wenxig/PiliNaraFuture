@@ -40,12 +40,12 @@ class _EpisodePanelState extends State<EpisodePanel> {
 
   late NewEp? _newEp;
   late List<EpisodeItem> _episodes;
-  late final isPugv = _episodes.first.from == 'pugv';
+  bool get isPugv => _episodes.firstOrNull?.from == 'pugv';
 
   late final _pgcController = widget.pgcController;
   late final _videoDetailCtr = _pgcController.videoDetailCtr;
   late final EffectCleanup _listener;
-  late final ScrollController _scrollController;
+  final _scrolls = EpisodeScrolls();
 
   late final bool _isVip;
   late ColorScheme colorScheme;
@@ -65,7 +65,7 @@ class _EpisodePanelState extends State<EpisodePanel> {
   @override
   void dispose() {
     _listener();
-    _scrollController.dispose();
+    _scrolls.dispose();
     super.dispose();
   }
 
@@ -75,22 +75,15 @@ class _EpisodePanelState extends State<EpisodePanel> {
     _initIfNeeded();
     _isVip = activeAccounts.isVideoVip;
 
-    _scrollController = ScrollController(keepScrollOffset: false);
     _listener = _videoDetailCtr.cid.listenChanges(_onCidChanged);
-    if (_index > 0) {
-      WidgetsBinding.instance.addPostFrameCallback(_jumpToCurrent);
-    }
+    _jumpToCurrent();
   }
 
-  void _jumpToCurrent([_, bool anim = false]) {
-    final position = _scrollController.position;
-    final scrollOffset = calcPageItemOffset(
-      index: _index,
-      itemCount: _episodes.length,
-      viewportDimension: position.viewportDimension,
-    );
-    scrollToEpisode(position, scrollOffset, animate: anim);
-  }
+  void _jumpToCurrent({bool animate = false}) => _scrolls.revealHorizontal(
+    index: _index,
+    count: _episodes.length,
+    animate: animate,
+  );
 
   (bool seasonChanged, bool dispose) _initIfNeeded() {
     if (_seasonId == _pgcController.seasonId) return const (false, false);
@@ -109,12 +102,13 @@ class _EpisodePanelState extends State<EpisodePanel> {
     if (seasonChanged) {
       _jumpToCurrent();
     } else if (_isEpisode) {
-      _jumpToCurrent(null, true);
+      _jumpToCurrent(animate: true);
     }
   }
 
   Widget _currEpisodeTitle() {
-    final currEpisode = _episodes[_index];
+    final currEpisode = _episodes.elementAtOrNull(_index);
+    if (currEpisode == null) return const SizedBox.shrink();
     return Text(
       tr('pages.video.introduction.pgc.widgets.episode.text_71586ed9', [
         currEpisode.longTitle ?? currEpisode.title,
@@ -150,7 +144,8 @@ class _EpisodePanelState extends State<EpisodePanel> {
                   onPressed: () =>
                       widget.showEpisodes(type: .pgc, episodeType: .episode),
                   child: Text(
-                    _newEp?.desc?.contains('连载') == true
+                    _newEp?.title != null &&
+                            _newEp?.desc?.contains('连载') == true
                         ? tr(
                             'pages.video.introduction.pgc.widgets.episode.text_e18ce0c3',
                             [
@@ -174,12 +169,18 @@ class _EpisodePanelState extends State<EpisodePanel> {
           ),
         ),
         SizedBox(
-          height: 60,
+          height:
+              60 +
+              40 *
+                  (MediaQuery.textScalerOf(context).scale(13) / 13 - 1).clamp(
+                    0,
+                    double.infinity,
+                  ),
           child: ListView.builder(
             padding: .zero,
             itemExtent: kPageItemExtent,
             scrollDirection: .horizontal,
-            controller: _scrollController,
+            controller: _scrolls.controller(0),
             itemCount: _episodes.length,
             physics: const AlwaysScrollableScrollPhysics(),
             itemBuilder: (context, index) => _buildItem(index),
@@ -283,7 +284,7 @@ class _EpisodePanelState extends State<EpisodePanel> {
                 ),
                 if (hasLongTitle)
                   Text(
-                    isPugv ? item.title! : item.longTitle!,
+                    isPugv ? item.title ?? item.longTitle! : item.longTitle!,
                     maxLines: 1,
                     overflow: .ellipsis,
                     style: TextStyle(fontSize: 13, color: color),

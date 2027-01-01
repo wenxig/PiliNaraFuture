@@ -4,42 +4,42 @@ import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart'
 import 'package:pilinarafuture/features/video/presentation/episode_scrolls.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 
-class SeasonPanel extends StatelessWidget {
+class SeasonPanel extends StatefulWidget {
   const SeasonPanel({
     super.key,
     required this.pgcController,
-    required this.onSeasonChanged,
   });
 
-  final VoidCallback onSeasonChanged;
   final PgcIntroController pgcController;
 
-  ScrollController get _scrollController {
-    if (pgcController.seasonController != null) {
-      return pgcController.seasonController!;
-    }
-    if (pgcController.seasonIndex > 0) {
-      WidgetsBinding.instance.addPostFrameCallback(_jumpToCurrent);
-    }
-    return pgcController.seasonController = ScrollController(
-      keepScrollOffset: false,
-    );
-  }
+  @override
+  State<SeasonPanel> createState() => _SeasonPanelState();
+}
 
-  void _jumpToCurrent([_, bool anim = false]) {
-    final position = pgcController.seasonController!.position;
-    final scrollOffset = calcPageItemOffset(
-      index: pgcController.seasonIndex,
-      itemCount: pgcController.pgcItem.seasons!.length,
-      viewportDimension: position.viewportDimension,
-    );
-    scrollToEpisode(position, scrollOffset, animate: anim);
+class _SeasonPanelState extends State<SeasonPanel> {
+  final _scrolls = EpisodeScrolls();
+  PgcIntroController get pgcController => widget.pgcController;
+  int? _shown;
+  @override
+  void dispose() {
+    _scrolls.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final seasons = pgcController.pgcItem.seasons!;
-    final controller = _scrollController;
+    final seasons = pgcController.pgcItem.seasons;
+    if (seasons == null || seasons.isEmpty) return const SizedBox.shrink();
+    final index = pgcController.seasonIndex;
+    if (_shown != index) {
+      _scrolls.revealHorizontal(
+        index: index,
+        count: seasons.length,
+        animate: _shown != null,
+      );
+      _shown = index;
+    }
+    final controller = _scrolls.controller(0);
     final colorScheme = ColorScheme.of(context);
     return SizedBox(
       height: 35,
@@ -61,21 +61,15 @@ class SeasonPanel extends StatelessWidget {
               borderRadius: const .all(.circular(6)),
               child: InkWell(
                 borderRadius: const .all(.circular(6)),
-                onTap: () {
-                  if (isCurr || pgcController.changingSeason) return;
-                  pgcController.changeSeason(item.seasonId!, index).then((res) {
-                    if (context.mounted && res) {
-                      onSeasonChanged();
-                      _jumpToCurrent(null, true);
-                    }
-                  });
-                },
+                onTap: isCurr || item.seasonId == null
+                    ? null
+                    : () => pgcController.changeSeason(item.seasonId!),
                 child: Padding(
                   padding: const .symmetric(horizontal: 8),
                   child: Align(
                     alignment: .centerLeft,
                     child: Text(
-                      item.seasonTitle!,
+                      item.seasonTitle ?? "",
                       maxLines: 1,
                       overflow: .ellipsis,
                       style: TextStyle(

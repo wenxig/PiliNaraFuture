@@ -86,8 +86,11 @@ class EpisodePanelState extends State<EpisodePanel>
       widget.episodeType ?? _pgcController.episodeType;
   List<ugc.BaseEpisodeItem> get _pgcEpisodes =>
       _isSidePanel || _episodeType == .episode
-      ? _pgcItem.episodes!
-      : _pgcItem.sections![_pgcController.sectionIndex].episodes!;
+      ? _pgcItem.episodes ?? const []
+      : _pgcItem.sections
+                ?.elementAtOrNull(_pgcController.sectionIndex)
+                ?.episodes ??
+            const [];
   late final _ugcController = _introController as UgcIntroController;
 
   // pgc
@@ -254,7 +257,7 @@ class EpisodePanelState extends State<EpisodePanel>
             ? () => _pgcController.episodeIndex
             : () => _episodeType == .episode
                   ? _pgcController.episodeIndex
-                  : _pgcController.pvIndex;
+                  : _pgcController.visibleSectionEpisode;
         _pgcItem = _pgcController.pgcItem;
         _episodes = _pgcEpisodes;
         _subscription = _pgcController.cid.listenChanges(_onCidChanged);

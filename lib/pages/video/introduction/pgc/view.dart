@@ -66,8 +66,11 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final item = introController.pgcItem;
+  Widget build(BuildContext context) => SignalBuilder(
+    builder: (context) => _buildIntro(introController.catalog.value),
+  );
+
+  Widget _buildIntro(PgcInfoModel item) {
     final isPortrait = widget.isPortrait;
     Widget sliver = SliverToBoxAdapter(
       child: Column(
@@ -83,19 +86,15 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
           ),
           const SizedBox(height: 6),
           // 点赞收藏转发 布局样式2
-          if (introController.isPgc) actionGrid(item.stat!, introController),
+          if (introController.isPgc && item.stat != null)
+            actionGrid(item.stat!, introController),
           if (isPortrait ||
               !videoDetailCtr.plPlayerController.horizontalSeasonPanel) ...[
             // seasons
             if (item.hasSeasons)
               Padding(
                 padding: const .only(top: 5),
-                child: SeasonPanel(
-                  pgcController: introController,
-                  onSeasonChanged: () {
-                    if (mounted) setState(() {});
-                  },
-                ),
+                child: SeasonPanel(pgcController: introController),
               ),
             // 番剧分集
             if (item.hasEpisodes)
@@ -161,14 +160,17 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        PressTarget(
-          onTap: () => showGallery(imgList: [SourceModel(url: item.cover!)]),
-          child: fromHero(
-            tag: item.cover!,
-            child: NetworkImgLayer(width: 115, height: 153, src: item.cover!),
-          ),
-        ),
-        if (item.rating != null)
+        if (item.cover case final cover? when cover.isNotEmpty)
+          PressTarget(
+            onTap: () => showGallery(imgList: [SourceModel(url: cover)]),
+            child: fromHero(
+              tag: cover,
+              child: NetworkImgLayer(width: 115, height: 153, src: cover),
+            ),
+          )
+        else
+          const SizedBox(width: 115, height: 153),
+        if (item.rating?.score != null)
           PBadge(
             text: tr('pages.video.introduction.pgc.view.text_25b0979a', [
               item.rating!.score!,
@@ -265,7 +267,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
         children: [
           Expanded(
             child: Text(
-              item.title!,
+              item.title ?? "",
               style: const TextStyle(fontSize: 16),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -276,15 +278,15 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
       );
       List<Widget> desc() => [
         Text(
-          item.newEp!.desc!,
+          item.newEp?.desc ?? "",
           style: TextStyle(fontSize: 12, color: colorScheme.outline),
         ),
         Text.rich(
           TextSpan(
             children: [
               if (item.areas?.isNotEmpty == true)
-                TextSpan(text: '${item.areas!.first.name!}  '),
-              TextSpan(text: item.publish!.pubTimeShow!),
+                TextSpan(text: '${item.areas!.first.name ?? ""}  '),
+              TextSpan(text: item.publish?.pubTimeShow ?? ""),
             ],
           ),
           style: TextStyle(fontSize: 12, color: colorScheme.outline),
@@ -295,8 +297,8 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
         spacing: 6,
         runSpacing: 2,
         children: [
-          StatWidget(type: .play, value: item.stat!.view),
-          StatWidget(type: .danmaku, value: item.stat!.danmaku),
+          StatWidget(type: .play, value: item.stat?.view),
+          StatWidget(type: .danmaku, value: item.stat?.danmaku),
           if (!videoDetailCtr.isFileSource)
             PlaybackDownloadSpeed(
               inlineColor: colorScheme.outline.withValues(alpha: 0.8),
@@ -383,7 +385,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
           upInfo(item.upInfo!.mid!, item.upInfo!.avatar!, item.upInfo!.uname!),
           const SizedBox(height: 6),
         ],
-        Text(item.title!, style: const TextStyle(fontSize: 16)),
+        Text(item.title ?? "", style: const TextStyle(fontSize: 16)),
         if (item.subtitle?.isNotEmpty == true) ...[
           const SizedBox(height: 5),
           Text(

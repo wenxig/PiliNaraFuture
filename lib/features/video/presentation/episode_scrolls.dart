@@ -3,6 +3,7 @@ import 'dart:math' show max;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
 
 /// The selected section need not have mounted yet. Commands are fulfilled
 /// by its actual scroll position after layout, independent of tab duration,
@@ -34,6 +35,30 @@ final class EpisodeScrolls {
   }) {
     _pending = (section: section, target: target, animate: animate);
     if (_sections[section]?.hasClients == true) _schedule(section);
+  }
+
+  void revealHorizontal({
+    required int index,
+    required int count,
+    required bool animate,
+    double extent = kPageItemExtent,
+    double separator = 0,
+  }) {
+    if (index < 0 || index >= count) {
+      cancel();
+      return;
+    }
+    reveal(
+      0,
+      animate: animate,
+      target: (position) => calcPageItemOffset(
+        index: index,
+        itemCount: count,
+        extent: extent,
+        separator: separator,
+        viewportDimension: position.viewportDimension,
+      ),
+    );
   }
 
   void _schedule(int section) {

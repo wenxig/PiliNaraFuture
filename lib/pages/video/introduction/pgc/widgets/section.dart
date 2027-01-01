@@ -9,7 +9,6 @@ import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
 import 'package:pilinarafuture/features/video/presentation/episode_scrolls.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart';
@@ -20,8 +19,6 @@ import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
 const double _itemExtent = 140;
 
@@ -43,7 +40,8 @@ class SectionPanel extends StatefulWidget {
 
 class _SectionPanelState extends State<SectionPanel> {
   int? _seasonId;
-  int get _index => _pgcController.pvIndex;
+  int? _visible;
+  int get _index => _pgcController.visibleSectionEpisode;
   bool get _isSection => _pgcController.episodeType == .section;
   late List<Section> _sections;
   late List<EpisodeItem> _episodes;
@@ -52,7 +50,7 @@ class _SectionPanelState extends State<SectionPanel> {
   late final _videoDetailCtr = _pgcController.videoDetailCtr;
   int get _sectionIndex => _pgcController.sectionIndex;
   late final EffectCleanup _listener;
-  late final ScrollController _scrollController;
+  final _scrolls = EpisodeScrolls();
   late final ListController _sectionListController;
   late final ScrollController _sectionScrollController;
 
@@ -74,7 +72,7 @@ class _SectionPanelState extends State<SectionPanel> {
   @override
   void dispose() {
     _listener();
-    _scrollController.dispose();
+    _scrolls.dispose();
     _sectionListController.dispose();
     _sectionScrollController.dispose();
     super.dispose();
@@ -86,41 +84,31 @@ class _SectionPanelState extends State<SectionPanel> {
     _initIfNeeded();
     _isVip = activeAccounts.isVideoVip;
 
-    _scrollController = ScrollController(keepScrollOffset: false);
     _listener = _videoDetailCtr.cid.listenChanges(_onCidChanged);
     _sectionScrollController = ScrollController(keepScrollOffset: false);
     _sectionListController = ListController();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _sectionListController.jumpToItem(
-        alignment: 0.25,
-        index: _sectionIndex,
-        scrollController: _sectionScrollController,
-      ),
-    );
-    if (_index > 0) {
-      WidgetsBinding.instance.addPostFrameCallback(_jumpToCurrent);
-    }
+    _showSection(animate: false);
+    _jumpToCurrent();
   }
 
-  void _jumpToCurrent([_, bool anim = false]) {
-    final position = _scrollController.position;
-    final scrollOffset = calcPageItemOffset(
-      index: _index,
-      separator: 10,
-      extent: _itemExtent,
-      itemCount: _episodes.length,
-      viewportDimension: position.viewportDimension,
-    );
-    scrollToEpisode(position, scrollOffset, animate: anim);
-  }
+  void _jumpToCurrent({bool animate = false}) => _scrolls.revealHorizontal(
+    index: _index,
+    separator: 10,
+    extent: _itemExtent,
+    count: _episodes.length,
+    animate: animate,
+  );
 
   (bool seasonChanged, bool dispose) _initIfNeeded() {
-    if (_seasonId == _pgcController.seasonId) return const (false, false);
+    if (_seasonId == _pgcController.seasonId && _visible == _sectionIndex) {
+      return const (false, false);
+    }
+    _visible = _sectionIndex;
     final item = _pgcController.pgcItem;
     if (!item.hasSections) return const (true, true);
     _seasonId = _pgcController.seasonId;
     _sections = item.sections!;
-    _episodes = _sections[_sectionIndex].episodes!;
+    _episodes = _sections.elementAtOrNull(_sectionIndex)?.episodes ?? const [];
     return const (true, false);
   }
 
@@ -129,41 +117,57 @@ class _SectionPanelState extends State<SectionPanel> {
     if (dispose || !mounted) return;
     setState(() {});
     if (seasonChanged) {
+      _showSection(animate: false);
       _jumpToCurrent();
     } else if (_isSection) {
-      _jumpToCurrent(null, true);
+      _jumpToCurrent(animate: true);
     }
   }
 
   void _updateSection(int sectionIndex) {
     if (_sectionIndex == sectionIndex) return;
-    _pgcController.sectionIndex = sectionIndex;
-    _episodes = _sections[sectionIndex].episodes!;
+    _visible = _pgcController.sectionIndex = sectionIndex;
+    _episodes = _sections[sectionIndex].episodes ?? const [];
     setState(() {});
-    final episode = _episodes.getOrNull(_index);
-    if (episode?.cid == _pgcController.cid.peek()) {
-      _jumpToCurrent();
-    } else {
-      _scrollController.jumpToTop();
-    }
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _sectionListController.jumpToItem(
-        alignment: .25,
-        index: _sectionIndex,
-        scrollController: _sectionScrollController,
-      );
-      return;
-    }
-    _sectionListController.animateToItem(
-      alignment: 0.25,
-      index: () => _sectionIndex,
-      scrollController: _sectionScrollController,
-      duration: (distance) => episodeScrollDuration(
-        distance,
-        _sectionScrollController.position.viewportDimension,
-      ),
-      curve: (_) => AppMotion.move,
+    _scrolls.revealHorizontal(
+      index: _index < 0 ? 0 : _index,
+      count: _episodes.length,
+      animate: false,
+      extent: _itemExtent,
+      separator: 10,
     );
+    _showSection(animate: true);
+  }
+
+  void _showSection({required bool animate}) {
+    final selected = _sectionIndex;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          selected != _sectionIndex ||
+          selected < 0 ||
+          selected >= _sections.length ||
+          !_sectionListController.isAttached) {
+        return;
+      }
+      final position = _sectionScrollController.positions.singleOrNull;
+      if (position == null || !position.hasContentDimensions) return;
+      if (!animate || MediaQuery.disableAnimationsOf(context)) {
+        _sectionListController.jumpToItem(
+          alignment: .25,
+          index: selected,
+          scrollController: _sectionScrollController,
+        );
+      } else {
+        _sectionListController.animateToItem(
+          alignment: .25,
+          index: () => selected,
+          scrollController: _sectionScrollController,
+          duration: (distance) =>
+              episodeScrollDuration(distance, position.viewportDimension),
+          curve: (_) => AppMotion.move,
+        );
+      }
+    });
   }
 
   Widget _buildSection(int index) {
@@ -216,11 +220,15 @@ class _SectionPanelState extends State<SectionPanel> {
         ),
         const SizedBox(height: 4),
         SizedBox(
-          height: 125,
+          height:
+              125 +
+              33 *
+                  (MediaQuery.textScalerOf(context).scale(12.5) / 12.5 - 1)
+                      .clamp(0, double.infinity),
           child: ListView.separated(
             padding: .zero,
             scrollDirection: .horizontal,
-            controller: _scrollController,
+            controller: _scrolls.controller(0),
             itemCount: _episodes.length,
             physics: const AlwaysScrollableScrollPhysics(),
             itemBuilder: (context, index) =>
