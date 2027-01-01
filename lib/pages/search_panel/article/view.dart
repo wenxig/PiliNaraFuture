@@ -9,7 +9,7 @@ import 'package:pilinarafuture/pages/search_panel/article/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/article/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/filters.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
-import 'package:pilinarafuture/utils/grid.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 
 class SearchArticlePanel extends CommonSearchPanel<SearchArticleController> {
   const SearchArticlePanel({

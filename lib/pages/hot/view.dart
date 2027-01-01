@@ -12,11 +12,11 @@ import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/hot/controller.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class HotPage extends StatefulWidget {

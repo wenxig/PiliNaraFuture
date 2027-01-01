@@ -22,12 +22,12 @@ import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/models_new/history/tab.dart';
 import 'package:pilinarafuture/pages/history/controller.dart';
 import 'package:pilinarafuture/pages/history/widgets/item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/page_tabs.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});

@@ -9,9 +9,9 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space_cheese/item.dart';
 import 'package:pilinarafuture/pages/fav/cheese/controller.dart';
 import 'package:pilinarafuture/pages/member_cheese/widgets/item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class FavCheesePage extends StatefulWidget {
   const FavCheesePage({super.key, required this.onAttach});

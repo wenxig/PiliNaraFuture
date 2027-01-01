@@ -12,9 +12,9 @@ import 'package:pilinarafuture/models_new/space/space_season_series/season.dart'
 import 'package:pilinarafuture/pages/member_season_series/controller.dart';
 import 'package:pilinarafuture/pages/member_season_series/widget/season_series_card.dart';
 import 'package:pilinarafuture/pages/member_video/view.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class SeasonSeriesPage extends StatefulWidget {
   const SeasonSeriesPage({

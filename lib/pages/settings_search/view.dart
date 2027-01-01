@@ -1,3 +1,8 @@
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_core/signals_core.dart' show signal;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
@@ -9,13 +14,9 @@ import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/sections.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:signals_core/signals_core.dart' show signal;
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
-import 'package:material_ui/material_ui.dart';
 
 class SettingsSearchPage extends StatefulWidget {
   const SettingsSearchPage({super.key});

@@ -1,6 +1,5 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
@@ -15,8 +14,8 @@ import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
     show MultiSelectMixin, RemovableSelection;
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class DownloadingPage extends StatefulWidget {
   const DownloadingPage({super.key});

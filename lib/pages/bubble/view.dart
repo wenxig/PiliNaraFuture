@@ -1,6 +1,5 @@
 import 'package:collection/collection.dart';
-import 'package:material_ui/material_ui.dart'
-    hide ListTile, SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:material_ui/material_ui.dart' hide ListTile;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
@@ -17,12 +16,12 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/bubble/dyn_list.dart';
 import 'package:pilinarafuture/pages/bubble/controller.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class BubblePage extends StatefulWidget {
   final TabChildren<String?, ScrollController>? links;

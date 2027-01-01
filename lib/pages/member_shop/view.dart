@@ -10,10 +10,10 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/item.dart';
 import 'package:pilinarafuture/pages/member_shop/controller.dart';
 import 'package:pilinarafuture/pages/member_shop/widgets/item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
 class MemberShop extends StatefulWidget {

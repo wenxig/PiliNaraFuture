@@ -11,9 +11,9 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/pages/subscription/controller.dart';
 import 'package:pilinarafuture/pages/subscription/widgets/item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class SubPage extends StatefulWidget {
   const SubPage({super.key});

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show SliverConstraints;
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -17,9 +18,9 @@ import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/member_video/controller.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/member_video_filter_dialog.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class MemberVideo extends StatefulWidget {
   const MemberVideo({
@@ -62,9 +63,18 @@ class _MemberVideoState extends State<MemberVideo>
 
   late final MemberVideoCtr _controller;
 
+  SliverConstraints? _gridConstraints;
+
+  Widget _trackGrid(Widget grid) => SliverLayoutBuilder(
+    builder: (_, constraints) {
+      _gridConstraints = constraints;
+      return grid;
+    },
+  );
+
   void _jumpToIndex(int index) {
-    final layout = gridDelegate.layoutCache;
-    if (layout != null && index >= 0) {
+    if (_gridConstraints case final constraints? when index >= 0) {
+      final layout = gridDelegate.getLayout(constraints);
       widget.navigation?.jumpInner(
         layout.getGeometryForChildIndex(index).scrollOffset,
       );
@@ -239,25 +249,27 @@ class _MemberVideoState extends State<MemberVideo>
           return SliverMainAxisGroup(
             slivers: [
               _buildHeader(theme),
-              SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == list.length - 1) {
-                    if (widget.type == .season) {
-                      // 合集类型无分页，到底即结束
-                    } else if (!_controller.hasActiveFilter) {
-                      _controller.onLoadMore();
-                    } else if (!_controller.autoLoadPaused.value) {
-                      // 过滤开启时尾项触发手动加载（节流），加载后自动重新过滤
-                      _controller.manualLoadMore();
+              _trackGrid(
+                SliverGrid.builder(
+                  gridDelegate: gridDelegate,
+                  itemBuilder: (context, index) {
+                    if (index == list.length - 1) {
+                      if (widget.type == .season) {
+                        // 合集类型无分页，到底即结束
+                      } else if (!_controller.hasActiveFilter) {
+                        _controller.onLoadMore();
+                      } else if (!_controller.autoLoadPaused.value) {
+                        // 过滤开启时尾项触发手动加载（节流），加载后自动重新过滤
+                        _controller.manualLoadMore();
+                      }
                     }
-                  }
-                  return VideoCardHMemberVideo(
-                    videoItem: list[index],
-                    fromViewAid: _controller.fromViewAid,
-                  );
-                },
-                itemCount: list.length,
+                    return VideoCardHMemberVideo(
+                      videoItem: list[index],
+                      fromViewAid: _controller.fromViewAid,
+                    );
+                  },
+                  itemCount: list.length,
+                ),
               ),
               if (_controller.autoLoadPaused.value)
                 SliverToBoxAdapter(child: _buildAutoLoadPaused(theme)),

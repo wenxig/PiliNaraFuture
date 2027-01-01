@@ -8,8 +8,8 @@ import 'package:pilinarafuture/models/common/member/search_type.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/member_search/child/controller.dart';
 import 'package:pilinarafuture/pages/member_search/child/widgets/search_archive_grpc.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 

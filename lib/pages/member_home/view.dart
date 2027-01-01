@@ -33,9 +33,9 @@ import 'package:pilinarafuture/pages/member_home/widgets/fav_item.dart';
 import 'package:pilinarafuture/pages/member_home/widgets/video_card_v_member_home.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/opus_grid.dart';
 import 'package:pilinarafuture/pages/member_pgc/widgets/pgc_card_v_member_pgc.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 part 'package:pilinarafuture/pages/member_home/widgets/live_item.dart';
 

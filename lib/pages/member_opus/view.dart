@@ -18,9 +18,9 @@ import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/member_opus/controller.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/collection_item.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/space_opus_item_grpc.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
 class MemberOpus extends StatefulWidget {

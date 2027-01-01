@@ -9,9 +9,9 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/item.dart';
 import 'package:pilinarafuture/pages/fav/article/controller.dart';
 import 'package:pilinarafuture/pages/fav/article/widget/item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class FavArticlePage extends StatefulWidget {
   const FavArticlePage({super.key, required this.onAttach});

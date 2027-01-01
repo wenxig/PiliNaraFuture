@@ -11,10 +11,10 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/data.dart';
 import 'package:pilinarafuture/pages/member_favorite/controller.dart';
 import 'package:pilinarafuture/pages/member_favorite/widget/item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class MemberFavorite extends StatefulWidget {
   const MemberFavorite({super.key, required this.mid});

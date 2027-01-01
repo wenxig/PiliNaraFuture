@@ -19,8 +19,8 @@ import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/models/horizontal_video_model.dart';
 import 'package:pilinarafuture/pages/member_video_web/base/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 abstract class BaseVideoWebState<
   S extends StatefulWidget,

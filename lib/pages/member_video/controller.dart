@@ -24,12 +24,12 @@ import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/episodic_button.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/member_video/video_filter.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/page_fill.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/dimension_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 
 class MemberVideoCtr extends ListPageModel<SpaceArchiveData, SpaceArchiveItem>
@@ -200,14 +200,7 @@ class MemberVideoCtr extends ListPageModel<SpaceArchiveData, SpaceArchiveItem>
     );
     final tile = layout as SliverGridRegularTileLayout;
     final crossAxisCount = max(1, tile.crossAxisCount);
-    final mainAxisSpacing = switch (grid) {
-      SliverGridDelegateWithExtentAndRatio(:final mainAxisSpacing) =>
-        mainAxisSpacing,
-      SliverGridDelegateWithMaxCrossAxisExtent(:final mainAxisSpacing) =>
-        mainAxisSpacing,
-      _ => 0.0,
-    };
-    final rowStride = tile.childMainAxisExtent + mainAxisSpacing;
+    final rowStride = tile.mainAxisStride;
     if (rowStride <= 0) return true;
     // 头部（计数 / 播放全部 / 筛选 / 排序）占去约一行的高度
     const headerExtent = 48.0;

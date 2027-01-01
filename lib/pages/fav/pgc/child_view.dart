@@ -14,8 +14,8 @@ import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
 import 'package:pilinarafuture/pages/fav/pgc/controller.dart';
 import 'package:pilinarafuture/pages/fav/pgc/pgc_layout.dart';
 import 'package:pilinarafuture/pages/fav/pgc/widget/item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class FavPgcChildPage extends StatefulWidget {
   const FavPgcChildPage({super.key, required this.controller});

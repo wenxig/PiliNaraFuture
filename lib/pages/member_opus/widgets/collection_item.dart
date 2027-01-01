@@ -1,5 +1,4 @@
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';

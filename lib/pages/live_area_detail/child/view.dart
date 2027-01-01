@@ -6,16 +6,17 @@ import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
 import 'package:pilinarafuture/pages/live_area_detail/child/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class LiveAreaChildPage extends StatefulWidget {
   final TabChildren<(Object?, Object?), ScrollController>? links;
@@ -88,12 +89,12 @@ class _LiveAreaChildPageState extends State<LiveAreaChildPage>
     );
   }
 
-  late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
+  CaptionGridDelegate get gridDelegate => CaptionGridDelegate(
     mainAxisSpacing: Style.cardSpace,
     crossAxisSpacing: Style.cardSpace,
     maxCrossAxisExtent: Grid.smallCardWidth,
     childAspectRatio: Style.aspectRatio,
-    mainAxisExtent: MediaQuery.textScalerOf(context).scale(90),
+    captionExtent: MediaQuery.textScalerOf(context).scale(90),
   );
 
   Widget _buildBody(LoadingState<List<CardLiveItem>?> loadingState) {

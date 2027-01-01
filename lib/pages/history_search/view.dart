@@ -7,7 +7,7 @@ import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
 import 'package:pilinarafuture/pages/history/widgets/item.dart';
 import 'package:pilinarafuture/pages/history_search/controller.dart';
-import 'package:pilinarafuture/utils/grid.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 
 class HistorySearchPage extends StatefulWidget {
   const HistorySearchPage({super.key});

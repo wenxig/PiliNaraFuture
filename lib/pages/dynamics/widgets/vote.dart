@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/press_target.dart';
@@ -26,7 +27,6 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 
 class VotePanel extends StatefulWidget {
@@ -99,11 +99,11 @@ class _VotePanelState extends State<VotePanel> {
                   shrinkWrap: true,
                   padding: EdgeInsets.zero,
                   itemCount: _voteInfo.options.length,
-                  gridDelegate: SliverGridDelegateWithExtentAndRatio(
+                  gridDelegate: CaptionGridDelegate(
                     maxCrossAxisExtent: 100,
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 10,
-                    mainAxisExtent: MediaQuery.textScalerOf(context).scale(50),
+                    captionExtent: MediaQuery.textScalerOf(context).scale(50),
                   ),
                   itemBuilder: (context, index) =>
                       _buildPicOptions(index, theme.colorScheme),

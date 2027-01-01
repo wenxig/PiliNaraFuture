@@ -13,6 +13,7 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
@@ -34,7 +35,6 @@ import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/latex_to_unicode.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -268,11 +268,11 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
 
     final isRoot = widget.root == 0;
     final color = theme.colorScheme.onSurfaceVariant;
-    late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
+    const gridDelegate = CaptionGridDelegate(
       maxCrossAxisExtent: 65,
       mainAxisSpacing: 12,
       crossAxisSpacing: 12,
-      mainAxisExtent: 25,
+      captionExtent: 25,
     );
 
     return SizedBox(

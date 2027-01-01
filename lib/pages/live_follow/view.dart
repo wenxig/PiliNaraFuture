@@ -5,15 +5,16 @@ import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_follow/item.dart';
 import 'package:pilinarafuture/pages/live_follow/controller.dart';
 import 'package:pilinarafuture/pages/live_follow/widgets/live_item_follow.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class LiveFollowPage extends StatefulWidget {
   const LiveFollowPage({super.key});
@@ -62,12 +63,12 @@ class _LiveFollowPageState extends State<LiveFollowPage> with ModelOwner {
     );
   }
 
-  late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
+  CaptionGridDelegate get gridDelegate => CaptionGridDelegate(
     mainAxisSpacing: Style.cardSpace,
     crossAxisSpacing: Style.cardSpace,
     maxCrossAxisExtent: Grid.smallCardWidth,
     childAspectRatio: Style.aspectRatio,
-    mainAxisExtent: MediaQuery.textScalerOf(context).scale(90),
+    captionExtent: MediaQuery.textScalerOf(context).scale(90),
   );
 
   Widget _buildBody(LoadingState<List<LiveFollowItem>?> loadingState) =>

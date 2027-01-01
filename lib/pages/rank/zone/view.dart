@@ -10,9 +10,9 @@ import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/rank/controller.dart';
 import 'package:pilinarafuture/pages/rank/zone/controller.dart';
 import 'package:pilinarafuture/pages/rank/zone/widget/pgc_rank_item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class ZonePage extends StatefulWidget {
   const ZonePage({super.key, required this.rank, required this.parent});

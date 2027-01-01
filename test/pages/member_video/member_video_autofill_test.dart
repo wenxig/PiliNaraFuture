@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/member_video/controller.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 /// 每页固定 2 条，方便用很小的页数覆盖「连续翻页上限」。
 const _pageSize = 2;
@@ -87,10 +87,10 @@ MemberVideoCtr _controller(_FakeArchive archive) {
     seriesId: null,
     archiveLoader: archive.load,
     // 行高 = 列宽 / childAspectRatio + 110。200 宽下单列、行距 312。
-    gridDelegate: SliverGridDelegateWithExtentAndRatio(
+    gridDelegate: const CaptionGridDelegate(
       maxCrossAxisExtent: 480,
       mainAxisSpacing: 2,
-      mainAxisExtent: 110,
+      captionExtent: 110,
     ),
   )..start();
   addTearDown(controller.dispose);

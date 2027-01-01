@@ -1,5 +1,4 @@
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
@@ -11,7 +10,7 @@ import 'package:pilinarafuture/pages/search_panel/filters.dart';
 import 'package:pilinarafuture/pages/search_panel/user/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
-import 'package:pilinarafuture/utils/grid.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 
 class SearchUserPanel extends CommonSearchPanel<SearchUserController> {
   const SearchUserPanel({

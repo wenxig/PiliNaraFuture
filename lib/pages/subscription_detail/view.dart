@@ -12,11 +12,11 @@ import 'package:pilinarafuture/models_new/sub/sub_detail/media.dart';
 import 'package:pilinarafuture/pages/common/page_order/page_order_btn_mixin.dart';
 import 'package:pilinarafuture/pages/subscription_detail/controller.dart';
 import 'package:pilinarafuture/pages/subscription_detail/widget/sub_video_card.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/sub-detail/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 
 class SubDetailPage extends StatefulWidget {

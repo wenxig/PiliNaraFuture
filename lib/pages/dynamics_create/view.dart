@@ -15,6 +15,7 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/time_picker.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
@@ -39,7 +40,6 @@ import 'package:pilinarafuture/pages/dynamics_select_topic/view.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class CreateDynPanel extends CommonRichTextPubPage {
   const CreateDynPanel({
@@ -636,11 +636,11 @@ class _CreateDynPanelState extends PostEditor<CreateDynPanel> {
       child: GridView(
         physics: platformClampingPhysics,
         padding: const EdgeInsets.only(left: 12, bottom: 12, right: 12),
-        gridDelegate: SliverGridDelegateWithExtentAndRatio(
+        gridDelegate: const CaptionGridDelegate(
           maxCrossAxisExtent: 65,
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          mainAxisExtent: 25,
+          captionExtent: 25,
         ),
         children: [
           item(

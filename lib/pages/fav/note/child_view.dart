@@ -12,10 +12,10 @@ import 'package:pilinarafuture/models_new/fav/fav_note/list.dart';
 import 'package:pilinarafuture/pages/fav/note/controller.dart';
 import 'package:pilinarafuture/pages/fav/note/widget/item.dart';
 import 'package:pilinarafuture/pages/fav/pgc/pgc_layout.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class FavNoteChildPage extends StatefulWidget {
   final TabChildren<bool, ScrollController> links;

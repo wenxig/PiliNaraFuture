@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
@@ -16,12 +17,12 @@ import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/pages/pgc_index/controller.dart';
 import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class CinemaIndexPage extends StatefulWidget {
   const CinemaIndexPage({super.key});
@@ -260,14 +261,13 @@ class _PgcIndexPageState extends State<PgcIndexPage>
     );
   }
 
-  SliverGridDelegateWithExtentAndRatio get gridDelegate =>
-      SliverGridDelegateWithExtentAndRatio(
-        mainAxisSpacing: Style.cardSpace,
-        crossAxisSpacing: Style.cardSpace,
-        maxCrossAxisExtent: Grid.smallCardWidth * 0.6,
-        childAspectRatio: 0.75,
-        mainAxisExtent: MediaQuery.textScalerOf(context).scale(50),
-      );
+  CaptionGridDelegate get gridDelegate => CaptionGridDelegate(
+    mainAxisSpacing: Style.cardSpace,
+    crossAxisSpacing: Style.cardSpace,
+    maxCrossAxisExtent: Grid.smallCardWidth * 0.6,
+    childAspectRatio: 0.75,
+    captionExtent: MediaQuery.textScalerOf(context).scale(50),
+  );
 
   Widget _buildList(LoadingState<List<PgcIndexItem>?> loadingState) =>
       resultsSliver(

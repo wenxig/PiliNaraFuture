@@ -10,9 +10,9 @@ import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
 import 'package:pilinarafuture/pages/music/video/controller.dart';
 import 'package:pilinarafuture/pages/music/widget/music_video_card_h.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class MusicRecommendPage extends StatefulWidget {
   const MusicRecommendPage({super.key, required this.input});

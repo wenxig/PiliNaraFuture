@@ -1,5 +1,4 @@
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/skeleton/media_bangumi.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -7,7 +6,7 @@ import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/pgc/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
-import 'package:pilinarafuture/utils/grid.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 
 class SearchPgcPanel
     extends

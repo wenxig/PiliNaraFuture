@@ -8,8 +8,8 @@ import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
 import 'package:pilinarafuture/pages/later/widgets/video_card_h_later.dart';
 import 'package:pilinarafuture/pages/later_search/controller.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/routes/_session/later-search/input.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class LaterSearchPage extends StatefulWidget {

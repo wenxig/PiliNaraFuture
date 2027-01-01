@@ -9,8 +9,8 @@ import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/pages/later/controller.dart';
 import 'package:pilinarafuture/pages/later/widgets/video_card_h_later.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/results.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class LaterViewChildPage extends StatefulWidget {
   const LaterViewChildPage({

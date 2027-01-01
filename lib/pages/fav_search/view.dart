@@ -11,8 +11,8 @@ import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
 import 'package:pilinarafuture/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:pilinarafuture/pages/fav_search/controller.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class FavSearchPage extends StatefulWidget {
   final FavoriteSearch input;

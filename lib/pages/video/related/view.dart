@@ -10,8 +10,8 @@ import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/video/presentation/related.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 const _kBaseMainAxisExtent = 110.0;
 const _kCardVerticalPadding = 10.0;

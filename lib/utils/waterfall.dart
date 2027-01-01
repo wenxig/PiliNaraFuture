@@ -1,13 +1,15 @@
-import 'package:pilinarafuture/common/skeleton/dynamic_card.dart';
-import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/sliver/sliver_constrained_cross_axis.dart';
-import 'package:pilinarafuture/design/style.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/rendering.dart' show SliverConstraints;
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart'
     show SliverSimpleGridDelegate;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/skeleton/dynamic_card.dart';
+import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
+import 'package:pilinarafuture/common/widgets/sliver/sliver_constrained_cross_axis.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 mixin DynMixin {
   late final dynGridDelegate = SliverSimpleGridDelegateWithMaxCrossAxisExtent_(
@@ -24,12 +26,12 @@ mixin DynMixin {
     );
   }
 
-  late final skeDelegate = SliverGridDelegateWithExtentAndRatio(
+  late final skeDelegate = CaptionGridDelegate(
     crossAxisSpacing: 4,
     mainAxisSpacing: 4,
     maxCrossAxisExtent: Grid.smallCardWidth * 2,
     childAspectRatio: Style.aspectRatio,
-    mainAxisExtent: 50,
+    captionExtent: 50,
   );
 
   Widget get dynSkeleton {

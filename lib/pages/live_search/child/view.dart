@@ -1,19 +1,19 @@
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/live/live_search_type.dart';
 import 'package:pilinarafuture/pages/live_search/child/controller.dart';
 import 'package:pilinarafuture/pages/live_search/widgets/live_search_room.dart';
 import 'package:pilinarafuture/pages/live_search/widgets/live_search_user.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class LiveSearchChildPage extends StatefulWidget {
   const LiveSearchChildPage({
@@ -77,12 +77,12 @@ class _LiveSearchChildPageState extends State<LiveSearchChildPage>
     };
   }
 
-  late final roomDelegate = SliverGridDelegateWithExtentAndRatio(
+  CaptionGridDelegate get roomDelegate => CaptionGridDelegate(
     mainAxisSpacing: Style.cardSpace,
     crossAxisSpacing: Style.cardSpace,
     maxCrossAxisExtent: Grid.smallCardWidth,
     childAspectRatio: Style.aspectRatio,
-    mainAxisExtent: MediaQuery.textScalerOf(context).scale(60),
+    captionExtent: MediaQuery.textScalerOf(context).scale(60),
   );
 
   late final userDelegate = SliverGridDelegateWithMaxCrossAxisExtent(

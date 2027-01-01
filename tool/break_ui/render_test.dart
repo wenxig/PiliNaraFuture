@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/item_selection.dart';
 import 'package:pilinarafuture/design/list_editor_dialog.dart';
 import 'package:pilinarafuture/design/style.dart';
@@ -74,7 +75,6 @@ import 'package:pilinarafuture/pages/whisper/widgets/item.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/video_end_screen.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/grid.dart' as grid;
 import 'package:pilinarafuture/utils/update.dart';
 
 class _Selection extends Fake implements MultiSelectBase<HistoryItemModel> {
@@ -269,12 +269,12 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
       width: 480,
     ),
     '番剧索引': (_) => GridView.builder(
-      gridDelegate: grid.SliverGridDelegateWithExtentAndRatio(
+      gridDelegate: CaptionGridDelegate(
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
         maxCrossAxisExtent: 144,
         childAspectRatio: .75,
-        mainAxisExtent: 50 * scale,
+        captionExtent: 50 * scale,
       ),
       itemCount: n,
       itemBuilder: (_, i) => PgcCardVPgcIndex(
@@ -567,12 +567,12 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
       width: 480,
     ),
     '空间投币': (_) => GridView.builder(
-      gridDelegate: grid.SliverGridDelegateWithExtentAndRatio(
+      gridDelegate: CaptionGridDelegate(
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
         maxCrossAxisExtent: 240,
         childAspectRatio: Style.aspectRatio,
-        mainAxisExtent: 75 * scale,
+        captionExtent: 75 * scale,
       ),
       itemCount: n,
       itemBuilder: (_, i) => MemberCoinLikeItem(

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show SliverGridRegularTileLayout;
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -12,9 +13,9 @@ import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/search_panel/filters.dart';
 import 'package:pilinarafuture/pages/search_panel/video/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 
 class SearchVideoPanel extends CommonSearchPanel<SearchVideoController> {
   const SearchVideoPanel({
@@ -123,7 +124,10 @@ mixin SearchVideoPanelMixin<
   Widget buildList(List<SearchVideoItemModel> list) {
     return SliverLayoutBuilder(
       builder: (context, constraints) {
-        final columns = gridDelegate.getLayout(constraints).crossAxisCount;
+        final layout = gridDelegate.getLayout(constraints);
+        final columns = layout is SliverGridRegularTileLayout
+            ? layout.crossAxisCount
+            : 1;
         return SliverList.builder(
           itemCount: (list.length / columns).ceil(),
           itemBuilder: (context, row) {
