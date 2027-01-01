@@ -31,5 +31,27 @@
     "added": 0,
     "savedSeconds": 261.7,
     "reductionPercent": 60.3
+  },
+  "cacheComparison": {
+    "commit": "457f022d2d1c2b863f187db9002c6af651eed6f8",
+    "method": "same absolute checkout path with copied dependencies. First run rebuilt native libraries and generated gRPC sources, second run reused outputs",
+    "files": 344,
+    "passed": 1627,
+    "skipped": 0,
+    "failed": 0,
+    "runs": [
+      {
+        "cache": "rebuilt",
+        "nativeBatchSeconds": 217.7,
+        "lightBatchSeconds": 154.0,
+        "wallSeconds": 371.7
+      },
+      {
+        "cache": "reused",
+        "nativeBatchSeconds": 13.5,
+        "lightBatchSeconds": 156.6,
+        "wallSeconds": 170.1
+      }
+    ]
   }
 }
