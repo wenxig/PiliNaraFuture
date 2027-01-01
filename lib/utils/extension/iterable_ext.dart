@@ -3,6 +3,28 @@ extension NullableIterableExt<T> on Iterable<T>? {
 }
 
 extension IterableExt<T> on Iterable<T> {
+  T findTargetMedia(
+    int Function(T) test,
+    int preferId,
+  ) {
+    T? selected;
+    int selectedId = -1;
+    T? lowest;
+    int lowestId = 1 << 31;
+    for (final e in this) {
+      final id = test(e);
+      if (id <= preferId && id > selectedId) {
+        selected = e;
+        selectedId = id;
+      }
+      if (id < lowestId) {
+        lowest = e;
+        lowestId = id;
+      }
+    }
+    return selected ?? lowest ?? first;
+  }
+
   T? reduceOrNull(T Function(T value, T element) combine) {
     Iterator<T> iterator = this.iterator;
     if (!iterator.moveNext()) {
@@ -49,28 +71,6 @@ extension ListExt<T> on List<T> {
     T Function(T, T) combine,
   ) {
     return where(test).reduceOrNull(combine) ?? reduce(combine);
-  }
-
-  T findTargetMedia(
-    int Function(T) test,
-    int preferId,
-  ) {
-    T? selected;
-    int selectedId = -1;
-    T? lowest;
-    int lowestId = 1 << 31;
-    for (final e in this) {
-      final id = test(e);
-      if (id <= preferId && id > selectedId) {
-        selected = e;
-        selectedId = id;
-      }
-      if (id < lowestId) {
-        lowest = e;
-        lowestId = id;
-      }
-    }
-    return selected ?? lowest ?? first;
   }
 
   /// from [algorithms.lowerBoundBy].
