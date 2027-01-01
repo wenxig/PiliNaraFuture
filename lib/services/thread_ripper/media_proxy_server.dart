@@ -37,6 +37,7 @@ class ThreadRipperProxy {
     MediaHttpClient? httpClient,
     SessionRegistry? registry,
     this.bindPort = 0,
+    this.stallTimeout = const Duration(seconds: 5),
   })  : httpClient = httpClient ?? MediaHttpClient(),
         registry = registry ?? SessionRegistry();
 
@@ -49,13 +50,9 @@ class ThreadRipperProxy {
   factory ThreadRipperProxy.forTesting({
     MediaHttpClient? httpClient,
     SessionRegistry? registry,
-    int bindPort = 0,
-  }) =>
-      ThreadRipperProxy._(
-        httpClient: httpClient,
-        registry: registry,
-        bindPort: bindPort,
-      );
+    int bindPort,
+    Duration stallTimeout,
+  }) = ThreadRipperProxy._;
 
   /// 透传与调度器共用的媒体 HTTP 客户端形态。
   final MediaHttpClient httpClient;
@@ -68,6 +65,9 @@ class ThreadRipperProxy {
 
   /// 仅测试可覆盖的绑定端口；生产恒为 0（临时端口）。
   final int bindPort;
+
+  /// 分片长时间没有新字节时，切换到直连并从已交付的水位续传。
+  final Duration stallTimeout;
 
   HttpServer? _server;
   int? _port;
@@ -227,7 +227,7 @@ class ThreadRipperProxy {
       }
       // StreamIterator 等待下一个块时才计时，播放器暂停导致的 flush 背压不计入。
       final chunks = reader = StreamIterator(
-        source.stream.timeout(const Duration(seconds: 5)),
+        source.stream.timeout(stallTimeout),
       );
       var pending = 0;
       var lastFlushAt = 0;

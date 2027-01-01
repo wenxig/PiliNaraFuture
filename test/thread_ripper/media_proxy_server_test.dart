@@ -48,8 +48,12 @@ void main() {
     await upstream.close(force: true);
   });
 
-  Future<ThreadRipperProxy> startProxy([MediaAccelerator? accelerator]) async {
-    final proxy = ThreadRipperProxy.forTesting()..accelerator = accelerator;
+  Future<ThreadRipperProxy> startProxy([
+    MediaAccelerator? accelerator,
+    ThreadRipperProxy? instance,
+  ]) async {
+    final proxy = (instance ?? ThreadRipperProxy.forTesting())
+      ..accelerator = accelerator;
     final port = await proxy.start();
     expect(port, isNotNull, reason: '回环临时端口绑定不应失败');
     return proxy;
@@ -270,6 +274,7 @@ void main() {
     });
 
     test('起播短暂传输后静默，取消卡住的分片并按水位续传', () async {
+      expect(ThreadRipperProxy.instance.stallTimeout, const Duration(seconds: 5));
       final stalled = StreamController<List<int>>()..add([1, 2]);
       addTearDown(stalled.close);
       final proxy = await startProxy(
@@ -280,6 +285,9 @@ void main() {
             total: 4,
             stream: stalled.stream,
           ),
+        ),
+        ThreadRipperProxy.forTesting(
+          stallTimeout: const Duration(milliseconds: 80),
         ),
       );
       addTearDown(proxy.close);
