@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui' show Locale;
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 
 const chineseStringsAsset = 'assets/i18n/zh-CN.json';
@@ -31,19 +32,32 @@ Future<void> loadAppStrings(
       .map((item) => item.languageCode)
       .firstWhere((code) => code == 'en' || code == 'zh', orElse: () => 'zh');
   final asset = locale == 'en' ? englishStringsAsset : chineseStringsAsset;
-  final json = jsonDecode(
-    await (bundle ?? rootBundle).loadString(asset),
-  );
-  if (json is! Map<String, dynamic> ||
-      json.isEmpty ||
-      json.values.any((value) => value is! String)) {
+  final catalog = await (bundle ?? rootBundle)
+      .loadStructuredBinaryData<Map<String, String>>(
+        asset,
+        (bytes) =>
+            compute(_decodeCatalog, (asset, bytes), debugLabel: 'App messages'),
+      );
+  _locale = locale == 'en' ? englishLocale : chineseLocale;
+  _strings = catalog;
+}
+
+/// Decode, validate and freeze the whole catalog in the same worker. Cache
+/// the result in its bundle, so an asset eviction also drops its parsed map.
+Map<String, String> _decodeCatalog((String, ByteData) input) {
+  final (asset, data) = input;
+  final messages = utf8.decoder
+      .fuse(json.decoder)
+      .convert(Uint8List.sublistView(data));
+  if (messages is! Map<String, dynamic> ||
+      messages.isEmpty ||
+      messages.values.any((value) => value is! String)) {
     throw FormatException(
       'Expected a non-empty JSON object of message IDs and strings',
       asset,
     );
   }
-  _locale = locale == 'en' ? englishLocale : chineseLocale;
-  _strings = Map<String, String>.unmodifiable(json.cast<String, String>());
+  return Map<String, String>.unmodifiable(messages.cast<String, String>());
 }
 
 /// Looks up a UI message and replaces positional placeholders such as `{0}`.

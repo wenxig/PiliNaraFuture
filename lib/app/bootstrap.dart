@@ -40,10 +40,32 @@ import 'package:pilinarafuture/utils/utils.dart';
 /// reported and requests shutdown, so there is no UI to attach in that case.
 Future<DownloadSession?> prepareApplication() async {
   final monitor = appPerformance;
-  await monitor.measure(
-    Operation.startupStrings,
-    () => loadAppStrings(WidgetsBinding.instance.platformDispatcher.locales),
-  );
+  // The catalog and the on-disk recovery journal do not depend on each
+  // other. No consumer of preferences or app messages starts before both.
+  final (_, ready) = await (
+    monitor.measure(
+      Operation.startupStrings,
+      () => loadAppStrings(WidgetsBinding.instance.platformDispatcher.locales),
+    ),
+    _openStorage(monitor),
+  ).wait;
+  if (!ready) return null;
+
+  // Restore navigation and the system palette while the network and media
+  // services come up. They use independent channels and only need settings.
+  final (downloads, _, _) = await (
+    _openServices(monitor),
+    monitor.measure(Operation.startupRoutes, RouteRestoreService.instance.load),
+    prefs.dynamicColor && !kIsWeb
+        ? monitor.measure(Operation.startupTheme, _loadPalette)
+        : Future<void>.value(),
+  ).wait;
+  SmartDialog.config.toast = SmartConfigToast(displayType: .onlyRefresh);
+  _configureScreen();
+  return downloads;
+}
+
+Future<bool> _openStorage(PerformanceMonitor monitor) async {
   monitor.measureSync(Operation.startupMedia, initializeMediaPlayback);
   await monitor.measure(Operation.startupDirectory, _initAppPath);
   try {
@@ -55,8 +77,12 @@ Future<DownloadSession?> prepareApplication() async {
     await Utils.copyText(e.toString(), needToast: false);
     if (kDebugMode) debugPrint('Local storage init error: $e');
     DeviceUtils.exitApp();
-    return null;
+    return false;
   }
+  return true;
+}
+
+Future<DownloadSession> _openServices(PerformanceMonitor monitor) async {
   await monitor.measure(Operation.startupNetwork, _network);
   ScaledWidgetsFlutterBinding.instance.scaleFactor = prefs.uiScale;
   final directory = await monitor.measure(
@@ -72,16 +98,6 @@ Future<DownloadSession?> prepareApplication() async {
   } else {
     await monitor.measure(Operation.startupArchive, () => archiveSession.ready);
   }
-
-  SmartDialog.config.toast = SmartConfigToast(displayType: .onlyRefresh);
-  _configureScreen();
-  if (prefs.dynamicColor && !kIsWeb) {
-    await monitor.measure(Operation.startupTheme, _loadPalette);
-  }
-  await monitor.measure(
-    Operation.startupRoutes,
-    RouteRestoreService.instance.load,
-  );
   return downloads;
 }
 

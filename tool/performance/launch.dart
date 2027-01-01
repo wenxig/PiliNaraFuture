@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:pilinarafuture/main.dart' as app;
 import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 
 import 'launch_metrics.dart';
 
@@ -19,11 +20,22 @@ Future<void> main() async {
     const Duration(seconds: 30),
   );
   final raster = clock.elapsedMicroseconds;
+  // The platform signal can arrive before a route is attached. Record the
+  // next app frame with a mounted navigator, not a network completion.
+  await binding.endOfFrame.timeout(const Duration(seconds: 10));
+  final shell =
+      nav.navigatorKey.currentState?.mounted == true &&
+          binding.lifecycleState == AppLifecycleState.resumed &&
+          binding.sendFramesToEngine &&
+          binding.renderViews.isNotEmpty
+      ? clock.elapsedMicroseconds
+      : null;
   await appPerformance.stop();
   final metrics = launchMetrics(
     appPerformance.report!,
     attachedUs: attached,
     rasterSignalUs: raster,
+    shellFrameUs: shell,
   );
   debugPrintSynchronously('PNF_LAUNCH ${jsonEncode(metrics)}');
 }

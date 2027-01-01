@@ -6,6 +6,7 @@ import 'package:pilinarafuture/observability/recording.dart';
 import 'package:pilinarafuture/observability/report.dart';
 
 import '../../tool/performance/launch_metrics.dart';
+import '../../tool/performance/launch_summary.dart';
 
 PerformanceReport _trace({
   bool duplicate = false,
@@ -81,6 +82,80 @@ void main() {
       isNot(contains('firstMeasured')),
     );
   });
+
+  test(
+    'relative offsets expose overlaps and an optional mounted navigation frame',
+    () {
+      final trace = _trace();
+      final metrics = launchMetrics(
+        trace,
+        attachedUs: 12,
+        rasterSignalUs: 57,
+        shellFrameUs: 65,
+      );
+      expect(metrics['version'], 2);
+      expect(metrics['shellFrameUs'], 65);
+      final offsets = metrics['offsetsUs']! as Map<String, int>;
+      expect(offsets['startup'], 0);
+      expect(offsets['storage'], 12);
+      expect(offsets['startupMount'], 12);
+      expect(offsets.keys, (metrics['stagesUs']! as Map).keys);
+      expect(
+        launchMetrics(trace, attachedUs: 12, rasterSignalUs: 57),
+        isNot(contains('shellFrameUs')),
+      );
+      expect(
+        () => launchMetrics(
+          trace,
+          attachedUs: 12,
+          rasterSignalUs: 57,
+          shellFrameUs: 56,
+        ),
+        throwsStateError,
+      );
+    },
+  );
+
+  test(
+    'retain the install separately and count only simultaneous phase time',
+    () {
+      final first = {
+        'androidLaunchMs': 123,
+        ...launchMetrics(
+          _trace(),
+          attachedUs: 12,
+          rasterSignalUs: 57,
+          shellFrameUs: 65,
+        ),
+      };
+      (first['stagesUs']! as Map<String, int>)['storage'] = 9;
+      (first['stagesUs']! as Map<String, int>)['startupTheme'] = 5;
+      (first['offsetsUs']! as Map<String, int>)['startupTheme'] = 14;
+      final result = launchSummary([
+        first,
+        for (final ms in [98, 60, 55])
+          {...first, 'androidLaunchMs': ms, 'unsolicited': 'private'},
+      ]);
+      final before = result['first']! as Map;
+      expect(before['androidLaunchMs'], 123);
+      expect(before['overlapUs'], 14);
+      final after = result['restarts']! as Map;
+      expect(after['androidLaunchMs'], Distribution([98, 60, 55]).toJson());
+      expect(jsonEncode(result), isNot(contains('private')));
+      expect(launchSummary([85, 51, 43, 91])['first'], {'androidLaunchMs': 85});
+      expect(() => launchSummary([85]), throwsFormatException);
+      expect(() => launchSummary([first, 98]), throwsFormatException);
+      expect(
+        () => launchSummary([
+          first,
+          {...first, 'shellFrameUs': 45},
+        ]),
+        throwsFormatException,
+      );
+      (first['stagesUs']! as Map<String, int>)['storage'] = 100;
+      expect(() => launchSummary([first, first]), throwsFormatException);
+    },
+  );
 
   test('incomplete or unrelated samples cannot be taken as launch timings', () {
     for (final trace in [

@@ -9,12 +9,15 @@ import 'package:pilinarafuture/i18n/strings.dart';
 class _CatalogBundle extends CachingAssetBundle {
   _CatalogBundle(this.json);
 
-  final String json;
+  String json;
+  int loads = 0;
 
   @override
   Future<ByteData> load(String key) async {
     expect(key, chineseStringsAsset);
-    return ByteData.sublistView(utf8.encode(json));
+    loads++;
+    final wrapped = utf8.encode('!$json!');
+    return ByteData.sublistView(wrapped, 1, wrapped.length - 1);
   }
 }
 
@@ -70,6 +73,32 @@ void main() {
     final entry = catalog.entries.first;
     expect(tr(entry.key), entry.value);
   });
+
+  test(
+    'cache only successful catalogs, honor byte offsets and bundle eviction',
+    () async {
+      final bundle = _CatalogBundle('{');
+      await loadAppStrings(const [englishLocale]);
+      await expectLater(
+        loadChineseStrings(bundle: bundle),
+        throwsFormatException,
+      );
+      expect(appLocale, englishLocale);
+      expect(tr('models.navigationBarType.home'), 'Home');
+
+      bundle.json = '{"message":"你好🌏"}';
+      await loadChineseStrings(bundle: bundle);
+      expect(tr('message'), '你好🌏');
+      bundle.json = '{"message":"新的内容"}';
+      await loadChineseStrings(bundle: bundle);
+      expect(tr('message'), '你好🌏');
+      expect(bundle.loads, 2);
+      bundle.evict(chineseStringsAsset);
+      await loadChineseStrings(bundle: bundle);
+      expect(tr('message'), '新的内容');
+      expect(bundle.loads, 3);
+    },
+  );
 
   test('formats positional arguments, including repeats and null', () async {
     await loadChineseStrings(

@@ -2,7 +2,7 @@ import 'package:pilinarafuture/observability/report.dart';
 
 /// Stages are an explicit allowlist. Omit in-flight work, network outcomes,
 /// navigation destinations, account state and absolute timestamps.
-const _startupStages = {
+const startupStages = {
   Operation.startup,
   Operation.startupStrings,
   Operation.startupMedia,
@@ -18,17 +18,25 @@ const _startupStages = {
   Operation.startupMount,
 };
 
+const optionalStartupStages = {
+  Operation.startupTheme,
+  Operation.startupArchive,
+};
+
 Map<String, Object> launchMetrics(
   PerformanceReport trace, {
   required int attachedUs,
   required int rasterSignalUs,
+  int? shellFrameUs,
 }) {
-  if (attachedUs < 0 || rasterSignalUs < attachedUs) {
+  if (attachedUs < 0 ||
+      rasterSignalUs < attachedUs ||
+      shellFrameUs != null && shellFrameUs < rasterSignalUs) {
     throw StateError('Inconsistent launch clock');
   }
   final phases = <Operation, SpanSample>{};
   for (final span in trace.spans) {
-    if (!_startupStages.contains(span.operation)) continue;
+    if (!startupStages.contains(span.operation)) continue;
     if (span.outcome != Outcome.success ||
         span.durationUs < 0 ||
         phases.containsKey(span.operation)) {
@@ -41,11 +49,8 @@ Map<String, Object> launchMetrics(
   if (start == null ||
       mount == null ||
       trace.omittedSpans != 0 ||
-      _startupStages.any(
-        (op) =>
-            op != Operation.startupTheme &&
-            op != Operation.startupArchive &&
-            !phases.containsKey(op),
+      startupStages.any(
+        (op) => !optionalStartupStages.contains(op) && !phases.containsKey(op),
       )) {
     throw StateError('Missing launch timings');
   }
@@ -65,15 +70,20 @@ Map<String, Object> launchMetrics(
     }
   }
   return {
-    'version': 1,
+    'version': 2,
     'attachedUs': attachedUs,
     'rasterSignalUs': rasterSignalUs,
+    'shellFrameUs': ?shellFrameUs,
     'estimatedRefreshRates': trace.estimatedRefreshRates,
     'unreportedFrames': trace.unreportedFrames,
     'omittedFrames': trace.omittedFrames,
     'stagesUs': {
       for (final entry in phases.entries)
         entry.key.name: entry.value.durationUs,
+    },
+    'offsetsUs': {
+      for (final entry in phases.entries)
+        entry.key.name: entry.value.startUs - start.startUs,
     },
     if (frame != null)
       'firstMeasured': {
