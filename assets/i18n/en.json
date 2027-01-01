@@ -122,6 +122,8 @@
   "article.tts.microsoftDemo": "Microsoft demo",
   "article.tts.qwen": "Qwen",
   "article.tts.system": "System TTS",
+  "audio.playbackFailed": "Could not play audio. Try again.",
+  "audio.remove": "Remove from playlist",
   "audio.transport.nextTooltip": "Next passage",
   "audio.transport.previousTooltip": "Previous passage",
   "blacklist.mode.local": "Local",

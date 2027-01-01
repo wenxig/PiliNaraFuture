@@ -72,7 +72,7 @@ mixin BlockMixin {
 
   bool get isUgc;
   bool get isFileSource => false;
-  late final isBlock = isUgc || !blockConfig.enablePgcSkip;
+  bool get isBlock => isUgc || !blockConfig.enablePgcSkip;
 
   int _segmentRevision = 0;
   Future<LoadingState<List<SegmentItemModel>>> fetchSegments(

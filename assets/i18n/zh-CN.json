@@ -122,6 +122,8 @@
   "article.tts.microsoftDemo": "微软演示",
   "article.tts.qwen": "千问",
   "article.tts.system": "系统 TTS",
+  "audio.playbackFailed": "音频播放失败，请重试",
+  "audio.remove": "从播放列表移除",
   "audio.transport.nextTooltip": "下一段",
   "audio.transport.previousTooltip": "上一段",
   "blacklist.mode.local": "本地",

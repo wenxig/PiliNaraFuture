@@ -2,13 +2,16 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/audio/application/source.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
-    show PlaylistSource;
+    show PlaylistSource, PlaylistResp, DetailItem, PlayItem;
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
@@ -55,6 +58,32 @@ class _FakePlayer extends Fake implements NativePlayer {
     const Stream.empty(),
   );
 
+  int disposals = 0;
+  final headers = <String?>[];
+  Completer<void>? gate;
+  @override
+  void setMediaHeader({
+    String? userAgent,
+    String? referer,
+    Map<String, String>? headers,
+  }) {
+    this.headers.add(headers?['Referer']);
+  }
+
+  @override
+  Future<void> setVolume(double volume, {bool synchronized = true}) async {}
+  @override
+  Future<void> play({bool synchronized = true}) async {
+    state.playing = true;
+    playings.add(true);
+  }
+
+  @override
+  Future<void> pause({bool synchronized = true}) async {
+    state.playing = false;
+    playings.add(false);
+  }
+
   @override
   Future<void> open(
     Playable playable, {
@@ -62,9 +91,12 @@ class _FakePlayer extends Fake implements NativePlayer {
     bool synchronized = true,
   }) async {
     openedMedia.add(playable as Media);
+    state.playing = play;
     state.duration = const Duration(minutes: 10);
     state.position = Duration.zero;
     nativePosition = Duration.zero;
+    positions.add(Duration.zero);
+    await gate?.future;
   }
 
   @override
@@ -85,6 +117,7 @@ class _FakePlayer extends Fake implements NativePlayer {
 
   @override
   Future<void> dispose() async {
+    disposals++;
     await positions.close();
     await durations.close();
     await playings.close();
@@ -183,6 +216,91 @@ void main() {
       const MaterialApp(home: Scaffold(body: SizedBox())),
     );
   }
+
+  final playlist = PlaylistResp(
+    list: [
+      for (final id in [1, 2])
+        DetailItem(item: PlayItem(oid: Int64(id), itemType: 2)),
+    ],
+  );
+
+  AudioRequest request(void Function(Duration) position) => AudioRequest(
+    oid: 1,
+    itemType: 2,
+    heroTag: 'listen',
+    from: PlaylistSource.UP_ARCHIVE,
+    audioUrl: 'https://test.invalid/initial',
+    origin: (volume: null, position: position),
+    start: const Duration(seconds: 33),
+  );
+
+  testWidgets(
+    'a pending native switch cannot send zero progress to the old video or override a pause',
+    (tester) async {
+      await mountApp(tester);
+      final ticks = <Duration>[];
+      final decoder = _FakePlayer();
+      final controller = AudioController(
+        request(ticks.add),
+        createPlayer: () async => decoder,
+        read: (_) async => Success(playlist),
+        resolve: (_) async =>
+            const Success(ListenSource('https://test.invalid/next')),
+      )..start();
+      await tester.pump();
+      expect(decoder.headers.single, isNotEmpty);
+      expect(decoder.openedMedia.single.start, const Duration(seconds: 33));
+      expect(decoder.state.playing, isTrue);
+      decoder
+        ..emitPosition(const Duration(seconds: 49))
+        ..gate = Completer();
+      controller.playNext();
+      await tester.pump();
+      expect(controller.oid, Int64.ONE);
+      expect(decoder.headers.last, isNull);
+      expect(ticks, [const Duration(seconds: 49)]);
+      expect(controller.showPlaying, isTrue);
+      await controller.playOrPause();
+      expect(controller.showPlaying, isFalse);
+      decoder.gate!.complete();
+      await tester.pump();
+      expect(controller.oid, Int64(2));
+      expect(decoder.openedMedia, hasLength(2));
+      expect(decoder.openedMedia.last.start, isNull);
+      expect(decoder.state.playing, isFalse);
+      decoder.emitPosition(const Duration(seconds: 1));
+      expect(ticks, [const Duration(seconds: 49)]);
+      controller.dispose();
+      await tester.pump();
+      expect(decoder.disposals, 1);
+    },
+  );
+
+  testWidgets(
+    'a decoder that finishes creating after route disposal is released once',
+    (tester) async {
+      await mountApp(tester);
+      final factory = Completer<Player>();
+      final decoder = _FakePlayer();
+      int creates = 0;
+      final controller = AudioController(
+        request((_) {}),
+        createPlayer: () {
+          creates++;
+          return factory.future;
+        },
+        read: (_) async => Success(playlist),
+      )..start();
+      await tester.pump();
+      expect(creates, 1);
+      controller.dispose();
+      factory.complete(decoder);
+      await tester.pump();
+      expect(controller.player, isNull);
+      expect(decoder.openedMedia, isEmpty);
+      expect(decoder.disposals, 1);
+    },
+  );
 
   testWidgets(
     'syncs position from audio seek, stream ticks, and completion; rejects late ticks after consume',

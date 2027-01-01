@@ -14,26 +14,24 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/audio/application/playback.dart';
+import 'package:pilinarafuture/features/audio/application/queue.dart';
+import 'package:pilinarafuture/features/audio/application/source.dart';
+import 'package:pilinarafuture/features/audio/data/playlist.dart';
+import 'package:pilinarafuture/features/audio/data/stream.dart';
 import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/features/video/presentation/reactions.dart';
 import 'package:pilinarafuture/grpc/audio.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
-    show
-        DetailItem,
-        PlayURLResp,
-        PlaylistSource,
-        PlayInfo,
-        ThumbUpReq_ThumbType,
-        ListOrder,
-        DashItem,
-        ResponseUrl;
+    show DetailItem, ThumbUpReq_ThumbType;
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/video/play/url.dart'
     as http_model
     show Volume;
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/main_reply/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
@@ -43,24 +41,23 @@ import 'package:pilinarafuture/playback/audio_filters.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/metadata.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/session.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/media.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
+    show Player, PlayerConfiguration, PlaybackCommands;
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/connectivity_utils.dart';
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/utils/video_utils.dart';
 
 class AudioController extends ViewModel
     with
@@ -69,17 +66,48 @@ class AudioController extends ViewModel
         BlockConfigMixin,
         BlockMixin,
         AudioNormalizationMixin {
-  AudioController(AudioRequest request, {this.player})
-    : oid = Int64(request.oid),
-      id = Int64(request.id ?? request.oid),
-      subId = request.subId.map(Int64.new).toList(),
-      itemType = request.itemType,
-      from = request.from,
-      heroTag = request.heroTag,
-      _origin = request.origin,
-      _start = request.start,
-      _initialAudio = request.audioUrl,
-      extraId = request.extraId == null ? null : Int64(request.extraId!);
+  AudioController(
+    AudioRequest request, {
+    this.player,
+    ReadPlaylist? read,
+    ResolveAudio resolve = resolveAudio,
+    Future<Player> Function() createPlayer = _createNativePlayer,
+  }) : heroTag = request.heroTag,
+       _origin = request.origin,
+       _start = request.start,
+       _initialAudio = request.audioUrl,
+       _factory = createPlayer {
+    queue = AudioQueue(
+      initial: AudioTrack(
+        oid: Int64(request.oid),
+        subId: request.subId.map(Int64.new),
+        itemType: request.itemType,
+      ),
+      read:
+          read ??
+          PlaylistSourceReader(
+            id: Int64(request.id ?? request.oid),
+            from: request.from,
+            extraId: request.extraId == null ? null : Int64(request.extraId!),
+          ).call,
+      present: _updateCurrItem,
+      failed: _failure,
+    );
+    _playback = AudioPlayback(
+      queue: queue,
+      session: PlaybackSession(observe: appPerformance.begin),
+      resolve: resolve,
+      prepare: _prepare,
+      position: () => player?.state.position ?? Duration.zero,
+      playing: () => player?.state.playing ?? false,
+      ready: _onReady,
+      play: onPlay,
+      failed: _failure,
+    );
+  }
+  late final AudioQueue queue;
+  late final AudioPlayback _playback;
+  final Future<Player> Function() _factory;
   final String? _initialAudio;
 
   static final Set<AudioController> _activeInstances = <AudioController>{};
@@ -110,12 +138,9 @@ class AudioController extends ViewModel
     setVolumeCapped(player, factor, reapplyFilters: applyAudioNormalization);
   }
 
-  Int64 id;
-  Int64 oid;
-  List<Int64> subId;
-  int itemType;
-  Int64? extraId;
-  final PlaylistSource from;
+  Int64 get oid => queue.current.oid;
+  List<Int64> get subId => queue.current.subId;
+  int get itemType => queue.current.itemType;
   final String heroTag;
   late final _mediaOwner = MediaOwner.audio(
     heroTag,
@@ -131,21 +156,19 @@ class AudioController extends ViewModel
       previous: playPrev,
       next: playNext,
       hasEpisodes: () =>
-          (playlist?.length ?? 0) > 1 ||
-          (audioItem.value?.parts.length ?? 0) > 1,
+          queue.window.peek().items.length > 1 ||
+          (audioItem.peek()?.parts.length ?? 0) > 1,
     ),
   );
   @override
-  late final bool isUgc = itemType == 1;
+  bool get isUgc => itemType == 1;
 
   final audioItem = Signal<DetailItem?>(null);
 
-  bool _hasInit = false;
   @override
   Player? player;
-  late int cacheAudioQa;
 
-  late bool isDragging = false;
+  bool isDragging = false;
   final Signal<int> position = Signal<int>(0);
   final Signal<int> duration = Signal<int>(0);
 
@@ -153,32 +176,21 @@ class AudioController extends ViewModel
 
   List<StreamSubscription>? _subscriptions;
 
-  int? index;
-  List<DetailItem>? playlist;
-
-  late double speed = 1.0;
+  final speed = signal(1.0);
 
   void setSpeed(double value) {
-    if (player case final player?) {
-      speed = value;
-      player.setRate(value);
-      _updatePlaybackState();
-    }
+    speed.value = value;
+    player?.setRate(value);
+    _updatePlaybackState();
   }
 
   late final Signal<PlayRepeat> playMode = signal(Pref.audioPlayMode);
 
   @override
-  late final isLogin = activeAccounts.main.isLogin;
+  bool get isLogin => activeAccounts.main.isLogin;
 
-  Duration? _start;
+  final Duration? _start;
   AudioOrigin? _origin;
-
-  String? _prev;
-  String? _next;
-  bool get reachStart => _prev == null;
-
-  ListOrder order = ListOrder.ORDER_NORMAL;
 
   double? _lastVolume;
   late final Signal<double> desktopVolume = Signal<double>(Pref.desktopVolume);
@@ -235,67 +247,54 @@ class AudioController extends ViewModel
     _activeInstances.add(this);
     claimPlayback(_mediaOwner);
     if (player case final attached?) {
-      _hasInit = true;
-      cacheAudioQa = Pref.defaultAudioQa;
       playing.value = attached.state.playing;
       _bindPlayerStreams();
       return;
     }
 
-    _queryPlayList(isInit: true);
-
-    final audioUrl = _initialAudio;
-    final hasAudioUrl = audioUrl != null;
-    if (hasAudioUrl) {
-      _querySponsorBlock();
-      _onOpenMedia(
-        audioUrl,
-        ua: BrowserUa.pc,
-        referer: HttpString.baseUrl,
-        volume: _origin?.volume,
-      );
-    }
-    ConnectivityUtils.isWiFi.then((isWiFi) {
-      if (disposed) return;
-      cacheAudioQa = isWiFi ? Pref.defaultAudioQa : Pref.defaultAudioQaCellular;
-      if (!hasAudioUrl) {
-        _queryPlayUrl();
-      }
-    });
+    unawaited(queue.reload());
+    final url = _initialAudio;
+    unawaited(
+      _playback.start(
+        source: url == null || url.isEmpty
+            ? null
+            : ListenSource(url, browser: true, volume: _origin?.volume),
+        start: _start,
+      ),
+    );
   }
 
-  bool isPlaying() {
-    return player?.state.playing ?? false;
-  }
+  bool isPlaying() =>
+      _playback.pendingPlay.peek() ?? player?.state.playing ?? false;
+  bool get showPlaying => _playback.pendingPlay.value ?? playing.value;
 
   Future<void> onPlay() async {
-    final current = player;
-    if (current == null) return;
+    if (disposed) return;
+    final current = _playback.command(true);
+    if (_playback.waiting) return;
+    if (_playback.needsRetry) return _playback.retry();
+    final decoder = player;
+    if (decoder == null) return;
     final focus = mediaSystem?.focus.prepare(_mediaOwner, active: true);
-    await current.play();
-    if (identical(current, player)) await focus?.call();
+    await decoder.play();
+    if (current() && identical(decoder, player)) await focus?.call();
   }
 
   Future<void> onPause({bool isInterrupt = false}) async {
-    final current = player;
-    if (current == null) return;
+    if (disposed) return;
+    final current = _playback.command(false);
+    final decoder = player;
     final focus = isInterrupt
         ? null
         : mediaSystem?.focus.prepare(_mediaOwner, active: false);
-    await current.pause();
-    if (identical(current, player)) await focus?.call();
+    if (decoder != null && !_playback.replacing) await decoder.pause();
+    if (current() && identical(decoder, player)) await focus?.call();
   }
 
-  Future<void>? playOrPause() {
-    if (player == null) return null;
-    if (player!.state.playing) {
-      return onPause();
-    } else {
-      return onPlay();
-    }
-  }
+  Future<void> playOrPause() => isPlaying() ? onPause() : onPlay();
 
   Future<void>? onSeek(Duration duration) {
+    if (disposed || _playback.replacing) return null;
     if (kDebugMode) debugPrint('AudioController: onSeek to $duration');
     _origin?.position(duration);
     _updatePlaybackState(position: duration);
@@ -308,154 +307,62 @@ class AudioController extends ViewModel
     coinNum.value = item.stat.hasCoin_8 ? 2 : 0;
     hasFav.value = item.stat.hasFav;
     mediaSystem?.controls.publish(
-      _mediaOwner.listenTrack(item, (subId.firstOrNull ?? oid).toInt()),
+      _mediaOwner.listenTrack(item, queue.current.part.toInt()),
     );
+    _updatePlaybackState();
   }
 
-  Future<void> _queryPlayList({
-    bool isInit = false,
-    bool isLoadPrev = false,
-    bool isLoadNext = false,
-  }) async {
-    if (disposed) return;
-    final res = await AudioGrpc.audioPlayList(
-      id: id,
-      oid: isInit ? oid : null,
-      subId: isInit ? subId : null,
-      itemType: isInit ? itemType : null,
-      from: isInit ? from : null,
-      next: isLoadPrev
-          ? _prev
-          : isLoadNext
-          ? _next
-          : null,
-      extraId: extraId,
-      order: order,
-    );
-    if (disposed) return;
-    if (res case Success(:final response)) {
-      if (isInit) {
-        late final paginationReply = response.paginationReply;
-        _prev = response.reachStart ? null : paginationReply.prev;
-        _next = response.reachEnd ? null : paginationReply.next;
-        final index = response.list.indexWhere((e) => e.item.oid == oid);
-        if (index != -1) {
-          this.index = index;
-          playlist = response.list;
-          _updateCurrItem(response.list[index]);
-          if (response.list.length > 1) {
-            _updatePlaybackState();
-          }
-        }
-      } else if (isLoadPrev) {
-        _prev = response.reachStart ? null : response.paginationReply.prev;
-        if (response.list.isNotEmpty) {
-          index += response.list.length;
-          playlist?.insertAll(0, response.list);
-        }
-      } else if (isLoadNext) {
-        _next = response.reachEnd ? null : response.paginationReply.next;
-        if (response.list.isNotEmpty) {
-          playlist?.addAll(response.list);
-        }
-      }
+  void _failure(Failure error) {
+    if (disposed || error.kind == FailureKind.cancelled) return;
+    if (error.toString().isNotEmpty) {
+      error.toast();
     } else {
-      res.toast();
+      SmartDialog.showToast(tr('audio.playbackFailed'));
     }
   }
 
-  @pragma('vm:notify-debugger-on-exception')
-  void _querySponsorBlock() {
-    if (isUgc && enableSponsorBlock) {
-      try {
-        final bvid = IdUtils.av2bv(oid.toInt());
-        final cid = subId.first.toInt();
-        querySponsorBlock(bvid: bvid, cid: cid);
-      } catch (_) {}
-    }
-  }
-
-  Future<bool> _queryPlayUrl() async {
-    if (disposed) return false;
-    _querySponsorBlock();
-    final res = await AudioGrpc.audioPlayUrl(
-      itemType: itemType,
-      oid: oid,
-      subId: subId,
-    );
-    if (disposed) return false;
-    if (res case Success(:final response)) {
-      _onPlay(response);
-      return true;
-    } else {
-      res.toast();
-      return false;
-    }
-  }
-
-  void _onPlay(PlayURLResp data) {
-    final PlayInfo? playInfo = data.playerInfo.values.firstOrNull;
-    if (playInfo != null) {
-      http_model.Volume? volume;
-      if (playInfo.hasVolume()) {
-        final volumeInfo = playInfo.volume;
-        volume = http_model.Volume(
-          measuredI: volumeInfo.measuredI,
-          measuredLra: volumeInfo.measuredLra,
-          measuredTp: volumeInfo.measuredTp,
-          measuredThreshold: volumeInfo.measuredThreshold,
-          targetOffset: volumeInfo.targetOffset,
-          targetI: volumeInfo.targetI,
-          targetTp: volumeInfo.targetTp,
-        );
-      }
-      if (playInfo.hasPlayDash()) {
-        final playDash = playInfo.playDash;
-        final audios = playDash.audio;
-        if (audios.isEmpty) {
-          return;
-        }
-        position.value = 0;
-        final audio = audios.findTargetMedia((e) => e.id, cacheAudioQa);
-        _onOpenMedia(VideoUtils.getCdnUrl(audio.playUrls), volume: volume);
-      } else if (playInfo.hasPlayUrl()) {
-        final playUrl = playInfo.playUrl;
-        final durls = playUrl.durl;
-        if (durls.isEmpty) {
-          return;
-        }
-        final durl = durls.first;
-        position.value = 0;
-        _onOpenMedia(VideoUtils.getCdnUrl(durl.playUrls), volume: volume);
-      }
-    }
-  }
-
-  Future<void> _onOpenMedia(
-    String url, {
-    String ua = Constants.userAgentApp,
-    String? referer,
-    http_model.Volume? volume,
-  }) async {
-    _currentVolume = volume;
+  Future<void> _prepare(
+    SourceLoad load,
+    ListenSource source,
+    Duration? start,
+  ) async {
     await _initPlayerIfNeeded();
-    if (disposed) return;
-    final activePlayer = player;
-    if (activePlayer == null) return;
-    activePlayer.setMediaHeader(
-      userAgent: ua,
-      // mpv cannot clear referer option
-      headers: {'Referer': ?referer},
-    );
-    await activePlayer.openMedia(
-      playbackMedia((video: url, audio: null), start: _start),
+    if (!load.current || disposed) return;
+    final decoder = player!
+      ..setMediaHeader(
+        userAgent: source.browser ? BrowserUa.pc : Constants.userAgentApp,
+        headers: {if (source.browser) 'Referer': HttpString.baseUrl},
+      );
+    await decoder.openMedia(
+      playbackMedia((video: source.url, audio: null), start: start),
       play: false,
     );
-    if (disposed || !identical(activePlayer, player)) return;
-    applyAudioNormalization();
-    await onPlay();
-    _start = null;
   }
+
+  void _onReady(ListenSource source, {required bool changed}) {
+    if (changed) _origin = null;
+    _currentVolume = source.volume;
+    applyAudioNormalization();
+    final state = player!.state;
+    position.value = state.position.inSeconds;
+    duration.value = state.duration.inSeconds;
+    playing.value = state.playing;
+    _playerStatus = state.playing ? PlayerStatus.playing : PlayerStatus.paused;
+    if (isUgc && enableSponsorBlock && subId.isNotEmpty && oid > Int64.ZERO) {
+      unawaited(
+        querySponsorBlock(
+          bvid: IdUtils.av2bv(oid.toInt()),
+          cid: subId.first.toInt(),
+        ),
+      );
+    } else {
+      resetBlock();
+    }
+    _updatePlaybackState();
+  }
+
+  @override
+  bool get canAutoSkip => !_playback.replacing;
 
   PlayerStatus _playerStatus = .paused;
   void _updatePlaybackState({Duration? position}) {
@@ -466,43 +373,51 @@ class AudioController extends ViewModel
       false,
       false,
       position: position ?? player!.state.position,
-      speed: speed,
+      speed: speed.peek(),
     );
   }
 
+  static Future<Player> _createNativePlayer() => Player.create(
+    configuration: PlayerConfiguration(
+      options: {
+        if (PlatformUtils.isAndroid) 'ao': Pref.audioOutput,
+        ...Pref.initBuffer(),
+      },
+    ),
+  );
+
   Future<void> _initPlayerIfNeeded() async {
-    if (_hasInit) return;
-    _hasInit = true;
-    assert(player == null, _subscriptions = null);
-    player = await Player.create(
-      configuration: PlayerConfiguration(
-        options: {
-          if (PlatformUtils.isAndroid) 'ao': Pref.audioOutput,
-          ...Pref.initBuffer(),
-        },
-      ),
-    );
-    if (disposed) {
-      player!.dispose();
-      player = null;
-      return;
+    if (player != null || disposed) return;
+    final created = await _factory();
+    var installed = false;
+    try {
+      if (disposed) return;
+      await setVolumeCapped(
+        created,
+        PlatformUtils.isDesktop
+            ? desktopVolume.peek()
+            : (Pref.enableAppVolume ? 1.0 : Pref.playerVolume / 100),
+        reapplyFilters: applyAudioNormalization,
+      );
+      if (disposed) return;
+      if (speed.peek() != 1) await created.setRate(speed.peek());
+      if (disposed) return;
+      player = created;
+      _bindPlayerStreams();
+      installed = true;
+    } finally {
+      if (!installed) {
+        if (identical(created, player)) player = null;
+        await created.dispose();
+      }
     }
-    // >100% 的音量走 af 增益+限幅，避免直接放大 mpv volume 导致削波
-    await setVolumeCapped(
-      player,
-      PlatformUtils.isDesktop
-          ? desktopVolume.value
-          : (Pref.enableAppVolume ? 1.0 : Pref.playerVolume / 100),
-      reapplyFilters: applyAudioNormalization,
-    );
-    if (!disposed) _bindPlayerStreams();
   }
 
   void _bindPlayerStreams() {
     final stream = player!.stream;
     _subscriptions = [
       stream.position.listen((position) {
-        if (isDragging) return;
+        if (disposed || isDragging || _playback.replacing) return;
         final seconds = position.inSeconds;
         if (seconds != this.position.value) {
           if (seconds == 0 && _playerStatus.isPlaying) {
@@ -513,9 +428,11 @@ class AudioController extends ViewModel
         }
       }),
       stream.duration.listen((duration) {
+        if (disposed || _playback.replacing) return;
         this.duration.value = duration.inSeconds;
       }),
       stream.playing.listen((playing) {
+        if (disposed || _playback.replacing) return;
         this.playing.value = playing;
         if (playing) {
           _playerStatus = .playing;
@@ -527,42 +444,29 @@ class AudioController extends ViewModel
         }
       }),
       stream.buffering.listen((bool buffering) {
+        if (disposed || _playback.replacing) return;
         if (!_playerStatus.isCompleted) {
           _stopStatusTimer();
           _updatePlaybackState();
         }
       }),
       stream.completed.listen((completed) {
-        if (completed) {
-          final dur = player?.state.duration;
-          if (dur != null && dur > Duration.zero) {
-            _origin?.position(dur);
-          }
-          _playerStatus = .completed;
-          _startStatusTimer();
-          if (!playbackTimer.complete(_mediaOwner)) {
-            switch (playMode.value) {
-              case PlayRepeat.pause:
-                break;
-              case PlayRepeat.listOrder:
-                playNext();
-                break;
-              case PlayRepeat.singleCycle:
-                onPlay();
-                break;
-              case PlayRepeat.listCycle:
-                if (!playNext()) {
-                  if (index != null && index != 0 && playlist != null) {
-                    playIndex(0);
-                  } else {
-                    onPlay();
-                  }
-                }
-                break;
-              case PlayRepeat.autoPlayRelated:
-                break;
-            }
-          }
+        if (!completed || disposed || _playback.replacing) return;
+        final dur = player?.state.duration;
+        if (dur != null && dur > Duration.zero) _origin?.position(dur);
+        _playerStatus = .completed;
+        _startStatusTimer();
+        if (playbackTimer.complete(_mediaOwner) || _playback.waiting) return;
+        switch (playMode.peek()) {
+          case PlayRepeat.listOrder:
+            playNext();
+          case PlayRepeat.singleCycle:
+            unawaited(onPlay());
+          case PlayRepeat.listCycle:
+            unawaited(_playback.advance(forward: true, loop: true));
+          case PlayRepeat.pause:
+          case PlayRepeat.autoPlayRelated:
+            break;
         }
       }),
     ];
@@ -788,65 +692,9 @@ class AudioController extends ViewModel
     );
   }
 
-  bool playPrev() {
-    if (index != null && playlist != null && player != null) {
-      final prev = index! - 1;
-      if (prev >= 0) {
-        playIndex(prev);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  bool playNext() {
-    if (audioItem.peek() case DetailItem(:final parts)) {
-      if (parts.length > 1) {
-        final subId = this.subId.firstOrNull;
-        final nextIndex = parts.indexWhere((e) => e.subId == subId) + 1;
-        if (nextIndex != 0 && nextIndex < parts.length) {
-          final nextPart = parts[nextIndex];
-          oid = nextPart.oid;
-          this.subId = [nextPart.subId];
-          _queryPlayUrl().then((res) {
-            if (res) {
-              _origin = null;
-            }
-          });
-          return true;
-        }
-      }
-    }
-    if (index != null && playlist != null && player != null) {
-      final next = index! + 1;
-      if (next < playlist!.length) {
-        if (next == playlist!.length - 1 && _next != null) {
-          _queryPlayList(isLoadNext: true);
-        }
-        playIndex(next);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  void playIndex(int index, {List<Int64>? subId}) {
-    if (index == this.index && subId == null) return;
-    this.index = index;
-    final audioItem = playlist![index];
-    final item = audioItem.item;
-    oid = item.oid;
-    this.subId =
-        subId ??
-        (item.subId.isNotEmpty ? item.subId : [audioItem.parts.first.subId]);
-    itemType = item.itemType;
-    _queryPlayUrl().then((res) {
-      if (res) {
-        _origin = null;
-        _updateCurrItem(audioItem);
-      }
-    });
-  }
+  void playPrev() => unawaited(_playback.advance(forward: false));
+  void playNext() => unawaited(_playback.advance(forward: true));
+  void playSelection(AudioTrack choice) => unawaited(_playback.select(choice));
 
   @override
   (Object, int) get getFavRidType => (oid, isUgc ? 2 : 12);
@@ -861,31 +709,6 @@ class AudioController extends ViewModel
         ..favourite += count;
       audioItem.notifyMutation();
     } catch (_) {}
-  }
-
-  Future<void> loadPrev(BuildContext context) async {
-    if (_prev == null) return;
-    final length = playlist!.length;
-    await _queryPlayList(isLoadPrev: true);
-    if (length != playlist!.length && context.mounted) {
-      (context as Element).markNeedsBuild();
-    }
-  }
-
-  Future<void> loadNext(BuildContext context) async {
-    if (_next == null) return;
-    final length = playlist!.length;
-    await _queryPlayList(isLoadNext: true);
-    if (length != playlist!.length && context.mounted) {
-      (context as Element).markNeedsBuild();
-    }
-  }
-
-  void onChangeOrder(ListOrder value) {
-    if (order != value) {
-      order = value;
-      _queryPlayList(isInit: true);
-    }
   }
 
   @override
@@ -909,6 +732,7 @@ class AudioController extends ViewModel
 
   @override
   void release() {
+    _playback.close();
     _activeInstances.remove(this);
     _origin = null;
     closeSegments();
@@ -920,19 +744,5 @@ class AudioController extends ViewModel
     player?.dispose();
     player = null;
     super.release();
-  }
-}
-
-extension on DashItem {
-  Iterable<String> get playUrls sync* {
-    yield baseUrl;
-    yield* backupUrl;
-  }
-}
-
-extension on ResponseUrl {
-  Iterable<String> get playUrls sync* {
-    yield url;
-    yield* backupUrl;
   }
 }

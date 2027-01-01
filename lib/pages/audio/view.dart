@@ -6,7 +6,6 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
@@ -18,14 +17,12 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
-import 'package:pilinarafuture/design/icon_button.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/sheet_grip.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/features/audio/presentation/queue_sheet.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
@@ -44,7 +41,6 @@ import 'package:pilinarafuture/pages/video/widgets/header_control.dart'
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
-import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
@@ -137,7 +133,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
     return SimpleScaffold(
       appBar: AppBar(
         actions: [
-          if (_controller.isUgc && _controller.enableSponsorBlock)
+          if (_controller.enableSponsorBlock)
             SignalBuilder(
               builder: (_) {
                 if (_controller.segmentProgressList.isNotEmpty) {
@@ -155,12 +151,19 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
             onPressed: () => showPlaybackTimer(context, audio: true),
             icon: const Icon(Icons.schedule, size: 22),
           ),
-          if (_controller.isUgc)
-            IconButton(
-              tooltip: tr('pages.audio.view.tooltip_38844b13'),
-              onPressed: _showMore,
-              icon: const Icon(Icons.more_vert, size: 22),
-            ),
+          SignalBuilder(
+            builder: (_) {
+              final type =
+                  _controller.audioItem.value?.item.itemType ??
+                  _controller.itemType;
+              if (type != 1) return const SizedBox.shrink();
+              return IconButton(
+                tooltip: tr('pages.audio.view.tooltip_38844b13'),
+                onPressed: _showMore,
+                icon: const Icon(Icons.more_vert, size: 22),
+              );
+            },
+          ),
           const SizedBox(width: 5),
         ],
       ),
@@ -212,232 +215,11 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
     );
   }
 
-  void _showPlaylist() {
-    if (_controller.playlist case final playlist?) {
-      final initialScrollOffset = 45.0 * _controller.index!;
-      final scrollController = ScrollController(
-        initialScrollOffset: initialScrollOffset,
-      );
-      showAppSheet(
-        context: context,
-        useSafeArea: true,
-        isScrollControlled: true,
-        constraints: BoxConstraints(
-          maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
-        ),
-        builder: (context) {
-          final colorScheme = ColorScheme.of(context);
-          Widget child = CustomScrollView(
-            controller: scrollController,
-            physics: _controller.reachStart
-                ? null
-                : const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverPadding(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.paddingOf(context).bottom + 100,
-                ),
-                sliver: SliverList.builder(
-                  itemCount: playlist.length,
-                  itemBuilder: (_, index) {
-                    if (index == playlist.length - 1) {
-                      _controller.loadNext(context);
-                    }
-                    final isCurr = index == _controller.index;
-                    final item = playlist[index];
-                    if (item.parts.length > 1) {
-                      final subId = _controller.subId.firstOrNull;
-                      return MorphExpansionTile(
-                        dense: true,
-                        minTileHeight: 45,
-                        initiallyExpanded: isCurr,
-                        collapsedIconColor: isCurr ? colorScheme.primary : null,
-                        iconColor: isCurr ? null : colorScheme.onSurfaceVariant,
-                        title: Text(
-                          item.arc.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: isCurr
-                              ? TextStyle(
-                                  fontSize: 14,
-                                  color: colorScheme.primary,
-                                  fontWeight: FontWeight.bold,
-                                )
-                              : const TextStyle(fontSize: 14),
-                        ),
-                        trailing: isCurr
-                            ? null
-                            : iconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () {
-                                  if (index < _controller.index!) {
-                                    _controller.index -= 1;
-                                  }
-                                  playlist.removeAt(index);
-                                  (context as Element).markNeedsBuild();
-                                },
-                                iconColor: colorScheme.outline,
-                                size: 28,
-                                iconSize: 18,
-                              ),
-                        children: item.parts.map((e) {
-                          final isCurr = e.subId == subId;
-                          return ListTile(
-                            dense: true,
-                            minTileHeight: 45,
-                            contentPadding: const EdgeInsetsDirectional.only(
-                              start: 56.0,
-                              end: 24.0,
-                            ),
-                            onTap: () {
-                              finishRoute(context);
-                              if (!isCurr) {
-                                _controller.playIndex(index, subId: [e.subId]);
-                              }
-                            },
-                            title: Text.rich(
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: isCurr
-                                  ? TextStyle(
-                                      fontSize: 14,
-                                      color: colorScheme.primary,
-                                      fontWeight: FontWeight.bold,
-                                    )
-                                  : TextStyle(
-                                      fontSize: 14,
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                              TextSpan(
-                                children: [
-                                  if (isCurr) ...[
-                                    WidgetSpan(
-                                      alignment: .bottom,
-                                      child: Image.asset(
-                                        Assets.livingChart,
-                                        width: 16,
-                                        height: 16,
-                                        cacheWidth: 16.cacheSize(context),
-                                        color: colorScheme.primary,
-                                      ),
-                                    ),
-                                    const TextSpan(text: '  '),
-                                  ],
-                                  TextSpan(text: e.title),
-                                ],
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      );
-                    }
-                    return ListTile(
-                      dense: true,
-                      minTileHeight: 45,
-                      onTap: () {
-                        finishRoute(context);
-                        if (!isCurr) {
-                          _controller.playIndex(index);
-                        }
-                      },
-                      title: Text.rich(
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: isCurr
-                            ? TextStyle(
-                                fontSize: 14,
-                                color: colorScheme.primary,
-                                fontWeight: FontWeight.bold,
-                              )
-                            : const TextStyle(fontSize: 14),
-                        TextSpan(
-                          children: [
-                            if (isCurr) ...[
-                              WidgetSpan(
-                                alignment: .bottom,
-                                child: Image.asset(
-                                  Assets.livingChart,
-                                  width: 16,
-                                  height: 16,
-                                  cacheWidth: 16.cacheSize(context),
-                                  color: colorScheme.primary,
-                                ),
-                              ),
-                              const TextSpan(text: '  '),
-                            ],
-                            TextSpan(text: item.arc.title),
-                          ],
-                        ),
-                      ),
-                      trailing: isCurr
-                          ? null
-                          : iconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                if (index < _controller.index!) {
-                                  _controller.index -= 1;
-                                }
-                                playlist.removeAt(index);
-                                (context as Element).markNeedsBuild();
-                              },
-                              iconColor: colorScheme.outline,
-                              size: 28,
-                              iconSize: 18,
-                            ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-          if (!_controller.reachStart) {
-            child = AppRefresh(
-              onRefresh: () => _controller.loadPrev(context),
-              isClampingScrollPhysics: true,
-              child: child,
-            );
-          }
-          return FractionallySizedBox(
-            heightFactor:
-                PlatformUtils.isMobile &&
-                    !(MediaQuery.orientationOf(context) == Orientation.portrait)
-                ? 1.0
-                : 0.7,
-            alignment: Alignment.bottomCenter,
-            child: Column(
-              children: [
-                const SheetGrip(),
-                Expanded(
-                  child: Material(type: .transparency, child: child),
-                ),
-                Divider(
-                  height: 1,
-                  color: colorScheme.outline.withValues(alpha: 0.1),
-                ),
-                Padding(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.viewPaddingOf(context).bottom,
-                  ),
-                  child: InkWell(
-                    onTap: () => finishRoute(context),
-                    child: SizedBox(
-                      height: 45,
-                      child: Center(
-                        child: Text(
-                          tr('pages.audio.view.text_3fd47edc'),
-                          style: TextStyle(color: colorScheme.outline),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ).whenComplete(scrollController.dispose);
-    }
-  }
+  void _showPlaylist() => showAudioQueue(
+    context,
+    queue: _controller.queue,
+    choose: _controller.playSelection,
+  );
 
   void _showPlaySettings() {
     showAppSheet(
@@ -465,14 +247,14 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
                 spacing: 12,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Builder(
+                  SignalBuilder(
                     builder: (context) => Column(
                       spacing: 12,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           tr('pages.audio.view.text_530b4a52', [
-                            _controller.speed,
+                            _controller.speed.value,
                           ]),
                         ),
                         Slider(
@@ -480,13 +262,12 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
                           min: 0.5,
                           max: 2.0,
                           divisions: 15,
-                          value: _controller.speed,
+                          value: _controller.speed.value,
                           onChanged: (value) {
-                            _controller.speed = value.toPrecision(1);
-                            (context as Element).markNeedsBuild();
+                            _controller.speed.value = value.toPrecision(1);
                           },
                           onChangeEnd: (_) =>
-                              _controller.setSpeed(_controller.speed),
+                              _controller.setSpeed(_controller.speed.peek()),
                         ),
                       ],
                     ),
@@ -506,18 +287,19 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
                         .toList(),
                   ),
                   Text(tr('pages.audio.view.text_07cdc6eb')),
-                  StatefulBuilder(
-                    builder: (context, setState) => Wrap(
+                  SignalBuilder(
+                    builder: (context) => Wrap(
                       spacing: 8,
                       runSpacing: 4,
                       children: [
                         for (final order in ListOrder.values)
                           ChoiceChip(
                             label: Text(order.title),
-                            selected: order == _controller.order,
-                            onSelected: (_) => setState(
-                              () => _controller.onChangeOrder(order),
-                            ),
+                            selected:
+                                order == _controller.queue.window.value.order,
+                            onSelected: (selected) {
+                              if (selected) _controller.queue.reload(order);
+                            },
                           ),
                       ],
                     ),
@@ -579,7 +361,6 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
         maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) {
-        final colorScheme = ColorScheme.of(context);
         return Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.viewPaddingOf(context).bottom + 20,
@@ -775,7 +556,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
         onSeek: _onSeek,
       ),
     );
-    if (_controller.isUgc && _controller.enableSponsorBlock) {
+    if (_controller.enableSponsorBlock) {
       child = Stack(
         children: [
           child,
@@ -845,7 +626,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
   Widget _buildControls() {
     return SignalBuilder(
       builder: (_) => AudioTransportControls(
-        playing: _controller.playing.value,
+        playing: _controller.showPlaying,
         onPrevious: _controller.playPrev,
         onPlayPause: _controller.playOrPause,
         onNext: _controller.playNext,
