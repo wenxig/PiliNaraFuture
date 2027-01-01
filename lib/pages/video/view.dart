@@ -409,7 +409,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       videoDetailController.bindNeedsPlayerInit();
       introController.startTimer();
       player
-        ..addStatusLister(playerListener)
+        ..addStatusListener(playerListener)
         ..addPositionListener(positionListener);
       if (player.isFullScreen.value) player.triggerFullScreen(status: false);
       player.controls = false;
@@ -438,7 +438,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     if (videoDetailController.autoPlay) {
       plPlayerController = videoDetailController.plPlayerController;
       plPlayerController!
-        ..addStatusLister(playerListener)
+        ..addStatusListener(playerListener)
         ..addPositionListener(positionListener);
     }
   }
@@ -483,7 +483,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   Future<void>? playCallBack() {
     if (!isShowing) {
       plPlayerController
-        ?..addStatusLister(playerListener)
+        ?..addStatusListener(playerListener)
         ..addPositionListener(positionListener);
     }
     return plPlayerController?.play();
@@ -607,7 +607,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         videoDetailController.plPlayerController;
     videoDetailController.autoPlay = true;
     plPlayerController
-      ..addStatusLister(playerListener)
+      ..addStatusListener(playerListener)
       ..addPositionListener(positionListener);
     if (plPlayerController.preInitPlayer) {
       if (plPlayerController.autoEnterFullScreen) {
@@ -646,7 +646,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     }
 
     plPlayerController
-      ?..removeStatusLister(playerListener)
+      ?..removeStatusListener(playerListener)
       ..removePositionListener(positionListener);
 
     // 从小窗展开的新页面会复用同一 controller 并重新绑定，只解绑指向本页的引用
@@ -724,7 +724,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     if (plPlayerController != null) {
       videoDetailController.makeHeartBeat();
       plPlayerController!
-        ..removeStatusLister(playerListener)
+        ..removeStatusListener(playerListener)
         ..removePositionListener(positionListener);
 
       if (willStartPip) {
@@ -893,7 +893,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     }
 
     plPlayerController
-      ?..addStatusLister(playerListener)
+      ?..addStatusListener(playerListener)
       ..addPositionListener(positionListener);
 
     if (!videoDetailController.autoPlay &&

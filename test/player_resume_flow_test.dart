@@ -546,7 +546,7 @@ void main() {
     final playing = <bool>[];
     final dm = PlPlayerController.forShorts(player, 42, history)
       ..addPositionListener(positions.add)
-      ..addStatusLister((status) => playing.add(status.isPlaying))
+      ..addStatusListener((status) => playing.add(status.isPlaying))
       ..syncShortsPlaying(true)
       ..syncShortsPosition(history)
       ..syncShortsPosition(Duration.zero)

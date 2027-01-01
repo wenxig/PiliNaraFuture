@@ -41,6 +41,7 @@ import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/platform/android_pip.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/audio_filters.dart';
+import 'package:pilinarafuture/playback/listeners.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
@@ -910,15 +911,11 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   void syncShortsPlaying(bool playing) {
     playerStatus = playing ? .playing : .paused;
-    for (final listener in _statusListeners) {
-      listener(playerStatus);
-    }
+    _statusListeners.emit(playerStatus);
   }
 
   void syncShortsPosition(Duration value) {
-    for (final listener in _positionListeners) {
-      listener(value);
-    }
+    _positionListeners.emit(value);
   }
 
   void detachShorts() {
@@ -1770,8 +1767,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   List<StreamSubscription>? _subscriptions;
-  final Set<ValueChanged<Duration>> _positionListeners = {};
-  final Set<ValueChanged<PlayerStatus>> _statusListeners = {};
+  final _positionListeners = ValueListeners<Duration>();
+  final _statusListeners = ValueListeners<PlayerStatus>();
 
   Timer? _wakeLockTimer;
 
@@ -1832,14 +1829,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           _updateIOSPip();
         }
 
-        for (final element in _statusListeners) {
-          element(playing ? .playing : .paused);
-        }
-
-        final seconds = videoPlayerController!.state.position.inSeconds;
+        final seconds = player.state.position.inSeconds;
         if (seconds != 0) {
           makeHeartBeat(seconds, type: .status);
         }
+        // Listeners may synchronously change the source or release the player.
+        _statusListeners.emit(playing ? .playing : .paused);
       }),
 
       ///completed
@@ -1848,11 +1843,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           playerStatus = .completed;
           _startWakeLockTimer();
 
-          for (final element in _statusListeners) {
-            element(.completed);
-          }
-
           makeHeartBeat(-1, type: .completed);
+          _statusListeners.emit(.completed);
         }
       }),
 
@@ -1883,9 +1875,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           makeHeartBeat(posInSeconds);
         }
 
-        for (final element in _positionListeners) {
-          element(position);
-        }
+        _positionListeners.emit(position);
       }),
       stream.duration.listen((Duration duration) {
         updateDuration(duration);
@@ -2823,12 +2813,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   void removePositionListener(ValueChanged<Duration> listener) =>
       _positionListeners.remove(listener);
 
-  void addStatusLister(ValueChanged<PlayerStatus> listener) {
+  void addStatusListener(ValueChanged<PlayerStatus> listener) {
     if (_playerCount == 0) return;
     _statusListeners.add(listener);
   }
 
-  void removeStatusLister(ValueChanged<PlayerStatus> listener) =>
+  void removeStatusListener(ValueChanged<PlayerStatus> listener) =>
       _statusListeners.remove(listener);
 
   // 记录播放记录

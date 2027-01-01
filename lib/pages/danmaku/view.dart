@@ -100,7 +100,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
       }
     }
     playerController
-      ..addStatusLister(playerListener)
+      ..addStatusListener(playerListener)
       ..addPositionListener(videoPositionListen);
     if (!widget.config.isPipMode) {
       playerController.danmakuMaskPath.addListener(_onMaskPathChanged);
@@ -245,7 +245,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
     }
     playerController
       ..removePositionListener(videoPositionListen)
-      ..removeStatusLister(playerListener);
+      ..removeStatusListener(playerListener);
     _plDanmakuController.dispose();
     if (identical(playerController.danmakuController, _controller)) {
       playerController.danmakuController = null;

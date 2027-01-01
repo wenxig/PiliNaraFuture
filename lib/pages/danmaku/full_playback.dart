@@ -61,7 +61,7 @@ class _FullState extends State<FullDanmakuPlayback>
     });
     player
       ..addPositionListener(_sync)
-      ..addStatusLister(_status);
+      ..addStatusListener(_status);
     queue = archiveSession.current;
     queue?.archiveRevision.addListener(_onRevision);
     if (queue == null) {
@@ -204,7 +204,7 @@ class _FullState extends State<FullDanmakuPlayback>
     retry?.cancel();
     player
       ..removePositionListener(_sync)
-      ..removeStatusLister(_status);
+      ..removeStatusListener(_status);
     queue?.archiveRevision.removeListener(_onRevision);
     ticker.dispose();
     clock.dispose();

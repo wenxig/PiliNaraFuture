@@ -227,7 +227,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
           ..onIssue = _showRoomIssue
           ..start();
     plPlayerController = liveController.plPlayerController
-      ..addStatusLister(playerListener);
+      ..addStatusListener(playerListener);
     if (livePipRefFromPop) {
       // LiveRoomController 通过 getInstance() 已记入本页 +1，
       // 归还旧 Pop 直播小窗移交的 +1 计数，防止 _playerCount 永久虚高。
@@ -343,7 +343,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     }
 
     if (!_canResumeLiveRoom(resumeEpoch)) return;
-    plPlayerController.addStatusLister(playerListener);
+    plPlayerController.addStatusListener(playerListener);
     _performUpdate();
   }
 
@@ -351,7 +351,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   void didPushNext() {
     _beginLiveRoomLeave();
     removeObserverMobile(this);
-    plPlayerController.removeStatusLister(playerListener);
+    plPlayerController.removeStatusListener(playerListener);
     // 未开播时内容就是弹幕流本身，不能随播放状态关闭
     if (liveController.isUnstartedRoom.value) {
       super.didPushNext();
@@ -400,7 +400,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
 
-    plPlayerController.removeStatusLister(playerListener);
+    plPlayerController.removeStatusListener(playerListener);
     if (liveController.onRequestInAppPip == _enterLivePipManually) {
       liveController.onRequestInAppPip = null;
     }
@@ -857,7 +857,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
     plPlayerController
-      ..removeStatusLister(playerListener)
+      ..removeStatusListener(playerListener)
       ..dispose();
     if (plPlayerController.videoPlayerController != null &&
         plPlayerController.isLive) {
@@ -901,7 +901,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
         removeObserverMobile(this);
         addObserverMobile(this);
-        plPlayerController.removeStatusLister(playerListener);
+        plPlayerController.removeStatusListener(playerListener);
 
         await _onPopNext();
       } catch (error, stackTrace) {
