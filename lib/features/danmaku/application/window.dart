@@ -44,6 +44,12 @@ final class DanmakuWindow {
   Future<List<DanmakuElem>>? _fileItems;
   Iterable<DanmakuElem> get items => _local.followedBy(_online);
 
+  /// A pointer preview must never advance network or database reads.
+  bool contains(int ms) {
+    final bounds = _bounds;
+    return bounds != null && ms >= bounds.from && ms < bounds.to;
+  }
+
   void move(int ms, {required int lifetimeMs}) {
     if (_closed) return;
     final bucket = max(0, ms ~/ _bucketMs);

@@ -13,8 +13,10 @@ import 'package:pilinarafuture/features/danmaku/application/viewer.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
+import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/models/danmaku/segment.dart';
 import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/playback/danmaku_clock.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -29,6 +31,7 @@ class PlDanmakuController {
     this._plPlayerController,
     this._isFileSource,
     this._mergeConfig,
+    this._onReady,
   ) {
     if (kDebugMode) {
       debugPrint(
@@ -63,7 +66,14 @@ class PlDanmakuController {
   String? get _sender =>
       activeAccounts.main.isLogin ? _plPlayerController.midHash : null;
 
-  final _head = DanmakuPlayhead<DanmakuElem>();
+  final _head = DanmakuPlayhead<DanmakuElem>((e) => e.progress);
+  final VoidCallback _onReady;
+  int _lookBackMs = 0;
+  bool _fileReady = false;
+  int? _focusedMs;
+  bool _filePublished(int index) =>
+      _mergeDanmaku ? _buffer.published(index) : _fileReady;
+
   late final DanmakuScheduler _scheduler = DanmakuScheduler(
     read: (i) => _plPlayerController.segments.read(_cid, i),
     received: (i, response) async {
@@ -129,45 +139,70 @@ class PlDanmakuController {
     _head.clear();
   }
 
-  void scheduleInitialSegment(int index) {
-    if (!_disposed && !_isFileSource) _scheduler.focus(index);
-  }
-
   void _storeDanmaku(List<DanmakuElem> elems) {
+    if (_disposed) return;
     _likes.invalidate();
-
+    final current = _head.position;
+    var visible = false;
     for (final element in elems) {
-      _head.add(element.progress, element);
+      final end = specialEndMs(element);
+      _head.add(element, endMs: end);
+      if (current != null &&
+          element.progress <= current &&
+          (element.progress >= current - _lookBackMs ||
+              end != null && end > current)) {
+        visible = true;
+      }
     }
+    // A segment or deferred merge can arrive while playback is paused. Only
+    // refresh if its tail can affect the latest target, never the old request.
+    if (visible) _onReady();
   }
 
   void suspend() => _head.reset();
 
-  List<DanmakuElem>? getCurrentDanmaku(int progress) {
-    final range = _head.advance(
-      progress,
-      revision: _plPlayerController.danmakuRevision,
-      rate: _plPlayerController.playbackSpeed,
-    );
-    if (range == null) return null;
-    final int segmentIndex = DanmakuSegment.indexAt(progress);
+  void _focus(int progress) {
+    _focusedMs = progress;
+    final index = DanmakuSegment.indexAt(progress);
+    final prefetch = _shouldPrefetchNextSegment(progress, index);
+    final previous =
+        index > 0 &&
+        progress - index * DanmakuSegment.milliseconds < _lookBackMs;
     if (_isFileSource) {
       initFileDmIfNeeded();
       if (_mergeDanmaku) {
-        _buffer.focusFile(
-          segmentIndex,
-          prefetch: _shouldPrefetchNextSegment(progress, segmentIndex),
-        );
+        _buffer.focusFile(index, prefetch: prefetch, previous: previous);
       }
     } else {
-      _scheduler.focus(
-        segmentIndex,
-        prefetch: _shouldPrefetchNextSegment(progress, segmentIndex),
-      );
+      _scheduler.focus(index, prefetch: prefetch, previous: previous);
     }
+    _likes.move(DanmakuPlayhead.tickOf(progress));
+  }
 
-    _likes.move(range.last);
-    return _head.read(range);
+  ({bool replace, Iterable<DanmakuElem> items})? frame(
+    DanmakuTime time, {
+    required int lookBackMs,
+    required double rate,
+  }) {
+    if (_disposed) return null;
+    final progress = time.ms;
+    _lookBackMs = lookBackMs;
+    if (time.preview) {
+      final index = DanmakuSegment.indexAt(progress);
+      if (!(_isFileSource ? _filePublished(index) : _scheduler.loaded(index))) {
+        return null;
+      }
+    } else {
+      _focus(progress);
+    }
+    final range = _head.advance(
+      progress,
+      lookBackMs: lookBackMs,
+      rate: rate,
+      replace: time.replace,
+    );
+    if (range == null) return null;
+    return (replace: range.replace, items: _head.read(range));
   }
 
   VideoDanmaku metadataFor(DanmakuElem e) => _plPlayerController.videoDanmaku(
@@ -242,11 +277,16 @@ class PlDanmakuController {
       if (_disposed || original.isEmpty) return;
       final elems = viewerDanmaku(original, _sender);
       if (!_mergeDanmaku) {
+        _fileReady = true;
         _storeDanmaku(elems);
         return;
       }
 
-      await _buffer.loadFile(elems, _plPlayerController.positionInMilliseconds);
+      await _buffer.loadFile(
+        elems,
+        _focusedMs ?? _plPlayerController.positionInMilliseconds,
+      );
+      if (!_disposed && _focusedMs != null) _focus(_focusedMs!);
     } catch (e, s) {
       if (!_disposed) {
         Utils.reportError(e, s);

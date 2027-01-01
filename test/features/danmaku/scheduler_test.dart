@@ -10,6 +10,32 @@ import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 void main() {
   final empty = Success(DmSegMobileReply());
   testWidgets(
+    'a cold seek at a boundary loads both visible segments before look-ahead',
+    (tester) async {
+      final calls = <int>[];
+      final scheduler = DanmakuScheduler(
+        read: (index) async {
+          calls.add(index);
+          return empty;
+        },
+        received: (index, _) async {},
+        missing: (_) => fail('no failures'),
+        onError: (e, t) => fail(e.toString()),
+      )..focus(3, previous: true, prefetch: true);
+      expect(calls, [3, 2]);
+      expect(scheduler.loaded(2), isFalse);
+      await tester.pump();
+      expect(calls, [3, 2, 4]);
+      expect(scheduler.loaded(2), isTrue);
+      scheduler
+        ..focus(3, previous: true)
+        ..focus(0, previous: true);
+      await tester.pump();
+      expect(calls, [3, 2, 4, 0]);
+      scheduler.close();
+    },
+  );
+  testWidgets(
     'only two active requests; seeks replace obsolete waiting segments',
     (tester) async {
       final requests = <int, Completer<SegmentResult>>{};

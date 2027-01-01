@@ -212,23 +212,13 @@ class DanmakuArchive {
             ]);
           }
           if (added && e.mode == 7) {
-            try {
-              final args = jsonDecode(e.content);
-              if (args is List && args.length > 3) {
-                final duration = double.tryParse(args[3].toString());
-                if (duration != null &&
-                    duration.isFinite &&
-                    duration > 30 &&
-                    duration < 1e9) {
-                  db.execute('INSERT OR IGNORE INTO long_cues VALUES(?,?,?)', [
-                    cid,
-                    id,
-                    e.progress + (duration * 1000).ceil(),
-                  ]);
-                }
-              }
-            } on FormatException {
-              /* retain the original payload */
+            final end = specialEndMs(e);
+            if (end != null && end - e.progress > 30000) {
+              db.execute('INSERT OR IGNORE INTO long_cues VALUES(?,?,?)', [
+                cid,
+                id,
+                end,
+              ]);
             }
           }
           if (added) {

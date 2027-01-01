@@ -16,6 +16,7 @@ import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/transport/request_slot.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
+import 'package:pilinarafuture/playback/danmaku_clock.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
@@ -47,7 +48,7 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
   @override
   void initState() {
     super.initState();
-    widget.player.addPositionListener(update);
+    widget.player.danmakuClock.addListener(update);
     _load();
   }
 
@@ -55,8 +56,8 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
   void didUpdateWidget(FeaturedDanmakuOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.player != oldWidget.player) {
-      oldWidget.player.removePositionListener(update);
-      widget.player.addPositionListener(update);
+      oldWidget.player.danmakuClock.removeListener(update);
+      widget.player.danmakuClock.addListener(update);
     }
     if (widget.player != oldWidget.player ||
         widget.aid != oldWidget.aid ||
@@ -111,7 +112,7 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
               submitVote: vote,
             ),
         ]);
-        update(Duration(milliseconds: player.positionInMilliseconds));
+        update(player.danmakuClock.current(player.positionInMilliseconds));
       } catch (error) {
         if (current()) {
           debugPrint('Loading featured danmaku: ${error.runtimeType}');
@@ -120,12 +121,12 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
     }, replace: true);
   }
 
-  void update(Duration position) {
+  void update(DanmakuTime position) {
     if (_account != activeAccounts.revision) {
       setState(_load);
       return;
     }
-    final next = _track?.at(position.inMilliseconds);
+    final next = _track?.at(position.ms);
     if (next != active) setState(() => active = next);
   }
 
@@ -133,7 +134,7 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
   void dispose() {
     _session.cancel();
     _read.close();
-    widget.player.removePositionListener(update);
+    widget.player.danmakuClock.removeListener(update);
     super.dispose();
   }
 
@@ -178,7 +179,9 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
           child: cue.build(() {
             cue.dismissed = true;
             update(
-              Duration(milliseconds: widget.player.positionInMilliseconds),
+              widget.player.danmakuClock.current(
+                widget.player.positionInMilliseconds,
+              ),
             );
           }),
         ),

@@ -72,6 +72,7 @@ final class ScrollDanmakuPainter extends BaseDanmakuPainter {
   @override
   bool shouldRepaint(covariant ScrollDanmakuPainter oldDelegate) =>
       oldDelegate.layoutRevision != layoutRevision ||
+      (tick != oldDelegate.tick && length > 0) ||
       oldDelegate.durationInMilliseconds != durationInMilliseconds ||
       super.shouldRepaint(oldDelegate);
 
@@ -91,24 +92,25 @@ final class ScrollDanmakuPainter extends BaseDanmakuPainter {
       final startPosition = size.width;
       final endPosition = -item.width;
 
-      if (item.drawTick == null) {
-        item
-          ..drawTick = tick
-          ..xPosition = startPosition;
+      final velocity = durationInMilliseconds.isNegative
+          ? durationInMilliseconds
+          : -(startPosition - endPosition) / durationInMilliseconds;
+      final reverse = item.content.reverse;
+      if (item.startMs case final start?) {
+        final delta = (tick - start) * velocity;
+        item.xPosition = reverse ? endPosition - delta : startPosition + delta;
+      } else if (item.drawTick == null) {
+        item.xPosition = reverse ? endPosition : startPosition;
       } else {
-        if (durationInMilliseconds.isNegative) {
-          item.xPosition += (tick - item.drawTick!) * durationInMilliseconds;
-        } else {
-          final distance = startPosition - endPosition;
-          item.xPosition +=
-              ((item.drawTick! - tick) / durationInMilliseconds) * distance;
-        }
+        final delta = (tick - item.drawTick!) * velocity;
+        item.xPosition += reverse ? -delta : delta;
       }
-
       if (item.xPosition < endPosition || item.xPosition > startPosition) {
         item.expired = true;
         return;
       }
+    } else if (item.startMs case final start?) {
+      item.startMs = start + tick - (item.drawTick ?? tick);
     }
 
     BaseDanmakuPainter.paintImg(

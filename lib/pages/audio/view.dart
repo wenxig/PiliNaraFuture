@@ -492,6 +492,12 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
     _controller.position.value = details.seconds;
   }
 
+  void _onDragCancel() {
+    _controller
+      ..isDragging = false
+      ..position.value = _controller.currPosInMilliseconds ~/ 1000;
+  }
+
   void _onSeek(int milliseconds) {
     _controller
       ..isDragging = false
@@ -516,6 +522,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
         thumbGlowRadius: 0,
         thumbRadius: 6,
         onDragStart: _onDragStart,
+        onDragCancel: _onDragCancel,
         onDragUpdate: _onDragUpdate,
         onSeek: _onSeek,
       ),

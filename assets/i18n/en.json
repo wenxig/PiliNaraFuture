@@ -5121,6 +5121,7 @@
   "performance.op.archiveRead": "Read danmaku archive",
   "performance.op.archiveWrite": "Write danmaku archive",
   "performance.op.danmakuIndex": "Full danmaku indexing",
+  "performance.op.danmakuRestore": "Danmaku trajectory restoration",
   "performance.op.danmakuMerge": "Danmaku segment merging",
   "performance.op.maskIndex": "Mask index load",
   "performance.op.maskSegment": "Mask segment load",

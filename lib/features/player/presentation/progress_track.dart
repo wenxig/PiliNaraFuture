@@ -40,12 +40,14 @@ class PlaybackTrack extends StatelessWidget {
   void onDragStart(ThumbDragDetails duration) {
     feedBack();
     controller
+      ..danmakuClock.preview(duration.timeStamp)
       ..onDesktopProgressDragStart(duration.timeStamp)
       ..onSeekStart(duration.seconds);
   }
 
   void onDragUpdate(ThumbDragDetails duration) {
     controller
+      ..danmakuClock.preview(duration.timeStamp)
       ..updateProgressPreview(duration.timeStamp)
       ..seekPosition.value = duration.seconds;
   }
@@ -53,8 +55,8 @@ class PlaybackTrack extends StatelessWidget {
   void onSeek(int milliseconds) {
     controller
       ..position.value = milliseconds ~/ 1000
-      ..onSeekEnd()
-      ..seekTo(Duration(milliseconds: milliseconds));
+      ..seekTo(Duration(milliseconds: milliseconds))
+      ..onSeekEnd();
   }
 
   void _onHoverStart(ThumbDragDetails details) {
@@ -93,6 +95,7 @@ class PlaybackTrack extends StatelessWidget {
         thumbGlowRadius: compact ? 30 : 25,
         minHeight: desktop ? desktopProgressInteractiveHeight : null,
         onDragStart: compact ? null : onDragStart,
+        onDragCancel: compact ? null : controller.onSeekEnd,
         onDragUpdate: compact ? null : onDragUpdate,
         onSeek: compact ? null : onSeek,
         onHoverStart: desktop ? _onHoverStart : null,

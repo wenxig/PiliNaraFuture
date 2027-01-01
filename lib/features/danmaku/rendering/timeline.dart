@@ -1,8 +1,8 @@
-import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:canvas_danmaku/canvas_danmaku.dart';
+
+import 'package:pilinarafuture/features/danmaku/rendering/special.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/models/danmaku/record.dart';
 
@@ -15,10 +15,8 @@ final class DanmakuCue {
     this.mode,
     this.style,
     this.special,
-    this.path,
     this.duration,
   );
-  final PathMetric? path;
   final String id;
   final int progress, mode, duration;
   final LabelStyle style;
@@ -33,10 +31,6 @@ final class CueTimeline {
   CueTimeline(this.options);
   final DanmakuOption options;
   final active = <DanmakuCue>[];
-  static final _motionPoints = RegExp(
-    r'([ML])\s*(-?[0-9]+(?:\.[0-9]+)?)\s*,\s*(-?[0-9]+(?:\.[0-9]+)?)',
-    caseSensitive: false,
-  );
   List<DanmakuCue> _items = [];
   int _cursor = 0, _ahead = 0, _longest = 0;
   int? _last, _expiry;
@@ -51,39 +45,9 @@ final class CueTimeline {
         continue;
       }
       SpecialDanmakuContentItem<void>? special;
-      PathMetric? path;
       if (e.mode == 7) {
-        try {
-          final raw = jsonDecode(e.content) as List;
-          if (raw.length < 5) continue;
-          if (raw.length > 14 && raw[14] is String) {
-            final points = _motionPoints.allMatches(raw[14] as String);
-            final motion = Path();
-            for (final point in points) {
-              final x = double.parse(point[2]!) / 672,
-                  y = double.parse(point[3]!) / 438;
-              if (point[1]!.toUpperCase() == 'M') {
-                motion.moveTo(x, y);
-              } else {
-                motion.lineTo(x, y);
-              }
-            }
-            path = motion.computeMetrics().firstOrNull;
-          }
-          final args = [
-            ...raw,
-            ...List<dynamic>.filled(math.max(0, 14 - raw.length), null),
-          ];
-          special = SpecialDanmakuContentItem.fromList(
-            Color(0xff000000 | e.color),
-            e.fontsize.toDouble(),
-            args,
-            videoX: 672,
-            videoY: 438,
-          );
-        } catch (_) {
-          continue;
-        }
+        special = decodeSpecial<void>(e);
+        if (special == null) continue;
       }
       unique[id] = DanmakuCue(
         id,
@@ -100,7 +64,6 @@ final class CueTimeline {
           colorful: e.colorful == DmColorfulType.VipGradualColor,
         ),
         special,
-        path,
         special?.duration ??
             ((e.mode == 4 || e.mode == 5)
                     ? options.staticDurationInMilliseconds

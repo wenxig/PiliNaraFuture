@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/features/danmaku/application/window.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
+import 'package:pilinarafuture/playback/danmaku_clock.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -80,7 +81,7 @@ class _FullState extends State<FullDanmakuPlayback>
       _position(anchor + advance);
     });
     player
-      ..addPositionListener(_sync)
+      ..danmakuClock.addListener(_sync)
       ..addStatusListener(_status);
     queue = archiveSession.current;
     queue?.archiveRevision.addListener(_onRevision);
@@ -94,20 +95,30 @@ class _FullState extends State<FullDanmakuPlayback>
     }
   }
 
-  void _sync(Duration position) {
-    anchor = position.inMilliseconds;
+  void _sync(DanmakuTime time) {
     elapsed.reset();
+    if (time.preview) {
+      _running(false);
+      if (window.contains(time.ms)) clock.value = time.ms;
+      return;
+    }
+    anchor = time.ms;
     _position(anchor);
+    _running(player.playerStatus.isPlaying);
   }
 
   void _status(PlayerStatus status) {
-    _sync(Duration(milliseconds: player.positionInMilliseconds));
-    if (status.isPlaying) {
+    _sync(player.danmakuClock.current(player.positionInMilliseconds));
+  }
+
+  void _running(bool value) {
+    if (value) {
+      if (ticker.isActive) return;
       elapsed.start();
-      if (!ticker.isActive) ticker.start();
+      ticker.start();
     } else {
       elapsed.stop();
-      ticker.stop();
+      if (ticker.isActive) ticker.stop();
     }
   }
 
@@ -142,7 +153,7 @@ class _FullState extends State<FullDanmakuPlayback>
         )
         .ceil();
     if (window.items.isNotEmpty) scene.replace(window.items);
-    if (!initial) window.move(clock.value, lifetimeMs: _lifetimeMs);
+    if (!initial) window.move(anchor, lifetimeMs: _lifetimeMs);
   }
 
   @override
@@ -168,7 +179,7 @@ class _FullState extends State<FullDanmakuPlayback>
   void dispose() {
     window.close();
     player
-      ..removePositionListener(_sync)
+      ..danmakuClock.removeListener(_sync)
       ..removeStatusListener(_status);
     queue?.archiveRevision.removeListener(_onRevision);
     ticker.dispose();

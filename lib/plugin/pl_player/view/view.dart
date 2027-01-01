@@ -40,6 +40,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/ios_pip.dart';
+import 'package:pilinarafuture/playback/danmaku_clock.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
@@ -270,6 +271,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     }
     videoController = plPlayerController.videoController!;
     _initDanmakuMask();
+    plPlayerController.danmakuClock.addListener(_onDanmakuTime);
 
     if (PlatformUtils.isMobile) {
       unawaited(_listenForBrightness());
@@ -374,6 +376,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _pendingTouchFullScreenToggle = null;
     _activeTouchPointers.clear();
     removeObserverMobile(this);
+    plPlayerController.danmakuClock.removeListener(_onDanmakuTime);
     _danmakuListener?.call();
     _tapGestureRecognizer.dispose();
     _twoFingerDoubleTapRecognizer?.dispose();
@@ -418,6 +421,11 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   @override
   void didUpdateWidget(covariant PLVideoPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.plPlayerController, plPlayerController)) {
+      oldWidget.plPlayerController.danmakuClock.removeListener(_onDanmakuTime);
+      plPlayerController.danmakuClock.addListener(_onDanmakuTime);
+      _removeDmAction();
+    }
     if (!identical(_maskDriver?.frame, _video?.mask)) {
       _disposeDanmakuMask();
       _initDanmakuMask();
@@ -542,8 +550,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       plPlayerController.durationInMilliseconds,
     );
     final seconds = newPos ~/ 1000;
+    final target = Duration(milliseconds: newPos);
     plPlayerController
-      ..seekToPos = Duration(milliseconds: newPos)
+      ..danmakuClock.preview(target)
+      ..seekToPos = target
       ..seekPosition.value = seconds
       ..showPreviewAt(seconds);
   }
@@ -1783,6 +1793,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   DanmakuItem<DanmakuExtra>? _suspendedDm;
   late double dy = 0;
   late final Signal<Offset?> _dmOffset = Signal<Offset?>(null);
+
+  void _onDanmakuTime(DanmakuTime time) {
+    if (time.replace) _removeDmAction();
+  }
 
   void _removeDmAction() {
     if (_suspendedDm != null) {

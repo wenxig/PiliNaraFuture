@@ -6,7 +6,7 @@ import 'package:pilinarafuture/features/danmaku/application/segments.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 
 /// Two active reads at most. When scrubbing, only the visible interval and
-/// its current look-ahead can be waiting. A failed look-ahead must never
+/// its adjacent tails can be waiting. A failed look-ahead must never
 /// permanently hide the same segment once the viewer reaches it.
 final class DanmakuScheduler {
   DanmakuScheduler({
@@ -27,14 +27,17 @@ final class DanmakuScheduler {
   final _active = <int>{};
   final _backoff = <int, ({Duration until, int failures, bool ahead})>{};
   static const _limit = 5;
-  int? _visible, _ahead;
+  int? _visible, _previous, _ahead;
   bool _closed = false;
 
   bool unavailable(int index) => (_backoff[index]?.failures ?? 0) >= _limit;
 
-  void focus(int index, {bool prefetch = false}) {
+  bool loaded(int index) => _loaded.contains(index);
+
+  void focus(int index, {bool prefetch = false, bool previous = false}) {
     if (_closed || index < 0) return;
     _visible = index;
+    _previous = previous && index > 0 ? index - 1 : null;
     _ahead = prefetch ? index + 1 : null;
     _pump();
   }
@@ -42,6 +45,7 @@ final class DanmakuScheduler {
   void _pump() {
     if (_closed) return;
     _start(_visible, ahead: false);
+    _start(_previous, ahead: false);
     _start(_ahead, ahead: true);
   }
 
@@ -97,7 +101,7 @@ final class DanmakuScheduler {
 
   void close() {
     _closed = true;
-    _visible = null;
+    _visible = _previous = null;
     _ahead = null;
     _backoff.clear();
     _loaded.clear();

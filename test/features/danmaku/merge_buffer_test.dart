@@ -48,6 +48,21 @@ void main() {
     );
   });
   tearDown(() => buffer.close());
+  testWidgets(
+    'offline seek just after a boundary publishes the tail exactly once',
+    (tester) async {
+      await buffer.loadFile(rows([359200, 360100, 721000]), 360200);
+      expect(buffer.published(0), isFalse);
+      expect(buffer.published(1), isTrue);
+      buffer
+        ..focusFile(1, prefetch: false, previous: true)
+        ..focusFile(1, prefetch: false, previous: true);
+      await tester.pump();
+      expect(buffer.published(0), isTrue);
+      expect(output, [360100, 359200]);
+      expect(calls.last.$3, [360100]);
+    },
+  );
 
   test(
     'publish early, reprocess only a deferred tail with the next prefix',

@@ -164,19 +164,10 @@ final class _Label implements _Command {
     int elapsed,
   ) {
     final fraction = elapsed / cue.duration;
-    final move = special.easingType.transform(
-      ((elapsed - special.translationStartDelay) /
-              math.max(1, special.translationDuration))
-          .clamp(0.0, 1.0),
-    );
-    final path = cue.path;
-    final point = path?.getTangentForOffset(path.length * move)?.position;
+    final point = special.relativeAt(elapsed);
     canvas
       ..save()
-      ..translate(
-        size.width * (point?.dx ?? special.translateXTween.transform(move)),
-        size.height * (point?.dy ?? special.translateYTween.transform(move)),
-      );
+      ..translate(size.width * point.dx, size.height * point.dy);
     if (special.matrix case final matrix?) canvas.transform(matrix.storage);
     if (special.rotateZ != 0) canvas.rotate(special.rotateZ);
     final alpha = special.alphaTween?.transform(fraction) ?? special.color.a;

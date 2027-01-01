@@ -98,8 +98,7 @@ final class ClipOutput {
       ..reset()
       ..start();
     try {
-      comments.resetDanmakuClock();
-      await player.seekMedia(Duration.zero);
+      await _seek(Duration.zero);
       if (!_closed && _playing) await player.play();
     } catch (_) {
       // The user can retry playback after a failed loop.
@@ -130,10 +129,13 @@ final class ClipOutput {
     comments.syncDanmakuSpeed(rate);
     return player.setRate(rate);
   });
-  Future<void> seek(Duration target) => _command(() {
-    comments.resetDanmakuClock();
-    return player.seekMedia(target);
-  });
+  Future<void> _seek(Duration target) => comments.danmakuClock.seek(
+    target,
+    player.seekMedia,
+    () => player.state.position.inMilliseconds,
+  );
+  Future<void> seek(Duration target) => _command(() => _seek(target));
+
   Future<void> close() async {
     if (_closed) return;
     _closed = true;

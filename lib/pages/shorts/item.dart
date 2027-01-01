@@ -228,8 +228,11 @@ class _ShortsItemState extends State<ShortsItem> {
     if (total.inMilliseconds <= 0) return;
     final ms = (total.inMilliseconds * factor.clamp(0.0, 1.0)).toInt();
     _position.value = Duration(milliseconds: ms);
-    if (_scrubbing) return;
-    output.seek(_position.value);
+    if (_scrubbing) {
+      output.comments.danmakuClock.preview(_position.value);
+    } else {
+      output.seek(_position.value);
+    }
   }
 
   // ───────────────────────── 面板 / 跳转 ─────────────────────────
@@ -639,6 +642,9 @@ class _ShortsItemState extends State<ShortsItem> {
     if (!_scrubbing) return;
     _scrubbing = false;
     _position.value = _output?.player.state.position ?? Duration.zero;
+    _output?.comments.danmakuClock.cancelPreview(
+      _position.value.inMilliseconds,
+    );
   }
 
   Widget _progressBar() {

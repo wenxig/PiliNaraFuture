@@ -65,9 +65,16 @@ final class DanmakuMergeBuffer {
     await process(DanmakuSegment.indexAt(positionMs).clamp(0, last));
   }
 
-  void focusFile(int index, {required bool prefetch}) {
+  bool published(int index) =>
+      _fileLast != null && _parts[index]?.pending == null;
+
+  void focusFile(int index, {required bool prefetch, bool previous = false}) {
     if (_closed || _fileLast == null) return;
-    for (var i = index; i <= index + (prefetch ? 1 : 0); i++) {
+    for (final i in [
+      index,
+      if (previous && index > 0) index - 1,
+      if (prefetch) index + 1,
+    ]) {
       final part = _parts[i];
       if (part != null && part.pending != null && !part.running) {
         unawaited(process(i));

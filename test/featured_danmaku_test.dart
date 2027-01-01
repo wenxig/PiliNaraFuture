@@ -13,22 +13,16 @@ import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
     show CommandDm, DmWebViewReply;
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
+import 'package:pilinarafuture/playback/danmaku_clock.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 
 class _Player extends Fake implements PlPlayerController {
-  late ValueChanged<Duration> positionListener;
+  @override
+  final danmakuClock = DanmakuClock();
 
   @override
   int positionInMilliseconds = 0;
-
-  @override
-  void addPositionListener(ValueChanged<Duration> listener) {
-    positionListener = listener;
-  }
-
-  @override
-  void removePositionListener(ValueChanged<Duration> listener) {}
 }
 
 void main() {
@@ -139,7 +133,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         player.positionInMilliseconds = position;
-        player.positionListener(Duration(milliseconds: position));
+        player.danmakuClock.sample(Duration(milliseconds: position));
         await tester.pump();
         expect(find.text(title), findsOneWidget);
         final fade = find
@@ -185,6 +179,14 @@ void main() {
         }
       }
 
+      if (position == 0) {
+        player.danmakuClock.preview(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(find.text('打分'), findsOneWidget);
+        player.danmakuClock.cancelPreview(0);
+        await tester.pumpAndSettle();
+        expect(find.text('投票'), findsOneWidget);
+      }
       await tester.tap(find.byIcon(Icons.close));
       await tester.pump();
       expect(card, findsOneWidget);

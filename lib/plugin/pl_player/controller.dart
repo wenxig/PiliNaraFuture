@@ -57,6 +57,7 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/ios_pip.dart';
 import 'package:pilinarafuture/platform/screen.dart';
 import 'package:pilinarafuture/playback/audio_filters.dart';
+import 'package:pilinarafuture/playback/danmaku_clock.dart';
 import 'package:pilinarafuture/playback/fullscreen.dart';
 import 'package:pilinarafuture/playback/listeners.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
@@ -543,12 +544,7 @@ class PlPlayerController with AudioNormalizationMixin {
   // 关联弹幕控制器
   DanmakuController<DanmakuExtra>? danmakuController;
 
-  int _danmakuRevision = 0;
-  int get danmakuRevision => _danmakuRevision;
-  void resetDanmakuClock() {
-    _danmakuRevision++;
-    danmakuController?.clear();
-  }
+  final danmakuClock = DanmakuClock();
 
   (int, int)? _danmakuLikeScope;
   final _videoDanmaku = <int, VideoDanmaku>{};
@@ -580,7 +576,14 @@ class PlPlayerController with AudioNormalizationMixin {
   /// 弹幕遮挡区（弹幕层坐标系）。PLVideoPlayer 的几何驱动写入，PlDanmaku 消费；
   /// 两端都以此对象为交接点，画布重建（切 P）时 PlDanmaku 从这里补读。
   final ValueNotifier<Path?> danmakuMaskPath = ValueNotifier(null);
-  bool showDanmaku = true;
+  bool _showDanmaku = true;
+  bool get showDanmaku => _showDanmaku;
+  set showDanmaku(bool value) {
+    if (_showDanmaku == value) return;
+    _showDanmaku = value;
+    if (!isLive) danmakuClock.refresh(positionInMilliseconds);
+  }
+
   Set<int> dmState = <int>{};
   final DanmakuSegments segments = playbackSegments();
   final fullDanmakuSettings = signal(0);
@@ -969,6 +972,7 @@ class PlPlayerController with AudioNormalizationMixin {
   }
 
   void syncShortsPosition(Duration value) {
+    danmakuClock.sample(value);
     _positionListeners.emit(value);
   }
 
@@ -978,6 +982,7 @@ class PlPlayerController with AudioNormalizationMixin {
     segments.close();
     _playerCount = 0;
     _videoPlayerController = null;
+    danmakuClock.close();
     _positionListeners.clear();
     _statusListeners.clear();
     danmakuMaskPath.dispose();
@@ -1657,7 +1662,8 @@ class PlPlayerController with AudioNormalizationMixin {
     isBuffering.value = false;
     position.value = seekTo?.inSeconds ?? 0;
     buffered.value = 0;
-    resetDanmakuClock();
+    danmakuClock.reset(seekTo ?? Duration.zero);
+    danmakuController?.clear();
 
     var player = _videoPlayerController;
 
@@ -1922,6 +1928,7 @@ class PlPlayerController with AudioNormalizationMixin {
           _recordProgress(posInSeconds);
         }
 
+        danmakuClock.sample(position);
         _positionListeners.emit(position);
       }),
       stream.duration.listen((Duration duration) {
@@ -2083,9 +2090,12 @@ class PlPlayerController with AudioNormalizationMixin {
     final active = _session.seek.begin();
     _progress.anchor(position);
 
-    resetDanmakuClock();
     try {
-      await player.seekMedia(position);
+      await danmakuClock.seek(
+        position,
+        player.seekMedia,
+        () => player.state.position.inMilliseconds,
+      );
       if (active() && identical(player, _videoPlayerController)) {
         _updateIOSPip(position);
       }
@@ -2162,6 +2172,7 @@ class PlPlayerController with AudioNormalizationMixin {
         );
       } catch (_) {}
     }
+    if (!isLive) danmakuClock.refresh(positionInMilliseconds);
   }
 
   // 当前视频 effective 默认倍速（UGC 可为作者专属，非 UGC/live 回退全局）
@@ -2303,6 +2314,9 @@ class PlPlayerController with AudioNormalizationMixin {
   }
 
   void onSeekEnd() {
+    if (danmakuClock.previewing) {
+      danmakuClock.cancelPreview(positionInMilliseconds);
+    }
     hasToasted = false;
     isSeeking.value = false;
     if (PlatformUtils.isDesktop) {
@@ -3400,6 +3414,7 @@ class PlPlayerController with AudioNormalizationMixin {
     }
 
     _removeListeners();
+    danmakuClock.close();
     _positionListeners.clear();
     _statusListeners.clear();
     _stopWakeLockTimer();

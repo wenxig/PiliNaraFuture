@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 /// detached inside a nested dispatch, are skipped immediately.
 final class ValueListeners<T> {
   final List<ValueChanged<T>?> _listeners = [];
+  int get length => _listeners.length;
   int _depth = 0;
   bool _compact = false;
 

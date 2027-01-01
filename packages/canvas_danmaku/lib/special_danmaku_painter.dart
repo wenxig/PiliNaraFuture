@@ -1,4 +1,3 @@
-import 'dart:math' show min;
 import 'dart:ui' as ui;
 
 import 'package:canvas_danmaku/base_danmaku_painter.dart';
@@ -8,11 +7,19 @@ import 'package:canvas_danmaku/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 final class SpecialDanmakuPainter extends BaseDanmakuPainter {
-  List<DanmakuItem> danmakuItems;
+  final List<DanmakuItem> danmakuItems;
+  final int layoutRevision;
+
+  @override
+  bool shouldRepaint(covariant SpecialDanmakuPainter oldDelegate) =>
+      oldDelegate.layoutRevision != layoutRevision ||
+      (tick != oldDelegate.tick && length > 0) ||
+      super.shouldRepaint(oldDelegate);
 
   SpecialDanmakuPainter({
     required super.length,
     required this.danmakuItems,
+    this.layoutRevision = 0,
     super.repaint,
     required super.fontSize,
     required super.fontWeight,
@@ -51,39 +58,20 @@ final class SpecialDanmakuPainter extends BaseDanmakuPainter {
           );
 
     // 位移动画
-    double dx, dy;
-    if (elapsed > item.translationStartDelay) {
-      late final translateProgress = item.easingType.transform(
-        min(
-          1.0,
-          (elapsed - item.translationStartDelay) / item.translationDuration,
-        ),
-      );
-
-      double getOffset(Tween<double> tween) => tween is ConstantTween
-          ? tween.begin!
-          : tween.transform(translateProgress);
-
-      dx = getOffset(item.translateXTween) * size.width;
-      dy = getOffset(item.translateYTween) * size.height;
-    } else {
-      dx = item.translateXTween.begin! * size.width;
-      dy = item.translateYTween.begin! * size.height;
-    }
+    final point = item.relativeAt(elapsed);
+    final imagePosition = Offset(point.dx * size.width, point.dy * size.height);
     final image = dm.image ??= DmUtils.recordSpecialDanmakuImg(
       content: item,
       fontWeight: fontWeight,
       strokeWidth: strokeWidth,
       fontFamily: fontFamily,
     );
-    dx += item.rect.left;
-    dy += item.rect.top;
 
     paintImg(
       canvas,
       image,
-      dx,
-      dy,
+      imagePosition.dx + item.rect.left,
+      imagePosition.dy + item.rect.top,
       item.rect.width,
       item.rect.height,
       _paint..color = color,

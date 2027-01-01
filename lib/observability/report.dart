@@ -87,6 +87,7 @@ enum Operation {
   danmakuIndex,
   danmakuLayout,
   danmakuMerge,
+  danmakuRestore,
   maskIndex,
   maskSegment,
   maskDecode,
