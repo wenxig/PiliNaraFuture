@@ -1138,7 +1138,7 @@ class VideoDetailController extends ViewModel
     defaultST = null;
 
     cancelBlockListener();
-    await plPlayerController.setDataSource(
+    final loaded = await plPlayerController.setDataSource(
       isFileSource
           ? FileSource(
               dir: args['dirPath'],
@@ -1197,17 +1197,7 @@ class VideoDetailController extends ViewModel
       rotate: _rotate,
     );
 
-    // 检查 controller 是否已关闭，如果已关闭则跳过后续的资源加载操作
-    // （播放信息、弹幕趋势、SponsorBlock 等），避免已销毁的 controller
-    // 触发不必要的异步操作和 UI 更新
-    if (!ownsPlayback || revision != _sourceRevision) {
-      if (kDebugMode) {
-        debugPrint(
-          '[VideoDetail] playerInit: controller is closed, skipping resource loading',
-        );
-      }
-      return;
-    }
+    if (!loaded || !ownsPlayback || revision != _sourceRevision) return;
 
     if (plPlayerController.enableBlock) {
       initSkip();

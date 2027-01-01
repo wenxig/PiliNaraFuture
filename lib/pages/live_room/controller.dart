@@ -203,33 +203,14 @@ class LiveRoomController extends ViewModel
     }
 
     // 确保播放器处于直播模式
-    final request = _playRequest;
-    final address = videoUrl;
-    final player = plPlayerController..isLive = true;
-    return player
-        .setDataSource(
-          NetworkSource(videoSource: videoUrl!, audioSource: null),
-          isLive: true,
-          autoplay: autoplay,
-          isVertical: isPortrait.value,
-          autoFullScreenFlag: autoFullScreenFlag,
-          roomId: roomId,
-        )
-        .then((_) async {
-          if (!autoplay ||
-              disposed ||
-              request != _playRequest ||
-              videoUrl != address ||
-              !identical(plPlayerController, player) ||
-              !identical(PlPlayerController.playOwner, mediaOwner)) {
-            return;
-          }
-          final isActuallyPlaying =
-              plPlayerController.videoPlayerController?.state.playing == true;
-          if (!isActuallyPlaying) {
-            await plPlayerController.play();
-          }
-        });
+    return plPlayerController.setDataSource(
+      NetworkSource(videoSource: videoUrl!, audioSource: null),
+      isLive: true,
+      autoplay: autoplay,
+      isVertical: isPortrait.value,
+      autoFullScreenFlag: autoFullScreenFlag,
+      roomId: roomId,
+    );
   }
 
   int _playRequest = 0;

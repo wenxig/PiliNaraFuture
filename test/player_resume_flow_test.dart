@@ -28,9 +28,9 @@ import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
+import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -81,6 +81,29 @@ class _Player extends Fake implements NativePlayer {
   final positions = StreamController<Duration>.broadcast(sync: true);
   final opened = Completer<void>();
   Completer<void>? openGate;
+  final opens = <String>[];
+  Completer<void>? playGate;
+  Completer<void>? pauseGate;
+  final rates = <double, Completer<void>>{};
+
+  @override
+  Future<void> play({bool synchronized = true}) async {
+    state.playing = true;
+    await playGate?.future;
+  }
+
+  @override
+  Future<void> pause({bool synchronized = true}) async {
+    state.playing = false;
+    await pauseGate?.future;
+  }
+
+  @override
+  Future<void> setRate(double rate, {bool synchronized = true}) async {
+    state.rate = rate;
+    await rates[rate]?.future;
+  }
+
   Duration? nativePosition;
   final seeks = <Duration>[];
 
@@ -112,6 +135,7 @@ class _Player extends Fake implements NativePlayer {
     current
       ..clear()
       ..add(playable as Media);
+    opens.add(current.single.uri);
     nativePosition = null;
     state.position = Duration.zero;
     state.duration = const Duration(hours: 2);
@@ -336,6 +360,59 @@ void main() {
         bvid: 'BV1test',
         cid: 1,
       );
+
+  testWidgets('快速换集只打开首尾两个源，旧回调不启动后续请求', (tester) async {
+    await mount(tester);
+    final decoder = _Player()..openGate = Completer<void>();
+    final controller = PlPlayerController.forTesting(decoder);
+    final ready = <int>[];
+    Future<void> load(int part) => controller.setDataSource(
+      NetworkSource(videoSource: 'test://video/$part', audioSource: null),
+      bvid: 'BV1test',
+      cid: part,
+      autoplay: false,
+      onInit: () => ready.add(part),
+    );
+    final first = load(1);
+    await decoder.opened.future;
+    final second = load(2);
+    final last = load(3);
+    await controller.seekTo(const Duration(seconds: 11));
+    await tester.pump();
+    final pending = [...decoder.opens];
+    decoder.openGate!.complete();
+    await Future.wait([first, second, last]);
+    expect(pending, ['test://video/1']);
+    expect(decoder.opens, ['test://video/1', 'test://video/3']);
+    expect(ready, [3]);
+    expect(controller.processing, isFalse);
+    expect(controller.cid, 3);
+    expect(decoder.current.single.start, const Duration(seconds: 11));
+    await decoder.positions.close();
+  });
+
+  test('同一解码器上迟到的播放、暂停和倍速回调不能覆盖较新操作', () async {
+    final decoder = _Player()..playGate = Completer<void>();
+    final controller = PlPlayerController.forTesting(decoder);
+    final playing = controller.play(hideControls: false);
+    await controller.pause();
+    decoder.playGate!.complete();
+    await playing;
+    expect(controller.playerStatus.isPaused, isTrue);
+    decoder.pauseGate = Completer<void>();
+    final pausing = controller.pause();
+    await controller.play(hideControls: false);
+    decoder.pauseGate!.complete();
+    await pausing;
+    expect(controller.playerStatus.isPlaying, isTrue);
+    decoder.rates[2.0] = Completer<void>();
+    final faster = controller.setPlaybackSpeed(2);
+    await controller.setPlaybackSpeed(1.5);
+    decoder.rates[2.0]!.complete();
+    await faster;
+    expect(controller.playbackSpeed, 1.5);
+    await decoder.positions.close();
+  });
 
   VideoDetailController videoPage(VideoType type, {int? progress}) {
     activeAccounts.apply({AccountType.video: _VideoAccount()}, hasLogin: true);
