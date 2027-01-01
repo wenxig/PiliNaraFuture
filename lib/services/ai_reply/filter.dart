@@ -198,6 +198,8 @@ class ReplyFilter extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _fast.close();
+    _avatars.close();
     filteredChanges.dispose();
     logs.dispose();
     for (final subscription in _subscriptions) {
@@ -421,22 +423,48 @@ class ReplyFilter extends ChangeNotifier {
       };
     }
 
-    Future<void> checkText() async {
-      final result = await _fast.predict(
-        'text',
-        visible,
-        () => _worker.predict(text: textInput),
-      );
+    void publishText(Json result) {
       confidence = _confidence(result);
       if (confidence != null) result['confidence'] = confidence;
       publish('text', result);
+    }
+
+    Future<void> checkText() async {
+      publishText(
+        await _fast.predict(
+          .text,
+          visible,
+          () => _worker.predict(text: textInput),
+        ),
+      );
+    }
+
+    Future<bool> checkSender() async {
+      if (sample.username.trim().isEmpty) {
+        publish('username', {'skipped': '用户名为空'});
+        await checkText();
+        return false;
+      }
+      final results = await _fast.sender(
+        visible,
+        (pending) => _worker.predict(
+          username: pending.contains(ReviewStage.username)
+              ? sample.username
+              : null,
+          text: pending.contains(ReviewStage.text) ? textInput : null,
+        ),
+      );
+      final name = results['username']!;
+      decisions['username'] = name;
+      publishText(results['text']!);
+      return name['label'] == 'avatar_match';
     }
 
     Future<bool> checkUsername() async {
       final result = sample.username.trim().isEmpty
           ? <String, dynamic>{'skipped': '用户名为空'}
           : await _fast.predict(
-              'username',
+              .username,
               visible,
               () => _worker.predict(username: sample.username),
             );
@@ -505,9 +533,8 @@ class ReplyFilter extends ChangeNotifier {
       Future<void> startText() => text ??= checkText();
       final senderFirst = preset == ReviewPreset.senderFirst;
       if (senderFirst) {
-        final name = checkUsername();
+        final name = checkSender();
         final image = checkImage();
-        unawaited(startText());
         final nameMatched = await name;
         final score = await image;
         filtered = score != null && score > (nameMatched ? 50 : 70);
@@ -517,7 +544,7 @@ class ReplyFilter extends ChangeNotifier {
         if (filtered || review._abandoned) break;
         if (senderFirst && stage != ReviewStage.text) continue;
         if (stage == ReviewStage.text) {
-          await startText();
+          if (!senderFirst) await startText();
           final score = confidence;
           filtered = score != null && score > policy.high;
           reason = filtered ? '正文置信度超过过滤阈值' : '正文置信度未超过过滤阈值';
@@ -589,11 +616,20 @@ class ReplyFilter extends ChangeNotifier {
     if (cfg['avatarInstalled'] != true) return {'skipped': '未下载头像模型'};
     final url = sample.avatar.http2https;
     final oid = sample.oid;
-    return _avatars.predict('image', visible, () async {
-      final file = await CacheManager.manager
-          .getSingleFile(url)
-          .timeout(const Duration(seconds: 10));
-      return _avatarWorker.predict(avatar: file.path, encoder: model.file.path);
+    return _avatars.predict(.image, visible, () async {
+      final file = await appPerformance.measure(
+        Operation.commentImageLoad,
+        () => CacheManager.manager
+            .getSingleFile(url)
+            .timeout(const Duration(seconds: 10)),
+      );
+      return appPerformance.measure(
+        Operation.commentImageModel,
+        () =>
+            _avatarWorker.predict(avatar: file.path, encoder: model.file.path),
+        classify: (output) =>
+            PredictionQueue.valid(.image, output['image']) ? .success : .failed,
+      );
     }, avatar: oid.isEmpty || oid == 'null' || oid == '0' ? null : (oid, url));
   }
 }
