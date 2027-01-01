@@ -19,6 +19,7 @@ import 'package:pilinarafuture/http/download.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
+import 'package:pilinarafuture/models/danmaku/segment.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_media_file_info.dart';
 import 'package:pilinarafuture/models_new/download/playback_meta.dart';
@@ -38,7 +39,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/replace_file.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
-import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
@@ -420,7 +420,7 @@ class DownloadService {
           if (!isUpdate) {
             _updateCurStatus(DownloadStatus.getDanmaku);
           }
-          final seg = (entry.totalTimeMilli / DmUtils.segLength).ceil();
+          final seg = DanmakuSegment.count(entry.totalTimeMilli);
           if (seg <= 0) {
             throw StateError('Invalid danmaku segment count: $seg');
           }

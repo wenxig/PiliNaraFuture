@@ -22,6 +22,8 @@ import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/design/danmaku_badge.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/danmaku/application/segments.dart';
+import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/features/player/application/seek_preview.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/domain/speed_lock_hint.dart';
@@ -554,6 +556,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   final ValueNotifier<Path?> danmakuMaskPath = ValueNotifier(null);
   bool showDanmaku = true;
   Set<int> dmState = <int>{};
+  final DanmakuSegments segments = playbackSegments();
   final fullDanmakuSettings = signal(0);
   late final fullDanmaku = signal((prefs.stored(K.fullDanmaku) ?? false));
   final danmakuMergeRevision = signal(0);
@@ -934,6 +937,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   void detachShorts() {
     _volume.close();
     _session.close();
+    segments.close();
     _playerCount = 0;
     _videoPlayerController = null;
     _positionListeners.clear();
@@ -3321,6 +3325,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     speedLockHint.value = SpeedLockHint.none;
     _playerCount = 0;
     _session.close();
+    segments.close();
     _endBuffering(Outcome.cancelled);
     if (removeSafeArea || isFullScreen.peek()) {
       showSystemBar();

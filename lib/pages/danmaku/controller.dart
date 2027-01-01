@@ -1,23 +1,20 @@
 import 'dart:async' show unawaited;
 import 'dart:collection';
-import 'dart:io' show File;
 import 'dart:math' show log;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:path/path.dart' as path;
 
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/danmaku/application/viewer.dart';
+import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/grpc/dm.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
+import 'package:pilinarafuture/models/danmaku/segment.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
@@ -25,72 +22,6 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 // Page, fullscreen and PiP share the same in-flight request and original bytes.
-final _segments =
-    Expando<
-      LinkedHashMap<(int, int), Future<LoadingState<DmSegMobileReply>>>
-    >();
-Future<LoadingState<DmSegMobileReply>> originalSegment(
-  PlPlayerController player,
-  int cid,
-  int index,
-) {
-  final cache = _segments[player] ??= LinkedHashMap();
-  final key = (cid, index);
-  final existing = cache.remove(key);
-  if (existing != null) return cache[key] = existing;
-  if (cache.length >= 6) cache.remove(cache.keys.first);
-  final request = DmGrpc.dmSegMobile(cid: cid, segmentIndex: index + 1);
-  cache[key] = request;
-  void discard() {
-    if (identical(cache[key], request)) cache.remove(key);
-  }
-
-  request
-      .then(
-        (result) {
-          if (result case Success(:final response)) {
-            archiveSession.current?.collectSegment(cid, response.elems);
-          } else {
-            discard();
-          }
-        },
-        onError: (Object e) {
-          discard();
-        },
-      )
-      .catchError(Utils.reportError);
-  return request;
-}
-
-List<DanmakuElem> _decodeLocalDanmaku(Uint8List bytes) =>
-    DmSegMobileReply.fromBuffer(bytes).elems;
-
-Future<List<DanmakuElem>> readLocalDanmaku(FileSource source) async {
-  final file = File(path.join(source.dir, MediaFiles.danmakuName));
-  if (!file.existsSync()) return [];
-  final bytes = await file.readAsBytes();
-  if (bytes.length > 64 * 1024) return compute(_decodeLocalDanmaku, bytes);
-  return _decodeLocalDanmaku(bytes);
-}
-
-Future<void> collectCachedSegments(PlPlayerController player, int cid) async {
-  if (player.dataSource case final FileSource file) {
-    archiveSession.current?.collectSegment(
-      cid,
-      await readLocalDanmaku(file),
-    );
-    return;
-  }
-  final cache = _segments[player];
-  if (cache == null) return;
-  for (final entry in cache.entries.where((e) => e.key.$1 == cid).toList()) {
-    final result = await entry.value;
-    if (result case Success(:final response)) {
-      archiveSession.current?.collectSegment(cid, response.elems);
-    }
-  }
-}
-
 class PlDanmakuController {
   PlDanmakuController(
     this._cid,
@@ -147,7 +78,6 @@ class PlDanmakuController {
   int? _fileMaxSegment;
   bool _disposed = false;
 
-  static const int segmentLength = 60 * 6 * 1000;
   static const int _maxConcurrentDownloads = 2;
   static const int _prefetchRetryCooldownMs = 5000;
   static const int _prefetchLeadMs = 30000;
@@ -199,10 +129,6 @@ class PlDanmakuController {
     _mergedSeg.clear();
     _mergingSeg.clear();
     _downloadQueue.clear();
-  }
-
-  static int calcSegment(int progress) {
-    return progress ~/ segmentLength;
   }
 
   /// Schedules the initial segment via the unified download queue so it counts
@@ -273,7 +199,12 @@ class PlDanmakuController {
       );
     }
     _requestedSeg.add(segmentIndex);
-    final res = await originalSegment(_plPlayerController, _cid, segmentIndex);
+    final res = await _plPlayerController.segments.read(_cid, segmentIndex);
+    if (_disposed) return;
+    if (res case Failure(kind: FailureKind.cancelled)) {
+      _requestedSeg.remove(segmentIndex);
+      return;
+    }
 
     if (res case Success(:final response)) {
       if (kDebugMode) {
@@ -288,9 +219,7 @@ class PlDanmakuController {
       if (response.state == 1) {
         _plPlayerController.dmState.add(_cid);
       }
-      if (!_disposed) {
-        await handleDanmaku(segmentIndex, response.elems);
-      }
+      await handleDanmaku(segmentIndex, response.elems);
     } else {
       if (kDebugMode) {
         debugPrint(
@@ -388,7 +317,7 @@ class PlDanmakuController {
 
     final config = _mergeConfig;
     final windowMs = config.windowMs;
-    final segmentEndMs = (segmentIndex + 1) * segmentLength;
+    final segmentEndMs = (segmentIndex + 1) * DanmakuSegment.milliseconds;
     // When the successor hasn't arrived yet, run Phase 1 immediately with
     // cutoffProgress = segmentEndMs - windowMs so the first ~340s display with
     // zero wait on the next segment.
@@ -533,7 +462,7 @@ class PlDanmakuController {
   }
 
   List<DanmakuElem>? getCurrentDanmaku(int progress) {
-    final int segmentIndex = calcSegment(progress);
+    final int segmentIndex = DanmakuSegment.indexAt(progress);
     if (_isFileSource) {
       initFileDmIfNeeded();
       if (_mergeDanmaku && _fileMaxSegment != null) {
@@ -641,7 +570,8 @@ class PlDanmakuController {
     if (segmentIndex + 1 > maxSegmentIndex) {
       return false;
     }
-    final currentSegmentEndMs = (segmentIndex + 1) * segmentLength;
+    final currentSegmentEndMs =
+        (segmentIndex + 1) * DanmakuSegment.milliseconds;
     return currentSegmentEndMs - progress <= _prefetchLeadMs + _mergeWindowMs;
   }
 
@@ -653,7 +583,7 @@ class PlDanmakuController {
     if (totalDurationMs <= 0) {
       return null;
     }
-    return (totalDurationMs - 1) ~/ segmentLength;
+    return (totalDurationMs - 1) ~/ DanmakuSegment.milliseconds;
   }
 
   bool _isLastSegment(int segmentIndex) {
@@ -765,7 +695,9 @@ class PlDanmakuController {
       // playback segment first instead of blocking on the whole video.
       var maxSeg = 0;
       for (final element in elems) {
-        final seg = element.progress > 0 ? calcSegment(element.progress) : 0;
+        final seg = element.progress > 0
+            ? DanmakuSegment.indexAt(element.progress)
+            : 0;
         if (seg > maxSeg) {
           maxSeg = seg;
         }
@@ -777,7 +709,7 @@ class PlDanmakuController {
       }
       _fileMaxSegment = maxSeg;
 
-      final currentSeg = calcSegment(
+      final currentSeg = DanmakuSegment.indexAt(
         _plPlayerController.positionInMilliseconds.clamp(0, 0x7FFFFFFF),
       ).clamp(0, maxSeg);
       await _mergeSegment(currentSeg);

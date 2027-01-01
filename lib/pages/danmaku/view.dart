@@ -9,6 +9,7 @@ import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/models/danmaku/record.dart';
+import 'package:pilinarafuture/models/danmaku/segment.dart';
 import 'package:pilinarafuture/pages/danmaku/controller.dart';
 import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
 import 'package:pilinarafuture/pages/danmaku/full_playback.dart';
@@ -95,7 +96,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
         _plDanmakuController.initFileDmIfNeeded();
       } else {
         _plDanmakuController.scheduleInitialSegment(
-          DmUtils.calcSegment(playerController.positionInMilliseconds),
+          DanmakuSegment.indexAt(playerController.positionInMilliseconds),
         );
       }
     }

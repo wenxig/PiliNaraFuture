@@ -6,9 +6,9 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
-import 'package:pilinarafuture/pages/danmaku/controller.dart';
 import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
 import 'package:pilinarafuture/pages/setting/pages/danmaku_merge_setting.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
@@ -585,8 +585,11 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                           }
                           queue.enqueue(cid, title ?? 'CID $cid', part ?? '');
                           collectCachedSegments(
-                            plPlayerController,
+                            plPlayerController.segments,
                             cid,
+                            plPlayerController.isFileSource
+                                ? plPlayerController.dataSource
+                                : null,
                           ).catchError(Utils.reportError);
                           finishRoute(context);
                           nav.open(

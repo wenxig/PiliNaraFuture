@@ -2103,6 +2103,8 @@ class VideoDetailController extends ViewModel
         data.timeLength ?? plPlayerController.durationInMilliseconds;
     final future =
         DanmakuDensityTrend.fetchAll(
+          read: (cid, index) =>
+              plPlayerController.segments.read(cid, index, retain: false),
           cid: cid,
           durationMs: durationMs,
           shouldCancel: shouldCancel,

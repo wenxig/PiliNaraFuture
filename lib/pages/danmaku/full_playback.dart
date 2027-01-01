@@ -4,9 +4,10 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/pages/danmaku/controller.dart';
+import 'package:pilinarafuture/models/danmaku/segment.dart';
 import 'package:pilinarafuture/pages/danmaku/view.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/playback/status.dart';
@@ -149,14 +150,14 @@ class _FullState extends State<FullDanmakuPlayback>
       } else {
         final results = await Future.wait([
           for (
-            var i = PlDanmakuController.calcSegment(from);
-            i <= PlDanmakuController.calcSegment(to - 1) &&
+            var i = DanmakuSegment.indexAt(from);
+            i <= DanmakuSegment.indexAt(to - 1) &&
                 (player.duration.value <= 0 ||
-                    i * PlDanmakuController.segmentLength <
+                    i * DanmakuSegment.milliseconds <
                         player.duration.value * 1000);
             i++
           )
-            originalSegment(player, widget.config.cid, i),
+            player.segments.read(widget.config.cid, i),
         ]);
         failed = results.any((r) => !r.isSuccess);
         items = results.expand(
