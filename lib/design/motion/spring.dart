@@ -35,7 +35,8 @@ class _SpringProgressState extends State<SpringProgress>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled) {
       _progress.value = widget.open ? 1 : 0;
     }
   }
@@ -44,7 +45,8 @@ class _SpringProgressState extends State<SpringProgress>
   void didUpdateWidget(SpringProgress oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.open == oldWidget.open) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled) {
       _progress.value = widget.open ? 1 : 0;
       return;
     }
@@ -69,6 +71,3 @@ class _SpringProgressState extends State<SpringProgress>
     super.dispose();
   }
 }
-
-/// Keep content at its final layout width while its rounded aperture grows
-/// from the control. Unmount only at rest, and release input on the first frame.

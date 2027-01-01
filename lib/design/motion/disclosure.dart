@@ -52,6 +52,8 @@ class ListMorph extends StatelessWidget {
   );
 }
 
+/// Keep content at its final layout width while its rounded aperture grows
+/// from the control. Unmount only at rest, and release input on the first frame.
 class MorphBody extends StatelessWidget {
   const MorphBody({
     super.key,
