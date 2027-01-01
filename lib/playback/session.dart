@@ -46,6 +46,7 @@ final class PlaybackSession {
   _Pending? _pending;
   final _transport = LatestIntent();
   final rate = LatestIntent();
+  final seek = LatestIntent();
 
   bool Function() command({required bool playing}) {
     _selected?._autoplay = playing;
@@ -92,6 +93,7 @@ final class PlaybackSession {
         selected,
         (load) async {
           if (!load.autoplay && !allowPaused) return false;
+          seek.cancel();
           return run(load);
         },
         _observe?.call(Operation.mediaReopen),
@@ -137,6 +139,7 @@ final class PlaybackSession {
   void _invalidate() {
     _transport.cancel();
     rate.cancel();
+    seek.cancel();
     _selected?._current = false;
     _selected = null;
     _pending?.finish(false);

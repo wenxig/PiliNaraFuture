@@ -303,7 +303,7 @@ class VideoDetailController extends ViewModel
   final videoPlayerKey = GlobalKey();
   final childKey = GlobalKey<MiniScaffoldState>();
 
-  PlPlayerController plPlayerController;
+  final PlPlayerController plPlayerController;
   bool get setSystemBrightness => plPlayerController.setSystemBrightness;
   bool get removeSafeArea => plPlayerController.removeSafeArea;
   double get uiScale => plPlayerController.uiScale;
@@ -989,10 +989,6 @@ class VideoDetailController extends ViewModel
     }
     final revision = _sourceRevision;
 
-    // 如果播放器单例已被外部销毁（例如在二级页面关闭了小窗），重新获取一个新实例
-    if (plPlayerController.videoPlayerController == null) {
-      plPlayerController = PlPlayerController.ensureInstance();
-    }
     if (isFileSource) {
       await _loadLocalPlaybackMeta();
     }

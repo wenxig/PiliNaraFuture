@@ -231,7 +231,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     if (livePipRefFromPop) {
       // LiveRoomController 通过 getInstance() 已记入本页 +1，
       // 归还旧 Pop 直播小窗移交的 +1 计数，防止 _playerCount 永久虚高。
-      PlPlayerController.updatePlayCount();
+      plPlayerController.dispose();
     }
     _setPlayCallBack();
     liveController.onRequestInAppPip = _enterLivePipManually;
@@ -946,7 +946,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
     if (sameRoom && sameSource) {
       if (LivePipOverlayService.consumeFromPop()) {
-        PlPlayerController.updatePlayCount();
+        plPlayerController.dispose();
       }
       if (!_pipRestoreInFlight ||
           LivePipOverlayService.transition.phase != PipPhase.restoring) {

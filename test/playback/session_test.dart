@@ -156,6 +156,33 @@ void main() {
     );
   });
 
+  test(
+    'only the latest seek on the same decoder can publish a position',
+    () async {
+      Future<SourceLoad?> open() =>
+          session.open(autoplay: true, prepare: (_) async {});
+      await open();
+      final stale = session.seek.begin();
+      final current = session.seek.begin();
+      session.command(playing: false);
+      expect(stale(), isFalse);
+      expect(current(), isTrue);
+      expect(await session.reopen((_) async => true), isFalse);
+      expect(current(), isTrue);
+      expect(await session.reopen((_) async => true, manual: true), isTrue);
+      expect(current(), isFalse);
+      final old = session.seek.begin();
+      await open();
+      expect(old(), isFalse);
+      final firstOwner = session.seek.begin();
+      session.handoff();
+      expect(firstOwner(), isFalse);
+      final secondOwner = session.seek.begin();
+      session.close();
+      expect(secondOwner(), isFalse);
+    },
+  );
+
   test('recording separates queue delay, source preparation, cancellation and recovery failure', () async {
     var us = 0;
     final recording = Recording(nowUs: () => us);

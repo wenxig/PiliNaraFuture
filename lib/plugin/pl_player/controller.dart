@@ -4,9 +4,9 @@ import 'dart:math' show max, min;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -1002,10 +1002,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       ..isLive = isLive
       .._isCloseAll = false
       .._playerCount += 1;
-  }
-
-  static PlPlayerController ensureInstance({bool isLive = false}) {
-    return (_instance ??= PlPlayerController._())..isLive = isLive;
   }
 
   static bool _isAnimPgcType(int? pgcType) => pgcType == 1 || pgcType == 4;
@@ -2031,12 +2027,17 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   Future<void> _seekPlayer(Duration position) async {
+    final player = _videoPlayerController;
+    if (player == null || _playerCount == 0) return;
+    final active = _session.seek.begin();
     _progress.anchor(position);
 
     danmakuController?.clear();
     try {
-      await _videoPlayerController?.seekMedia(position);
-      _updateIOSPip(position);
+      await player.seekMedia(position);
+      if (active() && identical(player, _videoPlayerController)) {
+        _updateIOSPip(position);
+      }
     } catch (e) {
       if (kDebugMode) debugPrint('seek failed: $e');
     }
@@ -3374,15 +3375,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _activeVideoContextKey = null;
     danmakuMaskPath.dispose();
     if (identical(_instance, this)) _instance = null;
-  }
-
-  static void updatePlayCount() {
-    if (_instance == null) return;
-    if (_instance!._playerCount <= 1) {
-      _instance!.dispose();
-    } else {
-      _instance!._playerCount -= 1;
-    }
   }
 
   void setContinuePlayInBackground() {

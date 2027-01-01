@@ -834,7 +834,7 @@ void main() {
           if (restore) {
             final next = PlPlayerController.getInstance(isLive: true);
             expect(next, same(player));
-            if (transferred) PlPlayerController.updatePlayCount();
+            if (transferred) player.dispose();
             next.dispose();
           }
           if (!detached) player.dispose();

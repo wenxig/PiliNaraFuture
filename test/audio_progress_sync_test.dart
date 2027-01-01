@@ -181,7 +181,7 @@ void main() {
     required String heroTag,
     bool autoPlay = true,
   }) {
-    final controller = VideoDetailController({})
+    final controller = VideoDetailController({}, player: plPlayerController)
       ..bvid = 'BV1audioSync'
       ..aid = 12345
       ..cid = signal(67890)
@@ -190,7 +190,6 @@ void main() {
       ..isPlayAll = false
       ..isFileSource = false
       ..isVertical = signal(false)
-      ..plPlayerController = plPlayerController
       ..autoPlay = autoPlay
       ..videoUrl = 'https://test.invalid/video'
       ..audioUrl = 'https://test.invalid/audio'
