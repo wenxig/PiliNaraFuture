@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/page_order/page_order_mixin.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';

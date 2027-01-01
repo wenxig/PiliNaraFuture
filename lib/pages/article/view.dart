@@ -8,9 +8,7 @@ import 'package:html/parser.dart' as parser;
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -25,7 +23,9 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/i18n/strings.dart';

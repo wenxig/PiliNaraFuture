@@ -1,7 +1,7 @@
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 import 'dart:io';
 

@@ -9,16 +9,17 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart'
     hide CacheManager;
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/dynamics/data/images.dart';
@@ -32,14 +33,13 @@ import 'package:pilinarafuture/models_new/emote/emote.dart' as e;
 import 'package:pilinarafuture/models_new/live/live_emote/emoticon.dart';
 import 'package:pilinarafuture/pages/common/publish/common_publish_page.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/view.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 abstract class CommonRichTextPubPage
     extends CommonPublishPage<List<RichTextItem>> {

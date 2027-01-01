@@ -1,5 +1,5 @@
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:material_ui/material_ui.dart' show BoxFit;
 
 enum VideoFitType {

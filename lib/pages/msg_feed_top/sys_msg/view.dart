@@ -15,10 +15,10 @@ import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msg_sys/data.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/sys_msg/controller.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class SysMsgPage extends StatefulWidget {
   const SysMsgPage({super.key});

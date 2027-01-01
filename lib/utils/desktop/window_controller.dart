@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/settings/settings.dart';

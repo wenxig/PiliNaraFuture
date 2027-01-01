@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
+import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/observability/export.dart';
 import 'package:pilinarafuture/observability/performance.dart';

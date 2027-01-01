@@ -8,8 +8,9 @@ import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
-import 'package:pilinarafuture/common/widgets/pip_window.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/player/presentation/window.dart';
+import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
@@ -27,7 +28,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
-import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 

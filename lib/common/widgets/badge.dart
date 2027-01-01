@@ -1,6 +1,6 @@
+import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PBadge extends StatelessWidget {

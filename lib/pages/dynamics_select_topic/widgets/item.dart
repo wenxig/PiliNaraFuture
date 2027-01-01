@@ -1,5 +1,5 @@
+import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:material_ui/material_ui.dart';

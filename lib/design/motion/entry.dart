@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
+
+import 'package:pilinarafuture/design/motion/tokens.dart';
 
 class EntryFade extends StatelessWidget {
   const EntryFade({

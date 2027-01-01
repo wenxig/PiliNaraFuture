@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 /*
  * This file is part of PiliPlus
  *

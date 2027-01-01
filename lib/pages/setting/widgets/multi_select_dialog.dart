@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 

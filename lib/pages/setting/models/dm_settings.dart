@@ -4,7 +4,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dm_chart_source.dart';
@@ -12,12 +12,12 @@ import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/pages/danmaku_merge_setting.dart';
 import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 

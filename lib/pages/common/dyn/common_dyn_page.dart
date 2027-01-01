@@ -4,13 +4,13 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/features/replies/presentation/highlight.dart';

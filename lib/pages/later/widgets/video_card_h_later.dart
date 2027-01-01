@@ -1,20 +1,20 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/widgets/video_card/later_overlays.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/pages/later/controller.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 
 // 视频卡片 - 水平布局
 class VideoCardHLater extends StatelessWidget {

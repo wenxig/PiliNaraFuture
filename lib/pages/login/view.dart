@@ -7,19 +7,19 @@ import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:url_launcher/url_launcher.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/dial_prefix.dart';
-import 'package:pilinarafuture/common/widgets/entry_fade.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/png.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/access.dart';
 import 'package:pilinarafuture/features/accounts/application/qr_login.dart';
@@ -30,13 +30,13 @@ import 'package:pilinarafuture/pages/login/controller.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
 import 'package:pilinarafuture/pages/login/phone_verification.dart';
 import 'package:pilinarafuture/pages/login/web_login_view.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class LoginPage extends StatefulWidget {

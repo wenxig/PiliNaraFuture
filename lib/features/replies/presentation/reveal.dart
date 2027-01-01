@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/features/replies/presentation/highlight.dart';
 
 /// Scroll the actual position containing the row. Shared nested controllers

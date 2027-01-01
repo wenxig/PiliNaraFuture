@@ -1,8 +1,8 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/player_control_face.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';

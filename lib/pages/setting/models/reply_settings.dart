@@ -4,7 +4,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -13,8 +13,8 @@ import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 

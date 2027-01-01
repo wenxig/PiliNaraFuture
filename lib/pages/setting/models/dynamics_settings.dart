@@ -2,7 +2,7 @@ import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/i18n/strings.dart';

@@ -6,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/messages/application/conversation.dart';
 import 'package:pilinarafuture/features/messages/data/conversation.dart';
@@ -13,7 +14,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 
 class WhisperLinkSettingPage extends StatefulWidget {
   const WhisperLinkSettingPage({super.key, required this.talkerUid});

@@ -12,10 +12,10 @@ import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/playback/system_controls.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 Uri? _artwork(String? cover) {
   final url = safeThumbnailUrl(cover);

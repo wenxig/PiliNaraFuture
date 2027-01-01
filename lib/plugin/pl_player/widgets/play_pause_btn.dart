@@ -1,7 +1,7 @@
-import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/press_feedback.dart';
+import 'package:pilinarafuture/design/motion/press.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 
 import 'dart:async';
 

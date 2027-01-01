@@ -11,10 +11,10 @@ import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/cookie_login.dart';
 import 'package:pilinarafuture/http/login.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 typedef CheckPhone = Future<LoginAccount?> Function(
   PhoneCheck check,

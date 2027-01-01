@@ -13,10 +13,10 @@ import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class UpdateVersionInfo {

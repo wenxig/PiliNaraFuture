@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -18,7 +19,6 @@ import 'package:pilinarafuture/pages/webview/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 
 class NoteListPage extends CommonSlidePage {
   const NoteListPage({

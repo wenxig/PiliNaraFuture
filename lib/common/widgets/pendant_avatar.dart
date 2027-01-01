@@ -2,11 +2,11 @@ import 'package:flutter_svg/svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/extra_hittest_stack.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_lookup.dart';
 import 'package:pilinarafuture/design/avatar_badge_type.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/router/navigation.dart';

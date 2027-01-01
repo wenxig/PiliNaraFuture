@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/favorites/presentation/folder_media.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
@@ -18,10 +18,10 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/pages/audio/view.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 // 收藏视频卡片 - 水平布局
 class FavVideoCardH extends StatelessWidget {

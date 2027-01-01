@@ -3,14 +3,14 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/view.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class BottomControl extends StatelessWidget {
   const BottomControl({

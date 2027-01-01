@@ -3,8 +3,8 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';

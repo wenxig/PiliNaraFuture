@@ -8,8 +8,8 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/back_detector.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
+import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/main.dart' show onAppBack, onAppKeyEvent;
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';

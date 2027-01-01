@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/common/skeleton/skeleton.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:material_ui/material_ui.dart';
 
 class VideoCardHSkeleton extends StatelessWidget {

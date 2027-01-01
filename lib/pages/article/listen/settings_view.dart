@@ -1,21 +1,21 @@
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 import 'dart:async';
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 
 import 'package:flutter/services.dart';
 
-import 'package:pilinarafuture/pages/article/listen/synthesizer.dart';
 import 'package:pilinarafuture/common/widgets/node_slider.dart';
-import 'package:pilinarafuture/pages/article/listen/speech_cache.dart';
-import 'package:pilinarafuture/pages/article/listen/settings.dart';
-import 'package:pilinarafuture/pages/article/listen/qwen_catalog.dart';
-import 'package:pilinarafuture/pages/article/listen/voice.dart';
 import 'package:pilinarafuture/pages/article/listen/microsoft_catalog.dart';
+import 'package:pilinarafuture/pages/article/listen/qwen_catalog.dart';
+import 'package:pilinarafuture/pages/article/listen/settings.dart';
+import 'package:pilinarafuture/pages/article/listen/speech_cache.dart';
+import 'package:pilinarafuture/pages/article/listen/synthesizer.dart';
+import 'package:pilinarafuture/pages/article/listen/voice.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ArticleSpeechSettingsPage extends StatefulWidget {

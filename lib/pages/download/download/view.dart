@@ -6,9 +6,9 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -30,12 +30,12 @@ import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
 import 'package:pilinarafuture/pages/download/utils/open_download_entry.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_card.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/download/download_index.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class DownloadPage extends StatefulWidget {
   const DownloadPage({super.key});

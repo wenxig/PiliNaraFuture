@@ -1,6 +1,6 @@
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:flutter/widgets.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/design/icons.dart';
 
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 

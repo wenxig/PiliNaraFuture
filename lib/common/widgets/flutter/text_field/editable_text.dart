@@ -24,7 +24,7 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart
 import 'package:pilinarafuture/common/widgets/flutter/text_field/editable.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/spell_check.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_selection.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' hide RenderEditable;

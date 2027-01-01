@@ -23,10 +23,10 @@ import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_export.dart';
 import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 /// 合集内的视频列表：合集 → 视频/分P 页 →（点进去才是）条目。
 class DownloadPagePage extends StatefulWidget {

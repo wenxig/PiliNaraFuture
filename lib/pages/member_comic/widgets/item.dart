@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class MemberComicItem extends StatelessWidget {
   const MemberComicItem(this.item, {super.key});

@@ -10,13 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
 import 'package:pilinarafuture/design/item_selection.dart';
 import 'package:pilinarafuture/design/list_editor_dialog.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart' as loading;
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart' show Session;
 import 'package:pilinarafuture/grpc/bilibili/dagw/component/avatar/v1.pb.dart'

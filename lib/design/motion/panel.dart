@@ -1,8 +1,8 @@
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/design/motion/handle_drag.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 
 /// Slide the already laid out panel. A drag takes over exactly at the rendered
 /// position, even when it interrupts the initial spring or a previous rebound.

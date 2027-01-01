@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_medal_wall/data.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 
 class MedalWall extends StatelessWidget {
   const MedalWall({super.key, required this.mid, required this.response});

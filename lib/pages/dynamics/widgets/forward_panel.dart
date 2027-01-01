@@ -6,9 +6,9 @@ import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dyn_content.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/module_panel.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 Widget forwardPanel(
   BuildContext context, {

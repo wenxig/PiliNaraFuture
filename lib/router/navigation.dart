@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/domain/page_motion.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/router/history_scroll.dart';

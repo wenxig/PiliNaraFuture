@@ -1,7 +1,7 @@
 import 'dart:io' show Process;
 
 import 'package:pilinarafuture/domain/media_files.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:path/path.dart' as path;
 

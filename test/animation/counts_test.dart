@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/widgets/count_transition.dart';
+import 'package:pilinarafuture/design/motion/count.dart';
 
 void main() {
   for (final reduced in [false, true]) {

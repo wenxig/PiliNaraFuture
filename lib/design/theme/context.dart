@@ -1,7 +1,8 @@
-import 'package:pilinarafuture/utils/bili_colors.dart';
 import 'package:flex_seed_scheme/flex_seed_scheme.dart';
 import 'package:material_ui/material_ui.dart'
     show ThemeData, Color, ColorScheme, Brightness, Colors;
+
+import 'package:pilinarafuture/design/theme/colors.dart';
 
 extension ThemeDataExt on ThemeData {
   bool get isLight => brightness.isLight;

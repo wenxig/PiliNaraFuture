@@ -1,7 +1,7 @@
 import 'dart:io' show Directory, File;
 
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:path/path.dart' as path;

@@ -7,8 +7,8 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/video/presentation/reactions.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 abstract interface class TripleInput {
   Animation<double> get progress;

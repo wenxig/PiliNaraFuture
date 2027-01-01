@@ -4,9 +4,9 @@ import 'dart:ui';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:jni/jni.dart';
 
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/utils/android/bindings.g.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 abstract final class PiliAndroidHelper {
   static bool get isPipMode => AndroidHelper.isPipMode;

@@ -1,12 +1,12 @@
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/domain/media_range.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 
 class TimeRangeEditor extends StatelessWidget {
   const TimeRangeEditor({

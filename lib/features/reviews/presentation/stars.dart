@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 
 /// The tap and drag geometry uses the same width as the five painted glyphs.
 /// Cancelling a drag restores the committed score before the next gesture.

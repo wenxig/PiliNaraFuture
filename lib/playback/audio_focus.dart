@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
 
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 final class AudioFocus {
   AudioFocus(

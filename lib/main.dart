@@ -28,6 +28,7 @@ import 'package:pilinarafuture/http/browser_relay.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
@@ -49,7 +50,6 @@ import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 

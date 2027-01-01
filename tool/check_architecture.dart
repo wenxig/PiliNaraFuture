@@ -175,6 +175,7 @@ final class Architecture {
     'domain',
     'observability',
     'runtime',
+    'design',
     'http',
     'storage',
     'settings',
@@ -241,6 +242,21 @@ final class Architecture {
             }.contains(destination) &&
             !(target.startsWith('features/${file.split('/')[1]}/domain/'))) {
           yield 'Feature domain violation: $file -> $target';
+        }
+        if (module == 'design' &&
+            !target.startsWith('package:') &&
+            !const {
+              'design',
+              'domain',
+              'i18n',
+              'runtime',
+              'observability',
+            }.contains(destination) &&
+            !const {
+              'platform/environment.dart',
+              'models/common/theme/theme_type.dart',
+            }.contains(target)) {
+          yield 'Design components cannot depend on features or services: $file -> $target';
         }
         if (module == 'router' &&
             const {'pages', 'http', 'grpc'}.contains(destination)) {

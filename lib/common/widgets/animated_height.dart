@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:flutter/rendering.dart'
     show ClipRectLayer, LayerHandle, RenderAnimatedSize, RenderProxyBox;

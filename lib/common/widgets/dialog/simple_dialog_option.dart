@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:material_ui/material_ui.dart';
 
 final EdgeInsets _padding = PlatformUtils.isMobile

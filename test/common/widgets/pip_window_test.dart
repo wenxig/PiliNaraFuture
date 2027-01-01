@@ -4,10 +4,10 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/pip_window.dart';
+import 'package:pilinarafuture/features/player/presentation/window.dart';
+import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 class _Player extends Fake implements PlPlayerController {

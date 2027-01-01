@@ -1,11 +1,11 @@
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 // Copyright 2014 The Flutter Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:pilinarafuture/common/widgets/press_feedback.dart';
+import 'package:pilinarafuture/design/motion/press.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _kMaxLabelTextScaleFactor = 1.3;

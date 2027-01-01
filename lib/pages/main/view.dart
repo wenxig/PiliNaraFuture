@@ -3,13 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nativeapi/nativeapi.dart' as nativeapi;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/floating_navigation_bar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/main_layout.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
@@ -19,13 +20,12 @@ import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/main/destination_icons.dart';
 import 'package:pilinarafuture/pages/mine/view.dart';
 import 'package:pilinarafuture/pages/shorts/view.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class MainApp extends StatefulWidget {

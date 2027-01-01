@@ -2,7 +2,7 @@ import 'package:pilinarafuture/observability/performance.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 
 class FirstFrameCover extends StatelessWidget {
   const FirstFrameCover({super.key, required this.frame, required this.child});

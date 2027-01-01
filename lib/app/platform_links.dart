@@ -4,9 +4,9 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/links.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/router/browser_stub.dart'
     if (dart.library.js_interop) 'package:pilinarafuture/router/browser_web.dart'

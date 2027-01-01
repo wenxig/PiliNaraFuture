@@ -37,6 +37,7 @@ import 'package:pilinarafuture/models/common/video/subtitle_pref_type.dart';
 import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/user/info.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
@@ -49,7 +50,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 
 /// 关键词过滤规则列表的匹配入口，语义等价于逐项独立匹配、命中任一。

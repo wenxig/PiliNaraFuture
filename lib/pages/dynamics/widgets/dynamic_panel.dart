@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/avatars.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/dynamics/domain/share.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
@@ -13,9 +14,8 @@ import 'package:pilinarafuture/pages/dynamics/widgets/action_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/author_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dyn_content.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/interaction.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class DynamicPanel extends StatelessWidget {

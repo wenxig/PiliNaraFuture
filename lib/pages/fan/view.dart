@@ -8,10 +8,10 @@ import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/fan/controller.dart';
 import 'package:pilinarafuture/pages/follow_type/view.dart';
 import 'package:pilinarafuture/pages/follow_type/widgets/item.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class FansPage extends StatefulWidget {
   const FansPage({

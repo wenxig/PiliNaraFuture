@@ -3,8 +3,8 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/design/motion/spring.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 
 // A popped route cannot be pushed again. Hand off its live spring to a new
 // route on the same button, without keeping the button alive.

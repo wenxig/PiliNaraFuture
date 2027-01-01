@@ -14,8 +14,8 @@ import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 typedef FollowGroup = ({int tagid, String tagName});
 

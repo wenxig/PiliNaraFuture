@@ -12,9 +12,9 @@ import 'package:flutter/services.dart'
 import 'package:material_ui/material_ui.dart'
     hide EditableText, EditableTextState, SpellCheckSuggestionsToolbar;
 
-import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/editable_text.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 
 // The default height of the SpellCheckSuggestionsToolbar, which
 // assumes there are the maximum number of spell check suggestions available, 3.

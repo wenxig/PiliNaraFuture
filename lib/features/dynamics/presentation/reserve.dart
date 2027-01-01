@@ -2,8 +2,8 @@ import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/editors.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/scheduled_form.dart';
 import 'package:pilinarafuture/i18n/strings.dart';

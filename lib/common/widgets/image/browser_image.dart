@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:pilinarafuture/http/browser_relay.dart';

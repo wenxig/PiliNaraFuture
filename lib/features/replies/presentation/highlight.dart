@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 
 /// The row owns its ticker. During the static highlight no frames are
 /// scheduled. A caller waiting for the fade is released even on unmount.

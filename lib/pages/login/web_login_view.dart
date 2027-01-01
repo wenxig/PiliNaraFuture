@@ -11,10 +11,10 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/data/cookie_login.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/web_cookies.dart';
 import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class WebLoginView extends StatefulWidget {
   const WebLoginView({

@@ -1,20 +1,20 @@
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
+import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
 import 'package:pilinarafuture/pages/setting/models/style_settings.dart'
     show showReadingSettings;
-import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
+import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 bool _visible(Node node) => !node.mobileOnly || PlatformUtils.isMobile;
 

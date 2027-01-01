@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 
 abstract final class BrowserUa {
   static String get platform => PlatformUtils.isMobile ? mob : pc;

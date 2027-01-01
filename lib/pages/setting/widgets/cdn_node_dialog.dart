@@ -1,10 +1,10 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/m3e_loading_indicator.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
-import 'package:pilinarafuture/utils/cdn_node_store.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/cdn_node_store.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';

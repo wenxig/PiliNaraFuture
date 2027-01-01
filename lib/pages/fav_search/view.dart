@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/features/favorites/presentation/folder_media.dart';
 import 'package:pilinarafuture/features/favorites/presentation/transfer_dialog.dart';
 import 'package:pilinarafuture/i18n/strings.dart';

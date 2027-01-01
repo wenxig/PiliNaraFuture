@@ -1,11 +1,11 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoThemeData;
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/motion/press.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/page_motion.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 
 /// A complete style input. Theme construction never reads disk or navigation.
 @immutable

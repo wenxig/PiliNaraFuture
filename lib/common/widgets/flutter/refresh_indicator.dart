@@ -6,12 +6,12 @@
 
 import 'dart:async' show Completer;
 
-import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/refresh_layout.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show BouncingScrollPhysicsExt;
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:piliplus_share/refresh_scroll_physics_mixin.dart';
 import 'package:flutter/foundation.dart' show clampDouble;

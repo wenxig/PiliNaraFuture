@@ -8,9 +8,9 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/permission_handler.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class DLNAPage extends StatefulWidget {
   const DLNAPage({super.key, required this.url, this.title});

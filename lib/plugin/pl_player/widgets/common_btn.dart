@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/widgets/press_feedback.dart';
+import 'package:pilinarafuture/design/motion/press.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ComBtn extends StatelessWidget {

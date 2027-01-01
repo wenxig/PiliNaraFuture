@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 
-import 'package:pilinarafuture/utils/bili_colors.dart';
+import 'package:pilinarafuture/design/theme/colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum BadgeType {

@@ -4,10 +4,11 @@
 
 // ignore_for_file: prefer_initializing_formals
 
-import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:material_ui/material_ui.dart' hide PopupMenuItem;
 import 'package:material_ui/material_ui.dart' as material show PopupMenuItem;
+
+import 'package:pilinarafuture/design/menu/transition.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 
 const _kDefaultPopupMenuPadding = EdgeInsets.all(8);
 const _kMd3eMenuContainerRadius = BorderRadius.all(Radius.circular(16));

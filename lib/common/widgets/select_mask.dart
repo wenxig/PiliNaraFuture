@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/design/item_selection.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget selectedItemMask<T>(

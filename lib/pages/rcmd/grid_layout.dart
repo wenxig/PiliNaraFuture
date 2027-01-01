@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:material_ui/material_ui.dart';
 

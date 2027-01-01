@@ -1,18 +1,18 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/settings/layout_defaults.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/extra_hittest_stack.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/pages/live_room/superchat/preview.dart';
 import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart';
 

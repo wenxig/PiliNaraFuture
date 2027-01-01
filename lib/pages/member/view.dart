@@ -6,7 +6,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show RefreshGestureRegion;
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
@@ -15,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -43,6 +43,7 @@ import 'package:pilinarafuture/pages/member_pgc/view.dart';
 import 'package:pilinarafuture/pages/member_shop/view.dart';
 import 'package:pilinarafuture/pages/member_video_web/archive/view.dart';
 import 'package:pilinarafuture/pages/member_video_web/season_series/view.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
@@ -50,7 +51,6 @@ import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class MemberPage extends StatefulWidget {
   const MemberPage({super.key, required this.mid, this.fromViewAid});

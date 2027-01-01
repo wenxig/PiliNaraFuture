@@ -17,9 +17,9 @@
 
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart'
     show ImageModel;
+import 'package:pilinarafuture/design/style.dart';
 import 'package:flutter/gestures.dart'
     show TapGestureRecognizer, LongPressGestureRecognizer;
 import 'package:flutter/rendering.dart'

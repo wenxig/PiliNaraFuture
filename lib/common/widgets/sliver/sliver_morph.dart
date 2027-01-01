@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart' show RenderProxySliver, SliverGeometry;
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
+import 'package:pilinarafuture/design/motion/disclosure.dart';
 
 /// Retain lazy sliver layout in both axes, including during a reversal.
 class SliverMorph extends StatelessWidget {

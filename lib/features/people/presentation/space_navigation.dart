@@ -2,7 +2,7 @@ import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
     show ExtendedNestedScrollViewState;
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/models/common/member/tab_type.dart';
 import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';

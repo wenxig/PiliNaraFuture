@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:file_selector/file_selector.dart';
 
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/storage/replace_file.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 typedef SaveBytes = Future<Uri?> Function(
   String name,

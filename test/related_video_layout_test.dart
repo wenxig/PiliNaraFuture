@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/common/widgets/video_popup_menu.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/video/related/view.dart';
 import 'package:pilinarafuture/storage/boxes.dart';

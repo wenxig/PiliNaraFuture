@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show Rect;
 import 'package:flutter/scheduler.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 
 /// 应用内小窗生命周期相位。
 /// hidden: 无小窗;entering: 收起动画中;active: 活跃(可拖动/可交互);

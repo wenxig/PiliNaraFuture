@@ -17,9 +17,9 @@ import 'package:pilinarafuture/models/common/image_preview_type.dart'
     show SourceModel;
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 // 富文本
 TextSpan? richNode(

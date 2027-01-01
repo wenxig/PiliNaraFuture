@@ -9,7 +9,7 @@ import 'package:pilinarafuture/pages/fans_medal/view.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/fans_medal/view.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 
 mixin LiveMedalMixin<T extends StatefulWidget> on State<T> {
   ThemeData? get pageTheme => null;

@@ -2,7 +2,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show Timer, unawaited;
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/utils.dart';

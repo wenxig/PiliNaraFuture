@@ -3,6 +3,28 @@ import '../tool/check_architecture.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('the design system accepts values and callbacks but no feature or storage implementations', () {
+    final graph = Architecture({
+      'design/icon.dart': Source('design/icon.dart', '''
+          import 'package:flutter/widgets.dart';
+          import '../platform/environment.dart';
+          export '../features/chat/presentation/editor.dart';
+        '''),
+      'design/field.dart': Source(
+        'design/field.dart',
+        "import '../storage/boxes.dart';",
+      ),
+      for (final path in [
+        'features/chat/presentation/editor.dart',
+        'platform/environment.dart',
+        'storage/boxes.dart',
+      ])
+        path: Source(path, ''),
+    });
+    expect(graph.violations, hasLength(2));
+    expect(graph.violations, everyElement(contains('Design components')));
+  });
+
   test('pages cannot reintroduce global controller or route lookup', () {
     final graph = Architecture({
       'pages/main.dart': Source(

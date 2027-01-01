@@ -2,9 +2,9 @@ import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -14,8 +14,8 @@ import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/medal/medal_mixin.dart';
 import 'package:pilinarafuture/pages/live_room/send_danmaku/view.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 extension LiveComposer on LiveRoomController {
   void onSendDanmaku(BuildContext context, [bool fromEmote = false]) =>

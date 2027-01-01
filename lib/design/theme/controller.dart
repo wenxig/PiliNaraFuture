@@ -1,8 +1,8 @@
 import 'package:flex_seed_scheme/flex_seed_scheme.dart';
 import 'package:flutter/foundation.dart' show PlatformDispatcher;
 import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/design/theme/style.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 
 typedef SchemePair = ({ColorScheme light, ColorScheme dark});
 typedef SystemPalette = SchemePair Function(FlexSchemeVariant variant);

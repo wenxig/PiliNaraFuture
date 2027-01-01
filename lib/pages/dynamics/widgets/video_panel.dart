@@ -1,10 +1,10 @@
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 // 视频or合集
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/svg/play_icon.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 
 /// Animate changes in intrinsic size. A zero-duration AnimatedSize can mark
 /// itself dirty during layout, so bypass it when motion is disabled. Preserve

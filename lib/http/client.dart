@@ -10,7 +10,7 @@ import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/http/transport/codec.dart';
 import 'package:pilinarafuture/http/transport/executor.dart';
 import 'package:pilinarafuture/http/transport/session.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 final networkSession = _createSession();

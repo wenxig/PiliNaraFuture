@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:material_ui/material_ui.dart';
 

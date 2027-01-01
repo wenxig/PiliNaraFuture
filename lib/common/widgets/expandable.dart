@@ -1,6 +1,6 @@
 import 'package:flutter/rendering.dart' show RenderStack;
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
+import 'package:pilinarafuture/design/motion/disclosure.dart';
 
 /// Both faces keep their natural line breaks throughout the transition.
 class ExpandablePanel extends StatelessWidget {

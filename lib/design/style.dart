@@ -1,6 +1,7 @@
-import 'package:pilinarafuture/domain/image_geometry.dart';
 import 'package:material_ui/material_ui.dart'
     show BorderRadius, Radius, BoxConstraints, ButtonStyle, VisualDensity;
+
+import 'package:pilinarafuture/domain/image_geometry.dart';
 
 abstract final class Style {
   static const cardSpace = 8.0;

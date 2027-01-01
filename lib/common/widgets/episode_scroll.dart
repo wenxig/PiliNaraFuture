@@ -1,7 +1,7 @@
 import 'dart:math' show max;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 
 Duration episodeScrollDuration(double distance, double viewportDimension) {
   final screens = distance.abs() / max(1.0, viewportDimension);

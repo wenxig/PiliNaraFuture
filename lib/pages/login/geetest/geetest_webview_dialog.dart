@@ -7,9 +7,9 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/login/geetest/native_geetest.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/plugin/linux_webview.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class GeetestWebviewDialog extends StatefulWidget {
   const GeetestWebviewDialog(this.gt, this.challenge, {super.key});

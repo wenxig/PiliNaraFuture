@@ -17,10 +17,10 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msg_reply/item.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/reply_me/controller.dart';
 import 'package:pilinarafuture/pages/whisper_settings/view.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class ReplyMePage extends StatefulWidget {
   const ReplyMePage({super.key});

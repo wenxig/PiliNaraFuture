@@ -4,9 +4,9 @@ import 'package:chat_bottom_container/chat_bottom_container.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/models/common/publish_panel_type.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/chat_bottom_panel_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 abstract class CommonPublishPage<T> extends StatefulWidget {

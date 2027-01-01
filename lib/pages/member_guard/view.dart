@@ -12,13 +12,13 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/member_guard/guard_top_list.dart';
 import 'package:pilinarafuture/pages/member_guard/controller.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/member-guard/input.dart';
 import 'package:pilinarafuture/routes/_session/members.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class MemberGuard extends StatefulWidget {
   final MemberRanking input;

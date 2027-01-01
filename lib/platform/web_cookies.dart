@@ -4,10 +4,10 @@ import 'package:synchronized/synchronized.dart';
 import 'package:webview_platform_interface/webview_platform_interface.dart'
     show WebViewCookie;
 
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/linux_cookie_manager.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 /// Native browsers share one cookie jar. A slow write from the previous
 /// account must finish before the next write or logout can start.

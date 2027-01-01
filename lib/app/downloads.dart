@@ -4,12 +4,12 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/services/download/session.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 Future<String> resolveDownloadDirectory() async {

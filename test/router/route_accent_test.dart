@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
-import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/domain/page_motion.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 

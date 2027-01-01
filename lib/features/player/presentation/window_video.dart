@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
-import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 
 /// 轻量小窗内容:视频纹理 + 弹幕(仅活跃态) + 缓冲指示。
 ///

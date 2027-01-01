@@ -14,10 +14,10 @@ import 'package:webview_platform_interface/webview_platform_interface.dart'
 import 'package:window_manager/window_manager.dart'
     show WindowEnteredFullScreenEvent, WindowExitedFullScreenEvent;
 
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart'
     show routeObserver;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -25,6 +25,7 @@ import 'package:pilinarafuture/models/common/webview_menu_type.dart';
 import 'package:pilinarafuture/pages/webview/app_environment.dart';
 import 'package:pilinarafuture/pages/webview/browser_controls.dart';
 import 'package:pilinarafuture/pages/webview/session.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/web_cookies.dart';
 import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/plugin/linux_webview.dart';
@@ -37,7 +38,6 @@ import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/linux_cookie_manager.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 

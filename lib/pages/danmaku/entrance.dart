@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 
 /// Key by the current cue so layout and playback updates do not replay entry.
 class DanmakuEntrance extends StatelessWidget {

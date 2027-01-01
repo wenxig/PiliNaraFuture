@@ -4,9 +4,9 @@ import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/pip_window.dart';
+import 'package:pilinarafuture/features/player/presentation/window.dart';
 import 'package:pilinarafuture/features/player/presentation/window_geometry.dart';
-import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
+import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 class _Counts {

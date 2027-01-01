@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/models_new/live/live_medal_wall/uinfo_medal.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:material_ui/material_ui.dart';

@@ -8,10 +8,10 @@ import 'package:pilinarafuture/features/sharing/presentation/visibility_result.d
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 Future<void> checkReplyVisibility(
   NavigatorState navigator, {

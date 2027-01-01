@@ -5,8 +5,8 @@ import 'package:canvas_danmaku/utils/utils.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/design/danmaku_badge.dart';
+import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 
 void main() {
