@@ -94,8 +94,7 @@ class _DownloadingPageState extends State<DownloadingPage>
                                 entry: entry,
                                 removeQueue: true,
                                 downloadNext:
-                                    isCurr &&
-                                    entry.status == DownloadStatus.downloading,
+                                    isCurr && entry.status.isDownloading,
                               ),
                               controller: this,
                             );
@@ -123,16 +122,15 @@ class _DownloadingPageState extends State<DownloadingPage>
         SmartDialog.showLoading();
         final allChecked = this.allChecked.toSet();
         final isDownloading =
-            _downloadService.curDownload.value?.status ==
-            DownloadStatus.downloading;
+            _downloadService.curDownload.value?.status.isDownloading == true;
         for (final entry in allChecked) {
           await _downloadService.deleteDownload(
             entry: entry,
+            removeQueue: true,
             refresh: false,
             downloadNext: false,
           );
         }
-        _downloadService.waitDownloadQueue.removeWhere(allChecked.contains);
         _downloadService.changes.publish();
         if (isDownloading && _downloadService.curDownload.value == null) {
           _downloadService.nextDownload();

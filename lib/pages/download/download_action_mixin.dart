@@ -90,7 +90,7 @@ mixin BaseDownloadActionMixin<T extends StatefulWidget, E> on State<T> {
 
   Future<void> updatePageDm(DownloadPageInfo pageInfo) => updatePage(
     pageInfo,
-    (e) => downloadService.downloadDanmaku(entry: e, isUpdate: true),
+    downloadService.updateDanmaku,
   );
 
   Future<void> updatePageSeg(DownloadPageInfo pageInfo) =>
@@ -133,7 +133,7 @@ mixin BaseDownloadActionMixin<T extends StatefulWidget, E> on State<T> {
 
   Future<void> updateSeasonDm(DownloadSeasonInfo season) => updateSeason(
     season,
-    (e) => downloadService.downloadDanmaku(entry: e, isUpdate: true),
+    downloadService.updateDanmaku,
   );
 
   Future<void> updateSeasonSeg(DownloadSeasonInfo season) =>
@@ -187,7 +187,7 @@ mixin BaseDownloadActionMixin<T extends StatefulWidget, E> on State<T> {
   );
 
   void _onUpdateDm() {
-    onUpdate((e) => downloadService.downloadDanmaku(entry: e, isUpdate: true));
+    onUpdate(downloadService.updateDanmaku);
   }
 
   void _onUpdateSeg() => onUpdate(downloadService.updateSegments);

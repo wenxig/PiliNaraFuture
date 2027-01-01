@@ -1,15 +1,18 @@
+import 'package:dio/dio.dart' show CancelToken;
+import 'package:fixnum/fixnum.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/grpc/grpc_req.dart';
 import 'package:pilinarafuture/grpc/url.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
-import 'package:fixnum/fixnum.dart';
 
 abstract final class DmGrpc {
   static Future<LoadingState<DmSegMobileReply>> dmSegMobile({
     required int cid,
     required int segmentIndex,
     int type = 1,
+    CancelToken? cancelToken,
   }) {
     return GrpcReq.request(
       GrpcUrl.dmSegMobile,
@@ -19,15 +22,21 @@ abstract final class DmGrpc {
         type: type,
       ),
       DmSegMobileReply.fromBuffer,
+      cancelToken: cancelToken,
       isolate: true,
     );
   }
 
-  static Future<LoadingState<DmViewReply>> dmView(int aid, int cid) {
+  static Future<LoadingState<DmViewReply>> dmView(
+    int aid,
+    int cid, {
+    CancelToken? cancelToken,
+  }) {
     return GrpcReq.request(
       GrpcUrl.dmView,
       DmViewReq(pid: Int64(aid), oid: Int64(cid), type: 1),
       DmViewReply.fromBuffer,
+      cancelToken: cancelToken,
     );
   }
 

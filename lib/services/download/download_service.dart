@@ -1,49 +1,33 @@
 import 'dart:async';
-import 'dart:convert' show jsonDecode, jsonEncode;
 import 'dart:io' show Directory, File;
 
-import 'package:flutter/foundation.dart'
-    show kDebugMode, debugPrint, ChangeNotifier, ValueChanged;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:flutter/foundation.dart' show ChangeNotifier, ValueChanged;
 import 'package:path/path.dart' as path;
 import 'package:synchronized/synchronized.dart';
 
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/domain/media_files.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/downloads/application/backend.dart';
+import 'package:pilinarafuture/features/downloads/application/lane.dart';
+import 'package:pilinarafuture/features/downloads/application/updates.dart';
+import 'package:pilinarafuture/features/downloads/application/worker.dart';
+import 'package:pilinarafuture/features/downloads/data/backend.dart';
 import 'package:pilinarafuture/features/downloads/data/download_directory.dart';
-import 'package:pilinarafuture/features/subtitles/data/source.dart';
-import 'package:pilinarafuture/grpc/dm.dart';
-import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/http/download.dart';
-import 'package:pilinarafuture/http/sponsor_block.dart';
-import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/features/downloads/data/entry_store.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
-import 'package:pilinarafuture/models/danmaku/segment.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
-import 'package:pilinarafuture/models_new/download/bili_download_media_file_info.dart';
-import 'package:pilinarafuture/models_new/download/playback_meta.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart'
     as pgc;
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
-import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     as ugc;
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
-import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/services/download/download_index.dart';
-import 'package:pilinarafuture/services/download/download_manager.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/storage/replace_file.dart';
-import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/write_buffer.dart';
 
 // ref https://github.com/10miaomiao/bilimiao2/blob/master/bilimiao-download/src/main/java/cn/a10miaomiao/bilimiao/download/DownloadService.kt
 
@@ -54,7 +38,9 @@ class DownloadService {
     required bool cachePlayInfo,
     this._scan = DownloadDirectory.scan,
     this._onReadFailure,
-  }) : _cachePlayInfo = signal(cachePlayInfo) {
+    DownloadBackend? backend,
+  }) : _worker = DownloadWorker(backend ?? OfflineFiles()),
+       _cachePlayInfo = signal(cachePlayInfo) {
     waitForInitialization = _downloadLock.synchronized(_initialize);
   }
 
@@ -64,21 +50,13 @@ class DownloadService {
   final Future<DownloadSnapshot> Function(String) _scan;
   final void Function(Type)? _onReadFailure;
   int _revision = 0;
-  static const _entryFile = DownloadDirectory.metadata;
-  static const _indexFile = 'index.json';
-  static const _maxDanmakuConcurrency = 4;
-
   final _downloadLock = Lock();
-  final _entryWrites = CoalescingWriter<String, String>((entries) async {
-    await Future.wait([
-      for (final item in entries.entries)
-        replaceText(File(item.key), item.value),
-    ]);
-  });
-
-  /// 弹幕下载锁：批量更新时外层 Future.wait 会并发调用多次 downloadDanmaku，
-  /// 此锁确保同一时间只有一个视频在下载弹幕，避免总并发超过 _maxDanmakuConcurrency。
-  final _danmakuLock = Lock();
+  final _lane = DownloadLane();
+  final _store = DownloadEntryStore();
+  final DownloadWorker _worker;
+  late final _updates = DownloadUpdates(_worker.backend, _store.save);
+  final _deleting = Set<BiliDownloadEntryInfo>.identity();
+  bool _changing = false;
 
   final changes = DownloadChanges();
   final waitDownloadQueue = ListSignal<BiliDownloadEntryInfo>([]);
@@ -86,19 +64,8 @@ class DownloadService {
   DownloadIndex? _index;
   DownloadIndex get index => _index ??= DownloadIndex(downloadList);
 
-  int? _curCid;
-  int? get curCid => _curCid;
+  int? get curCid => curDownload.peek()?.cid;
   final curDownload = Signal<BiliDownloadEntryInfo?>(null);
-  void _updateCurStatus(DownloadStatus status) {
-    if (curDownload.value != null) {
-      curDownload
-        ..value!.status = status
-        ..notifyMutation();
-    }
-  }
-
-  DownloadManager? _downloadManager;
-  DownloadManager? _audioDownloadManager;
 
   late final Future<void> waitForInitialization;
 
@@ -131,7 +98,6 @@ class DownloadService {
       ..clear()
       ..addAll(snapshot.completed);
     _index = null;
-    _curCid = null;
     curDownload.value = null;
     waitDownloadQueue.value = [...snapshot.waiting];
     changes.publish();
@@ -168,15 +134,21 @@ class DownloadService {
       final previous = curDownload.value;
       final resume = previous != null && previous.status.isDownloading;
       var committed = false;
+      _changing = true;
       try {
-        await cancelDownload(isDelete: false, downloadNext: false);
-        await _entryWrites.flush();
+        await Future.wait([_lane.stop(), _updates.cancel()]);
+        await _store.flush();
         if (_stopped || revision != _revision) return null;
         await _saveDirectory(root);
+        if (_stopped || revision != _revision) {
+          if (!_stopped) await _saveDirectory(_directory);
+          return null;
+        }
         _publish(root, snapshot);
         committed = true;
         return snapshot;
       } finally {
+        _changing = false;
         if (!committed && resume && !_stopped) {
           unawaited(queueDownload(previous));
         }
@@ -329,16 +301,16 @@ class DownloadService {
       return;
     }
     final entryDir = await _getDownloadEntryDir(entry);
-    final entryDirPath = entryDir.path;
-    final entryJsonFile = File(path.join(entryDirPath, _entryFile));
-    await replaceText(entryJsonFile, jsonEncode(entry.toJson()));
+    if (_stopped) return;
     entry
       ..pageDirPath = entryDir.parent.path
-      ..entryDirPath = entryDirPath
+      ..entryDirPath = entryDir.path
       ..status = DownloadStatus.wait;
+    await _store.save(entry);
+    if (_stopped) return;
     waitDownloadQueue.add(entry);
     changes.publish();
-    if (curDownload.value?.status.isDownloading != true) {
+    if (!_lane.busy) {
       queueDownload(entry);
     }
   }
@@ -371,611 +343,149 @@ class DownloadService {
   }
 
   bool _stopped = false;
+  Future<void>? _closing;
+  Future<void> stop() => _closing ??= _stop();
 
-  /// Save partial files for the next launch without starting another transfer.
-  Future<void> stop() async {
+  Future<void> _stop() async {
     _stopped = true;
     _revision++;
-    await cancelDownload(isDelete: false, downloadNext: false);
-    await _entryWrites.flush();
-    changes.dispose();
+    try {
+      await Future.wait([_lane.stop(), _updates.cancel()]);
+      await _downloadLock.synchronized(_store.close);
+    } finally {
+      changes.dispose();
+    }
   }
+
+  bool _waiting(BiliDownloadEntryInfo entry) =>
+      waitDownloadQueue.peek().any((e) => identical(e, entry));
+  bool _available(BiliDownloadEntryInfo entry) =>
+      !_stopped && !_changing && !_deleting.contains(entry);
 
   Future<void> queueDownload(BiliDownloadEntryInfo entry) {
-    return _downloadLock.synchronized(() => _prepareDownload(entry));
+    if (!_available(entry) || !_waiting(entry)) return Future.value();
+    return _lane.start(entry, _run);
   }
 
-  Future<void> _prepareDownload(BiliDownloadEntryInfo entry) async {
-    if (_stopped || !waitDownloadQueue.contains(entry)) return;
-    await _downloadManager?.cancel(isDelete: false);
-    await _audioDownloadManager?.cancel(isDelete: false);
-    _downloadManager = null;
-    _audioDownloadManager = null;
-    if (curDownload.value case final curEntry?) {
-      if (curEntry.status.isDownloading) {
-        curEntry.status = .pause;
-      }
-    }
-
-    _curCid = entry.cid;
+  Future<void> _run(DownloadAttempt job) async {
+    final entry = job.entry;
+    if (!_available(entry) || !_waiting(entry) || job.cancelled) return;
     curDownload.value = entry;
     waitDownloadQueue.notifyMutation();
-    await _startDownload(entry);
-  }
-
-  Future<bool> downloadDanmaku({
-    required BiliDownloadEntryInfo entry,
-    bool isUpdate = false,
-  }) async {
-    final cid = entry.pageData?.cid ?? entry.source?.cid;
-    if (cid == null) {
-      return false;
+    void status(DownloadStatus next) {
+      if (job.cancelled || !identical(curDownload.peek(), entry)) return;
+      entry.status = next;
+      curDownload.notifyMutation();
     }
-    return _danmakuLock.synchronized<bool>(() async {
-      final danmakuFile = File(
-        path.join(entry.entryDirPath, MediaFiles.danmakuName),
-      );
-      if (isUpdate || !danmakuFile.existsSync()) {
-        try {
-          if (!isUpdate) {
-            _updateCurStatus(DownloadStatus.getDanmaku);
-          }
-          final seg = DanmakuSegment.count(entry.totalTimeMilli);
-          if (seg <= 0) {
-            throw StateError('Invalid danmaku segment count: $seg');
-          }
 
-          final danmaku = (await DmGrpc.dmSegMobile(
-            cid: cid,
-            segmentIndex: 1,
-          )).data;
-          for (var start = 2; start <= seg; start += _maxDanmakuConcurrency) {
-            final end = start + _maxDanmakuConcurrency - 1;
-            final responses = await Future.wait([
-              for (var index = start; index <= seg && index <= end; index++)
-                DmGrpc.dmSegMobile(cid: cid, segmentIndex: index),
-            ]);
-            for (final response in responses) {
-              danmaku.elems.addAll(response.data.elems);
-            }
-            responses.clear();
-          }
-          await replaceBytes(danmakuFile, danmaku.writeToBuffer());
-
-          return true;
-        } catch (e) {
-          if (!isUpdate) {
-            _updateCurStatus(DownloadStatus.failDanmaku);
-          }
-          if (kDebugMode) SmartDialog.showToast(e.toString());
-          return false;
-        }
-      }
-      return true;
-    });
-  }
-
-  Future<bool> _downloadCover({
-    required BiliDownloadEntryInfo entry,
-  }) async {
+    DownloadStatus result;
     try {
-      final filePath = path.join(entry.entryDirPath, MediaFiles.coverName);
-      if (File(filePath).existsSync()) {
-        return true;
-      }
-      final file = (await CacheManager.manager.getFileFromCache(
-        entry.cover,
-      ))?.file;
-      if (file != null) {
-        await file.copy(filePath);
-      } else {
-        await biliHttp.resources.download(entry.cover, filePath);
-      }
-      return true;
+      result = await _worker.run(
+        job,
+        cachePlayInfo: cachePlayInfo,
+        save: () => _store.save(entry),
+        status: status,
+        progress: (progress, total) {
+          if (!identical(curDownload.peek(), entry)) return;
+          if (total > 0) entry.totalBytes = total;
+          entry.downloadedBytes = progress;
+          curDownload.notifyMutation();
+          if (!job.cancelled) _store.checkpoint(entry);
+        },
+      );
     } catch (_) {
-      return false;
+      result = DownloadStatus.failDownload;
     }
-  }
-
-  Future<DownloadPlaybackSkipSegments?> _querySponsorBlockSegments({
-    required BiliDownloadEntryInfo entry,
-    required int fetchedAt,
-  }) async {
-    try {
-      final res = await SponsorBlock.getSkipSegments(
-        bvid: entry.bvid,
-        cid: entry.cid,
-      );
-      switch (res) {
-        case Success(:final response) when response.isNotEmpty:
-          return DownloadPlaybackSkipSegments(
-            fetchedAt: fetchedAt,
-            items: response
-                .map(DownloadPlaybackSkipSegment.fromSegmentItemModel)
-                .toList(),
-          );
-        case Failure(:final code) when code != 404:
-          if (kDebugMode) {
-            debugPrint('download sponsorblock failed: $res');
-          }
-        default:
+    if (job.delete) return;
+    if (job.cancelled) result = DownloadStatus.pause;
+    if (result == DownloadStatus.completed) {
+      entry.downloadedBytes = entry.totalBytes;
+      try {
+        await appPerformance.measure(
+          Operation.downloadCommit,
+          () => _store.save(entry, complete: true),
+        );
+      } catch (_) {
+        result = DownloadStatus.failDownload;
       }
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('download sponsorblock exception: $e');
-      }
-    }
-    return null;
-  }
-
-  Future<void> _writePlaybackMeta({
-    required BiliDownloadEntryInfo entry,
-    List<SegmentItemModel>? clipInfoList,
-  }) async {
-    try {
-      final playbackMetaFile = File(
-        path.join(entry.entryDirPath, MediaFiles.playbackMetaName),
-      );
-      DownloadPlaybackMeta? previous;
-      if (playbackMetaFile.existsSync()) {
-        try {
-          previous = DownloadPlaybackMeta.fromJson(
-            (jsonDecode(await playbackMetaFile.readAsString()) as Map)
-                .cast<String, dynamic>(),
-          );
-        } catch (e) {
-          if (kDebugMode) debugPrint('read playback meta failed: $e');
-        }
-      }
-      final fetchedAt = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      final sponsorBlock = Pref.enableSponsorBlock
-          ? await _querySponsorBlockSegments(entry: entry, fetchedAt: fetchedAt)
-          : null;
-      final meta = DownloadPlaybackMeta(
-        chapters: previous?.chapters,
-        sponsorBlock: sponsorBlock ?? previous?.sponsorBlock,
-        clipInfo: clipInfoList?.isNotEmpty == true
-            ? DownloadPlaybackSkipSegments(
-                fetchedAt: fetchedAt,
-                items: clipInfoList!
-                    .map(DownloadPlaybackSkipSegment.fromSegmentItemModel)
-                    .toList(),
-              )
-            : previous?.clipInfo,
-      );
-      if (meta.isEmpty) {
-        if (playbackMetaFile.existsSync()) {
-          await playbackMetaFile.tryDel();
-        }
-        return;
-      }
-      await replaceText(playbackMetaFile, jsonEncode(meta.toJson()));
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('write playback meta failed: $e');
-      }
-    }
-  }
-
-  /// 更新离线缓存里的空降/跳过片段（供「更新片段」菜单使用）
-  ///
-  /// 上游把片段存在 entry.segments（entry.json），本 fork 另有一套
-  /// playback_meta.json，两者各自保留：这里只负责刷新 entry.segments。
-  Future<bool> updateSegments(BiliDownloadEntryInfo entry) {
-    if (entry.pageData != null) {
-      return updateUgcSegments(entry);
     } else {
-      return updatePgcSegmentsAndVolume(entry);
-    }
-  }
-
-  Future<bool> updateUgcSegments(BiliDownloadEntryInfo entry) async {
-    final res = await SponsorBlock.getSkipSegments(
-      bvid: entry.bvid,
-      cid: entry.pageData!.cid,
-    );
-    if (res case Success(:final response)) {
-      if (response.isNotEmpty) {
-        entry.segments = response;
-        await _updateBiliDownloadEntryJson(entry);
-      }
-      return true;
-    }
-    return false;
-  }
-
-  Future<bool> updatePgcSegmentsAndVolume(BiliDownloadEntryInfo entry) async {
-    final ep = entry.ep;
-    if (ep == null) return false;
-    final res = await VideoHttp.videoUrl(
-      avid: entry.avid,
-      bvid: entry.bvid,
-      cid: entry.cid,
-      seasonId: entry.seasonId,
-      epid: ep.episodeId,
-      qn: entry.preferedVideoQuality,
-      tryLook: false,
-      videoType: switch (ep.from) {
-        'pugv' => .pugv,
-        _ => .pgc,
-      },
-      voiceBalance: true,
-    );
-    if (res case Success(:final response)) {
-      bool needsUpdate = false;
-
-      final clipInfoList = response.clipInfoList;
-      if (clipInfoList != null && clipInfoList.isNotEmpty) {
-        entry.segments = clipInfoList;
-        needsUpdate = true;
-      }
-
-      final volume = response.volume;
-      if (volume != null) {
-        entry.volume = volume;
-        needsUpdate = true;
-      }
-
-      if (needsUpdate) {
-        await _updateBiliDownloadEntryJson(entry);
-      }
-      return true;
-    }
-    return false;
-  }
-
-  Future<bool> updatePlayInfo(BiliDownloadEntryInfo entry) async {
-    try {
-      final res = await VideoHttp.playInfo(
-        bvid: entry.bvid,
-        cid: entry.cid,
-        seasonId: entry.seasonId,
-        epId: entry.ep?.episodeId,
-      );
-      if (res case Success(:final response)) {
-        bool needsUpdate = false;
-
-        final viewPoints = response.viewPoints;
-        if (viewPoints != null && viewPoints.isNotEmpty) {
-          entry.viewPoints = viewPoints;
-          needsUpdate = true;
-        }
-
-        final subtitles =
-            response.subtitle?.subtitles ??
-            (!activeAccounts.main.isLogin
-                ? DmGrpc.dmViewToSubtitle(
-                    (await DmGrpc.dmView(
-                      entry.avid,
-                      entry.cid,
-                    )).dataOrNull,
-                  )
-                : null);
-
-        if (subtitles != null && subtitles.isNotEmpty) {
-          final results = await Future.wait(
-            subtitles.map((sub) => _downloadSubtitle(entry, sub)),
-          );
-          final available = <Subtitle>[];
-          for (var i = 0; i < subtitles.length; i++) {
-            if (results[i]) {
-              available.add(subtitles[i].toLocal(entry.entryDirPath));
-            }
-          }
-          if (available.isNotEmpty) {
-            final ids = available.map((e) => e.id).toSet();
-            available.addAll(
-              entry.subtitles?.where((e) => !ids.contains(e.id)) ?? [],
-            );
-            entry.subtitles = available..sort();
-            needsUpdate = true;
-          }
-          if (results.any((success) => !success)) {
-            if (needsUpdate) await _updateBiliDownloadEntryJson(entry);
-            return false;
-          }
-        }
-
-        if (needsUpdate) {
-          await _updateBiliDownloadEntryJson(entry);
-        }
-
-        return true;
-      }
-      return false;
-    } catch (e, s) {
-      if (kDebugMode) debugPrint('$e\n\n$s');
-      return false;
-    }
-  }
-
-  Future<bool> _downloadSubtitle(
-    BiliDownloadEntryInfo entry,
-    Subtitle sub,
-  ) async {
-    try {
-      if (sub.id == null || sub.subtitleUrl?.isNotEmpty != true) return false;
-      final bytes = await subtitleSource.bytes(sub.subtitleUrl!);
-      if (bytes == null) return false;
-      final file = File(sub.toPath(entry.entryDirPath));
-      await file.parent.create(recursive: true);
-      await replaceBytes(file, bytes);
-      return true;
-    } catch (e, s) {
-      if (kDebugMode) debugPrint('$e\n\n$s');
-      return false;
-    }
-  }
-
-  Future<bool> updateVolume(BiliDownloadEntryInfo entry) {
-    if (entry.pageData != null) {
-      return updateUgcVolume(entry);
-    } else {
-      return updatePgcSegmentsAndVolume(entry);
-    }
-  }
-
-  Future<bool> updateUgcVolume(BiliDownloadEntryInfo entry) async {
-    assert(entry.ep == null);
-    final res = await VideoHttp.videoUrl(
-      avid: entry.avid,
-      bvid: entry.bvid,
-      cid: entry.cid,
-      qn: entry.preferedVideoQuality,
-      tryLook: false,
-      videoType: .ugc,
-      voiceBalance: true,
-    );
-    if (res case Success(:final response)) {
-      final volume = response.volume;
-      if (volume != null) {
-        entry.volume = volume;
-        await _updateBiliDownloadEntryJson(entry);
-      }
-      return true;
-    }
-    return false;
-  }
-
-  Future<bool> updateSeasonInfo(
-    BiliDownloadEntryInfo entry, {
-    bool refresh = false,
-  }) {
-    if (entry.pageData != null) {
-      return updateUgcSeasonInfo(entry, refresh: refresh);
-    } else {
-      return Future.syncValue(true);
-    }
-  }
-
-  void refreshIfUpdated(bool isSuccess) {
-    if (isSuccess) changes.publish();
-  }
-
-  Future<bool> updateUgcSeasonInfo(
-    BiliDownloadEntryInfo entry, {
-    bool refresh = false,
-  }) async {
-    assert(entry.ep == null);
-    try {
-      final bvid = entry.bvid;
-      final res = await VideoHttp.videoIntro(bvid: bvid);
-      if (res case Success(:final response)) {
-        if (response.hasSeason) {
-          int indexInSeason = 0;
-          for (final section in response.ugcSeason!.sections!) {
-            for (final episode in section.episodes!) {
-              if (episode.bvid == bvid) {
-                entry.seasonInfo = response.seasonInfo(indexInSeason);
-                _index = null;
-                await _updateBiliDownloadEntryJson(entry);
-                if (refresh) changes.publish();
-                return true;
-              }
-              indexInSeason++;
-            }
-          }
-        }
-        return true;
-      }
-    } catch (_) {
-      if (kDebugMode) rethrow;
-    }
-    return false;
-  }
-
-  Future<void> _startDownload(BiliDownloadEntryInfo entry) async {
-    try {
-      if (!await downloadDanmaku(entry: entry) || _stopped) {
-        return;
-      }
-
-      // ugc segments
-      if (entry.pageData != null && Pref.enableSponsorBlock) {
-        updateUgcSegments(entry);
-      }
-
-      _updateCurStatus(DownloadStatus.getPlayUrl);
-
-      // 上游的 DownloadHttp.getVideoUrl 会把 pgc 的 clipInfoList 写进 entry.segments，
-      // 本 fork 改为经 DownloadVideoUrlResult 同时取回（供 playback_meta 使用），
-      // 因此首次拿到片段时需要自己落盘一次 entry.json
-      final noSegmentBefore = entry.segments == null;
-      final noVolumeBefore = entry.volume == null;
-
-      final qaBefore = entry.preferedVideoQuality;
-      final downloadResult = await DownloadHttp.getVideoUrl(
-        entry: entry,
-        ep: entry.ep,
-        source: entry.source,
-        pageData: entry.pageData,
-      );
-      if (_stopped) return;
-      final mediaFileInfo = downloadResult.mediaFileInfo;
-      if (qaBefore != entry.preferedVideoQuality) {
-        waitDownloadQueue.notifyMutation();
-      }
-
-      // pgc segments, volume
-      if ((noSegmentBefore && entry.segments != null) ||
-          (noVolumeBefore && entry.volume != null)) {
-        await _updateBiliDownloadEntryJson(entry);
-      }
-
-      final videoDir = Directory(path.join(entry.entryDirPath, entry.typeTag));
-      if (!videoDir.existsSync()) {
-        await videoDir.create(recursive: true);
-      }
-
-      final mediaJsonFile = File(path.join(videoDir.path, _indexFile));
-      await Future.wait([
-        replaceText(mediaJsonFile, jsonEncode(mediaFileInfo.toJson())),
-        _downloadCover(entry: entry),
-        _writePlaybackMeta(
-          entry: entry,
-          clipInfoList: downloadResult.clipInfoList,
-        ),
-        if (cachePlayInfo) updatePlayInfo(entry),
-      ]);
-
-      if (_stopped || curDownload.value?.cid != entry.cid) {
-        return;
-      }
-
-      switch (mediaFileInfo) {
-        case Type1 mediaFileInfo:
-          final first = mediaFileInfo.segmentList.first;
-          _downloadManager = DownloadManager(
-            client: biliHttp.resources,
-            url: first.url,
-            path: path.join(videoDir.path, MediaFiles.videoNameType1),
-            onReceiveProgress: _onReceive,
-            onDone: _onDone,
-          );
-          break;
-        case Type2 mediaFileInfo:
-          _downloadManager = DownloadManager(
-            client: biliHttp.resources,
-            url: mediaFileInfo.video.first.baseUrl,
-            path: path.join(videoDir.path, MediaFiles.videoNameType2),
-            onReceiveProgress: _onReceive,
-            onDone: _onDone,
-          );
-          final audio = mediaFileInfo.audio;
-          if (audio != null && audio.isNotEmpty) {
-            _audioDownloadManager = DownloadManager(
-              client: biliHttp.resources,
-              url: audio.first.baseUrl,
-              path: path.join(videoDir.path, MediaFiles.audioNameType2),
-              onReceiveProgress: null,
-              onDone: _onAudioDone,
-            );
-          }
-          late final first = mediaFileInfo.video.first;
-          entry.pageData
-            ?..width = first.width
-            ..height = first.height;
-          entry.ep
-            ?..width = first.width
-            ..height = first.height;
-          _updateBiliDownloadEntryJson(entry);
-          break;
-        default:
-          break;
-      }
-    } catch (e, s) {
-      _updateCurStatus(DownloadStatus.failPlayUrl);
-      if (kDebugMode) {
-        debugPrint('get download url error: $e\n\n$s');
+      try {
+        await _store.save(entry);
+      } catch (_) {
+        result = DownloadStatus.failDownload;
       }
     }
-  }
-
-  Future<void> _updateBiliDownloadEntryJson(BiliDownloadEntryInfo entry) {
-    return _entryWrites.put(
-      path.join(entry.entryDirPath, _entryFile),
-      jsonEncode(entry.toJson()),
-    );
-  }
-
-  void _onReceive(int progress, int total) {
-    if (curDownload.value case final entry?) {
-      if (total > 0 && total != entry.totalBytes) {
-        _updateBiliDownloadEntryJson(entry..totalBytes = total);
-      }
-      entry
-        ..downloadedBytes = progress
-        ..status = DownloadStatus.downloading;
+    if (job.delete) return;
+    entry.status = result;
+    if (result == DownloadStatus.completed) {
+      entry.isCompleted = true;
+      if (!_waiting(entry)) return;
+      waitDownloadQueue.removeWhere((item) => identical(item, entry));
+      downloadList.insert(0, entry);
+      _index = null;
+      if (identical(curDownload.peek(), entry)) curDownload.value = null;
+      changes.publish();
+      if (!job.cancelled && identical(_lane.selected, entry)) nextDownload();
+    } else if (identical(curDownload.peek(), entry)) {
       curDownload.notifyMutation();
     }
   }
 
-  void _onDone([Object? error]) {
-    if (_stopped) return;
-    if (error != null) {
-      _updateCurStatus(_downloadManager?.status ?? DownloadStatus.pause);
-      return;
-    }
-
-    final status = switch (_audioDownloadManager?.status) {
-      DownloadStatus.downloading => DownloadStatus.audioDownloading,
-      DownloadStatus.failDownload => DownloadStatus.failDownloadAudio,
-      _ => _downloadManager?.status ?? DownloadStatus.pause,
-    };
-    _updateCurStatus(status);
-
-    if (curDownload.value case final curEntryInfo?) {
-      curEntryInfo.downloadedBytes = curEntryInfo.totalBytes;
-      if (status == DownloadStatus.completed) {
-        _completeDownload();
-      } else {
-        _updateBiliDownloadEntryJson(curEntryInfo);
-      }
-    }
-  }
-
-  void _onAudioDone([Object? error]) {
-    if (_stopped) return;
-    if (_downloadManager?.status == DownloadStatus.completed) {
-      if (error == null) {
-        _completeDownload();
-      } else {
-        final status = _audioDownloadManager?.status ?? DownloadStatus.pause;
-        _updateCurStatus(
-          status == DownloadStatus.failDownload
-              ? DownloadStatus.failDownloadAudio
-              : status,
-        );
-      }
-    }
-  }
-
-  Future<void> _completeDownload() async {
-    final entry = curDownload.value;
-    if (entry == null) {
-      return;
-    }
-    entry
-      ..downloadedBytes = entry.totalBytes
-      ..isCompleted = true;
-    await _updateBiliDownloadEntryJson(entry);
-    if (!waitDownloadQueue.remove(entry)) return;
-    downloadList.insert(0, entry);
-    _index = null;
-    changes.publish();
-    if (!identical(curDownload.value, entry)) return;
-    _curCid = null;
-    curDownload.value = null;
-    _downloadManager = null;
-    _audioDownloadManager = null;
-    nextDownload();
-  }
-
   void nextDownload() {
-    if (_stopped) return;
-    if (waitDownloadQueue.isNotEmpty) {
-      queueDownload(waitDownloadQueue.first);
+    if (_stopped || _changing) return;
+    final next = waitDownloadQueue.peek().where(_available).firstOrNull;
+    if (next != null) unawaited(queueDownload(next));
+  }
+
+  Future<void> cancelDownload({
+    required bool isDelete,
+    bool downloadNext = false,
+  }) async {
+    final previous = curDownload.peek();
+    final pending = _lane.stop(deleting: isDelete);
+    if (previous != null && previous.status.isDownloading) {
+      previous.status = DownloadStatus.pause;
+      curDownload.notifyMutation();
     }
+    await pending;
+    if (isDelete && identical(previous, curDownload.peek()) && !_lane.busy) {
+      curDownload.value = null;
+    }
+    if (downloadNext && !_lane.busy) nextDownload();
+  }
+
+  Future<bool> _refresh(BiliDownloadEntryInfo entry, DownloadPart part) async {
+    if (!_available(entry) ||
+        !downloadList.any((item) => identical(item, entry))) {
+      return false;
+    }
+    final ok = await _updates.refresh(entry, part);
+    if (ok && part == DownloadPart.season) _index = null;
+    return ok;
+  }
+
+  Future<bool> updateDanmaku(BiliDownloadEntryInfo entry) =>
+      _refresh(entry, DownloadPart.danmaku);
+  Future<bool> updateSegments(BiliDownloadEntryInfo entry) => _refresh(
+    entry,
+    entry.ep != null ? DownloadPart.volume : DownloadPart.segments,
+  );
+  Future<bool> updateVolume(BiliDownloadEntryInfo entry) =>
+      _refresh(entry, DownloadPart.volume);
+  Future<bool> updatePlayInfo(BiliDownloadEntryInfo entry) =>
+      _refresh(entry, DownloadPart.playInfo);
+  Future<bool> updateSeasonInfo(
+    BiliDownloadEntryInfo entry, {
+    bool refresh = false,
+  }) async {
+    if (entry.pageData == null) return true;
+    final ok = await _refresh(entry, DownloadPart.season);
+    if (refresh) refreshIfUpdated(ok);
+    return ok;
+  }
+
+  void refreshIfUpdated(bool isSuccess) {
+    if (isSuccess && !_stopped) changes.publish();
   }
 
   Future<void> deleteDownload({
@@ -985,72 +495,60 @@ class DownloadService {
     bool refresh = true,
     bool downloadNext = true,
   }) async {
-    if (removeList) {
-      downloadList.remove(entry);
-      _index = null;
-    }
-    if (removeQueue) {
-      waitDownloadQueue.remove(entry);
-    }
-    if (curDownload.value?.cid == entry.cid) {
-      await cancelDownload(
-        isDelete: true,
-        downloadNext: downloadNext,
-      );
-    }
-    await _entryWrites.flush();
-    final downloadDir = Directory(entry.pageDirPath);
-    if (downloadDir.existsSync()) {
-      if (!await downloadDir.lengthGte(2)) {
-        await downloadDir.tryDel(recursive: true);
-      } else {
-        final entryDir = Directory(entry.entryDirPath);
-        if (entryDir.existsSync()) {
-          await entryDir.tryDel(recursive: true);
+    if (!_available(entry) || !_deleting.add(entry)) return;
+    final active =
+        identical(_lane.selected, entry) ||
+        identical(curDownload.peek(), entry);
+    try {
+      final drain = _lane.stop(only: entry, deleting: true);
+      await _downloadLock.synchronized(() async {
+        await Future.wait([drain, _updates.cancel(only: entry)]);
+        if (_stopped ||
+            (!_waiting(entry) &&
+                !downloadList.any((item) => identical(item, entry)))) {
+          return;
         }
-      }
+        await _store.flush();
+        if (removeList) {
+          downloadList.removeWhere((item) => identical(item, entry));
+          _index = null;
+        }
+        if (removeQueue) {
+          waitDownloadQueue.removeWhere((item) => identical(item, entry));
+        }
+        if (identical(curDownload.peek(), entry)) curDownload.value = null;
+        final folder = Directory(entry.entryDirPath);
+        if (folder.existsSync()) await folder.tryDel(recursive: true);
+        final parent = Directory(entry.pageDirPath);
+        if (parent.existsSync() && await parent.list().isEmpty) {
+          await parent.tryDel();
+        }
+        if (refresh) changes.publish();
+      });
+    } finally {
+      _deleting.remove(entry);
     }
-    if (refresh) {
-      changes.publish();
-    }
+    if (active && downloadNext && !_lane.busy) nextDownload();
   }
 
   Future<void> deletePage({
     required String pageDirPath,
     bool refresh = true,
   }) async {
-    await _entryWrites.flush();
-    await Directory(pageDirPath).tryDel(recursive: true);
-    downloadList.removeWhere((e) => e.pageDirPath == pageDirPath);
-    _index = null;
-    if (refresh) {
-      changes.publish();
+    // A group can also contain unfinished parts. Removing a library page
+    // must not delete an active writer's directory.
+    final entries = downloadList
+        .where((e) => e.pageDirPath == pageDirPath)
+        .toList();
+    for (final entry in entries) {
+      await deleteDownload(
+        entry: entry,
+        removeList: true,
+        refresh: false,
+        downloadNext: false,
+      );
     }
-  }
-
-  Future<void> cancelDownload({
-    required bool isDelete,
-    bool downloadNext = true,
-  }) async {
-    await _downloadManager?.cancel(isDelete: isDelete);
-    await _audioDownloadManager?.cancel(isDelete: isDelete);
-    _downloadManager = null;
-    _audioDownloadManager = null;
-    if (!isDelete) {
-      final entry = curDownload.value;
-      if (entry != null) {
-        await _updateBiliDownloadEntryJson(entry);
-      }
-    }
-    if (isDelete) {
-      _curCid = null;
-      curDownload.value = null;
-    } else {
-      _updateCurStatus(DownloadStatus.pause);
-    }
-    if (downloadNext) {
-      nextDownload();
-    }
+    if (refresh) changes.publish();
   }
 
   static String get _exportBasePath =>

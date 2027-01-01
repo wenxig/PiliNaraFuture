@@ -5,10 +5,10 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pilinarafuture/features/downloads/data/media_file.dart';
 import 'package:pilinarafuture/features/downloads/data/range_transfer.dart';
-import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/services/download/download_manager.dart';
 
 ResponseBody reply(int status, String data, {String? range, int? length}) =>
     ResponseBody.fromString(
@@ -181,27 +181,19 @@ void main() {
 
   for (final fail in [true, false]) {
     test(
-      'manager notifies once and records only a typed outcome for failure=$fail',
+      'transfer resolves once and records only a typed outcome for failure=$fail',
       () async {
         final client = Dio()..httpClientAdapter = _MediaAdapter();
         addTearDown(client.close);
-        final results = <Object?>[];
         appPerformance.start();
-        final manager = DownloadManager(
+        final result = await downloadMediaFile(
           client: client,
           path: target.path,
           url: 'https://private-file.test/${fail ? "failed" : "ok"}',
-          onReceiveProgress: null,
-          onDone: ([issue]) => results.add(issue),
+          cancellation: CancelToken(),
         );
-        await manager.task;
         await appPerformance.stop();
-        expect(results, hasLength(1));
-        expect(results.single == null, !fail);
-        expect(
-          manager.status,
-          fail ? DownloadStatus.failDownload : DownloadStatus.completed,
-        );
+        expect(result, fail ? Outcome.failed : Outcome.success);
         expect(await target.readAsString(), fail ? 'abc' : 'abcdef');
         final report = appPerformance.report!;
         final op = report.spans.singleWhere(

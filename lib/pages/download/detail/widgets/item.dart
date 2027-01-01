@@ -530,10 +530,7 @@ class DetailItem extends StatelessWidget {
                       style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
-                      final res = await downloadService.downloadDanmaku(
-                        entry: entry,
-                        isUpdate: true,
-                      );
+                      final res = await downloadService.updateDanmaku(entry);
                       SmartDialog.showToast(
                         res
                             ? tr(
@@ -563,8 +560,7 @@ class DetailItem extends StatelessWidget {
                         style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
-                        final res = await downloadService
-                            .updatePgcSegmentsAndVolume(entry);
+                        final res = await downloadService.updateVolume(entry);
                         SmartDialog.showToast(
                           res
                               ? tr(
@@ -584,7 +580,7 @@ class DetailItem extends StatelessWidget {
                         style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
-                        final res = await downloadService.updateUgcSeasonInfo(
+                        final res = await downloadService.updateSeasonInfo(
                           entry,
                           refresh: true,
                         );
@@ -606,7 +602,7 @@ class DetailItem extends StatelessWidget {
                         style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
-                        final res = await downloadService.updateUgcSegments(
+                        final res = await downloadService.updateSegments(
                           entry,
                         );
                         SmartDialog.showToast(
@@ -627,7 +623,7 @@ class DetailItem extends StatelessWidget {
                         style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
-                        final res = await downloadService.updateUgcVolume(
+                        final res = await downloadService.updateVolume(
                           entry,
                         );
                         SmartDialog.showToast(

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/transport/codec.dart';
@@ -27,9 +28,10 @@ final class SubtitleSource {
     };
   }
 
-  Future<Uint8List?> bytes(String url) async {
+  Future<Uint8List?> bytes(String url, {CancelToken? cancelToken}) async {
     final res = await _client().resources.get<Uint8List>(
       url.http2https,
+      cancelToken: cancelToken,
       options: Options(
         responseType: .bytes,
         headers: Constants.baseHeaders,

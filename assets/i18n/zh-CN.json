@@ -4998,6 +4998,8 @@
   "performance.op.replyVisibility": "评论可见性检查",
   "performance.op.replyArchive": "本地评论存档",
   "performance.op.downloadScan": "离线缓存目录扫描",
+  "performance.op.downloadPrepare": "离线缓存准备",
+  "performance.op.downloadCommit": "离线缓存完成写入",
   "performance.op.downloadTransfer": "离线媒体下载",
   "performance.op.resource": "资源请求",
   "performance.op.requestQueue": "等待网络请求调度",

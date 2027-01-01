@@ -4998,6 +4998,8 @@
   "performance.op.replyVisibility": "Comment visibility check",
   "performance.op.replyArchive": "Local comment archive",
   "performance.op.downloadScan": "Offline library scan",
+  "performance.op.downloadPrepare": "Offline download preparation",
+  "performance.op.downloadCommit": "Offline download commit",
   "performance.op.downloadTransfer": "Media download",
   "performance.op.resource": "Resource requests",
   "performance.op.requestQueue": "Waiting for a network slot",

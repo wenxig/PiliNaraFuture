@@ -58,11 +58,13 @@ abstract final class SponsorBlock {
   static String _api(String url) => '$blockServer/api/$url';
 
   static Future<LoadingState<List<SegmentItemModel>>> getSkipSegments({
+    CancelToken? cancelToken,
     required String bvid,
     required int cid,
   }) async {
     final res = await biliHttp.get(
       _api(SponsorBlockApi.skipSegments),
+      cancelToken: cancelToken,
       queryParameters: {
         'videoID': bvid,
         'cid': cid,
