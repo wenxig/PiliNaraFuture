@@ -339,6 +339,71 @@ void main() {
     },
   );
 
+  test(
+    'a burst due mid-upload keeps its planned copies, batches and ID order',
+    () async {
+      final items = futureBurst();
+      final ready = FullDanmakuScene(options, atlasScale: 2)..replace(items);
+      final partial = FullDanmakuScene(options, atlasScale: 2)..replace(items);
+      addTearDown(ready.dispose);
+      addTearDown(partial.dispose);
+      for (final scene in [ready, partial]) {
+        for (var i = 0; i < 500; i++) {
+          expect(paintFrame(scene, i), isEmpty);
+          if (scene.atlasBytes == 0) continue;
+          if (scene == partial || scene.renderingStats['pending'] == 0) break;
+        }
+      }
+      expect(ready.renderingStats['pending'], 0);
+      expect(partial.renderingStats['pending'], greaterThan(0));
+      expect(partial.atlasBytes, inExclusiveRange(0, ready.atlasBytes));
+      final ids = <String>[];
+      final reference = await pixels(ready, 6200, []);
+      expect(await pixels(partial, 6200, ids), reference);
+      expect(ids, items.map((e) => e.idStr));
+      expect(partial.atlasBytes, ready.atlasBytes);
+      for (final key in [
+        'pages',
+        'replicas',
+        'minimumScale',
+        'batches',
+        'paragraphs',
+        'pending',
+      ]) {
+        expect(
+          partial.renderingStats[key],
+          ready.renderingStats[key],
+          reason: key,
+        );
+      }
+    },
+  );
+
+  test('a partial window never bulk uploads future or expired rows', () {
+    for (final expired in [false, true]) {
+      final items = futureBurst();
+      if (!expired) {
+        for (final item in items.skip(1)) {
+          item.progress = 3600;
+        }
+      }
+      final scene = FullDanmakuScene(options, atlasScale: 2)..replace(items);
+      addTearDown(scene.dispose);
+      for (var i = 100; i < 500 && scene.atlasBytes == 0; i++) {
+        expect(paintFrame(scene, i), isEmpty);
+      }
+      expect(scene.renderingStats['pending'], greaterThan(0));
+      expect(scene.renderingStats['pages'], 1);
+      final bytes = scene.atlasBytes;
+      expect(
+        paintFrame(scene, expired ? 100000 : 3500),
+        expired ? <String>[] : [items.first.idStr],
+      );
+      expect(scene.atlasBytes, bytes);
+      expect(paintFrame(scene, 4500), items.map((e) => e.idStr));
+    }
+  });
+
   test('clearing an interrupted warmup releases all pending columns', () {
     final scene = FullDanmakuScene(options, atlasScale: 2)
       ..replace(futureBurst());

@@ -23,6 +23,7 @@ final class TextPreloader {
   LabelPackingTask? _packing;
   int _next = 0, _bytes = 0;
   int? _first;
+  int _lastStart = 0, _firstEnd = 0;
   int? _burstUs;
   bool get _dense => _burstUs != null;
 
@@ -39,6 +40,19 @@ final class TextPreloader {
       _bytes >= LabelCache.budget || _order.length >= (_dense ? 8192 : 48);
   bool covers(int ms) =>
       _first != null && _first! > ms && _first! <= ms + _lookahead;
+
+  /// A partly uploaded plan contains copies of common text on later pages.
+  /// Repacking only the missing styles would discard those copies and break up
+  /// batches. Finish it only while every planned cue is visible. A distant seek
+  /// or a staggered window still goes through the normal active-set planner.
+  void finishDue(int ms, TextAtlas atlas) {
+    if (_next == 0 || ms < _lastStart || ms >= _firstEnd) return;
+    appPerformance.measureSync(Operation.danmakuLayout, () {
+      while (_next < _pages.length && atlas.prime(_pages[_next])) {
+        _next++;
+      }
+    });
+  }
 
   void reset() {
     _first = null;
@@ -140,7 +154,9 @@ final class TextPreloader {
       if (cue.special != null || atlas.scale <= 0) {
         _labels.resolve(style);
       } else if (preload && !atlas.contains(style)) {
+        if (_first == null || cue.end < _firstEnd) _firstEnd = cue.end;
         _first ??= cue.progress;
+        _lastStart = cue.progress;
         if (_order.add(style)) batch.add(style);
         if (batch.length == (_dense ? 8 : 1)) flush();
         if (_full) break;

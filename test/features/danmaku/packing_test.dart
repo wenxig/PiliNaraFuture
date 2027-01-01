@@ -204,6 +204,38 @@ void main() {
     }
   });
 
+  test('lookahead grows pages before dropping copies or resolution', () {
+    final styles = List.generate(6, (i) => _style('row $i'));
+    final order = _order([
+      for (final i in [0, 1, 2, 1, 3, 1, 4, 1, 5, 1]) styles[i],
+    ]);
+    final job = LabelPackingTask(
+      {for (final style in styles) style: row(style, 1900, 110)},
+      order: order,
+      scale: 1,
+      stroke: 0,
+      budget: 6 << 20,
+      incremental: true,
+    );
+    LabelPacking? packed;
+    while (packed == null) {
+      packed = job.run(pause: () => true);
+    }
+    expect(packed.scale, 1);
+    expect(packed.bytes, lessThanOrEqualTo(6 << 20));
+    expect(
+      packed.pages.map((p) => p.cells.map((c) => styles.indexOf(c.style))),
+      [
+        [0, 1, 2, 3],
+        [4, 1, 5],
+      ],
+    );
+    expect(
+      packed.pages.map((p) => p.height),
+      everyElement(lessThanOrEqualTo(512)),
+    );
+  });
+
   test('page-local duplicates never evict a distinct style to fit', () {
     final a = _style('a'), b = _style('b'), c = _style('c'), d = _style('d');
     final order = [a, b, b, c, b, b, d];

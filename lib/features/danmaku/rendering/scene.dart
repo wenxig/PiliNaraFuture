@@ -60,6 +60,7 @@ final class FullDanmakuScene {
     final keep = _preloader.covers(ms);
     final changed = _timeline.advance(ms, retainLookahead: keep);
     if (changed) {
+      if (!keep) _preloader.finishDue(ms, _atlas);
       _atlas.prepare(_timeline.active, _labels, _preloader.rows);
     }
     if (!keep && _preloader.pending > 0) _preloader.reset();

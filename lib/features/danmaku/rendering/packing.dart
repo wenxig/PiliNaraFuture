@@ -133,7 +133,8 @@ final class LabelPackingTask {
        _packing = LabelPacking._(scale);
 
   static const _chunk = 256;
-  final int _unique, _height, budget;
+  final int _unique, budget;
+  int _height;
   final double scale, stroke;
   final Map<LabelStyle, LabelRow> _rows;
   final Iterator<LabelStyle> _styles;
@@ -196,6 +197,14 @@ final class LabelPackingTask {
     final density = _packing.scale;
     if (_fallback case final fallback?) {
       if (bytes <= budget) return _packing;
+      // Small uploads are good for frame pacing, but split frequent text
+      // across more pages. Try fewer boundaries before sacrificing detail
+      // or falling back to one sprite per style and many page switches.
+      if (_height < LabelPage._maxHeight) {
+        _height *= 2;
+        _restart(density);
+        return null;
+      }
       // Under pressure try at most one more eighth of a pixel per logical
       // pixel, and only if a previous trial already required a reduction.
       if (density != fallback.scale || density >= scale || density <= 1) {
