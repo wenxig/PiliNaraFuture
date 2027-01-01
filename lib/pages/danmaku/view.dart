@@ -59,7 +59,12 @@ class PlDanmaku extends StatelessWidget {
               : const SizedBox.shrink())
         : _InteractiveDanmaku(
             this,
-            key: ValueKey(playerController.danmakuMergeRevision.value),
+            key: ValueKey((
+              playerController,
+              cid,
+              isFileSource,
+              playerController.danmakuMergeRevision.value,
+            )),
           ),
   );
 
@@ -78,7 +83,6 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
 
   late final PlDanmakuController _plDanmakuController;
   DanmakuController<DanmakuExtra>? _controller;
-  int latestAddedPosition = -1;
   bool _loggedEarlySpecialDanmaku = false;
 
   @override
@@ -152,25 +156,14 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
 
   @pragma('vm:notify-debugger-on-exception')
   void videoPositionListen(Duration position) {
-    if (_controller == null || !playerController.enableShowDanmaku.value) {
+    if (_controller == null ||
+        !playerController.enableShowDanmaku.value ||
+        (!playerController.showDanmaku && !widget.config.isPipMode)) {
+      _plDanmakuController.suspend();
       return;
     }
-
-    if (!playerController.showDanmaku && !widget.config.isPipMode) {
-      return;
-    }
-
-    if (!playerController.playerStatus.isPlaying) {
-      return;
-    }
-
-    int currentPosition = position.inMilliseconds;
-    currentPosition -= currentPosition % 100; //取整百的毫秒数
-    if (currentPosition == latestAddedPosition) {
-      return;
-    }
-    latestAddedPosition = currentPosition;
-
+    if (!playerController.playerStatus.isPlaying) return;
+    final currentPosition = position.inMilliseconds;
     List<DanmakuElem>? currentDanmakuList = _plDanmakuController
         .getCurrentDanmaku(currentPosition);
     if (currentDanmakuList != null) {

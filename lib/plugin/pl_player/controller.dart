@@ -4,9 +4,9 @@ import 'dart:math' show max, min;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -529,6 +529,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late RuleFilter filters = Pref.danmakuFilterRule;
   // 关联弹幕控制器
   DanmakuController<DanmakuExtra>? danmakuController;
+
+  int _danmakuRevision = 0;
+  int get danmakuRevision => _danmakuRevision;
+  void resetDanmakuClock() {
+    _danmakuRevision++;
+    danmakuController?.clear();
+  }
 
   (int, int)? _danmakuLikeScope;
   final _videoDanmaku = <int, VideoDanmaku>{};
@@ -1614,7 +1621,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     isBuffering.value = false;
     position.value = seekTo?.inSeconds ?? 0;
     buffered.value = 0;
-    danmakuController?.clear();
+    resetDanmakuClock();
 
     var player = _videoPlayerController;
 
@@ -2042,7 +2049,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     final active = _session.seek.begin();
     _progress.anchor(position);
 
-    danmakuController?.clear();
+    resetDanmakuClock();
     try {
       await player.seekMedia(position);
       if (active() && identical(player, _videoPlayerController)) {

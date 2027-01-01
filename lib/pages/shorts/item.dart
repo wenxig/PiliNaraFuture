@@ -238,6 +238,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
           if (now - _lastLoopAt < 1000) return;
           _lastLoopAt = now;
           try {
+            dm.resetDanmakuClock();
             player
               ..seekMedia(Duration.zero)
               ..play();
@@ -382,6 +383,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     _position.value = Duration(milliseconds: ms);
     if (_scrubbing) return;
     try {
+      _danmaku?.resetDanmakuClock();
       player.seekMedia(Duration(milliseconds: ms));
     } catch (_) {}
   }
@@ -909,6 +911,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
             onHorizontalDragEnd: (_) {
               if (!_scrubbing) return;
               _scrubbing = false;
+              _danmaku?.resetDanmakuClock();
               _player?.seekMedia(_position.value);
             },
             onHorizontalDragUpdate: (d) {

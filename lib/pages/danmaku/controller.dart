@@ -1,5 +1,4 @@
 import 'dart:async' show unawaited;
-import 'dart:collection';
 import 'dart:math' show log;
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +7,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/danmaku/application/merge_buffer.dart';
+import 'package:pilinarafuture/features/danmaku/application/playhead.dart';
 import 'package:pilinarafuture/features/danmaku/application/scheduler.dart';
 import 'package:pilinarafuture/features/danmaku/application/viewer.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
@@ -63,7 +63,7 @@ class PlDanmakuController {
   String? get _sender =>
       activeAccounts.main.isLogin ? _plPlayerController.midHash : null;
 
-  final Map<int, List<DanmakuElem>> _dmSegMap = HashMap();
+  final _head = DanmakuPlayhead<DanmakuElem>();
   late final DanmakuScheduler _scheduler = DanmakuScheduler(
     read: (i) => _plPlayerController.segments.read(_cid, i),
     received: (i, response) async {
@@ -140,7 +140,7 @@ class PlDanmakuController {
       _buffer.close();
       _mergeWorker.cancelOwner(_workerOwnerId);
     }
-    _dmSegMap.clear();
+    _head.clear();
   }
 
   void scheduleInitialSegment(int index) {
@@ -162,12 +162,19 @@ class PlDanmakuController {
     _lastLikeWindow = null;
 
     for (final element in elems) {
-      final pos = element.progress ~/ 100;
-      (_dmSegMap[pos] ??= []).add(element);
+      _head.add(element.progress, element);
     }
   }
 
+  void suspend() => _head.reset();
+
   List<DanmakuElem>? getCurrentDanmaku(int progress) {
+    final range = _head.advance(
+      progress,
+      revision: _plPlayerController.danmakuRevision,
+      rate: _plPlayerController.playbackSpeed,
+    );
+    if (range == null) return null;
     final int segmentIndex = DanmakuSegment.indexAt(progress);
     if (_isFileSource) {
       initFileDmIfNeeded();
@@ -184,12 +191,12 @@ class PlDanmakuController {
       );
     }
 
-    final tick = progress ~/ 100;
+    final tick = range.last;
     if (activeAccounts.main.isLogin && _lastLikeWindow != tick ~/ 50) {
       _lastLikeWindow = tick ~/ 50;
       unawaited(_loadLikeWindow(tick).catchError(Utils.reportError));
     }
-    return _dmSegMap[tick];
+    return _head.read(range);
   }
 
   VideoDanmaku metadataFor(DanmakuElem e) => _plPlayerController.videoDanmaku(
@@ -208,7 +215,7 @@ class PlDanmakuController {
     final account = activeAccounts.main;
     final items = <VideoDanmaku>[];
     for (var i = tick; i < tick + 100; i++) {
-      final elems = _dmSegMap[i];
+      final elems = _head.at(i);
       if (elems == null) continue;
       for (final e in elems) {
         final item = metadataFor(e);
