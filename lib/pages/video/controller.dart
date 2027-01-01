@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert' show jsonDecode;
 import 'dart:io';
-import 'dart:math' show Random, min;
+import 'dart:math' show min;
 
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show Options;
@@ -31,6 +31,8 @@ import 'package:pilinarafuture/features/segments/application/preview.dart';
 import 'package:pilinarafuture/features/subtitles/application/library.dart';
 import 'package:pilinarafuture/features/subtitles/application/session.dart';
 import 'package:pilinarafuture/features/subtitles/data/source.dart';
+import 'package:pilinarafuture/features/video/application/media_queue.dart';
+import 'package:pilinarafuture/features/video/data/media_page.dart';
 import 'package:pilinarafuture/features/video/presentation/related.dart';
 import 'package:pilinarafuture/features/video/presentation/stream_addresses.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
@@ -45,7 +47,6 @@ import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/observe_load.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
-import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
@@ -134,7 +135,9 @@ class VideoDetailController extends ViewModel
       (throw StateError('Offline playback requires a download library.'));
   int? visitId;
   final Map args;
-  late String bvid;
+  final _bvid = signal('');
+  String get bvid => _bvid.peek();
+  set bvid(String value) => _bvid.value = value;
   late int aid;
   late final Signal<int> cid;
   int? epId;
@@ -253,15 +256,11 @@ class VideoDetailController extends ViewModel
   late BiliDownloadEntryInfo entry;
   @override
   late bool isFileSource;
-  late ListOrder _listOrder = ListOrder.asc;
-  ListOrder get listOrder => _listOrder;
-  static final _random = Random();
-  List<int> _shuffledPages = [];
-  int _shufflePageIdx = 0;
-  late final ListSignal<MediaListItemModel> mediaList = ListSignal(
-    <MediaListItemModel>[],
-  );
-  late String watchLaterTitle;
+  String get watchLaterTitle =>
+      args['favTitle'] ?? tr('pages.video.medialist.view.text_5d2cb017');
+  MediaQueue? _mediaQueue;
+  ListOrder get listOrder => _mediaQueue?.window.value.order ?? ListOrder.asc;
+  MediaRows get mediaList => _mediaQueue?.window.value.items ?? const [];
 
   // 三点菜单「应用内画中画」的触发入口，由视频页 State 绑定：
   // 小窗流程依赖页面的路由生命周期（pop 收起），controller 自身无法发起
@@ -646,9 +645,21 @@ class VideoDetailController extends ViewModel
     if (isFileSource) {
       initFileSource(args['entry']);
     } else if (isPlayAll) {
-      watchLaterTitle = args['favTitle'];
-      _listOrder = args['desc'] == true ? ListOrder.desc : ListOrder.asc;
-      getMediaList();
+      _mediaQueue = MediaQueue(
+        account: () => activeAccounts.main,
+        read: MediaPageReader(
+          type: args['mediaType'] ?? sourceType.mediaType!,
+          id: args['mediaId'] ?? -1,
+          sort: args['sortField'] ?? 1,
+        ).call,
+        current: () => _bvid.value,
+        count: args['count'],
+        initial: args['desc'] == true ? ListOrder.desc : ListOrder.asc,
+        continueAt: args['oid'],
+        withCurrent: args['isContinuePlaying'] == true,
+        failed: (error) => error.toast(),
+      );
+      unawaited(getMediaList());
     }
 
     selectedTab = Pref.defaultShowComment || _openComment ? 1 : 0;
@@ -658,206 +669,74 @@ class VideoDetailController extends ViewModel
     }
   }
 
-  Future<void> getMediaList({
-    bool isReverse = false,
-    bool isLoadPrevious = false,
-    int? pn,
-  }) async {
-    final count = args['count'];
-    if (!isReverse && !isLoadPrevious) {
-      if (_listOrder.isShuffle && pn == null) {
-        // shuffle mode load-more: use next page from shuffled sequence
-        pn = _nextShufflePage();
-        if (pn == null) return;
-      } else if (count != null && mediaList.length >= count) {
+  Future<void> getMediaList() => _mediaQueue?.next() ?? Future.value();
+
+  bool get canLoadMedia => _mediaQueue?.window.peek().hasNext ?? false;
+
+  Future<bool> _removeMedia(MediaListItemModel item) async {
+    if (item.aid == null) return false;
+    if (sourceType == SourceType.watchLater) {
+      return (await removeFromWatchLater(aids: item.aid!)).isSuccess;
+    }
+    final res = await FavHttp.favVideo(
+      resources: '${item.aid}:${item.type}',
+      delIds: '${args['mediaId']}',
+    );
+    if (!disposed) {
+      if (res.isSuccess) {
+        SmartDialog.showToast(tr('pages.video.controller.showtoast_dca60869'));
+      } else {
+        res.toast();
+      }
+    }
+    return res.isSuccess;
+  }
+
+  Future<void> showMediaListPanel(BuildContext context) async {
+    final queue = _mediaQueue;
+    if (queue == null) return;
+    if (mediaList.isEmpty) {
+      final current = guardSource();
+      await queue.next();
+      if (!current() ||
+          !context.mounted ||
+          ModalRoute.isCurrentOf(context) != true ||
+          mediaList.isEmpty) {
         return;
       }
     }
-    final isShufflePn = pn != null;
-    final res = await UserHttp.getMediaList(
-      type: args['mediaType'] ?? sourceType.mediaType,
-      bizId: args['mediaId'] ?? -1,
-      ps: 20,
-      direction: isLoadPrevious ? true : false,
-      pn: pn,
-      oid: isShufflePn
-          ? null
-          : isReverse
-          ? null
-          : mediaList.isEmpty
-          ? args['isContinuePlaying'] == true
-                ? args['oid']
-                : null
-          : isLoadPrevious
-          ? mediaList.first.aid
-          : mediaList.last.aid,
-      otype: isShufflePn
-          ? null
-          : isReverse
-          ? null
-          : mediaList.isEmpty
-          ? null
-          : isLoadPrevious
-          ? mediaList.first.type
-          : mediaList.last.type,
-      desc: _listOrder.isDesc,
-      sortField: args['sortField'] ?? 1,
-      withCurrent: mediaList.isEmpty && args['isContinuePlaying'] == true
-          ? true
-          : false,
-    );
-    if (res case Success(:final response)) {
-      if (response.mediaList.isNotEmpty) {
-        if (isReverse) {
-          mediaList.value = response.mediaList;
-          if (_listOrder.isShuffle) {
-            mediaList.shuffle();
-          }
-          for (final item in mediaList) {
-            if (item.cid != null) {
-              try {
-                ugcIntroCtr.onChangeEpisode(item);
-              } catch (_) {}
-              break;
-            }
-          }
-        } else if (isLoadPrevious) {
-          mediaList.insertAll(0, response.mediaList);
-        } else if (_listOrder.isShuffle) {
-          _shuffleInsert(response.mediaList);
-        } else {
-          mediaList.addAll(response.mediaList);
-        }
-      }
-    } else {
-      res.toast();
-    }
-  }
-
-  void _shuffleInsert(List<MediaListItemModel> newItems) {
-    if (newItems.isEmpty) return;
-    final currentIdx = mediaList.indexWhere((e) => e.bvid == bvid);
-    final insertStart = currentIdx < 0 ? 0 : currentIdx + 1;
-    // Positions: insertStart..mediaList.length (inclusive, "append" is valid)
-    final available = mediaList.length - insertStart + 1;
-    final pickCount = newItems.length.clamp(0, available);
-    final range = List.generate(available, (i) => insertStart + i);
-    // Fisher-Yates partial shuffle for unique positions
-    for (int i = 0; i < pickCount; i++) {
-      final j = i + _random.nextInt(range.length - i);
-      final temp = range[i];
-      range[i] = range[j];
-      range[j] = temp;
-    }
-    final positions = range.sublist(0, pickCount)..sort();
-    // Insert back-to-front to preserve earlier indices
-    for (int i = pickCount - 1; i >= 0; i--) {
-      mediaList.insert(positions[i], newItems[i]);
-    }
-  }
-
-  void _initShufflePages() {
-    final count = args['count'];
-    if (count == null || count <= 0) {
-      _shuffledPages = [1];
-      _shufflePageIdx = 0;
-      return;
-    }
-    final totalPages = (count / 20).ceil();
-    _shuffledPages = List.generate(totalPages, (i) => i + 1);
-    _shuffledPages.shuffle(_random);
-    // Ensure first page has enough items to trigger load-more
-    final firstPageLastItem = count - (totalPages - 1) * 20;
-    if (_shuffledPages[0] == totalPages && firstPageLastItem < 2) {
-      for (int i = 1; i < _shuffledPages.length; i++) {
-        if (_shuffledPages[i] != totalPages) {
-          final temp = _shuffledPages[0];
-          _shuffledPages[0] = _shuffledPages[i];
-          _shuffledPages[i] = temp;
-          break;
-        }
-      }
-    }
-    _shufflePageIdx = 0;
-  }
-
-  int? _nextShufflePage() {
-    if (_shufflePageIdx >= _shuffledPages.length) return null;
-    return _shuffledPages[_shufflePageIdx++];
-  }
-
-  // 稍后再看面板展开
-  void showMediaListPanel(BuildContext context) {
-    if (mediaList.isNotEmpty) {
-      Widget panel() => MediaListPanel(
-        mediaList: mediaList,
-        onChangeEpisode: (episode, {bool manual = false}) async {
-          try {
-            return await ugcIntroCtr.onChangeEpisode(episode, manual: manual);
-          } catch (_) {}
-          return false;
-        },
-        panelTitle: watchLaterTitle,
-        bvid: bvid,
-        count: args['count'],
-        loadMoreMedia: getMediaList,
-        listOrder: _listOrder,
-        onReverse: () {
-          _listOrder = _listOrder.next;
-          if (_listOrder.isShuffle) {
-            _initShufflePages();
-            final pn = _nextShufflePage();
-            getMediaList(isReverse: true, pn: pn);
-          } else {
-            _shuffledPages = [];
-            _shufflePageIdx = 0;
-            getMediaList(isReverse: true);
-          }
-        },
-        loadPrevious: args['isContinuePlaying'] == true
-            ? () => getMediaList(isLoadPrevious: true)
-            : null,
-        onDelete:
-            sourceType == SourceType.watchLater ||
-                (sourceType == SourceType.fav && args['isOwner'] == true)
-            ? (item, index) async {
-                if (sourceType == SourceType.watchLater) {
-                  final res = await removeFromWatchLater(aids: item.aid!);
-                  if (res.isSuccess) {
-                    mediaList.removeAt(index);
-                  }
-                } else {
-                  final res = await FavHttp.favVideo(
-                    resources: '${item.aid}:${item.type}',
-                    delIds: '${args['mediaId']}',
-                  );
-                  if (res.isSuccess) {
-                    mediaList.removeAt(index);
-                    SmartDialog.showToast(
-                      tr('pages.video.controller.showtoast_dca60869'),
-                    );
-                  } else {
-                    res.toast();
-                  }
-                }
+    final editable =
+        sourceType == SourceType.watchLater ||
+        sourceType == SourceType.fav && args['isOwner'] == true;
+    final owner = activeAccounts.main;
+    Widget panel() => MediaListPanel(
+      queue: queue,
+      panelTitle: watchLaterTitle,
+      onChangeEpisode: ugcIntroCtr.onChangeEpisode,
+      onReverse: () => queue.rotate(
+        active: guardSource(),
+        play: (item) => ugcIntroCtr.onChangeEpisode(item),
+      ),
+      onDelete: editable
+          ? (item) {
+              if (!disposed && identical(owner, activeAccounts.main)) {
+                unawaited(queue.remove(item, () => _removeMedia(item)));
               }
-            : null,
+            }
+          : null,
+    );
+    if (plPlayerController.isFullScreen.value || showVideoSheet) {
+      showVideoBottomSheet(
+        context,
+        child: plPlayerController.darkVideoPage
+            ? Theme(data: appTheme.darkTheme, child: panel())
+            : panel(),
       );
-      if (plPlayerController.isFullScreen.value || showVideoSheet) {
-        showVideoBottomSheet(
-          context,
-          child: plPlayerController.darkVideoPage
-              ? Theme(data: appTheme.darkTheme, child: panel())
-              : panel(),
-        );
-      } else {
-        childKey.currentState?.showBottomSheet(
-          constraints: const BoxConstraints(),
-          (context) => panel(),
-        );
-      }
     } else {
-      getMediaList();
+      childKey.currentState?.showBottomSheet(
+        constraints: const BoxConstraints(),
+        (context) => panel(),
+      );
     }
   }
 
@@ -2086,7 +1965,7 @@ class VideoDetailController extends ViewModel
   void updateMediaListHistory(int aid) {
     if (args['sortField'] != null) {
       VideoHttp.medialistHistory(
-        desc: _listOrder.isDesc ? 1 : 0,
+        desc: listOrder.isDesc ? 1 : 0,
         oid: aid,
         upperMid: args['mediaId'],
       );
@@ -2120,6 +1999,7 @@ class VideoDetailController extends ViewModel
   }
 
   void _disposeOwnedResources() {
+    _mediaQueue?.close();
     _intro?.dispose();
     _intro = null;
     _related?.dispose();

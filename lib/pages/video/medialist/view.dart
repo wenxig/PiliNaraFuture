@@ -13,6 +13,7 @@ import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/features/video/application/media_queue.dart';
 import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
@@ -22,35 +23,24 @@ import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
-import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 
 class MediaListPanel extends CommonSlidePage {
   const MediaListPanel({
     super.key,
-    required this.mediaList,
+    required this.queue,
     required this.onChangeEpisode,
     this.panelTitle,
-    required this.bvid,
-    required this.loadMoreMedia,
-    required this.count,
-    required this.listOrder,
     required this.onReverse,
-    required this.loadPrevious,
     this.onDelete,
   });
 
-  final ListSignal<MediaListItemModel> mediaList;
+  final MediaQueue queue;
   final Future<bool> Function(BaseEpisodeItem episode, {bool manual})
   onChangeEpisode;
   final String? panelTitle;
-  final String bvid;
-  final VoidCallback loadMoreMedia;
-  final int? count;
-  final ListOrder listOrder;
   final VoidCallback onReverse;
-  final RefreshCallback? loadPrevious;
-  final void Function(MediaListItemModel item, int index)? onDelete;
+  final ValueChanged<MediaListItemModel>? onDelete;
 
   @override
   State<MediaListPanel> createState() => _MediaListPanelState();
@@ -61,18 +51,21 @@ class _MediaListPanelState extends State<MediaListPanel>
   @override
   final scrollController = ScrollController();
   @override
-  late final int itemIndex;
+  int get itemIndex {
+    final bvid = widget.queue.current();
+    return max(
+      0,
+      widget.queue.window.peek().items.indexWhere((item) => item.bvid == bvid),
+    );
+  }
+
   @override
-  int get itemCount => widget.mediaList.length;
+  int get itemCount => widget.queue.window.peek().items.length;
+  MediaRows? _prefetched;
 
   @override
   void initState() {
     super.initState();
-    final bvid = widget.bvid;
-    itemIndex = max(
-      0,
-      widget.mediaList.indexWhere((item) => item.bvid == bvid),
-    );
     if (itemIndex > 0) {
       WidgetsBinding.instance.addPostFrameCallback(jumpToCurrent);
     }
@@ -111,8 +104,8 @@ class _MediaListPanelState extends State<MediaListPanel>
                 ),
                 iconButton(
                   iconSize: 20,
-                  tooltip: widget.listOrder.label,
-                  icon: switch (widget.listOrder) {
+                  tooltip: widget.queue.window.peek().order.label,
+                  icon: switch (widget.queue.window.peek().order) {
                     ListOrder.desc => const Icon(MdiIcons.sortDescending),
                     ListOrder.shuffle => const Icon(Icons.shuffle),
                     _ => const Icon(MdiIcons.sortAscending),
@@ -139,47 +132,55 @@ class _MediaListPanelState extends State<MediaListPanel>
   }
 
   @override
-  Widget buildList() {
-    return widget.loadPrevious != null
-        ? AppRefresh(onRefresh: widget.loadPrevious!, child: _buildList())
-        : _buildList();
-  }
-
-  Widget _buildList() {
-    final showDelBtn = widget.onDelete != null && widget.mediaList.length > 1;
-    return CustomScrollView(
-      controller: scrollController,
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [
-        SliverPadding(
-          padding: EdgeInsets.only(
-            top: EpisodeLayout.top,
-            bottom:
-                MediaQuery.viewPaddingOf(context).bottom + EpisodeLayout.bottom,
-          ),
-          sliver: SignalBuilder(
-            builder: (_) => SliverFixedExtentList.builder(
+  Widget buildList() => SignalBuilder(
+    builder: (context) {
+      final view = widget.queue.window.value;
+      final items = view.items;
+      final bvid = widget.queue.current();
+      final list = CustomScrollView(
+        controller: scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.only(
+              top: EpisodeLayout.top,
+              bottom:
+                  MediaQuery.viewPaddingOf(context).bottom +
+                  EpisodeLayout.bottom,
+            ),
+            sliver: SliverFixedExtentList.builder(
               itemExtent: EpisodeLayout.single,
-              itemCount: widget.mediaList.length,
+              itemCount: items.length,
               itemBuilder: (context, index) {
-                if (index == widget.mediaList.length - 1 &&
-                    (widget.count == null ||
-                        widget.mediaList.length < widget.count!)) {
-                  widget.loadMoreMedia();
+                if (index == items.length - 1 &&
+                    view.hasNext &&
+                    !identical(_prefetched, items)) {
+                  _prefetched = items;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted &&
+                        identical(items, widget.queue.window.peek().items)) {
+                      widget.queue.next();
+                    }
+                  });
                 }
-                final item = widget.mediaList[index];
-                final isCurr = item.bvid == widget.bvid;
-                return _buildItem(index, item, isCurr, showDelBtn);
+                final item = items[index];
+                return _buildItem(
+                  item,
+                  item.bvid == bvid,
+                  widget.onDelete != null && items.length > 1,
+                );
               },
             ),
           ),
-        ),
-      ],
-    );
-  }
+        ],
+      );
+      return widget.queue.withCurrent && !view.order.isShuffle
+          ? AppRefresh(onRefresh: widget.queue.previous, child: list)
+          : list;
+    },
+  );
 
   Widget _buildItem(
-    int index,
     MediaListItemModel item,
     bool isCurr,
     bool showDelBtn,
@@ -253,7 +254,7 @@ class _MediaListPanelState extends State<MediaListPanel>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              item.title!,
+                              item.title ?? '',
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -278,7 +279,7 @@ class _MediaListPanelState extends State<MediaListPanel>
                             ],
                             const Spacer(),
                             Text(
-                              item.upper!.name!,
+                              item.upper?.name ?? '',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -286,7 +287,7 @@ class _MediaListPanelState extends State<MediaListPanel>
                                 color: theme.colorScheme.outline,
                               ),
                             ),
-                            if (item.type == 2) ...[
+                            if (item.type == 2 && item.cntInfo != null) ...[
                               const SizedBox(height: 3),
                               Row(
                                 spacing: 8,
@@ -319,9 +320,9 @@ class _MediaListPanelState extends State<MediaListPanel>
                         title: Text(
                           tr('pages.video.medialist.view.text_d0bf4b3a'),
                         ),
-                        onConfirm: () => widget.onDelete!(item, index),
+                        onConfirm: () => widget.onDelete!(item),
                       ),
-                      onLongPress: () => widget.onDelete!(item, index),
+                      onLongPress: () => widget.onDelete!(item),
                       child: Padding(
                         padding: const EdgeInsets.all(9),
                         child: Icon(

@@ -532,11 +532,22 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           case PlayRepeat.listCycle:
           case PlayRepeat.autoPlayRelated:
             if (!introController.nextPlay()) {
-              if (videoDetailController.listOrder.isShuffle &&
-                  videoDetailController.isPlayAll) {
+              if (videoDetailController.isPlayAll &&
+                  videoDetailController.canLoadMedia &&
+                  videoDetailController.listOrder.isShuffle) {
                 exitFlag = false;
+                final current = videoDetailController.guardSource();
+                final intro = introController;
                 videoDetailController.getMediaList().then((_) {
-                  introController.nextPlay();
+                  if (current() &&
+                      !intro.disposed &&
+                      intro
+                          .videoDetailCtr
+                          .plPlayerController
+                          .playerStatus
+                          .isCompleted) {
+                    intro.nextPlay();
+                  }
                 });
               }
             } else {
