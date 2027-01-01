@@ -18,6 +18,7 @@ final class TextPreloader {
   final _order = LabelOrder();
   final _watch = Stopwatch();
   List<LabelPage> _pages = const [];
+  LabelPackingTask? _packing;
   int _next = 0, _bytes = 0;
   int? _first;
   int? _burstUs;
@@ -41,6 +42,7 @@ final class TextPreloader {
     _burstUs = null;
     _next = _bytes = 0;
     _pages = const [];
+    _packing = null;
     _order.clear();
     rows.clear();
     for (final layout in _temporary) {
@@ -58,29 +60,45 @@ final class TextPreloader {
       });
       return true;
     }
-    if (!timeline.hasUpcoming(horizon)) return false;
-    final preload = atlas.canPrefetch;
-    if (!_dense && preload && timeline.hasBurst(horizon)) {
-      _burstUs = burstBudgetUs(displayRefreshRate(PlatformDispatcher.instance));
-    }
-
+    if (_packing == null && !timeline.hasUpcoming(horizon)) return false;
+    _watch
+      ..reset()
+      ..start();
     appPerformance.measureSync(Operation.danmakuLayout, () {
-      appPerformance.measureSync(
-        Operation.danmakuShape,
-        () => _collect(timeline, horizon, labels, atlas, preload),
-      );
-      if (_order.length == 0) {
-        _burstUs = null;
-        return;
+      if (_packing == null) {
+        final preload = atlas.canPrefetch;
+        if (!_dense && preload && timeline.hasBurst(horizon)) {
+          _burstUs = burstBudgetUs(
+            displayRefreshRate(PlatformDispatcher.instance),
+          );
+        }
+        appPerformance.measureSync(
+          Operation.danmakuShape,
+          () => _collect(timeline, horizon, labels, atlas, preload),
+        );
+        if (_order.length == 0) {
+          _burstUs = null;
+          return;
+        }
+        if (!_full && timeline.hasUpcoming(horizon)) return;
+        _packing = atlas.plan(rows, _order);
+        if (_outOfTime()) return;
       }
-      // Enforce both entry and byte limits, even for pathological repeated
-      // strings. For sparse data do not wait for a distant cue before packing.
-      if (!_full && timeline.hasUpcoming(horizon)) return;
-      _pages = atlas.pack(rows, _order).pages;
-      if (_pages.isEmpty) reset();
+      final result = appPerformance.measureSync(
+        Operation.danmakuPacking,
+        () => _packing!.run(pause: _outOfTime),
+      );
+      if (result != null) {
+        _packing = null;
+        _pages = result.pages;
+        if (_pages.isEmpty) reset();
+      }
     });
+    _watch.stop();
     return true;
   }
+
+  bool _outOfTime() => _watch.elapsedMicroseconds >= (_burstUs ?? 1200);
 
   void _collect(
     CueTimeline timeline,
@@ -89,7 +107,6 @@ final class TextPreloader {
     TextAtlas atlas,
     bool preload,
   ) {
-    final budgetUs = _burstUs ?? 1200;
     final batch = <LabelStyle>{};
     void flush() {
       if (batch.isEmpty) return;
@@ -101,9 +118,6 @@ final class TextPreloader {
       batch.clear();
     }
 
-    _watch
-      ..reset()
-      ..start();
     for (var i = 0; i < (_dense ? 96 : 32); i++) {
       final cue = timeline.nextBefore(horizon);
       if (cue == null) break;
@@ -116,9 +130,8 @@ final class TextPreloader {
         if (batch.length == (_dense ? 8 : 1)) flush();
         if (_full) break;
       }
-      if (_watch.elapsedMicroseconds >= budgetUs) break;
+      if (_outOfTime()) break;
     }
     flush();
-    _watch.stop();
   }
 }

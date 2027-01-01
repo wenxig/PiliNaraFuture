@@ -64,17 +64,85 @@ void main() {
     expect(order.styles, [b]);
   });
 
+  test(
+    'pausing after every chunk leaves no partial or mixed-density pages',
+    () {
+      final styles = [for (var i = 0; i < 650; i++) _style('s$i')];
+      final order = _order([...styles, ...styles.reversed, ...styles]);
+      final rows = {
+        for (final (i, style) in styles.indexed)
+          style: row(style, i % 23 == 0 ? 1490 : 90 + i % 150.0, 25 + i % 3.0),
+      };
+      for (final budget in [2, 24, 64, 96]) {
+        LabelPackingTask task() => LabelPackingTask(
+          rows,
+          order: order,
+          scale: 2.625,
+          stroke: 1.75,
+          budget: budget << 20,
+          incremental: true,
+        );
+        final scheduled = task();
+        final expected = task().finish();
+        var pauses = 0;
+        LabelPacking? result;
+        do {
+          result = scheduled.run(
+            pause: () {
+              pauses++;
+              return true;
+            },
+          );
+        } while (result == null && pauses < 100);
+        expect(pauses, inInclusiveRange(4, 99));
+        expect(result!.scale, expected.scale);
+        expect(result.bytes, expected.bytes);
+        expect(
+          result.pages.map((p) => p.cells),
+          expected.pages.map((p) => p.cells),
+        );
+        expect(scheduled.finish(), same(result));
+      }
+    },
+  );
+
+  test('visible text can finish immediately from any intermediate trial', () {
+    final styles = [for (var i = 0; i < 320; i++) _style('w$i')];
+    final order = _order([...styles, ...styles]);
+    final rows = {for (final label in styles) label: row(label, 900, 20)};
+    LabelPackingTask task() => LabelPackingTask(
+      rows,
+      order: order,
+      scale: 2,
+      stroke: 1.5,
+      budget: 64 << 20,
+    );
+    final reference = task().finish();
+    for (var stop = 0; stop < 24; stop++) {
+      final job = task();
+      for (var i = 0; i < stop; i++) {
+        if (job.run(pause: () => true) != null) break;
+      }
+      final result = job.finish();
+      expect(
+        result.pages.map((p) => p.cells),
+        reference.pages.map((p) => p.cells),
+      );
+      expect(result.bytes, reference.bytes);
+    }
+  });
+
   test('page-local duplicates never evict a distinct style to fit', () {
     final a = _style('a'), b = _style('b'), c = _style('c'), d = _style('d');
     final order = [a, b, b, c, b, b, d];
     final styles = order.toSet();
-    LabelPacking fit(int budget) => LabelPacking.fit(
+    LabelPacking fit(int budget) => LabelPackingTask(
       {for (final style in styles) style: row(style, 1900, 480)},
       order: _order(order),
       scale: 1,
       stroke: 0,
       budget: budget,
-    );
+    ).finish();
     final spare = fit(24 << 20);
     expect(spare.pages.map((p) => p.cells.map((c) => c.style)), [
       [a, b],
@@ -96,13 +164,13 @@ void main() {
       wide: row(wide, 1500, 25),
       huge: row(huge, 2500, 25),
     };
-    final fit = LabelPacking.fit(
+    final fit = LabelPackingTask(
       rows,
       order: _order(rows.keys),
       scale: 2,
       stroke: 2,
       budget: 16 << 20,
-    );
+    ).finish();
     final cells = fit.pages.expand((p) => p.cells);
     expect(cells.map((c) => c.style), [short, wide]);
     expect(cells.first.scale, 2);

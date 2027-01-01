@@ -113,20 +113,17 @@ final class TextAtlas {
     return true;
   }
 
-  LabelPacking pack(
+  LabelPackingTask plan(
     Map<LabelStyle, LabelRow> rows,
     LabelOrder order, {
     int? available,
-  }) => appPerformance.measureSync(
-    Operation.danmakuPacking,
-    () => LabelPacking.fit(
-      rows,
-      order: order,
-      scale: scale,
-      stroke: stroke,
-      budget: available ?? budget - _bytes,
-      incremental: available == null,
-    ),
+  }) => LabelPackingTask(
+    rows,
+    order: order,
+    scale: scale,
+    stroke: stroke,
+    budget: available ?? budget - _bytes,
+    incremental: available == null,
   );
 
   void _populate(
@@ -145,7 +142,10 @@ final class TextAtlas {
         Operation.danmakuShape,
         () => labels.shape(order.styles, temporary, prepared: prepared),
       );
-      final packing = pack(rows, order, available: available);
+      final packing = appPerformance.measureSync(
+        Operation.danmakuPacking,
+        () => plan(rows, order, available: available).finish(),
+      );
       for (final page in packing.pages) {
         if (page.bytes > budget) break;
         if (_bytes + page.bytes > budget) {

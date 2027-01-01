@@ -113,83 +113,112 @@ final class LabelPacking {
     }
     return (width: width, height: height, scale: scale, padding: padding);
   }
+}
 
-  /// Pack distinct labels first. Texture switches cost more than duplicate
-  /// glyphs in a dense burst, but duplicate cells must never displace another
-  /// label. Accept the page-local alternative only when it fits in full.
-  static LabelPacking fit(
-    Map<LabelStyle, LabelRow> rows, {
+/// The same operation serves visible and future cues. The look-ahead queue can
+/// pause between chunks, while the visible path runs to completion. The task
+/// borrows a stable order and row map, and never publishes an unfinished page.
+final class LabelPackingTask {
+  LabelPackingTask(
+    this._rows, {
     required LabelOrder order,
-    required double scale,
-    required double stroke,
-    required int budget,
+    required this.scale,
+    required this.stroke,
+    required this.budget,
     bool incremental = false,
-  }) {
-    // Smaller uploads keep look-ahead work spread across display frames.
-    final height = incremental
-        ? LabelPage._maxHeight ~/ 4
-        : LabelPage._maxHeight;
-    final sources = [
-      for (final style in order.styles) _Source(style, rows[style]!),
-    ];
-    LabelPacking unique(double density) =>
-        _pack(sources, density, stroke, height);
-    var packing = unique(scale);
-    while (packing.bytes > budget && packing.scale > 1) {
-      final ratio = math.sqrt(budget / packing.bytes);
-      final next = (packing.scale * ratio * 8).floor() / 8;
-      packing = unique(math.max(1, next));
+  }) : _styles = order.styles.iterator,
+       _unique = order.styles.length,
+       _indices = order._indices,
+       _height = incremental ? LabelPage._maxHeight ~/ 4 : LabelPage._maxHeight,
+       _packing = LabelPacking._(scale);
+
+  static const _chunk = 256;
+  final int _unique, _height, budget;
+  final double scale, stroke;
+  final Map<LabelStyle, LabelRow> _rows;
+  final Iterator<LabelStyle> _styles;
+  final List<int> _indices;
+  final _sources = <_Source>[];
+  LabelPacking _packing;
+  LabelPacking? _fallback, _result;
+  late LabelPage _page = LabelPage._(_height);
+  int _cursor = 0, _committed = 0;
+
+  LabelPacking finish() => run(pause: () => false)!;
+
+  LabelPacking? run({required bool Function() pause}) {
+    while (_result == null) {
+      _result = _step();
+      if (_result == null && pause()) break;
     }
-    if (order.length == sources.length ||
-        packing.pages.length <= 1 ||
-        packing.bytes > budget) {
-      return packing;
-    }
-    // A pressure-limited atlas can trade at most one more eighth of a
-    // texel per logical pixel for a single pass in the original paint order.
-    for (final density in [
-      packing.scale,
-      if (packing.scale < scale && packing.scale > 1) packing.scale - .125,
-    ]) {
-      final local = _pack(
-        sources,
-        density,
-        stroke,
-        height,
-        indices: order._indices,
-        limit: budget,
-      );
-      if (local.bytes <= budget) return local;
-    }
-    return packing;
+    return _result;
   }
 
-  static LabelPacking _pack(
-    List<_Source> sources,
-    double scale,
-    double stroke,
-    int height, {
-    List<int>? indices,
-    int? limit,
-  }) {
-    final packing = LabelPacking._(scale);
-    var page = LabelPage._(height);
-    var committed = 0;
-    final count = indices?.length ?? sources.length;
-    for (var i = 0; i < count; i++) {
-      final source = sources[indices?[i] ?? i];
-      if (identical(source.page, page)) continue;
-      final slot = _slot(source.row.bounds, scale, stroke);
-      if (slot == null) continue;
-      if (!page._insert(source.style, source.row, slot)) {
-        packing.pages.add(page);
-        committed += page.bytes;
-        if (limit != null && committed > limit) return packing;
-        page = LabelPage._(height).._insert(source.style, source.row, slot);
+  LabelPacking? _step() {
+    if (_sources.length < _unique) {
+      final end = math.min(_sources.length + _chunk, _unique);
+      while (_sources.length < end) {
+        _styles.moveNext();
+        final style = _styles.current;
+        _sources.add(_Source(style, _rows[style]!));
       }
-      source.page = page;
+      return null;
     }
-    if (page.cells.isNotEmpty) packing.pages.add(page);
-    return packing;
+    final local = _fallback != null;
+    final count = local ? _indices.length : _unique;
+    final end = math.min(_cursor + _chunk, count);
+    for (; _cursor < end; _cursor++) {
+      final source = _sources[local ? _indices[_cursor] : _cursor];
+      if (local && identical(source.page, _page)) continue;
+      final slot = LabelPacking._slot(
+        source.row.bounds,
+        _packing.scale,
+        stroke,
+      );
+      if (slot == null) continue;
+      if (!_page._insert(source.style, source.row, slot)) {
+        _packing.pages.add(_page);
+        _committed += _page.bytes;
+        if (local && _committed > budget) return _nextTrial();
+        _page = LabelPage._(_height).._insert(source.style, source.row, slot);
+      }
+      if (local) source.page = _page;
+    }
+    if (_cursor < count) return null;
+    if (_page.cells.isNotEmpty) _packing.pages.add(_page);
+    return _nextTrial();
+  }
+
+  /// Pack distinct labels first. Only try page-local replicas when all
+  /// originals fit. Never allow replicas to displace a distinct label.
+  LabelPacking? _nextTrial() {
+    final bytes = _packing.bytes;
+    final density = _packing.scale;
+    if (_fallback case final fallback?) {
+      if (bytes <= budget) return _packing;
+      // Under pressure try at most one more eighth of a pixel per logical
+      // pixel, and only if a previous trial already required a reduction.
+      if (density != fallback.scale || density >= scale || density <= 1) {
+        return fallback;
+      }
+      _restart(density - .125);
+    } else if (bytes > budget && density > 1) {
+      final next = (density * math.sqrt(budget / bytes) * 8).floor() / 8;
+      _restart(math.max(1, next));
+    } else if (_indices.length == _unique ||
+        _packing.pages.length <= 1 ||
+        bytes > budget) {
+      return _packing;
+    } else {
+      _fallback = _packing;
+      _restart(density);
+    }
+    return null;
+  }
+
+  void _restart(double density) {
+    _packing = LabelPacking._(density);
+    _page = LabelPage._(_height);
+    _cursor = _committed = 0;
   }
 }

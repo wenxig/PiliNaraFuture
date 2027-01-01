@@ -137,13 +137,14 @@ final class LabelCache {
       group.clear();
     }
 
+    final grouped = missing.length >= 8;
     for (final style in missing) {
       if (prepared?[style] case final row?) {
         results[style] = row;
         continue;
       }
       final text = style.text;
-      if (missing.length < 8 ||
+      if (!grouped ||
           style.colorful ||
           text.isEmpty ||
           text.trimRight().length != text.length ||
