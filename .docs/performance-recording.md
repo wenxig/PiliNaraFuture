@@ -72,6 +72,47 @@ dart tool/performance/compare.dart build/measure/before.json build/measure/after
 
 弹幕入口从本地视频第 29 秒开始打开，留一秒预热，第 30 秒开始入屏。首画面计时从发出打开指令前到独立视频输出的首帧信号，不含创建播放器的耗时。阶段在动画回调中按媒体位置确定，帧号在本帧绘制完成后读取。每个阶段应满足 `frames == expectedTimings`，有效绘制数大于零，且每次绘制的最小与最大不同 ID 数均等于样本大小。视频时钟两次更新间可能复用上一张弹幕图层，绘制次数与显示帧数分别记录。极端压力下冷段可能只提交一帧，必须同时查看最大值和样本量。
 
+### 连续换片与移动端视频复测
+
+使用 `tool/full_danmaku_benchmark.dart` 的 Profile 入口，构建时始终传入 `--dart-define=DM_BENCHMARK=true`。输入目录需要一份至少 40 秒的本地 `video.mp4`，以及同一视频的一组 `segment-数字.pb`。按文件名字典序读取分段，按 ID 去重后按原始进度选取 1–3 类。每条记录独立复制到第 30 秒，模拟同一帧入场。为隔离下载与转码开销，前后对照均复用相同文件。可用静音测试图案代替视频画面。
+
+```sh
+ffmpeg -nostdin -loglevel error -n -f lavfi -i testsrc2=size=480x360:rate=24 \
+  -an -t 45 -c:v libx264 -threads 1 -preset fast -crf 20 -g 24 \
+  -pix_fmt yuv420p -movflags +faststart video.mp4
+```
+
+桌面按[单条复测方法](full-danmaku-benchmark.md#复测)完成构建并设置 `DM_BENCH_DIR`，再使用以下参数。一次启动会按列表播放，下一轮反向，逐轮交替。只用一个样本、一轮时保留原有结果命名。多条样本按完成次序追加序号。请使用新目录，已存在的文件不会被覆盖。
+
+```sh
+export DM_SAMPLE=real-1000,real-2500,unique-5000,real-5000 DM_RENDERER=atlas
+export DM_ROUNDS=30 DM_PAUSE_MS=250 DM_LEAD_MS=3500
+build/macos/Build/Products/Profile/PiliNaraFuture.app/Contents/MacOS/PiliNaraFuture
+```
+
+每段结束先卸载视频和画布，释放计时器、布局与播放器，再等待 `DM_PAUSE_MS` 并采样进程驻留内存。`startRss` 与 `afterDisposeRss` 的单位为字节。进程可能保留解码器、字体及分配器缓存，单次差值不足以判断泄漏。应比较连续多轮的走势，另查资源释放及操作异常。首画面计时包含播放器打开媒体到首帧的等待。`seekToPaintUs` 从请求回退到第 31.5 秒开始，到第一次在目标附近提交全部弹幕的 Flutter 帧结束，不包含屏幕实际呈现时间。
+
+Android 只在隔离设备使用下面的测试包。`stage_video.dart` 限定生成工程，按白名单复制测试输入，打印每份副本的 SHA-256。先在仓库根目录执行，路径替换为本次冻结样本。安装包包含视频和弹幕原文，勿上传或发布。后续用 `tool/build.dart` 正常构建会重新生成独立工程，清除测试输入。iOS 的生成项目同样可以用 `stage_video.dart ios` 准备。
+
+```sh
+export PATH="$PWD/.fvm/flutter_sdk/bin:$PATH"
+dart tool/build.dart android --prepare
+dart tool/performance/stage_video.dart android build/measure/fixtures
+(
+  cd .dart_tool/pili/android
+  flutter pub get --offline
+  flutter build apk --profile --no-pub --target-platform android-x64 \
+    --dart-define-from-file=pili_release.json -t tool/full_danmaku_benchmark.dart \
+    --dart-define=DM_BENCHMARK=true --dart-define=DM_ROUNDS=1
+)
+```
+
+真机按实际架构选目标。移动端默认使用图集和上述四档负载，`DM_LEAD_MS` 默认为零。可用 `--dart-define` 指定样本、轮数、间隔与提前量。运行前关闭其他基准。仅保存这一次进程的 `PNF_VIDEO` 日志行，包含末尾的 `PNF_VIDEO_DONE`，用 `dart tool/performance/video_log.dart device.log > video.json` 还原脱敏报告。丢包、乱序、解码错误或有多个结束标记都会失败。只保留输出的 JSON，原始设备日志可能包含其他信息。
+
+`fixture` 为 2 的每条结果附带 `phaseOrder`，与报告中的帧逐项对应。`p` 为数据预热，`c` 为入场，`s` 为持续播放，`r` 为回退后恢复，`-` 为其他阶段。缺少任一测量阶段、跳转偏离目标达到 700 毫秒、时序或操作记录被截断、每次绘制的 ID 数不完整时，保留诊断数据并标出 `complete: false`。移动端还原程序会返回非零退出码。统计前必须确认样本数、硬件与刷新率一致，并逐条检查 `complete`。
+
+复测重构前的全弹幕时，在独立的 `9f8673444` 源码副本中覆盖这版 `tool/full_danmaku_benchmark.dart`，复制 `tool/performance/` 中的 `video_corpus.dart`、`video_workload.dart`、`video_log.dart` 和 `stage_video.dart`。在该副本执行 `git apply /绝对路径/replay-video.diff`。这份[适配差异](performance/before/replay-video.diff)只调整原版两个导入路径并移除旧实现不提供的绘制细分计数。按对应版本准备平台工程，确认它包含这些工具脚本再编译。
+
 ### 弹幕入屏与预热
 
 默认压力入口保持原有冷段条件，在第一批弹幕到期时首次提供记录。另设 `DM_LEAD_MS=3500` 运行相同 Profile 程序可提前提供数据，模拟分段已读入的连续播放。预热过程独立计入 `preload`，不得混入冷段对照。在 3.5 秒预取范围内分帧准备文字。普通流量每帧按 1.2 毫秒预排，遇到密集文本则以当前刷新周期的 36% 为目标，上限 6.5 毫秒。60、90、120 Hz 对应目标为 6、4、3 毫秒，拿不到刷新率时按 60 Hz 处理。计时在文字组之间检查，单组原生排版、字体回退和图集布局仍可能超过目标。密集时按整组出场顺序装入图集，每帧最多提交一页，时间轴抵达前不显示。预热只使用空闲空间，已经显示的纹理保持有效。拖动离开准备区间、切换数据或到达出场时间都会中断尚未完成的预热，当帧缺少的文字优先补齐。短距离回拨后仍在预取范围内的排版可继续使用。
@@ -197,7 +238,7 @@ dart tool/performance/compare.dart build/measure/before.json build/measure/after
 
 ### 发送者先行的本地模型调度
 
-用 `./tool/test.sh --no-pub tool/performance/reply_worker_test.dart` 在上述环境运行应用附带的 anti-deepseek v1.3.0 原生模型。对 80 条合成评论分别执行用户名和正文判断，比较每条分开发送两次与一次提交两项。每轮交换先后顺序，断言模型输出完整且逐项一致。首次包括线程和模型冷启动，单列为预热。后七轮的中位数由 40.172 ms 降到 22.742 ms。[逐轮数据](performance/reply-batch.json) 只衡量工作线程和通信，未包含头像下载、排队或列表消费结果。
+这组历史结果使用旧版自带的 anti-deepseek v1.3.0 推理库和权重。新版构建不含权重。[准备独立测试目录](testing.md#评论模型与原生检查)后，使用 `./tool/test.sh --no-pub tool/performance/reply_worker_test.dart` 复测时会调用新的本地推理层。对 80 条合成评论分别执行用户名和正文判断，比较每条分开发送两次与一次提交两项。每轮交换先后顺序，断言模型输出完整且逐项一致。首次包括线程和模型冷启动，单列为预热。后七轮的中位数由 40.172 ms 降到 22.742 ms。[逐轮数据](performance/reply-batch.json) 只衡量工作线程和通信，未包含头像下载、排队或列表消费结果。
 
 ### 评论分页去重与树形对话
 

@@ -1,22 +1,25 @@
 // Run the profile executable with DM_BENCH_DIR, DM_RENDERER and DM_SAMPLE.
 // The fixture directory contains segment-*.pb and the matching local video.mp4.
-import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:canvas_danmaku/base_danmaku_painter.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:flutter/foundation.dart' show debugPrintSynchronously;
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+
+import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/observability/performance.dart' as perf;
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show PlaybackCommands;
-import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
 
+import 'performance/video_workload.dart';
 import 'performance/window.dart';
 
 const options = DanmakuOption(
@@ -25,29 +28,118 @@ const options = DanmakuOption(
   massiveMode: true,
   duration: 10,
 );
-final directory = Directory(Platform.environment['DM_BENCH_DIR']!);
-final renderer = Platform.environment['DM_RENDERER'] ?? 'full';
-final baseline = renderer == 'baseline';
-final leadMs = (int.tryParse(Platform.environment['DM_LEAD_MS'] ?? '') ?? 0)
-    .clamp(0, 10000);
-final sample = Platform.environment['DM_SAMPLE'] ?? 'real-1000';
+final _body = ValueNotifier<Widget>(const SizedBox.shrink());
+int _errors = 0;
+
+void _error(Object error) {
+  _errors++;
+  if (_errors == 1) {
+    debugPrintSynchronously('Video profile exception ${error.runtimeType}');
+  }
+}
+
+typedef ClipMeasurement = ({
+  Map<String, Object?> data,
+  Future<void> Function() release,
+});
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await HttpOverrides.runZoned(
+      _run,
+      createHttpClient: (_) {
+        _errors++;
+        throw StateError('Network access from an offline video profile');
+      },
+    );
+    await stdout.flush();
+    exit(0);
+  } catch (e) {
+    debugPrintSynchronously('PNF_VIDEO_FAILURE ${e.runtimeType}');
+    if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
+      stderr.writeln(e);
+    }
+    await stdout.flush();
+    exit(1);
+  }
+}
+
+Future<void> _run() async {
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) => _error(details.exception);
+  PlatformDispatcher.instance.onError = (e, stack) {
+    _error(e);
+    return true;
+  };
   await prepareBenchmarkWindow();
   MediaKit.ensureInitialized();
-  runApp(
-    const Directionality(textDirection: TextDirection.ltr, child: Bench()),
-  );
+  final run = await VideoWorkload.open();
+  var index = 0;
+  try {
+    runApp(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: ValueListenableBuilder(
+          valueListenable: _body,
+          builder: (_, child, _) => child,
+        ),
+      ),
+    );
+    await binding.endOfFrame;
+    for (var round = 0; round < run.rounds; round++) {
+      final order = round.isEven ? run.samples : run.samples.reversed;
+      for (final sample in order) {
+        final before = ProcessInfo.currentRss;
+        final result = Completer<ClipMeasurement>();
+        _body.value = Bench(run, sample, result);
+        final measured = await result.future.timeout(
+          const Duration(seconds: 65),
+        );
+        _body.value = const SizedBox.shrink();
+        await binding.endOfFrame;
+        await measured.release();
+        perf.appPerformance.clear();
+        if (run.pauseMs > 0) {
+          await Future<void>.delayed(Duration(milliseconds: run.pauseMs));
+        }
+        if (_errors > 0) {
+          throw StateError('Unexpected Flutter errors: $_errors');
+        }
+        await run.save(++index, sample, {
+          ...measured.data,
+          'pass': round + 1,
+          'system': Platform.operatingSystem,
+          'pauseMs': run.pauseMs,
+          'fixture': 2,
+          'startRss': before,
+          'afterDisposeRss': ProcessInfo.currentRss,
+        });
+      }
+    }
+  } finally {
+    await run.close();
+  }
+  if (_errors > 0) {
+    throw StateError('Errors while releasing offline video');
+  }
+  debugPrintSynchronously('PNF_VIDEO_DONE $index');
 }
 
 class Bench extends StatefulWidget {
-  const Bench({super.key});
+  const Bench(this.run, this.sample, this.result, {super.key});
+  final VideoWorkload run;
+  final String sample;
+  final Completer<ClipMeasurement> result;
   @override
   State<Bench> createState() => _BenchState();
 }
 
 class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
+  String get sample => widget.sample;
+  String get renderer => widget.run.renderer;
+  bool get baseline => renderer == 'baseline';
+  int get leadMs => widget.run.leadMs;
+  Directory get directory => widget.run.directory;
   late final Player player;
   VideoController? video;
   late final scene = FullDanmakuScene(
@@ -59,6 +151,8 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
   late final ticker = createTicker(_tick);
   late final List<DanmakuElem> items;
   final labels = <int, String>{};
+  final _seekPaint = Stopwatch();
+  int? _seekOffset;
 
   final drawn = <String, Set<String>>{};
   final calls = <String, int>{}, paintFrames = <String, Set<int>>{};
@@ -86,7 +180,28 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     super.initState();
     BaseDanmakuPainter.benchmarkDraw = (item) =>
         observe(item.content.extra as String);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_guard(_start));
+    });
+  }
+
+  Future<void> _guard(Future<void> Function() task) async {
+    try {
+      await task();
+    } catch (e, stack) {
+      if (mounted && !widget.result.isCompleted) {
+        widget.result.completeError(e, stack);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    BaseDanmakuPainter.benchmarkDraw = null;
+    ticker.dispose();
+    clock.dispose();
+    scene.dispose();
+    super.dispose();
   }
 
   Future<void> _start() async {
@@ -94,9 +209,7 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
       ..scene = perf.Scene.video
       ..start();
     final pool = <String, DanmakuElem>{};
-    for (final f in directory.listSync().whereType<File>().where(
-      (f) => f.path.endsWith('.pb'),
-    )) {
+    for (final f in widget.run.segments) {
       for (final e in DmSegMobileReply.fromBuffer(f.readAsBytesSync()).elems) {
         pool[danmakuId(e)] = e;
       }
@@ -154,13 +267,13 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     if (dt < -leadMs || dt > 15000) return;
     if (leg == 0 && dt >= 4200) {
       ready = false;
-      _seek();
+      unawaited(_guard(_seek));
       return;
     }
     if (leg == 1 && dt >= 3200) {
       ready = false;
       ticker.stop();
-      _finish();
+      unawaited(_guard(_finish));
       return;
     }
     phase = dt < 0
@@ -173,7 +286,14 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     // The engine publishes the current frame number after transient callbacks
     // (including this ticker). Read it only once this frame has been painted.
     final label = phase;
-    WidgetsBinding.instance.addPostFrameCallback((_) => labels[frame] = label);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      labels[frame] = label;
+      if (_seekPaint.isRunning &&
+          label == 'seek' &&
+          perFrame[label]?[frame] == items.length) {
+        _seekPaint.stop();
+      }
+    });
     rss[phase] = math.max(rss[phase] ?? 0, ProcessInfo.currentRss);
     if (!indexed) {
       indexed = true;
@@ -209,13 +329,15 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     controller?.clear();
     cursor = 0;
     leg = 1;
+    _seekPaint.start();
     await player.seekMedia(Duration(milliseconds: start + 1500));
-    await player.stream.position
+    final landed = await player.stream.position
         .firstWhere((p) => (p.inMilliseconds - start - 1500).abs() < 700)
         .timeout(
           const Duration(seconds: 2),
           onTimeout: () => player.state.position,
         );
+    _seekOffset = landed.inMilliseconds - start - 1500;
     ready = true;
   }
 
@@ -228,20 +350,58 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
       for (final label in ['cold', 'steady', 'seek'])
         label: _stats(label, report),
     };
-    if (view.physicalSize.isEmpty ||
-        phases.values.any((p) => p['frames'] == 0 || p['paintFrames'] == 0)) {
-      stderr.writeln('No measured frames for one or more phases: $phases');
-      exit(1);
-    }
+    final preload = leadMs > 0 ? _stats('preload', report) : null;
+    final complete =
+        !view.physicalSize.isEmpty &&
+        player.state.width > 0 &&
+        _seekOffset != null &&
+        _seekOffset!.abs() < 700 &&
+        !_seekPaint.isRunning &&
+        report.unreportedFrames == 0 &&
+        report.omittedFrames == 0 &&
+        report.omittedSpans == 0 &&
+        (preload == null ||
+            preload['frames'] != 0 &&
+                preload['frames'] == preload['expectedTimings']) &&
+        phases.values.every(
+          (p) =>
+              p['frames'] != 0 &&
+              p['frames'] == p['expectedTimings'] &&
+              p['paintFrames'] != 0 &&
+              p['ids'] == items.length &&
+              p['minPerPaint'] == items.length &&
+              p['maxPerPaint'] == items.length,
+        );
+    // Keep diagnostic counts for a missed phase and never report it as
+    // a valid timing. A failed stress case must not hide smaller cases.
+
     final result = <String, Object?>{
       'renderer': renderer,
+      'complete': complete,
+      'profile': true,
+      'seekErrorMs': _seekOffset,
+      'seekToPaintUs': _seekPaint.isRunning
+          ? null
+          : _seekPaint.elapsedMicroseconds,
+      // Relative labels make it possible to independently reproduce every
+      // percentile without storing engine frame numbers or timestamps.
+      'phaseOrder': [
+        for (final f in report.frames)
+          switch (labels[f.number]) {
+            'preload' => 'p',
+            'cold' => 'c',
+            'steady' => 's',
+            'seek' => 'r',
+            _ => '-',
+          },
+      ].join(),
       'atlasBytes': scene.atlasBytes,
       if (!baseline) 'rendering': scene.renderingStats,
       'sample': sample,
       'startMs': start,
-      if (leadMs > 0) ...{
+      if (preload != null) ...{
         'leadMs': leadMs,
-        'preload': _stats('preload', report),
+        'preload': preload,
       },
       'expected': items.length,
       'view': [view.physicalSize.width, view.physicalSize.height],
@@ -251,9 +411,7 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
       'report': report,
       'phases': phases,
     };
-    File('${directory.path}/$renderer-$sample.json')
-        .writeAsStringSync(jsonEncode(result));
-    exit(0);
+    widget.result.complete((data: result, release: player.dispose));
   }
 
   Map<String, Object?> _stats(String p, perf.PerformanceReport report) {
