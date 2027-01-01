@@ -1,59 +1,56 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:dio/dio.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/application/profile.dart';
+import 'package:pilinarafuture/features/favorites/data/profile.dart';
+import 'package:pilinarafuture/features/favorites/domain/folder.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/data.dart';
-import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
-import 'package:pilinarafuture/state/signals.dart';
 
 class MemberFavoriteCtr
-    extends DetailPageModel<List<SpaceFavData>?, List<SpaceFavData>?> {
+    extends DetailPageModel<List<SpaceFavData>?, List<ProfileFolders>> {
   MemberFavoriteCtr({
-    required this.mid,
-  });
+    required int mid,
+    this.fetch = FavHttp.spaceFav,
+    ReadProfileFolders read = profileFolderPage,
+    AccountSelection? accounts,
+  }) : _accounts = accounts ?? activeAccounts,
+       mid = mid,
+       sections = [
+         for (final source in FolderSource.values)
+           ProfileFolders(source, mid, read),
+       ];
 
   final int mid;
-
-  late int favPage = 2;
-  bool _favExpand = true;
-  final Signal<bool> favEnd = signal(true);
-  final Signal<SpaceFavData> favState = signal(SpaceFavData());
-
-  late int subPage = 2;
-  bool _subExpand = true;
-  final Signal<bool> subEnd = signal(true);
-  final Signal<SpaceFavData> subState = signal(SpaceFavData());
-
-  bool isExpand(bool isFav) {
-    return isFav ? _favExpand : _subExpand;
-  }
-
-  void setExpand(bool isFav) {
-    if (isFav) {
-      flag = _favExpand;
-      _favExpand = !_favExpand;
-    } else {
-      _subExpand = !_subExpand;
-    }
-  }
-
-  bool flag = false;
+  final AccountSelection _accounts;
+  final Future<LoadingState<List<SpaceFavData>?>> Function({
+    required int mid,
+    CancelToken? token,
+  })
+  fetch;
+  final List<ProfileFolders> sections;
 
   @override
   void initialize() {
     super.initialize();
+    _accounts.mainRevision.addListener(_restart);
     queryData();
+  }
+
+  void _restart() {
+    for (final section in sections) {
+      section.expanded.value = true;
+    }
+    onReload();
   }
 
   @override
   Future<void> onRefresh() {
-    favPage = 2;
-    subPage = 2;
+    for (final section in sections) {
+      section.invalidate();
+    }
     return super.onRefresh();
   }
 
@@ -62,98 +59,28 @@ class MemberFavoriteCtr
     bool isRefresh,
     Success<List<SpaceFavData>?> response,
   ) {
-    try {
-      List<SpaceFavData> res = response.response!;
-      favState.value = res.first;
-      subState.value = res[1];
-
-      favEnd.value =
-          (res.first.mediaListResponse?.count ?? -1) <=
-          (res.first.mediaListResponse?.list?.length ?? -1);
-      subEnd.value =
-          (res[1].mediaListResponse?.count ?? -1) <=
-          (res[1].mediaListResponse?.list?.length ?? -1);
-    } catch (e) {
-      if (kDebugMode) debugPrint(e.toString());
+    final visible = <ProfileFolders>[];
+    final data = response.response;
+    if (data != null) {
+      for (final (index, item) in data.take(sections.length).indexed) {
+        final section = sections[index]..reset(item);
+        visible.add(section);
+      }
     }
-    loadingState.value = response;
+    loadingState.value = Success(visible);
     return true;
-  }
-
-  Future<void> userFavFolder() async {
-    try {
-      final res = await biliHttp.get(
-        Api.userFavFolder,
-        queryParameters: {
-          'pn': favPage,
-          'ps': 20,
-          'up_mid': mid,
-        },
-      );
-      if (res.data['code'] == 0) {
-        favPage++;
-        final data = res.data['data'];
-        if (data != null) {
-          favEnd.value = data['has_more'] == false;
-          final list = (data['list'] as List<dynamic>?)
-              ?.map((item) => SpaceFavItemModel.fromJson(item))
-              .toList();
-          if (list != null && list.isNotEmpty) {
-            favState
-              ..value.mediaListResponse!.list!.addAll(list)
-              ..notifyMutation();
-          } else {
-            favEnd.value = true;
-          }
-        } else {
-          favEnd.value = true;
-        }
-      } else {
-        SmartDialog.showToast(res.data['message']);
-      }
-    } catch (e) {
-      SmartDialog.showToast(e.toString());
-    }
-  }
-
-  Future<void> userSubFolder() async {
-    try {
-      final res = await biliHttp.get(
-        Api.userSubFolder,
-        queryParameters: {
-          'up_mid': mid,
-          'ps': 20,
-          'pn': subPage,
-          'platform': 'web',
-        },
-      );
-      if (res.data['code'] == 0) {
-        subPage++;
-        final data = res.data['data'];
-        if (data != null) {
-          subEnd.value = data['has_more'] == false;
-          final list = (data['list'] as List<dynamic>?)
-              ?.map((item) => SpaceFavItemModel.fromJson(item))
-              .toList();
-          if (list != null && list.isNotEmpty) {
-            subState
-              ..value.mediaListResponse!.list!.addAll(list)
-              ..notifyMutation();
-          } else {
-            subEnd.value = true;
-          }
-        } else {
-          subEnd.value = true;
-        }
-      } else {
-        SmartDialog.showToast(res.data['message']);
-      }
-    } catch (e) {
-      SmartDialog.showToast(e.toString());
-    }
   }
 
   @override
   Future<LoadingState<List<SpaceFavData>?>> customGetData() =>
-      FavHttp.spaceFav(mid: mid);
+      fetch(mid: mid, token: pageRead.token);
+
+  @override
+  void release() {
+    _accounts.mainRevision.removeListener(_restart);
+    for (final section in sections) {
+      section.close();
+    }
+    super.release();
+  }
 }

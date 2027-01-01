@@ -16,6 +16,7 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/presentation/profile_card.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
 import 'package:pilinarafuture/models_new/space/space/setting.dart';
@@ -29,7 +30,6 @@ import 'package:pilinarafuture/pages/member_audio/widgets/item.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/controller.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/view.dart';
 import 'package:pilinarafuture/pages/member_comic/widgets/item.dart';
-import 'package:pilinarafuture/pages/member_home/widgets/fav_item.dart';
 import 'package:pilinarafuture/pages/member_home/widgets/video_card_v_member_home.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/opus_grid.dart';
 import 'package:pilinarafuture/pages/member_pgc/widgets/pgc_card_v_member_pgc.dart';
@@ -298,7 +298,7 @@ class _MemberHomeState extends State<MemberHome>
         gridDelegate: gridDelegateH,
         builder: (context, opusGridInfo) => favourites
             .take(opusGridInfo.crossAxisCount)
-            .map(MemberFavItem.new)
+            .map(ProfileFolderCard.summary)
             .toList(),
       ),
     );

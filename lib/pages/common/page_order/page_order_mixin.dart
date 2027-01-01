@@ -1,15 +1,14 @@
 import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 mixin PageOrderMixin<R, T> on ListQuery<R, T> {
   int get ps;
   int get count;
 
-  bool _pageDesc = false;
-  bool get pageDesc => _pageDesc;
+  final _pageDesc = signal(false);
+  bool get pageDesc => _pageDesc.value;
 
   @override
-  // page++;
-  // page = 1;
   set page(int value) {
     if (pageDesc) {
       if (value == 1) {
@@ -29,7 +28,7 @@ mixin PageOrderMixin<R, T> on ListQuery<R, T> {
 
   bool updatePageOrderOnly(bool value) {
     if (count == 0) return true;
-    _pageDesc = value;
+    _pageDesc.value = value;
     return false;
   }
 }

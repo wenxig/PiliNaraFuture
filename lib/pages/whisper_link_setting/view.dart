@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/messages/application/conversation.dart';
 import 'package:pilinarafuture/features/messages/data/conversation.dart';
+import 'package:pilinarafuture/features/people/presentation/report_member.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';

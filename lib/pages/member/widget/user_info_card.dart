@@ -10,15 +10,13 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/colors.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/design/user_info_type.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/http/live.dart';
+import 'package:pilinarafuture/features/people/presentation/medal.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
@@ -398,35 +396,11 @@ class UserInfoCard extends StatelessWidget {
             return child;
           }),
           if (hasMedal)
-            Builder(
-              builder: (context) {
-                final medalName = card.medalName;
-                final hasMedalName = medalName != null;
-                return PressTarget(
-                  onTap: hasMedalName
-                      ? () => Utils.copyText(medalName)
-                      : () async {
-                          final res = await LiveHttp.liveMedalName(card.mid!);
-                          if (res case Success(:final response)) {
-                            if (response != null) {
-                              card.medalName = response;
-                              if (context.mounted) {
-                                (context as Element).markNeedsBuild();
-                              }
-                            }
-                          } else {
-                            res.toast();
-                          }
-                        },
-                  child: Text(
-                    tr('pages.member.widget.user_info_card.text_4648f6ee', [
-                      hasMedalName ? ': $medalName' : '',
-                    ]),
-                    style: style,
-                    strutStyle: strutStyle,
-                  ),
-                );
-              },
+            ProfileMedal(
+              key: ObjectKey(card),
+              profile: card,
+              style: style,
+              strutStyle: strutStyle,
             ),
         ],
       ),

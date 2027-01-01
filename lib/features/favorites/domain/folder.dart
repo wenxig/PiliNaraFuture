@@ -1,3 +1,5 @@
+enum FolderSource { created, collected }
+
 /// The privacy and built-in flags occupy different bits. Preserve all remaining
 /// bits in the source model, including unknown future flags.
 extension type FolderAccess(int attributes) {

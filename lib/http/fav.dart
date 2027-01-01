@@ -1,8 +1,13 @@
-import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/domain/folder.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/folder_page.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
@@ -14,9 +19,7 @@ import 'package:pilinarafuture/models_new/fav/fav_topic/data.dart';
 import 'package:pilinarafuture/models_new/space/space_cheese/data.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/data.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:dio/dio.dart';
 
 abstract final class FavHttp {
   static Future<LoadingState<void>> favFavFolder(Object mediaId) async {
@@ -321,17 +324,14 @@ abstract final class FavHttp {
     required int pn,
     required int ps,
     required dynamic mid,
-  }) async {
-    final res = await biliHttp.get(
-      Api.userFavFolder,
-      queryParameters: {
-        'pn': pn,
-        'ps': ps,
-        'up_mid': mid,
-      },
-    );
-    return res.payload(FavFolderData.fromJson, fallback: '账号未登录');
-  }
+  }) => readFolderPage(
+    source: FolderSource.created,
+    mid: mid,
+    page: pn,
+    size: ps,
+    decode: FavFolderData.fromJson,
+    fallback: '账号未登录',
+  );
 
   static Future<LoadingState<void>> sortFavFolder({
     required String sort,
@@ -462,6 +462,7 @@ abstract final class FavHttp {
 
   static Future<LoadingState<List<SpaceFavData>?>> spaceFav({
     required int mid,
+    CancelToken? token,
   }) async {
     final params = {
       'build': 8430300,
@@ -477,7 +478,9 @@ abstract final class FavHttp {
     final res = await biliHttp.get(
       Api.spaceFav,
       queryParameters: params,
+      cancelToken: token,
       options: Options(
+        extra: {'account': activeAccounts.main},
         headers: {
           'bili-http-engine': 'cronet',
           'user-agent': Constants.userAgentApp,

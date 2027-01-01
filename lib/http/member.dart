@@ -49,15 +49,19 @@ abstract final class MemberHttp {
     String? reason,
     int? reasonV2,
   }) async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.post(
       Api.reportMember,
       data: {
         'mid': mid,
         'reason': reason,
         'reason_v2': ?reasonV2,
-        'csrf': activeAccounts.main.csrf,
+        'csrf': actor.csrf,
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
     if (res case TransportFailure(:final failure)) return failure;
     if (res.data case {'status': true}) return const Success(null);

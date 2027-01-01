@@ -2,8 +2,10 @@ import 'package:dio/dio.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/domain/folder.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/folder_page.dart';
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/models/user/stat.dart';
@@ -196,13 +198,13 @@ abstract final class UserHttp {
     required int mid,
     required int pn,
     required int ps,
-  }) async {
-    final res = await biliHttp.get(
-      Api.userSubFolder,
-      queryParameters: {'up_mid': mid, 'ps': ps, 'pn': pn, 'platform': 'web'},
-    );
-    return res.payload(SubData.fromJson);
-  }
+  }) => readFolderPage(
+    source: FolderSource.collected,
+    mid: mid,
+    page: pn,
+    size: ps,
+    decode: SubData.fromJson,
+  );
 
   static Future<LoadingState<List<VideoTagItem>?>> videoTags({
     required String bvid,
@@ -286,9 +288,11 @@ abstract final class UserHttp {
   }
 
   static Future<LoadingState<SpaceSettingData>> spaceSetting() async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.get(
       Api.spaceSetting,
-      queryParameters: {'mid': activeAccounts.main.mid},
+      queryParameters: {'mid': actor.mid},
+      options: Options(extra: {'account': actor}),
     );
     return res.payload(SpaceSettingData.fromJson);
   }
@@ -296,11 +300,15 @@ abstract final class UserHttp {
   static Future<LoadingState<void>> spaceSettingMod(
     Map<String, dynamic> data,
   ) async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.post(
       Api.spaceSettingMod,
-      queryParameters: {'csrf': activeAccounts.main.csrf},
+      queryParameters: {'csrf': actor.csrf},
       data: data,
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
     return res.acknowledge();
   }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/features/audio/presentation/navigation.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/favorites/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
@@ -16,7 +17,6 @@ import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/pages/fan/view.dart';
 import 'package:pilinarafuture/pages/follow/view.dart';
 import 'package:pilinarafuture/pages/follow_type/followed/view.dart';
-import 'package:pilinarafuture/pages/subscription_detail/view.dart';
 import 'package:pilinarafuture/router/links.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/bubble/input.dart';
@@ -528,7 +528,7 @@ final class AppLinkHandler extends LinkNavigation {
           queryParameters['sid'] ??
           RegExp(r'lists/(\d+)').firstMatch(path)?.group(1);
       if (sid != null) {
-        SubDetailPage.toSubDetailPage(int.parse(sid));
+        openSubscription(int.parse(sid));
         return true;
       }
 

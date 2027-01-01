@@ -19,6 +19,7 @@ import 'package:pilinarafuture/design/item_selection.dart';
 import 'package:pilinarafuture/design/list_editor_dialog.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart' as loading;
+import 'package:pilinarafuture/features/favorites/presentation/profile_card.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart' show Session;
 import 'package:pilinarafuture/grpc/bilibili/dagw/component/avatar/v1.pb.dart'
     show Layer;
@@ -60,7 +61,6 @@ import 'package:pilinarafuture/pages/member_audio/widgets/item.dart';
 import 'package:pilinarafuture/pages/member_cheese/widgets/item.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/widgets/item.dart';
 import 'package:pilinarafuture/pages/member_comic/widgets/item.dart';
-import 'package:pilinarafuture/pages/member_favorite/widget/item.dart';
 import 'package:pilinarafuture/pages/member_shop/widgets/item.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
 import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
@@ -256,7 +256,7 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
       width: 480,
     ),
     '空间收藏夹': (_) => rows(
-      (i) => MemberFavItem(
+      (i) => ProfileFolderCard(
         item: SpaceFavItemModel.fromJson({
           'title': label(i),
           'type': 21,

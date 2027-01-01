@@ -36,9 +36,11 @@ class PaginationButton extends StatelessWidget {
     required this.busy,
     required this.onPressed,
     this.retry = false,
+    this.label,
   });
   final bool busy;
   final bool retry;
+  final String? label;
   final VoidCallback onPressed;
 
   @override
@@ -67,7 +69,7 @@ class PaginationButton extends StatelessWidget {
             ? tr('pagination.loading')
             : retry
             ? tr('pagination.retry')
-            : tr('pagination.resume'),
+            : label ?? tr('pagination.resume'),
       ),
     );
   }

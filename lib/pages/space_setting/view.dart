@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/application/privacy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space_setting/privacy.dart';
 import 'package:pilinarafuture/pages/space_setting/controller.dart';
@@ -33,16 +34,13 @@ class _SpaceSettingPageState extends State<SpaceSettingPage> with ModelOwner {
     );
   }
 
-  @override
-  void dispose() {
-    _controller.onMod();
-    super.dispose();
-  }
-
-  Widget _buildBody(ThemeData theme, LoadingState<Privacy?> loadingState) {
+  Widget _buildBody(
+    ThemeData theme,
+    LoadingState<SpacePrivacyDraft?> loadingState,
+  ) {
     return switch (loadingState) {
       Loading() => const SizedBox.shrink(),
-      Success<Privacy?>(:final response) =>
+      Success<SpacePrivacyDraft?>(:final response) =>
         response == null
             ? scrollErrorWidget(onReload: _controller.onReload)
             : Builder(
@@ -62,30 +60,15 @@ class _SpaceSettingPageState extends State<SpaceSettingPage> with ModelOwner {
                   );
                   return CustomScrollView(
                     slivers: [
-                      dividerL,
-                      SliverList.separated(
-                        itemCount: response.list1.length,
-                        itemBuilder: (context, index) {
-                          return _item(response.list1[index]);
-                        },
-                        separatorBuilder: (context, index) => divider,
-                      ),
-                      dividerL,
-                      SliverList.separated(
-                        itemCount: response.list2.length,
-                        itemBuilder: (context, index) {
-                          return _item(response.list2[index]);
-                        },
-                        separatorBuilder: (context, index) => divider,
-                      ),
-                      dividerL,
-                      SliverList.separated(
-                        itemCount: response.list3.length,
-                        itemBuilder: (context, index) {
-                          return _item(response.list3[index]);
-                        },
-                        separatorBuilder: (context, index) => divider,
-                      ),
+                      for (final section in response.privacy.sections) ...[
+                        dividerL,
+                        SliverList.separated(
+                          itemCount: section.length,
+                          itemBuilder: (_, index) =>
+                              _item(response, section[index]),
+                          separatorBuilder: (_, _) => divider,
+                        ),
+                      ],
                       dividerL,
                       SliverToBoxAdapter(
                         child: SizedBox(height: padding.bottom + 100),
@@ -101,22 +84,13 @@ class _SpaceSettingPageState extends State<SpaceSettingPage> with ModelOwner {
     };
   }
 
-  Widget _item(SpaceSettingModel item) {
-    return Builder(
-      builder: (context) {
-        void onChanged([bool? value]) {
-          _controller.hasMod ??= true;
-
-          value ??= !item.boolVal;
-          item.value = item.isReverse
-              ? value
-                    ? 0
-                    : 1
-              : value
-              ? 1
-              : 0;
-          (context as Element).markNeedsBuild();
-        }
+  Widget _item(SpacePrivacyDraft draft, SpaceSettingModel item) {
+    return StatefulBuilder(
+      key: ObjectKey(item),
+      builder: (context, update) {
+        final visible = draft.visible(item);
+        void onChanged([bool? value]) =>
+            update(() => draft.change(item, value ?? !visible));
 
         return ListTile(
           dense: true,
@@ -125,7 +99,7 @@ class _SpaceSettingPageState extends State<SpaceSettingPage> with ModelOwner {
           trailing: Transform.scale(
             alignment: Alignment.centerRight,
             scale: 0.8,
-            child: Switch(value: item.boolVal, onChanged: onChanged),
+            child: Switch(value: visible, onChanged: onChanged),
           ),
         );
       },

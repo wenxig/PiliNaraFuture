@@ -6,6 +6,8 @@ import 'package:hive_ce/hive.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/data/profile.dart';
+import 'package:pilinarafuture/features/favorites/domain/folder.dart';
 import 'package:pilinarafuture/features/people/application/relationships.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
@@ -144,9 +146,101 @@ void main() {
     },
   );
 
+  test(
+    'profile, mine and subscriptions retain both folder query shapes',
+    () async {
+      body = {
+        'code': 0,
+        'data': {
+          'count': 2,
+          'list': [
+            {
+              'id': 43,
+              'type': 21,
+              'media_id': 77,
+              'media_count': 13,
+              'title': 'folder',
+            },
+          ],
+          'has_more': true,
+        },
+      };
+      for (final source in FolderSource.values) {
+        final old = source == FolderSource.created
+            ? await FavHttp.userfavFolder(pn: 2, ps: 20, mid: 31)
+            : await UserHttp.userSubFolder(pn: 2, ps: 20, mid: 31);
+        expect(old.isSuccess, isTrue);
+        final existing = requests.last;
+        final page = await profileFolderPage(source, 31, 2, CancelToken());
+        expect(page.data.hasMore, isTrue);
+        expect(page.data.rows.single.mediaId, 77);
+        final collected = source == FolderSource.collected;
+        for (final request in [existing, requests.last]) {
+          expect(
+            request.path,
+            collected ? Api.userSubFolder : Api.userFavFolder,
+          );
+          expect(request.method, 'GET');
+          expect(request.queryParameters, containsPair('up_mid', 31));
+          expect(request.queryParameters['pn'], 2);
+          expect(request.queryParameters['ps'], 20);
+          expect(request.queryParameters['platform'], collected ? 'web' : null);
+          expect(request.extra['account'], same(activeAccounts.main));
+        }
+        expect(existing.queryParameters, requests.last.queryParameters);
+      }
+      body = {'code': 0, 'data': null};
+      expect(
+        (await profileFolderPage(.created, 31, 3, CancelToken())).data.hasMore,
+        isFalse,
+      );
+      body = {
+        'code': 0,
+        'data': {
+          'list': [0],
+        },
+      };
+      expect(
+        await profileFolderPage(.created, 31, 3, CancelToken()),
+        isA<Failure>().having((f) => f.kind, 'kind', FailureKind.malformed),
+      );
+    },
+  );
+
+  test(
+    'privacy read and write retain the same owner, form encoding and keys',
+    () async {
+      final owner = activeAccounts.main;
+      body = {
+        'code': 0,
+        'data': {
+          'privacy': {'disable_following': 0},
+        },
+      };
+      final privacy = (await UserHttp.spaceSetting()).data.privacy!;
+      expect(
+        privacy.fields.singleWhere((e) => e.key == 'disable_following').boolVal,
+        isTrue,
+      );
+      expect(requests.last.extra['account'], same(owner));
+      expect(requests.last.queryParameters['mid'], owner.mid);
+      expect(requests.last.path, Api.spaceSetting);
+      final values = {'disable_following': 1, 'fav_video': null};
+      body = {'code': 0};
+      await UserHttp.spaceSettingMod(values);
+      expect(requests.last.method, 'POST');
+      expect(requests.last.path, Api.spaceSettingMod);
+      expect(requests.last.extra['account'], same(owner));
+      expect(requests.last.queryParameters['csrf'], owner.csrf);
+      expect(requests.last.contentType, Headers.formUrlEncodedContentType);
+      expect(requests.last.data, values);
+    },
+  );
+
   test('member reporting retains its distinct status protocol', () async {
     body = {'status': true};
     expect((await MemberHttp.reportMember(11, reasonV2: 3)).isSuccess, isTrue);
+    expect(requests.single.extra['account'], same(activeAccounts.main));
     expect(requests.single.data['reason_v2'], 3);
     body = {'status': false, 'code': 0};
     expect((await MemberHttp.reportMember(11)).isSuccess, isFalse);

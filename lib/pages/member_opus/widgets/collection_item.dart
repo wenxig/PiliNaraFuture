@@ -19,7 +19,7 @@ const _kGridDelegate = OpusGridDelegate(
   mainAxisExtent: 48,
 );
 
-class CollectionSection extends StatelessWidget {
+class CollectionSection extends StatefulWidget {
   const CollectionSection({
     super.key,
     required this.onCollapse,
@@ -30,10 +30,26 @@ class CollectionSection extends StatelessWidget {
   final SectionOpusCollection collection;
 
   @override
+  State<CollectionSection> createState() => _CollectionSectionState();
+}
+
+class _CollectionSectionState extends State<CollectionSection> {
+  late bool _expanded = widget.collection.expand;
+
+  @override
+  void didUpdateWidget(CollectionSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.collection, oldWidget.collection)) {
+      _expanded = widget.collection.expand;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final collection = widget.collection;
     final allCollections = collection.allCollections;
     final outline = ColorScheme.of(context).outline;
-    final length = collection.allCollections.length;
+    final length = allCollections.length;
     return LayoutBuilder(
       builder: (_, constraints) {
         final opusGridInfo = _kGridDelegate.calcCrossAxisCount(constraints);
@@ -51,9 +67,8 @@ class CollectionSection extends StatelessWidget {
               child: PressTarget(
                 behavior: .translucent,
                 onTap: () {
-                  if (collection.expand) onCollapse();
-                  collection.expand = !collection.expand;
-                  (context as Element).markNeedsBuild();
+                  setState(() => _expanded = !_expanded);
+                  if (!_expanded) widget.onCollapse();
                 },
                 child: Padding(
                   padding: const .symmetric(vertical: 12),
@@ -62,7 +77,7 @@ class CollectionSection extends StatelessWidget {
                       tr(
                         'pages.member_opus.widgets.collection_item.text_39f05fb1',
                         [
-                          collection.expand
+                          _expanded
                               ? tr(
                                   'pages.member_opus.widgets.collection_item.argument_afd4b783',
                                 )
@@ -94,7 +109,7 @@ class CollectionSection extends StatelessWidget {
             grid(allCollections.take(count)),
             if (length > count)
               ListMorph(
-                open: collection.expand,
+                open: _expanded,
                 child: Padding(
                   padding: const EdgeInsets.only(top: Style.safeSpace),
                   child: grid(allCollections.skip(count)),

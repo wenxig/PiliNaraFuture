@@ -1,16 +1,21 @@
+import 'dart:math' show pi;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
+import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/design/motion/sliver.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/application/profile.dart';
+import 'package:pilinarafuture/features/favorites/domain/folder.dart';
+import 'package:pilinarafuture/features/favorites/presentation/profile_card.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models_new/space/space_fav/data.dart';
 import 'package:pilinarafuture/pages/member_favorite/controller.dart';
-import 'package:pilinarafuture/pages/member_favorite/widget/item.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/pagination.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -46,7 +51,7 @@ class _MemberFavoriteState extends State<MemberFavorite>
       isClampingScrollPhysics: true,
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(
-        physics: _FavScrollPhysics(controller: _controller),
+        physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverPadding(
             padding: EdgeInsets.only(
@@ -63,7 +68,7 @@ class _MemberFavoriteState extends State<MemberFavorite>
 
   Widget _buildBody(
     ThemeData theme,
-    LoadingState<List<SpaceFavData>?> loadingState,
+    LoadingState<List<ProfileFolders>> loadingState,
   ) => resultsSliver(
     loadingState,
     onReload: _controller.onReload,
@@ -77,66 +82,73 @@ class _MemberFavoriteState extends State<MemberFavorite>
         ),
       ),
     ),
-    content: (response) => SliverMainAxisGroup(
+    content: (sections) => SliverMainAxisGroup(
       slivers: [
-        _buildItem(
-          theme,
-          data: _controller.favState,
-          isEnd: _controller.favEnd,
-          isFav: true,
-        ),
-        _buildItem(
-          theme,
-          data: _controller.subState,
-          isEnd: _controller.subEnd,
-          isFav: false,
-        ),
+        for (final section in sections) _buildItem(theme, section),
       ],
     ),
   );
 
-  Widget _buildItem(
-    ThemeData theme, {
-    required Signal<SpaceFavData> data,
-    required Signal<bool> isEnd,
-    required bool isFav,
-  }) {
+  Widget _buildItem(ThemeData theme, ProfileFolders section) {
+    final colors = theme.colorScheme;
     return SliverMainAxisGroup(
+      key: ObjectKey(section),
       slivers: [
         SliverPinnedHeader(
           child: Material(
-            color: theme.colorScheme.surface,
-            child: Builder(
+            color: colors.surface,
+            child: SignalBuilder(
               builder: (context) {
-                return InkWell(
-                  onTap: () {
-                    _controller.setExpand(isFav);
-                    (context as Element).markNeedsBuild();
-                    data.notifyMutation();
-                  },
-                  child: Padding(
-                    padding: const .symmetric(horizontal: 12, vertical: 10),
-                    child: Text.rich(
-                      TextSpan(
+                final expanded = section.expanded.value;
+                return Semantics(
+                  expanded: expanded,
+                  button: true,
+                  child: InkWell(
+                    onTap: () {
+                      if (section.source == FolderSource.created &&
+                          section.expanded.peek()) {
+                        final position = Scrollable.maybeOf(
+                          context,
+                          axis: Axis.vertical,
+                        )?.position;
+                        if (position != null &&
+                            position.pixels > position.minScrollExtent) {
+                          position.jumpTo(position.minScrollExtent);
+                        }
+                      }
+                      section.expanded.invert();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: Row(
                         children: [
-                          WidgetSpan(
-                            alignment: .middle,
+                          DisclosureMotion(
+                            open: expanded,
+                            builder: (_, t, child) =>
+                                Transform.rotate(angle: t * pi, child: child),
                             child: Icon(
-                              _controller.isExpand(isFav)
-                                  ? Icons.expand_less
-                                  : Icons.expand_more,
-                              color: theme.colorScheme.outline,
+                              Icons.expand_more,
+                              color: colors.outline,
                             ),
                           ),
-                          TextSpan(
-                            text: ' ${data.value.name}',
-                            style: const TextStyle(fontSize: 14),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              section.title ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 14),
+                            ),
                           ),
-                          TextSpan(
-                            text: ' ${data.value.mediaListResponse?.count}',
+                          const SizedBox(width: 4),
+                          Text(
+                            section.count.toString(),
                             style: TextStyle(
                               fontSize: 13,
-                              color: theme.colorScheme.outline,
+                              color: colors.outline,
                             ),
                           ),
                         ],
@@ -150,35 +162,42 @@ class _MemberFavoriteState extends State<MemberFavorite>
         ),
         SignalBuilder(
           builder: (_) {
-            final list = data.value.mediaListResponse?.list;
+            final items = section.rows;
             return SliverMorph(
-              open: _controller.isExpand(isFav),
+              open: section.expanded.value,
               sliver: SliverMainAxisGroup(
                 slivers: [
-                  if (list != null && list.isNotEmpty)
+                  if (items.isNotEmpty)
                     SliverGrid.builder(
                       gridDelegate: gridDelegate,
-                      itemCount: list.length,
-                      itemBuilder: (context, index) {
-                        final item = list[index];
-                        return SizedBox(
-                          height: 110,
-                          child: MemberFavItem(
-                            item: item,
-                            onDelete: (isDeleted) {
-                              if (isDeleted ?? false) {
-                                _controller.favState
-                                  ..value.mediaListResponse?.list?.remove(item)
-                                  ..notifyMutation();
-                              }
-                            },
-                          ),
+                      itemCount: items.length,
+                      itemBuilder: (_, index) {
+                        final item = items[index];
+                        return ProfileFolderCard(
+                          item: item,
+                          onDelete: () => section.remove(item),
                         );
                       },
                     ),
-                  if (!isEnd.value)
-                    SliverToBoxAdapter(child: _buildLoadMoreItem(theme, isFav)),
-                  if ((list == null || list.isEmpty) && isEnd.value)
+                  if (section.hasMore)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 7),
+                        child: Center(
+                          child: PaginationButton(
+                            busy: section.busy,
+                            retry: section.failed,
+                            onPressed: () {
+                              if (!_controller.isLoading) section.next();
+                            },
+                            label: tr(
+                              'pages.member_favorite.view.text_dee4fb15',
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (items.isEmpty)
                     const SliverToBoxAdapter(),
                 ],
               ),
@@ -186,63 +205,6 @@ class _MemberFavoriteState extends State<MemberFavorite>
           },
         ),
       ],
-    );
-  }
-
-  Widget _buildLoadMoreItem(ThemeData theme, bool isFav) {
-    return Padding(
-      padding: const .only(top: 7),
-      child: InkWell(
-        onTap: () {
-          if (isFav) {
-            _controller.userFavFolder();
-          } else {
-            _controller.userSubFolder();
-          }
-        },
-        child: Container(
-          height: 40,
-          alignment: .center,
-          child: Text(
-            tr('pages.member_favorite.view.text_dee4fb15'),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: theme.colorScheme.primary),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FavScrollPhysics extends AlwaysScrollableScrollPhysics {
-  const _FavScrollPhysics({super.parent, required this.controller});
-
-  final MemberFavoriteCtr controller;
-
-  @override
-  _FavScrollPhysics applyTo(ScrollPhysics? ancestor) {
-    return _FavScrollPhysics(
-      parent: buildParent(ancestor),
-      controller: controller,
-    );
-  }
-
-  @override
-  double adjustPositionForNewDimensions({
-    required ScrollMetrics oldPosition,
-    required ScrollMetrics newPosition,
-    required bool isScrolling,
-    required double velocity,
-  }) {
-    if (controller.flag) {
-      controller.flag = false;
-      return 0;
-    }
-    return super.adjustPositionForNewDimensions(
-      oldPosition: oldPosition,
-      newPosition: newPosition,
-      isScrolling: isScrolling,
-      velocity: velocity,
     );
   }
 }

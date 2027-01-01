@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/design/press_target.dart';
-import 'package:pilinarafuture/models_new/sub/sub/list.dart';
-import 'package:pilinarafuture/pages/subscription/widgets/item.dart'
+import 'package:pilinarafuture/features/favorites/presentation/navigation.dart'
     show onPushSub;
+import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class MineSubItem extends StatelessWidget {

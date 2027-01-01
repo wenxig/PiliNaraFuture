@@ -26,16 +26,6 @@ class SubDetailPage extends StatefulWidget {
 
   @override
   State<SubDetailPage> createState() => _SubDetailPageState();
-
-  static Future<void>? toSubDetailPage(
-    int id, {
-    String? heroTag,
-    SubItemModel? subInfo,
-  }) {
-    return nav.push(
-      subDetailTarget((id: id, subInfo: subInfo, heroTag: heroTag)),
-    );
-  }
 }
 
 class _SubDetailPageState extends State<SubDetailPage>

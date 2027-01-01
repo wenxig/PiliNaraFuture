@@ -4,7 +4,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
     show NoOverscrollIndicator;
@@ -19,6 +18,7 @@ import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/people/presentation/reminders.dart';
+import 'package:pilinarafuture/features/people/presentation/report_member.dart';
 import 'package:pilinarafuture/features/people/presentation/space_navigation.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -517,7 +517,7 @@ class _MemberPageState extends State<MemberPage>
           mid: _mid,
           seed: _userController.loadingState.peek().dataOrNull?.season,
         ),
-        'favorite' => MemberFavorite(mid: _mid),
+        'favorite' => MemberFavorite(key: ValueKey(_mid), mid: _mid),
         'cheese' => MemberCheese(mid: _mid),
         'shop' => MemberShop(mid: _mid),
         _ => Center(child: Text(item.title ?? '')),
