@@ -11,8 +11,8 @@ import 'package:pilinarafuture/common/widgets/back_detector.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/main.dart' show onAppBack, onAppKeyEvent;
-import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 

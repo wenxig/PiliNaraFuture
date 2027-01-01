@@ -1,5 +1,6 @@
-import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pilinarafuture/features/player/domain/layout.dart';
 
 void main() {
   final defaults = FullscreenLayout.defaults(isMobile: true);

@@ -23,6 +23,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/chat/application/playback.dart';
+import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/features/segments/application/drafts.dart';
@@ -90,7 +91,6 @@ import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'

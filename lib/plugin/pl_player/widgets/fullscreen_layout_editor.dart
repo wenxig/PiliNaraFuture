@@ -7,8 +7,9 @@ import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/control_labels.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/player_control_face.dart';
 
 /// 全屏播放器布局编辑器。
