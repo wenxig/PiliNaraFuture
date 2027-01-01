@@ -42,30 +42,50 @@ class PlDanmaku extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SignalBuilder(
-    builder: (_) => playerController.fullDanmaku.value
-        ? (playerController.enableShowDanmaku.value
-              ? Opacity(
-                  opacity: playerController.danmakuOpacity.value,
-                  child: FullDanmakuPlayback(
-                    key: ValueKey((playerController, cid, isFileSource)),
-                    player: playerController,
-                    cid: cid,
-                    file: isFileSource,
-                    size: size,
-                    notFullscreen: notFullscreen,
-                    revision: playerController.fullDanmakuSettings.value,
-                  ),
-                )
-              : const SizedBox.shrink())
-        : _InteractiveDanmaku(
-            this,
-            key: ValueKey((
-              playerController,
-              cid,
-              isFileSource,
-              playerController.danmakuMergeRevision.value,
-            )),
-          ),
+    builder: (context) {
+      final full = playerController.fullDanmaku.value;
+      final enabled = playerController.enableShowDanmaku.value;
+      final opacity = enabled ? playerController.danmakuOpacity.value : 0.0;
+      if (full && !enabled) return const SizedBox.shrink();
+      return AnimatedOpacity(
+        curve: AppMotion.out,
+        opacity: opacity,
+        duration: AppMotion.duration(context, AppMotion.instant),
+        child: Stack(
+          children: [
+            if (full)
+              FullDanmakuPlayback(
+                key: ValueKey((playerController, cid, isFileSource)),
+                player: playerController,
+                cid: cid,
+                file: isFileSource,
+                size: size,
+                notFullscreen: notFullscreen,
+                revision: playerController.fullDanmakuSettings.value,
+              )
+            else
+              _InteractiveDanmaku(
+                this,
+                key: ValueKey((
+                  playerController,
+                  cid,
+                  isFileSource,
+                  playerController.danmakuMergeRevision.value,
+                )),
+              ),
+            if (aid case final aid?
+                when !isFileSource && !isPipMode && opacity > 0)
+              Positioned.fill(
+                child: FeaturedDanmakuOverlay(
+                  aid: aid,
+                  cid: cid,
+                  player: playerController,
+                ),
+              ),
+          ],
+        ),
+      );
+    },
   );
 
   bool get notFullscreen => !isFullScreen || isPipMode;
@@ -261,46 +281,21 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
       notFullscreen: widget.config.notFullscreen,
       speed: playerController.playbackSpeed,
     );
-    return SignalBuilder(
-      builder: (_) => AnimatedOpacity(
-        curve: AppMotion.out,
-        opacity: playerController.enableShowDanmaku.value
-            ? playerController.danmakuOpacity.value
-            : 0,
-        duration: AppMotion.duration(context, AppMotion.instant),
-        child: Stack(
-          children: [
-            DanmakuScreen<DanmakuExtra>(
-              createdController: (e) {
-                if (kDebugMode) {
-                  debugPrint(
-                    '[PlDanmaku] created canvas controller state=${identityHashCode(this)} '
-                    'cid=${widget.config.cid} controller=${identityHashCode(e)}',
-                  );
-                }
-                playerController.danmakuController = _controller = e;
-                if (!widget.config.isPipMode) {
-                  e.setMask(playerController.danmakuMaskPath.value);
-                }
-              },
-              option: option,
-              size: widget.config.size,
-            ),
-            if (widget.config.aid case final aid?
-                when !widget.config.isFileSource &&
-                    !widget.config.isPipMode &&
-                    playerController.enableShowDanmaku.value &&
-                    playerController.danmakuOpacity.value > 0)
-              Positioned.fill(
-                child: FeaturedDanmakuOverlay(
-                  aid: aid,
-                  cid: widget.config.cid,
-                  player: playerController,
-                ),
-              ),
-          ],
-        ),
-      ),
+    return DanmakuScreen<DanmakuExtra>(
+      createdController: (e) {
+        if (kDebugMode) {
+          debugPrint(
+            '[PlDanmaku] created canvas controller state=${identityHashCode(this)} '
+            'cid=${widget.config.cid} controller=${identityHashCode(e)}',
+          );
+        }
+        playerController.danmakuController = _controller = e;
+        if (!widget.config.isPipMode) {
+          e.setMask(playerController.danmakuMaskPath.value);
+        }
+      },
+      option: option,
+      size: widget.config.size,
     );
   }
 }

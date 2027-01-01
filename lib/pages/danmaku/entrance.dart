@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+
 import 'package:pilinarafuture/design/motion/tokens.dart';
 
 /// Key by the current cue so layout and playback updates do not replay entry.
@@ -7,13 +8,22 @@ class DanmakuEntrance extends StatelessWidget {
     super.key,
     required this.child,
     this.origin = Alignment.center,
+    this.animation,
   });
 
   final Widget child;
   final Alignment origin;
+  final Animation<double>? animation;
 
   @override
   Widget build(BuildContext context) {
+    if (animation case final driver?) {
+      return AnimatedBuilder(
+        animation: driver,
+        builder: (context, child) => frame(context, driver.value, child),
+        child: child,
+      );
+    }
     final reduced = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
@@ -64,6 +74,20 @@ class DanmakuMenuLayer extends StatelessWidget {
   }
 
   @override
+  Widget build(BuildContext context) =>
+      DanmakuTransition(transition: _transition, child: menu);
+}
+
+class DanmakuTransition extends StatelessWidget {
+  const DanmakuTransition({
+    super.key,
+    required this.transition,
+    required this.child,
+  });
+  final AnimatedSwitcherTransitionBuilder transition;
+  final Widget? child;
+
+  @override
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
     return AnimatedSwitcher(
@@ -71,17 +95,27 @@ class DanmakuMenuLayer extends StatelessWidget {
       reverseDuration: reduced ? AppMotion.instant : AppMotion.press,
       switchInCurve: AppMotion.out,
       switchOutCurve: Curves.easeInOut,
-      transitionBuilder: _transition,
+      transitionBuilder: transition,
       layoutBuilder: (current, previous) => Stack(
         fit: StackFit.expand,
         children: [
           for (final outgoing in previous)
-            IgnorePointer(key: outgoing.key, child: outgoing),
+            IgnorePointer(
+              key: outgoing.key,
+              child: ExcludeSemantics(child: ExcludeFocus(child: outgoing)),
+            ),
           if (current != null)
-            IgnorePointer(key: current.key, ignoring: false, child: current),
+            IgnorePointer(
+              key: current.key,
+              ignoring: false,
+              child: ExcludeSemantics(
+                excluding: false,
+                child: ExcludeFocus(excluding: false, child: current),
+              ),
+            ),
         ],
       ),
-      child: menu,
+      child: child,
     );
   }
 }

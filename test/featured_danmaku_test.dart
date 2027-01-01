@@ -6,12 +6,13 @@ import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
     show CommandDm, DmWebViewReply;
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
 import 'package:pilinarafuture/pages/danmaku/entrance.dart';
+import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 
@@ -121,7 +122,7 @@ void main() {
     );
 
     final player = _Player();
-    final card = find.byType(FittedBox);
+    final card = find.byKey(const ValueKey('featured-card'));
     for (final (position, title) in [(0, '投票'), (5000, '打分')]) {
       for (final width in [360.0, 800.0]) {
         await tester.pumpWidget(
@@ -186,6 +187,23 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.close));
       await tester.pump();
+      expect(card, findsOneWidget);
+      expect(card.hitTestable(), findsNothing);
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(
+        tester
+            .widget<Opacity>(
+              find
+                  .descendant(
+                    of: find.byType(DanmakuEntrance),
+                    matching: find.byType(Opacity),
+                  )
+                  .first,
+            )
+            .opacity,
+        inExclusiveRange(0, 1),
+      );
+      await tester.pumpAndSettle();
       expect(card, findsNothing);
     }
   });
