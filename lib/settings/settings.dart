@@ -66,6 +66,7 @@ sealed class ReadKey<T> extends PreferenceKey<T> {
   @override
   final String address;
   T _resolve(Settings settings, Object? raw);
+  T readFrom(Settings settings) => settings.read(this);
 }
 
 sealed class _ValueKey<T> extends ReadKey<T> {
@@ -197,6 +198,12 @@ sealed class NumericKey<T extends num> extends _ValueKey<T> {
 final class IntKey extends NumericKey<int> {
   const IntKey._(super.address, super.initial, super.min, super.max)
     : super._();
+
+  // Apply the same range to old or externally edited values, without
+  // overwriting the user's stored data when the application starts.
+  @override
+  int decode(Object? raw) => raw is int && valid(raw) ? raw : initial;
+
   Change to(int value) => _checked(value);
 }
 

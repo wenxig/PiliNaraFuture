@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 
 void main() {
@@ -55,7 +56,10 @@ void main() {
       final finder = find.byType(Slider);
       tester.widget<Slider>(finder).onChanged!(4);
       await tester.pump();
-      expect(tester.widget<Slider>(finder).label, 'Lv4');
+      final slider = tester.widget<Slider>(finder);
+      expect(slider.label, 'Lv4');
+      expect(slider.semanticFormatterCallback!(slider.value), slider.label);
+      expect(slider.semanticFormatterCallback!(5), 'Lv5');
     },
   );
 

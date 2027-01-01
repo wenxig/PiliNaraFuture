@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:pilinarafuture/runtime/feature_scope.dart';
@@ -12,6 +13,18 @@ final class SettingsProjection<T extends Object> extends StatefulWidget {
     required this.child,
     super.key,
   });
+
+  /// A stable tear-off avoids a new subscription when a parent rebuilds.
+  factory SettingsProjection.field(
+    ReadKey<T> field, {
+    required Widget Function(BuildContext, T) builder,
+    Key? key,
+  }) => SettingsProjection<T>.builder(
+    key: key,
+    keys: [field],
+    read: field.readFrom,
+    builder: builder,
+  );
 
   /// A single consumer can read the projection without declaring a widget
   /// type of its own. Subtrees can continue to share the default constructor.
@@ -60,7 +73,8 @@ class _ProjectionState<T extends Object> extends State<SettingsProjection<T>> {
   @override
   void didUpdateWidget(SettingsProjection<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.keys != widget.keys || oldWidget.read != widget.read) {
+    if (!listEquals(oldWidget.keys, widget.keys) ||
+        oldWidget.read != widget.read) {
       _stop();
       _subscribe();
     }

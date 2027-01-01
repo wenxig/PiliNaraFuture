@@ -16,8 +16,9 @@ import 'package:pilinarafuture/pages/danmaku/full_playback.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
+import 'package:pilinarafuture/settings/danmaku_merge.dart';
+import 'package:pilinarafuture/settings/projection.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// 传入播放器控制器，监听播放进度，加载对应弹幕
 class PlDanmaku extends StatelessWidget {
@@ -64,14 +65,19 @@ class PlDanmaku extends StatelessWidget {
                 revision: playerController.fullDanmakuSettings.value,
               )
             else
-              _InteractiveDanmaku(
-                this,
-                key: ValueKey((
-                  playerController,
-                  cid,
-                  isFileSource,
-                  playerController.danmakuMergeRevision.value,
-                )),
+              SettingsProjection<DanmakuMergeOptions>.builder(
+                keys: DanmakuMergePreferences.keys,
+                read: DanmakuMergePreferences.read,
+                builder: (context, options) => _InteractiveDanmaku(
+                  this,
+                  options,
+                  key: ValueKey((
+                    playerController,
+                    cid,
+                    isFileSource,
+                    options.rules.enabled ? options.rules : null,
+                  )),
+                ),
               ),
             if (aid case final aid?
                 when !isFileSource && !isPipMode && opacity > 0)
@@ -92,7 +98,8 @@ class PlDanmaku extends StatelessWidget {
 }
 
 class _InteractiveDanmaku extends StatefulWidget {
-  const _InteractiveDanmaku(this.config, {super.key});
+  const _InteractiveDanmaku(this.config, this.options, {super.key});
+  final DanmakuMergeOptions options;
   final PlDanmaku config;
   @override
   State<_InteractiveDanmaku> createState() => _PlDanmakuState();
@@ -119,6 +126,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
       widget.config.cid,
       playerController,
       widget.config.isFileSource,
+      widget.options.rules,
     );
     if (playerController.enableShowDanmaku.value) {
       if (widget.config.isFileSource) {
@@ -192,6 +200,12 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
       final filters = playerController.filters;
       final filterEnabled =
           DanmakuOptions.danmakuFilterEnabled && !filters.isEmpty;
+      final style = widget.options.style;
+      final preferredCountPosition = switch (style.position) {
+        0 => DanmakuCountPosition.hidden,
+        2 => DanmakuCountPosition.tail,
+        _ => DanmakuCountPosition.head,
+      };
       for (DanmakuElem e in currentDanmakuList) {
         if (e.weight < danmakuWeight) continue;
         if (filterEnabled && !e.isSelf && filters.remove(e)) continue;
@@ -219,15 +233,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
             );
           } catch (_) {}
         } else {
-          final displayCount = e.count > Pref.mergeDanmakuMarkThreshold
-              ? e.count
-              : null;
-          final preferredCountPosition =
-              switch (Pref.mergeDanmakuMarkPosition) {
-                0 => DanmakuCountPosition.hidden,
-                2 => DanmakuCountPosition.tail,
-                _ => DanmakuCountPosition.head,
-              };
+          final displayCount = style.displayCount(e.count);
           final countPosition = displayCount == null
               ? DanmakuCountPosition.hidden
               : preferredCountPosition;
@@ -244,7 +250,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
               count: displayCount,
               countPosition: countPosition,
               isSmall: e.fontsize == smallDanmakuFontSize,
-              fontScale: _plDanmakuController.fontScaleFor(e.count),
+              fontScale: style.fontScaleFor(e.count),
               selfSend: e.isSelf,
               extra: metadata,
             ),

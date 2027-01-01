@@ -1,19 +1,23 @@
 import 'dart:typed_data';
 
+import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
+import 'package:pilinarafuture/pages/danmaku/view.dart';
 import 'package:pilinarafuture/pages/setting/models/dm_settings.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
+import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
 
 class _Player extends Fake implements PlPlayerController {
   @override
@@ -23,15 +27,34 @@ class _Player extends Fake implements PlPlayerController {
   @override
   final fullDanmakuSettings = signal(0);
   @override
-  final danmakuMergeRevision = signal(0);
-  @override
   final danmakuOpacity = signal(0.8);
   @override
   RuleFilter filters = RuleFilter.empty();
   @override
   int? cid;
   @override
-  Null get danmakuController => null;
+  DanmakuController<DanmakuExtra>? danmakuController;
+  @override
+  final enableShowDanmaku = signal(false);
+  @override
+  double get playbackSpeed => 1;
+  @override
+  final danmakuMaskPath = ValueNotifier<Path?>(null);
+
+  final positions = <ValueChanged<Duration>>{};
+  final statuses = <ValueChanged<PlayerStatus>>{};
+  @override
+  void addPositionListener(ValueChanged<Duration> listener) =>
+      positions.add(listener);
+  @override
+  void removePositionListener(ValueChanged<Duration> listener) =>
+      positions.remove(listener);
+  @override
+  void addStatusListener(ValueChanged<PlayerStatus> listener) =>
+      statuses.add(listener);
+  @override
+  void removeStatusListener(ValueChanged<PlayerStatus> listener) =>
+      statuses.remove(listener);
 }
 
 class _Panel extends StatefulWidget {
@@ -84,14 +107,18 @@ void main() {
 
   testWidgets('快速设置同步合并规则，小号转大号按反向选中状态调整字号', (tester) async {
     await tester.pumpWidget(MaterialApp(home: _Panel()));
-    final player = tester
-        .state<_PanelState>(find.byType(_Panel))
-        .plPlayerController;
     expect(find.text('全弹幕播放'), findsNothing);
     await tester.tap(find.byType(Switch).at(1));
     await tester.pumpAndSettle();
-    expect(Pref.mergeDanmaku, isFalse);
-    expect(player.danmakuMergeRevision.value, 1);
+    expect(prefs.read(K.mergeDanmaku), isFalse);
+    bool enabled() => tester.widget<Switch>(find.byType(Switch).at(1)).value;
+    expect(enabled(), isFalse);
+    await prefs.write(K.mergeDanmaku.to(true));
+    await tester.pumpAndSettle();
+    expect(enabled(), isTrue);
+    await prefs.write(K.mergeDanmaku.to(false));
+    await tester.pumpAndSettle();
+    expect(enabled(), isFalse);
     await tester.tap(find.text('合并弹幕'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('启用合并弹幕'));
@@ -99,7 +126,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(find.byType(Switch).at(1)).value, isTrue);
-    expect(player.danmakuMergeRevision.value, 2);
+    expect(prefs.read(K.mergeDanmaku), isTrue);
 
     final chip = find.widgetWithText(ActionRowLineItem, '小号转大号');
     for (final selected in [true, false]) {
@@ -114,5 +141,54 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -1800));
     await tester.pumpAndSettle();
     expect(find.text('全弹幕播放'), findsOneWidget);
+  });
+
+  testWidgets('仅合并算法的变更重建画布，样式变化不影响正在播放的弹幕', (tester) async {
+    final player = _Player();
+    final worker = DanmakuMergeWorkerClient.shared((_) async => '');
+    addTearDown(worker.dispose);
+    await tester.runAsync(() => worker.warmUp(preloadPinyin: false));
+    await prefs.writeAll([
+      K.mergeDanmaku.to(true),
+      K.mergeDanmakuUsePinyin.to(false),
+    ]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PlDanmaku(
+          cid: 1,
+          playerController: player,
+          isFullScreen: true,
+          isFileSource: true,
+          size: const Size(800, 450),
+        ),
+      ),
+    );
+    await tester.pump();
+    Future<void> save(Change value) async {
+      await prefs.write(value);
+      await tester.pump();
+      expect(player.positions, hasLength(1));
+      expect(player.statuses, hasLength(1));
+    }
+
+    final original = player.danmakuController;
+    expect(original, isNotNull);
+    await save(K.mergeDanmakuMarkPosition.to(1));
+    await save(K.danmakuEnlargeLogBase.to(4));
+    await save(K.blockToast.to(false));
+    await save(K.mergeDanmakuWindowSeconds.to(20));
+    expect(player.danmakuController, same(original));
+    await save(K.mergeDanmakuWindowSeconds.to(21));
+    expect(player.danmakuController, isNot(same(original)));
+    await save(K.mergeDanmaku.to(false));
+    final disabled = player.danmakuController;
+    expect(disabled, isNotNull);
+    await save(K.mergeDanmakuCrossMode.to(false));
+    expect(player.danmakuController, same(disabled));
+    await tester.pumpWidget(const SizedBox());
+    expect(player.danmakuController, isNull);
+    expect(player.positions, isEmpty);
+    expect(player.statuses, isEmpty);
+    player.danmakuMaskPath.dispose();
   });
 }

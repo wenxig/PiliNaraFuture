@@ -425,45 +425,6 @@ abstract final class Pref {
 
   static bool get showVipDanmaku => prefs.read(K.showVipDanmaku);
 
-  static bool get mergeDanmaku => prefs.read(K.mergeDanmaku);
-
-  static int get mergeDanmakuWindowSeconds =>
-      prefs.read(K.mergeDanmakuWindowSeconds);
-
-  static int get mergeDanmakuMaxDistance =>
-      prefs.read(K.mergeDanmakuMaxDistance);
-
-  static int get mergeDanmakuMaxCosine => prefs.read(K.mergeDanmakuMaxCosine);
-
-  static int get mergeDanmakuRepresentativePercent =>
-      prefs.read(K.mergeDanmakuRepresentativePercent);
-
-  static bool get mergeDanmakuUsePinyin => prefs.read(K.mergeDanmakuUsePinyin);
-
-  static bool get mergeDanmakuCrossMode => prefs.read(K.mergeDanmakuCrossMode);
-
-  static bool get mergeDanmakuSkipSubtitle =>
-      prefs.read(K.mergeDanmakuSkipSubtitle);
-
-  static bool get mergeDanmakuSkipAdvanced =>
-      prefs.read(K.mergeDanmakuSkipAdvanced);
-
-  static bool get mergeDanmakuSkipBottom =>
-      prefs.read(K.mergeDanmakuSkipBottom);
-
-  static int get mergeDanmakuMarkPosition =>
-      prefs.read(K.mergeDanmakuMarkPosition);
-
-  static int get mergeDanmakuMarkThreshold =>
-      prefs.read(K.mergeDanmakuMarkThreshold);
-
-  static bool get danmakuEnlarge => prefs.read(K.danmakuEnlarge);
-
-  static int get danmakuEnlargeThreshold =>
-      prefs.read(K.danmakuEnlargeThreshold);
-
-  static int get danmakuEnlargeLogBase => prefs.read(K.danmakuEnlargeLogBase);
-
   static bool get showHotRcmd => prefs.read(K.showHotRcmd);
 
   static bool get mixWithOthers => prefs.read(K.mixWithOthers);

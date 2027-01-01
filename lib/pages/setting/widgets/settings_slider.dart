@@ -14,6 +14,8 @@ class SettingsSlider extends StatefulWidget {
     this.onPreview,
     required this.onCommit,
     this.formatValue,
+    this.layout,
+    this.semanticLabel,
   });
   final double value, min, max;
   final EdgeInsetsGeometry? padding;
@@ -21,6 +23,12 @@ class SettingsSlider extends StatefulWidget {
   final ValueChanged<double>? onPreview;
   final ValueChanged<double> onCommit;
   final String Function(double)? formatValue;
+  final String? semanticLabel;
+
+  /// Use the same uncommitted value as the thumb for nearby labels. This
+  /// avoids a second state variable and any preference writes while dragging.
+  final Widget Function(BuildContext context, double value, Widget control)?
+  layout;
   @override
   State<SettingsSlider> createState() => _SettingsSliderState();
 }
@@ -86,46 +94,60 @@ class _SettingsSliderState extends State<SettingsSlider> {
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
-    onPointerDown: (event) {
-      if (_pointer != null) return;
-      _pointer = event.pointer;
-      _cancelled = false;
-    },
-    onPointerCancel: (event) {
-      if (_pointer == event.pointer) _cancel();
-    },
-    onPointerUp: (event) {
-      if (_pointer != event.pointer) return;
-      scheduleMicrotask(() {
-        _pointer = null;
-        if (mounted && !_cancelled && _draft != null) {
-          _commitTimer?.cancel();
+  Widget build(BuildContext context) {
+    final current = (_draft ?? widget.value).clamp(widget.min, widget.max);
+    Widget control = Listener(
+      onPointerDown: (event) {
+        if (_pointer != null) return;
+        // Finish a keyboard sequence before starting a new pointer gesture.
+        if (_commitTimer?.isActive ?? false) {
+          _commitTimer!.cancel();
           _commit();
         }
-      });
-    },
-    child: Slider(
-      showValueIndicator: ShowValueIndicator.onDrag,
-      padding: widget.padding,
-      value: (_draft ?? widget.value).clamp(widget.min, widget.max),
-      min: widget.min,
-      max: widget.max,
-      divisions: widget.divisions,
-      label: _label((_draft ?? widget.value).clamp(widget.min, widget.max)),
-      onChangeStart: (_) {
+        _pointer = event.pointer;
         _cancelled = false;
-        _commitTimer?.cancel();
       },
-      onChanged: _changed,
-      onChangeEnd: (v) {
-        if (_pointer != null || _cancelled || _draft == null) return;
-        _commitTimer?.cancel();
-        _commitTimer = Timer(
-          const Duration(milliseconds: 180),
-          _commit,
-        );
+      onPointerCancel: (event) {
+        if (_pointer == event.pointer) _cancel();
       },
-    ),
-  );
+      onPointerUp: (event) {
+        if (_pointer != event.pointer) return;
+        scheduleMicrotask(() {
+          if (_pointer != event.pointer) return;
+          _pointer = null;
+          if (mounted && !_cancelled && _draft != null) {
+            _commitTimer?.cancel();
+            _commit();
+          }
+        });
+      },
+      child: Slider(
+        showValueIndicator: ShowValueIndicator.onDrag,
+        padding: widget.padding,
+        value: current,
+        min: widget.min,
+        max: widget.max,
+        divisions: widget.divisions,
+        label: _label(current),
+        semanticFormatterCallback: _label,
+        onChangeStart: (_) {
+          _cancelled = false;
+          _commitTimer?.cancel();
+        },
+        onChanged: _changed,
+        onChangeEnd: (v) {
+          if (_pointer != null || _cancelled || _draft == null) return;
+          _commitTimer?.cancel();
+          _commitTimer = Timer(
+            const Duration(milliseconds: 180),
+            _commit,
+          );
+        },
+      ),
+    );
+    if (widget.semanticLabel case final label?) {
+      control = Semantics(label: label, child: control);
+    }
+    return widget.layout?.call(context, current, control) ?? control;
+  }
 }

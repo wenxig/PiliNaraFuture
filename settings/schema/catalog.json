@@ -2331,6 +2331,8 @@
             "type": "int",
             "key": "mergeDanmakuWindowSeconds",
             "default": 20,
+            "minimum": 5,
+            "maximum": 40,
             "legacy": true
           },
           {
@@ -2355,6 +2357,8 @@
             "type": "int",
             "key": "mergeDanmakuRepresentativePercent",
             "default": 20,
+            "minimum": 0,
+            "maximum": 100,
             "legacy": true
           },
           {
@@ -2403,6 +2407,8 @@
             "type": "int",
             "key": "mergeDanmakuMarkPosition",
             "default": 2,
+            "minimum": 0,
+            "maximum": 2,
             "legacy": true
           },
           {
@@ -2411,6 +2417,8 @@
             "type": "int",
             "key": "mergeDanmakuMarkThreshold",
             "default": 1,
+            "minimum": 1,
+            "maximum": 20,
             "legacy": true
           }
         ]
@@ -2433,6 +2441,8 @@
             "type": "int",
             "key": "danmakuEnlargeThreshold",
             "default": 7,
+            "minimum": 2,
+            "maximum": 20,
             "legacy": true
           },
           {
@@ -2441,6 +2451,8 @@
             "type": "int",
             "key": "danmakuEnlargeLogBase",
             "default": 7,
+            "minimum": 3,
+            "maximum": 10,
             "legacy": true
           }
         ]

@@ -67,7 +67,7 @@ void main() {
     () {
       expect(Pref.autoPlayEnable, isTrue);
       expect(Pref.enableInAppPip, isFalse);
-      expect(Pref.mergeDanmaku, isTrue);
+      expect(prefs.read(K.mergeDanmaku), isTrue);
       expect(Pref.horizontalScreen, isTrue);
       expect(Pref.autoExitFullscreen, isFalse);
       expect(Pref.dmChartSource.index, 1);

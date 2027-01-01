@@ -185,17 +185,17 @@ List<SettingsModel> get dmSettings => [
   NormalModel(
     title: tr('pages.setting.models.dm_settings.title_19549363'),
     getSubtitle: () {
-      final enabled = Pref.mergeDanmaku;
+      final enabled = prefs.read(K.mergeDanmaku);
       if (!enabled) {
         return tr('pages.setting.models.dm_settings.getsubtitle_6744b4c6');
       }
-      final window = Pref.mergeDanmakuWindowSeconds;
-      final crossMode = Pref.mergeDanmakuCrossMode
+      final window = prefs.read(K.mergeDanmakuWindowSeconds);
+      final crossMode = prefs.read(K.mergeDanmakuCrossMode)
           ? tr('pages.setting.models.dm_settings.crossmode_a19af5dc')
           : tr('pages.setting.models.dm_settings.crossmode_cb254e39');
-      final enlarge = Pref.danmakuEnlarge
+      final enlarge = prefs.read(K.danmakuEnlarge)
           ? tr('pages.setting.models.dm_settings.enlarge_4ec74882', [
-              Pref.danmakuEnlargeThreshold,
+              prefs.read(K.danmakuEnlargeThreshold),
             ])
           : tr('pages.setting.models.dm_settings.enlarge_e517727b');
       return tr('pages.setting.models.dm_settings.getsubtitle_7afa7ec9', [

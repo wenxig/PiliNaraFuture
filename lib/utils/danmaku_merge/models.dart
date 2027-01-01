@@ -37,6 +37,29 @@ class DanmakuMergeConfig {
   final bool skipAdvanced;
   final bool skipBottom;
 
+  // Only rule changes invalidate a worker's segment buffer. Changes to
+  // count labels, font scaling or unrelated preferences leave it intact.
+  (bool, int, int, int, int, bool, bool, bool, bool, bool) get _values => (
+    enabled,
+    windowMs,
+    maxDistance,
+    maxCosine,
+    representativePercent,
+    usePinyin,
+    crossMode,
+    skipSubtitle,
+    skipAdvanced,
+    skipBottom,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DanmakuMergeConfig && other._values == _values;
+
+  @override
+  int get hashCode => _values.hashCode;
+
   int get featureMask {
     var mask = 0;
     if (maxDistance > 0) {

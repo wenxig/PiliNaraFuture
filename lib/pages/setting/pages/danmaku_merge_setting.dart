@@ -1,122 +1,29 @@
-import 'package:pilinarafuture/design/menu/popup.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart';
 
-class DanmakuMergeSettingPage extends StatefulWidget {
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/settings/danmaku_merge.dart';
+import 'package:pilinarafuture/settings/projection.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+
+class DanmakuMergeSettingPage extends StatelessWidget {
   const DanmakuMergeSettingPage({super.key});
-
-  static const _keys = <ReadKey<Object>>[
-    K.mergeDanmaku,
-    K.mergeDanmakuWindowSeconds,
-    K.mergeDanmakuMaxDistance,
-    K.mergeDanmakuMaxCosine,
-    K.mergeDanmakuRepresentativePercent,
-    K.mergeDanmakuUsePinyin,
-    K.mergeDanmakuCrossMode,
-    K.mergeDanmakuSkipSubtitle,
-    K.mergeDanmakuSkipAdvanced,
-    K.mergeDanmakuSkipBottom,
-    K.mergeDanmakuMarkPosition,
-    K.mergeDanmakuMarkThreshold,
-    K.danmakuEnlarge,
-    K.danmakuEnlargeThreshold,
-    K.danmakuEnlargeLogBase,
-  ];
-
-  static List<Object> snapshot() => [for (final key in _keys) prefs.read(key)];
-
-  @override
-  State<DanmakuMergeSettingPage> createState() =>
-      _DanmakuMergeSettingPageState();
-}
-
-class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
-  static final List<_MergePreset> _distancePresets = <_MergePreset>[
-    _MergePreset(
-      value: 0,
-      label: tr('pages.setting.pages.danmaku_merge_setting.label_7df5c456'),
-    ),
-    _MergePreset(
-      value: 3,
-      label: tr('pages.setting.pages.danmaku_merge_setting.label_6d8aa1af'),
-    ),
-    _MergePreset(
-      value: 5,
-      label: tr('pages.setting.pages.danmaku_merge_setting.label_ce35d1f9'),
-    ),
-    _MergePreset(
-      value: 8,
-      label: tr('pages.setting.pages.danmaku_merge_setting.label_509feb1a'),
-    ),
-  ];
-
-  static final List<_MergePreset> _cosinePresets = <_MergePreset>[
-    _MergePreset(
-      value: 101,
-      label: tr('pages.setting.pages.danmaku_merge_setting.label_7df5c456'),
-    ),
-    _MergePreset(
-      value: 60,
-      label: tr('pages.setting.pages.danmaku_merge_setting.label_d7e49bc0'),
-    ),
-    _MergePreset(
-      value: 45,
-      label: tr('pages.setting.pages.danmaku_merge_setting.label_cf6836f9'),
-    ),
-    _MergePreset(
-      value: 30,
-      label: tr('pages.setting.pages.danmaku_merge_setting.label_106e59ff'),
-    ),
-  ];
-
-  late bool _mergeDanmaku;
-  late double _windowSeconds;
-  late int _maxDistance;
-  late int _maxCosine;
-  late double _representativePercent;
-  late bool _usePinyin;
-  late bool _crossMode;
-  late bool _skipSubtitle;
-  late bool _skipAdvanced;
-  late bool _skipBottom;
-  late int _markPosition;
-  late double _markThreshold;
-  late bool _enlarge;
-  late double _enlargeThreshold;
-  late double _enlargeLogBase;
-
-  @override
-  void initState() {
-    super.initState();
-    _mergeDanmaku = Pref.mergeDanmaku;
-    _windowSeconds = Pref.mergeDanmakuWindowSeconds.toDouble();
-    _maxDistance = _normalizePresetValue(
-      Pref.mergeDanmakuMaxDistance,
-      _distancePresets,
-    );
-    _maxCosine = _normalizePresetValue(
-      Pref.mergeDanmakuMaxCosine,
-      _cosinePresets,
-    );
-    _representativePercent = Pref.mergeDanmakuRepresentativePercent.toDouble();
-    _usePinyin = Pref.mergeDanmakuUsePinyin;
-    _crossMode = Pref.mergeDanmakuCrossMode;
-    _skipSubtitle = Pref.mergeDanmakuSkipSubtitle;
-    _skipAdvanced = Pref.mergeDanmakuSkipAdvanced;
-    _skipBottom = Pref.mergeDanmakuSkipBottom;
-    _markPosition = Pref.mergeDanmakuMarkPosition;
-    _markThreshold = Pref.mergeDanmakuMarkThreshold.toDouble();
-    _enlarge = Pref.danmakuEnlarge;
-    _enlargeThreshold = Pref.danmakuEnlargeThreshold.toDouble();
-    _enlargeLogBase = Pref.danmakuEnlargeLogBase.toDouble();
-  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    Widget hint(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.outline,
+        ),
+      ),
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -124,7 +31,9 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
         ),
         actions: [
           TextButton(
-            onPressed: _reset,
+            onPressed: () => saveLocalChange(
+              () => prefs.resetAll(DanmakuMergePreferences.keys),
+            ),
             child: Text(
               tr('pages.setting.pages.danmaku_merge_setting.text_cb5d682b'),
             ),
@@ -134,19 +43,10 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          SwitchListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_abf66676'),
-            ),
-            subtitle: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_ae696ac7'),
-            ),
-            value: _mergeDanmaku,
-            onChanged: (value) => _updateBool(
-              () => _mergeDanmaku = value,
-              K.mergeDanmaku,
-              value,
-            ),
+          _toggle(
+            K.mergeDanmaku,
+            tr('pages.setting.pages.danmaku_merge_setting.text_abf66676'),
+            tr('pages.setting.pages.danmaku_merge_setting.text_ae696ac7'),
           ),
           _SectionTitle(
             tr(
@@ -154,97 +54,41 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             ),
             theme,
           ),
-          ListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_80f9f984'),
+          _range(
+            K.mergeDanmakuWindowSeconds,
+            tr('pages.setting.pages.danmaku_merge_setting.text_80f9f984'),
+            (n) => tr(
+              'pages.setting.pages.danmaku_merge_setting.text_eb4e13c1',
+              [n],
             ),
-            subtitle: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_eb4e13c1', [
-                _windowSeconds.round(),
-              ]),
-            ),
-            trailing: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_c4c041f8', [
-                _windowSeconds.round(),
-              ]),
-              style: TextStyle(color: theme.colorScheme.primary, fontSize: 16),
+            label: (n) => tr(
+              'pages.setting.pages.danmaku_merge_setting.text_c4c041f8',
+              [n],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SettingsSlider(
-              value: _windowSeconds,
-              min: 5,
-              max: 40,
-              divisions: 35,
-              onPreview: (value) => _updateDouble(() => _windowSeconds = value),
-              onCommit: (value) => _persist(
-                K.mergeDanmakuWindowSeconds,
-                value.round(),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_bfa35256'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.outline,
-              ),
-            ),
-          ),
+          hint(tr('pages.setting.pages.danmaku_merge_setting.text_bfa35256')),
           _SectionTitle(
             tr(
               'pages.setting.pages.danmaku_merge_setting.sectiontitle_022cae70',
             ),
             theme,
           ),
-          SwitchListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_54a50978'),
-            ),
-            subtitle: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_81d41456'),
-            ),
-            value: _crossMode,
-            onChanged: (value) => _updateBool(
-              () => _crossMode = value,
-              K.mergeDanmakuCrossMode,
-              value,
-            ),
+          _toggle(
+            K.mergeDanmakuCrossMode,
+            tr('pages.setting.pages.danmaku_merge_setting.text_54a50978'),
+            tr('pages.setting.pages.danmaku_merge_setting.text_81d41456'),
           ),
-          SwitchListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_0526e280'),
-            ),
-            value: _skipSubtitle,
-            onChanged: (value) => _updateBool(
-              () => _skipSubtitle = value,
-              K.mergeDanmakuSkipSubtitle,
-              value,
-            ),
+          _toggle(
+            K.mergeDanmakuSkipSubtitle,
+            tr('pages.setting.pages.danmaku_merge_setting.text_0526e280'),
           ),
-          SwitchListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_3e8dce14'),
-            ),
-            value: _skipAdvanced,
-            onChanged: (value) => _updateBool(
-              () => _skipAdvanced = value,
-              K.mergeDanmakuSkipAdvanced,
-              value,
-            ),
+          _toggle(
+            K.mergeDanmakuSkipAdvanced,
+            tr('pages.setting.pages.danmaku_merge_setting.text_3e8dce14'),
           ),
-          SwitchListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_9e66d0cf'),
-            ),
-            value: _skipBottom,
-            onChanged: (value) => _updateBool(
-              () => _skipBottom = value,
-              K.mergeDanmakuSkipBottom,
-              value,
-            ),
+          _toggle(
+            K.mergeDanmakuSkipBottom,
+            tr('pages.setting.pages.danmaku_merge_setting.text_9e66d0cf'),
           ),
           _SectionTitle(
             tr(
@@ -252,336 +96,284 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             ),
             theme,
           ),
-          ListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_80efb954'),
+          _position(),
+          _range(
+            K.mergeDanmakuMarkThreshold,
+            tr('pages.setting.pages.danmaku_merge_setting.text_909cf1b7'),
+            (n) => tr(
+              'pages.setting.pages.danmaku_merge_setting.text_21528674',
+              [n],
             ),
-            subtitle: Text(switch (_markPosition) {
-              0 => tr(
-                'pages.setting.pages.danmaku_merge_setting.text_35fecdc5',
-              ),
-              2 => tr(
-                'pages.setting.pages.danmaku_merge_setting.text_09af6bf9',
-              ),
-              _ => tr(
-                'pages.setting.pages.danmaku_merge_setting.text_452efa3e',
-              ),
-            }),
-            trailing: SegmentedButton<int>(
-              segments: [
-                ButtonSegment<int>(
-                  value: 0,
-                  label: Text(
+            label: (n) => '> $n',
+          ),
+          _toggle(
+            K.danmakuEnlarge,
+            tr('pages.setting.pages.danmaku_merge_setting.text_030e763a'),
+            tr('pages.setting.pages.danmaku_merge_setting.text_934bc21a'),
+          ),
+          SettingsProjection<bool>.field(
+            K.danmakuEnlarge,
+            builder: (_, enabled) => ListMorph(
+              open: enabled,
+              child: Column(
+                children: [
+                  _range(
+                    K.danmakuEnlargeThreshold,
                     tr(
-                      'pages.setting.pages.danmaku_merge_setting.text_145219e7',
+                      'pages.setting.pages.danmaku_merge_setting.text_4b908b97',
+                    ),
+                    (n) => tr(
+                      'pages.setting.pages.danmaku_merge_setting.text_b2781cfe',
+                      [n],
                     ),
                   ),
-                ),
-                ButtonSegment<int>(
-                  value: 1,
-                  label: Text(
+                  _range(
+                    K.danmakuEnlargeLogBase,
                     tr(
-                      'pages.setting.pages.danmaku_merge_setting.text_7371cd29',
+                      'pages.setting.pages.danmaku_merge_setting.text_38ca8692',
+                    ),
+                    (n) => tr(
+                      'pages.setting.pages.danmaku_merge_setting.text_728da5ea',
+                      [n],
                     ),
                   ),
-                ),
-                ButtonSegment<int>(
-                  value: 2,
-                  label: Text(
-                    tr(
-                      'pages.setting.pages.danmaku_merge_setting.text_88d9071f',
-                    ),
-                  ),
-                ),
-              ],
-              selected: {_markPosition},
-              onSelectionChanged: (selection) {
-                final value = selection.first;
-                _updateInt(
-                  () => _markPosition = value,
-                  K.mergeDanmakuMarkPosition,
-                  value,
-                );
-              },
-            ),
-          ),
-          ListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_909cf1b7'),
-            ),
-            subtitle: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_21528674', [
-                _markThreshold.round(),
-              ]),
-            ),
-            trailing: Text(
-              '> ${_markThreshold.round()}',
-              style: TextStyle(color: theme.colorScheme.primary, fontSize: 16),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SettingsSlider(
-              value: _markThreshold,
-              min: 1,
-              max: 20,
-              divisions: 19,
-              onPreview: (value) => _updateDouble(() => _markThreshold = value),
-              onCommit: (value) => _persist(
-                K.mergeDanmakuMarkThreshold,
-                value.round(),
+                ],
               ),
             ),
           ),
-          SwitchListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_030e763a'),
-            ),
-            subtitle: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_934bc21a'),
-            ),
-            value: _enlarge,
-            onChanged: (value) => _updateBool(
-              () => _enlarge = value,
-              K.danmakuEnlarge,
-              value,
-            ),
-          ),
-          if (_enlarge) ...[
-            ListTile(
-              title: Text(
-                tr('pages.setting.pages.danmaku_merge_setting.text_4b908b97'),
-              ),
-              subtitle: Text(
-                tr('pages.setting.pages.danmaku_merge_setting.text_b2781cfe', [
-                  _enlargeThreshold.round(),
-                ]),
-              ),
-              trailing: Text(
-                '${_enlargeThreshold.round()}',
-                style: TextStyle(
-                  color: theme.colorScheme.primary,
-                  fontSize: 16,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SettingsSlider(
-                value: _enlargeThreshold,
-                min: 2,
-                max: 20,
-                divisions: 18,
-                onPreview: (value) =>
-                    _updateDouble(() => _enlargeThreshold = value),
-                onCommit: (value) => _persist(
-                  K.danmakuEnlargeThreshold,
-                  value.round(),
-                ),
-              ),
-            ),
-            ListTile(
-              title: Text(
-                tr('pages.setting.pages.danmaku_merge_setting.text_38ca8692'),
-              ),
-              subtitle: Text(
-                tr('pages.setting.pages.danmaku_merge_setting.text_728da5ea', [
-                  _enlargeLogBase.round(),
-                ]),
-              ),
-              trailing: Text(
-                '${_enlargeLogBase.round()}',
-                style: TextStyle(
-                  color: theme.colorScheme.primary,
-                  fontSize: 16,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SettingsSlider(
-                value: _enlargeLogBase,
-                min: 3,
-                max: 10,
-                divisions: 7,
-                onPreview: (value) =>
-                    _updateDouble(() => _enlargeLogBase = value),
-                onCommit: (value) => _persist(
-                  K.danmakuEnlargeLogBase,
-                  value.round(),
-                ),
-              ),
-            ),
-          ],
           _SectionTitle(
             tr(
               'pages.setting.pages.danmaku_merge_setting.sectiontitle_91a61fdd',
             ),
             theme,
           ),
-          ListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_58c4508a'),
-            ),
-            subtitle: Text(
-              _maxDistance == 0
-                  ? tr(
-                      'pages.setting.pages.danmaku_merge_setting.text_4aefd4a3',
-                    )
-                  : tr(
-                      'pages.setting.pages.danmaku_merge_setting.text_1e68f896',
-                    ),
-            ),
-            trailing: _PresetDropdown(
-              value: _maxDistance,
-              presets: _distancePresets,
-              onChanged: (value) => _updateInt(
-                () => _maxDistance = value,
-                K.mergeDanmakuMaxDistance,
-                value,
+          _preset(
+            K.mergeDanmakuMaxDistance,
+            tr('pages.setting.pages.danmaku_merge_setting.text_58c4508a'),
+            (value) => value == 0
+                ? tr('pages.setting.pages.danmaku_merge_setting.text_4aefd4a3')
+                : tr('pages.setting.pages.danmaku_merge_setting.text_1e68f896'),
+            {
+              0: tr('pages.setting.pages.danmaku_merge_setting.label_7df5c456'),
+              3: tr('pages.setting.pages.danmaku_merge_setting.label_6d8aa1af'),
+              5: tr('pages.setting.pages.danmaku_merge_setting.label_ce35d1f9'),
+              8: tr('pages.setting.pages.danmaku_merge_setting.label_509feb1a'),
+            },
+          ),
+          hint(tr('pages.setting.pages.danmaku_merge_setting.text_febf81c0')),
+          _preset(
+            K.mergeDanmakuMaxCosine,
+            tr('pages.setting.pages.danmaku_merge_setting.text_556de273'),
+            (value) => value > 100
+                ? tr('pages.setting.pages.danmaku_merge_setting.text_287dcedd')
+                : tr('pages.setting.pages.danmaku_merge_setting.text_244197bc'),
+            {
+              101: tr(
+                'pages.setting.pages.danmaku_merge_setting.label_7df5c456',
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_febf81c0'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.outline,
+              60: tr(
+                'pages.setting.pages.danmaku_merge_setting.label_d7e49bc0',
               ),
-            ),
-          ),
-          ListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_556de273'),
-            ),
-            subtitle: Text(
-              _maxCosine > 100
-                  ? tr(
-                      'pages.setting.pages.danmaku_merge_setting.text_287dcedd',
-                    )
-                  : tr(
-                      'pages.setting.pages.danmaku_merge_setting.text_244197bc',
-                    ),
-            ),
-            trailing: _PresetDropdown(
-              value: _maxCosine,
-              presets: _cosinePresets,
-              onChanged: (value) => _updateInt(
-                () => _maxCosine = value,
-                K.mergeDanmakuMaxCosine,
-                value,
+              45: tr(
+                'pages.setting.pages.danmaku_merge_setting.label_cf6836f9',
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_72679181'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.outline,
+              30: tr(
+                'pages.setting.pages.danmaku_merge_setting.label_106e59ff',
               ),
-            ),
+            },
+            unit: '%',
           ),
-          ListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_af09c5d4'),
+          hint(tr('pages.setting.pages.danmaku_merge_setting.text_72679181')),
+          _range(
+            K.mergeDanmakuRepresentativePercent,
+            tr('pages.setting.pages.danmaku_merge_setting.text_af09c5d4'),
+            (n) => tr(
+              'pages.setting.pages.danmaku_merge_setting.text_720d60ed',
+              [n],
             ),
-            subtitle: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_720d60ed', [
-                _representativePercent.round(),
-              ]),
-            ),
-            trailing: Text(
-              '${_representativePercent.round()}%',
-              style: TextStyle(color: theme.colorScheme.primary, fontSize: 16),
-            ),
+            label: (n) => '$n%',
+            step: 5,
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SettingsSlider(
-              value: _representativePercent,
-              min: 0,
-              max: 100,
-              divisions: 20,
-              onPreview: (value) =>
-                  _updateDouble(() => _representativePercent = value),
-              onCommit: (value) => _persist(
-                K.mergeDanmakuRepresentativePercent,
-                value.round(),
-              ),
-            ),
-          ),
-          SwitchListTile(
-            title: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_04da5435'),
-            ),
-            subtitle: Text(
-              tr('pages.setting.pages.danmaku_merge_setting.text_99699472'),
-            ),
-            value: _usePinyin,
-            onChanged: (value) => _updateBool(
-              () => _usePinyin = value,
-              K.mergeDanmakuUsePinyin,
-              value,
-            ),
+          _toggle(
+            K.mergeDanmakuUsePinyin,
+            tr('pages.setting.pages.danmaku_merge_setting.text_04da5435'),
+            tr('pages.setting.pages.danmaku_merge_setting.text_99699472'),
           ),
         ],
       ),
     );
   }
 
-  void _updateBool(VoidCallback updateState, BoolKey key, bool value) {
-    setState(updateState);
-    prefs.write(key.to(value));
-  }
-
-  void _updateInt(VoidCallback updateState, IntKey key, int value) {
-    setState(updateState);
-    prefs.write(key.to(value));
-  }
-
-  void _updateDouble(VoidCallback updateState) {
-    setState(updateState);
-  }
-
-  void _persist(IntKey key, int value) {
-    prefs.write(key.to(value));
-  }
-
-  void _reset() {
-    prefs.resetAll(DanmakuMergeSettingPage._keys);
-    setState(() {
-      _mergeDanmaku = Pref.mergeDanmaku;
-      _windowSeconds = Pref.mergeDanmakuWindowSeconds.toDouble();
-      _maxDistance = _normalizePresetValue(
-        Pref.mergeDanmakuMaxDistance,
-        _distancePresets,
+  Widget _toggle(BoolKey field, String title, [String? subtitle]) =>
+      SettingsProjection<bool>.field(
+        field,
+        key: ValueKey(field.address),
+        builder: (_, value) => SwitchListTile(
+          title: Text(title),
+          subtitle: subtitle == null ? null : Text(subtitle),
+          value: value,
+          onChanged: (next) =>
+              saveLocalChange(() => prefs.write(field.to(next))),
+        ),
       );
-      _maxCosine = _normalizePresetValue(
-        Pref.mergeDanmakuMaxCosine,
-        _cosinePresets,
-      );
-      _representativePercent = Pref.mergeDanmakuRepresentativePercent
-          .toDouble();
-      _usePinyin = Pref.mergeDanmakuUsePinyin;
-      _crossMode = Pref.mergeDanmakuCrossMode;
-      _skipSubtitle = Pref.mergeDanmakuSkipSubtitle;
-      _skipAdvanced = Pref.mergeDanmakuSkipAdvanced;
-      _skipBottom = Pref.mergeDanmakuSkipBottom;
-      _markPosition = Pref.mergeDanmakuMarkPosition;
-      _markThreshold = Pref.mergeDanmakuMarkThreshold.toDouble();
-      _enlarge = Pref.danmakuEnlarge;
-      _enlargeThreshold = Pref.danmakuEnlargeThreshold.toDouble();
-      _enlargeLogBase = Pref.danmakuEnlargeLogBase.toDouble();
-    });
+
+  Widget _range(
+    IntKey field,
+    String title,
+    String Function(int) detail, {
+    String Function(int)? label,
+    int step = 1,
+  }) {
+    final low = field.min!.toDouble(), high = field.max!.toDouble();
+    String format(double raw) {
+      final n = raw.round();
+      return label?.call(n) ?? '$n';
+    }
+
+    return SettingsProjection<int>.field(
+      field,
+      key: ValueKey(field.address),
+      builder: (_, value) => SettingsSlider(
+        min: low,
+        max: high,
+        divisions: (high - low) ~/ step,
+        value: value.toDouble(),
+        formatValue: format,
+        semanticLabel: title,
+        onCommit: (v) =>
+            saveLocalChange(() => prefs.write(field.to(v.round()))),
+        layout: (context, draft, slider) => Column(
+          children: [
+            ListTile(
+              title: Text(title),
+              subtitle: Text(detail(draft.round())),
+              trailing: Text(
+                format(draft),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: slider,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
-  static int _normalizePresetValue(int value, List<_MergePreset> presets) {
-    return presets.any((preset) => preset.value == value)
-        ? value
-        : presets.first.value;
-  }
+  Widget _position() => _choice(
+    K.mergeDanmakuMarkPosition,
+    tr('pages.setting.pages.danmaku_merge_setting.text_80efb954'),
+    (value) => switch (value) {
+      0 => tr('pages.setting.pages.danmaku_merge_setting.text_35fecdc5'),
+      2 => tr('pages.setting.pages.danmaku_merge_setting.text_09af6bf9'),
+      _ => tr('pages.setting.pages.danmaku_merge_setting.text_452efa3e'),
+    },
+    (value, commit, compact) {
+      final choice = SegmentedButton<int>(
+        segments: [
+          ButtonSegment(
+            value: 0,
+            label: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_145219e7'),
+            ),
+          ),
+          ButtonSegment(
+            value: 1,
+            label: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_7371cd29'),
+            ),
+          ),
+          ButtonSegment(
+            value: 2,
+            label: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_88d9071f'),
+            ),
+          ),
+        ],
+        selected: {value},
+        onSelectionChanged: (values) => commit(values.single),
+      );
+      return compact
+          ? SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: choice,
+            )
+          : choice;
+    },
+    minimumWidth: 480,
+  );
+
+  Widget _preset(
+    IntKey field,
+    String title,
+    String Function(int) detail,
+    Map<int, String> choices, {
+    String unit = '',
+  }) => _choice(
+    field,
+    title,
+    detail,
+    (value, commit, compact) => DropdownButtonHideUnderline(
+      child: MorphDropdown<int>(
+        value: value,
+        isExpanded: compact,
+        items: [
+          // A legacy custom threshold remains visible and effective.
+          if (!choices.containsKey(value))
+            DropdownMenuItem(value: value, child: Text('$value$unit')),
+          for (final item in choices.entries)
+            DropdownMenuItem(value: item.key, child: Text(item.value)),
+        ],
+        onChanged: (selection) {
+          if (selection != null) commit(selection);
+        },
+      ),
+    ),
+  );
+
+  Widget _choice(
+    IntKey field,
+    String title,
+    String Function(int) detail,
+    Widget Function(int value, ValueChanged<int> commit, bool compact) build, {
+    double minimumWidth = 340,
+  }) => SettingsProjection<int>.field(
+    field,
+    key: ValueKey(field.address),
+    builder: (context, value) => LayoutBuilder(
+      builder: (context, bounds) {
+        final compact =
+            bounds.maxWidth <
+            MediaQuery.textScalerOf(context).scale(16) / 16 * minimumWidth;
+        final control = build(
+          value,
+          (v) => saveLocalChange(() => prefs.write(field.to(v))),
+          compact,
+        );
+        final tile = ListTile(
+          title: Text(title),
+          subtitle: Text(detail(value)),
+          trailing: compact ? null : control,
+        );
+        if (!compact) return tile;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            tile,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: control,
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -603,45 +395,4 @@ class _SectionTitle extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PresetDropdown extends StatelessWidget {
-  const _PresetDropdown({
-    required this.value,
-    required this.presets,
-    required this.onChanged,
-  });
-
-  final int value;
-  final List<_MergePreset> presets;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return DropdownButtonHideUnderline(
-      child: MorphDropdown<int>(
-        value: value,
-        items: presets
-            .map(
-              (preset) => DropdownMenuItem<int>(
-                value: preset.value,
-                child: Text(preset.label),
-              ),
-            )
-            .toList(growable: false),
-        onChanged: (value) {
-          if (value != null) {
-            onChanged(value);
-          }
-        },
-      ),
-    );
-  }
-}
-
-class _MergePreset {
-  const _MergePreset({required this.value, required this.label});
-
-  final int value;
-  final String label;
 }

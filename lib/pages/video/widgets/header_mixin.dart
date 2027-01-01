@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
@@ -18,6 +18,7 @@ import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/projection.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -225,39 +226,30 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                         DanmakuOptions.danmakuFilterEnabled = value;
                       }),
                     ),
-                    _danmakuSettingRow(
-                      theme,
-                      title: tr(
-                        'pages.setting.models.dm_settings.title_19549363',
-                      ),
-                      subtitle: tr(
-                        'pages.setting.pages.danmaku_merge_setting.text_ae696ac7',
-                      ),
-                      switchLabel: tr(
-                        'pages.setting.pages.danmaku_merge_setting.text_abf66676',
-                      ),
-                      enabled: prefs.read(K.mergeDanmaku),
-                      onChanged: (value) {
-                        prefs.write(K.mergeDanmaku.to(value));
-                        plPlayerController.danmakuMergeRevision.value++;
-                        setState(() {});
-                      },
-                      onTap: () async {
-                        final before = DanmakuMergeSettingPage.snapshot();
-                        await Navigator.of(context).push<void>(
+                    SettingsProjection<bool>.field(
+                      K.mergeDanmaku,
+                      builder: (context, enabled) => _danmakuSettingRow(
+                        theme,
+                        title: tr(
+                          'pages.setting.models.dm_settings.title_19549363',
+                        ),
+                        subtitle: tr(
+                          'pages.setting.pages.danmaku_merge_setting.text_ae696ac7',
+                        ),
+                        switchLabel: tr(
+                          'pages.setting.pages.danmaku_merge_setting.text_abf66676',
+                        ),
+
+                        enabled: enabled,
+                        onChanged: (value) => saveLocalChange(
+                          () => prefs.write(K.mergeDanmaku.to(value)),
+                        ),
+                        onTap: () => Navigator.of(context).push<void>(
                           MaterialPageRoute(
                             builder: (_) => const DanmakuMergeSettingPage(),
                           ),
-                        );
-                        if (context.mounted &&
-                            !listEquals(
-                              before,
-                              DanmakuMergeSettingPage.snapshot(),
-                            )) {
-                          plPlayerController.danmakuMergeRevision.value++;
-                          setState(() {});
-                        }
-                      },
+                        ),
+                      ),
                     ),
                   ],
                   Text(tr('pages.video.widgets.header_mixin.text_a0630813')),

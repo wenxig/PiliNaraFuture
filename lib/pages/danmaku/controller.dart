@@ -1,5 +1,4 @@
 import 'dart:async' show unawaited;
-import 'dart:math' show log;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -21,7 +20,6 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 // Page, fullscreen and PiP share the same in-flight request and original bytes.
@@ -30,7 +28,8 @@ class PlDanmakuController {
     this._cid,
     this._plPlayerController,
     this._isFileSource,
-  ) : _mergeDanmaku = Pref.mergeDanmaku {
+    this._mergeConfig,
+  ) {
     if (kDebugMode) {
       debugPrint(
         '[PlDanmakuController] create instance=${identityHashCode(this)} '
@@ -42,8 +41,7 @@ class PlDanmakuController {
       // dictionary only when homophone matching is enabled.
       unawaited(
         _mergeWorker.warmUp(
-          preloadPinyin:
-              Pref.mergeDanmakuUsePinyin && Pref.mergeDanmakuMaxDistance > 0,
+          preloadPinyin: _mergeConfig.usePinyin && _mergeConfig.maxDistance > 0,
         ),
       );
       if (!_isFileSource) {
@@ -58,7 +56,8 @@ class PlDanmakuController {
 
   final int _cid;
   final PlPlayerController _plPlayerController;
-  final bool _mergeDanmaku;
+  final DanmakuMergeConfig _mergeConfig;
+  bool get _mergeDanmaku => _mergeConfig.enabled;
   final bool _isFileSource;
 
   String? get _sender =>
@@ -116,21 +115,6 @@ class PlDanmakuController {
     rootBundle.loadString,
   );
 
-  int get _mergeWindowMs => Pref.mergeDanmakuWindowSeconds * 1000;
-
-  late final _mergeConfig = DanmakuMergeConfig(
-    enabled: _mergeDanmaku,
-    windowMs: _mergeWindowMs,
-    maxDistance: Pref.mergeDanmakuMaxDistance,
-    maxCosine: Pref.mergeDanmakuMaxCosine,
-    representativePercent: Pref.mergeDanmakuRepresentativePercent,
-    usePinyin: Pref.mergeDanmakuUsePinyin,
-    crossMode: Pref.mergeDanmakuCrossMode,
-    skipSubtitle: Pref.mergeDanmakuSkipSubtitle,
-    skipAdvanced: Pref.mergeDanmakuSkipAdvanced,
-    skipBottom: Pref.mergeDanmakuSkipBottom,
-  );
-
   void dispose() {
     if (_disposed) return;
     if (!_isFileSource) _scheduler.close();
@@ -147,17 +131,6 @@ class PlDanmakuController {
 
   void scheduleInitialSegment(int index) {
     if (!_disposed && !_isFileSource) _scheduler.focus(index);
-  }
-
-  double fontScaleFor(int count) {
-    if (count <= 1 ||
-        !Pref.danmakuEnlarge ||
-        count <= Pref.danmakuEnlargeThreshold) {
-      return 1;
-    }
-    // Preserve Pakku's rounded 15px baseline without overwriting the source size.
-    final rate = log(count) / log(Pref.danmakuEnlargeLogBase.toDouble());
-    return (15 * rate).round() / 15;
   }
 
   void _storeDanmaku(List<DanmakuElem> elems) {
