@@ -4,18 +4,16 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import 'package:pilinarafuture/features/replies/application/model_installer.dart';
 import 'package:pilinarafuture/features/replies/data/model_source.dart';
 import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
-import 'package:pilinarafuture/observability/performance.dart';
 
-enum ModelJob { checking, download, verify, test, activate, remove, cancelling }
-
-enum ModelIssue { network, checksum, incompatible, storage }
+export 'package:pilinarafuture/features/replies/application/model_installer.dart'
+    show ModelIssue, ModelJob, TestModel;
 
 typedef Installation = ({ReviewStage? stage, ModelJob job, int percent});
-typedef TestModel = Future<void> Function(InstalledModel model);
 
 /// Owns the I/O lifecycle. Progress only rebuilds download controls. The
 /// review queue sees a single notification per successful activation/removal.
@@ -31,6 +29,12 @@ final class ModelLibrary extends ChangeNotifier {
   final ModelStore _store;
   final ModelSource _source;
   final TestModel _validate;
+  late final _installer = ModelInstaller(_store, _source, _validate);
+  final _paused = <ReviewStage, SavedDownload>{};
+  SavedDownload? paused(ReviewStage stage) => _paused[stage];
+  bool get canPause => canCancel && _progress?.job == ModelJob.download;
+  bool _pausing = false;
+
   final Future<void> Function(ReviewStage)? onChange;
   final bool supported;
   final _active = <ReviewStage, InstalledModel>{};
@@ -63,8 +67,11 @@ final class ModelLibrary extends ChangeNotifier {
     return prior != null && next.newerThan(prior) && !next.sameWeights(prior);
   }
 
-  /// Display only bytes that are not already verified on this device.
+  /// Estimate remaining transfer bytes. A resumed file is checked in full.
   int downloadSize(ReviewStage stage) {
+    if (_paused[stage] case final saved?) {
+      return saved.package.bytes - saved.received;
+    }
     final existing = _active[stage]?.package.files ?? const <ModelBlob>[];
     return latest(stage).files.fold(0, (total, blob) {
       if (existing.any((old) => old.sha256 == blob.sha256) ||
@@ -95,7 +102,18 @@ final class ModelLibrary extends ChangeNotifier {
                 model?.package.graph.sha256 == legacyEncoder.sha256 ||
                 model == null && await _store.valid(stage, legacyEncoder);
           }
-          await _store.prune(stage, model);
+          final pending = await _store.pending(stage);
+          if (pending != null &&
+              (model == null ||
+                  pending.package.newerThan(model.package) &&
+                      !pending.package.sameWeights(model.package)) &&
+              !latest(stage).newerThan(pending.package)) {
+            _paused[stage] = pending;
+            if (pending.package.newerThan(latest(stage))) {
+              _latest[stage] = pending.package;
+            }
+          }
+          await _store.prune(stage, model, pending: _paused[stage]?.package);
         } on FormatException {
           _issues[stage] = ModelIssue.checksum;
         } on FileSystemException {
@@ -140,57 +158,20 @@ final class ModelLibrary extends ChangeNotifier {
 
   Future<void> install(ReviewStage stage) =>
       _run(stage, ModelJob.verify, (token) async {
-        final next = latest(stage);
-        if (installed(stage) != null && !updateAvailable(stage)) return;
-        final keepLegacy = _hasEncoder;
+        final next = _paused[stage]?.package ?? latest(stage);
+        if (installed(stage) != null &&
+            !updateAvailable(stage) &&
+            !_paused.containsKey(stage)) {
+          return;
+        }
+        var interrupted = false;
         try {
-          var complete = 0;
-          final size = downloadSize(stage);
-          for (final blob in next.files) {
-            if (token.isCancelled) return;
-            if (await _store.valid(stage, blob)) continue;
-            if (token.isCancelled) return;
-            await _store.write(stage, blob, (part) async {
-              void report(int received) {
-                if (token.isCancelled) return;
-                final percent = size == 0
-                    ? 0
-                    : ((complete + received) * 100 ~/ size).clamp(0, 100);
-                _show(stage, ModelJob.download, percent);
-              }
-
-              report(0);
-              if (token.isCancelled) throw token.cancelError!;
-              await appPerformance.measure(
-                Operation.modelDownload,
-                () => _source.transfer(next, blob, part, token, report),
-                classify: (_) => token.isCancelled ? .cancelled : .success,
-              );
-              if (token.isCancelled) throw token.cancelError!;
-              complete += blob.size;
-              _show(stage, ModelJob.verify);
-              final valid = await appPerformance.measure(
-                Operation.modelVerify,
-                () => ModelStore.verify(part, blob),
-                classify: (ok) => ok ? .success : .failed,
-              );
-              if (!valid) throw ModelIssue.checksum;
-              if (token.isCancelled) throw token.cancelError!;
-            });
-          }
-          if (token.isCancelled) return;
-          final model = _store.locate(next);
-          _show(stage, ModelJob.test);
-          if (token.isCancelled) return;
-          try {
-            await appPerformance.measure(
-              Operation.modelValidate,
-              () => _validate(model),
-            );
-          } catch (_) {
-            throw ModelIssue.incompatible;
-          }
-          if (token.isCancelled || _disposed) return;
+          final model = await _installer.prepare(
+            next,
+            token,
+            (job, percent) => _show(stage, job, percent),
+          );
+          if (model == null || token.isCancelled || _disposed) return;
           _cancel = null;
           _show(stage, ModelJob.activate);
           await _store.activate(next);
@@ -199,18 +180,44 @@ final class ModelLibrary extends ChangeNotifier {
             _hasEncoder = next.graph.sha256 == legacyEncoder.sha256;
           }
           if (!_disposed) await onChange?.call(stage);
+        } catch (error) {
+          interrupted = _networkError(error);
+          rethrow;
         } finally {
-          await _store.prune(
-            stage,
-            installed(stage),
-            remove: installed(stage) == null && !keepLegacy,
-          );
+          _paused.remove(stage);
+          if (token.isCancelled ? _pausing : interrupted) {
+            final pending = await _store.pending(stage);
+            if (pending != null && (_pausing || pending.received > 0)) {
+              _paused[stage] = pending;
+            }
+          }
+          await _clean(stage);
         }
+      });
+
+  static bool _networkError(Object error) =>
+      error is DioException ||
+      error is HttpException ||
+      error is SocketException;
+
+  Future<void> _clean(ReviewStage stage) => _store.prune(
+    stage,
+    installed(stage),
+    pending: _paused[stage]?.package,
+    remove:
+        installed(stage) == null &&
+        !(stage == ReviewStage.image && _hasEncoder),
+  );
+
+  Future<void> discard(ReviewStage stage) =>
+      _run(stage, ModelJob.remove, (_) async {
+        if (_paused.remove(stage) != null) await _clean(stage);
       });
 
   Future<void> remove(ReviewStage stage) =>
       _run(stage, ModelJob.remove, (_) async {
         await _store.deactivate(stage);
+        _paused.remove(stage);
         final old = _active.remove(stage);
         if (old != null && !_disposed) await onChange?.call(stage);
         await _store.prune(stage, null, remove: true);
@@ -242,7 +249,7 @@ final class ModelLibrary extends ChangeNotifier {
         final issue = switch (error) {
           ModelIssue failure => failure,
           FileSystemException() => ModelIssue.storage,
-          DioException() => ModelIssue.network,
+          _ when _networkError(error) => ModelIssue.network,
           FormatException() =>
             stage == null ? ModelIssue.incompatible : ModelIssue.checksum,
           _ => ModelIssue.incompatible,
@@ -255,6 +262,7 @@ final class ModelLibrary extends ChangeNotifier {
       }
     } finally {
       _cancel = null;
+      _pausing = false;
       _progress = null;
       _task = null;
       done.complete();
@@ -262,11 +270,17 @@ final class ModelLibrary extends ChangeNotifier {
     }
   }
 
+  void pause() {
+    if (!canPause) return;
+    _pausing = true;
+    cancel();
+  }
+
   void cancel() {
     if (!canCancel) return;
     _queue.clear();
     _cancel!.cancel();
-    _show(_progress?.stage, ModelJob.cancelling);
+    _show(_progress?.stage, _pausing ? ModelJob.pausing : ModelJob.cancelling);
   }
 
   void _show(ReviewStage? stage, ModelJob job, [int percent = 0]) {
@@ -287,7 +301,11 @@ final class ModelLibrary extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    cancel();
+    if (canPause) {
+      pause();
+    } else {
+      cancel();
+    }
     super.dispose();
   }
 }

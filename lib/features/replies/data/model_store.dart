@@ -8,6 +8,8 @@ import 'package:path/path.dart' as path;
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 
+typedef SavedDownload = ({ModelPackage package, int received});
+
 /// Immutable files plus an atomic pointer per stage. A cancelled or failed
 /// update can never turn a valid graph and its companion into a mixed pair.
 final class ModelStore {
@@ -20,6 +22,8 @@ final class ModelStore {
       Directory(path.join(root.path, stage.name));
   File _active(ReviewStage stage) =>
       File(path.join(_dir(stage).path, 'active.json'));
+  File _pending(ReviewStage stage) =>
+      File(path.join(_dir(stage).path, 'pending.json'));
   File get _legacy =>
       File(path.join(root.path, 'v1.0.0', legacyEncoder.asset.filename));
   File _file(ReviewStage stage, ModelBlob blob) =>
@@ -38,6 +42,15 @@ final class ModelStore {
   Future<bool> valid(ReviewStage stage, ModelBlob blob) =>
       verify(_file(stage, blob), blob);
 
+  static Future<int> bytesOnDisk(File file, int limit) async {
+    try {
+      final length = await file.length();
+      return length > limit ? 0 : length;
+    } on PathNotFoundException {
+      return 0;
+    }
+  }
+
   static Future<bool> verify(File file, ModelBlob blob) async {
     try {
       if (await file.length() != blob.size) return false;
@@ -51,8 +64,7 @@ final class ModelStore {
   static Future<String> _hash(String filename) async =>
       (await sha256.bind(File(filename).openRead()).first).toString();
 
-  Future<InstalledModel?> restore(ReviewStage stage) async {
-    final marker = _active(stage);
+  Future<ModelPackage?> _read(ReviewStage stage, File marker) async {
     final String data;
     try {
       if (await marker.length() > 8192) {
@@ -64,6 +76,33 @@ final class ModelStore {
     }
     final active = ModelPackage.fromRelease(jsonDecode(data))[stage];
     if (active == null) throw const FormatException('Incorrect model kind');
+    return active;
+  }
+
+  /// A pending record is never an active model. Its byte counts are hints
+  /// for the UI, not a substitute for rechecking the file before inference.
+  Future<SavedDownload?> pending(ReviewStage stage) async {
+    final ModelPackage? package;
+    try {
+      package = await _read(stage, _pending(stage));
+    } on FormatException {
+      return null;
+    }
+    if (package == null) return null;
+    var received = 0;
+    for (final blob in package.files) {
+      final file = _file(stage, blob);
+      final size = await bytesOnDisk(file, blob.size);
+      received += size == blob.size
+          ? size
+          : await bytesOnDisk(File('${file.path}.part'), blob.size);
+    }
+    return (package: package, received: received);
+  }
+
+  Future<InstalledModel?> restore(ReviewStage stage) async {
+    final active = await _read(stage, _active(stage));
+    if (active == null) return null;
     for (final blob in active.files) {
       if (!await valid(stage, blob)) {
         throw const FormatException('Damaged model');
@@ -75,8 +114,9 @@ final class ModelStore {
   Future<void> write(
     ReviewStage stage,
     ModelBlob blob,
-    Future<void> Function(File) transfer,
-  ) async {
+    Future<void> Function(File) transfer, {
+    bool keepPartial = false,
+  }) async {
     final finalFile = _file(stage, blob);
     await finalFile.parent.create(recursive: true);
     final part = File('${finalFile.path}.part');
@@ -84,12 +124,17 @@ final class ModelStore {
       await transfer(part);
       await part.rename(finalFile.path);
     } finally {
-      await _delete(part);
+      if (!keepPartial) await _delete(part);
     }
   }
 
-  Future<void> activate(ModelPackage package) async {
-    final marker = _active(package.stage);
+  Future<void> begin(ModelPackage package) =>
+      _writeMarker(package, _pending(package.stage));
+
+  Future<void> activate(ModelPackage package) =>
+      _writeMarker(package, _active(package.stage));
+
+  Future<void> _writeMarker(ModelPackage package, File marker) async {
     await marker.parent.create(recursive: true);
     final next = File('${marker.path}.part');
     try {
@@ -108,15 +153,26 @@ final class ModelStore {
     ReviewStage stage,
     InstalledModel? active, {
     bool remove = false,
+    ModelPackage? pending,
   }) async {
     final keep = {active?.graph, active?.sidecar};
+    if (pending != null) {
+      keep.add(_pending(stage).path);
+      for (final blob in pending.files) {
+        final target = _file(stage, blob).path;
+        keep.addAll([target, '$target.part']);
+      }
+    }
     final dir = _dir(stage);
     try {
       await for (final entry in dir.list(followLinks: false)) {
         final name = path.basename(entry.path);
         if (entry is File &&
             !keep.contains(entry.path) &&
-            (name == 'active.json.part' || _owned.hasMatch(name))) {
+            (name == 'active.json.part' ||
+                name == 'pending.json' ||
+                name == 'pending.json.part' ||
+                _owned.hasMatch(name))) {
           await _delete(entry);
         }
       }
@@ -124,8 +180,9 @@ final class ModelStore {
       // This stage may never have been installed.
     }
     if (stage == ReviewStage.image) {
-      await _delete(File('${_legacy.path}.part'));
-      if (remove || active != null && !keep.contains(_legacy.path)) {
+      final part = File('${_legacy.path}.part');
+      if (!keep.contains(part.path)) await _delete(part);
+      if ((remove || active != null) && !keep.contains(_legacy.path)) {
         await _delete(_legacy);
       }
     }

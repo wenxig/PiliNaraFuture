@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 
+import 'package:pilinarafuture/domain/content_range.dart';
+import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 
 abstract interface class ModelSource {
@@ -60,33 +62,81 @@ final class GitHubModelSource implements ModelSource {
     File part,
     CancelToken cancel,
     void Function(int received) progress,
-  ) => _using((dio) async {
-    final response = await dio.getUri<ResponseBody>(
-      package.uri(blob),
-      cancelToken: cancel,
-      options: Options(responseType: ResponseType.stream),
-    );
-    final body = response.data;
-    if (body == null || response.realUri.scheme != 'https') {
-      throw const FormatException('Invalid model response');
+  ) => _using(
+    (dio) => transferModelBytes(
+      part: part,
+      size: blob.size,
+      cancel: cancel,
+      progress: progress,
+      fetch: (offset) async {
+        final result = await dio.getUri<ResponseBody>(
+          package.uri(blob),
+          cancelToken: cancel,
+          options: Options(
+            responseType: ResponseType.stream,
+            headers: {
+              HttpHeaders.acceptEncodingHeader: 'identity',
+              if (offset > 0) HttpHeaders.rangeHeader: 'bytes=$offset-',
+            },
+          ),
+        );
+        if (result.realUri.scheme != 'https') {
+          throw const FormatException('Invalid model response');
+        }
+        return result;
+      },
+    ),
+  );
+}
+
+/// The caller verifies the complete SHA-256 before publication. Only append
+/// the exact suffix of the same size representation. A standard full-body
+/// response means the host ignored Range, so safely restart at byte zero.
+Future<void> transferModelBytes({
+  required File part,
+  required int size,
+  required CancelToken cancel,
+  required void Function(int received) progress,
+  required Future<Response<ResponseBody>> Function(int offset) fetch,
+}) async {
+  var bytes = await ModelStore.bytesOnDisk(part, size);
+  if (bytes > 0) progress(bytes);
+  if (cancel.isCancelled) throw cancel.cancelError!;
+  if (bytes == size) return;
+  final response = await fetch(bytes);
+  final body = response.data;
+  if (cancel.isCancelled) throw cancel.cancelError!;
+  if (body == null) throw const FormatException('Empty model response');
+  final ranges = response.headers[HttpHeaders.contentRangeHeader];
+  if (response.statusCode == HttpStatus.partialContent) {
+    final range = parseContentRange(ranges?.singleOrNull);
+    if (range == null ||
+        range.start != bytes ||
+        range.end != size - 1 ||
+        range.total != size) {
+      throw const FormatException('Invalid model byte range');
     }
-    var bytes = 0;
-    final sink = part.openWrite();
-    try {
-      await sink.addStream(
-        body.stream.map((block) {
-          if (cancel.isCancelled) throw cancel.cancelError!;
-          bytes += block.length;
-          if (bytes > blob.size) {
-            throw const FormatException('Unexpected model size');
-          }
-          progress(bytes);
-          return block;
-        }),
-      );
-      if (bytes != blob.size) throw const FormatException('Incomplete model');
-    } finally {
-      await sink.close();
+  } else if (response.statusCode == HttpStatus.ok && ranges == null) {
+    if (bytes != 0) progress(0);
+    bytes = 0;
+  } else {
+    throw const FormatException('Unexpected model response');
+  }
+  if (cancel.isCancelled) throw cancel.cancelError!;
+  final sink = await part.open(
+    mode: bytes == 0 ? FileMode.write : FileMode.append,
+  );
+  try {
+    await for (final block in body.stream) {
+      if (cancel.isCancelled) throw cancel.cancelError!;
+      bytes += block.length;
+      if (bytes > size) throw const FormatException('Unexpected model size');
+      await sink.writeFrom(block);
+      progress(bytes);
     }
-  });
+    if (cancel.isCancelled) throw cancel.cancelError!;
+    if (bytes != size) throw const HttpException('Incomplete model');
+  } finally {
+    await sink.close();
+  }
 }

@@ -261,6 +261,54 @@ void main() {
     expect(library.empty, isTrue);
   });
 
+  testWidgets('pause, confirm discard and resume from a restored byte range', (
+    tester,
+  ) async {
+    await size(tester, const Size(360, 780));
+    await tester.pumpWidget(host(ReviewModelPanel(library: library)));
+    await tester.runAsync(() async {
+      await library.refresh();
+      final ready = Completer<void>();
+      source.wait = (cancel) async {
+        ready.complete();
+        await cancel.whenCancel;
+      };
+      await tester.tap(find.byTooltip('下载正文模型'));
+      await ready.future.timeout(const Duration(seconds: 5));
+    });
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('暂停下载正文模型'), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip('暂停下载正文模型'));
+      await _idle(library);
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('已暂停 · v2.0.0'), findsOneWidget);
+    await tester.runAsync(() => tester.tap(find.byTooltip('清除正文模型下载进度')));
+    await tester.pumpAndSettle();
+    expect(find.text('清除正文模型下载进度？'), findsOneWidget);
+    await tester.runAsync(() => tester.tap(find.text('清除进度')));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => _idle(library));
+    await tester.pumpAndSettle();
+    expect(library.paused(ReviewStage.text), isNull);
+    expect(find.textContaining('已暂停'), findsNothing);
+    source
+      ..wait = null
+      ..limit = 1;
+    await tester.runAsync(() => library.install(ReviewStage.text));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 B / 3 B'), findsOneWidget);
+    source.limit = null;
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip('继续下载正文模型'));
+      await _idle(library);
+    });
+    await tester.pumpAndSettle();
+    expect(source.offsets, [0, 0, 1]);
+    expect(find.textContaining('已安装 · v2.0.0'), findsOneWidget);
+    expect(find.textContaining('已暂停'), findsNothing);
+  });
   for (final reduced in [false, true]) {
     testWidgets(
       'narrow English prompt and settings, large type, motion reduced=$reduced',

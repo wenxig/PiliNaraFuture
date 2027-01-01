@@ -16,6 +16,8 @@ final class FakeModelSource implements ModelSource {
   final received = <ModelAsset>[];
   ModelAsset? damage;
   bool offline = false;
+  int? limit;
+  final offsets = <int>[];
   Future<void> Function(CancelToken)? wait;
 
   Map<String, Object> get release => {
@@ -51,10 +53,30 @@ final class FakeModelSource implements ModelSource {
     received.add(blob.asset);
     if (offline) throw DioException(requestOptions: RequestOptions());
     final bytes = files[blob.asset]!;
-    await part.writeAsBytes(
-      blob.asset == damage ? List.filled(bytes.length, 0) : bytes,
+    await transferModelBytes(
+      part: part,
+      size: blob.size,
+      cancel: cancel,
+      progress: progress,
+      fetch: (offset) async {
+        offsets.add(offset);
+        final data = blob.asset == damage
+            ? List<int>.filled(bytes.length, 0)
+            : bytes;
+        final status = offset == 0 ? 200 : 206;
+        return Response<ResponseBody>(
+          data: ResponseBody.fromBytes(data.sublist(offset, limit), status),
+          requestOptions: RequestOptions(),
+          statusCode: status,
+          headers: Headers.fromMap({
+            if (offset > 0)
+              HttpHeaders.contentRangeHeader: [
+                'bytes $offset-${bytes.length - 1}/${bytes.length}',
+              ],
+          }),
+        );
+      },
     );
-    progress(bytes.length);
     await wait?.call(cancel);
   }
 }

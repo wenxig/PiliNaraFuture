@@ -262,6 +262,104 @@ void main() {
     await relaunched.close();
   });
 
+  test('resume the exact suffix after a disconnect and a relaunch without automatic network', () async {
+    await library.refresh();
+    source.limit = 2;
+    await library.install(text);
+    expect(library.issue(text), ModelIssue.network);
+    expect(library.paused(text)?.received, 2);
+    expect(library.downloadSize(text), 1);
+    expect(library.installed(text), isNull);
+    expect(source.offsets, [0]);
+    expect(tested, isEmpty);
+    await library.close();
+    library = create();
+    await library.open();
+    expect(library.paused(text)?.received, 2);
+    expect(library.downloadSize(text), 1);
+    expect(source.offsets, [0]);
+    source.limit = null;
+    await library.install(text);
+    expect(source.offsets, [0, 2]);
+    expect(tested, hasLength(1));
+    expect(library.paused(text), isNull);
+    expect(await store.pending(text), isNull);
+    expect(library.issue(text), isNull);
+    expect(await File(library.installed(text)!.graph).readAsBytes(), [1, 2, 3]);
+  });
+
+  test(
+    'discarding a paused update leaves the prior pair and unrelated data alone',
+    () async {
+      await library.refresh();
+      await library.install(username);
+      final old = library.installed(username)!;
+      source
+        ..tag = 'v3.0.0'
+        ..files[ModelAsset.features] = [7, 8, 9]
+        ..limit = 1;
+      await library.refresh();
+      await library.install(username);
+      expect(library.installed(username), old);
+      expect(library.downloadSize(username), 2);
+      expect(library.paused(username)?.received, 3);
+      await library.discard(username);
+      expect(library.paused(username), isNull);
+      expect(library.downloadSize(username), 3);
+      expect((await store.restore(username))!.sidecar, old.sidecar);
+      expect(await files(), hasLength(3));
+      expect(revisions, [username]);
+    },
+  );
+
+  test(
+    'a corrupt prefix never reaches the detector or replaces a working release',
+    () async {
+      await library.refresh();
+      await library.install(text);
+      final old = library.installed(text)!;
+      source
+        ..tag = 'v3.0.0'
+        ..files[ModelAsset.compact] = [4, 5, 6]
+        ..limit = 1;
+      await library.refresh();
+      await library.install(text);
+      final part = (await files()).singleWhere((e) => e.path.endsWith('.part'));
+      await part.writeAsBytes([9]);
+      source.limit = null;
+      await library.install(text);
+      expect(library.issue(text), ModelIssue.checksum);
+      expect(library.paused(text), isNull);
+      expect(part.existsSync(), isFalse);
+      expect(library.installed(text), old);
+      expect(tested, hasLength(1));
+      await library.install(text);
+      expect(library.issue(text), isNull);
+      expect(library.installed(text)!.package.tag, 'v3.0.0');
+      expect(source.offsets, [0, 0, 1, 0]);
+    },
+  );
+
+  test(
+    'paused download stays bound to the selected package across a new update',
+    () async {
+      await library.refresh();
+      source.limit = 1;
+      await library.install(text);
+      source
+        ..tag = 'v3.0.0'
+        ..files[ModelAsset.compact] = [4, 5]
+        ..limit = null;
+      await library.refresh();
+      expect(library.paused(text)!.package.tag, 'v2.0.0');
+      expect(library.latest(text).tag, 'v3.0.0');
+      await library.discard(text);
+      await library.install(text);
+      expect(source.offsets, [0, 0]);
+      expect(await File(library.installed(text)!.graph).readAsBytes(), [4, 5]);
+    },
+  );
+
   test('an unchanged graph survives a companion update, then removal releases both', () async {
     await library.refresh();
     await library.install(username);
@@ -312,7 +410,7 @@ void main() {
   }
 
   test(
-    'closing during a transfer cancels the request and waits for cleanup',
+    'closing during transfer preserves unverified bytes without activating a model',
     () async {
       await library.refresh();
       final started = Completer<CancelToken>();
@@ -324,7 +422,8 @@ void main() {
       final token = await started.future;
       await library.close();
       expect(token.isCancelled, isTrue);
-      expect(await files(), isEmpty);
+      expect(await store.restore(text), isNull);
+      expect((await store.pending(text))?.received, 3);
       await transfer;
       expect(revisions, isEmpty);
     },

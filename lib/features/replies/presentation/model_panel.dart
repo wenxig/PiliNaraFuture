@@ -34,6 +34,7 @@ String _status(Installation progress) => switch (progress.job) {
   ModelJob.verify => tr('reply.model.verifying'),
   ModelJob.test => tr('reply.model.testing'),
   ModelJob.activate => tr('reply.model.installing'),
+  ModelJob.pausing => tr('reply.model.pausing'),
   ModelJob.cancelling => tr('reply.model.cancelling'),
   ModelJob.remove => tr('reply.model.removing'),
   ModelJob.checking => tr('reply.model.checking'),
@@ -133,15 +134,21 @@ class _ModelRow extends StatelessWidget {
   final ReviewStage stage;
 
   Future<void> _remove(BuildContext context, ModelPackage? old) async {
+    final pending = library.paused(stage);
+    final discard = pending != null;
     final legacy = stage == ReviewStage.image && library.hasLegacyEncoder;
     final bytes = old?.bytes ?? (legacy ? legacyEncoder.size : null);
     final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: Text(tr('reply.model.confirm', [modelTitle(stage)])),
+        title: Text(
+          tr(discard ? 'reply.model.clearAsk' : 'reply.model.confirm', [
+            modelTitle(stage),
+          ]),
+        ),
         content: Text(
-          bytes == null
+          discard || bytes == null
               ? tr('reply.model.discard')
               : tr('reply.model.consequence', [modelSize(bytes)]),
         ),
@@ -152,21 +159,29 @@ class _ModelRow extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(tr('reply.model.remove')),
+            child: Text(
+              tr(discard ? 'reply.model.clear' : 'reply.model.remove'),
+            ),
           ),
         ],
       ),
     );
     if (confirmed == true &&
         context.mounted &&
-        library.installed(stage)?.package == old) {
-      await library.remove(stage);
+        library.installed(stage)?.package == old &&
+        library.paused(stage) == pending) {
+      if (discard) {
+        await library.discard(stage);
+      } else {
+        await library.remove(stage);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final current = library.installed(stage)?.package;
+    final pending = library.paused(stage);
     final next = library.latest(stage);
     final remaining = modelSize(library.downloadSize(stage));
     final issue = library.issue(stage);
@@ -194,10 +209,18 @@ class _ModelRow extends StatelessWidget {
               )
             else if (library.queued(stage))
               Text(tr('reply.model.queued', [next.tag, remaining]))
-            else if (!active)
+            else if (!active && pending == null)
               Text(tr('reply.model.absent', [next.tag, remaining])),
+            if (!active && pending != null)
+              Text(
+                tr('reply.model.paused', [
+                  pending.package.tag,
+                  modelSize(pending.received),
+                  modelSize(pending.package.bytes),
+                ]),
+              ),
             if (legacy && !active) Text(tr('reply.model.reuse')),
-            if (update && !active)
+            if (update && !active && pending == null)
               Text(
                 tr('reply.model.next', [next.tag, remaining]),
                 style: TextStyle(color: color.primary),
@@ -229,35 +252,53 @@ class _ModelRow extends StatelessWidget {
               ),
           ],
         ),
-        trailing: active
-            ? _Cancel(library)
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (canRemove)
-                    IconButton(
-                      tooltip: tr('reply.model.uninstall', [label]),
-                      onPressed: library.busy
-                          ? null
-                          : () => _remove(context, current),
-                      icon: const Icon(Icons.delete_outline),
-                    ),
-                  if (current == null || update)
-                    IconButton.filledTonal(
-                      tooltip: update
-                          ? tr('reply.model.update', [label])
-                          : tr('reply.model.download', [label]),
-                      onPressed: library.busy
-                          ? null
-                          : () => library.install(stage),
-                      icon: Icon(
-                        update
-                            ? Icons.system_update_alt
-                            : Icons.download_outlined,
-                      ),
-                    ),
-                ],
-              ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (active) ...[
+              if (library.canPause)
+                IconButton(
+                  tooltip: tr('reply.model.pause', [label]),
+                  onPressed: library.pause,
+                  icon: const Icon(Icons.pause_outlined),
+                ),
+              _Cancel(library),
+            ] else ...[
+              if (canRemove || pending != null)
+                IconButton(
+                  tooltip: tr(
+                    pending == null
+                        ? 'reply.model.uninstall'
+                        : 'reply.model.clearHint',
+                    [label],
+                  ),
+                  onPressed: library.busy
+                      ? null
+                      : () => _remove(context, current),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              if (current == null || update || pending != null)
+                IconButton.filledTonal(
+                  tooltip: tr(
+                    pending != null
+                        ? 'reply.model.resume'
+                        : update
+                        ? 'reply.model.update'
+                        : 'reply.model.download',
+                    [label],
+                  ),
+                  onPressed: library.busy ? null : () => library.install(stage),
+                  icon: Icon(
+                    pending != null
+                        ? Icons.play_arrow_outlined
+                        : update
+                        ? Icons.system_update_alt
+                        : Icons.download_outlined,
+                  ),
+                ),
+            ],
+          ],
+        ),
       ),
     );
   }
