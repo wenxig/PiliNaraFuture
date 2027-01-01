@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/features/replies/application/model_library.dart';
+import 'package:pilinarafuture/features/replies/data/model_source.dart';
 import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
@@ -26,15 +27,33 @@ void main() {
       )[entry.key]!;
       expect(restored.sameWeights(pack), isTrue);
       for (final blob in pack.files) {
-        final uri = pack.uri(blob);
-        expect(uri.scheme, 'https');
+        final sources = modelLocations(pack, blob);
+        final legacy = blob.asset == ModelAsset.classifier;
         expect(
-          uri.host,
-          blob.asset == ModelAsset.classifier
-              ? 'raw.githubusercontent.com'
-              : 'github.com',
+          sources.map((source) => source.uri.host),
+          legacy
+              ? ['api.github.com', 'raw.githubusercontent.com']
+              : ['github.com'],
         );
-        expect(uri.pathSegments.last, blob.asset.filename);
+        for (final source in sources) {
+          expect(source.uri.scheme, 'https');
+          expect(source.uri.pathSegments.last, blob.asset.filename);
+          expect(
+            source.accept,
+            source.uri.host == 'api.github.com'
+                ? 'application/vnd.github.raw+json'
+                : null,
+          );
+        }
+        if (legacy) {
+          final ref = sources.first.uri.queryParameters['ref'];
+          expect(ref, matches(RegExp(r'^[0-9a-f]{40}$')));
+          expect(sources.last.uri.pathSegments, contains(ref));
+          expect(
+            sources.first.uri.path,
+            endsWith('/contents/inference/image/classifier.npz'),
+          );
+        }
       }
     }
     expect(bundledCatalog[image]!.bytes, 89131515);
@@ -113,7 +132,10 @@ void main() {
     });
     final selected = release[text]!;
     expect(selected.graph.asset, ModelAsset.named);
-    expect(selected.uri(selected.graph).host, 'github.com');
+    expect(
+      modelLocations(selected, selected.graph).single.uri.host,
+      'github.com',
+    );
     expect(release.keys, [text]);
   });
 

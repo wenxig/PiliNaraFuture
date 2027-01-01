@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/features/replies/data/model_source.dart';
+import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
+import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 
 void main() {
   late Directory dir;
@@ -18,6 +20,83 @@ void main() {
     events.clear();
   });
   tearDown(() => dir.delete(recursive: true));
+  final image = bundledCatalog[ReviewStage.image]!;
+  final locations = modelLocations(image, image.sidecar!);
+  Response<ResponseBody> body(Uri url) => Response<ResponseBody>(
+    requestOptions: RequestOptions(path: url.toString()),
+    data: ResponseBody.fromBytes([3, 4], 200),
+    statusCode: 200,
+  );
+  DioException offline() => DioException(
+    requestOptions: RequestOptions(),
+    type: DioExceptionType.connectionError,
+  );
+
+  test('only the pinned legacy classifier can use the repository fallback', () {
+    final head = image.sidecar!;
+    for (final blob in [
+      ModelBlob(head.asset, head.size + 1, head.sha256),
+      ModelBlob(ModelAsset.imageHead, head.size, head.sha256),
+      ModelBlob(head.asset, head.size, '0' * 64),
+      image.graph,
+    ]) {
+      final source = modelLocations(image, blob).single;
+      expect(source.uri.host, 'github.com');
+      expect(source.accept, isNull);
+    }
+  });
+
+  test(
+    'one raw fallback for the same classifier after a request failure',
+    () async {
+      final calls = <ModelLocation>[];
+      final result = await requestModelBody(locations, cancel, (
+        location,
+      ) async {
+        calls.add(location);
+        if (calls.length == 1) throw offline();
+        return body(location.uri);
+      });
+      expect(calls, locations);
+      expect(result.realUri, locations.last.uri);
+      calls.clear();
+      await requestModelBody(locations, cancel, (location) async {
+        calls.add(location);
+        return body(location.uri);
+      });
+      expect(calls, [locations.first]);
+    },
+  );
+
+  test('cancellation and insecure responses cannot fall through to a second request', () async {
+    var attempts = 0;
+    await expectLater(
+      requestModelBody(locations, cancel, (source) async {
+        attempts++;
+        return body(source.uri.replace(scheme: 'http'));
+      }),
+      throwsFormatException,
+    );
+    expect(attempts, 1);
+    await expectLater(
+      requestModelBody(locations, cancel, (source) {
+        attempts++;
+        cancel.cancel();
+        throw offline();
+      }),
+      throwsA(isA<DioException>()),
+    );
+    expect(attempts, 2);
+    await expectLater(
+      requestModelBody(locations, cancel, (source) async {
+        attempts++;
+        return body(source.uri);
+      }),
+      throwsA(isA<DioException>()),
+    );
+    expect(attempts, 2);
+  });
+
   Future<void> run(int code, List<int> data, {String? range}) =>
       transferModelBytes(
         part: part,

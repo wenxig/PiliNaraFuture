@@ -261,6 +261,28 @@ void main() {
     expect(library.empty, isTrue);
   });
 
+  test(
+    'last classifier and unverified download have distinct statuses',
+    () async {
+      addTearDown(loadChineseStrings);
+      final image = bundledCatalog[ReviewStage.image]!;
+      final saved = image.graph.size;
+      expect(modelSize(saved), modelSize(image.bytes));
+      expect(pausedModelStatus(image, saved), '已暂停 · v1.3.0 · 还需下载 14.2 KiB');
+      expect(pausedModelStatus(image, image.bytes - 1), contains('还需下载 1 B'));
+      expect(pausedModelStatus(image, image.bytes), contains('等待校验'));
+      await loadAppStrings(const [englishLocale]);
+      expect(
+        pausedModelStatus(image, saved),
+        'Paused · v1.3.0 · 14.2 KiB left',
+      );
+      expect(
+        pausedModelStatus(image, image.bytes),
+        contains('awaiting verification'),
+      );
+    },
+  );
+
   testWidgets('pause, confirm discard and resume from a restored byte range', (
     tester,
   ) async {

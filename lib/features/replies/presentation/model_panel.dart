@@ -22,6 +22,21 @@ String modelSize(int bytes) {
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MiB';
 }
 
+/// One decimal place can hide the entire classifier next to a large encoder.
+/// A complete file can also be paused while it is awaiting verification.
+String pausedModelStatus(ModelPackage package, int received) {
+  final remaining = package.bytes - received;
+  if (remaining == 0) {
+    return tr('reply.model.awaitingVerification', [package.tag]);
+  }
+  final saved = modelSize(received);
+  final total = modelSize(package.bytes);
+  if (saved == total) {
+    return tr('reply.model.remaining', [package.tag, modelSize(remaining)]);
+  }
+  return tr('reply.model.paused', [package.tag, saved, total]);
+}
+
 String _error(ModelIssue issue) => switch (issue) {
   ModelIssue.checksum => tr('reply.model.checksum'),
   ModelIssue.network => tr('reply.model.network'),
@@ -212,13 +227,7 @@ class _ModelRow extends StatelessWidget {
             else if (!active && pending == null)
               Text(tr('reply.model.absent', [next.tag, remaining])),
             if (!active && pending != null)
-              Text(
-                tr('reply.model.paused', [
-                  pending.package.tag,
-                  modelSize(pending.received),
-                  modelSize(pending.package.bytes),
-                ]),
-              ),
+              Text(pausedModelStatus(pending.package, pending.received)),
             if (legacy && !active) Text(tr('reply.model.reuse')),
             if (update && !active && pending == null)
               Text(

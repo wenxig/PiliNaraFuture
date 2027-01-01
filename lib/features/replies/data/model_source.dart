@@ -18,6 +18,66 @@ abstract interface class ModelSource {
   );
 }
 
+typedef ModelLocation = ({Uri uri, String? accept});
+const _repo = 'wenxig/anti-deepseek';
+
+/// Ignore URLs from release metadata. Only the exact embedded v1.3.0
+/// classifier can be fetched from a source commit. GitHub's Contents API
+/// serves the same bytes on networks where its raw domain is unavailable.
+List<ModelLocation> modelLocations(ModelPackage package, ModelBlob blob) {
+  if (blob.isLegacyClassifier) {
+    const commit = 'f91a463a9d8325f9560ae48da23bfb87a872b398';
+    const path = 'inference/image/classifier.npz';
+    return [
+      (
+        uri: Uri.https('api.github.com', '/repos/$_repo/contents/$path', {
+          'ref': commit,
+        }),
+        accept: 'application/vnd.github.raw+json',
+      ),
+      (
+        uri: Uri.https('raw.githubusercontent.com', '/$_repo/$commit/$path'),
+        accept: null,
+      ),
+    ];
+  }
+  return [
+    (
+      uri: Uri.https(
+        'github.com',
+        '/$_repo/releases/download/${package.tag}/${blob.asset.filename}',
+      ),
+      accept: null,
+    ),
+  ];
+}
+
+/// Only retry a connection or response failure before any bytes enter the
+/// destination. A cancelled download or an invalid payload is never retried.
+Future<Response<ResponseBody>> requestModelBody(
+  List<ModelLocation> locations,
+  CancelToken cancel,
+  Future<Response<ResponseBody>> Function(ModelLocation) fetch,
+) async {
+  for (final (index, location) in locations.indexed) {
+    if (cancel.isCancelled) throw cancel.cancelError!;
+    try {
+      final result = await fetch(location);
+      if (result.realUri.scheme != 'https') {
+        throw const FormatException('Invalid model response');
+      }
+      return result;
+    } on DioException catch (error) {
+      if (cancel.isCancelled ||
+          CancelToken.isCancel(error) ||
+          index + 1 == locations.length) {
+        rethrow;
+      }
+    }
+  }
+  throw const FormatException('Missing model source');
+}
+
 /// Model requests must never inherit app cookies, headers or a login handler.
 final class GitHubModelSource implements ModelSource {
   const GitHubModelSource();
@@ -46,7 +106,7 @@ final class GitHubModelSource implements ModelSource {
   @override
   Future<Object?> latest(CancelToken cancel) => _using((dio) async {
     final result = await dio.get<Object?>(
-      'https://api.github.com/repos/wenxig/anti-deepseek/releases/latest',
+      'https://api.github.com/repos/$_repo/releases/latest',
       cancelToken: cancel,
     );
     if (result.realUri.scheme != 'https') {
@@ -68,23 +128,22 @@ final class GitHubModelSource implements ModelSource {
       size: blob.size,
       cancel: cancel,
       progress: progress,
-      fetch: (offset) async {
-        final result = await dio.getUri<ResponseBody>(
-          package.uri(blob),
+      fetch: (offset) => requestModelBody(
+        modelLocations(package, blob),
+        cancel,
+        (location) => dio.getUri<ResponseBody>(
+          location.uri,
           cancelToken: cancel,
           options: Options(
             responseType: ResponseType.stream,
             headers: {
+              HttpHeaders.acceptHeader: ?location.accept,
               HttpHeaders.acceptEncodingHeader: 'identity',
               if (offset > 0) HttpHeaders.rangeHeader: 'bytes=$offset-',
             },
           ),
-        );
-        if (result.realUri.scheme != 'https') {
-          throw const FormatException('Invalid model response');
-        }
-        return result;
-      },
+        ),
+      ),
     ),
   );
 }

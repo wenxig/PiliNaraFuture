@@ -2,7 +2,7 @@ import 'package:collection/collection.dart';
 
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 
-/// Paths and download URLs come from this allowlist, never from a release or backup.
+/// File names come from this allowlist, never from a release or backup.
 enum ModelAsset {
   named('compact-username.onnx'),
   compact('compact.onnx'),
@@ -25,6 +25,9 @@ final class ModelBlob {
   final ModelAsset asset;
   final int size;
   final String sha256;
+
+  bool get isLegacyClassifier =>
+      asset == _head.asset && size == _head.size && sha256 == _head.sha256;
 
   Map<String, Object> toJson() => {
     'name': asset.filename,
@@ -186,21 +189,6 @@ final class ModelPackage {
     'tag_name': tag,
     'assets': [for (final f in files) f.toJson()],
   };
-
-  Uri uri(ModelBlob blob) {
-    // v1.3.0 embedded its image classifier. The identical weights are available
-    // in the upstream repository at this commit.
-    if (blob.asset == ModelAsset.classifier && blob.sha256 == _head.sha256) {
-      return Uri.https(
-        'raw.githubusercontent.com',
-        '/wenxig/anti-deepseek/f91a463a9d8325f9560ae48da23bfb87a872b398/inference/image/classifier.npz',
-      );
-    }
-    return Uri.https(
-      'github.com',
-      '/wenxig/anti-deepseek/releases/download/$tag/${blob.asset.filename}',
-    );
-  }
 }
 
 typedef InstalledModel = ({

@@ -10,6 +10,8 @@
 - 模型推理在本地进行。缺少文件、模型不兼容、图片抓取失败等情况按阶段处理，保留其余可用阶段。关键词、黑名单、带货等普通规则独立执行。评论时间基线只管 AI。未完成检测时，评论仍可阅读、点击和回复。
 - 头像与文字分开排队。原始评论、昵称、图片、地址、模型分数和登录信息不会进入性能录制。下方模型对照是独立的开发测试，使用的输入与应用内采集无关。
 
+旧版头像分类器的文件下载使用 [GitHub 仓库内容接口](https://docs.github.com/en/rest/repos/contents#get-repository-content)和固定提交。获取响应前发生网络错误时，再尝试同一提交的原始文件地址。取消、摘要异常或不合法的响应不会触发切换。其他文件沿用发布页地址。已下载和总量按一位小数显示相同时，暂停项改为显示剩余字节量。全部收齐后会提示等待校验。
+
 ## 支持的模型
 
 截至本次验证，下载使用 [v1.3.0 发布文件](https://github.com/wenxig/anti-deepseek/releases/tag/v1.3.0)。头像分类头没有随该版单独发布，取自上游[固定提交的 classifier.npz](https://github.com/wenxig/anti-deepseek/blob/f91a463a9d8325f9560ae48da23bfb87a872b398/inference/image/classifier.npz)。复用旧编码器时同样校验摘要。实际版本及每份文件的长度与摘要见[清单](../lib/features/replies/domain/model_catalog.dart)。

@@ -4583,6 +4583,8 @@
   "reply.model.absent": "Not installed · {0} · {1}",
   "reply.model.pause": "Pause {0} download",
   "reply.model.resume": "Resume {0} download",
+  "reply.model.remaining": "Paused · {0} · {1} left",
+  "reply.model.awaitingVerification": "Paused · {0} · Downloaded, awaiting verification",
   "reply.model.paused": "Paused · {0} · {1} / {2}",
   "reply.model.pausing": "Pausing",
   "reply.model.clearHint": "Discard {0} download",

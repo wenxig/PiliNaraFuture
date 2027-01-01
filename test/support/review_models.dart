@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import 'package:pilinarafuture/features/replies/data/model_source.dart';
 import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
@@ -28,22 +29,29 @@ Future<InstalledModel> releaseFixture(ReviewStage stage) async {
     final tmp = await cache.createTemp('fetch-');
     try {
       final part = File.fromUri(tmp.uri.resolve('weights.part'));
-      final fetch = await Process.run('curl', [
-        '--fail',
-        '--silent',
-        '--show-error',
-        '--location',
-        '--retry',
-        '2',
-        '--connect-timeout',
-        '12',
-        '--max-time',
-        '120',
-        '--output',
-        part.path,
-        package.uri(blob).toString(),
-      ]);
-      if (fetch.exitCode != 0 || !await valid(part)) {
+      for (final location in modelLocations(package, blob)) {
+        final fetch = await Process.run('curl', [
+          '--fail',
+          '--silent',
+          '--show-error',
+          '--location',
+          '--retry',
+          '2',
+          '--connect-timeout',
+          '12',
+          '--max-time',
+          '120',
+          if (location.accept case final mediaType?) ...[
+            '--header',
+            'Accept: $mediaType',
+          ],
+          '--output',
+          part.path,
+          location.uri.toString(),
+        ]);
+        if (fetch.exitCode == 0) break;
+      }
+      if (!await valid(part)) {
         throw StateError(
           'Cannot prepare ${blob.asset.filename}. Provide a verified offline copy via PILI_MODEL_TEST_DIR.',
         );

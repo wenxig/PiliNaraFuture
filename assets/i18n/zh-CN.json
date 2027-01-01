@@ -4583,6 +4583,8 @@
   "reply.model.absent": "未下载 · {0} · {1}",
   "reply.model.pause": "暂停下载{0}",
   "reply.model.resume": "继续下载{0}",
+  "reply.model.remaining": "已暂停 · {0} · 还需下载 {1}",
+  "reply.model.awaitingVerification": "已暂停 · {0} · 下载完成，等待校验",
   "reply.model.paused": "已暂停 · {0} · {1} / {2}",
   "reply.model.pausing": "正在暂停",
   "reply.model.clearHint": "清除{0}下载进度",
