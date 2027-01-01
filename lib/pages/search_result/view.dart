@@ -5,7 +5,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
-import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
@@ -45,11 +45,10 @@ class _SearchResultPageState extends State<SearchResultPage>
     super.initState();
     _searchResultController = own(SearchResultController(widget.keyword));
 
-    _tabController = TabController(
+    _tabController = AppTabController(
       vsync: this,
       initialIndex: widget.initialIndex.clamp(0, SearchType.actives.length - 1),
       length: SearchType.actives.length,
-      animationDuration: AppMotion.reduced ? Duration.zero : null,
     );
 
     _tabController.addListener(listener);

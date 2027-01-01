@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart'
     show TabController, TickerProvider;
 
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
@@ -34,7 +35,7 @@ class LiveAreaDetailController
         0,
         response.indexWhere((e) => e.id?.toString() == areaId),
       );
-      tabController = TabController(
+      tabController = AppTabController(
         length: response.length,
         initialIndex: initialIndex,
         vsync: vsync,

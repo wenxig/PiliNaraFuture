@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
@@ -56,7 +57,7 @@ class _BlackListPageState extends State<BlackListPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
+    _tabController = AppTabController(
       length: _BlockType.values.length,
       vsync: this,
     );

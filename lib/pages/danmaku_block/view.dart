@@ -13,6 +13,7 @@ import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dm_block_type.dart';
@@ -44,7 +45,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage>
   void initState() {
     super.initState();
     _controller = own(DanmakuBlockController());
-    _tabs = TabController(length: DmBlockType.values.length, vsync: this);
+    _tabs = AppTabController(length: DmBlockType.values.length, vsync: this);
   }
 
   @override

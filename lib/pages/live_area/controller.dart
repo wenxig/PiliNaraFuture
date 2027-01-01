@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart'
     show TabController, TickerProvider;
 
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/live.dart';
@@ -45,7 +46,7 @@ class LiveAreaController extends ListPageModel<List<AreaList>?, AreaList> {
     tabController = null;
     final length = response.response?.length;
     if (length != null && length != 0) {
-      tabController = TabController(length: length, vsync: vsync);
+      tabController = AppTabController(length: length, vsync: vsync);
     }
     return super.customHandleResponse(isRefresh, response);
   }

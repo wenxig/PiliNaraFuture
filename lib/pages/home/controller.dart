@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/elapsed.dart';
 import 'package:pilinarafuture/features/search/data/suggestion.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
@@ -42,7 +43,7 @@ final class HomeController extends ViewModel with RefreshTabs<HomeTabType> {
   void initialize() {
     super.initialize();
     final restored = tabs.indexWhere((tab) => tab.name == _initial);
-    tabController = TabController(
+    tabController = AppTabController(
       initialIndex: restored >= 0
           ? restored
           : max(0, tabs.indexOf(HomeTabType.rcmd)),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/fav/note/child_view.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
@@ -20,7 +21,7 @@ class _FavNotePageState extends State<FavNotePage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = AppTabController(length: 2, vsync: this);
   }
 
   @override

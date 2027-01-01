@@ -3,6 +3,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/dial_prefix.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/access.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
@@ -47,7 +48,7 @@ class LoginPageController extends ViewModel {
   final passwordTextController = TextEditingController();
   final smsCodeTextController = TextEditingController();
   final cookieTextController = TextEditingController();
-  late final tabController = TabController(length: 4, vsync: _vsync);
+  late final tabController = AppTabController(length: 4, vsync: _vsync);
   final country = signal(Login.dialPrefix.first);
   final _form = LoginAttempt();
   final _sms = SmsDelivery();

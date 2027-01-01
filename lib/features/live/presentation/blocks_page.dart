@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/live/domain/room_rules.dart';
 import 'package:pilinarafuture/features/live/presentation/blocks.dart';
@@ -35,7 +36,7 @@ class _LiveDmBlockPageState extends State<LiveDmBlockPage>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 2, vsync: this);
+    _tabs = AppTabController(length: 2, vsync: this);
     _rules = own(RoomBlocks(widget.roomId, apply: widget.apply));
     _feedback(_rules.ready);
   }

@@ -2,6 +2,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/member.dart';
@@ -81,7 +82,7 @@ final class FollowController extends ViewModel {
     final old = tabController;
     final selected = old == null ? null : tabs[old.index].tagid;
     final index = next.indexWhere((item) => item.tagid == selected);
-    tabController = TabController(
+    tabController = AppTabController(
       initialIndex: index >= 0
           ? index
           : (old?.index ?? 0).clamp(0, next.length - 1),

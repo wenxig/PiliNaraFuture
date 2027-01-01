@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/color_palette.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -324,7 +325,7 @@ class _Preview extends StatelessWidget {
             ],
           ),
         ),
-        DefaultTabController(
+        AppTabs(
           initialIndex: 1,
           length: HomeTabType.values.length,
           child: SizedBox(

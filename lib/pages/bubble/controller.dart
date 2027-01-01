@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart'
     show TabController, TickerProvider;
 
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/models_new/bubble/category_list.dart';
@@ -44,7 +45,7 @@ class BubbleController extends ListPageModel<BubbleData, DynList> {
         if (tabController == null) {
           if (data.category?.categoryList case final categories?
               when categories.isNotEmpty) {
-            tabController = TabController(
+            tabController = AppTabController(
               length: categories.length,
               vsync: vsync,
             );

@@ -6,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/features/search/presentation/input.dart';
 import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -51,7 +52,7 @@ class _TabbedSearchState<M extends SearchResults> extends State<TabbedSearch<M>>
   void initState() {
     super.initState();
     _sections = widget.create().map(own<M>).toList(growable: false);
-    _tabs = TabController(
+    _tabs = AppTabController(
       length: _sections.length,
       initialIndex: widget.initialIndex,
       vsync: this,

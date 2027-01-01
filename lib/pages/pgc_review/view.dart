@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -32,7 +33,7 @@ class _PgcReviewPageState extends State<PgcReviewPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
+    _tabController = AppTabController(
       length: PgcReviewType.values.length,
       vsync: this,
     );

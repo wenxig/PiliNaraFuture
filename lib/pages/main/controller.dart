@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/elapsed.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
@@ -14,19 +14,6 @@ import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
-
-// TabBarView reads animationDuration separately when moving its PageView.
-class _MainTabController extends TabController {
-  _MainTabController({
-    required super.vsync,
-    required super.initialIndex,
-    required super.length,
-  });
-
-  @override
-  Duration get animationDuration =>
-      AppMotion.reduced ? Duration.zero : AppMotion.layout;
-}
 
 final class MainController extends ViewModel
     with RefreshTabs<NavigationBarType> {
@@ -59,7 +46,7 @@ final class MainController extends ViewModel
     _selectScene(shell.active);
     final swiping = Pref.mainTabBarView;
     tabController = swiping
-        ? _MainTabController(
+        ? AppTabController(
             vsync: vsync,
             initialIndex: selectedIndex.value,
             length: navigationBars.length,
@@ -130,7 +117,7 @@ final class MainController extends ViewModel
         );
       }
       if (tabController case final tabs?) {
-        tabs.animateTo(value, duration: tabs.animationDuration);
+        tabs.animateTo(value);
       } else {
         pageController!.jumpToPage(value);
       }

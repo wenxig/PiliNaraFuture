@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
@@ -29,7 +30,7 @@ mixin PageTabs<W extends StatefulWidget, M extends ViewModel>
   }) {
     if (_tabs != null) throw StateError('Tabs have already been configured');
     _index.value = initialIndex;
-    final tabs = _tabs = TabController(
+    final tabs = _tabs = AppTabController(
       length: length,
       initialIndex: initialIndex,
       vsync: vsync,

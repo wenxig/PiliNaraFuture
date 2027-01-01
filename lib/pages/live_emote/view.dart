@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView, platformClampingPhysics;
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
@@ -55,7 +56,7 @@ class _LiveEmotePanelState extends State<LiveEmotePanel>
       Loading() => m3eLoading,
       Success(:final response) =>
         response != null && response.isNotEmpty
-            ? DefaultTabController(
+            ? AppTabs(
                 length: response.length,
                 child: Column(
                   children: [

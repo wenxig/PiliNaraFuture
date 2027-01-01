@@ -2,7 +2,7 @@ import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
     show ExtendedNestedScrollViewState;
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/models/common/member/tab_type.dart';
 import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';
@@ -82,11 +82,10 @@ final class SpaceNavigation {
     }
   }
 
-  TabController _tabs(int length, int index) => TabController(
+  TabController _tabs(int length, int index) => AppTabController(
     length: length,
     vsync: _vsync,
     initialIndex: index,
-    animationDuration: AppMotion.reduced ? Duration.zero : null,
   );
 
   bool select(String? section, {String? contribution}) {
@@ -97,11 +96,7 @@ final class SpaceNavigation {
       final item = posts.indexWhere((item) => item.param == contribution);
       if (item >= 0) secondary!.index = item;
     }
-    if (AppMotion.reduced) {
-      controller.index = index;
-    } else {
-      controller.animateTo(index);
-    }
+    controller.animateTo(index);
     return true;
   }
 

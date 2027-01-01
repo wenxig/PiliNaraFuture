@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/design/caption_grid.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -97,7 +98,7 @@ class _PgcPageState extends State<PgcPage>
                   0,
                   response.indexWhere((item) => item.isToday == 1),
                 );
-                return DefaultTabController(
+                return AppTabs(
                   initialIndex: initialIndex,
                   length: response.length,
                   child: Column(

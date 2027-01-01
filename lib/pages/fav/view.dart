@@ -6,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
@@ -62,7 +63,7 @@ class _FavPageState extends State<FavPage>
       FavTabType.values.length - 1,
     );
     _showVideoFavMenu = signal((initialIndex == 0));
-    _tabController = TabController(
+    _tabController = AppTabController(
       length: FavTabType.values.length,
       vsync: this,
       initialIndex: initialIndex,

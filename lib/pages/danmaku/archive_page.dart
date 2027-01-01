@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
@@ -275,7 +276,7 @@ class _ArchiveState extends State<_ArchiveContent> {
   }
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
+  Widget build(BuildContext context) => AppTabs(
     length: 2,
     initialIndex:
         queue.entries.any((r) => r['cid'] == widget.cid && r['state'] == 'done')

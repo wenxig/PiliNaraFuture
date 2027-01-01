@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/models/common/rank_type.dart';
 import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -13,7 +14,7 @@ final class RankController extends ViewModel with RefreshTabs<RankType> {
   @override
   void initialize() {
     super.initialize();
-    tabController = TabController(
+    tabController = AppTabController(
       length: RankType.values.length,
       vsync: _vsync,
     );

@@ -17,6 +17,7 @@ import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -234,7 +235,7 @@ class EpisodePanelState extends State<EpisodePanel>
         _videoDetail = _ugcController.videoDetail.peek();
         _sections = _videoDetail.ugcSeason!.sections!;
         if (_sections.length > 1) {
-          _tabController = TabController(
+          _tabController = AppTabController(
             vsync: this,
             length: _sections.length,
             initialIndex: _ugcController.sectionIndex,

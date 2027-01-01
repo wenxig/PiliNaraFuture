@@ -4,6 +4,7 @@ import 'package:easy_debounce/easy_throttle.dart';
 import 'package:material_ui/material_ui.dart'
     show TabController, TickerProvider;
 
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/presentation/profile_listener.dart';
@@ -46,7 +47,7 @@ class DynamicsController extends DetailPageModel<FollowUpModel, FollowUpModel>
   @override
   void initialize() {
     super.initialize();
-    tabController = TabController(
+    tabController = AppTabController(
       vsync: vsync,
       length: DynamicsTabType.values.length,
       initialIndex: Pref.defaultDynamicTypeIndex,

@@ -8,6 +8,8 @@ final class MotionAudit extends RecursiveAstVisitor<void> {
     'showDialog': ('design/motion/modal.dart', 'showAppDialog'),
     'showModalBottomSheet': ('design/motion/modal.dart', 'showAppSheet'),
     'DialogRoute': ('design/motion/modal.dart', 'appDialogRoute'),
+    'TabController': ('design/motion/tabs.dart', 'AppTabController'),
+    'DefaultTabController': ('design/motion/tabs.dart', 'AppTabs'),
     'AnimatedSize': ('design/motion/size.dart', 'MotionSize'),
   };
 
@@ -22,6 +24,12 @@ final class MotionAudit extends RecursiveAstVisitor<void> {
     'showGeneralDialog',
     'MotionSize',
     'MotionPanel',
+    'AppTabController',
+    'AppTabs',
+    'ReflowGrid',
+    'LoadTransition',
+    'LoadView',
+    'resultsSliver',
     'Reveal',
     'SpringProgress',
     'AnimatedSwitcher',

@@ -28,6 +28,7 @@ import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -157,13 +158,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }
 
   TabController _makeTabs(int length) {
-    final tabs = TabController(
+    final tabs = AppTabController(
       vsync: this,
       length: length,
       initialIndex: length == 0
           ? 0
           : videoDetailController.selectedTab.clamp(0, length - 1),
-      animationDuration: _reduceMotion ? Duration.zero : null,
+      reduceMotion: () => _reduceMotion,
     );
     tabs.addListener(() {
       if (_isPageOwner) videoDetailController.selectedTab = tabs.index;
@@ -929,13 +930,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     videoDetailController.plPlayerController.screenRatio = maxHeight / maxWidth;
 
     videoDetailController.isPortrait = isPortrait = maxHeight >= maxWidth;
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    if (_reduceMotion != reduced) {
-      _reduceMotion = reduced;
-      final count = _tabs.length;
-      _tabs.dispose();
-      _tabs = _makeTabs(count);
-    }
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
     _layoutVideo();
 
     theme = videoDetailController.plPlayerController.darkVideoPage

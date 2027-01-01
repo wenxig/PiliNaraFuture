@@ -6,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -42,7 +43,7 @@ class _IntroDetailState extends State<PgcIntroPanel>
   void initState() {
     super.initState();
     _controller = ScrollController();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = AppTabController(length: 2, vsync: this);
   }
 
   @override

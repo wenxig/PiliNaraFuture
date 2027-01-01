@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/models_new/emote/package.dart';
@@ -21,7 +22,7 @@ class EmotePanelController extends ListPageModel<List<Package>?, Package> {
     tabController?.dispose();
     tabController = null;
     if (response.response?.isNotEmpty == true) {
-      tabController = TabController(
+      tabController = AppTabController(
         length: response.response!.length,
         vsync: vsync,
       );

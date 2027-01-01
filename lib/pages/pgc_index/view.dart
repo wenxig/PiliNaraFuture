@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -43,7 +44,7 @@ class _CinemaIndexPageState extends State<CinemaIndexPage> {
     ];
     return SimpleScaffold(
       appBar: AppBar(title: Text(tr('routes.cinema.index.page.text_9ac22d24'))),
-      body: DefaultTabController(
+      body: AppTabs(
         length: groups.length,
         child: Builder(
           builder: (context) {
