@@ -8,7 +8,7 @@
 
 **Tech Stack:** Flutter/Dart、GetX、Hive CE、`flutter_test`、现有 `SearchHttp` / `MemberHttp`
 
-**Spec:** `docs/superpowers/specs/2026-07-17-author-play-speed-design.md`
+**Spec:** `.docs/design/2026-07-17-author-play-speed-design.md`
 
 ## Global Constraints
 

@@ -498,13 +498,6 @@ class PlPlayerController with AudioNormalizationMixin {
     }
   }
 
-  // void _disableAutoEnterPipIfNeeded() {
-  //   // 对齐上游逻辑，如果是从视频页返回到非视频页，则切断 Auto-Enter PiP
-  //   if (!_isPreviousVideoPage) {
-  //     _disableAutoEnterPip();
-  //   }
-  // }
-
   void disableAutoEnterPip() => _disableAutoEnterPip();
 
   void _disableAutoEnterPip() {
