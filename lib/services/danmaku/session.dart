@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/danmaku/data/archive_client.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
@@ -31,9 +32,10 @@ final class ArchiveSession {
       fetch: client.fetch,
       cancel: client.close,
       isLoggedIn: () => activeAccounts.main.isLogin,
+      accountRevision: () => activeAccounts.revision,
     );
     if (queue.isLoggedIn()) {
-      queue.resumeAfterLogin();
+      await queue.resumeAfterLogin();
     } else {
       unawaited(queue.start());
     }

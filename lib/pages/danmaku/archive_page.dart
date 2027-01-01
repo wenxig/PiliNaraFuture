@@ -152,11 +152,11 @@ class _ArchiveState extends State<_ArchiveContent> {
       case _ArchiveAction.export:
         await export([cid]);
       case _ArchiveAction.refresh:
-        queue.update(cid);
+        await queue.update(cid);
       case _ArchiveAction.pause:
-        queue.change(cid, 'paused');
+        await queue.change(cid, 'paused');
       case _ArchiveAction.cancel:
-        queue.change(cid, 'cancelled');
+        await queue.change(cid, 'cancelled');
       case _ArchiveAction.delete:
         final confirmed = await showAppDialog<bool>(
           context: context,
@@ -179,10 +179,10 @@ class _ArchiveState extends State<_ArchiveContent> {
         );
         if (confirmed == true) {
           selected.remove(cid);
-          queue.remove(cid);
+          await queue.remove(cid);
         }
       case _ArchiveAction.resume:
-        queue.change(cid, 'queued');
+        await queue.change(cid, 'queued');
     }
   }
 

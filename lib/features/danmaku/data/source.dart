@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -17,15 +18,17 @@ Future<SegmentResult> fetchDanmakuSegment(int cid, int index) =>
 DanmakuSegments playbackSegments() => DanmakuSegments(
   fetch: fetchDanmakuSegment,
   revision: () => activeAccounts.revision,
-  collect: (cid, elems) {
-    try {
-      archiveSession.current?.collectSegment(cid, elems);
-    } catch (error) {
-      // An unavailable local archive must not interrupt online playback.
-      if (kDebugMode) debugPrint('Archive write: ${error.runtimeType}');
-    }
-  },
+  collect: (cid, elems) => unawaited(_archive(cid, elems)),
 );
+
+Future<void> _archive(int cid, List<DanmakuElem> items) async {
+  try {
+    await archiveSession.current?.collectSegment(cid, items);
+  } catch (error) {
+    // An unavailable local archive must not interrupt online playback.
+    if (kDebugMode) debugPrint('Archive write: ${error.runtimeType}');
+  }
+}
 
 Future<void> collectCachedSegments(
   DanmakuSegments segments,
@@ -34,7 +37,7 @@ Future<void> collectCachedSegments(
 ) async {
   if (source is FileSource) {
     final entries = await readLocalDanmaku(source);
-    archiveSession.current?.collectSegment(cid, entries);
+    await archiveSession.current?.collectSegment(cid, entries);
     return;
   }
   segments.collectCached(cid);

@@ -573,7 +573,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                         title: Text(
                           tr('pages.video.widgets.header_mixin.text_e176ef9d'),
                         ),
-                        onTap: () {
+                        onTap: () async {
                           final queue = archiveSession.current;
                           if (queue == null) {
                             SmartDialog.showToast(
@@ -583,14 +583,20 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                             );
                             return;
                           }
-                          queue.enqueue(cid, title ?? 'CID $cid', part ?? '');
+                          final source = plPlayerController.isFileSource
+                              ? plPlayerController.dataSource
+                              : null;
+                          await queue.enqueue(
+                            cid,
+                            title ?? 'CID $cid',
+                            part ?? '',
+                          );
                           collectCachedSegments(
                             plPlayerController.segments,
                             cid,
-                            plPlayerController.isFileSource
-                                ? plPlayerController.dataSource
-                                : null,
+                            source,
                           ).catchError(Utils.reportError);
+                          if (!context.mounted) return;
                           finishRoute(context);
                           nav.open(
                             RouteId.danmakuArchive,

@@ -7,15 +7,16 @@ import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:dio/dio.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pilinarafuture/models/danmaku/record.dart';
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
-    hide Response;
-import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
+import 'package:xml/xml.dart';
+
 import 'package:pilinarafuture/features/danmaku/data/archive_client.dart';
 import 'package:pilinarafuture/features/danmaku/domain/archive_request.dart';
+import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
+    hide Response;
+import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
-import 'package:xml/xml.dart';
 
 void main() {
   test('退出会唤醒限流等待并保留服务端要求的恢复时间', () async {
@@ -109,6 +110,71 @@ void main() {
     expect(small, isNot(equals(large)));
     expect(small, await pixels(25, option.copyWith(fontSize: 20)));
     expect(await pixels(18, option.copyWith(smallFontScale: 1)), large);
+  });
+
+  test('异步写入保持原子性，长弹幕跨窗可见，关库前完成待写数据', () async {
+    final temp = Directory.systemTemp.createTempSync();
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final store = DanmakuArchive('${temp.path}/writer.sqlite');
+    final queue = DanmakuDownloadQueue(
+      store,
+      isLoggedIn: () => false,
+      fetch: (_) => fail('unexpected fetch'),
+    );
+    store.enqueue(7, 'test', 'P1', queue.today);
+    final cues = [
+      for (var id = 1; id <= 1000; id++)
+        DanmakuElem(idStr: '$id', progress: id, content: 'same'),
+      DanmakuElem(
+        idStr: 'long',
+        progress: 500,
+        mode: 7,
+        content: '[0,0,1,65,"text"]',
+      ),
+    ];
+    final first = queue.collectSegment(7, cues);
+    final second = queue.collectSegment(7, cues);
+    await Future.wait([first, second]);
+    final result = await store.readWindow(7, 30000, 31000);
+    expect(result.single.idStr, 'long');
+    expect(queue.entries.single['count'], 1001);
+    expect(await store.readWindow(8, 0, 10000), isEmpty);
+    await expectLater(
+      store.saveSegment(7, [DanmakuElem(idStr: 'rollback'), DanmakuElem()]),
+      throwsFormatException,
+    );
+    final last = queue.collectSegment(7, [DanmakuElem(idStr: 'last')]);
+    await Future.wait([last, queue.close()]);
+    final check = DanmakuArchive(store.path);
+    addTearDown(check.db.close);
+    expect(
+      check.window(7, 0, 10000).map(danmakuId),
+      unorderedEquals([...cues.map(danmakuId), 'last']),
+    );
+  });
+
+  test('普通分段与任务移除共用同一写队列，不会复活已删除的任务', () async {
+    final temp = Directory.systemTemp.createTempSync();
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final store = DanmakuArchive('${temp.path}/remove.sqlite');
+    final queue = DanmakuDownloadQueue(
+      store,
+      isLoggedIn: () => false,
+      fetch: (_) => fail('unexpected fetch'),
+    );
+    addTearDown(queue.close);
+    store.enqueue(42, 'test', 'P1', queue.today);
+    final items = [
+      for (var id = 1; id <= 1000; id++)
+        DanmakuElem(idStr: '$id', content: 'same'),
+    ];
+    await Future.wait([
+      queue.collectSegment(42, items),
+      queue.remove(42),
+      queue.collectSegment(42, items),
+    ]);
+    expect(queue.entries, isEmpty);
+    expect(store.window(42, 0, 1), isEmpty);
   });
 
   test('跨来源同毫秒 100 条在归档、绘制、回看和 XML 中逐 ID 一致', () async {

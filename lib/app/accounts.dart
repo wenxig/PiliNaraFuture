@@ -115,8 +115,8 @@ Future<void> _changeMain(Account account) async {
     await Future.wait([browser, localBoxes.userInfo.delete('userInfoCache')]);
     return;
   }
-  archiveSession.current?.resumeAfterLogin();
   await Future.wait([
+    ?archiveSession.current?.resumeAfterLogin(),
     browser,
     syncHistoryStatus(),
     mainProfile.refreshProfile(),
