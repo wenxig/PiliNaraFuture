@@ -1,10 +1,10 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/audio/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/space/space_audio/data.dart';
 import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
-import 'package:pilinarafuture/pages/audio/view.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 
 class MemberAudioController
@@ -41,7 +41,7 @@ class MemberAudioController
 
   void toViewPlayAll() {
     final item = loadingState.value.data!.first;
-    AudioPage.toAudioPage(
+    openAudio(
       itemType: 3,
       id: item.uid!,
       oid: item.id!,

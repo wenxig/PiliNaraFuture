@@ -15,6 +15,7 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/sheet_grip.dart';
 import 'package:pilinarafuture/features/player/presentation/control_button.dart';
+import 'package:pilinarafuture/features/player/presentation/player_info.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
@@ -351,7 +352,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                         ),
                       ],
                     ),
-                    onTap: () => HeaderControlState.showPlayerInfo(
+                    onTap: () => showPlayerInfo(
                       context,
                       player: player,
                     ),

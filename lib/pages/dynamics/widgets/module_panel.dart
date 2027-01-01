@@ -7,12 +7,12 @@ import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/audio/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/pages/audio/view.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/forward_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/live_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/live_panel_sub.dart';
@@ -190,7 +190,7 @@ Widget module(
         borderRadius: borderRadius,
         child: InkWell(
           borderRadius: borderRadius,
-          onTap: () => AudioPage.toAudioPage(
+          onTap: () => openAudio(
             oid: music.id!,
             itemType: 3,
             from: PlaylistSource.AUDIO_CARD,

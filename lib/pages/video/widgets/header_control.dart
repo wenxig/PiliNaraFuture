@@ -29,6 +29,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/player_info.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
@@ -57,8 +58,6 @@ import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/sleep_timer.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
-    show NativePlayer;
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
 import 'package:pilinarafuture/runtime/throttle.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -1293,154 +1292,6 @@ class HeaderControlState extends State<HeaderControl>
         authorName,
         res,
       ]),
-    );
-  }
-
-  static void showPlayerInfo(
-    BuildContext context, {
-    required NativePlayer player,
-  }) {
-    final hwdec = player.getProperty('hwdec-current');
-    final vo = player.getProperty('current-vo');
-    final af = player.getProperty('af');
-    final volume =
-        '${(double.tryParse(player.getProperty('volume')) ?? 0).toStringAsFixed(1)}%';
-    showAppDialog(
-      context: context,
-      builder: (context) {
-        final state = player.state;
-        final colorScheme = ColorScheme.of(context);
-        return AlertDialog(
-          title: Text(tr('pages.video.widgets.header_control.text_e3c4de28')),
-          contentPadding: const EdgeInsets.only(top: 16),
-          content: Material(
-            type: MaterialType.transparency,
-            child: ListTileTheme(
-              contentPadding: const .symmetric(horizontal: 24),
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_d4055faf'),
-                      ),
-                      subtitle: Text(
-                        tr('pages.video.widgets.header_control.text_410196c8', [
-                          state.width,
-                          state.height,
-                        ]),
-                      ),
-                      onTap: () => Utils.copyText(
-                        'Resolution\n${state.width}x${state.height}',
-                      ),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_5ce1134e'),
-                      ),
-                      subtitle: Text(state.videoParams.toString()),
-                      onTap: () =>
-                          Utils.copyText('VideoParams\n${state.videoParams}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_034f0d22'),
-                      ),
-                      subtitle: Text(state.audioParams.toString()),
-                      onTap: () =>
-                          Utils.copyText('AudioParams\n${state.audioParams}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_d357175c'),
-                      ),
-                      subtitle: Text(state.playlist.toString()),
-                      onTap: () => Utils.copyText('Media\n${state.playlist}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_a6323d9b'),
-                      ),
-                      subtitle: Text(state.track.audio.toString()),
-                      onTap: () =>
-                          Utils.copyText('AudioTrack\n${state.track.audio}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_ff065fc4'),
-                      ),
-                      subtitle: Text(state.track.video.toString()),
-                      onTap: () =>
-                          Utils.copyText('VideoTrack\n${state.track.video}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_c549779d'),
-                      ),
-                      subtitle: Text(state.rate.toString()),
-                      onTap: () => Utils.copyText('rate\n${state.rate}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_b10fb966'),
-                      ),
-                      subtitle: Text(volume),
-                      onTap: () => Utils.copyText('Volume\n$volume'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_9b31d4ed'),
-                      ),
-                      subtitle: Text(
-                        af.isEmpty
-                            ? tr(
-                                'pages.video.widgets.header_control.text_140bedbf',
-                              )
-                            : af,
-                      ),
-                      onTap: () => Utils.copyText('AF\n$af'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_eb3b9536'),
-                      ),
-                      subtitle: Text(hwdec),
-                      onTap: () => Utils.copyText('hwdec\n$hwdec'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_d94f25c2'),
-                      ),
-                      subtitle: Text(vo),
-                      onTap: () => Utils.copyText('VO\n$vo'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => finishRoute(context),
-              child: Text(
-                tr('pages.video.widgets.header_control.text_fac2a67a'),
-                style: TextStyle(color: colorScheme.outline),
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 

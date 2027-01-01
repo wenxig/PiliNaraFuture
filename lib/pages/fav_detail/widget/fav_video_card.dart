@@ -11,6 +11,7 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/audio/presentation/navigation.dart';
 import 'package:pilinarafuture/features/favorites/presentation/folder_media.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
@@ -18,7 +19,6 @@ import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
-import 'package:pilinarafuture/pages/audio/view.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -44,7 +44,7 @@ class FavVideoCardH extends StatelessWidget {
 
     switch (item.type) {
       case 12:
-        AudioPage.toAudioPage(
+        openAudio(
           oid: item.id!,
           itemType: 3,
           from: PlaylistSource.AUDIO_CARD,

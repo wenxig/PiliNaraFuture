@@ -25,6 +25,7 @@ import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/audio/presentation/queue_sheet.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/features/player/presentation/overlay.dart';
+import 'package:pilinarafuture/features/player/presentation/player_info.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
@@ -38,8 +39,6 @@ import 'package:pilinarafuture/pages/audio/widgets/transport_controls.dart';
 import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
     show showPlayerVolumeDialog;
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
-import 'package:pilinarafuture/pages/video/widgets/header_control.dart'
-    show HeaderControlState;
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -62,36 +61,6 @@ class AudioPage extends StatefulWidget {
 
   @override
   State<AudioPage> createState() => _AudioPageState();
-
-  static Future<void>? toAudioPage({
-    int? id,
-    required int oid,
-    List<int>? subId,
-    required int itemType,
-    required PlaylistSource from,
-    String? heroTag,
-    Duration? start,
-    String? audioUrl,
-    int? extraId,
-    AudioOrigin? origin,
-  }) {
-    return nav.push(
-      audioTarget(
-        AudioRequest(
-          id: id,
-          oid: oid,
-          subId: subId,
-          from: from,
-          itemType: itemType,
-          heroTag: heroTag ?? Utils.makeHeroTag(oid),
-          start: start,
-          audioUrl: audioUrl,
-          extraId: extraId,
-          origin: origin,
-        ),
-      ),
-    );
-  }
 }
 
 extension _ListOrderExt on ListOrder {
@@ -390,7 +359,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
                   ),
                   onTap: () {
                     finishRoute(context);
-                    HeaderControlState.showPlayerInfo(context, player: player);
+                    showPlayerInfo(context, player: player);
                   },
                 ),
                 ListTile(

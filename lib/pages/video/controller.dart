@@ -22,6 +22,7 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/audio/presentation/navigation.dart';
 import 'package:pilinarafuture/features/chat/application/playback.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
@@ -72,7 +73,6 @@ import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
 import 'package:pilinarafuture/models_new/video/video_stein_edgeinfo/data.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
-import 'package:pilinarafuture/pages/audio/view.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
@@ -2334,7 +2334,7 @@ class VideoDetailController extends ViewModel
     }
     _pendingAudioSyncPosition = null;
     final origin = _audioOrigin = _autoPlay.value ? Object() : null;
-    AudioPage.toAudioPage(
+    openAudio(
       itemType: 1,
       id: id,
       oid: aid,

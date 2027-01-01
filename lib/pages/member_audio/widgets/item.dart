@@ -6,10 +6,10 @@ import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/audio/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
 import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
-import 'package:pilinarafuture/pages/audio/view.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 
@@ -27,7 +27,7 @@ class MemberAudioItem extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => AudioPage.toAudioPage(
+        onTap: () => openAudio(
           itemType: 3,
           id: item.uid!,
           oid: item.id!,
