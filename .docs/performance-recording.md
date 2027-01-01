@@ -183,3 +183,9 @@ dart tool/performance/compare.dart build/measure/before.json build/measure/after
 在同一个调试引擎中交替先运行旧版与新版，分别去掉首轮，保留其余七轮。每轮向下和向上各跳转 50 次，每次 120 逻辑像素，推进 16 ms 虚拟时间。计时取 100 次跳转和 pump 的实际主机耗时。详见[逐轮样本与版本](performance/home-grid.json)。不同轮次有波动，早期 JIT 编译也会影响计时。此处未计入联网、真实封面解码或设备显示，无法由此推算手机帧率。
 
 运行 `./tool/test.sh --no-pub tool/performance/home_grid_test.dart -r expanded` 可重测当前实现。复做对照时，在同一套夹具的 variants 中另传入 `e52e03008` 的 VideoCardV，沿用该版本的 NetworkImgLayer、VideoPopupMenu、Stat 和 Badge 文件，在查找首卡时按版本选择类型。两者共用相同的模型、视口、滚动与存储初始化。
+
+## 搜索规则隔离
+
+对 [搜索筛选样本](performance/search-filter.json) 中的同一组预拆分标签和有效关键词，单独对照 `1831df59f` 和 `0c985837b` 的 `SearchFilter.filter`。每轮对 120 条视频和 4 组各 6 条附加结果筛选 500 次，两版每轮都命中 43,500 条。首轮各自预热，其余 9 轮在同一引擎交替先后顺序，前后中位耗时分别为 49.413 ms 和 51.705 ms。单看匹配步骤，新版略慢，轮次间有波动。新版会跳过单条无效表达式并隔离捕获组，避免破坏其他规则。
+
+这次对照不经过页面控制器，不包含标签解析、滑动或评论预览。不能和早先走控制器的计时直接相减。用 `./tool/test.sh --no-pub tool/performance/search_filter_test.dart -r expanded` 可复测经过控制器的完整过滤路径。组件回归另外验证了小幅滚动复用卡片、切换关键词重新形成可见列表，以及整页被隐藏后手动继续和失败后重试。

@@ -31,5 +31,41 @@
     ],
     "medianUs": 44963.0,
     "matches": 391500
+  },
+  "ruleIsolation": {
+    "method": "Direct SearchFilter.filter with the same pre-split inputs and expected result as the main target. Alternate the first implementation in each of 10 rounds in a single engine, discard one warm-up per variant. Other tests may run concurrently. No signal reads, parsing, network or scrolling.",
+    "matchesPerRound": 43500,
+    "before": {
+      "revision": "1831df59f",
+      "samplesUs": [
+        80073,
+        52203,
+        51651,
+        48195,
+        50977,
+        49413,
+        47923,
+        47236,
+        53482,
+        48704
+      ],
+      "medianUs": 49413
+    },
+    "after": {
+      "revision": "0c985837b",
+      "samplesUs": [
+        65401,
+        51705,
+        57768,
+        49945,
+        50376,
+        54540,
+        48915,
+        50716,
+        54501,
+        64345
+      ],
+      "medianUs": 51705
+    }
   }
 }
