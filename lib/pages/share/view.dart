@@ -9,6 +9,7 @@ import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/motion/press.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/features/messages/application/sharing.dart';
@@ -109,7 +110,7 @@ class _SharePanelState extends State<_SharePanel> {
                     },
                   ),
                 ),
-                GestureDetector(
+                PressTarget(
                   onTap: _draft.sending
                       ? null
                       : () async {

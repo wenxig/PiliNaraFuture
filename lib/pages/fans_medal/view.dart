@@ -6,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/colors.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -124,7 +125,7 @@ class _FansMedalPageState extends State<FansMedalPage> with ModelOwner {
           ),
           Expanded(
             flex: 6,
-            child: GestureDetector(
+            child: PressTarget(
               behavior: .translucent,
               onTap: () => nav.space(item.uinfoMedal.ruid),
               child: Padding(
@@ -157,7 +158,7 @@ class _FansMedalPageState extends State<FansMedalPage> with ModelOwner {
             child: isWearing
                 ? Align(
                     alignment: .centerLeft,
-                    child: GestureDetector(
+                    child: PressTarget(
                       onTap: () => _controller.toggle(item),
                       behavior: .translucent,
                       child: Container(
@@ -184,7 +185,7 @@ class _FansMedalPageState extends State<FansMedalPage> with ModelOwner {
                     spacing: 8,
                     mainAxisSize: .min,
                     children: [
-                      GestureDetector(
+                      PressTarget(
                         onTap: () => _controller.toggle(item),
                         behavior: .translucent,
                         child: Container(
@@ -208,7 +209,7 @@ class _FansMedalPageState extends State<FansMedalPage> with ModelOwner {
                           ),
                         ),
                       ),
-                      GestureDetector(
+                      PressTarget(
                         onTap: () => _onDel(item, medalWidget),
                         behavior: .translucent,
                         child: Container(
@@ -328,7 +329,7 @@ class _FansMedalPageState extends State<FansMedalPage> with ModelOwner {
                   tr('pages.fans_medal.view.text_aa138c8e'),
                   style: descStyle,
                 ),
-                GestureDetector(
+                PressTarget(
                   behavior: .translucent,
                   onTap: () {
                     update(() => checked = !checked);

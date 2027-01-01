@@ -15,6 +15,7 @@ import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
@@ -204,7 +205,7 @@ class ChatItem extends StatelessWidget {
 
   Widget msgTypeCommonShareCard_14(dynamic content, Color textColor) {
     if (content['source'] == '直播') {
-      return GestureDetector(
+      return PressTarget(
         behavior: .opaque,
         onTap: () {
           dynamic roomId = content['sourceID'];
@@ -248,7 +249,7 @@ class ChatItem extends StatelessWidget {
   }
 
   Widget msgTypeArticleCard_12(dynamic content, Color textColor) {
-    return GestureDetector(
+    return PressTarget(
       behavior: .opaque,
       onTap: () => nav.open(
         RouteId.articlePage,
@@ -323,7 +324,7 @@ class ChatItem extends StatelessWidget {
               Builder(
                 builder: (context) {
                   final flight = VideoCardFlight(context, i['cover_url']);
-                  return GestureDetector(
+                  return PressTarget(
                     onTap: flight.tap(() async {
                       String? bvid = IdUtils.bvRegex
                           .firstMatch(i['jump_url'])
@@ -435,7 +436,7 @@ class ChatItem extends StatelessWidget {
         ),
         child: LayoutBuilder(
           builder: (_, constrains) {
-            return GestureDetector(
+            return PressTarget(
               behavior: HitTestBehavior.opaque,
               onTap: flight.tap(() async {
                 try {
@@ -598,7 +599,7 @@ class ChatItem extends StatelessWidget {
           ]),
         );
     }
-    return GestureDetector(
+    return PressTarget(
       onTap: flight.tap(onTap),
       behavior: .opaque,
       child: Column(
@@ -661,7 +662,7 @@ class ChatItem extends StatelessWidget {
     if (ratio <= Style.imgMaxRatio) {
       child = fromHero(tag: url, child: child);
     }
-    return GestureDetector(
+    return PressTarget(
       onTap: () => showGallery(imgList: [SourceModel(url: url)]),
       child: child,
     );
@@ -758,7 +759,7 @@ class ChatItem extends StatelessWidget {
         final String? text = content['jump_text$index'];
         return [
           Divider(color: theme.colorScheme.primary.withValues(alpha: 0.05)),
-          GestureDetector(
+          PressTarget(
             behavior: HitTestBehavior.opaque,
             onTap: () => nav.links.routeUrl(uri),
             child: Text(
@@ -836,7 +837,7 @@ class ChatItem extends StatelessWidget {
           ),
         );
         if (url != null && url.isNotEmpty) {
-          child = GestureDetector(
+          child = PressTarget(
             onTap: () => nav.links.routeUrl(url),
             child: child,
           );

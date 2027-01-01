@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/member_guard/guard_top_list.dart';
@@ -120,7 +121,7 @@ class _MemberGuardState extends State<MemberGuard> with ModelOwner {
   }
 
   Widget _buildTopItem(GuardItem item, double size) {
-    final child = GestureDetector(
+    final child = PressTarget(
       behavior: .opaque,
       onTap: () => nav.space(item.uid),
       child: Padding(

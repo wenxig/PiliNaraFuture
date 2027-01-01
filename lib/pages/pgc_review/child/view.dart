@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -220,7 +221,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
+              PressTarget(
                 behavior: HitTestBehavior.opaque,
                 onTap: author.mid == null ? null : () => nav.space(author.mid),
                 child: Row(

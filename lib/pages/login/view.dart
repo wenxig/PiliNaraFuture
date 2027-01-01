@@ -19,6 +19,7 @@ import 'package:pilinarafuture/design/motion/entry.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/png.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -233,7 +234,7 @@ class _LoginPageState extends State<LoginPage>
         SignalBuilder(
           builder: (_) {
             final url = _loginPageCtr.qr.code.value.dataOrNull?.url ?? '';
-            return GestureDetector(
+            return PressTarget(
               onTap: url.isEmpty
                   ? null
                   : () => Utils.copyText(

@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart'
     show pushVideoH;
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/search/result.dart';
@@ -160,7 +161,7 @@ Widget _buildVideoItem(
     padding: padding,
     child: MouseRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
+      child: PressTarget(
         behavior: .opaque,
         onTap: flight.tap(() => pushVideoH(video)),
         onLongPress: PlatformUtils.isMobile

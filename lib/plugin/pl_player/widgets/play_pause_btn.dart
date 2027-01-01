@@ -1,13 +1,13 @@
-import 'package:pilinarafuture/design/motion/press.dart';
-import 'package:pilinarafuture/design/motion/tokens.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 
 class PlayOrPauseButton extends StatefulWidget {
   final PlPlayerController plPlayerController;
@@ -54,25 +54,22 @@ class PlayOrPauseButtonState extends State<PlayOrPauseButton>
     return SizedBox(
       width: ComBtn.bottomTarget,
       height: ComBtn.bottomTarget,
-      child: GestureDetector(
+      child: PressTarget(
         behavior: HitTestBehavior.opaque,
         onTap: widget.plPlayerController.onDoubleTapCenter,
-        child: PressFeedback(
-          enabled: true,
-          child: Center(
-            child: AnimatedIcon(
-              semanticLabel: player.state.playing
-                  ? tr(
-                      'plugin.pl_player.widgets.play_pause_btn.semanticlabel_8d12fc0d',
-                    )
-                  : tr(
-                      'plugin.pl_player.widgets.play_pause_btn.semanticlabel_c3396195',
-                    ),
-              progress: controller.drive(CurveTween(curve: Curves.easeInOut)),
-              icon: AnimatedIcons.play_pause,
-              color: Colors.white,
-              size: 20,
-            ),
+        child: Center(
+          child: AnimatedIcon(
+            semanticLabel: player.state.playing
+                ? tr(
+                    'plugin.pl_player.widgets.play_pause_btn.semanticlabel_8d12fc0d',
+                  )
+                : tr(
+                    'plugin.pl_player.widgets.play_pause_btn.semanticlabel_c3396195',
+                  ),
+            progress: controller.drive(CurveTween(curve: Curves.easeInOut)),
+            icon: AnimatedIcons.play_pause,
+            color: Colors.white,
+            size: 20,
           ),
         ),
       ),

@@ -12,6 +12,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
@@ -114,7 +115,7 @@ class _PopularSeriesPageState extends State<PopularSeriesPage>
 
   Widget _buildSeriesList(PopularSeriesConfig config) {
     final colorScheme = ColorScheme.of(context);
-    Widget child = GestureDetector(
+    Widget child = PressTarget(
       behavior: HitTestBehavior.opaque,
       onTap: () {
         final number = _controller.number;

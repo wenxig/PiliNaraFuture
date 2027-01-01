@@ -12,6 +12,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
 import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
@@ -160,7 +161,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        GestureDetector(
+        PressTarget(
           onTap: () => showGallery(imgList: [SourceModel(url: item.cover!)]),
           child: fromHero(
             tag: item.cover!,
@@ -304,7 +305,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
           if (!isPortrait) ...desc(),
         ],
       );
-      return GestureDetector(
+      return PressTarget(
         onTap: () =>
             widget.showIntroDetail(item, introController.videoTags.value),
         behavior: HitTestBehavior.opaque,
@@ -334,7 +335,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
 
     // pugv
     Widget upInfo(int mid, String avatar, String name, {String? role}) =>
-        GestureDetector(
+        PressTarget(
           behavior: HitTestBehavior.opaque,
           onTap: () => nav.space(mid),
           child: Row(

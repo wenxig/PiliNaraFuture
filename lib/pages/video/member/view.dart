@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -264,7 +265,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
     children: [
       Row(
         children: [
-          GestureDetector(
+          PressTarget(
             onTap: () => Utils.copyText(memberInfoModel.name ?? ''),
             child: Text(
               memberInfoModel.name ?? '',
@@ -412,7 +413,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
             ? NumUtils.numFormat(userStat['likes'])
             : '';
     }
-    return GestureDetector(
+    return PressTarget(
       onTap: onTap,
       child: Text(
         '$num${type.title}',
@@ -421,7 +422,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
     );
   }
 
-  Widget _buildAvatar(String face) => GestureDetector(
+  Widget _buildAvatar(String face) => PressTarget(
     onTap: () => showGallery(imgList: [SourceModel(url: face)]),
     child: PendantAvatar(
       face,

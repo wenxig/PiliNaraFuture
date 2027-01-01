@@ -11,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -103,7 +104,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
           itemCount: length,
           itemBuilder: (context, index) {
             if (index == length - 1) {
-              return GestureDetector(
+              return PressTarget(
                 onTap: _showColorPicker,
                 child: Container(
                   decoration: BoxDecoration(
@@ -237,7 +238,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
   );
 
   Widget _buildColorItem(Color color) {
-    return GestureDetector(
+    return PressTarget(
       onTap: () => _color.value = color,
       child: Container(
         padding: const EdgeInsets.all(2),
@@ -283,7 +284,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
   Widget _buildPositionItem(int mode, String title) {
     return SignalBuilder(
       builder: (_) => Expanded(
-        child: GestureDetector(
+        child: PressTarget(
           onTap: () => _mode.value = mode,
           child: Container(
             alignment: Alignment.center,
@@ -311,7 +312,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
   Widget _buildFontSizeItem(int fontSize, String title) {
     return SignalBuilder(
       builder: (_) => Expanded(
-        child: GestureDetector(
+        child: PressTarget(
           onTap: () => _fontSize.value = fontSize,
           child: Container(
             alignment: Alignment.center,

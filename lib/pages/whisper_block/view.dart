@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -210,7 +211,7 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> with ModelOwner {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    GestureDetector(
+                    PressTarget(
                       onTap: () => finishRoute(context),
                       behavior: HitTestBehavior.opaque,
                       child: Icon(

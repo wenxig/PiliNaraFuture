@@ -4,6 +4,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
@@ -182,7 +183,7 @@ class _SubDetailPageState extends State<SubDetailPage>
                         ),
                       ),
                     ),
-                    GestureDetector(
+                    PressTarget(
                       onTap: () => nav.space(info.upper!.mid),
                       child: Text(
                         info.upper!.name!,

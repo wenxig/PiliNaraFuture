@@ -23,6 +23,7 @@ import 'package:pilinarafuture/design/menu/transition.dart';
 import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg;
@@ -80,7 +81,7 @@ class _WhisperDetailPageState
     );
     return SimpleScaffold(
       appBar: AppBar(
-        title: GestureDetector(
+        title: PressTarget(
           behavior: HitTestBehavior.opaque,
           onTap: () {
             if (_whisperDetailController.mid != null) {

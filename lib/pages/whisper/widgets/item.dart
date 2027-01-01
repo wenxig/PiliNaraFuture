@@ -15,6 +15,7 @@ import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/menu/transition.dart';
 import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/messages/data/inbox.dart';
@@ -243,7 +244,7 @@ class WhisperSessionItem extends StatelessWidget {
               .resImage
               .imageSrc;
 
-          return GestureDetector(
+          return PressTarget(
             onTap: item.sessionInfo.avatar.hasMid()
                 ? () => nav.space(item.sessionInfo.avatar.mid)
                 : null,

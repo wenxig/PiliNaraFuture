@@ -16,6 +16,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
@@ -218,7 +219,7 @@ class _DynTopicPageState extends State<DynTopicPage>
                 height: kToolbarHeight,
                 alignment: Alignment.centerLeft,
                 margin: const EdgeInsets.only(left: 45, right: 78),
-                child: GestureDetector(
+                child: PressTarget(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => nav.space(response.topicCreator!.uid),
                   child: Row(

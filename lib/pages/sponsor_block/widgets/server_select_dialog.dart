@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/loading_widget/m3e_loading_indicator.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -157,7 +158,7 @@ class _SponsorBlockServerDialogState extends State<SponsorBlockServerDialog> {
                   ? colorScheme.onSecondaryContainer
                   : colorScheme.primary)
             : colorScheme.error;
-        return GestureDetector(
+        return PressTarget(
           onTap: () => _probeNode(url),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 72),

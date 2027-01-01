@@ -12,6 +12,7 @@ import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/png.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -267,7 +268,7 @@ class _SharePosterState extends State<SharePoster> {
                                               ],
                                             ),
                                           ),
-                                          GestureDetector(
+                                          PressTarget(
                                             onTap: () => Utils.copyText(uri),
                                             child: Container(
                                               width: 88,

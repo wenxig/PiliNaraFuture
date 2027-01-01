@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/design/theme_option.dart';
@@ -272,7 +273,7 @@ class _MediaPageState extends CommonPageState<MinePage>
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            GestureDetector(
+            PressTarget(
               behavior: .opaque,
               onTap: controller.onLogin,
               onLongPress: () {

@@ -13,6 +13,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
@@ -106,7 +107,7 @@ class _AboutPageState extends State<AboutPage> {
           bottom: padding.bottom + 100,
         ),
         children: [
-          GestureDetector(
+          PressTarget(
             onTap: () {
               if (++_pressCount == 5) {
                 _pressCount = 0;

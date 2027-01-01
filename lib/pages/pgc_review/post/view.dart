@@ -4,6 +4,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -170,7 +171,7 @@ class _ReviewEditorState extends State<_ReviewEditor> {
         if (!_isMod)
           Padding(
             padding: const EdgeInsets.only(left: 12, right: 12, bottom: 12),
-            child: GestureDetector(
+            child: PressTarget(
               behavior: .opaque,
               onTap: _shareFeed.invert,
               child: SignalBuilder(

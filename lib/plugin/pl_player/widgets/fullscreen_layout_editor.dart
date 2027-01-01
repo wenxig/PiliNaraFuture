@@ -1,13 +1,15 @@
+import 'package:flutter/services.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/player_control_face.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 全屏播放器布局编辑器。
 ///
@@ -116,7 +118,7 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
       child: Tooltip(
         message:
             '${selected ? tr('plugin.pl_player.widgets.fullscreen_layout_editor.message_145219e7') : tr('plugin.pl_player.widgets.fullscreen_layout_editor.message_4e1449e7')}${item.label}',
-        child: GestureDetector(
+        child: PressTarget(
           behavior: HitTestBehavior.opaque,
           onTap: _saving || feedback ? null : () => _toggle(item),
           child: Stack(

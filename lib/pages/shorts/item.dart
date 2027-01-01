@@ -9,6 +9,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
@@ -768,7 +769,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         // 头像 + 关注
         Column(
           children: [
-            GestureDetector(
+            PressTarget(
               onTap: _openMember,
               child: m.face == null || m.face!.isEmpty
                   ? const SizedBox.square(
@@ -789,7 +790,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                     ? 'common.widgets.video_card.video_card_v.text_9fe1d0c9'
                     : 'models.statType.follow',
               ),
-              child: GestureDetector(
+              child: PressTarget(
                 behavior: HitTestBehavior.opaque,
                 onTap: m.followed ? null : () => _it.follow(context),
                 child: SizedBox.square(

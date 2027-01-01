@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/dynamics/domain/post_payload.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/post_editor.dart';
@@ -211,7 +212,7 @@ class _RepostPanelState extends PostEditor<RepostPanel> {
     ),
   );
 
-  Widget _buildEditPlaceHolder() => GestureDetector(
+  Widget _buildEditPlaceHolder() => PressTarget(
     behavior: HitTestBehavior.opaque,
     onTap: () {
       setState(() => _expanded = true);
@@ -362,7 +363,7 @@ class _RepostPanelState extends PostEditor<RepostPanel> {
         final color = reply
             ? theme.colorScheme.primary
             : theme.colorScheme.outline;
-        return GestureDetector(
+        return PressTarget(
           onTap: _reply.invert,
           behavior: .translucent,
           child: SizedBox(

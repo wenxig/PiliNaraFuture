@@ -12,6 +12,7 @@ import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/editors.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/scheduled_form.dart';
@@ -125,7 +126,7 @@ class _CreateVotePageState
                         onChanged: e.caption.set,
                         trailing: [
                           if (showImg)
-                            GestureDetector(
+                            PressTarget(
                               onTap: () => _onPickImg(e),
                               child: NetworkImgLayer(
                                 src: e.image.value,
@@ -270,7 +271,7 @@ class _CreateVotePageState
                     style: leadingStyle,
                   ),
                 ),
-                GestureDetector(
+                PressTarget(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => pickDate(
                     tr('pages.dynamics_create_vote.view.showtoast_96571f59'),

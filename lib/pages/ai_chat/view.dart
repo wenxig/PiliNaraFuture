@@ -18,6 +18,7 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/reveal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/chat/application/message.dart';
 import 'package:pilinarafuture/features/chat/application/playback.dart';
@@ -1420,7 +1421,7 @@ class TimestampBuilder extends MarkdownElementBuilder {
       color: Theme.of(context).colorScheme.primary,
     );
 
-    return GestureDetector(
+    return PressTarget(
       onTap: () => onTap(seconds, partPage: partPage),
       child: Text(text, style: style),
     );

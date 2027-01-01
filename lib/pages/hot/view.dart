@@ -5,6 +5,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
@@ -72,7 +73,7 @@ class _HotPageState extends State<HotPage>
     required String title,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return PressTarget(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Column(

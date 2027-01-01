@@ -17,6 +17,7 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/people/presentation/reminders.dart';
@@ -180,7 +181,7 @@ class _MemberPageState extends State<MemberPage>
           SliverAppBar(
             pinned: true,
             actions: _actions(theme),
-            title: GestureDetector(
+            title: PressTarget(
               onTap: _userController.onReload,
               behavior: HitTestBehavior.opaque,
               child: Text(_userController.username ?? ''),

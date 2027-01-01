@@ -26,6 +26,7 @@ import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
@@ -819,7 +820,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                   memCacheHeight = height.cacheSize(context);
                 }
               }
-              return GestureDetector(
+              return PressTarget(
                 behavior: .opaque,
                 onTap: () => showGallery(
                   quality: 60,
@@ -876,7 +877,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
         controller.articleData?.publishTime;
     return Padding(
       padding: const .symmetric(vertical: 10),
-      child: GestureDetector(
+      child: PressTarget(
         onTap: () => nav.space(controller.summary.author?.mid),
         child: SelectionContainer.disabled(
           child: Row(

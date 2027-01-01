@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -143,7 +144,7 @@ class _ArticleListPageState extends State<ArticleListPage>
                   ),
                   if (_controller.author != null) ...[
                     const SizedBox(height: 10),
-                    GestureDetector(
+                    PressTarget(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => nav.space(_controller.author!.mid),
                       child: Row(

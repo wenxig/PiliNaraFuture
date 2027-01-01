@@ -1,5 +1,6 @@
-import 'package:pilinarafuture/design/motion/press.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/press_target.dart';
 
 class ComBtn extends StatelessWidget {
   static const bottomTarget = 44.0;
@@ -29,15 +30,12 @@ class ComBtn extends StatelessWidget {
     final child = SizedBox(
       width: width,
       height: height,
-      child: GestureDetector(
+      child: PressTarget(
         onTap: onTap,
         onLongPress: onLongPress,
         onSecondaryTap: onSecondaryTap,
         behavior: HitTestBehavior.opaque,
-        child: PressFeedback(
-          enabled: onTap != null || onLongPress != null,
-          child: icon,
-        ),
+        child: icon,
       ),
     );
     if (tooltip != null) {

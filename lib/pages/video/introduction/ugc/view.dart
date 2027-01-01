@@ -18,6 +18,7 @@ import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/colors.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -285,14 +286,14 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
       spacing: 12,
       mainAxisSize: .min,
       children: [
-        GestureDetector(
+        PressTarget(
           onTap: () => Utils.copyText(introController.bvid),
           child: Text(
             introController.bvid,
             style: TextStyle(fontSize: 14, color: colorScheme.secondary),
           ),
         ),
-        GestureDetector(
+        PressTarget(
           onTap: () => Utils.copyText('av${introController.aid}'),
           child: Text(
             tr('pages.video.introduction.ugc.view.text_6ef52c41', [
@@ -803,7 +804,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
 
   Widget _buildStaff(bool isPortrait, int? ownerMid, Staff item) {
     void onTap() => nav.space(item.mid, fromViewAid: videoDetailCtr.aid);
-    return GestureDetector(
+    return PressTarget(
       behavior: .opaque,
       onTap: () {
         if (ownerMid != null &&
@@ -918,7 +919,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     );
   }
 
-  Widget _buildAvatar(VoidCallback onPushMember) => GestureDetector(
+  Widget _buildAvatar(VoidCallback onPushMember) => PressTarget(
     onTap: onPushMember,
     behavior: .opaque,
     onSecondaryTap:
@@ -1046,7 +1047,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
   }
 
   Widget get _aiBtn => Center(
-    child: GestureDetector(
+    child: PressTarget(
       behavior: .opaque,
       onTap: () async {
         if (introController.aiConclusionResult == null) {

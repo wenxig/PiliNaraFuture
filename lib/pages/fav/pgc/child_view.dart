@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -92,7 +93,7 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                     },
                   ),
                 ),
-                GestureDetector(
+                PressTarget(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _favPgcController.handleSelect(
                     checked: !_favPgcController.allSelected,
@@ -113,7 +114,7 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                     .map(
                       (item) => Padding(
                         padding: const EdgeInsets.only(left: 25),
-                        child: GestureDetector(
+                        child: PressTarget(
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
                             if (_favPgcController.checkedCount != 0) {

@@ -1,13 +1,15 @@
+import 'package:material_ui/material_ui.dart'
+    hide SliverGridDelegateWithMaxCrossAxisExtent;
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show SectionOpusCollection, OpusCollectionWithCover;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/opus_grid.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
 
 const double _kOpusChildRatio = 0.85;
 const _kGridDelegate = OpusGridDelegate(
@@ -47,7 +49,7 @@ class CollectionSection extends StatelessWidget {
                   bottom: BorderSide(color: outline.withValues(alpha: 0.1)),
                 ),
               ),
-              child: GestureDetector(
+              child: PressTarget(
                 behavior: .translucent,
                 onTap: () {
                   if (collection.expand) onCollapse();

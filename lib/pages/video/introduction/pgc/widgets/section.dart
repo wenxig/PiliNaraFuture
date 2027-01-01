@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -169,7 +170,7 @@ class _SectionPanelState extends State<SectionPanel> {
     final section = _sections[index];
     return Padding(
       padding: const .only(right: 30),
-      child: GestureDetector(
+      child: PressTarget(
         behavior: .translucent,
         onTap: () => _updateSection(index),
         child: Padding(
@@ -237,7 +238,7 @@ class _SectionPanelState extends State<SectionPanel> {
     final color = item.cid == _pgcController.cid.peek()
         ? colorScheme.primary
         : colorScheme.onSurface;
-    return GestureDetector(
+    return PressTarget(
       behavior: .translucent,
       onTap: flight.tap(() {
         if (item.cid == null || item.cid == 0) {

@@ -14,6 +14,7 @@ import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -152,7 +153,7 @@ class AuthorPanel extends StatelessWidget {
     ];
     Widget header;
     if (moduleAuthor.type == 'AUTHOR_TYPE_NORMAL') {
-      header = GestureDetector(
+      header = PressTarget(
         onTap: () => {feedBack(), nav.space(moduleAuthor.mid)},
         child: TranslucentRow(spacing: 10, extraWidth: 50, children: children),
       );

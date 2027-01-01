@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -228,7 +229,7 @@ class _PgcIndexPageState extends State<PgcIndexPage>
             ),
           ),
           const SizedBox(height: 8),
-          GestureDetector(
+          PressTarget(
             behavior: .opaque,
             onTap: _ctr.isExpand.invert,
             child: Center(

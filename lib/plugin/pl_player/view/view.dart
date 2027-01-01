@@ -37,6 +37,7 @@ import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/entry.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -689,7 +690,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 }
               }
 
-              return GestureDetector(
+              return PressTarget(
                 onTap: widget.showViewPoints,
                 behavior: HitTestBehavior.opaque,
                 child: ConstrainedBox(
@@ -2727,7 +2728,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                     plPlayerController.playerStatus.isPlaying &&
                     !plPlayerController.suppressBufferingIndicator.value)) {
               return Center(
-                child: GestureDetector(
+                child: PressTarget(
                   onTap: plPlayerController.refreshPlayer,
                   child: Container(
                     padding: const EdgeInsets.all(20),
@@ -3109,7 +3110,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     Widget child, {
     required Future<void>? Function() onTap,
   }) {
-    return GestureDetector(
+    return PressTarget(
       behavior: HitTestBehavior.opaque,
       onTap: () async {
         await onTap();

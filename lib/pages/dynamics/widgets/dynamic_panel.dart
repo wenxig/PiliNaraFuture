@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/avatars.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/dynamics/domain/share.dart';
@@ -312,7 +313,7 @@ class DynamicPanel extends StatelessWidget {
       ),
     );
     if (moduleDispute.jumpUrl?.isNotEmpty == true) {
-      return GestureDetector(
+      return PressTarget(
         onTap: () => openLink(moduleDispute.jumpUrl!),
         child: child,
       );

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models_new/space/space/top.dart';
@@ -45,7 +46,7 @@ class CollectionHeader extends StatelessWidget {
       return Stack(
         fit: .expand,
         children: [
-          GestureDetector(
+          PressTarget(
             behavior: .opaque,
             onTap: () => _preview(index),
             child: Hero(

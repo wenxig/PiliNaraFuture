@@ -20,6 +20,7 @@ import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/features/dynamics/domain/post_payload.dart';
@@ -605,7 +606,7 @@ class _CreateDynPanelState extends PostEditor<CreateDynPanel> {
       required Icon icon,
       required String title,
     }) {
-      return GestureDetector(
+      return PressTarget(
         onTap: onTap,
         child: Column(
           spacing: 5,
@@ -795,7 +796,7 @@ class _CreateDynPanelState extends PostEditor<CreateDynPanel> {
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            GestureDetector(
+            PressTarget(
               onTap: _onReserve,
               behavior: HitTestBehavior.opaque,
               child: Container(

@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/color_palette.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/design/theme/seeds.dart';
@@ -179,7 +180,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
             builder: (context) {
               final isCurr = seed.custom;
               final color = seed.color;
-              return GestureDetector(
+              return PressTarget(
                 behavior: .opaque,
                 onTap: () {
                   showAppDialog(
@@ -226,7 +227,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
           ...SeedPreset.values.map((e) {
             final color = e.color;
             final isCurr = seed.stored == e.index;
-            return GestureDetector(
+            return PressTarget(
               behavior: .opaque,
               onTap: () => _selectColor(e.index),
               child: Column(

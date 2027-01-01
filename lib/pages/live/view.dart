@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -350,7 +351,7 @@ class _LivePageState extends State<LivePage>
               if (index == listLength) {
                 return Align(
                   alignment: const Alignment(0, -0.3),
-                  child: GestureDetector(
+                  child: PressTarget(
                     onTap: () => nav.open(RouteId.liveFollow),
                     child: Container(
                       width: 40,
@@ -372,7 +373,7 @@ class _LivePageState extends State<LivePage>
                 padding: const .only(right: 5),
                 child: SizedBox(
                   width: 65,
-                  child: GestureDetector(
+                  child: PressTarget(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => nav.live(item.roomid),
                     onLongPress: () {

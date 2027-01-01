@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
@@ -249,7 +250,7 @@ class _LiveAreaPageState extends State<LiveAreaPage>
     required AreaItem item,
     required VoidCallback onPressed,
   }) {
-    return GestureDetector(
+    return PressTarget(
       behavior: HitTestBehavior.opaque,
       onTap: () {
         if (_controller.isEditing.value) {

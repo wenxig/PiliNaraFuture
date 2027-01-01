@@ -24,6 +24,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -389,7 +390,7 @@ class OpusContent extends StatelessWidget {
                   child = fromHero(tag: '${pic.url!}$hashCode', child: child);
                 }
                 final images = this.images();
-                return GestureDetector(
+                return PressTarget(
                   onTap: () => showGallery(
                     imgList: images,
                     initialPage: images.indexWhere((e) => e.url == pic.url),
@@ -864,7 +865,7 @@ class OpusContent extends StatelessWidget {
                         ),
                       );
                       if (e.jumpUrl?.isNotEmpty ?? false) {
-                        return GestureDetector(
+                        return PressTarget(
                           onTap: () => nav.links.routeUrl(e.jumpUrl!),
                           child: child,
                         );

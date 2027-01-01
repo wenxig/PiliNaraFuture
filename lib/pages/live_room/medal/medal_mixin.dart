@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/live/presentation/medal_settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -26,7 +27,7 @@ mixin LiveMedalMixin<T extends StatefulWidget> on State<T> {
   Widget buildMedalBtn() {
     final medal = liveController.medal.value;
     if (medal != null) {
-      return GestureDetector(
+      return PressTarget(
         behavior: .translucent,
         onTap: showMedalDialog,
         child: Padding(
@@ -38,7 +39,7 @@ mixin LiveMedalMixin<T extends StatefulWidget> on State<T> {
         ),
       );
     } else if (liveController.hasMedal) {
-      return GestureDetector(
+      return PressTarget(
         behavior: .translucent,
         onTap: showMedalDialog,
         child: Container(

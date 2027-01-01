@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/messages/data/inbox.dart';
@@ -214,7 +215,7 @@ class _WhisperPageState extends State<WhisperPage> with ModelOwner {
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: List.generate(home.msgFeedTopItems.length, (index) {
             final item = home.msgFeedTopItems[index];
-            return GestureDetector(
+            return PressTarget(
               behavior: HitTestBehavior.opaque,
               child: Padding(
                 padding: const EdgeInsets.all(10),

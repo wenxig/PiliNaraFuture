@@ -23,6 +23,7 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -1474,7 +1475,7 @@ class HeaderControlState extends State<HeaderControl>
               SliverToBoxAdapter(
                 child: SizedBox(
                   height: 45,
-                  child: GestureDetector(
+                  child: PressTarget(
                     onTap: () => SmartDialog.showToast(
                       tr(
                         'pages.video.widgets.header_control.showtoast_5af8a156',

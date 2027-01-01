@@ -4,6 +4,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/editors.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/scheduled_form.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -114,7 +115,7 @@ class _CreateReservePageState
                   ),
                 ),
                 Expanded(
-                  child: GestureDetector(
+                  child: PressTarget(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => pickDate(
                       tr(

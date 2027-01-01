@@ -17,6 +17,7 @@ import 'package:pilinarafuture/common/widgets/text_more/text_more.dart';
 import 'package:pilinarafuture/common/widgets/translucent_row.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/motion/press.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
@@ -172,7 +173,7 @@ Widget _replyHeaderLayout({
   String? cardNumber,
   Color? cardFanColor,
 }) {
-  final header = GestureDetector(
+  final header = PressTarget(
     onTap: onTap,
     child: TranslucentRow(
       spacing: 12,

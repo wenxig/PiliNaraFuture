@@ -4,6 +4,7 @@ import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/text_more/text_more.dart';
 import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/text_menu.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
@@ -38,7 +39,7 @@ Widget content(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (moduleDynamic?.topic case final topic?)
-          GestureDetector(
+          PressTarget(
             onTap: () => nav.open(
               RouteId.dynTopic,
               parameters: {'id': topic.id!.toString(), 'name': topic.name!},

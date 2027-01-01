@@ -1,9 +1,12 @@
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
-import 'package:pilinarafuture/pages/subscription/widgets/item.dart' show onPushSub;
+import 'package:pilinarafuture/pages/subscription/widgets/item.dart'
+    show onPushSub;
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MineSubItem extends StatelessWidget {
   const MineSubItem({
@@ -20,7 +23,7 @@ class MineSubItem extends StatelessWidget {
     final theme = Theme.of(context);
     final heroTag = Utils.makeHeroTag(item.id);
     final label = item.type2Label;
-    return GestureDetector(
+    return PressTarget(
       onTap: () => onPushSub(label, heroTag, item)?.whenComplete(onPop),
       behavior: .opaque,
       child: Column(

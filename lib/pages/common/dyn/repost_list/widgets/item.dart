@@ -5,6 +5,7 @@ import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dar
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
@@ -92,7 +93,7 @@ class DynRepostItem extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: .start,
                       children: [
-                        GestureDetector(
+                        PressTarget(
                           behavior: .translucent,
                           onTap: pushMember,
                           child: Row(

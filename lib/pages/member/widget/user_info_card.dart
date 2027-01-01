@@ -11,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/colors.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -119,7 +120,7 @@ class UserInfoCard extends StatelessWidget {
       '${type.title}: $count',
       alignment: const Alignment(0.0, -0.8),
     );
-    return GestureDetector(
+    return PressTarget(
       behavior: .opaque,
       onTap: onTap,
       onLongPress: PlatformUtils.isMobile ? onShowCount : null,
@@ -192,7 +193,7 @@ class UserInfoCard extends StatelessWidget {
         }
       }
       try {
-        liveMedal = GestureDetector(
+        liveMedal = PressTarget(
           onTap: showLiveMedalWall,
           child: MedalWidget(
             medalName: detailV2.medalName!,
@@ -214,7 +215,7 @@ class UserInfoCard extends StatelessWidget {
         runSpacing: 8,
         crossAxisAlignment: .center,
         children: [
-          GestureDetector(
+          PressTarget(
             onTap: () => Utils.copyText(card.name!),
             child: Text(
               card.name!,
@@ -336,7 +337,7 @@ class UserInfoCard extends StatelessWidget {
   }
 
   Widget _buildRemarkRow(ColorScheme colorScheme) {
-    return GestureDetector(
+    return PressTarget(
       onTap: onEditRemark,
       child: Padding(
         padding: const .only(left: 20, top: 6, right: 20),
@@ -369,7 +370,7 @@ class UserInfoCard extends StatelessWidget {
         runSpacing: 8,
         crossAxisAlignment: .center,
         children: [
-          GestureDetector(
+          PressTarget(
             onTap: () => Utils.copyText(card.mid.toString()),
             child: Text(
               tr('pages.member.widget.user_info_card.text_92942a6d', [
@@ -389,7 +390,7 @@ class UserInfoCard extends StatelessWidget {
               strutStyle: strutStyle,
             );
             if (hasUri) {
-              return GestureDetector(
+              return PressTarget(
                 onTap: () => nav.links.routeUrl(item.uri!),
                 child: child,
               );
@@ -401,7 +402,7 @@ class UserInfoCard extends StatelessWidget {
               builder: (context) {
                 final medalName = card.medalName;
                 final hasMedalName = medalName != null;
-                return GestureDetector(
+                return PressTarget(
                   onTap: hasMedalName
                       ? () => Utils.copyText(medalName)
                       : () async {
@@ -678,7 +679,7 @@ class UserInfoCard extends StatelessWidget {
     double width,
     String imgUrl,
   ) {
-    return GestureDetector(
+    return PressTarget(
       behavior: .opaque,
       onTap: () => showGallery(imgList: [SourceModel(url: imgUrl)]),
       child: fromHero(
@@ -749,7 +750,7 @@ class UserInfoCard extends StatelessWidget {
       ),
     );
     if (prInfo.url?.isNotEmpty ?? false) {
-      return GestureDetector(
+      return PressTarget(
         onTap: () => openLink(prInfo.url!),
         child: child,
       );
@@ -802,7 +803,7 @@ class UserInfoCard extends StatelessWidget {
     String desc,
     VoidCallback onTap,
   ) {
-    return GestureDetector(
+    return PressTarget(
       onTap: onTap,
       child: Row(
         mainAxisSize: .min,
@@ -923,7 +924,7 @@ class UserInfoCard extends StatelessWidget {
         ],
       ),
     );
-    return GestureDetector(
+    return PressTarget(
       onTap: () => FollowedPage.toFollowedPage(mid: card.mid, name: card.name),
       child: child,
     );

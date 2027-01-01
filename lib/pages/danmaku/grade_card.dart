@@ -105,7 +105,7 @@ class _GradeCardState extends State<_GradeCard>
                   tr('pages.danmaku.grade_card.text_9d9ec405', [count]),
                   style: const TextStyle(color: Colors.white70),
                 ),
-                GestureDetector(
+                PressTarget(
                   onTap: widget.onClose,
                   child: const Padding(
                     padding: EdgeInsets.all(3),
@@ -175,7 +175,7 @@ class _GradeCardState extends State<_GradeCard>
       child: Semantics(
         button: true,
         label: tr('pages.danmaku.grade_card.label_17e211ec', [index + 1]),
-        child: GestureDetector(
+        child: PressTarget(
           behavior: HitTestBehavior.opaque,
           onTap: selected == 0 ? () => rate((index + 1) * 2) : null,
           child: SizedBox(

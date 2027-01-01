@@ -1,5 +1,7 @@
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 
 Widget moreTextButton({
   String? text,
@@ -23,7 +25,7 @@ Widget moreTextButton({
   if (padding != null) {
     child = Padding(padding: padding, child: child);
   }
-  return GestureDetector(
+  return PressTarget(
     behavior: HitTestBehavior.opaque,
     onTap: onTap,
     child: child,

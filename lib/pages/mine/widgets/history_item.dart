@@ -1,13 +1,15 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/common/widgets/video_card/watch_progress.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/pages/history/widgets/item.dart'
     show onPushHistory;
-import 'package:pilinarafuture/common/widgets/video_card/watch_progress.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 观看记录快捷卡片（我的页横向列表）
 class MineHistoryItem extends StatelessWidget {
@@ -39,7 +41,7 @@ class MineHistoryItem extends StatelessWidget {
         : item.covers?.firstOrNull ?? '';
     final flight = VideoCardFlight(context, coverSrc);
 
-    return GestureDetector(
+    return PressTarget(
       onTap: flight.tap(() => onPushHistory(item).whenComplete(onPop)),
       behavior: HitTestBehavior.opaque,
       child: Column(

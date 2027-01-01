@@ -18,6 +18,7 @@ import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -119,7 +120,7 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        GestureDetector(
+        PressTarget(
           onTap: () => showGallery(
             imgList: imageList
                 .map(

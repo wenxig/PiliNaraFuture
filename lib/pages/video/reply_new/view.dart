@@ -17,6 +17,7 @@ import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/png.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
@@ -234,7 +235,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
       required Icon icon,
       required String title,
     }) {
-      return GestureDetector(
+      return PressTarget(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Column(

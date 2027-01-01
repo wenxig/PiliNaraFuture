@@ -26,6 +26,7 @@ import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/count.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -1179,7 +1180,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     );
   }
 
-  Widget get onlineWidget => GestureDetector(
+  Widget get onlineWidget => PressTarget(
     onTap: _showRank,
     child: SignalBuilder(
       builder: (_) {
@@ -1386,7 +1387,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(
-            child: GestureDetector(
+            child: PressTarget(
               behavior: HitTestBehavior.opaque,
               onTap: () => nav.space(uid),
               child: Row(
@@ -1665,7 +1666,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         border: Border(top: BorderSide(color: Color(0x1AFFFFFF))),
         color: Color(0x30000000),
       ),
-      child: GestureDetector(
+      child: PressTarget(
         onTap: () => liveController.onSendDanmaku(context),
         behavior: .opaque,
         child: Padding(

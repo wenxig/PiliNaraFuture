@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -180,7 +181,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage>
     required AreaItem item,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return PressTarget(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Column(

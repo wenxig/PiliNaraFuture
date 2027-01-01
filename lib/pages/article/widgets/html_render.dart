@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
@@ -91,7 +92,7 @@ Widget htmlRender({
             );
           }
           final width = isEmote ? 22.0 : maxWidth;
-          return GestureDetector(
+          return PressTarget(
             onTap: () => showGallery(
               imgList: [SourceModel(url: imgUrl)],
               quality: 60,

@@ -12,6 +12,7 @@ import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
@@ -163,7 +164,7 @@ class _VotePanelState extends State<VotePanel> {
             builder: (_) {
               final list = followeeVote.value;
               if (list != null && list.isNotEmpty) {
-                return GestureDetector(
+                return PressTarget(
                   behavior: .opaque,
                   onTap: () {
                     showAppDialog(

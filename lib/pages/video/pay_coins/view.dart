@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/coins.dart';
@@ -367,7 +368,7 @@ class _CoinChooserState extends State<_CoinChooser>
                             if (_isPaying) {
                               return const SizedBox.shrink();
                             }
-                            return GestureDetector(
+                            return PressTarget(
                               onTap: index == 0 ? null : () => _onScroll(0),
                               behavior: HitTestBehavior.opaque,
                               child: Padding(
@@ -391,7 +392,7 @@ class _CoinChooserState extends State<_CoinChooser>
                             if (_isPaying) {
                               return const SizedBox.shrink();
                             }
-                            return GestureDetector(
+                            return PressTarget(
                               behavior: HitTestBehavior.opaque,
                               onTap: index == 1 ? null : () => _onScroll(1),
                               child: Padding(
@@ -474,7 +475,7 @@ class _CoinChooserState extends State<_CoinChooser>
                   alignment: Alignment.centerLeft,
                   children: [
                     if (widget.offer.allowLike)
-                      GestureDetector(
+                      PressTarget(
                         onTap: () {
                           final newVal = !_coinWithLike.value;
                           _coinWithLike.value = newVal;
@@ -513,7 +514,7 @@ class _CoinChooserState extends State<_CoinChooser>
                         button: true,
                         label: MaterialLocalizations.of(context)
                             .closeButtonLabel,
-                        child: GestureDetector(
+                        child: PressTarget(
                           onTap: () => finishRoute(context),
                           behavior: HitTestBehavior.opaque,
                           child: SizedBox(

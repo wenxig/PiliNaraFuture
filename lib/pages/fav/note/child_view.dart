@@ -6,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/fav/fav_note/list.dart';
@@ -108,7 +109,7 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
                     },
                   ),
                 ),
-                GestureDetector(
+                PressTarget(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _favNoteController.handleSelect(
                     checked: !_favNoteController.allSelected,

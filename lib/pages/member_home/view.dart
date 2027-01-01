@@ -13,6 +13,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -149,7 +150,7 @@ class _MemberHomeState extends State<MemberHome>
           padding: const .only(top: 20),
           child: _LiveItem(
             color: colorScheme.surfaceContainerHigh,
-            child: GestureDetector(
+            child: PressTarget(
               behavior: .opaque,
               onTap: () => nav.live(live.roomid),
               child: Padding(

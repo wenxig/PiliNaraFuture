@@ -1,12 +1,14 @@
-import 'package:pilinarafuture/common/widgets/video_card/later_overlays.dart';
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/common/widgets/video_card/later_overlays.dart';
+import 'package:pilinarafuture/common/widgets/video_card/watch_progress.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/pages/later/widgets/video_card_h_later.dart'
     show onPushLater;
-import 'package:pilinarafuture/common/widgets/video_card/watch_progress.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 稍后再看快捷卡片（我的页横向列表）
 class MineLaterItem extends StatelessWidget {
@@ -24,7 +26,7 @@ class MineLaterItem extends StatelessWidget {
     final theme = Theme.of(context);
     final hasDuration = item.duration != null && item.duration != 0;
 
-    return GestureDetector(
+    return PressTarget(
       onTap: flight.tap(() => onPushLater(item).whenComplete(onPop)),
       behavior: HitTestBehavior.opaque,
       child: Column(

@@ -6,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/messages/application/conversation.dart';
@@ -222,7 +223,7 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage>
   }
 
   Widget _errWidget(String? errMsg, VoidCallback onTap) {
-    return GestureDetector(
+    return PressTarget(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(

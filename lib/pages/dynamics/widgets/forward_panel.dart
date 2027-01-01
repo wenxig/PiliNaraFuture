@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dyn_content.dart';
@@ -114,7 +115,7 @@ Widget _forwardAuthor({
   final isNormalAuth = moduleAuthor.type == 'AUTHOR_TYPE_NORMAL';
   return Row(
     children: [
-      GestureDetector(
+      PressTarget(
         onTap: isNormalAuth ? () => nav.space(moduleAuthor.mid) : null,
         child: Text(
           '${isNormalAuth ? '@' : ''}${moduleAuthor.name}',

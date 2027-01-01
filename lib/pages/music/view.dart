@@ -21,6 +21,7 @@ import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
@@ -371,7 +372,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
         ],
       );
     }
-    child = GestureDetector(
+    child = PressTarget(
       onTap: artist.mid == null || artist.mid == 0
           ? () => Utils.copyText(artist.name!)
           : () => nav.space(artist.mid),
@@ -422,7 +423,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
                 spacing: 10,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GestureDetector(
+                  PressTarget(
                     onTap: () => showGallery(
                       imgList: [SourceModel(url: item.mvCover!)],
                     ),
@@ -441,7 +442,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        GestureDetector(
+                        PressTarget(
                           onTap: () => _searchMusic(item),
                           onLongPress: () => Utils.copyText(item.musicTitle!),
                           behavior: HitTestBehavior.opaque,
@@ -483,7 +484,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
                                     fontSize: 11,
                                   ),
                             if (item.mvCid != 0)
-                              GestureDetector(
+                              PressTarget(
                                 onTap: () => openVideo(
                                   bvid: item.mvBvid,
                                   coverTag: item.mvCover,

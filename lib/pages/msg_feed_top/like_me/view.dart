@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
@@ -175,7 +176,7 @@ class _LikeMePageState extends State<LikeMePage> with ModelOwner {
     final firstUser = item.users!.first;
     Widget avatar;
     if (item.users!.length == 1) {
-      avatar = GestureDetector(
+      avatar = PressTarget(
         onTap: () => nav.space(firstUser.mid),
         child: PendantAvatar(
           firstUser.avatar,

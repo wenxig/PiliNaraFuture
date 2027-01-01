@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -201,7 +202,7 @@ class _NoteListPageState extends State<NoteListPage>
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
+              PressTarget(
                 onTap: () => nav.space(item.author!.mid),
                 child: PendantAvatar(
                   item.author!.face,
@@ -216,7 +217,7 @@ class _NoteListPageState extends State<NoteListPage>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    GestureDetector(
+                    PressTarget(
                       onTap: () => nav.space(item.author!.mid),
                       child: Row(
                         children: [

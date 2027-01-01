@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/history/data/source.dart';
 import 'package:pilinarafuture/features/history/presentation/rows.dart';
@@ -313,7 +314,7 @@ class _HistoryPageState extends State<HistoryPage>
                   ),
                 ),
               ),
-              GestureDetector(
+              PressTarget(
                 behavior: HitTestBehavior.opaque,
                 onTap: _confirmChange,
                 child: Padding(

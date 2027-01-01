@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 
 /// 小窗控制按钮:固定触控目标 + hover 高亮。
 ///
@@ -40,7 +41,7 @@ class _PipControlButtonState extends State<PipControlButton> {
     return MouseRegion(
       onEnter: (_) => setState(() => _hovering = true),
       onExit: (_) => setState(() => _hovering = false),
-      child: GestureDetector(
+      child: PressTarget(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: SizedBox.square(

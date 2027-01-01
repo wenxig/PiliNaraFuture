@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart'
     show IMSettingType;
@@ -130,7 +131,7 @@ class _ReplyMePageState extends State<ReplyMePage> with ModelOwner {
                 },
                 onLongPress: onLongPress,
                 onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-                leading: GestureDetector(
+                leading: PressTarget(
                   onTap: () => nav.space(item.user?.mid),
                   child: PendantAvatar(
                     item.user?.avatar,
