@@ -1,12 +1,12 @@
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:flutter/widgets.dart';
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/observability/performance.dart';
 
 import 'package:pilinarafuture/features/danmaku/rendering/atlas.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/draw_plan.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/labels.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/timeline.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 
 /// Owns the index, native resources and current draw plan of one player.
 final class FullDanmakuScene {
@@ -31,6 +31,7 @@ final class FullDanmakuScene {
   int get atlasBytes => _atlas.bytes;
   Map<String, num> get renderingStats => {
     'pages': _atlas.pageCount,
+    'replicas': _atlas.copies,
     'minimumScale': _atlas.minimumScale,
     'batches': _plan.batchCount,
     'paragraphs': _plan.paragraphCount,
@@ -84,7 +85,7 @@ final class FullDanmakuScene {
       if (next == null) break;
       final style = next.style;
       if (next.special == null) {
-        if (_atlas[style] != null) continue;
+        if (_atlas.prepared(style)) continue;
         if (preload) {
           batch.add(style);
           continue;
@@ -98,7 +99,7 @@ final class FullDanmakuScene {
         if (_timer.elapsedMicroseconds >= 1200) break;
       }
     }
-    _atlas.prefetch(batch, _labels);
+    _atlas.prefetch(batch, _labels, flush: !_timeline.hasUpcoming(horizon));
     _timer.stop();
     if (batch.isEmpty && shaped == 0) return false;
     if (_timer.elapsedMicroseconds > 2000) {

@@ -35,12 +35,14 @@ final class DrawPlan {
     final line = math.max(1.0, options.fontSize * options.lineHeight);
     final lanes = math.max(1, (size.height * options.area / line).floor());
     _Batch? batch;
+    Image? page;
     for (final cue in active) {
-      final sprite = cue.special == null ? atlas[cue.style] : null;
+      final sprite = cue.special == null ? atlas.lookup(cue.style, page) : null;
       final lane = (cue.lane % lanes) * line;
       if (sprite != null) {
         if (batch == null || batch.image != sprite.image) {
-          batch = _Batch(sprite.image, 1 / sprite.scale);
+          page = sprite.image;
+          batch = _Batch(sprite.image);
           _commands.add(batch);
         }
         batch.append(cue, sprite, size, lane);
@@ -93,11 +95,10 @@ final class _Motion {
 }
 
 final class _Batch implements _Command {
-  _Batch(this.image, this.scale);
+  _Batch(this.image);
   static final _paint = Paint()..filterQuality = FilterQuality.low;
   final Image image;
-  final double scale;
-  final _items = <(_Motion, Rect)>[];
+  final _items = <(_Motion, Rect, double)>[];
   late final _positions = Float32List(_items.length * 4);
   late final _rects = Float32List(_items.length * 4);
   bool _packed = false;
@@ -106,12 +107,13 @@ final class _Batch implements _Command {
     _items.add((
       _Motion(cue, size, lane, sprite.width, sprite.height, sprite.padding),
       sprite.rect,
+      1 / sprite.scale,
     ));
   }
 
   void _pack() {
     for (var i = 0; i < _items.length; i++) {
-      final (motion, rect) = _items[i];
+      final (motion, rect, scale) = _items[i];
       final at = i * 4;
       _positions[at] = scale;
       _positions[at + 3] = motion.y;
@@ -132,7 +134,7 @@ final class _Batch implements _Command {
     }
     canvas.drawRawAtlas(image, _positions, _rects, null, null, null, _paint);
     if (onDraw != null) {
-      for (final (motion, _) in _items) {
+      for (final (motion, _, _) in _items) {
         onDraw(motion.cue.id);
       }
     }

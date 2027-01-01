@@ -4,7 +4,15 @@ import 'dart:ui';
 import 'package:pilinarafuture/features/danmaku/rendering/labels.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/timeline.dart';
 
-typedef LabelCell = ({LabelStyle style, LabelRow source, Rect destination});
+typedef LabelCell = ({
+  LabelStyle style,
+  LabelRow source,
+  Rect destination,
+  double scale,
+  double padding,
+});
+
+typedef _Slot = ({int width, int height, double scale, double padding});
 
 /// Places each line on an integer pixel in original cue order. That keeps UV
 /// sampling stable on fractional displays and consecutive sprites in one batch.
@@ -15,7 +23,9 @@ final class LabelPage {
   int get height => _y + _rowHeight;
   int get bytes => width * height * 4;
 
-  bool insert(LabelStyle style, LabelRow source, int w, int h) {
+  bool _insert(LabelStyle style, LabelRow source, _Slot slot) {
+    final w = slot.width;
+    final h = slot.height;
     final wrap = _x + w > _maxWidth;
     if ((wrap ? height : _y) + h > _maxHeight) return false;
     if (wrap) {
@@ -25,6 +35,8 @@ final class LabelPage {
     cells.add((
       style: style,
       source: source,
+      scale: slot.scale,
+      padding: slot.padding,
       destination: Rect.fromLTWH(
         _x.toDouble(),
         _y.toDouble(),
@@ -40,54 +52,93 @@ final class LabelPage {
 }
 
 final class LabelPacking {
-  LabelPacking._(this.scale, this.padding);
+  LabelPacking._(this.scale);
   final double scale;
-  final double padding;
   final pages = <LabelPage>[];
   int get bytes => pages.fold(0, (total, p) => total + p.bytes);
 
-  /// Keep native density while it fits. If the alternative is a large tail
-  /// of per-frame paragraph draws, use the largest fitting density down to
-  /// one texel per logical pixel. Layout and motion use unscaled metrics.
+  /// Use the full display scale for ordinary text. A very wide cue can use a
+  /// smaller scale without forcing its neighbours to use the same resolution.
+  /// Its logical size and velocity always come from the original paragraph.
+  static _Slot? _slot(Rect bounds, double desired, double stroke) {
+    final maxScale = math.min(
+      (LabelPage._maxWidth - 2) / (bounds.width + stroke),
+      (LabelPage._maxHeight - 2) / (bounds.height + stroke),
+    );
+    final scale = maxScale < desired ? (maxScale * 8).floor() / 8 : desired;
+    if (scale < math.min(1.0, desired)) return null;
+    final padding = stroke / 2 + 1 / scale;
+    final width = ((bounds.width + 2 * padding) * scale).ceil();
+    final height = ((bounds.height + 2 * padding) * scale).ceil();
+    if (width > LabelPage._maxWidth ||
+        height > LabelPage._maxHeight ||
+        width <= 0 ||
+        height <= 0) {
+      return null;
+    }
+    return (width: width, height: height, scale: scale, padding: padding);
+  }
+
+  /// Pack distinct labels first. Texture switches cost more than duplicate
+  /// glyphs in a dense burst, but duplicate cells must never displace another
+  /// label. Accept the page-local alternative only when it fits in full.
   static LabelPacking fit(
-    Iterable<LabelStyle> styles,
     Map<LabelStyle, LabelRow> rows, {
+    required Set<LabelStyle> styles,
+    List<LabelStyle>? order,
     required double scale,
     required double stroke,
     required int budget,
   }) {
-    var packing = _pack(styles, rows, scale: scale, stroke: stroke);
+    LabelPacking unique(double density) => _pack(styles, rows, density, stroke);
+    var packing = unique(scale);
     while (packing.bytes > budget && packing.scale > 1) {
       final ratio = math.sqrt(budget / packing.bytes);
       final next = (packing.scale * ratio * 8).floor() / 8;
-      packing = _pack(styles, rows, scale: math.max(1, next), stroke: stroke);
+      packing = unique(math.max(1, next));
+    }
+    if (order == null ||
+        order.length == styles.length ||
+        packing.pages.length <= 1 ||
+        packing.bytes > budget) {
+      return packing;
+    }
+    // A pressure-limited atlas can trade at most one more eighth of a
+    // texel per logical pixel for a single pass in the original paint order.
+    for (final density in [
+      packing.scale,
+      if (packing.scale < scale && packing.scale > 1) packing.scale - .125,
+    ]) {
+      final local = _pack(order, rows, density, stroke, limit: budget);
+      if (local.bytes <= budget) return local;
     }
     return packing;
   }
 
   static LabelPacking _pack(
     Iterable<LabelStyle> styles,
-    Map<LabelStyle, LabelRow> rows, {
-    required double scale,
-    required double stroke,
+    Map<LabelStyle, LabelRow> rows,
+    double scale,
+    double stroke, {
+    int? limit,
   }) {
-    final padding = stroke / 2 + 1 / scale;
-    final packing = LabelPacking._(scale, padding);
+    final packing = LabelPacking._(scale);
+    final resident = limit == null ? null : <LabelStyle>{};
     var page = LabelPage();
+    var committed = 0;
     for (final style in styles) {
+      if (resident?.contains(style) == true) continue;
       final row = rows[style]!;
-      final rect = row.bounds;
-      final w = ((rect.width + 2 * padding) * scale).ceil();
-      final h = ((rect.height + 2 * padding) * scale).ceil();
-      if (w > LabelPage._maxWidth ||
-          h > LabelPage._maxHeight ||
-          w <= 0 ||
-          h <= 0) {
-        continue;
+      final slot = _slot(row.bounds, scale, stroke);
+      if (slot == null) continue;
+      if (!page._insert(style, row, slot)) {
+        packing.pages.add(page);
+        committed += page.bytes;
+        if (limit != null && committed > limit) return packing;
+        resident?.clear();
+        page = LabelPage().._insert(style, row, slot);
       }
-      if (page.insert(style, row, w, h)) continue;
-      packing.pages.add(page);
-      page = LabelPage()..insert(style, row, w, h);
+      resident?.add(style);
     }
     if (page.cells.isNotEmpty) packing.pages.add(page);
     return packing;

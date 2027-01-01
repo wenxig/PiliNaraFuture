@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 
@@ -175,6 +176,72 @@ void main() {
     await pixels(scene, 2500, []);
     expect(scene.atlasBytes, lessThanOrEqualTo(budget));
   });
+  test(
+    'repeated cross-page sprites keep ID, order and rewind pixels',
+    () async {
+      const opts = DanmakuOption(fontSize: 22, duration: 10);
+      final items = [
+        for (var i = 0; i < 160; i++)
+          DanmakuElem(
+            idStr: i.toString().padLeft(3, '0'),
+            content: i.isOdd ? 'Repeat' : '${'z' * 33}$i',
+            mode: i % 4 == 2 ? 6 : 1,
+            fontsize: 25,
+            color: 0xffffff,
+          ),
+      ];
+      final scene = FullDanmakuScene(opts, atlasScale: 2)..replace(items);
+      addTearDown(scene.dispose);
+      final ids = <String>[];
+      final drawing = await pixels(scene, 2500, ids);
+      final stats = scene.renderingStats;
+      expect(ids, items.map((e) => e.idStr));
+      expect(stats['pages'], greaterThan(1));
+      expect(stats['replicas'], greaterThan(0));
+      expect(stats['batches'], lessThan(20));
+      expect(stats['paragraphs'], 0);
+      expect(drawing.any((v) => v > 0), isTrue);
+      await pixels(scene, 6600, []);
+      ids.clear();
+      expect(await pixels(scene, 2500, ids), drawing);
+      expect(ids, items.map((e) => e.idStr));
+      final bytes = scene.atlasBytes;
+      scene.replace([items.last]);
+      await pixels(scene, 2500, []);
+      expect(scene.atlasBytes, lessThan(bytes));
+      expect(scene.renderingStats['replicas'], 0);
+      scene.replace([]);
+      expect(scene.atlasBytes, 0);
+    },
+  );
+
+  test(
+    'mixed densities preserve coordinates through rewind and eviction',
+    () async {
+      const opts = DanmakuOption(fontSize: 20, duration: 10);
+      final items = [
+        for (final n in [3, 70, 180])
+          DanmakuElem(
+            idStr: '$n',
+            content: 'A' * n,
+            mode: 1,
+            fontsize: 25,
+            color: 0xff9090,
+          ),
+      ];
+      final scene = FullDanmakuScene(opts, atlasScale: 2)..replace(items);
+      addTearDown(scene.dispose);
+      final ids = <String>[];
+      final frame = await pixels(scene, 3600, ids);
+      expect(ids, ['180', '3', '70']);
+      expect(scene.renderingStats['paragraphs'], 1);
+      expect(scene.renderingStats['minimumScale'], inInclusiveRange(1, 1.5));
+      expect(frame.any((byte) => byte > 0), isTrue);
+      await pixels(scene, 6500, []);
+      expect(await pixels(scene, 3600, []), frame);
+    },
+  );
+
   test('lookahead respects visible textures, is incremental and never paints early', () async {
     final active = DanmakuElem(
       idStr: 'a',
