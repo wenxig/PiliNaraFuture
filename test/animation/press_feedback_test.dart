@@ -1,6 +1,10 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/design/motion/press.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 
 void main() {
   testWidgets('press responds before tap, reverses and cancels on scroll', (
@@ -36,14 +40,16 @@ void main() {
           ),
         );
     double scale() => t
-        .widget<ScaleTransition>(
-          find.descendant(
-            of: find.byType(PressFeedback),
-            matching: find.byType(ScaleTransition),
-          ),
+        .widget<Transform>(
+          find
+              .descendant(
+                of: find.byType(PressFeedback),
+                matching: find.byType(Transform),
+              )
+              .first,
         )
-        .scale
-        .value;
+        .transform
+        .storage[0];
     await show();
     final center = t.getCenter(find.text('A'));
     final g = await t.startGesture(center);
@@ -78,4 +84,138 @@ void main() {
     expect(taps, 2);
     expect(scale(), 1);
   });
+  testWidgets(
+    'only the deepest control responds, a second pointer restores scale, and long/secondary taps stay separate',
+    (t) async {
+      final taps = <String>[];
+      Widget tree({bool reduced = false}) => MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: Scaffold(
+            body: Center(
+              child: PressTarget(
+                onTap: () => taps.add('card'),
+                behavior: .opaque,
+                child: SizedBox(
+                  width: 360,
+                  height: 120,
+                  child: Center(
+                    child: PressTarget(
+                      onTap: () => taps.add('inner'),
+                      onLongPress: () => taps.add('long'),
+                      onSecondaryTap: () => taps.add('secondary'),
+                      child: const ColoredBox(
+                        color: Colors.blue,
+                        child: SizedBox(width: 60, height: 60),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pumpWidget(tree());
+      List<double> scales() => t
+          .widgetList<Transform>(
+            find.descendant(
+              of: find.byType(PressTarget).first,
+              matching: find.byType(Transform),
+            ),
+          )
+          .map((widget) => widget.transform.storage[0])
+          .toList();
+      const center = Offset(400, 300);
+      final first = await t.startGesture(center);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 150));
+      expect(scales().first, 1);
+      expect(scales().last, closeTo(.96, .001));
+      final second = await t.startGesture(center + const Offset(5, 5));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 250));
+      expect(scales().first, 1);
+      expect(scales().last, closeTo(1, .001));
+      await first.cancel();
+      await second.cancel();
+      expect(taps, isEmpty);
+      await t.longPressAt(center);
+      await t.tapAt(center, buttons: kSecondaryMouseButton);
+      await t.tapAt(center);
+      await t.pumpAndSettle();
+      expect(taps, ['long', 'secondary', 'inner']);
+      final padded = await t.startGesture(center + const Offset(170, 0));
+      await t.pumpAndSettle();
+      expect(scales().first, closeTo(1 - 4 / 360, .0001));
+      expect(scales().last, 1);
+      await t.pumpWidget(tree(reduced: true));
+      expect(scales(), [1, 1]);
+      await padded.cancel();
+      final reduced = await t.startGesture(center);
+      await t.pump();
+      expect(scales(), [1, 1]);
+      expect(
+        t
+            .widgetList<Opacity>(
+              find.descendant(
+                of: find.byType(PressTarget).first,
+                matching: find.byType(Opacity),
+              ),
+            )
+            .map((w) => w.opacity),
+        [1, .74],
+      );
+      await reduced.cancel();
+      await t.pump();
+    },
+  );
+
+  testWidgets(
+    'transparent padding passes through and the keyboard activates only enabled controls',
+    (t) async {
+      final tapped = <int>[];
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              alignment: Alignment.center,
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => tapped.add(0),
+                  child: const SizedBox.expand(),
+                ),
+                PressTarget(
+                  onTap: () => tapped.add(1),
+                  child: const SizedBox(
+                    width: 160,
+                    height: 80,
+                    child: Center(child: Text('play')),
+                  ),
+                ),
+                const Positioned(
+                  top: 0,
+                  child: PressTarget(onTap: null, child: Text('off')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await t.tapAt(const Offset(470, 300));
+      await t.tap(find.text('play'));
+      await t.pumpAndSettle();
+      expect(tapped, [0, 1]);
+      await t.sendKeyEvent(LogicalKeyboardKey.tab);
+      await t.pump();
+      await t.sendKeyEvent(LogicalKeyboardKey.enter);
+      await t.sendKeyEvent(LogicalKeyboardKey.space);
+      await t.pump();
+      expect(tapped, [0, 1, 1, 1]);
+      await t.tap(find.text('off'));
+      await t.pumpAndSettle();
+      expect(tapped, [0, 1, 1, 1]);
+    },
+  );
 }

@@ -1,13 +1,23 @@
+import 'dart:math' show max;
+
 import 'package:flutter/gestures.dart' show kPrimaryButton, kTouchSlop;
 import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:material_ui/material_ui.dart';
 
 /// Keep the Material surface, ink and hit area stationary. Only the content moves.
 class PressFeedback extends StatefulWidget {
-  const PressFeedback({super.key, required this.child, required this.enabled});
+  const PressFeedback({
+    super.key,
+    required this.child,
+    required this.enabled,
+    this.behavior = HitTestBehavior.opaque,
+    this.dimWhenReduced = false,
+  });
 
   final Widget child;
   final bool enabled;
+  final HitTestBehavior behavior;
+  final bool dimWhenReduced;
 
   static Widget buttonLayer(
     BuildContext context,
@@ -34,16 +44,23 @@ class _PressFeedbackState extends State<PressFeedback>
     stiffness: 1024,
     damping: 64,
   );
-  late final _scale = AnimationController(vsync: this, value: 1);
+
+  // The deepest control sees the event first. Do not bounce the whole card
+  // as well when pressing an inner action. No pointer registry to clean up.
+  static final _claimed = Expando<bool>();
+  AnimationController? _scale;
   int? _pointer;
   late Offset _origin;
   bool _reduced = false;
+  bool _visible = true;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduced = MediaQuery.disableAnimationsOf(context);
-    if (_reduced) _reset();
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    _visible = TickerMode.valuesOf(context).enabled;
+    if (!_visible || _reduced != reduced) _reset();
+    _reduced = reduced;
   }
 
   @override
@@ -54,57 +71,95 @@ class _PressFeedbackState extends State<PressFeedback>
 
   void _reset() {
     _pointer = null;
-    if (_scale.isAnimating || _scale.value != 1) _scale.value = 1;
+    _scale?.value = 1;
   }
 
   void _animate(SpringDescription spring, double target) {
-    _scale.animateWith(
+    if (_reduced) {
+      if (widget.dimWhenReduced) setState(() {});
+      return;
+    }
+    if (_scale == null) {
+      // A scrolling list needs no ticker until an individual target is pressed.
+      setState(() => _scale = AnimationController(vsync: this, value: 1));
+    }
+    final scale = _scale!;
+    scale.animateWith(
       SpringSimulation(
         spring,
-        _scale.value,
+        scale.value,
         target,
-        _scale.velocity,
+        scale.velocity,
         snapToEnd: true,
       ),
     );
   }
 
   void _down(PointerDownEvent event) {
-    if (_pointer != null || event.buttons != kPrimaryButton) return;
+    if (event.buttons != kPrimaryButton) return;
+    final original = event.original ?? event;
+    if (_pointer != null) {
+      _claimed[original] = true;
+      _releasePointer();
+      return;
+    }
+    if (_claimed[original] != null) return;
+    _claimed[original] = true;
     _pointer = event.pointer;
     _origin = event.position;
-    _animate(_press, .96);
+    // Limit edge travel to 2 logical pixels even for a wide target.
+    final extent = context.size?.longestSide ?? 0;
+    _animate(_press, extent > 0 ? max(.96, 1 - 4 / extent) : .96);
   }
 
-  void _end(PointerEvent event) {
-    if (_pointer != event.pointer) return;
+  void _releasePointer() {
     _pointer = null;
     _animate(_release, 1);
   }
 
+  void _end(PointerEvent event) {
+    if (_pointer == event.pointer) _releasePointer();
+  }
+
+  void _move(PointerMoveEvent event) {
+    if (_pointer == event.pointer &&
+        (event.position - _origin).distanceSquared > kTouchSlop * kTouchSlop) {
+      _releasePointer();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final active = widget.enabled && !_reduced;
-    // Observe without competing with InkWell or a parent scrollable.
+    final active = widget.enabled && _visible;
+    final scale = _scale ?? kAlwaysCompleteAnimation;
+    Widget content = AnimatedBuilder(
+      animation: scale,
+      builder: (context, child) => Transform.scale(
+        scale: scale.value,
+        transformHitTests: false,
+        child: child,
+      ),
+      child: widget.child,
+    );
+    if (widget.dimWhenReduced) {
+      content = Opacity(
+        opacity: _reduced && _pointer != null ? .74 : 1,
+        child: content,
+      );
+    }
     return Listener(
-      behavior: HitTestBehavior.opaque,
+      behavior: active ? widget.behavior : HitTestBehavior.deferToChild,
       onPointerDown: active ? _down : null,
-      onPointerMove: (event) {
-        if (_pointer == event.pointer &&
-            (event.position - _origin).distanceSquared >
-                kTouchSlop * kTouchSlop) {
-          _end(event);
-        }
-      },
-      onPointerUp: _end,
-      onPointerCancel: _end,
-      child: ScaleTransition(scale: _scale, child: widget.child),
+      onPointerMove: active ? _move : null,
+      onPointerUp: active ? _end : null,
+      onPointerCancel: active ? _end : null,
+      child: content,
     );
   }
 
   @override
   void dispose() {
-    _scale.dispose();
+    _scale?.dispose();
     super.dispose();
   }
 }
