@@ -106,5 +106,33 @@
     "test/utils/settings_slider_test.dart",
     "test/utils/settings_transfer_test.dart",
     "test/video_reply_preview_test.dart"
-  ]
+  ],
+  "nativeCachePair": {
+    "revision": "6e36ec37c",
+    "method": "Same 79 files, same --experimental-faster-testing flags. Compare wall seconds under changed PATH and then unchanged native build inputs. No application or test code changes. Excludes analysis.",
+    "testNameMultisetVerified": true,
+    "nativeHookSeconds": 150.85,
+    "rebuild": {
+      "analyze": 34.13,
+      "firstOutput": 209.58,
+      "firstTest": 210.01,
+      "tests": 239.36,
+      "suites": 79,
+      "cases": 328,
+      "failed": 0,
+      "skipped": 0,
+      "reporterSeconds": 29.627
+    },
+    "reuse": {
+      "firstOutput": 55.26,
+      "firstTest": 55.65,
+      "tests": 84.76,
+      "suites": 79,
+      "cases": 328,
+      "failed": 0,
+      "skipped": 0,
+      "reporterSeconds": 29.356
+    },
+    "targets": "test/features/discovery test/features/shorts test/pages/{hot,rcmd,search_panel} test/features/search test/features/accounts test/features/video/related_test.dart test/shorts_background_test.dart test/i18n test/observability test/pages/setting test/utils/{default_settings,settings_catalog,settings_restore,settings_slider,settings_transfer}_test.dart test/services/account_service_test.dart test/pages/common/publish_test.dart test/common/widgets/{rank_tabs,grid_children}_test.dart test/domain test/design/grid_motion_test.dart test/related_picker_test.dart test/related_video_layout_test.dart test/features/people test/http test/design/caption_grid_test.dart test/router/search_motion_test.dart"
+  }
 }
