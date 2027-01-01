@@ -99,7 +99,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   PlayerStatus get playerStatus => _playerStatus.value;
   set playerStatus(PlayerStatus value) => _playerStatus.value = value;
 
-  final _session = PlaybackSession();
+  final _session = PlaybackSession(observe: appPerformance.begin);
   Signal<DataStatus> get dataStatus => _session.status;
 
   Duration? seekToPos;
@@ -222,7 +222,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   Duration _diagnosticStartPosition = Duration.zero;
   String? _lastDiagnosticError;
-  bool _switchingBackupSource = false;
 
   Timer? _timer;
 
@@ -781,6 +780,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   void _handoff() {
     _session.handoff();
+    _interruptAutoAudioRestore();
     _recovery.reset();
   }
 
@@ -806,7 +806,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }) {
     final player = _instance;
     if (player != null &&
-        (player.playerStatus.isPlaying || player.processing)) {
+        (player.playerStatus.isPlaying ||
+            player.processing ||
+            player._session.reopening)) {
       return player.pause(notify: notify, isInterrupt: isInterrupt);
     }
     return null;
@@ -1672,65 +1674,77 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     applyAudioNormalization(player);
   }
 
-  Future<void>? refreshPlayer() {
-    if (dataSource is FileSource) {
-      return null;
-    }
-    if (_videoPlayerController case final ctr? when (ctr.current.isNotEmpty)) {
-      var media = ctr.current.last;
-      if (!isLive) {
-        media = media.copyWith(
-          start: _playbackResume?.pendingTarget ?? ctr.state.position,
-        );
-      }
-      return ctr.openMedia(media, play: true);
-    }
-    return null;
-  }
+  Future<void> refreshPlayer() => _reopenNetwork(manual: true);
 
-  Future<void> _retryNetworkSource(NetworkSource failedSource) async {
-    if (!identical(dataSource, failedSource) || _switchingBackupSource) return;
-    final player = _videoPlayerController;
-    if (player == null) return;
-    final media = player.current.isEmpty
-        ? _lastBackupMedia
-        : player.current.last;
-    if (media == null) return;
-    if (_backupSourceIndex >= failedSource.backups.length) {
-      if (_backupSourceIndex++ != failedSource.backups.length) return;
-      PlaybackDiagnostics.record('备用播放地址已用尽');
-      SmartDialog.showToast(
-        tr('plugin.pl_player.controller.showtoast_412e14c3'),
-      );
+  Future<void> _reopenNetwork({
+    bool manual = false,
+    NetworkSource? failed,
+  }) async {
+    if (dataStatus.peek() == DataStatus.none || dataSource is FileSource) {
       return;
     }
-    final source = failedSource.backups[_backupSourceIndex++];
-    _lastDiagnosticError = null;
-    _startupTimer?.start();
-    PlaybackDiagnostics.record(
-      '切换备用 CDN · $_backupSourceIndex/${failedSource.backups.length}',
-    );
-    _switchingBackupSource = true;
+    final source = dataSource;
+    final player = _videoPlayerController;
+    if (player == null || (failed != null && !identical(failed, source))) {
+      return;
+    }
     try {
-      final nextMedia = playbackMedia(
-        source,
-        start:
+      await _session.reopen((load) async {
+        if (!identical(player, _videoPlayerController) ||
+            !identical(source, dataSource)) {
+          return false;
+        }
+        final previous = player.current.isNotEmpty
+            ? player.current.last
+            : _lastBackupMedia;
+        if (previous == null) return false;
+        final start =
             _playbackResume?.pendingTarget ??
-            (player.current.isEmpty ? media.start : player.state.position),
-        audioOnly: onlyPlayAudio.value,
-        options: media.extras,
-      );
-      _lastBackupMedia = nextMedia;
-      await player.openMedia(nextMedia, play: true);
+            (player.current.isEmpty ? previous.start : player.state.position);
+        final Media next;
+        if (failed != null) {
+          if (_backupSourceIndex >= failed.backups.length) {
+            if (_backupSourceIndex == failed.backups.length) {
+              _backupSourceIndex++;
+              PlaybackDiagnostics.record('备用播放地址已用尽');
+              SmartDialog.showToast(
+                tr('plugin.pl_player.controller.showtoast_412e14c3'),
+              );
+            }
+            return false;
+          }
+          final fallback = failed.backups[_backupSourceIndex++];
+          _lastDiagnosticError = null;
+          _startupTimer?.start();
+          PlaybackDiagnostics.record(
+            '切换备用 CDN · $_backupSourceIndex/${failed.backups.length}',
+          );
+          next = playbackMedia(
+            fallback,
+            start: start,
+            audioOnly: onlyPlayAudio.value,
+            options: previous.extras,
+          );
+          _lastBackupMedia = next;
+        } else {
+          next = isLive ? previous : previous.copyWith(start: start);
+          if (!manual && !isLive) {
+            final (message, displayTime) = VideoUtils.openFailureHint();
+            SmartDialog.showToast(message, displayTime: displayTime);
+            PlaybackDiagnostics.record('重试当前 CDN');
+          }
+        }
+        await player.openMedia(next, play: load.autoplay);
+        return load.current;
+      }, manual: manual);
     } catch (_) {
-      if (identical(dataSource, failedSource)) {
-        PlaybackDiagnostics.record('备用 CDN 打开失败');
+      if (!identical(dataSource, source)) return;
+      PlaybackDiagnostics.record(failed == null ? '重新打开媒体失败' : '备用 CDN 打开失败');
+      if (failed != null) {
         SmartDialog.showToast(
           tr('plugin.pl_player.controller.showtoast_d1c837ed'),
         );
       }
-    } finally {
-      _switchingBackupSource = false;
     }
   }
 
@@ -1904,6 +1918,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           }
         })),
       stream.error.listen((String event) {
+        if (dataStatus.peek() == DataStatus.none) return;
         if (dataSource is FileSource &&
             event.startsWith("Failed to open file")) {
           return;
@@ -1912,7 +1927,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           if (event.startsWith('tcp: ffurl_read returned ') ||
               event.startsWith("Failed to open https://") ||
               event.startsWith("Can not open external file https://")) {
-            _recovery.schedule(.live, refreshPlayer);
+            final roomSource = dataSource;
+            _recovery.schedule(.live, () {
+              if (isLive && identical(dataSource, roomSource)) {
+                unawaited(_reopenNetwork());
+              }
+            });
           }
           return;
         }
@@ -1953,7 +1973,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
                   buffered.value == 0 &&
                   (isBuffering.value ||
                       (tlsHandshakeEnded && player.current.isEmpty))) {
-                _retryNetworkSource(failedSource);
+                unawaited(_reopenNetwork(failed: failedSource));
               }
             });
             return;
@@ -1962,10 +1982,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
             if (identical(dataSource, failedSource) &&
                 isBuffering.value &&
                 buffered.value == 0) {
-              final (message, displayTime) = VideoUtils.openFailureHint();
-              SmartDialog.showToast(message, displayTime: displayTime);
-              PlaybackDiagnostics.record('重试当前 CDN');
-              refreshPlayer();
+              unawaited(_reopenNetwork());
             }
           });
         } else if (event.startsWith('Could not open codec')) {
@@ -3184,13 +3201,20 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (!_isAutoAudioRestoreCurrent(restoreGeneration)) return false;
 
     try {
-      final shouldResumePlayback = player.state.playing;
-      await player.openMedia(
-        player.current.last.copyWith(
-          start: _playbackResume?.pendingTarget ?? player.state.position,
-        ),
-        play: shouldResumePlayback,
-      );
+      final reopened = await _session.reopen((load) async {
+        if (!_isAutoAudioRestoreCurrent(restoreGeneration) ||
+            player.current.isEmpty) {
+          return false;
+        }
+        await player.openMedia(
+          player.current.last.copyWith(
+            start: _playbackResume?.pendingTarget ?? player.state.position,
+          ),
+          play: load.autoplay && player.state.playing,
+        );
+        return load.current;
+      }, allowPaused: true);
+      if (!reopened) return false;
       if (!_isAutoAudioRestoreCurrent(restoreGeneration)) {
         if (_autoAudioState == AutoAudioOnlyState.autoAudioOnly &&
             onlyPlayAudio.value) {

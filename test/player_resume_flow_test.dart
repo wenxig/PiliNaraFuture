@@ -82,6 +82,7 @@ class _Player extends Fake implements NativePlayer {
   final opened = Completer<void>();
   Completer<void>? openGate;
   final opens = <String>[];
+  Stream<String> errors = const Stream.empty();
   Completer<void>? playGate;
   Completer<void>? pauseGate;
   final rates = <double, Completer<void>>{};
@@ -123,7 +124,7 @@ class _Player extends Fake implements NativePlayer {
     const Stream.empty(),
     const Stream.empty(),
     const Stream.empty(),
-    const Stream.empty(),
+    errors,
   );
 
   @override
@@ -360,6 +361,80 @@ void main() {
         bvid: 'BV1test',
         cid: 1,
       );
+
+  testWidgets('直播连接断开后明确暂停，自动重试不能重启；手动刷新仍可播放', (tester) async {
+    await mount(tester);
+    final failures = StreamController<String>.broadcast(sync: true);
+    final decoder = _Player()..errors = failures.stream;
+    final controller = PlPlayerController.forTesting(decoder);
+    expect(
+      await controller.setDataSource(
+        NetworkSource(
+          videoSource: 'https://test.invalid/live',
+          audioSource: null,
+        ),
+        isLive: true,
+      ),
+      isTrue,
+    );
+    failures.add('tcp: ffurl_read returned 0');
+    await controller.pause();
+    await tester.pump(const Duration(seconds: 3));
+    expect(decoder.opens.length, 1);
+    await controller.refreshPlayer();
+    expect(decoder.opens.length, 2);
+    failures
+      ..add('Failed to open https://test.invalid/live')
+      ..add('tcp: ffurl_read returned 0');
+    await tester.pump(const Duration(seconds: 3));
+    expect(decoder.opens.length, 3);
+    failures.add('tcp: ffurl_read returned 0');
+    await open(controller, PlaybackResume());
+    await tester.pump(const Duration(seconds: 3));
+    expect(decoder.opens.length, 4);
+    expect(decoder.opens.last, 'test://video');
+    await failures.close();
+    await decoder.positions.close();
+  });
+
+  testWidgets('备用线路按最后播放位置恢复，暂停时不消耗下一个候选地址', (tester) async {
+    await mount(tester);
+    final failures = StreamController<String>.broadcast(sync: true);
+    final decoder = _Player()..errors = failures.stream;
+    final controller = PlPlayerController.forTesting(decoder);
+    final urls = [
+      'https://first.invalid/video',
+      'https://two.invalid/video',
+      'https://three.invalid/video',
+    ];
+    await controller.setDataSource(
+      NetworkSource(
+        videoSource: urls.first,
+        audioSource: null,
+        backups: [for (final url in urls.skip(1)) (video: url, audio: null)],
+      ),
+      bvid: 'BV1test',
+      cid: 8,
+    );
+    controller.isBuffering.value = true;
+    decoder.state.position = const Duration(seconds: 16);
+    Future<void> disconnect() async {
+      failures.add('tcp: ffurl_read returned 0');
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await disconnect();
+    expect(decoder.opens, urls.take(2));
+    expect(decoder.current.single.start, const Duration(seconds: 16));
+    await controller.pause();
+    await disconnect();
+    expect(decoder.opens, urls.take(2));
+    await controller.play(hideControls: false);
+    await disconnect();
+    expect(decoder.opens, urls);
+    await failures.close();
+    await decoder.positions.close();
+  });
 
   testWidgets('快速换集只打开首尾两个源，旧回调不启动后续请求', (tester) async {
     await mount(tester);

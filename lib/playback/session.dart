@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:pilinarafuture/domain/latest_intent.dart';
+import 'package:pilinarafuture/observability/recording.dart';
+import 'package:pilinarafuture/observability/report.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
@@ -11,20 +13,33 @@ final class SourceLoad {
   bool get current => _current;
   bool _autoplay;
   bool get autoplay => _autoplay;
+  bool _reopening = false;
 }
 
-typedef _Pending = ({
-  SourceLoad load,
-  Future<void> Function(SourceLoad) prepare,
-  Completer<SourceLoad?> done,
-});
+final class _Pending {
+  _Pending(this.load, this.prepare, this.span, this.wait);
+  final SourceLoad load;
+  final Future<bool> Function(SourceLoad) prepare;
+  final TraceSpan? span;
+  final TraceSpan? wait;
+  final done = Completer<SourceLoad?>();
 
-/// Serialize decoder initialization and opening. While a native call is in
-/// flight, keep only the latest unstarted selection. Superseded completions
-/// cannot start playback or change the new selection's loading state.
+  void finish(bool applied) {
+    wait?.end(Outcome.cancelled);
+    span?.end(applied ? Outcome.success : Outcome.cancelled);
+    done.complete(applied ? load : null);
+  }
+}
+
+/// Serialize decoder initialization, source selection and recovery. While a
+/// native call is in flight, keep only the latest unstarted selection.
 final class PlaybackSession {
+  PlaybackSession({this._observe});
+
+  final TraceSpan? Function(Operation)? _observe;
   final status = signal(DataStatus.none);
   bool get processing => status.peek() == DataStatus.loading;
+  bool get reopening => _selected?._reopening ?? false;
   bool _closed = false;
   bool _running = false;
   SourceLoad? _selected;
@@ -44,12 +59,53 @@ final class PlaybackSession {
     if (_closed) return Future.value();
     _invalidate();
     final selected = _selected = SourceLoad._(autoplay);
-    final done = Completer<SourceLoad?>();
-    _pending = (load: selected, prepare: prepare, done: done);
+    final task = _pending = _Pending(
+      selected,
+      (load) async {
+        await prepare(load);
+        return load.current;
+      },
+      _observe?.call(Operation.mediaSource),
+      _wait(),
+    );
     status.value = DataStatus.loading;
     if (!_running) unawaited(_drain());
-    return done.future;
+    return task.done.future;
   }
+
+  /// A retry must not preempt a primary open or revive a manually paused
+  /// stream. Recheck after waiting for native I/O, including the first open.
+  Future<bool> reopen(
+    Future<bool> Function(SourceLoad) run, {
+    bool manual = false,
+    bool allowPaused = false,
+  }) async {
+    final selected = _selected;
+    if (selected == null || selected._reopening || _pending != null) {
+      return false;
+    }
+    if (manual) command(playing: true);
+    if (!selected.autoplay && !allowPaused) return false;
+    selected._reopening = true;
+    try {
+      final task = _pending = _Pending(
+        selected,
+        (load) async {
+          if (!load.autoplay && !allowPaused) return false;
+          return run(load);
+        },
+        _observe?.call(Operation.mediaReopen),
+        _wait(),
+      );
+      if (!_running) unawaited(_drain());
+      final result = await task.done.future;
+      return result?.current ?? false;
+    } finally {
+      selected._reopening = false;
+    }
+  }
+
+  TraceSpan? _wait() => _running ? _observe?.call(Operation.mediaWait) : null;
 
   Future<void> _drain() async {
     _running = true;
@@ -59,15 +115,17 @@ final class PlaybackSession {
         _pending = null;
         final load = task.load;
         try {
-          await task.prepare(load);
-          if (load.current) status.value = DataStatus.loaded;
-          task.done.complete(load.current ? load : null);
+          task.wait?.end();
+          final applied = await task.prepare(load);
+          if (applied && load.current) status.value = DataStatus.loaded;
+          task.finish(applied && load.current);
         } catch (error, trace) {
           if (load.current) status.value = DataStatus.error;
           if (load.current) {
+            task.span?.end(Outcome.failed);
             task.done.completeError(error, trace);
           } else {
-            task.done.complete(null);
+            task.finish(false);
           }
         }
       }
@@ -81,15 +139,20 @@ final class PlaybackSession {
     rate.cancel();
     _selected?._current = false;
     _selected = null;
-    _pending?.done.complete(null);
+    _pending?.finish(false);
     _pending = null;
   }
 
   /// A new owner can still reuse a fully loaded decoder (e.g. returning
   /// from an overlay). An in-flight selection belongs only to its caller.
   void handoff() {
+    final previous = _selected;
     _invalidate();
-    if (processing) status.value = DataStatus.none;
+    if (processing) {
+      status.value = DataStatus.none;
+    } else if (previous != null && status.peek() == DataStatus.loaded) {
+      _selected = SourceLoad._(previous.autoplay);
+    }
   }
 
   void close() {
