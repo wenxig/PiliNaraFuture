@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:pilinarafuture/services/ai_reply/worker.dart';
+import 'package:pilinarafuture/features/replies/data/worker.dart';
 
 /// Both variants execute the shipped on-device models. No images or network.
 void main() {
   test('compare separate and combined sender-first worker calls', () async {
     final worker = ReplyInferenceWorker();
+    addTearDown(worker.close);
     const names = ['鲸鱼', '普通用户', '旅途中的大肥鱼', '你是风儿'];
     const texts = [
       '画面很好看。',

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/models_new/reply/sample.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/services/ai_reply/worker.dart';
 
 typedef AvatarKey = (String oid, String url);
 typedef PredictStages = Future<Decisions> Function(List<ReviewStage> stages);

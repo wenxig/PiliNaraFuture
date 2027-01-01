@@ -6,6 +6,7 @@ import 'package:pilinarafuture/models_new/reply/picture.dart';
 import 'package:pilinarafuture/models_new/reply/reply.dart';
 
 typedef Json = Map<String, dynamic>;
+typedef Decisions = Map<String, Json>;
 
 final class ReplySample {
   static const goodsUrlPrefix = "https://gaoneng.bilibili.com/tetris";

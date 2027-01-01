@@ -4,13 +4,13 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
+import 'package:pilinarafuture/features/replies/data/worker.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/services/ai_reply/model.dart';
 import 'package:pilinarafuture/services/ai_reply/prediction_queue.dart';
 import 'package:pilinarafuture/services/ai_reply/rules.dart';
 import 'package:pilinarafuture/services/ai_reply/text_input.dart';
-import 'package:pilinarafuture/services/ai_reply/worker.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
@@ -200,6 +200,8 @@ class ReplyFilter extends ChangeNotifier {
     _disposed = true;
     _fast.close();
     _avatars.close();
+    unawaited(_worker.close());
+    unawaited(_avatarWorker.close());
     filteredChanges.dispose();
     logs.dispose();
     for (final subscription in _subscriptions) {
@@ -240,6 +242,7 @@ class ReplyFilter extends ChangeNotifier {
 
   void _modelChanged() {
     _avatars.clearAvatars();
+    unawaited(_avatarWorker.reset());
     _invalidate();
   }
 

@@ -12,12 +12,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
+import 'package:pilinarafuture/features/replies/data/worker.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     as pb;
 import 'package:pilinarafuture/models_new/reply/reply.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
-import 'package:pilinarafuture/services/ai_reply/worker.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
@@ -356,8 +356,23 @@ void main() {
     filter.release(second, visible);
   });
 
+  test('reset between worker requests preserves both replies and close drains once', () async {
+    final worker = ReplyInferenceWorker();
+    final first = worker.predict(username: '鲸鱼');
+    final reset = worker.reset();
+    final second = worker.predict(text: sample.text);
+    final close = worker.close();
+    expect(worker.close(), same(close));
+    await expectLater(worker.predict(text: 'after'), throwsStateError);
+    expect((await first)['username']?['label'], 'control');
+    await reset;
+    expect((await second)['text']?['score'], isA<num>());
+    await close;
+  });
+
   test('concurrent worker requests keep their responses separate', () async {
     final worker = ReplyInferenceWorker();
+    addTearDown(worker.close);
     final results = await Future.wait([
       worker.predict(text: '你好'),
       worker.predict(username: '鲸鱼'),
@@ -650,7 +665,9 @@ void main() {
   final encoder = Platform.environment['ANTI_DEEPSEEK_TEST_ENCODER'];
   if (encoder != null) {
     test('release avatar model returns probability', () async {
-      final result = await ReplyInferenceWorker().predict(
+      final worker = ReplyInferenceWorker();
+      addTearDown(worker.close);
+      final result = await worker.predict(
         encoder: encoder,
         avatar: File('assets/images/logo/logo_2.png').absolute.path,
       );

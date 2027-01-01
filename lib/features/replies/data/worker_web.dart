@@ -1,7 +1,10 @@
-typedef Decisions = Map<String, Map<String, dynamic>>;
+import 'package:pilinarafuture/models_new/reply/sample.dart';
 
 class ReplyInferenceWorker {
   static const supported = false;
+
+  Future<void> reset() async {}
+  Future<void> close() async {}
 
   Future<Decisions> predict({
     String? text,

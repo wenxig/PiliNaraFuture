@@ -4,13 +4,14 @@ import 'dart:isolate';
 
 import 'package:anti_deepseek/anti_deepseek.dart';
 
+import 'package:pilinarafuture/models_new/reply/sample.dart';
+
 typedef _Request = ({
   String? text,
   String? username,
   String? encoder,
   String? avatar,
 });
-typedef Decisions = Map<String, Prediction>;
 
 class ReplyInferenceWorker {
   static final supported = const {
@@ -30,6 +31,42 @@ class ReplyInferenceWorker {
   StreamIterator<dynamic>? _responses;
   Timer? _idle;
   Future<void> _tail = Future.value();
+  bool _closed = false;
+
+  /// Serialize teardown with requests. Even a reset during startup must not
+  /// close the new receive port or consume the next request's response.
+  Future<void> reset() {
+    if (_closed) return _tail;
+    return _tail = _tail.then((_) => _shutdown());
+  }
+
+  Future<void> close() {
+    final done = reset();
+    _closed = true;
+    return done;
+  }
+
+  Future<void> _shutdown() async {
+    _idle?.cancel();
+    final requests = _requests;
+    final replies = _responses;
+    if (requests == null || replies == null) return;
+    _requests = null;
+    requests.send(null);
+    try {
+      // _serve closes the native detector before Isolate.onExit sends null.
+      final hasResponse = await replies.moveNext().timeout(
+        const Duration(seconds: 2),
+      );
+      if (hasResponse && replies.current != null) {
+        _isolate?.kill(priority: Isolate.immediate);
+      }
+    } on TimeoutException {
+      _isolate?.kill(priority: Isolate.immediate);
+    } finally {
+      _stop();
+    }
+  }
 
   Future<void> _start() async {
     final replies = ReceivePort();
@@ -77,6 +114,7 @@ class ReplyInferenceWorker {
     String? encoder,
     String? avatar,
   }) {
+    if (_closed) return Future.error(StateError('推理线程已关闭'));
     final request = (
       text: text,
       username: username,
@@ -108,6 +146,7 @@ class ReplyInferenceWorker {
     final requests = ReceivePort();
     ready.send(requests.sendPort);
     AvatarDetector? detector;
+    String? encoder;
     try {
       await for (final message in requests) {
         if (message == null) break;
@@ -130,7 +169,14 @@ class ReplyInferenceWorker {
         if (request.avatar case final path?) {
           evaluate(
             'image',
-            () => (detector ??= AvatarDetector(request.encoder!)).predict(path),
+            () {
+              if (encoder != request.encoder) {
+                detector?.close();
+                detector = null;
+                encoder = request.encoder;
+              }
+              return (detector ??= AvatarDetector(encoder!)).predict(path);
+            },
           );
         }
         ready.send(results);
