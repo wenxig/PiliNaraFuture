@@ -35,6 +35,7 @@ void main() {
     await ReplyFeedback.records;
   });
   tearDownAll(() async {
+    await ReplyFilter.shutdown();
     await Hive.close();
     await directory.delete(recursive: true);
   });

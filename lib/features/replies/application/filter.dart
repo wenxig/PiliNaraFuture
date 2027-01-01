@@ -46,7 +46,13 @@ class ReplyReview {
 }
 
 class ReplyFilter extends ChangeNotifier {
-  static final instance = ReplyFilter();
+  static ReplyFilter? _shared;
+  static ReplyFilter get instance => _shared ??= ReplyFilter();
+
+  // An account change or exit must not instantiate idle models.
+  static void accountChanged() => _shared?._resetSession();
+  static Future<void> shutdown() => _shared?.close() ?? Future<void>.value();
+
   static const defaults = ReviewPolicy.defaults;
   static final supported = ReplyInference.supported;
   bool get enabled => supported && policy.enabled;
@@ -62,7 +68,10 @@ class ReplyFilter extends ChangeNotifier {
   final _hidden = <(String, String), FilteredReply>{};
   final _acquitted = <(String, String)>{};
   final _acquitting = <(String, String), Future<void>>{};
+  final _reads = <Future<bool>>{};
   bool _disposed = false;
+  late final Future<void> _closing;
+  int _session = 0;
   int _revision = 0;
 
   static (String, String) commentKey(Json comment) =>
@@ -74,7 +83,8 @@ class ReplyFilter extends ChangeNotifier {
 
   bool canAcquit(Json comment, Json decision) {
     final key = commentKey(comment);
-    return decision['origin'] == 'ai' &&
+    return !_disposed &&
+        decision['origin'] == 'ai' &&
         decision['filtered'] == true &&
         ReplyFeedback.validIdentity(key) &&
         !isAcquitted(key);
@@ -118,14 +128,15 @@ class ReplyFilter extends ChangeNotifier {
   Future<void> acquit(Json comment, Json decision) {
     if (!canAcquit(comment, decision)) return Future.value();
     final key = commentKey(comment);
+    final session = _session;
     return _acquitting.putIfAbsent(key, () async {
       try {
         final verdict = Map<String, dynamic>.of(decision)
           ..remove('comment')
           ..remove('rpid');
         await ReplyFeedback.acquit(key, comment, verdict);
+        if (_disposed || _session != session) return;
         _acquitted.add(key);
-        if (_disposed) return;
         if (_hidden[key]?.decision['origin'] == 'ai') {
           _hidden.remove(key);
           filteredChanges.value++;
@@ -157,11 +168,37 @@ class ReplyFilter extends ChangeNotifier {
     model.installed.addListener(_modelChanged);
   }
 
+  void _resetSession() {
+    _session++;
+    _currentRules = null;
+    _acquitted.clear();
+    _inference
+      ..modelChanged()
+      ..discardUnused();
+    logs.value = [];
+    _invalidate(clearRules: true);
+  }
+
+  Future<void> close() {
+    if (!_disposed) dispose();
+    return _closing;
+  }
+
   @override
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
+    if (identical(_shared, this)) _shared = null;
+    _cache.clear();
+    _hidden.clear();
+    _acquitted.clear();
     model.installed.removeListener(_modelChanged);
-    unawaited(_inference.close());
+    _closing = Future.wait<void>([
+      _inference.close(),
+      ..._acquitting.values,
+      for (final read in _reads)
+        read.then<void>((_) {}, onError: (Object _) {}),
+    ]);
     filteredChanges.dispose();
     logs.dispose();
     _stopWatching();
@@ -202,11 +239,15 @@ class ReplyFilter extends ChangeNotifier {
     _invalidate();
   }
 
-  void _invalidate() {
+  void _invalidate({bool clearRules = false}) {
     _revision++;
     _cache.clear();
     final oldSize = _hidden.length;
-    _hidden.removeWhere((_, record) => record.decision['origin'] == 'ai');
+    if (clearRules) {
+      _hidden.clear();
+    } else {
+      _hidden.removeWhere((_, record) => record.decision['origin'] == 'ai');
+    }
     if (_hidden.length != oldSize) filteredChanges.value++;
     notifyListeners();
   }
@@ -219,6 +260,7 @@ class ReplyFilter extends ChangeNotifier {
     String? intro,
     void Function(T)? onRemoved,
   }) {
+    if (_disposed) return;
     rows.removeWhere((row) {
       final comment = sample(row);
       final rule = _rules.match(comment, intro: intro);
@@ -283,6 +325,12 @@ class ReplyFilter extends ChangeNotifier {
     bool manual = false,
   }) {
     final key = (sample, intro);
+    const cancelled = <String, dynamic>{'filtered': false, 'cancelled': true};
+    if (_disposed) {
+      return ReplyReview._(key)
+        .._done = true
+        ..decision = SynchronousFuture(cancelled);
+    }
     final cached = _cache[key];
     if (!manual) {
       if (cached != null) {
@@ -291,6 +339,8 @@ class ReplyFilter extends ChangeNotifier {
       }
       appPerformance.recordCache(.replyReview, .miss);
     }
+    final session = _session;
+    bool current() => !_disposed && _session == session;
     final revision = _revision;
     final policy = this.policy;
     final models = _inference.models;
@@ -300,35 +350,43 @@ class ReplyFilter extends ChangeNotifier {
       if (_cache.length >= 512) _cache.remove(_cache.keys.first);
       _cache[key] = review;
     }
+    bool active() => current() && !review._abandoned;
     review.decision = Future.microtask(() async {
+      if (!active()) return cancelled;
       try {
         final run = ReviewRun(
           sample: sample,
           policy: policy,
           models: models,
           manual: manual,
-          visible: review._visibility,
-          active: () => !review._abandoned,
+          visible: () => current() ? review._visibility() : null,
+          active: active,
           progress: (value) => review.progress.value = value,
         );
         final verdict = await appPerformance.measure(
           Operation.commentFilter,
           () => run.evaluate(manual ? null : rules.match(sample, intro: intro)),
         );
+        if (!active()) return cancelled;
         final sampleKey = _key(sample);
         if (verdict['origin'] == 'ai' && !isAcquitted(sampleKey)) {
           // A storage read failure must not make review processing fail.
+          final read = ReplyFeedback.isAcquitted(sampleKey);
+          _reads.add(read);
           try {
-            if (await ReplyFeedback.isAcquitted(sampleKey)) {
-              _acquitted.add(sampleKey);
-            }
-          } catch (_) {}
+            if (await read && active()) _acquitted.add(sampleKey);
+          } catch (_) {
+            // Keep the original result.
+          } finally {
+            _reads.remove(read);
+          }
+          if (!active()) return cancelled;
         }
         final restored = verdict['origin'] == 'ai' && isAcquitted(sampleKey);
         final result = restored
             ? {...verdict, 'filtered': false, 'acquitted': true}
             : verdict;
-        if (!_disposed && !review._abandoned) {
+        if (active()) {
           if (!manual && revision == _revision) _remember(sample, result);
           if (verdict['origin'] == 'ai' &&
               policy.logging &&
@@ -345,6 +403,7 @@ class ReplyFilter extends ChangeNotifier {
           ..progress.value = result;
         return result;
       } catch (_) {
+        if (!active()) return cancelled;
         if (identical(_cache[key], review)) _cache.remove(key);
         review.progress.value = {...review.progress.value, 'error': true};
         rethrow;

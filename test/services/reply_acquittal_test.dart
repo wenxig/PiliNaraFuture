@@ -77,9 +77,50 @@ void main() {
     });
   });
   tearDownAll(() async {
+    await ReplyFilter.shutdown();
     await Hive.close();
     await directory.delete(recursive: true);
   });
+
+  test('changing accounts invalidates unfinished work and clears only transient history', () async {
+    final filter = ReplyFilter.instance;
+    addTearDown(ReplyFilter.shutdown);
+    final verdict = await filter.evaluate(ai);
+    await filter.acquit(ai.toJson(), verdict);
+    filter.prune([rule], (row) => row);
+    expect(filter.logs.value, isNotEmpty);
+    expect(filter.filteredFor('456'), hasLength(1));
+    expect(filter.isAcquitted(('456', '101')), isTrue);
+    final pending = filter.evaluate(other, manual: true);
+    ReplyFilter.accountChanged();
+    expect((await pending)['cancelled'], isTrue);
+    expect(filter.logs.value, isEmpty);
+    expect(filter.filteredFor('456'), isEmpty);
+    expect(filter.isAcquitted(('456', '101')), isFalse);
+    expect((await filter.evaluate(ai))['acquitted'], isTrue);
+    expect((await ReplyFeedback.records).length, 1);
+  });
+
+  test(
+    'shutdown drains submitted feedback and cancels outstanding reviews',
+    () async {
+      final filter = ReplyFilter.instance;
+      final verdict = await filter.evaluate(ai);
+      final write = filter.acquit(ai.toJson(), verdict);
+      final pending = filter.evaluate(rule);
+      final end = ReplyFilter.shutdown();
+      expect(end, same(filter.close()));
+      await end;
+      await write;
+      expect((await pending)['cancelled'], isTrue);
+      expect((await filter.evaluate(ai))['cancelled'], isTrue);
+      expect(await ReplyFeedback.isAcquitted(('456', '101')), isTrue);
+      final next = ReplyFilter.instance;
+      addTearDown(ReplyFilter.shutdown);
+      expect(next, isNot(same(filter)));
+      expect(next.logs.value, isEmpty);
+    },
+  );
 
   test('tracks rule and AI reasons independently of the log and scopes by video and thread', () async {
     final filter = ReplyFilter();

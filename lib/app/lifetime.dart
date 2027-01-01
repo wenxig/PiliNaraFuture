@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:pilinarafuture/app/platform_links.dart';
 import 'package:pilinarafuture/app/playback.dart';
 import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
+import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/observability/performance.dart';
@@ -51,6 +52,7 @@ AppHost hostApplication({
       },
       'downloads': stopDownloads,
       'archive': archiveSession.close,
+      'replies': ReplyFilter.shutdown,
       'network': networkSession.close,
       'proxy': NetworkProxy.close,
       'recording': appPerformance.stop,

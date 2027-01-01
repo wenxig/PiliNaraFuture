@@ -14,6 +14,7 @@ import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/device_credentials.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/features/history/data/source.dart';
+import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -109,6 +110,7 @@ Future<void> _syncBrowser(Account account, {bool startup = false}) async {
 }
 
 Future<void> _changeMain(Account account) async {
+  ReplyFilter.accountChanged();
   mainProfile.syncMainAccount();
   final browser = _syncBrowser(account);
   if (!account.isLogin) {
