@@ -29,10 +29,10 @@ import 'package:pilinarafuture/pages/webview/browser_controls.dart';
 import 'package:pilinarafuture/pages/webview/session.dart';
 import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/platform/screen.dart';
 import 'package:pilinarafuture/platform/web_cookies.dart';
 import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/plugin/linux_webview.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -189,7 +189,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
         }
       });
     } else if (PlatformUtils.isMobile) {
-      _fullscreen = !showSystemBar_;
+      _fullscreen = !systemBarsVisible;
     }
     _currentUrl = widget.url.http2https;
     _title = signal(_currentUrl);

@@ -2790,6 +2790,9 @@
             "type": "double",
             "key": "fullScreenSCOpacity",
             "default": 1.0,
+            "minimum": 0.1,
+            "maximum": 1.0,
+            "precision": 2,
             "legacy": true
           },
           {
@@ -2798,6 +2801,9 @@
             "type": "double",
             "key": "fullScreenSCScale",
             "default": 1.0,
+            "minimum": 0.1,
+            "maximum": 1.0,
+            "precision": 2,
             "legacy": true
           }
         ]

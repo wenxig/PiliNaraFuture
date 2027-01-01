@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/pages/live_room/widgets/wide_layout.dart';
 
 void main() {
@@ -58,6 +59,17 @@ void main() {
       await layout();
       expect(measured(video), 992);
       final original = tester.element(find.byKey(chat));
+      final cancelled = await tester.startGesture(
+        tester.getCenter(divider),
+        kind: kind,
+      );
+      await cancelled.moveBy(const Offset(-80, 0));
+      await tester.pump();
+      expect(width.value, isNotNull);
+      await cancelled.cancel();
+      await tester.pump();
+      expect(width.value, isNull);
+      expect(measured(chat), 288);
       final gesture = await tester.startGesture(
         tester.getCenter(divider),
         kind: kind,

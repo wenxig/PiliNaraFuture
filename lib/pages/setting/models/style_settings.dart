@@ -42,7 +42,7 @@ import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/tab_spring_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/window_decoration.dart';
 import 'package:pilinarafuture/platform/environment.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
+import 'package:pilinarafuture/platform/screen.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/bar_order.dart';

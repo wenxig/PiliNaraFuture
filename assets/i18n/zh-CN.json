@@ -3434,6 +3434,7 @@
   "pages.setting.pages.font_setting.tooltip_6135d415": "移除",
   "pages.setting.pages.font_setting.tooltip_bbd348fe": "导入字体文件（TTF/OTF）",
   "pages.setting.pages.font_setting.tooltip_c0f84185": "清空已导入字体",
+  "pages.setting.pages.fullscreen_sc.cardWidth": "全屏 SuperChat 卡片宽度",
   "pages.setting.pages.fullscreen_sc.text_69db2199": "全屏 SuperChat 设置",
   "pages.setting.pages.fullscreen_sc.text_71e764dd": "不透明度: {0}",
   "pages.setting.pages.fullscreen_sc.text_cb5d682b": "重置",

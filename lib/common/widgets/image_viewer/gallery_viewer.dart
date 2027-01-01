@@ -49,9 +49,9 @@ import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/platform/screen.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -228,7 +228,7 @@ class _GalleryViewerState extends State<GalleryViewer>
 
   void _initHideSystemBar() {
     if (PlatformUtils.isAndroid) {
-      if (showSystemBar_) {
+      if (systemBarsVisible) {
         final size = DeviceUtils.size;
         _hideSystemBar = !MaxScreenSize.isWindowMode(
           width: size.width,
@@ -238,7 +238,7 @@ class _GalleryViewerState extends State<GalleryViewer>
         _hideSystemBar = false;
       }
     } else if (PlatformUtils.isIOS) {
-      _hideSystemBar = showSystemBar_;
+      _hideSystemBar = systemBarsVisible;
     } else {
       _hideSystemBar = false;
     }

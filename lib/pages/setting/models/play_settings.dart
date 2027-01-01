@@ -23,9 +23,9 @@ import 'package:pilinarafuture/platform/ios_pip.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/seek.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/settings/sound.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
@@ -248,10 +248,7 @@ List<SettingsModel> get playSettings => [
     title: tr('pages.setting.models.play_settings.title_f9786e99'),
     leading: const Icon(Icons.crop_16_9_outlined),
     getSubtitle: () {
-      final layout = DoubleTapSeekLayout.normalize(
-        backwardPercent: Pref.doubleTapBackwardZone,
-        forwardPercent: Pref.doubleTapForwardZone,
-      );
+      final layout = prefs.doubleTapLayout;
       return tr('pages.setting.models.play_settings.getsubtitle_e7ddc621', [
         layout.backwardPercent,
         layout.centerPercent,
@@ -266,7 +263,7 @@ List<SettingsModel> get playSettings => [
     suffix: 's',
     key: K.doubleTapBackwardDuration,
     values: [5, 10, 15, 20, 30],
-    defaultValue: Pref.fastForBackwardDuration,
+    defaultValue: prefs.read(K.fastForBackwardDuration),
     isFilter: false,
   ),
   getVideoFilterSelectModel(
@@ -274,7 +271,7 @@ List<SettingsModel> get playSettings => [
     suffix: 's',
     key: K.doubleTapForwardDuration,
     values: [5, 10, 15, 20, 30],
-    defaultValue: Pref.fastForBackwardDuration,
+    defaultValue: prefs.read(K.fastForBackwardDuration),
     isFilter: false,
   ),
   SwitchModel(

@@ -3434,6 +3434,7 @@
   "pages.setting.pages.font_setting.tooltip_6135d415": "Remove",
   "pages.setting.pages.font_setting.tooltip_bbd348fe": "Import font (TTF/OTF)",
   "pages.setting.pages.font_setting.tooltip_c0f84185": "Clear imported fonts",
+  "pages.setting.pages.fullscreen_sc.cardWidth": "Full-screen Super Chat card width",
   "pages.setting.pages.fullscreen_sc.text_69db2199": "Full-screen Super Chat",
   "pages.setting.pages.fullscreen_sc.text_71e764dd": "Opacity: {0}",
   "pages.setting.pages.fullscreen_sc.text_cb5d682b": "Reset",

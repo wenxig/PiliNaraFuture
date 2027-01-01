@@ -234,8 +234,8 @@ abstract final class K {
   static const enableShowLiveDanmaku = BoolKey._('enableShowLiveDanmaku', true);
   static const autoWearMedal = BoolKey._('autoWearMedal', false);
   static const enableFullScreenSC = BoolKey._('enableFullScreenSC', true);
-  static const fullScreenSCOpacity = DoubleKey._('fullScreenSCOpacity', 1.0, null, null);
-  static const fullScreenSCScale = DoubleKey._('fullScreenSCScale', 1.0, null, null);
+  static const fullScreenSCOpacity = DoubleKey._('fullScreenSCOpacity', 1.0, 0.1, 1.0, 2);
+  static const fullScreenSCScale = DoubleKey._('fullScreenSCScale', 1.0, 0.1, 1.0, 2);
   static const defaultShowComment = BoolKey._('defaultShowComment', false);
   static const foldDepth = IntKey._('foldDepth', 0, null, null);
   static const showMedal = BoolKey._('showMedal', true);

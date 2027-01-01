@@ -37,7 +37,6 @@ import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/hwdec_type.dart';
 import 'package:pilinarafuture/settings/layout_defaults.dart';
@@ -613,35 +612,6 @@ abstract final class Pref {
 
   static bool get enableDragSubtitle => prefs.read(K.enableDragSubtitle);
 
-  static int get fastForBackwardDuration =>
-      prefs.read(K.fastForBackwardDuration);
-
-  static int get doubleTapBackwardDuration =>
-      prefs.stored(K.doubleTapBackwardDuration) ?? fastForBackwardDuration;
-
-  static int get doubleTapForwardDuration =>
-      prefs.stored(K.doubleTapForwardDuration) ?? fastForBackwardDuration;
-
-  static int get doubleTapBackwardZoneRaw =>
-      prefs.stored(K.doubleTapBackwardZone) ??
-      DoubleTapSeekLayout.defaultBackwardPercent;
-
-  static int get doubleTapForwardZoneRaw =>
-      prefs.stored(K.doubleTapForwardZone) ??
-      DoubleTapSeekLayout.defaultForwardPercent;
-
-  static int get doubleTapBackwardZone =>
-      DoubleTapSeekLayout.clampBackwardPercent(
-        doubleTapBackwardZoneRaw,
-        forwardPercent: doubleTapForwardZoneRaw,
-      );
-
-  static int get doubleTapForwardZone =>
-      DoubleTapSeekLayout.clampForwardPercent(
-        doubleTapForwardZoneRaw,
-        backwardPercent: doubleTapBackwardZone,
-      );
-
   static bool get enableTwoFingerDoubleTapDm =>
       prefs.read(K.enableTwoFingerDoubleTapDm);
   static bool get videoPaneShowDragHandle =>
@@ -986,15 +956,6 @@ abstract final class Pref {
   static SuperChatTimeType get superChatTimeType =>
       SuperChatTimeType.values[prefs.stored(K.superChatTimeType) ??
           SuperChatTimeType.whenPersist.index];
-
-  static double get fullScreenSCWidth =>
-      prefs.stored(K.fullScreenSCWidth)?.toDouble() ?? defaultSuperChatWidth;
-
-  static bool get enableFullScreenSC => prefs.read(K.enableFullScreenSC);
-
-  static double get fullScreenSCOpacity => prefs.read(K.fullScreenSCOpacity);
-
-  static double get fullScreenSCScale => prefs.read(K.fullScreenSCScale);
 
   static bool get minimizeOnExit => prefs.read(K.minimizeOnExit);
 

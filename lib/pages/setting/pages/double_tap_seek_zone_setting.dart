@@ -1,16 +1,17 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/horizontal_adjustment.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/player/domain/double_tap_seek_layout.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/platform/environment.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
+import 'package:pilinarafuture/platform/screen.dart';
+import 'package:pilinarafuture/settings/seek.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class DoubleTapSeekZoneSettingPage extends StatefulWidget {
   const DoubleTapSeekZoneSettingPage({super.key});
@@ -22,102 +23,36 @@ class DoubleTapSeekZoneSettingPage extends StatefulWidget {
 
 class _DoubleTapSeekZoneSettingPageState
     extends State<DoubleTapSeekZoneSettingPage> {
-  static const double _handleWidth = 28;
-
   /// 区域内动作提示的最小显示宽度：低于阈值时只显示色带
   static const double _zoneIconMinWidth = 32;
   static const double _zoneTextMinWidth = 84;
 
-  late double _backwardPercent;
-  late double _forwardPercent;
+  final _preview = LandscapePreview();
+  late final _draft = ValueNotifier(prefs.doubleTapLayout.draft);
+  late final _backSeconds = prefs.doubleTapBackwardDuration;
+  late final _aheadSeconds = prefs.doubleTapForwardDuration;
   bool _isLandscape = false;
-  final ValueNotifier<int> _dragRefresh = ValueNotifier<int>(0);
+  bool _saving = false;
 
-  DoubleTapSeekLayout get _layout => DoubleTapSeekLayout.normalize(
-    backwardPercent: _backwardPercent.round(),
-    forwardPercent: _forwardPercent.round(),
-  );
-  double get _centerPercent => 100 - _backwardPercent - _forwardPercent;
-  double get _backwardFraction => _backwardPercent / 100;
-  double get _centerFraction => _centerPercent / 100;
-  double get _forwardFraction => _forwardPercent / 100;
+  void _reset() => _draft.value = DoubleTapSeekLayout.defaults.draft;
 
-  @override
-  void initState() {
-    super.initState();
-    final layout = DoubleTapSeekLayout.normalize(
-      backwardPercent: Pref.doubleTapBackwardZone,
-      forwardPercent: Pref.doubleTapForwardZone,
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final success = await saveLocalChange(
+      () => prefs.saveSeekLayout(_draft.value.layout),
     );
-    _backwardPercent = layout.backwardPercent.toDouble();
-    _forwardPercent = layout.forwardPercent.toDouble();
-  }
-
-  void _updateBackward(double nextValue) {
-    final next = DoubleTapSeekLayout.clampBackwardPercentDouble(
-      nextValue,
-      forwardPercent: _forwardPercent,
-    );
-    if ((_backwardPercent - next).abs() < 0.001) {
-      return;
-    }
-    _backwardPercent = next;
-    _dragRefresh.value++;
-  }
-
-  void _updateForward(double nextValue) {
-    final next = DoubleTapSeekLayout.clampForwardPercentDouble(
-      nextValue,
-      backwardPercent: _backwardPercent,
-    );
-    if ((_forwardPercent - next).abs() < 0.001) {
-      return;
-    }
-    _forwardPercent = next;
-    _dragRefresh.value++;
-  }
-
-  void _reset() {
-    setState(() {
-      _backwardPercent = DoubleTapSeekLayout.defaultBackwardPercent.toDouble();
-      _forwardPercent = DoubleTapSeekLayout.defaultForwardPercent.toDouble();
-    });
-    _dragRefresh.value++;
-  }
-
-  void _save() {
-    final layout = _layout;
-    prefs.writeAll([
-      K.doubleTapBackwardZone.to(layout.backwardPercent),
-      K.doubleTapForwardZone.to(layout.forwardPercent),
-    ]);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (!success) return;
     SmartDialog.showToast(
       tr('pages.setting.pages.double_tap_seek_zone_setting.showtoast_1f95b54f'),
     );
     finishRoute(context, true);
   }
 
-  /// 横屏预览复用播放器全屏的旋转与沉浸机制
-  void _enterLandscape() {
-    if (!PlatformUtils.isMobile) {
-      return;
-    }
-    unawaited(hideSystemBar());
-    if (PlatformUtils.isAndroid) {
-      landscapeLeftMode();
-    } else {
-      landscapeRightMode();
-    }
-  }
-
-  /// 恢复语义与播放器 resetScreenRotation 一致
-  void _restorePortrait() {
-    if (!PlatformUtils.isMobile) {
-      return;
-    }
-    unawaited(showSystemBar());
-    unawaited(Pref.horizontalScreen ? fullMode() : portraitUpMode());
-  }
+  void _restorePortrait() =>
+      _preview.close(autoRotate: prefs.read(K.horizontalScreen));
 
   void _setLandscape(bool value) {
     if (_isLandscape == value) {
@@ -125,7 +60,7 @@ class _DoubleTapSeekZoneSettingPageState
     }
     setState(() => _isLandscape = value);
     if (value) {
-      _enterLandscape();
+      _preview.enter(immersive: true);
     } else {
       _restorePortrait();
     }
@@ -136,7 +71,15 @@ class _DoubleTapSeekZoneSettingPageState
     return Scaffold(
       backgroundColor: Colors.black,
       resizeToAvoidBottomInset: false,
-      body: _isLandscape ? _buildLandscapeBody() : _buildPortraitBody(context),
+      body: AbsorbPointer(
+        absorbing: _saving,
+        child: EntryFade(
+          key: ValueKey(_isLandscape),
+          child: _isLandscape
+              ? _buildLandscapeBody()
+              : _buildPortraitBody(context),
+        ),
+      ),
     );
   }
 
@@ -181,89 +124,116 @@ class _DoubleTapSeekZoneSettingPageState
   }
 
   /// 竖屏预览：模拟真实半屏播放状态（顶部 16:9 视频区 + 下方视频页内容）
-  Widget _buildPortraitBody(BuildContext context) {
-    return Stack(
-      children: [
-        SafeArea(
-          child: Column(
-            children: [
-              const SizedBox(height: 56),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Center(child: _buildModeToggle()),
-              ),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) => ValueListenableBuilder(
-                    valueListenable: _dragRefresh,
-                    builder: (_, _, _) => _buildPortraitPreview(constraints),
-                  ),
-                ),
-              ),
-              ValueListenableBuilder(
-                valueListenable: _dragRefresh,
-                builder: (_, _, _) => _buildBottomPanel(context, _layout),
-              ),
-            ],
-          ),
-        ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: () => finishRoute(context),
-                  tooltip: tr(
-                    'pages.setting.pages.double_tap_seek_zone_setting.tooltip_572cf45b',
-                  ),
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    tr(
-                      'pages.setting.pages.double_tap_seek_zone_setting.text_976691bd',
-                    ),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: _reset,
-                  child: Text(
-                    tr(
-                      'pages.setting.pages.double_tap_seek_zone_setting.text_cb5d682b',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                FilledButton(
-                  onPressed: _save,
-                  child: Text(
-                    tr(
-                      'pages.setting.pages.double_tap_seek_zone_setting.text_a3030bf8',
-                    ),
-                  ),
-                ),
-              ],
+
+  Widget _back() => IconButton(
+    onPressed: () => finishRoute(context),
+    tooltip: tr(
+      'pages.setting.pages.double_tap_seek_zone_setting.tooltip_572cf45b',
+    ),
+    icon: const Icon(Icons.arrow_back, color: Colors.white),
+  );
+
+  Widget _actions({bool landscape = false}) => Wrap(
+    alignment: WrapAlignment.end,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 4,
+    children: [
+      if (landscape)
+        TextButton(
+          onPressed: () => _setLandscape(false),
+          child: Text(
+            tr(
+              'pages.setting.pages.double_tap_seek_zone_setting.text_6a043ee0',
             ),
           ),
         ),
-      ],
-    );
-  }
+      TextButton(
+        onPressed: _reset,
+        child: Text(
+          tr('pages.setting.pages.double_tap_seek_zone_setting.text_cb5d682b'),
+        ),
+      ),
+      FilledButton(
+        onPressed: _saving ? null : _save,
+        child: Text(
+          tr('pages.setting.pages.double_tap_seek_zone_setting.text_a3030bf8'),
+        ),
+      ),
+    ],
+  );
+
+  Widget _buildPortraitBody(BuildContext context) => SafeArea(
+    child: LayoutBuilder(
+      builder: (context, bounds) {
+        final height = math.max(440.0, bounds.maxHeight);
+        final compact =
+            bounds.maxWidth < MediaQuery.textScalerOf(context).scale(16) * 20;
+        final column = Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                children: [
+                  _back(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      tr(
+                        'pages.setting.pages.double_tap_seek_zone_setting.text_976691bd',
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (!compact) _actions(),
+                ],
+              ),
+            ),
+            if (compact) _actions(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: _buildModeToggle(),
+              ),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) =>
+                    _buildPortraitPreview(constraints),
+              ),
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: height * .40),
+              child: SingleChildScrollView(
+                child: ValueListenableBuilder(
+                  valueListenable: _draft,
+                  builder: (_, draft, _) =>
+                      _buildBottomPanel(context, draft.layout),
+                ),
+              ),
+            ),
+          ],
+        );
+        if (height == bounds.maxHeight) return column;
+        return SingleChildScrollView(
+          child: SizedBox(height: height, child: column),
+        );
+      },
+    ),
+  );
 
   Widget _buildPortraitPreview(BoxConstraints constraints) {
     final width = constraints.maxWidth;
-    var videoHeight = width * 9 / 16;
-    // 空间极度受限时压缩视频区高度，保证下方模拟内容仍有展示空间
-    if (constraints.maxHeight - videoHeight < 24) {
-      videoHeight = math.max(120.0, constraints.maxHeight - 24);
-    }
+    final videoHeight = math.min(
+      width * 9 / 16,
+      math.max(0.0, constraints.maxHeight - 24),
+    );
     return Column(
       children: [
         SizedBox(
@@ -271,7 +241,13 @@ class _DoubleTapSeekZoneSettingPageState
           height: videoHeight,
           child: _buildCanvas(width, videoHeight),
         ),
-        Expanded(child: SingleChildScrollView(child: _buildMockVideoPage())),
+        Expanded(
+          child: SingleChildScrollView(
+            child: ExcludeSemantics(
+              child: RepaintBoundary(child: _buildMockVideoPage()),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -368,211 +344,183 @@ class _DoubleTapSeekZoneSettingPageState
   }
 
   /// 横屏预览：真实旋转后整页铺满，如全屏播放器
-  Widget _buildLandscapeBody() {
-    return LayoutBuilder(
-      builder: (context, constraints) => ValueListenableBuilder(
-        valueListenable: _dragRefresh,
-        builder: (_, _, _) => Stack(
-          children: [
-            Positioned.fill(
-              child: _buildCanvas(constraints.maxWidth, constraints.maxHeight),
-            ),
-            SafeArea(
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: IconButton(
-                  onPressed: () => finishRoute(context),
-                  tooltip: tr(
-                    'pages.setting.pages.double_tap_seek_zone_setting.tooltip_572cf45b',
-                  ),
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                ),
-              ),
-            ),
-            SafeArea(
-              child: Align(
-                alignment: Alignment.topRight,
-                child: Container(
-                  margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0x99000000),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: const Color(0x33FFFFFF)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextButton(
-                        onPressed: () => _setLandscape(false),
-                        child: Text(
-                          tr(
-                            'pages.setting.pages.double_tap_seek_zone_setting.text_6a043ee0',
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: _reset,
-                        child: Text(
-                          tr(
-                            'pages.setting.pages.double_tap_seek_zone_setting.text_cb5d682b',
-                          ),
-                        ),
-                      ),
-                      FilledButton(
-                        onPressed: _save,
-                        child: Text(
-                          tr(
-                            'pages.setting.pages.double_tap_seek_zone_setting.text_a3030bf8',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: math.max(12.0, MediaQuery.paddingOf(context).bottom),
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0x99000000),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: const Color(0x33FFFFFF)),
-                  ),
-                  child: Text(
-                    tr(
-                      'pages.setting.pages.double_tap_seek_zone_setting.text_2b3481c1',
-                      [
-                        _layout.backwardPercent,
-                        _layout.centerPercent,
-                        _layout.forwardPercent,
-                      ],
+
+  Widget _buildLandscapeBody() => LayoutBuilder(
+    builder: (context, bounds) => Stack(
+      children: [
+        Positioned.fill(child: _buildCanvas(bounds.maxWidth, bounds.maxHeight)),
+        SafeArea(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _back(),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
                     ),
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                    decoration: _overlayDecoration,
+                    child: _actions(landscape: true),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: math.max(12.0, MediaQuery.paddingOf(context).bottom),
+          child: IgnorePointer(
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: _overlayDecoration,
+                child: ValueListenableBuilder(
+                  valueListenable: _draft,
+                  builder: (_, draft, _) {
+                    final layout = draft.layout;
+                    return Text(
+                      tr(
+                        'pages.setting.pages.double_tap_seek_zone_setting.text_2b3481c1',
+                        [
+                          layout.backwardPercent,
+                          layout.centerPercent,
+                          layout.forwardPercent,
+                        ],
+                      ),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  static final _overlayDecoration = BoxDecoration(
+    color: const Color(0x99000000),
+    borderRadius: BorderRadius.circular(999),
+    border: Border.all(color: const Color(0x33FFFFFF)),
+  );
+
+  Widget _buildCanvas(double width, double height) {
+    if (width <= 0 || height <= 0) return const SizedBox.shrink();
+    return ValueListenableBuilder(
+      valueListenable: _draft,
+      builder: (context, draft, _) {
+        final layout = draft.layout;
+        final backwardWidth = width * draft.backward / 100;
+        final centerWidth = width * draft.center / 100;
+        final forwardWidth = width * draft.forward / 100;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xFF070707),
+            border: Border.all(color: const Color(0x33FFFFFF)),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: backwardWidth,
+                child: _PreviewSection(
+                  color: const Color(0x332968ff),
+                  child: _buildZoneContent(
+                    width: backwardWidth,
+                    icon: Icons.fast_rewind_rounded,
+                    text: tr(
+                      'pages.setting.pages.double_tap_seek_zone_setting.text_d0cb2382',
+                      [_backSeconds],
+                    ),
+                    percent: layout.backwardPercent,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: backwardWidth,
+                top: 0,
+                bottom: 0,
+                width: centerWidth,
+                child: _PreviewSection(
+                  color: const Color(0x22111111),
+                  child: _buildCenterContent(
+                    width: centerWidth,
+                    percent: layout.centerPercent,
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: forwardWidth,
+                child: _PreviewSection(
+                  color: const Color(0x33ff7a00),
+                  child: _buildZoneContent(
+                    width: forwardWidth,
+                    icon: Icons.fast_forward_rounded,
+                    text: tr(
+                      'pages.setting.pages.double_tap_seek_zone_setting.text_04c51bdb',
+                      [_aheadSeconds],
+                    ),
+                    percent: layout.forwardPercent,
+                  ),
+                ),
+              ),
+
+              _handle(left: true, width: width, side: draft.backward),
+              _handle(left: false, width: width, side: draft.forward),
+            ],
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildCanvas(double width, double height) {
-    final layout = _layout;
-    final backwardWidth = width * _backwardFraction;
-    final centerWidth = width * _centerFraction;
-    final forwardWidth = width * _forwardFraction;
-    final backwardHandleLeft = backwardWidth - _handleWidth / 2;
-    final forwardHandleLeft = backwardWidth + centerWidth - _handleWidth / 2;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: const Color(0xFF070707),
-        border: Border.all(color: const Color(0x33FFFFFF)),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: backwardWidth,
-            child: _PreviewSection(
-              color: const Color(0x332968ff),
-              width: backwardWidth,
-              child: _buildZoneContent(
-                width: backwardWidth,
-                icon: Icons.fast_rewind_rounded,
-                text: tr(
-                  'pages.setting.pages.double_tap_seek_zone_setting.text_d0cb2382',
-                  [Pref.doubleTapBackwardDuration],
-                ),
-                percent: layout.backwardPercent,
-              ),
-            ),
-          ),
-          Positioned(
-            left: backwardWidth,
-            top: 0,
-            bottom: 0,
-            width: centerWidth,
-            child: _PreviewSection(
-              color: const Color(0x22111111),
-              width: centerWidth,
-              child: _buildCenterContent(
-                width: centerWidth,
-                percent: layout.centerPercent,
-              ),
-            ),
-          ),
-          Positioned(
-            right: 0,
-            top: 0,
-            bottom: 0,
-            width: forwardWidth,
-            child: _PreviewSection(
-              color: const Color(0x33ff7a00),
-              width: forwardWidth,
-              child: _buildZoneContent(
-                width: forwardWidth,
-                icon: Icons.fast_forward_rounded,
-                text: tr(
-                  'pages.setting.pages.double_tap_seek_zone_setting.text_04c51bdb',
-                  [Pref.doubleTapForwardDuration],
-                ),
-                percent: layout.forwardPercent,
-              ),
-            ),
-          ),
-          Positioned(
-            left: backwardHandleLeft,
-            top: 0,
-            bottom: 0,
-            child: _PreviewHandle(
-              label: tr(
-                'pages.setting.pages.double_tap_seek_zone_setting.label_82aab8cd',
-              ),
-              onHorizontalDragUpdate: (details) {
-                if (width <= 0) {
-                  return;
-                }
-                _updateBackward(
-                  _backwardPercent + details.delta.dx / width * 100,
-                );
-              },
-            ),
-          ),
-          Positioned(
-            left: forwardHandleLeft,
-            top: 0,
-            bottom: 0,
-            child: _PreviewHandle(
-              label: tr(
-                'pages.setting.pages.double_tap_seek_zone_setting.label_0fb53984',
-              ),
-              onHorizontalDragUpdate: (details) {
-                if (width <= 0) {
-                  return;
-                }
-                _updateForward(
-                  _forwardPercent - details.delta.dx / width * 100,
-                );
-              },
-            ),
-          ),
-        ],
+  Widget _handle({
+    required bool left,
+    required double width,
+    required double side,
+  }) {
+    final label = left
+        ? tr('pages.setting.pages.double_tap_seek_zone_setting.label_82aab8cd')
+        : tr('pages.setting.pages.double_tap_seek_zone_setting.label_0fb53984');
+    final span = math.min(
+      width * DoubleTapSeekLayout.minCenterPercent / 100,
+      64.0,
+    );
+    final boundary = width * (left ? side : 100 - side) / 100;
+    // Keep the handle reachable at 1% without moving the real hit boundary.
+    final start = (boundary - span / 2).clamp(0.0, width - span);
+    return Positioned(
+      left: start,
+      top: 0,
+      bottom: 0,
+      width: span,
+      child: HorizontalAdjustment(
+        key: ValueKey(left ? 'seek-backward' : 'seek-forward'),
+        label: label,
+        value: side,
+        min: DoubleTapSeekLayout.minSidePercent.toDouble(),
+        max: DoubleTapSeekLayout.maxSidePercent.toDouble(),
+        format: (v) => '${v.round()}%',
+        unitsPerPixel: (left ? 100 : -100) / width,
+        onChanged: (value) =>
+            _draft.value = _draft.value.adjust(left: left, value: value),
+        child: _PreviewHandle(label: label, line: boundary - start),
       ),
     );
   }
@@ -702,7 +650,7 @@ class _DoubleTapSeekZoneSettingPageState
     if (_isLandscape) {
       _restorePortrait();
     }
-    _dragRefresh.dispose();
+    _draft.dispose();
     super.dispose();
   }
 }
@@ -741,12 +689,10 @@ class _MockVideoCard extends StatelessWidget {
 class _PreviewSection extends StatelessWidget {
   const _PreviewSection({
     required this.color,
-    required this.width,
     required this.child,
   });
 
   final Color color;
-  final double width;
   final Widget? child;
 
   @override
@@ -758,7 +704,7 @@ class _PreviewSection extends StatelessWidget {
             ? null
             : Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: child,
+                child: FittedBox(fit: BoxFit.scaleDown, child: child),
               ),
       ),
     );
@@ -766,52 +712,45 @@ class _PreviewSection extends StatelessWidget {
 }
 
 class _PreviewHandle extends StatelessWidget {
-  const _PreviewHandle({
-    required this.label,
-    required this.onHorizontalDragUpdate,
-  });
-
+  const _PreviewHandle({required this.label, required this.line});
   final String label;
-  final GestureDragUpdateCallback onHorizontalDragUpdate;
-
+  final double line;
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onHorizontalDragUpdate: onHorizontalDragUpdate,
-      child: SizedBox(
-        width: _DoubleTapSeekZoneSettingPageState._handleWidth,
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: Container(
-                  width: 3,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-            ),
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned(
+        left: line - 1.5,
+        top: 0,
+        bottom: 0,
+        width: 3,
+        child: const ColoredBox(color: Colors.white),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 12,
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 color: const Color(0xDD1A1A1A),
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(color: const Color(0x44FFFFFF)),
               ),
-              child: Text(
-                label,
-                style: const TextStyle(color: Colors.white70, fontSize: 11),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Text(
+                  label,
+                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                ),
               ),
             ),
-          ],
+          ),
         ),
       ),
-    );
-  }
+    ],
+  );
 }
 
 class _PercentChip extends StatelessWidget {

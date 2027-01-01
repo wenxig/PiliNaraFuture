@@ -2,9 +2,7 @@ part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveSCMixin on ViewModel, _LiveDataMixin {
   late final fsSC = Signal<SuperChatItem?>(null);
-  late final enableFSSC = Pref.enableFullScreenSC;
-  late final fsSCScale = Pref.fullScreenSCScale;
-  late final fsSCOpacity = Pref.fullScreenSCOpacity;
+  bool get enableFSSC => prefs.read(K.enableFullScreenSC);
 
   final superChatType = Pref.superChatType;
   late final showSuperChat = superChatType != SuperChatType.disable;
@@ -15,10 +13,18 @@ mixin _LiveSCMixin on ViewModel, _LiveDataMixin {
 
   late final Signal<int> pageIndex = signal(0);
   PageController? pageController;
+  void Function()? _stopChatPreference;
 
   @override
   void initialize() {
-    if (showSuperChat) pageController = PageController();
+    if (showSuperChat) {
+      pageController = PageController();
+      _stopChatPreference = prefs.observe({
+        K.enableFullScreenSC: () {
+          if (!enableFSSC) fsSC.value = null;
+        },
+      });
+    }
     super.initialize();
   }
 
@@ -42,11 +48,12 @@ mixin _LiveSCMixin on ViewModel, _LiveDataMixin {
 
   @override
   void release() {
+    _stopChatPreference?.call();
     pageController?.dispose();
     pageController = null;
     if (showSuperChat) {
       superChatMsg.clear();
-      if (enableFSSC) fsSC.value = null;
+      fsSC.value = null;
     }
     super.release();
   }

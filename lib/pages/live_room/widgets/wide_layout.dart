@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/horizontal_adjustment.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 class LiveWideLayout extends StatelessWidget {
@@ -124,7 +127,7 @@ class _DividerHandle extends StatefulWidget {
 }
 
 class _DividerHandleState extends State<_DividerHandle> {
-  double origin = 0;
+  double? before;
   bool active = false;
 
   void resize(double width) => widget.widthOverride.value = width.clamp(
@@ -136,34 +139,33 @@ class _DividerHandleState extends State<_DividerHandle> {
   @override
   Widget build(BuildContext context) {
     final label = tr('live.resizeChat');
-    return Semantics(
+    return HorizontalAdjustment(
+      key: const ValueKey('live-divider'),
       label: label,
-      onIncrease: () => resize(widget.width + 24),
-      onDecrease: () => resize(widget.width - 24),
-      onTap: reset,
+      value: widget.width,
+      min: LiveWideLayout.minChat,
+      max: widget.maximum,
+      step: 24,
+      unitsPerPixel: -1,
+      onStart: () => before = widget.widthOverride.value,
+      onCancel: () => widget.widthOverride.value = before,
+      onChanged: resize,
+      onReset: reset,
       child: MouseRegion(
-        cursor: SystemMouseCursors.resizeLeftRight,
         onEnter: (_) => setState(() => active = true),
         onExit: (_) => setState(() => active = false),
-        child: GestureDetector(
-          key: const ValueKey('live-divider'),
-          behavior: HitTestBehavior.opaque,
-          onDoubleTap: reset,
-          onHorizontalDragStart: (d) =>
-              origin = widget.width + d.globalPosition.dx,
-          onHorizontalDragUpdate: (d) => resize(origin - d.globalPosition.dx),
-          child: Center(
-            child: Tooltip(
-              message: label,
-              child: Container(
-                width: active ? 5 : 3,
-                height: 48,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  color: active
-                      ? ColorScheme.of(context).primary
-                      : Colors.white38,
-                ),
+        child: Center(
+          child: Tooltip(
+            message: label,
+            child: AnimatedContainer(
+              duration: AppMotion.duration(context, AppMotion.feedback),
+              width: active ? 5 : 3,
+              height: 48,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                color: active
+                    ? ColorScheme.of(context).primary
+                    : Colors.white38,
               ),
             ),
           ),

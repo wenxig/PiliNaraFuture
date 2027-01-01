@@ -8,7 +8,6 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/extra_hittest_stack.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
@@ -24,6 +23,7 @@ import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/count.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
@@ -33,6 +33,7 @@ import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/live/domain/event.dart';
+import 'package:pilinarafuture/features/live/presentation/floating_card.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/features/player/presentation/overlay.dart';
 import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
@@ -55,16 +56,18 @@ import 'package:pilinarafuture/pages/live_room/widgets/wide_layout.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/pages/video/widgets/player_focus.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/platform/screen.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/projection.dart';
+import 'package:pilinarafuture/settings/super_chat.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
@@ -86,7 +89,6 @@ class LiveRoomPage extends StatefulWidget {
 
 class _LiveRoomPageState extends State<LiveRoomPage>
     with WidgetsBindingObserver, RouteAware, RouteAwareMixin, LiveMedalMixin {
-  late final fullScreenSCWidth = Pref.fullScreenSCWidth;
   final String heroTag = Utils.generateRandomString(6);
   @override
   late final LiveRoomController liveController;
@@ -458,9 +460,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     Alignment alignment = Alignment.center,
     bool needDm = true,
   }) {
-    if (liveController.enableFSSC &&
-        !isFullScreen &&
-        !plPlayerController.isDesktopPip) {
+    if (!isFullScreen && !plPlayerController.isDesktopPip) {
       liveController.fsSC.value = null;
     }
     liveController.isFullScreen = isFullScreen;
@@ -509,93 +509,18 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       },
     );
     if (liveController.showSuperChat &&
-        liveController.enableFSSC &&
         (isFullScreen || plPlayerController.isDesktopPip)) {
       player = Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(child: player),
-          if (kDebugMode) ...[
-            Positioned(
-              top: 50,
-              right: 0,
-              child: TextButton(
-                onPressed: () {
-                  final item = previewSuperChat();
-                  liveController
-                    ..fsSC.value = item
-                    ..chat.append(PaidMessage(item));
-                },
-                child: Text(tr('pages.live_room.view.text_fd6be576')),
-              ),
-            ),
-            Positioned(
-              right: 0,
-              top: 90,
-              child: TextButton(
-                onPressed: () {
-                  liveController.fsSC.value = null;
-                },
-                child: Text(tr('pages.live_room.view.text_f38ca49b')),
-              ),
-            ),
-          ],
-          Positioned(
-            left: padding.left + 25,
-            bottom: 25,
-            width: min(
-              fullScreenSCWidth,
-              max(0.0, width - padding.horizontal - 42),
-            ),
-            child: SignalBuilder(
-              builder: (_) {
-                final item = liveController.fsSC.value;
-                if (item == null) {
-                  return const SizedBox.shrink();
-                }
-                try {
-                  Widget child = ExtraHitTestStack(
-                    key: ValueKey(item.id),
-                    clipBehavior: Clip.none,
-                    children: [
-                      SuperChatCard(
-                        item: item,
-                        onRemove: () => liveController.fsSC.value = null,
-                        onReport: () => liveController.reportSC(context, item),
-                      ),
-                      Positioned(
-                        right: -6,
-                        top: -6,
-                        child: iconButton(
-                          size: 24,
-                          iconSize: 14,
-                          bgColor: const Color(0xEEFFFFFF),
-                          iconColor: Colors.black54,
-                          icon: const Icon(Icons.clear),
-                          onPressed: () => liveController.fsSC.value = null,
-                        ),
-                      ),
-                    ],
-                  );
-                  if (liveController.fsSCOpacity != 1.0) {
-                    child = Opacity(
-                      opacity: liveController.fsSCOpacity,
-                      child: child,
-                    );
-                  }
-                  if (liveController.fsSCScale != 1.0) {
-                    child = Transform.scale(
-                      alignment: .bottomLeft,
-                      scale: liveController.fsSCScale,
-                      child: child,
-                    );
-                  }
-                  return child;
-                } catch (_) {
-                  if (kDebugMode) rethrow;
-                  return const SizedBox.shrink();
-                }
-              },
+          Positioned.fill(
+            child: SettingsProjection<SuperChatStyle>.builder(
+              keys: SuperChatPreferences.keys,
+              read: SuperChatPreferences.read,
+              builder: (_, style) => style.enabled
+                  ? _floatingChat(style, width)
+                  : const SizedBox.shrink(),
             ),
           ),
         ],
@@ -612,6 +537,76 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         ? IgnorePointer(child: Opacity(opacity: 0, child: result))
         : result;
   }
+
+  Widget _floatingChat(SuperChatStyle style, double width) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      if (kDebugMode) ...[
+        Positioned(
+          top: 50,
+          right: 0,
+          child: TextButton(
+            onPressed: () {
+              final item = previewSuperChat();
+              liveController
+                ..fsSC.value = item
+                ..chat.append(PaidMessage(item));
+            },
+            child: Text(tr('pages.live_room.view.text_fd6be576')),
+          ),
+        ),
+        Positioned(
+          right: 0,
+          top: 90,
+          child: TextButton(
+            onPressed: () {
+              liveController.fsSC.value = null;
+            },
+            child: Text(tr('pages.live_room.view.text_f38ca49b')),
+          ),
+        ),
+      ],
+
+      Positioned(
+        left: padding.left + 25 - FloatingChatFrame.inset,
+        bottom: 25,
+        child: SignalBuilder(
+          builder: (_) {
+            final item = liveController.fsSC.value;
+            if (item == null) return const SizedBox.shrink();
+            void dismiss() {
+              if (identical(liveController.fsSC.peek(), item)) {
+                liveController.fsSC.value = null;
+              }
+            }
+
+            return EntryFade(
+              key: ValueKey(item.id),
+              child: FloatingChatFrame(
+                card: FloatingChatCard(
+                  style: style,
+                  limit: max(0.0, width - padding.horizontal - 42),
+                  child: SuperChatCard(
+                    item: item,
+                    onRemove: dismiss,
+                    onReport: () => liveController.reportSC(context, item),
+                  ),
+                ),
+                close: iconButton(
+                  size: 24,
+                  iconSize: 14,
+                  bgColor: const Color(0xEEFFFFFF),
+                  iconColor: Colors.black54,
+                  icon: const Icon(Icons.clear),
+                  onPressed: dismiss,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ],
+  );
 
   Widget _unstartedPanel(double width) {
     return SignalBuilder(

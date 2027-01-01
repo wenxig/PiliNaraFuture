@@ -27,6 +27,8 @@ import 'package:pilinarafuture/features/danmaku/application/segments.dart';
 import 'package:pilinarafuture/features/danmaku/data/rules.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/features/player/application/seek_preview.dart';
+import 'package:pilinarafuture/features/player/domain/double_tap_seek_layout.dart';
+import 'package:pilinarafuture/features/player/domain/double_tap_type.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/domain/speed_lock_hint.dart';
 import 'package:pilinarafuture/features/video/data/history.dart';
@@ -48,6 +50,7 @@ import 'package:pilinarafuture/platform/android_pip.dart';
 import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/ios_pip.dart';
+import 'package:pilinarafuture/platform/screen.dart';
 import 'package:pilinarafuture/playback/audio_filters.dart';
 import 'package:pilinarafuture/playback/fullscreen.dart';
 import 'package:pilinarafuture/playback/listeners.dart';
@@ -63,8 +66,6 @@ import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/playback/volume.dart';
 import 'package:pilinarafuture/playback/window.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/auto_audio_only_state.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/double_tap_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/duration.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
@@ -72,12 +73,12 @@ import 'package:pilinarafuture/plugin/pl_player/platform/media.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/router/navigation.dart' show nav;
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
+import 'package:pilinarafuture/settings/seek.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/settings/sound.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -612,15 +613,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late final enableScrollVolume = Pref.enableScrollVolume;
   late final enableDragSubtitle = Pref.enableDragSubtitle;
   Duration get fastBackwardDuration =>
-      Duration(seconds: Pref.doubleTapBackwardDuration);
+      Duration(seconds: prefs.doubleTapBackwardDuration);
   Duration get fastForwardDuration =>
-      Duration(seconds: Pref.doubleTapForwardDuration);
-  int get doubleTapBackwardInSeconds => Pref.doubleTapBackwardDuration;
+      Duration(seconds: prefs.doubleTapForwardDuration);
+  int get doubleTapBackwardInSeconds => prefs.doubleTapBackwardDuration;
   bool get enableTwoFingerTapPause => Pref.enableTwoFingerTapPause;
-  DoubleTapSeekLayout get doubleTapSeekLayout => DoubleTapSeekLayout.normalize(
-    backwardPercent: Pref.doubleTapBackwardZone,
-    forwardPercent: Pref.doubleTapForwardZone,
-  );
+  DoubleTapSeekLayout get doubleTapSeekLayout => prefs.doubleTapLayout;
 
   late final horizontalSeasonPanel = Pref.horizontalSeasonPanel;
   late final preInitPlayer = Pref.preInitPlayer;
