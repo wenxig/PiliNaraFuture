@@ -221,6 +221,46 @@ void main() {
     },
   );
 
+  testWidgets('queue is visible after the download action expires', (
+    tester,
+  ) async {
+    await tester.pumpWidget(host(ReviewModelPanel(library: library)));
+    late Completer<void> proceed;
+    late Future<void> task;
+    await tester.runAsync(() async {
+      final ready = Completer<void>();
+      proceed = Completer<void>();
+      source.wait = (_) {
+        ready.complete();
+        return proceed.future;
+      };
+      await library.refresh();
+      task = startReviewDownloads(
+        tester.element(find.byType(ReviewModelPanel)),
+        library,
+        {ReviewStage.text, ReviewStage.username},
+        () {},
+      );
+      await ready.future.timeout(const Duration(seconds: 5));
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('等待下载'), findsOneWidget);
+    expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.textContaining('等待下载'), findsOneWidget);
+    await tester.tap(find.byTooltip('取消当前操作'));
+    await tester.runAsync(() async {
+      proceed.complete();
+      await task.timeout(const Duration(seconds: 5));
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('等待下载'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(library.empty, isTrue);
+  });
+
   for (final reduced in [false, true]) {
     testWidgets(
       'narrow English prompt and settings, large type, motion reduced=$reduced',

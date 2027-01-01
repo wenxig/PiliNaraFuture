@@ -37,12 +37,12 @@ Future<bool> offerReviewModels(
     // A settings write failure should not override the user's selection.
   }
   if (selection != null && selection.isNotEmpty && context.mounted) {
-    unawaited(_install(context, library, selection, manage));
+    unawaited(startReviewDownloads(context, library, selection, manage));
   }
   return true;
 }
 
-Future<void> _install(
+Future<void> startReviewDownloads(
   BuildContext context,
   ModelLibrary library,
   Set<ReviewStage> selection,
@@ -52,6 +52,7 @@ Future<void> _install(
     if (!context.mounted || ModalRoute.isCurrentOf(context) == false) return;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
       SnackBar(
+        persist: false,
         content: Text(message),
         action: SnackBarAction(
           label: tr('reply.model.manage'),
@@ -93,7 +94,12 @@ Future<Set<ReviewStage>?> chooseReviewModels(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(tr('reply.model.explain')),
+                Text(
+                  tr('reply.model.explain', [
+                    tr('settings.category6'),
+                    tr('settings.open.aiReplies'),
+                  ]),
+                ),
                 const SizedBox(height: 8),
                 for (final stage in ReviewStage.values)
                   CheckboxListTile(

@@ -170,7 +170,10 @@ void main() {
       };
       final task = library.installSelection({text, username});
       await ready.future;
+      expect(library.queued(username), isTrue);
+      expect(library.queued(text), isFalse);
       library.cancel();
+      expect(library.queued(username), isFalse);
       end.complete();
       await task;
       expect(library.busy, isFalse);

@@ -120,16 +120,21 @@ final class ModelLibrary extends ChangeNotifier {
     _checked = true;
   });
 
-  int _cancellations = 0;
+  final _queue = <ReviewStage>{};
+  bool queued(ReviewStage stage) => _queue.contains(stage);
 
   /// Consent is per selection. Cancelling one transfer also stops its queue.
   Future<void> installSelection(Set<ReviewStage> selection) async {
-    if (_disposed || busy || !supported) return;
-    final start = _cancellations;
-    final stages = selection.toList(growable: false);
-    for (final stage in stages) {
-      if (_disposed || _cancellations != start) break;
-      await install(stage);
+    if (_disposed || busy || _queue.isNotEmpty || !supported) return;
+    _queue.addAll(selection);
+    try {
+      while (!_disposed && _queue.isNotEmpty) {
+        final next = _queue.first;
+        _queue.remove(next);
+        await install(next);
+      }
+    } finally {
+      _queue.clear();
     }
   }
 
@@ -259,7 +264,7 @@ final class ModelLibrary extends ChangeNotifier {
 
   void cancel() {
     if (!canCancel) return;
-    _cancellations++;
+    _queue.clear();
     _cancel!.cancel();
     _show(_progress?.stage, ModelJob.cancelling);
   }

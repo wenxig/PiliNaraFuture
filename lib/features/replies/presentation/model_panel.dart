@@ -192,6 +192,8 @@ class _ModelRow extends StatelessWidget {
                   modelSize(current.bytes),
                 ]),
               )
+            else if (library.queued(stage))
+              Text(tr('reply.model.queued', [next.tag, remaining]))
             else if (!active)
               Text(tr('reply.model.absent', [next.tag, remaining])),
             if (legacy && !active) Text(tr('reply.model.reuse')),
