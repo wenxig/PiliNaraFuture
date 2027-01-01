@@ -473,14 +473,14 @@ void main() {
     () async {
       final decoder = _Player();
       final controller = PlPlayerController.forTesting(decoder);
-      expect(await controller.pauseForWindow(), isNull);
+      expect(await controller.pauseTemporarily(), isNull);
       await controller.play(hideControls: false);
-      final permit = await controller.pauseForWindow();
+      final permit = await controller.pauseTemporarily();
       expect(permit!(), isTrue);
       await controller.pause();
       expect(permit(), isFalse);
       await controller.play(hideControls: false);
-      final previous = await controller.pauseForWindow();
+      final previous = await controller.pauseTemporarily();
       await open(controller, PlaybackResume());
       expect(previous!(), isFalse);
       await decoder.positions.close();

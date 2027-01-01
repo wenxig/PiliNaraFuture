@@ -1,8 +1,8 @@
 part of 'mpv_convert_webp_native.dart';
 
 extension _MpvBackend on MpvConvertWebp {
-  Future<void> _create(bool enableHA) async {
-    _ctx = await Initializer.create(
+  Future<Pointer<generated.mpv_handle>> _create(bool enableHA) async {
+    return Initializer.create(
       _mpv,
       _onEvent,
       options: {
@@ -20,9 +20,5 @@ extension _MpvBackend on MpvConvertWebp {
       userAgent: BrowserUa.pc,
       referer: HttpString.baseUrl,
     );
-  }
-
-  void _destroy() {
-    _mpv.mpv_terminate_destroy(_ctx);
   }
 }

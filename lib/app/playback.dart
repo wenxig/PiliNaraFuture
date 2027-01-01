@@ -80,7 +80,7 @@ void connectDesktopPlayer(
     updatePipBounds: (bounds) =>
         PlPlayerController.instance?.updatePipBounds(bounds) ?? false,
     playback: WindowPlayback(
-      pause: () => PlPlayerController.instance?.pauseForWindow(),
+      pause: () => PlPlayerController.instance?.pauseTemporarily(),
       resume: _videoCommands.play,
       onError: (type) => LoggerUtils.recordDiagnostic('窗口播放操作失败', {
         'errorType': type.toString(),

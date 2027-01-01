@@ -86,7 +86,7 @@ class HeaderControlState extends State<HeaderControl>
   @override
   late final PlPlayerController plPlayerController = widget.controller;
   VideoDetailController get videoDetailCtr => introController.videoDetailCtr;
-  late final PlayUrlModel videoInfo = videoDetailCtr.data;
+  PlayUrlModel get videoInfo => videoDetailCtr.data;
   static const TextStyle subTitleStyle = TextStyle(fontSize: 12);
   static const TextStyle titleStyle = TextStyle(fontSize: 14);
 
@@ -859,17 +859,18 @@ class HeaderControlState extends State<HeaderControl>
 
   /// 选择画质
   void showSetVideoQa() {
-    if (videoInfo.dash == null) {
+    final videos = videoInfo.dash?.video;
+    if (videos == null || videos.isEmpty) {
       SmartDialog.showToast(
         tr('pages.video.widgets.header_control.showtoast_fc871880'),
       );
       return;
     }
-    final VideoQuality? currentVideoQa = videoDetailCtr.currentVideoQa.value;
+    final currentVideoQa = videoDetailCtr.currentVideoQa.value;
     if (currentVideoQa == null) return;
-
-    final List<FormatItem> videoFormat = videoDetailCtr.selectableVideoFormats;
-    final availableQa = videoInfo.dash!.video!.availableVideoQualities;
+    final videoFormat = videoDetailCtr.selectableVideoFormats;
+    final availableQa = videos.availableVideoQualities;
+    final current = videoDetailCtr.guardSource();
 
     showBottomSheet((context, setState) {
       final theme = Theme.of(context);
@@ -922,30 +923,17 @@ class HeaderControlState extends State<HeaderControl>
                         return;
                       }
                       finishRoute(context);
-                      final int quality = item.quality!;
-                      final newQa = VideoQuality.fromCode(quality);
-                      videoDetailCtr
-                        ..plPlayerController.cacheVideoQa = newQa.code
-                        ..currentVideoQa.value = newQa
-                        ..updatePlayer();
-
-                      SmartDialog.showToast(
-                        tr(
-                          'pages.video.widgets.header_control.showtoast_deaa621e',
-                          [newQa.desc],
-                        ),
-                      );
-
-                      // update
-                      videoDetailCtr.persistVideoQa(quality);
+                      if (current()) {
+                        videoDetailCtr.selectVideoQuality(item.quality);
+                      }
                     },
                     // 可能包含会员解锁画质
                     enabled: availableQa.contains(item.quality),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                    title: Text(item.newDesc!),
+                    title: Text(item.newDesc ?? item.quality.toString()),
                     trailing: isCurr
                         ? Icon(Icons.done, color: theme.colorScheme.primary)
-                        : Text(item.format!, style: subTitleStyle),
+                        : Text(item.format ?? '', style: subTitleStyle),
                   );
                 },
               ),

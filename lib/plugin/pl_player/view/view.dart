@@ -5,8 +5,7 @@ import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart'
-    show RenderProxyBox, SemanticsConfiguration;
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -22,21 +21,14 @@ import 'package:pilinarafuture/common/widgets/gesture/mouse_interactive_viewer.d
 import 'package:pilinarafuture/common/widgets/gesture/player_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/two_finger_double_tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
-import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
-import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/entry.dart';
-import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/press_target.dart';
-import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
-import 'package:pilinarafuture/design/time_range_editor.dart';
-import 'package:pilinarafuture/design/value_menu.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/danmaku/presentation/actions.dart';
 import 'package:pilinarafuture/features/danmaku/presentation/entrance.dart';
@@ -49,7 +41,8 @@ import 'package:pilinarafuture/features/player/presentation/control_button.dart'
 import 'package:pilinarafuture/features/player/presentation/control_transition.dart';
 import 'package:pilinarafuture/features/player/presentation/floating_controls.dart';
 import 'package:pilinarafuture/features/player/presentation/hints.dart';
-import 'package:pilinarafuture/features/player/presentation/progress_chart.dart';
+import 'package:pilinarafuture/features/player/presentation/playback_time.dart';
+import 'package:pilinarafuture/features/player/presentation/progress_track.dart';
 import 'package:pilinarafuture/features/player/presentation/seek_hint.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
@@ -65,6 +58,7 @@ import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/send_danmaku/open.dart';
+import 'package:pilinarafuture/pages/video/widgets/export_clip.dart';
 import 'package:pilinarafuture/pages/video/widgets/video_buttons.dart';
 import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
@@ -84,7 +78,6 @@ import 'package:pilinarafuture/plugin/pl_player/view/screenshot.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/backward_seek.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/bottom_control.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/forward_seek.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/mpv_convert_webp.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/play_pause_btn.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/related_picker.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/video_end_screen.dart';
@@ -95,9 +88,7 @@ import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 part 'widgets.dart';
@@ -502,7 +493,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
       /// 时间进度
       BottomControlType.time => SignalBuilder(
-        builder: (_) => _VideoTime(
+        builder: (_) => PlaybackTime(
           position: DurationUtils.formatDuration(
             plPlayerController.position.value,
           ),
@@ -916,12 +907,12 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           if (currentVideoQa == null) {
             return const SizedBox.shrink();
           }
-          final PlayUrlModel videoInfo = videoDetailController.data;
-          if (videoInfo.dash == null) {
-            return const SizedBox.shrink();
-          }
+          final videos = videoDetailController.data.dash?.video;
+          if (videos == null || videos.isEmpty) return const SizedBox.shrink();
           final videoFormat = videoDetailController.selectableVideoFormats;
-          final availableQa = videoInfo.dash!.video!.availableVideoQualities;
+          final availableQa = videos.availableVideoQualities;
+          final current = videoDetailController.guardSource();
+
           return StaticPopupMenuButton<int>(
             tooltip: tr('plugin.pl_player.view.view.tooltip_77ccdb7b'),
             requestFocus: false,
@@ -940,24 +931,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                   padding: const EdgeInsets.only(left: 15, right: 10),
                   value: item.quality,
                   onTap: () {
-                    if (currentVideoQa.code == item.quality) {
-                      return;
+                    if (current()) {
+                      videoDetailController.selectVideoQuality(item.quality);
                     }
-                    final int quality = item.quality!;
-                    final newQa = VideoQuality.fromCode(quality);
-                    videoDetailController
-                      ..plPlayerController.cacheVideoQa = newQa.code
-                      ..currentVideoQa.value = newQa
-                      ..updatePlayer();
-
-                    SmartDialog.showToast(
-                      tr('plugin.pl_player.view.view.showtoast_deaa621e', [
-                        newQa.desc,
-                      ]),
-                    );
-
-                    // update
-                    videoDetailController.persistVideoQa(quality);
                   },
                   child: Text(
                     item.newDesc ?? item.quality.toString(),
@@ -1095,13 +1071,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                       ],
                     ),
                     style: danmakuStyle,
-                    onPressed: () {
-                      final newVal = !enableShowDanmaku;
-                      plPlayerController.enableShowDanmaku.value = newVal;
-                      if (!plPlayerController.tempPlayerConf) {
-                        prefs.write(K.enableShowDanmaku.to(newVal));
-                      }
-                    },
+                    onPressed: plPlayerController.toggleDanmaku,
                     icon: enableShowDanmaku
                         ? const Icon(
                             size: 20,
@@ -2084,8 +2054,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     final primary = isFullScreen && colorScheme.isLight
         ? colorScheme.inversePrimary
         : colorScheme.primary;
-    late final thumbGlowColor = primary.withAlpha(80);
-    late final bufferedBarColor = primary.withValues(alpha: 0.4);
     final isLive = plPlayerController.isLive;
     // 锁定按钮显示在右侧：与截图按钮同组垂直居中
     final lockBtnOnRight =
@@ -2179,12 +2147,11 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                     child:
                         widget.bottomControl ??
                         BottomControl(
-                          maxWidth: maxWidth,
                           isPipMode: widget.isPipMode,
                           animCtr: _animationController,
                           rightControlInset: _rightControlInset,
                           controller: plPlayerController,
-                          videoDetailController: videoDetailController,
+                          markers: videoDetailController,
                           buildBottomControl: () => _bottomBar(
                             maxWidth > maxHeight,
                           ),
@@ -2253,85 +2220,11 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 }
                 return Offstage(
                   offstage: offstage,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.bottomCenter,
-                    children: [
-                      SignalBuilder(
-                        builder: (_) => ProgressBar(
-                          progress: plPlayerController.progress,
-                          buffered: plPlayerController.buffered.value,
-                          total: plPlayerController.duration.value,
-                          progressBarColor: primary,
-                          baseBarColor: const Color(0x33FFFFFF),
-                          bufferedBarColor: bufferedBarColor,
-                          thumbColor: primary,
-                          thumbGlowColor: thumbGlowColor,
-                          barHeight: 3.5,
-                          thumbRadius: 2.5,
-                        ),
-                      ),
-                      if (plPlayerController.blockConfig.enableBlock &&
-                          videoDetailController.segmentProgressList.isNotEmpty)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0.75,
-                          child: SegmentProgressBar(
-                            segments: videoDetailController.segmentProgressList,
-                          ),
-                        ),
-                      if (!widget.isPipMode &&
-                          plPlayerController.showViewPoints &&
-                          videoDetailController.viewPointList.isNotEmpty &&
-                          !videoDetailController.showVP.value)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0.75,
-                          child: ViewPointDividerBar(
-                            segments: videoDetailController.viewPointList,
-                            progress: plPlayerController.duration.value > 0
-                                ? plPlayerController.position.value /
-                                      plPlayerController.duration.value
-                                : 0.0,
-                          ),
-                        ),
-                      if (!widget.isPipMode &&
-                          plPlayerController.showViewPoints &&
-                          videoDetailController.viewPointList.isNotEmpty &&
-                          videoDetailController.showVP.value)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 4.25),
-                          child: ViewPointSegmentProgressBar(
-                            segments: videoDetailController.viewPointList,
-                            onSeek: PlatformUtils.isMobile
-                                ? (position) {
-                                    if (!plPlayerController
-                                        .controlsLock
-                                        .value) {
-                                      plPlayerController.seekTo(position);
-                                    }
-                                  }
-                                : null,
-                          ),
-                        ),
-
-                      if (!widget.isPipMode &&
-                          plPlayerController.showDmChart &&
-                          videoDetailController.showDmTrendChart.value)
-                        if (videoDetailController.dmTrend.value?.dataOrNull
-                            case final list?)
-                          ProgressChart(
-                            color: primary,
-                            trend: list,
-                            hasChapters:
-                                videoDetailController
-                                    .viewPointList
-                                    .isNotEmpty &&
-                                videoDetailController.showVP.value,
-                          ),
-                    ],
+                  child: PlaybackTrack(
+                    controller: plPlayerController,
+                    markers: videoDetailController,
+                    primary: primary,
+                    isPipMode: widget.isPipMode,
                   ),
                 );
               },
@@ -2659,152 +2552,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     );
   }
 
-  Future<void> _screenshotWebp() async {
-    final videoInfo = videoDetailController.data;
-    final ids = videoInfo.dash!.video!.availableVideoQualities;
-    final video = videoDetailController.findVideoByQa(ids.min);
-
-    String? url = video.baseUrl;
-    if (url == null) return;
-    VideoQuality qa = video.quality;
-
-    final ctr = plPlayerController;
-    final theme = Theme.of(context);
-    final currentPos = ctr.positionInMilliseconds / 1000.0;
-    final duration = ctr.durationInMilliseconds / 1000.0;
-    var segment = (start: currentPos, end: currentPos);
-    final isPlay = ctr.playerStatus.isPlaying;
-    if (isPlay) ctr.pause();
-
-    WebpPreset preset = WebpPreset.def;
-
-    final success =
-        await showAppDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(tr('plugin.pl_player.view.view.text_f0e8757d')),
-            content: StatefulBuilder(
-              builder: (context, update) => SingleChildScrollView(
-                child: Column(
-                  spacing: 12,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TimeRangeEditor(
-                      value: segment,
-                      onChanged: (value) => update(() => segment = value),
-                      currentPosition: () => currentPos,
-                      duration: duration,
-                    ),
-                    ValueMenu(
-                      title: tr(
-                        'plugin.pl_player.view.view.popupmenutext_ee019d75',
-                      ),
-                      value: qa.code,
-                      onSelected: (value) => update(() {
-                        final video = videoDetailController.findVideoByQa(
-                          value,
-                        );
-                        url = video.baseUrl;
-                        qa = video.quality;
-                      }),
-                      itemBuilder: (context) => videoDetailController
-                          .selectableVideoFormats
-                          .map(
-                            (i) => PopupMenuItem(
-                              enabled: ids.contains(i.quality),
-                              value: i.quality,
-                              child: Text(i.newDesc ?? ''),
-                            ),
-                          )
-                          .toList(),
-                      getSelectTitle: (_) => qa.shortDesc,
-                    ),
-                    ValueMenu(
-                      title: tr(
-                        'plugin.pl_player.view.view.popupmenutext_ca8aa903',
-                      ),
-                      value: preset,
-                      onSelected: (value) => update(() {
-                        preset = value;
-                      }),
-                      itemBuilder: (context) => WebpPreset.values
-                          .map(
-                            (i) => PopupMenuItem(value: i, child: Text(i.name)),
-                          )
-                          .toList(),
-                      getSelectTitle: (i) => '${i.name}(${i.desc})',
-                    ),
-                    Text(
-                      tr('plugin.pl_player.view.view.text_b0cf21c5'),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => finishRoute(context),
-                child: Text(
-                  tr('plugin.pl_player.view.view.text_2cd0f3be'),
-                  style: TextStyle(color: theme.colorScheme.outline),
-                ),
-              ),
-              TextButton(
-                onPressed: () {
-                  if (segment.start < segment.end) {
-                    finishRoute(context, true);
-                  }
-                },
-                child: Text(tr('plugin.pl_player.view.view.text_fac2a67a')),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!success) return;
-
-    final progress = signal(0.0);
-    final name =
-        '${ctr.cid}-${segment.start.toStringAsFixed(3)}_${segment.end.toStringAsFixed(3)}.webp';
-    final file = '$tmpDirPath/$name';
-
-    final mpv = MpvConvertWebp(
-      url!,
-      file,
-      segment.start,
-      segment.end,
-      progress: progress,
-      preset: preset,
-    );
-    final future = mpv.convert().whenComplete(
-      () => SmartDialog.dismiss(status: SmartStatus.loading),
-    );
-
-    SmartDialog.showLoading(
-      backType: SmartBackType.normal,
-      builder: (_) => LoadingWidget(
-        progress: progress,
-        msg: tr('plugin.pl_player.view.view.msg_939c2974'),
-      ),
-      onDismiss: () async {
-        if (progress.value < 1.0) {
-          mpv.dispose();
-        }
-        if (await future) {
-          await ImageUtils.saveFileImg(
-            filePath: file,
-            fileName: name,
-          );
-        } else {
-          SmartDialog.showToast(
-            tr('plugin.pl_player.view.view.showtoast_e7d81e90'),
-          );
-        }
-        if (isPlay) ctr.play();
-      },
-    );
-  }
+  Future<void> _screenshotWebp() =>
+      exportVideoClip(context, videoDetailController);
 
   static const _overlaySpacing = 5.0;
   static const _actionItemWidth = 40.0;

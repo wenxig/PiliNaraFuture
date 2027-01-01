@@ -91,6 +91,7 @@ enum Operation {
   maskSegment,
   maskDecode,
   maskOutline,
+  webpEncode,
 }
 
 enum CacheKind {

@@ -2258,7 +2258,7 @@ class PlPlayerController with AudioNormalizationMixin {
   Future<void> pause({bool notify = true, bool isInterrupt = false}) =>
       _pauseDecoder(_session.command(playing: false), isInterrupt: isInterrupt);
 
-  Future<PausePermission?> pauseForWindow() async {
+  Future<PausePermission?> pauseTemporarily() async {
     if (_playerCount == 0 ||
         !playerStatus.isPlaying ||
         _videoPlayerController == null) {

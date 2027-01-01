@@ -26,6 +26,7 @@ import 'package:pilinarafuture/features/chat/application/playback.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/mask/controller.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/presentation/first_frame.dart';
+import 'package:pilinarafuture/features/player/presentation/progress_track.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/features/segments/application/drafts.dart';
@@ -35,6 +36,7 @@ import 'package:pilinarafuture/features/segments/presentation/skip_controls.dart
 import 'package:pilinarafuture/features/subtitles/application/library.dart';
 import 'package:pilinarafuture/features/subtitles/application/session.dart';
 import 'package:pilinarafuture/features/subtitles/data/source.dart';
+import 'package:pilinarafuture/features/video/application/clip.dart';
 import 'package:pilinarafuture/features/video/application/introduction.dart';
 import 'package:pilinarafuture/features/video/application/media_queue.dart';
 import 'package:pilinarafuture/features/video/data/media_page.dart';
@@ -112,7 +114,7 @@ import 'package:pilinarafuture/utils/video_utils.dart';
 
 class VideoDetailController extends ViewModel
     with SegmentPlaybackMixin, RetainedSession
-    implements MiniPlayerSource {
+    implements MiniPlayerSource, ProgressMarkers {
   /// 路由传参
   VideoDetailController(
     this.args, {
@@ -550,7 +552,28 @@ class VideoDetailController extends ViewModel
     );
   }
 
-  Future<void> persistVideoQa(int quality) async {
+  final clipExport = ClipExport();
+
+  void selectVideoQuality(int? quality) {
+    if (!ownsPlayback ||
+        quality == null ||
+        quality == currentVideoQa.peek()?.code ||
+        data.dash?.video?.any((video) => video.id == quality) != true) {
+      return;
+    }
+    final selected = VideoQuality.fromCode(quality);
+    plPlayerController.cacheVideoQa = selected.code;
+    currentVideoQa.value = selected;
+    updatePlayer();
+    SmartDialog.showToast(
+      tr('pages.video.widgets.header_control.showtoast_deaa621e', [
+        selected.desc,
+      ]),
+    );
+    unawaited(_persistVideoQa(quality));
+  }
+
+  Future<void> _persistVideoQa(int quality) async {
     if (plPlayerController.tempPlayerConf) {
       return;
     }
@@ -858,7 +881,8 @@ class VideoDetailController extends ViewModel
     VideoItem? bestVideo;
     int bestIndex = preferCodecs.length;
     for (final video in videoList) {
-      final codecs = video.codecs!;
+      final codecs = video.codecs;
+      if (codecs == null || codecs.isEmpty) continue;
       if (currentCodes.any(codecs.startsWith)) {
         return video;
       }
@@ -1553,7 +1577,9 @@ class VideoDetailController extends ViewModel
     );
   }
 
+  @override
   late final Signal<bool> showVP = signal(prefs.read(K.showViewPointsOverlay));
+  @override
   late final ListSignal<ViewPointSegment> viewPointList = ListSignal(
     <ViewPointSegment>[],
   );
@@ -2060,8 +2086,10 @@ class VideoDetailController extends ViewModel
     }
   }
 
+  @override
   late final Signal<LoadingState<List<double>>?> dmTrend =
       Signal<LoadingState<List<double>>?>(null);
+  @override
   late final Signal<bool> showDmTrendChart = signal(true);
   int _dmTrendTaskId = 0;
 
