@@ -10,7 +10,7 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/video/application/reactions.dart';
 import 'package:pilinarafuture/features/video/domain/episode_path.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/constants.dart';
@@ -38,7 +38,6 @@ import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -121,38 +120,22 @@ class PgcIntroController extends CommonIntroController {
 
   // 获取点赞/投币/收藏状态
   Future<void> queryPgcLikeCoinFav() async {
+    final apply = reactions.read();
+    final video = videoDetailCtr.sourceRevision;
     final result = await VideoHttp.pgcLikeCoinFav(epId: epId);
+    if (disposed || video != videoDetailCtr.sourceRevision) return;
     if (result case Success(:final response)) {
-      final hasLike = response.like == 1;
-      final hasFav = response.favorite == 1;
-      late final stat = pgcItem.stat;
-      if (hasLike) {
-        stat?.like = math.max(1, stat.like);
-      }
-      if (hasFav) {
-        stat?.favorite = math.max(1, stat.favorite);
-      }
-      this.hasLike.value = hasLike;
-      coinNum.value = response.coinNumber!;
-      this.hasFav.value = hasFav;
+      apply((
+        liked: response.like == 1,
+        disliked: false,
+        coins: response.coinNumber ?? 0,
+        saved: response.favorite == 1,
+      ));
+      final stat = pgcItem.stat;
+      if (hasLike.peek()) stat?.like = math.max(1, stat.like);
+      if (hasFav.peek()) stat?.favorite = math.max(1, stat.favorite);
     } else {
       result.toast();
-    }
-  }
-
-  // （取消）点赞
-  @override
-  Future<void> actionLikeVideo() async {
-    if (!isLogin) {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.pgc.controller.showtoast_14a2c5dc'),
-      );
-      return;
-    }
-    final newVal = !hasLike.value;
-    if (await RequestUtils.setVideoLike(bvid, newVal)) {
-      pgcItem.stat?.like += newVal ? 1 : -1;
-      hasLike.value = newVal;
     }
   }
 
@@ -321,6 +304,7 @@ class PgcIntroController extends CommonIntroController {
 
       // 重新获取视频资源
       this.epId = epId;
+      reactions.reset();
 
       _updateEpisodeIndex(cid);
 
@@ -412,51 +396,18 @@ class PgcIntroController extends CommonIntroController {
 
   // 一键三连
   @override
-  Future<void> actionTriple() async {
+  Future<void> actionTriple() {
     feedBack();
-    if (!isLogin) {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.pgc.controller.showtoast_14a2c5dc'),
+    return react(.triple, () async {
+      final result = await VideoHttp.pgcTriple(epId: epId, seasonId: seasonId);
+      return result.mapSuccess(
+        (value) => ReactionReceipt.triple(
+          liked: value.like == 1,
+          saved: value.favorite == 1,
+          paid: value.coin == 1,
+        ),
       );
-      return;
-    }
-    if (hasLike.value && hasCoin && hasFav.value) {
-      // 已点赞、投币、收藏
-      SmartDialog.showToast(
-        tr('pages.video.introduction.pgc.controller.showtoast_d424f8d1'),
-      );
-      return;
-    }
-    final balance = coinBalances.main;
-    final result = await VideoHttp.pgcTriple(epId: epId, seasonId: seasonId);
-    if (!identical(balance, coinBalances.main)) return;
-    if (result case Success(:final response)) {
-      late final stat = pgcItem.stat;
-      if (response.like == 1 && !hasLike.value) {
-        stat?.like++;
-        hasLike.value = true;
-      }
-      if (response.coin == 1 && !hasCoin) {
-        stat?.coin += 2;
-        coinNum.value = 2;
-        balance.spend(2);
-      }
-      if (response.favorite == 1 && !hasFav.value) {
-        stat?.favorite++;
-        hasFav.value = true;
-      }
-      if (!hasCoin) {
-        SmartDialog.showToast(
-          tr('pages.video.introduction.pgc.controller.showtoast_d5ccb826'),
-        );
-      } else {
-        SmartDialog.showToast(
-          tr('pages.video.introduction.pgc.controller.showtoast_dc3a40a6'),
-        );
-      }
-    } else {
-      result.toast();
-    }
+    });
   }
 
   Future<void> queryIsFollowed() async {

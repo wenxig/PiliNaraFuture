@@ -1,26 +1,81 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/video/application/reactions.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/pay_coins/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 mixin TripleMixin {
   bool get favoriteActive;
-  // 是否点赞
-  final Signal<bool> hasLike = signal(false);
-  // 投币数量
-  final Signal<num> coinNum = Signal<num>(0);
-  // 是否投币
+  Object? get reactionOwner => coinTarget;
+  late final reactions = Reactions(
+    owner: () {
+      if (!favoriteActive) return null;
+      final content = reactionOwner;
+      return content == null ? null : (activeAccounts.revision, content);
+    },
+    wallet: () => coinBalances.main,
+    onChange: updateReactions,
+  );
+  Signal<bool> get hasLike => reactions.liked;
+  Signal<num> get coinNum => reactions.given;
+  Signal<bool> get hasFav => reactions.saved;
   bool get hasCoin => coinNum.value != 0;
-  // 是否收藏
-  final Signal<bool> hasFav = signal(false);
-
   bool get hasTriple => hasLike.value && hasCoin && hasFav.value;
+  void updateReactions(ReactionDelta delta);
+
+  Future<void> react(
+    ReactionAction action,
+    Future<LoadingState<ReactionReceipt>> Function() send,
+  ) async {
+    if (!favoriteActive) return;
+    if (!isLogin) {
+      SmartDialog.showToast(
+        tr('pages.video.introduction.ugc.controller.showtoast_14a2c5dc'),
+      );
+      return;
+    }
+    final triple = action == ReactionAction.triple;
+    if (triple && hasTriple) {
+      SmartDialog.showToast(
+        tr('pages.video.introduction.ugc.controller.showtoast_d424f8d1'),
+      );
+      return;
+    }
+    await reactions.send(
+      action,
+      request: send,
+      tripleCoins: triple && copyright == 2 ? 1 : 2,
+      completed: (result) {
+        if (result case Success(:final response)) {
+          final message = response.message;
+          if (triple) {
+            SmartDialog.showToast(
+              hasTriple
+                  ? tr(
+                      'pages.video.introduction.ugc.controller.showtoast_dc3a40a6',
+                    )
+                  : !hasCoin
+                  ? tr(
+                      'pages.video.introduction.ugc.controller.showtoast_d5ccb826',
+                    )
+                  : tr('video.triple.partial'),
+            );
+          } else if (message != null && message.isNotEmpty) {
+            SmartDialog.showToast(message);
+          }
+        } else {
+          result.toast();
+        }
+      },
+    );
+  }
 
   bool get isLogin;
 
@@ -60,12 +115,13 @@ mixin TripleMixin {
           'pages.video.introduction.ugc.widgets.triple_mixin.showtoast_54e5e114',
         ),
       );
-      // return;
     }
 
     _coins.run(
       wallet: () => coinBalances.main,
-      target: () => favoriteActive ? coinTarget : null,
+      target: () => favoriteActive && coinTarget != null
+          ? (activeAccounts.revision, coinTarget)
+          : null,
       read: _offer,
       choose: (offer) => chooseCoins(context, offer),
       send: sendCoins,

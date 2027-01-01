@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -11,7 +12,6 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/audio/application/playback.dart';
@@ -21,6 +21,7 @@ import 'package:pilinarafuture/features/audio/data/playlist.dart';
 import 'package:pilinarafuture/features/audio/data/stream.dart';
 import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
+import 'package:pilinarafuture/features/video/application/reactions.dart';
 import 'package:pilinarafuture/features/video/presentation/reactions.dart';
 import 'package:pilinarafuture/grpc/audio.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
@@ -289,9 +290,11 @@ class AudioController extends ViewModel
 
   void _updateCurrItem(DetailItem item) {
     audioItem.value = item;
-    hasLike.value = item.stat.hasLike_7;
-    coinNum.value = item.stat.hasCoin_8 ? 2 : 0;
-    hasFav.value = item.stat.hasFav;
+    reactions.reset(
+      like: item.stat.hasLike_7,
+      coins: item.stat.hasCoin_8 ? 2 : 0,
+      favorite: item.stat.hasFav,
+    );
     mediaSystem?.controls.publish(
       _mediaOwner.listenTrack(item, queue.current.part.toInt()),
     );
@@ -459,76 +462,41 @@ class AudioController extends ViewModel
   }
 
   @override
-  Future<void> actionLikeVideo() async {
-    if (!isLogin) {
-      SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
-      return;
-    }
-    final newVal = !hasLike.value;
-    final res = await AudioGrpc.audioThumbUp(
+  Future<void> actionLikeVideo() => react(.like, () async {
+    final next = !hasLike.peek();
+    final result = await AudioGrpc.audioThumbUp(
       oid: oid,
       subId: subId,
       itemType: itemType,
-      type: newVal
-          ? ThumbUpReq_ThumbType.LIKE
-          : ThumbUpReq_ThumbType.CANCEL_LIKE,
+      type: next ? ThumbUpReq_ThumbType.LIKE : ThumbUpReq_ThumbType.CANCEL_LIKE,
     );
-    if (res case Success(:final response)) {
-      hasLike.value = newVal;
-      try {
-        audioItem.value!.stat
-          ..hasLike_7 = newVal
-          ..like += newVal ? 1 : -1;
-        audioItem.notifyMutation();
-      } catch (_) {}
-      SmartDialog.showToast(response.message);
-    } else {
-      res.toast();
-    }
-  }
+    return result.mapSuccess(
+      (value) => ReactionReceipt(like: next, message: value.message),
+    );
+  });
 
   @override
-  Future<void> actionTriple() async {
-    if (!isLogin) {
-      SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
-      return;
-    }
-    final balance = coinBalances.main;
-    final res = await AudioGrpc.audioTripleLike(
+  Future<void> actionTriple() => react(.triple, () async {
+    final result = await AudioGrpc.audioTripleLike(
       oid: oid,
       subId: subId,
       itemType: itemType,
     );
-    if (!identical(balance, coinBalances.main)) return;
-    if (res case Success(:final response)) {
-      hasLike.value = true;
-      if (response.coinOk && !hasCoin) {
-        coinNum.value = 2;
-        balance.spend(2);
-        try {
-          audioItem.value!.stat
-            ..hasCoin_8 = true
-            ..coin += 2;
-          audioItem.notifyMutation();
-        } catch (_) {}
-      }
-      hasFav.value = true;
-      if (!hasCoin) {
-        SmartDialog.showToast(tr('pages.audio.controller.showtoast_d5ccb826'));
-      } else {
-        SmartDialog.showToast(tr('pages.audio.controller.showtoast_dc3a40a6'));
-      }
-    } else {
-      res.toast();
-    }
-  }
+    return result.mapSuccess(
+      (value) => ReactionReceipt.triple(
+        liked: value.thumbOk,
+        saved: value.favOk,
+        paid: value.coinOk,
+        message: value.message,
+      ),
+    );
+  });
 
   @override
   int get copyright => audioItem.value?.arc.copyright ?? 1;
 
   @override
-  Object? get coinTarget =>
-      audioItem.peek() == null ? null : (oid, itemType, subId.firstOrNull);
+  Object? get coinTarget => audioItem.peek() == null ? null : queue.current;
 
   @override
   Future<LoadingState<void>> sendCoins(CoinChoice choice) =>
@@ -546,18 +514,7 @@ class AudioController extends ViewModel
       res.toast();
       return;
     }
-    final updateLike = !hasLike.peek() && choice.like;
-    final stat = audioItem.peek()!.stat
-      ..hasCoin_8 = true
-      ..coin += choice.count;
-    if (updateLike) {
-      hasLike.value = true;
-      stat
-        ..hasLike_7 = true
-        ..like += 1;
-    }
-    coinNum.value += choice.count;
-    audioItem.notifyMutation();
+    reactions.paid(choice.count, like: choice.like);
   }
 
   void showReply() {
@@ -688,13 +645,21 @@ class AudioController extends ViewModel
   @override
   bool get favoriteActive => !disposed;
   @override
-  void updateFavCount(int count) {
-    try {
-      audioItem.value!.stat
-        ..hasFav = count > 0
-        ..favourite += count;
-      audioItem.notifyMutation();
-    } catch (_) {}
+  void updateFavCount(int count) => reactions.favorite(count > 0);
+
+  @override
+  void updateReactions(ReactionDelta delta) {
+    final item = audioItem.peek();
+    if (item == null) return;
+    final stat = item.ensureStat();
+    stat
+      ..hasFav = hasFav.peek()
+      ..favourite = max(0, stat.favourite + delta.favorites)
+      ..hasLike_7 = hasLike.peek()
+      ..like = max(0, stat.like + delta.likes)
+      ..hasCoin_8 = hasCoin
+      ..coin += delta.coins;
+    audioItem.notifyMutation();
   }
 
   @override

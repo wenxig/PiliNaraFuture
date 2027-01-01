@@ -1,4 +1,5 @@
 import 'dart:async' show FutureOr, Timer;
+import 'dart:math';
 
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
+import 'package:pilinarafuture/features/video/application/reactions.dart';
 import 'package:pilinarafuture/features/video/presentation/reactions.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -60,16 +62,38 @@ abstract class CommonIntroController extends ViewModel
   }
 
   @override
-  late final isLogin = activeAccounts.main.isLogin;
+  bool get isLogin => activeAccounts.main.isLogin;
 
   StatDetail? getStat();
 
   @override
   bool get favoriteActive => !disposed;
   @override
-  void updateFavCount(int count) {
-    getStat()?.favorite += count;
+  void updateFavCount(int count) => reactions.favorite(count > 0);
+
+  @override
+  void updateReactions(ReactionDelta delta) {
+    final stat = getStat();
+    if (stat == null) return;
+    stat
+      ..like = max(0, stat.like + delta.likes)
+      ..favorite = max(0, stat.favorite + delta.favorites)
+      ..coin += delta.coins;
   }
+
+  @override
+  void actionLikeVideo() => react(.like, () async {
+    final next = !hasLike.peek();
+    final result = await VideoHttp.likeVideo(bvid: bvid, type: next);
+    return result.mapSuccess(
+      (value) => ReactionReceipt(
+        like: next,
+        message: next
+            ? value
+            : tr('pages.video.introduction.ugc.controller.showtoast_341f41d6'),
+      ),
+    );
+  });
 
   final Signal<VideoDetailData> videoDetail = signal(VideoDetailData());
 
@@ -166,7 +190,12 @@ abstract class CommonIntroController extends ViewModel
   }
 
   @override
-  Object? get coinTarget => getStat() == null ? null : (bvid, cid.peek());
+  Object? get reactionOwner => videoDetailCtr.sourceRevision;
+
+  @override
+  Object? get coinTarget => reactionOwner == null || getStat() == null
+      ? null
+      : videoDetailCtr.sourceRevision;
 
   @override
   Future<LoadingState<void>> sendCoins(CoinChoice choice) =>
@@ -180,17 +209,10 @@ abstract class CommonIntroController extends ViewModel
   @override
   void showCoinResult(CoinChoice choice, LoadingState<void> res) {
     if (res.isSuccess) {
-      final stat = getStat()!;
-      final coin = choice.count;
       SmartDialog.showToast(
         tr('pages.common.common_intro_controller.showtoast_b95df5a5'),
       );
-      coinNum.value += coin;
-      stat.coin += coin;
-      if (choice.like && !hasLike.value) {
-        stat.like++;
-        hasLike.value = true;
-      }
+      reactions.paid(choice.count, like: choice.like);
     } else {
       res.toast();
     }

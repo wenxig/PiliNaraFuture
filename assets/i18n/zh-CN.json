@@ -4703,6 +4703,7 @@
   "video.tab.offline": "离线视频",
   "video.tab.playlist": "播放列表",
   "video.tab.related": "相关视频",
+  "video.triple.partial": "三连未全部成功，请查看各按钮状态",
   "settings.background.help": "视频未铺满屏幕时，使用模糊封面或纯黑色填充留白。",
   "settings.enableShowLiveDanmaku.help": "控制「直播弹幕开关」是否启用。",
   "settings.showDynActionBar.help": "控制「动态/专栏详情页展示底部操作栏」是否启用。",

@@ -320,6 +320,7 @@ class VideoDetailController extends ViewModel
   int? _playInfoMid;
   bool _initialProgressSelected = false;
   int _sourceRevision = 0;
+  int get sourceRevision => _sourceRevision;
   Duration? playedTime;
   Object? _audioOrigin;
   Duration? _pendingAudioSyncPosition;

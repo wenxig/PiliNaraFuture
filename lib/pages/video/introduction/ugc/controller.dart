@@ -10,10 +10,10 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/latest_intent.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
+import 'package:pilinarafuture/features/video/application/reactions.dart';
 import 'package:pilinarafuture/features/video/domain/directory.dart';
 import 'package:pilinarafuture/features/video/domain/episode_path.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
@@ -42,7 +42,6 @@ import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class UgcIntroController extends CommonIntroController with ReloadMixin {
@@ -58,7 +57,16 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   late final MapSignal staffRelations = MapSignal({});
 
   // 是否点踩
-  final Signal<bool> hasDislike = signal(false);
+  Signal<bool> get hasDislike => reactions.disliked;
+  // Switching parts preserves the upload's reactions. Returning to the
+  // same upload after a different video starts a new interaction session.
+  int _upload = 0;
+  bool _awaitingUpload = false;
+  @override
+  Object? get reactionOwner {
+    final detail = videoDetail.peek();
+    return !_awaitingUpload && detail.bvid == bvid ? (detail, _upload) : null;
+  }
 
   late final showArgueMsg = Pref.showArgueMsg;
   late final enableAi = Pref.enableAi;
@@ -127,6 +135,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
         cid.peek(),
         previous: directory.peek(),
       );
+      _awaitingUpload = false;
       videoDetail.value = response;
       _directory.value = updated;
       status.value = true;
@@ -206,125 +215,54 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   }
 
   Future<void> queryAllStatus() async {
+    final apply = reactions.read();
+    final detail = videoDetail.peek();
     final result = await VideoHttp.videoRelation(bvid: bvid);
+    if (disposed ||
+        !identical(detail, videoDetail.peek()) ||
+        detail.bvid != bvid) {
+      return;
+    }
     if (result case Success(:final response)) {
-      late final stat = videoDetail.value.stat;
-      if (response.like!) {
-        stat?.like = math.max(1, stat.like);
-      }
-      if (response.favorite!) {
-        stat?.favorite = math.max(1, stat.favorite);
-      }
-      hasLike.value = response.like!;
-      hasDislike.value = response.dislike!;
-      coinNum.value = response.coin!;
-      hasFav.value = response.favorite!;
+      apply((
+        liked: response.like ?? false,
+        disliked: response.dislike ?? false,
+        coins: response.coin ?? 0,
+        saved: response.favorite ?? false,
+      ));
+      final stat = detail.stat;
+      if (hasLike.peek()) stat?.like = math.max(1, stat.like);
+      if (hasFav.peek()) stat?.favorite = math.max(1, stat.favorite);
     }
   }
 
-  // 一键三连
   @override
-  Future<void> actionTriple() async {
+  Future<void> actionTriple() {
     feedBack();
-    if (!isLogin) {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_14a2c5dc'),
+    return react(.triple, () async {
+      final result = await VideoHttp.ugcTriple(bvid: bvid);
+      return result.mapSuccess(
+        (value) => ReactionReceipt.triple(
+          liked: value.like == true,
+          saved: value.fav == true,
+          paid: value.coin == true,
+        ),
       );
-      return;
-    }
-    if (hasLike.value && hasCoin && hasFav.value) {
-      // 已点赞、投币、收藏
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_d424f8d1'),
-      );
-      return;
-    }
-    final balance = coinBalances.main;
-    final result = await VideoHttp.ugcTriple(bvid: bvid);
-    if (!identical(balance, coinBalances.main)) return;
-    if (result case Success(:final response)) {
-      late final stat = videoDetail.value.stat;
-      if (response.like == true && !hasLike.value) {
-        stat?.like++;
-        hasLike.value = true;
-      }
-      if (response.coin == true && !hasCoin) {
-        stat?.coin += 2;
-        coinNum.value = 2;
-        balance.spend(2);
-      }
-      if (response.fav == true && !hasFav.value) {
-        stat?.favorite++;
-        hasFav.value = true;
-      }
-      hasDislike.value = false;
-      if (!hasCoin) {
-        SmartDialog.showToast(
-          tr('pages.video.introduction.ugc.controller.showtoast_d5ccb826'),
-        );
-      } else {
-        SmartDialog.showToast(
-          tr('pages.video.introduction.ugc.controller.showtoast_dc3a40a6'),
-        );
-      }
-    } else {
-      result.toast();
-    }
+    });
   }
 
-  // （取消）点赞
-  @override
-  Future<void> actionLikeVideo() async {
-    if (!isLogin) {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_14a2c5dc'),
-      );
-      return;
-    }
-    if (videoDetail.value.stat == null) {
-      return;
-    }
-    final newVal = !hasLike.value;
-    if (await RequestUtils.setVideoLike(bvid, newVal)) {
-      videoDetail.value.stat?.like += newVal ? 1 : -1;
-      hasLike.value = newVal;
-      if (newVal) {
-        hasDislike.value = false;
-      }
-    }
-  }
-
-  Future<void> actionDislikeVideo() async {
-    if (!isLogin) {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_14a2c5dc'),
-      );
-      return;
-    }
-    final res = await VideoHttp.dislikeVideo(
-      bvid: bvid,
-      type: !hasDislike.value,
+  Future<void> actionDislikeVideo() => react(.dislike, () async {
+    final next = !hasDislike.peek();
+    final result = await VideoHttp.dislikeVideo(bvid: bvid, type: next);
+    return result.mapSuccess(
+      (_) => ReactionReceipt(
+        dislike: next,
+        message: next
+            ? tr('pages.video.introduction.ugc.controller.showtoast_9ebeb188')
+            : tr('pages.video.introduction.ugc.controller.showtoast_65096626'),
+      ),
     );
-    if (res.isSuccess) {
-      if (!hasDislike.value) {
-        SmartDialog.showToast(
-          tr('pages.video.introduction.ugc.controller.showtoast_9ebeb188'),
-        );
-        hasDislike.value = true;
-        if (hasLike.value) {
-          videoDetail.value.stat?.like--;
-          hasLike.value = false;
-        }
-      } else {
-        SmartDialog.showToast(
-          tr('pages.video.introduction.ugc.controller.showtoast_65096626'),
-        );
-        hasDislike.value = false;
-      }
-    } else {
-      res.toast();
-    }
-  }
+  });
 
   @override
   int get copyright => videoDetail.value.copyright ?? 1;
@@ -471,6 +409,9 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       videoDetailCtr.queryVideoUrl();
 
       if (lastBvid != bvid) {
+        _upload++;
+        _awaitingUpload = true;
+        reactions.reset();
         reload = true;
         aiConclusionResult = null;
         videoDetailCtr.clearChat();

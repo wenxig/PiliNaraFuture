@@ -10,6 +10,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/audio/application/source.dart';
+import 'package:pilinarafuture/features/video/application/reactions.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
     show PlaylistSource, PlaylistResp, DetailItem, PlayItem;
 import 'package:pilinarafuture/http/client.dart';
@@ -232,6 +233,52 @@ void main() {
     audioUrl: 'https://test.invalid/initial',
     origin: (volume: null, position: position),
     start: const Duration(seconds: 33),
+  );
+
+  testWidgets(
+    'audio receipts update the selected row even if it had no statistics, and expire on track change',
+    (tester) async {
+      await mountApp(tester);
+      final decoder = _FakePlayer();
+      final list = PlaylistResp(
+        list: [
+          for (final id in [1, 2])
+            DetailItem(item: PlayItem(oid: Int64(id), itemType: 2)),
+        ],
+      );
+      final controller = AudioController(
+        request((_) {}),
+        createPlayer: () async => decoder,
+        read: (_) async => Success(list),
+        resolve: (_) async =>
+            const Success(ListenSource('https://test.invalid/next')),
+      )..start();
+      await tester.pump();
+      expect(list.list.first.hasStat(), isFalse);
+      controller.reactions.paid(1, like: true);
+      controller.updateFavCount(1);
+      expect(list.list.first.stat.like, 1);
+      expect(list.list.first.stat.coin, 1);
+      expect(list.list.first.stat.favourite, 1);
+      expect(list.list.first.stat.hasFav, isTrue);
+      final pending = Completer<LoadingState<ReactionReceipt>>();
+      final response = controller.reactions.send(
+        .like,
+        request: () => pending.future,
+        completed: (_) => fail('stale'),
+      );
+      controller.playNext();
+      await tester.pump();
+      expect(controller.oid, Int64(2));
+      pending.complete(const Success(ReactionReceipt(like: false)));
+      await response;
+      expect(list.list.first.stat.like, 1);
+      expect(list.list.last.stat.like, 0);
+      expect(controller.hasLike.value, isFalse);
+      expect(controller.hasFav.value, isFalse);
+      controller.dispose();
+      await tester.pump();
+    },
   );
 
   testWidgets(

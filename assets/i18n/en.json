@@ -4703,6 +4703,7 @@
   "video.tab.offline": "Offline videos",
   "video.tab.playlist": "Playlist",
   "video.tab.related": "Related videos",
+  "video.triple.partial": "Some actions didn’t go through. Check the highlighted buttons.",
   "settings.background.help": "Fill empty space around videos with a blurred cover or solid black.",
   "settings.enableShowLiveDanmaku.help": "Show danmaku during live streams.",
   "settings.showDynActionBar.help": "Keep actions within reach at the bottom of posts and articles.",
