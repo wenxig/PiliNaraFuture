@@ -1,13 +1,13 @@
 import 'dart:async' show StreamSubscription, Timer;
 import 'dart:math' as math;
 
-import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/segments/presentation/details.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
@@ -343,32 +343,31 @@ mixin BlockMixin {
   }
 
   void onAddItem(Object item) {
-    if (listData.contains(item)) return;
+    if (_segmentsClosed || listData.contains(item)) return;
     listData.insert(0, item);
-    listKey.currentState?.insertItem(0);
+    listKey.currentState?.insertItem(0, duration: _promptMotion);
     _skipTimer ??= Timer.periodic(const Duration(seconds: 4), (_) {
       if (listData.isNotEmpty) {
-        onRemoveItem(listData.length - 1, listData.last);
+        onRemoveItem(listData.last);
       }
     });
   }
 
-  void onRemoveItem(int index, Object item) {
-    EasyThrottle.throttle(
-      'onRemoveItem',
-      const Duration(milliseconds: 500),
-      () {
-        try {
-          listData.removeAt(index);
-          if (listData.isEmpty) {
-            stopSkipTimer();
-          }
-          listKey.currentState?.removeItem(
-            index,
-            (context, animation) => buildItem(item, animation),
-          );
-        } catch (_) {}
-      },
+  Duration get _promptMotion =>
+      AppMotion.reduced ? Duration.zero : AppMotion.layout;
+
+  void onRemoveItem(Object item) {
+    if (_segmentsClosed) return;
+    final index = listData.indexWhere(
+      (candidate) => identical(candidate, item),
+    );
+    if (index < 0) return;
+    listData.removeAt(index);
+    if (listData.isEmpty) stopSkipTimer();
+    listKey.currentState?.removeItem(
+      index,
+      (context, animation) => IgnorePointer(child: buildItem(item, animation)),
+      duration: _promptMotion,
     );
   }
 

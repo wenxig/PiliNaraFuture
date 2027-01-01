@@ -906,7 +906,7 @@ class VideoDetailController extends ViewModel
           child: GestureDetector(
             onHorizontalDragUpdate: (DragUpdateDetails details) {
               if (details.delta.dx < 0) {
-                onRemoveItem(listData.indexOf(item), item);
+                onRemoveItem(item);
               }
             },
             child: SearchText(
@@ -939,10 +939,10 @@ class VideoDetailController extends ViewModel
                       tr('pages.video.controller.showtoast_eda742d0'),
                     );
                   }
-                  onRemoveItem(listData.indexOf(item), item);
+                  onRemoveItem(item);
                 } else if (item is SegmentModel) {
                   onSkip(item);
-                  onRemoveItem(listData.indexOf(item), item);
+                  onRemoveItem(item);
                 }
               },
             ),
@@ -2506,7 +2506,7 @@ class VideoDetailController extends ViewModel
       if (plPlayerController.enableBlock) {
         if (listData.lastOrNull case final SegmentModel item) {
           onSkip(item);
-          onRemoveItem(listData.indexOf(item), item);
+          onRemoveItem(item);
           return true;
         }
       }

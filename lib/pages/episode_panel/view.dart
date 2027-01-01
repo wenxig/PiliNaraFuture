@@ -1,5 +1,4 @@
 import 'package:collection/collection.dart';
-import 'package:easy_debounce/easy_debounce.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -42,6 +41,7 @@ import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/page.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/runtime/debounce.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
@@ -117,6 +117,8 @@ class EpisodePanelState extends State<EpisodePanel>
     _reverse = value;
   }
 
+  late final _change = Debouncer<VoidCallback>((select) => select());
+
   void _tabListener() {
     _rxTabIndex.value = _tabController!.index;
   }
@@ -166,6 +168,7 @@ class EpisodePanelState extends State<EpisodePanel>
 
     final itemIndex = _itemIndex();
     final itemIndexChanged = _lastItemIndex != itemIndex;
+    if (tabIndexChanged || itemIndexChanged) _change.cancel();
     _lastItemIndex = itemIndex;
 
     _syncEpisodes(tabIndex);
@@ -351,6 +354,7 @@ class EpisodePanelState extends State<EpisodePanel>
 
   @override
   void dispose() {
+    _change.dispose();
     _tabController
       ?..removeListener(_tabListener)
       ..dispose();
@@ -582,10 +586,11 @@ class EpisodePanelState extends State<EpisodePanel>
           type: .transparency,
           child: InkWell(
             onTap: () {
-              if (isCurrItem) return;
-              EasyDebounce.debounce(
-                'onChangeEpisode',
-                const Duration(milliseconds: 200),
+              if (isCurrItem) {
+                _change.cancel();
+                return;
+              }
+              _change.schedule(
                 () => _onChangeEpisode(tabIndex, index, episode, title),
               );
             },

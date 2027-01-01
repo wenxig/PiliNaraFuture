@@ -3,7 +3,6 @@ import 'dart:async' show StreamSubscription, Timer;
 import 'package:battery_plus/battery_plus.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:collection/collection.dart';
-import 'package:easy_debounce/easy_throttle.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -56,6 +55,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show NativePlayer;
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
+import 'package:pilinarafuture/runtime/throttle.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart'
     show shutdownTimerService, ShutdownPanel;
 import 'package:pilinarafuture/settings/settings.dart';
@@ -198,11 +198,18 @@ mixin TimeBatteryMixin<T extends StatefulWidget> on State<T> {
         )
       : Pref.showBatteryLevel;
 
+  final _batteryRead = Throttle(const Duration(seconds: 30));
+  int _readRevision = 0;
   Future<void> _updateBatteryInfo([BatteryState? state]) async {
+    if (state == null && !_batteryRead.tryAcquire()) return;
+    final revision = ++_readRevision;
     try {
       final batteryState = state ?? await _battery.batteryState;
       final batteryLevel = await _battery.batteryLevel;
-      if (mounted && _showCurrTime && _showBatteryLevel) {
+      if (mounted &&
+          revision == _readRevision &&
+          _showCurrTime &&
+          _showBatteryLevel) {
         _batteryInfo.value = _BatteryInfo(
           level: batteryLevel,
           state: batteryState,
@@ -227,6 +234,8 @@ mixin TimeBatteryMixin<T extends StatefulWidget> on State<T> {
   }
 
   void stopBatteryInfoListener() {
+    _readRevision++;
+    _batteryRead.reset();
     _batterySubscription?.cancel();
     _batterySubscription = null;
   }
@@ -236,16 +245,7 @@ mixin TimeBatteryMixin<T extends StatefulWidget> on State<T> {
       stopBatteryInfoListener();
       return;
     }
-    if (_startBatteryInfoListenerIfNeeded()) return;
-    if (_batteryInfo.value == null) {
-      _updateBatteryInfo();
-      return;
-    }
-    EasyThrottle.throttle(
-      'updateBatteryInfo$hashCode',
-      const Duration(seconds: 30),
-      _updateBatteryInfo,
-    );
+    if (!_startBatteryInfoListenerIfNeeded()) _updateBatteryInfo();
   }
 
   Widget _batteryStatusIcon(_BatteryInfo batteryInfo) {

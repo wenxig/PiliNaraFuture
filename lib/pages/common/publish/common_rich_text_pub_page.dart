@@ -1,6 +1,5 @@
 import 'dart:io' show File;
 
-import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -233,22 +232,18 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     }
   }
 
-  void onPickImageThrottle([VoidCallback? callback]) {
-    EasyThrottle.throttle(
-      'imagePicker',
-      const Duration(milliseconds: 500),
-      () => _onPickImage(callback),
-    );
-  }
+  bool _picking = false;
 
-  Future<void> _onPickImage([VoidCallback? callback]) async {
+  Future<void> pickImages([VoidCallback? callback]) async {
+    if (_picking || !mounted) return;
+    _picking = true;
     try {
       final pickedFiles = await imagePicker.pickMultiImage(
         limit: limit,
         imageQuality: 100,
         requestFullMetadata: false,
       );
-      if (pickedFiles.isNotEmpty) {
+      if (mounted && pickedFiles.isNotEmpty) {
         for (int i = 0; i < pickedFiles.length; i++) {
           if (imageList.length == limit) {
             SmartDialog.showToast(
@@ -265,7 +260,9 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
         callback?.call();
       }
     } catch (e) {
-      SmartDialog.showToast(e.toString());
+      if (mounted) SmartDialog.showToast(e.toString());
+    } finally {
+      _picking = false;
     }
   }
 

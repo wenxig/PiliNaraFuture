@@ -103,6 +103,23 @@ class _TestBlockController with BlockMixin {
 
 void main() {
   test(
+    'removal belongs to one prompt and cannot suppress a neighbouring prompt',
+    () {
+      final player = _FakePlayer();
+      addTearDown(player.close);
+      final block = _TestBlockController(player, _FakeBlockConfig());
+      final first = Object(), second = Object();
+      block.listData.addAll([first, second]);
+      block
+        ..onRemoveItem(first)
+        ..onRemoveItem(first);
+      expect(block.listData, [second]);
+      block.onRemoveItem(second);
+      expect(block.listData, isEmpty);
+    },
+  );
+
+  test(
     'triggers millisecond-accurate skip within the same whole second',
     () async {
       final player = _FakePlayer();

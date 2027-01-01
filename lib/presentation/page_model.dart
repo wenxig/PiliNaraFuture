@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/widgets.dart' show GlobalKey, ScrollController;
 
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -10,6 +9,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/presentation/refresh.dart' show AppRefreshState;
 import 'package:pilinarafuture/presentation/refresh_tabs.dart';
+import 'package:pilinarafuture/runtime/throttle.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
@@ -27,11 +27,12 @@ mixin ScrollOrRefreshMixin implements RefreshTarget {
 
   GlobalKey<AppRefreshState>? get refreshKey => null;
 
-  String get topOrRefreshThrottleKey =>
-      'topOrRefresh_${identityHashCode(this)}';
+  bool get disposed;
+  final _topOrRefresh = Throttle();
+  final _topAndRefresh = Throttle();
 
-  String get topAndRefreshThrottleKey =>
-      'topAndRefresh_${identityHashCode(this)}';
+  bool beginRefresh({required bool scrollFirst}) =>
+      !disposed && (scrollFirst ? _topAndRefresh : _topOrRefresh).tryAcquire();
 
   @override
   Future<void> animateToTop() => scrollController.animToTop();
@@ -40,17 +41,15 @@ mixin ScrollOrRefreshMixin implements RefreshTarget {
 
   @override
   void toTopAndRefresh() {
-    EasyThrottle.throttle(
-      topAndRefreshThrottleKey,
-      const Duration(milliseconds: 500),
-      () async {
-        if (scrollController.hasClients &&
-            scrollController.position.pixels != 0) {
-          await animateToTop();
-        }
-        await showRefresh();
-      },
-    );
+    if (!beginRefresh(scrollFirst: true)) return;
+    _scrollThenRefresh();
+  }
+
+  Future<void> _scrollThenRefresh() async {
+    if (scrollController.hasClients && scrollController.position.pixels != 0) {
+      await animateToTop();
+    }
+    if (!disposed) await showRefresh();
   }
 
   @override
@@ -60,11 +59,7 @@ mixin ScrollOrRefreshMixin implements RefreshTarget {
   void toTopOrRefresh() {
     if (scrollController.hasClients) {
       if (scrollController.position.pixels == 0) {
-        EasyThrottle.throttle(
-          topOrRefreshThrottleKey,
-          const Duration(milliseconds: 500),
-          showRefresh,
-        );
+        if (beginRefresh(scrollFirst: false)) showRefresh();
       } else {
         animateToTop();
       }
@@ -75,7 +70,6 @@ mixin ScrollOrRefreshMixin implements RefreshTarget {
 /// Shared request state for list and single-object pages. The view owner
 /// decides when the query ends. Disposing closes and invalidates the slot.
 mixin PageQuery<R, T> on RefreshImplMixin {
-  bool get disposed;
   @override
   final ScrollController scrollController = ScrollController();
 

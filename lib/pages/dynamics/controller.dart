@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:easy_debounce/easy_throttle.dart';
 import 'package:material_ui/material_ui.dart'
     show TabController, TickerProvider;
 
@@ -137,11 +136,7 @@ class DynamicsController extends DetailPageModel<FollowUpModel, FollowUpModel>
             scrollController.position.pixels != 0) {
           scrollController.animToTop();
         }
-        EasyThrottle.throttle(
-          topOrRefreshThrottleKey,
-          const Duration(milliseconds: 500),
-          showRefresh,
-        );
+        if (beginRefresh(scrollFirst: false)) showRefresh();
       } else {
         animateToTop();
       }
@@ -152,23 +147,17 @@ class DynamicsController extends DetailPageModel<FollowUpModel, FollowUpModel>
 
   @override
   void toTopAndRefresh() {
-    EasyThrottle.throttle(
-      topAndRefreshThrottleKey,
-      const Duration(milliseconds: 500),
-      () async {
-        final ctr = controller;
-        final shouldScrollChild =
-            ctr?.scrollController.hasClients == true &&
-            ctr!.scrollController.position.pixels != 0;
-        final shouldScrollParent =
-            scrollController.hasClients &&
-            scrollController.position.pixels != 0;
-        if (shouldScrollChild || shouldScrollParent) {
-          await animateToTop();
-        }
-        await _showRefreshFor(ctr);
-      },
-    );
+    if (beginRefresh(scrollFirst: true)) _refreshVisiblePane(controller);
+  }
+
+  Future<void> _refreshVisiblePane(DynamicsTabController? ctr) async {
+    final shouldScrollChild =
+        ctr?.scrollController.hasClients == true &&
+        ctr!.scrollController.position.pixels != 0;
+    final shouldScrollParent =
+        scrollController.hasClients && scrollController.position.pixels != 0;
+    if (shouldScrollChild || shouldScrollParent) await animateToTop();
+    if (!disposed && identical(ctr, controller)) await _showRefreshFor(ctr);
   }
 
   @override

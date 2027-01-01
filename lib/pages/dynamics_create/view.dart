@@ -323,7 +323,7 @@ class _CreateDynPanelState extends PostEditor<CreateDynPanel> {
                 color: theme.colorScheme.secondaryContainer,
                 child: InkWell(
                   borderRadius: Style.mdRadius,
-                  onTap: () => onPickImageThrottle(() {
+                  onTap: () => pickImages(() {
                     if (imageList.isNotEmpty && !enablePublish.value) {
                       enablePublish.value = true;
                     }

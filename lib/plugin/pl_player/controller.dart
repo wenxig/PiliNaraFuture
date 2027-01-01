@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
 import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
@@ -49,6 +48,7 @@ import 'package:pilinarafuture/playback/audio_filters.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/recovery.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/auto_audio_only_state.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
@@ -212,6 +212,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late DataSource dataSource;
   Media? _lastBackupMedia;
   int _backupSourceIndex = 0;
+  final _recovery = PlaybackRecovery();
   Stopwatch? _startupTimer;
   Stopwatch? _bufferingTimer;
   TraceSpan? _bufferingSpan;
@@ -1381,6 +1382,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       _videoType = nextVideoType;
       this.width = width;
       this.height = height;
+      _recovery.reset();
       this.dataSource = dataSource;
       _startupTimer = null;
       _endBuffering(Outcome.cancelled);
@@ -1945,7 +1947,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           if (event.startsWith('tcp: ffurl_read returned ') ||
               event.startsWith("Failed to open https://") ||
               event.startsWith("Can not open external file https://")) {
-            Timer(const Duration(milliseconds: 3000), refreshPlayer);
+            _recovery.schedule(.live, refreshPlayer);
           }
           return;
         }
@@ -1980,7 +1982,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
             event.startsWith('tcp: ffurl_read returned ')) {
           if (failedSource is NetworkSource && hasBackups) {
             final failedAttempt = _backupSourceIndex;
-            Timer(const Duration(seconds: 1), () {
+            _recovery.schedule(.backup, () {
               if (identical(dataSource, failedSource) &&
                   _backupSourceIndex == failedAttempt &&
                   buffered.value == 0 &&
@@ -1991,26 +1993,16 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
             });
             return;
           }
-          EasyThrottle.throttle(
-            'controllerStream.error.listen',
-            const Duration(milliseconds: 10000),
-            () => Timer(const Duration(milliseconds: 3000), () {
-              // if (kDebugMode) {
-              //   debugPrint("isBuffering.value: ${isBuffering.value}");
-              // }
-              // if (kDebugMode) {
-              //   debugPrint("_buffered.value: ${_buffered.value}");
-              // }
-              if (identical(dataSource, failedSource) &&
-                  isBuffering.value &&
-                  buffered.value == 0) {
-                final (message, displayTime) = VideoUtils.openFailureHint();
-                SmartDialog.showToast(message, displayTime: displayTime);
-                PlaybackDiagnostics.record('重试当前 CDN');
-                refreshPlayer();
-              }
-            }),
-          );
+          _recovery.schedule(.retry, () {
+            if (identical(dataSource, failedSource) &&
+                isBuffering.value &&
+                buffered.value == 0) {
+              final (message, displayTime) = VideoUtils.openFailureHint();
+              SmartDialog.showToast(message, displayTime: displayTime);
+              PlaybackDiagnostics.record('重试当前 CDN');
+              refreshPlayer();
+            }
+          });
         } else if (event.startsWith('Could not open codec')) {
           SmartDialog.showToast(
             tr('plugin.pl_player.controller.showtoast_d8ad2c95', [event]),
@@ -2033,6 +2025,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   /// 移除事件监听
   void _removeListeners() {
+    _recovery.reset();
     _subscriptions?.forEach((e) => e.cancel());
     _subscriptions?.clear();
     _subscriptions = null;
