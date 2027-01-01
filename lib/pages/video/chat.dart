@@ -17,7 +17,11 @@ final class DetailChat implements ChatPlayback {
   @override
   int get durationSeconds => video.plPlayerController.duration.value;
   @override
-  String? get subtitleUrl => video.subtitles.firstOrNull?.subtitleUrl;
+  String? get subtitleUrl => video.subtitles
+      .map((track) => track.subtitleUrl)
+      .whereType<String>()
+      .where((url) => url.isNotEmpty)
+      .firstOrNull;
   bool get _hasParts => video.isUgc && !video.isFileSource;
   @override
   VideoDetailData? get details =>

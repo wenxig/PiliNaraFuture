@@ -29,6 +29,7 @@ import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/features/segments/application/drafts.dart';
 import 'package:pilinarafuture/features/segments/application/preview.dart';
 import 'package:pilinarafuture/features/subtitles/application/library.dart';
+import 'package:pilinarafuture/features/subtitles/application/session.dart';
 import 'package:pilinarafuture/features/subtitles/data/source.dart';
 import 'package:pilinarafuture/features/video/presentation/related.dart';
 import 'package:pilinarafuture/features/video/presentation/stream_addresses.dart';
@@ -1174,7 +1175,7 @@ class VideoDetailController extends ViewModel
             },
           );
         }
-        setSubtitle(vttSubtitlesIndex.value);
+        unawaited(_subtitleSession.restore());
       },
       width: firstVideo.width,
       height: firstVideo.height,
@@ -1194,7 +1195,7 @@ class VideoDetailController extends ViewModel
     }
     if (!isFileSource) {
       if (vttSubtitlesIndex.value == -1) {
-        _queryPlayInfo();
+        unawaited(_queryPlayInfo());
       }
 
       if ((Pref.enableDmCount ||
@@ -1672,13 +1673,48 @@ class VideoDetailController extends ViewModel
     }
   }
 
-  ListSignal<Subtitle> subtitles = ListSignal<Subtitle>([]);
+  ListSignal<Subtitle> get subtitles => _subtitleSession.tracks;
   final danmakuMaskController = DanmakuMaskController();
   final subtitleLibrary = SubtitleLibrary(
     body: subtitleSource.body,
     bytes: subtitleSource.bytes,
   );
-  late final Signal<int> vttSubtitlesIndex = signal(-1);
+  late final _subtitleSession = SubtitleSession(
+    library: subtitleLibrary,
+    output: _subtitleOutput,
+    failed: (type) => SmartDialog.showToast(
+      tr('pages.video.controller.showtoast_a961b880', [type]),
+    ),
+  );
+  ReadonlySignal<int> get vttSubtitlesIndex => _subtitleSession.primary;
+  ReadonlySignal<int> get vttSecondarySubtitlesIndex =>
+      _subtitleSession.secondary;
+
+  SubtitleOutput? _subtitleOutput() {
+    if (!ownsPlayback) return null;
+    final decoder = plPlayerController.videoPlayerController;
+    if (decoder == null) return null;
+    final current = guardSource();
+    return (
+      current: () =>
+          current() &&
+          identical(decoder, plPlayerController.videoPlayerController),
+      write: (resolved, {required secondary}) {
+        final track = resolved == null
+            ? SubtitleTrack.no()
+            : SubtitleTrack(
+                resolved.uri,
+                resolved.title,
+                resolved.language,
+                uri: true,
+              );
+        return secondary
+            ? decoder.setSecondarySubtitleTrack(track)
+            : decoder.setSubtitleTrack(track);
+      },
+    );
+  }
+
   late final Signal<bool> showVP = signal(Pref.showViewPointsOverlay);
   late final ListSignal<ViewPointSegment> viewPointList = ListSignal(
     <ViewPointSegment>[],
@@ -1764,9 +1800,9 @@ class VideoDetailController extends ViewModel
   }
 
   Future<void> _loadFileSubtitles() async {
+    _subtitleSession.beginDiscovery();
     final localEntry = entry;
     final localCid = cid.value;
-    await setSecondarySubtitle(0);
     final validSubs = <Subtitle>[
       ...?entry.subtitles?.whereType<LocalSubtitle>().where(
         (sub) => File(sub.path).existsSync(),
@@ -1816,7 +1852,6 @@ class VideoDetailController extends ViewModel
     }
 
     validSubs.sort();
-    subtitleLibrary.clear();
     legacyPaths.forEach(
       (track, file) =>
           subtitleLibrary.remember(track, SubtitleAsset.file(file)),
@@ -1833,80 +1868,13 @@ class VideoDetailController extends ViewModel
     );
     final asset = await subtitleLibrary.local(path, name);
     if (disposed || source != _sourceRevision) return;
-    subtitleLibrary.remember(track, asset);
-    subtitles.add(track);
-    await setSubtitle(subtitles.length);
+    await _subtitleSession.add(track, asset);
   }
 
   // 设定字幕轨道
-  Future<void> setSubtitle(int index) async {
-    if (index <= 0) {
-      await plPlayerController.videoPlayerController?.setSubtitleTrack(.no());
-      vttSubtitlesIndex.value = index;
-      return;
-    }
-
-    // 防御性兜底:主副不能同轨。正常路径下选择器已将副字幕所在轨置灰,
-    // 此处仅防绕过 UI 的调用或面板打开期间的状态竞态;冲突时副字幕让位。
-    if (index == vttSecondarySubtitlesIndex.value) {
-      await setSecondarySubtitle(0);
-    }
-
-    final subUri = await _resolveVttUri(index - 1);
-    if (disposed || subUri == null) return;
-    final sub = subtitles[index - 1];
-    await plPlayerController.videoPlayerController?.setSubtitleTrack(
-      SubtitleTrack(subUri, sub.lanDoc, sub.lan, uri: true),
-    );
-    vttSubtitlesIndex.value = index;
-  }
-
-  // 副字幕(双语字幕):0 表示关闭,>0 对应 subtitles[index - 1]
-  late final Signal<int> vttSecondarySubtitlesIndex = signal(0);
-
-  Future<void> setSecondarySubtitle(int index) async {
-    final player = plPlayerController.videoPlayerController;
-
-    // index == 主字幕轨为防御性兜底(UI 已置灰该项),与 setSubtitle 的
-    // 守卫同规则:冲突时副字幕让位,即视为关闭副字幕。
-    if (index <= 0 || index == vttSubtitlesIndex.value) {
-      vttSecondarySubtitlesIndex.value = 0;
-      await player?.setSecondarySubtitleTrack(.no());
-      return;
-    }
-
-    if (player == null) return;
-
-    final subUri = await _resolveVttUri(index - 1);
-    if (disposed || subUri == null) return;
-    final sub = subtitles[index - 1];
-    await player.setSecondarySubtitleTrack(
-      SubtitleTrack(subUri, sub.lanDoc, sub.lan, uri: true),
-    );
-    vttSecondarySubtitlesIndex.value = index;
-  }
-
-  Future<String?> _resolveVttUri(int subIdx) async {
-    if (subIdx < 0 || subIdx >= subtitles.length) return null;
-    final track = subtitles[subIdx];
-    final source = _sourceRevision;
-    bool current() =>
-        !disposed &&
-        source == _sourceRevision &&
-        subIdx < subtitles.length &&
-        identical(track, subtitles[subIdx]);
-    try {
-      final data = await subtitleLibrary.resolve(track);
-      return current() ? data?.uri : null;
-    } catch (error) {
-      if (current()) {
-        SmartDialog.showToast(
-          tr('pages.video.controller.showtoast_a961b880', [error.runtimeType]),
-        );
-      }
-      return null;
-    }
-  }
+  Future<void> setSubtitle(int index) => _subtitleSession.select(index);
+  Future<void> setSecondarySubtitle(int index) =>
+      _subtitleSession.select(index, secondary: true);
 
   // interactive video
   int? graphVersion;
@@ -2028,13 +1996,8 @@ class VideoDetailController extends ViewModel
           bvid: requestedBvid,
           cid: requestedCid,
         );
-    vttSubtitlesIndex.value = 0;
+    _subtitleSession.beginDiscovery();
     final res = await _getPlayInfo();
-    if (!isCurrent()) return;
-    subtitleLibrary.clear();
-    // 副字幕不跨 P/视频保留;同时清掉 mpv 的 secondary-sid 选项,
-    // 避免残留选项与下个视频 sub-add 产生的轨道 id 冲突
-    await setSecondarySubtitle(0);
     if (!isCurrent()) return;
     if (plPlayerController.showViewPoints) {
       viewPointList.clear();
@@ -2084,14 +2047,14 @@ class VideoDetailController extends ViewModel
       }
 
       if (response.subtitle?.subtitles case final sub? when (sub.isNotEmpty)) {
-        _setSubtitle(sub);
+        unawaited(_setSubtitle(sub));
       } else if (!activeAccounts.heartbeat.isLogin) {
         final res = await DmGrpc.dmView(aid, cid.value);
         if (!isCurrent()) return;
         if (res case Success(:final response)) {
           if (DmGrpc.dmViewToSubtitle(response) case final sub?
               when (sub.isNotEmpty)) {
-            _setSubtitle(sub);
+            unawaited(_setSubtitle(sub));
           }
         } else {
           res.toast();
@@ -2100,24 +2063,24 @@ class VideoDetailController extends ViewModel
     }
   }
 
-  Future<void> _setSubtitle(List<Subtitle> sub) async {
-    final subtitleCid = cid.value;
-    subtitles.value = sub;
-    final idx = switch (Pref.subtitlePreferenceV2) {
-      .off => 0,
-      .on => 1,
-      .withoutAi => sub.first.lan.startsWith('ai') ? 0 : 1,
-      .auto =>
-        !sub.first.lan.startsWith('ai') ||
-                (PlatformUtils.isMobile &&
-                    (await FlutterVolumeController.getVolume() ?? 0.0) <= 0.0)
-            ? 1
-            : 0,
-    };
-    if (!disposed &&
-        cid.value == subtitleCid &&
-        identical(subtitles.firstOrNull, sub.firstOrNull)) {
-      await setSubtitle(idx);
+  Future<void> _setSubtitle(List<Subtitle> sub) => _subtitleSession.offer(
+    sub,
+    prefer: (first) async {
+      final ai = first.isAi || first.lan.startsWith('ai');
+      return switch (Pref.subtitlePreferenceV2) {
+        .off => false,
+        .on => true,
+        .withoutAi => !ai,
+        .auto => !ai || (PlatformUtils.isMobile && await _isMuted()),
+      };
+    },
+  );
+
+  Future<bool> _isMuted() async {
+    try {
+      return (await FlutterVolumeController.getVolume() ?? 0.0) <= 0;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -2178,8 +2141,7 @@ class VideoDetailController extends ViewModel
     introScrollCtr = null;
     _scrollCtr?.dispose();
     _scrollCtr = null;
-    subtitles.clear();
-    subtitleLibrary.clear();
+    _subtitleSession.reset();
     _audioOrigin = null;
     _pendingAudioSyncPosition = null;
     danmakuMaskController.dispose();
@@ -2234,9 +2196,7 @@ class VideoDetailController extends ViewModel
     danmakuMaskController.setSource(null);
 
     // subtitle
-    subtitles.clear();
-    vttSubtitlesIndex.value = -1;
-    subtitleLibrary.clear();
+    _subtitleSession.reset();
 
     if (plPlayerController.showViewPoints) {
       viewPointList.clear();
