@@ -1,13 +1,14 @@
-import 'package:pilinarafuture/http/network_proxy.dart';
+import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/services/playback_diagnostics.dart';
-import 'package:dio/dio.dart';
 
 abstract final class BangumiRoaming {
   static const _webPath = 'pgc/player/web/playurl';
@@ -211,8 +212,9 @@ abstract final class BangumiRoaming {
       final authorized =
           Pref.bangumiAppAuth && Pref.bangumiRegionServers[area] == server;
       final timer = Stopwatch()..start();
-      PlaybackDiagnostics.record(
-        '开始漫游解析 · $area · ${authorized ? '安卓' : '网页'}',
+      playbackDiagnostics.record(
+        authorized ? .roamingAndroid : .roamingWeb,
+        area: area,
       );
       final result = await _playUrl(
         address: server,
@@ -224,9 +226,10 @@ abstract final class BangumiRoaming {
         avid: avid,
         bvid: bvid,
       );
-      PlaybackDiagnostics.record(
-        '漫游解析${result.isSuccess ? '成功' : '失败'} · $area · '
-        '${timer.elapsedMilliseconds} ms',
+      playbackDiagnostics.record(
+        result.isSuccess ? .roamingReady : .roamingFailed,
+        area: area,
+        ms: timer.elapsedMilliseconds,
       );
       if (result.isSuccess) return result;
       failure ??= result;
@@ -235,7 +238,7 @@ abstract final class BangumiRoaming {
       return failure ?? const Failure('请配置番剧漫游解析服务器');
     }
     final timer = Stopwatch()..start();
-    PlaybackDiagnostics.record('开始漫游解析 · 网页备用服务');
+    playbackDiagnostics.record(.fallback);
     final result = await _playUrl(
       address: address,
       episodeId: episodeId,
@@ -244,9 +247,9 @@ abstract final class BangumiRoaming {
       avid: avid,
       bvid: bvid,
     );
-    PlaybackDiagnostics.record(
-      '网页备用解析${result.isSuccess ? '成功' : '失败'} · '
-      '${timer.elapsedMilliseconds} ms',
+    playbackDiagnostics.record(
+      result.isSuccess ? .fallbackReady : .fallbackFailed,
+      ms: timer.elapsedMilliseconds,
     );
     return result;
   }
@@ -310,7 +313,10 @@ abstract final class BangumiRoaming {
         return Failure('$mode返回了非 JSON 对象');
       }
       final code = int.tryParse(body['code']?.toString() ?? '');
-      PlaybackDiagnostics.record('解析响应 · 状态码 ${code ?? '缺失'}');
+      playbackDiagnostics.record(
+        code == null ? .missingCode : .response,
+        code: code,
+      );
       if (code == 0) {
         final result = body['result'];
         final data = body['data'];
@@ -350,8 +356,10 @@ abstract final class BangumiRoaming {
       );
     } on DioException catch (error) {
       final status = error.response?.statusCode;
-      PlaybackDiagnostics.record(
-        status == null ? '解析网络错误 · ${error.type.name}' : '解析 HTTP 错误 · $status',
+      playbackDiagnostics.record(
+        status == null ? .connection : .http,
+        network: error.type,
+        code: status,
       );
       return const Failure('无法从番剧漫游解析服务获取视频，请检查地址或线路');
     } on Object {

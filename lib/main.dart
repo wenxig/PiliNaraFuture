@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -41,6 +39,7 @@ import 'package:pilinarafuture/services/error_reporting.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/display_modes.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/viewport.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
@@ -147,16 +146,7 @@ void main() async {
       ),
     );
     if (PlatformUtils.isAndroid) {
-      FlutterDisplayMode.supported.then((mode) {
-        final String? storageDisplay = prefs.stored(K.displayMode);
-        DisplayMode? displayMode;
-        if (storageDisplay != null) {
-          displayMode = mode.firstWhereOrNull(
-            (e) => e.toString() == storageDisplay,
-          );
-        }
-        FlutterDisplayMode.setPreferredMode(displayMode ?? DisplayMode.auto);
-      });
+      unawaited(displayModes.restore());
     } else {
       ScreenBrightnessPlatform.instance.setAutoReset(false);
     }

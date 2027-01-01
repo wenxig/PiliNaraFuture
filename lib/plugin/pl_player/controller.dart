@@ -223,7 +223,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   Duration _diagnosticStartPosition = Duration.zero;
-  String? _lastDiagnosticError;
+  PlaybackNotice? _lastDiagnosticError;
 
   Timer? _timer;
 
@@ -1669,27 +1669,25 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           ? Pref.bangumiUpos
           : null;
       final node =
-          upos?.name ??
-          (VideoUtils.customCDNUrl == null
-              ? VideoUtils.cdnService.name
-              : '自定义');
-      PlaybackDiagnostics.record(
-        '打开媒体 · ${_videoType.name} · CDN 策略 $node · '
-        '备用 ${dataSource.backups.length} 条',
+          upos ??
+          (VideoUtils.customCDNUrl == null ? VideoUtils.cdnService : null);
+      playbackDiagnostics.record(
+        .open,
+        video: _videoType,
+        cdn: node,
+        count: dataSource.backups.length,
       );
     }
     try {
       await player.openMedia(media, play: false);
       if (!load.current) return;
       if (openTimer != null && identical(this.dataSource, dataSource)) {
-        PlaybackDiagnostics.record(
-          '媒体打开调用完成 · ${openTimer.elapsedMilliseconds} ms',
-        );
+        playbackDiagnostics.record(.opened, ms: openTimer.elapsedMilliseconds);
       }
     } catch (_) {
       if (!load.current) return;
       if (openTimer != null && identical(this.dataSource, dataSource)) {
-        PlaybackDiagnostics.record('播放器打开媒体异常');
+        playbackDiagnostics.record(.openFailed);
       }
       rethrow;
     }
@@ -1729,7 +1727,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           if (_backupSourceIndex >= failed.backups.length) {
             if (_backupSourceIndex == failed.backups.length) {
               _backupSourceIndex++;
-              PlaybackDiagnostics.record('备用播放地址已用尽');
+              playbackDiagnostics.record(.exhausted);
               SmartDialog.showToast(
                 tr('plugin.pl_player.controller.showtoast_412e14c3'),
               );
@@ -1739,8 +1737,10 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           final fallback = failed.backups[_backupSourceIndex++];
           _lastDiagnosticError = null;
           _startupTimer?.start();
-          PlaybackDiagnostics.record(
-            '切换备用 CDN · $_backupSourceIndex/${failed.backups.length}',
+          playbackDiagnostics.record(
+            .backup,
+            index: _backupSourceIndex,
+            count: failed.backups.length,
           );
           next = playbackMedia(
             fallback,
@@ -1754,7 +1754,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           if (!manual && !isLive) {
             final (message, displayTime) = VideoUtils.openFailureHint();
             SmartDialog.showToast(message, displayTime: displayTime);
-            PlaybackDiagnostics.record('重试当前 CDN');
+            playbackDiagnostics.record(.retry);
           }
         }
         await player.openMedia(next, play: load.autoplay);
@@ -1762,7 +1762,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       }, manual: manual);
     } catch (_) {
       if (!identical(dataSource, source)) return;
-      PlaybackDiagnostics.record(failed == null ? '重新打开媒体失败' : '备用 CDN 打开失败');
+      playbackDiagnostics.record(failed == null ? .retryFailed : .backupFailed);
       if (failed != null) {
         SmartDialog.showToast(
           tr('plugin.pl_player.controller.showtoast_d1c837ed'),
@@ -1876,9 +1876,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
             position >
                 _diagnosticStartPosition + const Duration(milliseconds: 100)) {
           _startupTimer = null;
-          PlaybackDiagnostics.record(
-            '检测到播放进度推进 · 开始播放后 ${timer.elapsedMilliseconds} ms',
-          );
+          playbackDiagnostics.record(.progress, ms: timer.elapsedMilliseconds);
         }
         final posInSeconds = position.inSeconds;
 
@@ -1908,11 +1906,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           if (buffering && timer == null) {
             _bufferingTimer = Stopwatch()..start();
             _bufferingSpan = appPerformance.begin(Operation.buffering);
-            PlaybackDiagnostics.record('开始缓冲');
+            playbackDiagnostics.record(.buffering);
           } else if (!buffering && timer != null) {
             _endBuffering(Outcome.success);
-            PlaybackDiagnostics.record(
-              '缓冲结束 · ${timer.elapsedMilliseconds} ms',
+            playbackDiagnostics.record(
+              .buffered,
+              ms: timer.elapsedMilliseconds,
             );
           }
         }
@@ -1959,20 +1958,20 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           'tls: mbedtls_ssl_handshake returned -0x7280',
         );
         if (failedSource is NetworkSource) {
-          final category = switch (event) {
-            _ when tlsHandshakeEnded => 'TLS 握手中断 (-0x7280)',
-            _ when event.startsWith('tls:') => 'TLS 错误',
-            _ when event.startsWith('tcp:') => 'TCP 读取失败',
-            _ when event.startsWith('Could not open codec') => '解码器打开失败',
+          final PlaybackNotice category = switch (event) {
+            _ when tlsHandshakeEnded => .tlsHandshake,
+            _ when event.startsWith('tls:') => .tls,
+            _ when event.startsWith('tcp:') => .tcp,
+            _ when event.startsWith('Could not open codec') => .codec,
             _
                 when event.startsWith('Failed to open') ||
                     event.startsWith('Can not open') =>
-              '媒体地址打开失败',
-            _ => '其他播放器错误',
+              .source,
+            _ => .other,
           };
           if (_lastDiagnosticError != category) {
             _lastDiagnosticError = category;
-            PlaybackDiagnostics.record('播放器错误 · $category');
+            playbackDiagnostics.record(category);
           }
         }
         if ((hasBackups && tlsHandshakeEnded) ||
@@ -2200,7 +2199,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (timer != null && !timer.isRunning) {
       _diagnosticStartPosition = player.state.position;
       timer.start();
-      PlaybackDiagnostics.record('请求开始播放');
+      playbackDiagnostics.record(.play);
     }
     final focus = mediaSystem?.focus.prepare(playOwner, active: true);
     await player.play();

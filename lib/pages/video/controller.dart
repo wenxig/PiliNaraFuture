@@ -1202,19 +1202,20 @@ class VideoDetailController extends ViewModel
     final proxyReady = ThreadRipperManager.I.warm();
     final playInfoFuture = _getPlayInfo();
     final streamTimer = Stopwatch()..start();
-    PlaybackDiagnostics.record('请求播放地址 · ${videoType.name}');
+    playbackDiagnostics.record(.request, video: videoType);
     final LoadingState<PlayUrlModel> result;
     try {
       result = await _getVideoUrl(VideoQuality.hdrVivid.code);
     } catch (_) {
-      PlaybackDiagnostics.record(
-        '请求播放地址异常 · ${streamTimer.elapsedMilliseconds} ms',
+      playbackDiagnostics.record(
+        .requestFailed,
+        ms: streamTimer.elapsedMilliseconds,
       );
       rethrow;
     }
-    PlaybackDiagnostics.record(
-      '播放地址${result.isSuccess ? '已获取' : '获取失败'} · '
-      '${streamTimer.elapsedMilliseconds} ms',
+    playbackDiagnostics.record(
+      result.isSuccess ? .addressReady : .addressFailed,
+      ms: streamTimer.elapsedMilliseconds,
     );
 
     if (!isCurrent()) return;
