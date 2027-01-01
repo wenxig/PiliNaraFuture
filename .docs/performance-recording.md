@@ -101,3 +101,15 @@ dart tool/performance/compare.dart build/measure/before.json build/measure/after
 执行 `./tool/test.sh --no-pub tool/performance/pip_window_test.dart -r expanded`。以 412 × 915 逻辑像素、DPR 1 运行真实小窗，视频构建函数和探针渲染对象分别计数。收起、24 次拖动增量、双击放大和恢复，每个阶段额外推进约 500 ms 的模拟帧。对相同手势分别使用 16,667 和 8,333 微秒的帧间隔。
 
 [原始次数](performance/pip-window.json)记录基线 `84f22f2b2` 和重构后的结果。两组中收起各需一次构建与布局，双击缩放结束时各一次，拖动和恢复均未再次构建或布局视频子树。外层控件和几何变换仍需更新。测试不解码视频或播放声音，不能据此推算设备帧率或 GPU 耗时。
+
+## 普通弹幕的发送者标记
+
+在 macOS Intel、Dart 3.14.2 JIT 下运行 `.fvm/flutter_sdk/bin/dart tool/performance/danmaku_segments.dart`。以 `5c03c7b32` 中普通弹幕的逐条 protobuf 编解码和身份判断为对照，同进程交替执行，热身 3 轮后取 11 轮中位数。每 100 条合成消息中有一条来自本人。计时后逐条核对内容、ID、时间、身份以及原始数据未被标记。[逐轮数据](performance/danmaku-segments.json)
+
+| 每批条数 | 逐条编解码 | 仅复制标记改变的条目 |
+| ---: | ---: | ---: |
+| 1,000 | 3.680 ms | 0.117 ms |
+| 3,000 | 6.725 ms | 0.122 ms |
+| 6,000 | 13.937 ms | 0.234 ms |
+
+这组结果只衡量已解码的原始消息进入普通弹幕播放路径时的标记成本，不包含网络、合并、归档或绘制。本人消息所占比例会影响需要复制的条数。

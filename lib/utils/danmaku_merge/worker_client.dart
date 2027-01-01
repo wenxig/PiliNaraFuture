@@ -5,13 +5,14 @@
 import 'dart:async';
 import 'dart:isolate';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/clusterer.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/pinyin_encoder.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_entry.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_models.dart';
-import 'package:flutter/foundation.dart';
 
 class DanmakuMergeSegmentOutput {
   const DanmakuMergeSegmentOutput({
@@ -357,7 +358,7 @@ class DanmakuMergeWorkerClient {
       final count = result.counts[i];
       final overrideContent = result.overrideContents[i];
       // Avoid deepCopy() for pass-through or unmerged singletons whose content
-      // did not change: _storeDanmaku only mutates fontsize when count > 1.
+      // did not change. Both playback and archival treat them as read-only.
       if (count <= 1 && overrideContent == null) {
         return source;
       }

@@ -4,9 +4,9 @@ import 'dart:math' show max, min;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -557,7 +557,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   final fullDanmakuSettings = signal(0);
   late final fullDanmaku = signal((prefs.stored(K.fullDanmaku) ?? false));
   final danmakuMergeRevision = signal(0);
-  late final String midHash = getCrc32(
+  String get midHash => getCrc32(
     ascii.encode(activeAccounts.main.mid.toString()),
     0,
   ).toRadixString(16);

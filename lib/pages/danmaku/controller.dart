@@ -11,6 +11,7 @@ import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/danmaku/application/viewer.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/grpc/dm.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
@@ -124,7 +125,8 @@ class PlDanmakuController {
   final bool _mergeDanmaku;
   final bool _isFileSource;
 
-  late final _isLogin = activeAccounts.main.isLogin;
+  String? get _sender =>
+      activeAccounts.main.isLogin ? _plPlayerController.midHash : null;
 
   final Map<int, List<DanmakuElem>> _dmSegMap = HashMap();
   final Map<int, List<DanmakuElem>> _rawDmSegMap = HashMap();
@@ -287,10 +289,7 @@ class PlDanmakuController {
         _plPlayerController.dmState.add(_cid);
       }
       if (!_disposed) {
-        await handleDanmaku(segmentIndex, [
-          for (final e in response.elems)
-            DanmakuElem.fromBuffer(e.writeToBuffer()),
-        ]);
+        await handleDanmaku(segmentIndex, response.elems);
       }
     } else {
       if (kDebugMode) {
@@ -320,17 +319,14 @@ class PlDanmakuController {
     }
   }
 
-  Future<void> handleDanmaku(int segmentIndex, List<DanmakuElem> elems) async {
+  Future<void> handleDanmaku(
+    int segmentIndex,
+    List<DanmakuElem> original,
+  ) async {
     if (_disposed) {
       return;
     }
-    if (_isLogin) {
-      final midHash = _plPlayerController.midHash;
-      for (final element in elems) {
-        element.isSelf = element.midHash == midHash;
-      }
-    }
-
+    final elems = viewerDanmaku(original, _sender);
     if (!_mergeDanmaku) {
       if (elems.isNotEmpty) {
         _storeDanmaku(elems);
@@ -755,17 +751,11 @@ class PlDanmakuController {
   @pragma('vm:notify-debugger-on-exception')
   Future<void> _initFileDm() async {
     try {
-      final elems = await readLocalDanmaku(
+      final original = await readLocalDanmaku(
         _plPlayerController.dataSource as FileSource,
       );
-      if (_disposed || elems.isEmpty) return;
-      if (_isLogin) {
-        final midHash = _plPlayerController.midHash;
-        for (final element in elems) {
-          element.isSelf = element.midHash == midHash;
-        }
-      }
-
+      if (_disposed || original.isEmpty) return;
+      final elems = viewerDanmaku(original, _sender);
       if (!_mergeDanmaku) {
         _storeDanmaku(elems);
         return;
