@@ -4,9 +4,9 @@ import 'dart:math' show max, min;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -180,7 +180,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     fullscreenLayout.value = layout;
   }
 
-  void Function(bool isFullScreen)? onFullScreenChanged;
   // 系统原生 PiP 状态
   final Signal<bool> isNativePip = signal(false);
   bool isLive = false;
@@ -2791,7 +2790,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     );
     if (previous != isFullScreen.peek()) {
       updateSubtitleStyle();
-      onFullScreenChanged?.call(status);
     }
     return result;
   }

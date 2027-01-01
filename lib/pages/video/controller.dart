@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert' show jsonDecode;
 import 'dart:io';
-import 'dart:math' show min;
 
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show Options;
@@ -81,6 +80,7 @@ import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/policy.dart';
 import 'package:pilinarafuture/playback/progress.dart';
 import 'package:pilinarafuture/playback/resume.dart';
 import 'package:pilinarafuture/playback/source.dart';
@@ -279,9 +279,8 @@ class VideoDetailController extends ViewModel
   late VideoDecodeFormatType currentDecodeFormats;
 
   // 是否开始自动播放 存在多p的情况下，第二p需要为true
-  final Signal<bool> _autoPlay = signal(Pref.autoPlayEnable);
-
-  bool _autoPlayNetworkChecked = false;
+  final _policy = PlaybackPolicy(autoplay: Pref.autoPlayEnable);
+  EffectCleanup? _stopFullscreen;
 
   final videoPlayerKey = GlobalKey();
   final childKey = GlobalKey<MiniScaffoldState>();
@@ -514,42 +513,45 @@ class VideoDetailController extends ViewModel
   /// 注册全屏画质切换回调。
   /// 必须在 onInit 和 didPopNext 中调用，因为 PlPlayerController 是单例，
   /// 新视频页面的 onInit 会覆盖回调为新 controller 的闭包，返回后需重新注册。
-  void setupFullScreenQualitySwitch() {
-    plPlayerController.onFullScreenChanged = (bool fs) async {
-      if (!fs || plPlayerController.isLive) return;
-      if (isQuerying) return;
-      PlayUrlModel data;
-      try {
-        data = this.data;
-      } catch (_) {
-        return;
-      }
-      if (data.dash == null) return;
-      final halfScreenQa = Pref.defaultVideoQaHalfScreen;
-      if (halfScreenQa == null) return;
-      final isWiFi = await ConnectivityUtils.isWiFi;
-      final fsQa = isWiFi ? Pref.defaultVideoQa : Pref.defaultVideoQaCellular;
-      // 半屏 → 全屏与播放初始化的选档共用同一套规则（含画质屏蔽）
-      final targetQa = data.findAvailableVideoQuality(
-        fsQa,
-        blockedQualities: Pref.blockedVideoQualities,
-      );
-      // 只升不降：目标 ≤ 当前则跳过切换，保留（可能是手动选择的）当前画质，
-      // 避免进全屏降档重载闪屏。半屏/全屏预设回落到同一可用画质时也走此分支。
-      final curQa = currentVideoQa.value?.code;
-      if (curQa != null && targetQa <= curQa) {
-        plPlayerController.cacheVideoQa = curQa;
-        return;
-      }
-      plPlayerController.cacheVideoQa = targetQa;
-      currentVideoQa.value = VideoQuality.fromCode(targetQa);
-      updatePlayer();
-    };
+  void _onFullscreen(bool fullscreen) {
+    _policy.cancelUpgrade();
+    final player = plPlayerController;
+    if (!fullscreen ||
+        !ownsPlayback ||
+        player.isLive ||
+        isQuerying ||
+        data.dash?.video?.isNotEmpty != true ||
+        Pref.defaultVideoQaHalfScreen == null) {
+      return;
+    }
+    final source = guardSource();
+    final catalog = data;
+    final account = activeAccounts.revision;
+    final selected = currentVideoQa.peek()?.code;
+    unawaited(
+      _policy.upgrade(
+        wifi: () => ConnectivityUtils.isWiFi,
+        selected: selected,
+        current: () =>
+            source() &&
+            !isQuerying &&
+            identical(data, catalog) &&
+            activeAccounts.revision == account &&
+            player.isFullScreen.peek() &&
+            currentVideoQa.peek()?.code == selected,
+        available: (wifi) => catalog.findAvailableVideoQuality(
+          wifi ? Pref.defaultVideoQa : Pref.defaultVideoQaCellular,
+          blockedQualities: Pref.blockedVideoQualities,
+        ),
+        remember: (quality) => player.cacheVideoQa = quality,
+        apply: (quality) {
+          currentVideoQa.value = VideoQuality.fromCode(quality);
+          updatePlayer(autoplay: player.playerStatus.isPlaying);
+        },
+      ),
+    );
   }
 
-  /// 播放器内手动切换画质的持久化路由：在哪个场景改就写哪个场景的设置
-  /// （docs/adr/0002）。桌面端无半屏/蜂窝概念，固定写全屏默认画质；
-  /// 半屏为「跟随」时与全屏同值，写当前网络的全屏画质。
   Future<void> persistVideoQa(int quality) async {
     if (plPlayerController.tempPlayerConf) {
       return;
@@ -643,7 +645,9 @@ class VideoDetailController extends ViewModel
     selectedTab = Pref.defaultShowComment || _openComment ? 1 : 0;
 
     if (PlatformUtils.isMobile) {
-      setupFullScreenQualitySwitch();
+      _stopFullscreen = plPlayerController.isFullScreen.listenChanges(
+        _onFullscreen,
+      );
     }
   }
 
@@ -736,8 +740,8 @@ class VideoDetailController extends ViewModel
   @override
   bool get isFullScreen => plPlayerController.isFullScreen.value;
   @override
-  bool get autoPlay => _autoPlay.value;
-  set autoPlay(bool value) => _autoPlay.value = value;
+  bool get autoPlay => _policy.autoplay;
+  set autoPlay(bool value) => _policy.autoplay = value;
   @override
   bool get preInitPlayer => plPlayerController.preInitPlayer;
   @override
@@ -883,11 +887,12 @@ class VideoDetailController extends ViewModel
   }
 
   /// 更新画质、音质
-  void updatePlayer() {
+  void updatePlayer({bool autoplay = true}) {
     final currentVideoQa = this.currentVideoQa.value;
     if (currentVideoQa == null) return;
     if (!ownsPlayback) return;
-    _autoPlay.value = true;
+    _policy.cancelUpgrade();
+    autoPlay = autoplay;
     if (plPlayerController.isCurrentVideoSource(bvid: bvid, cid: cid.value)) {
       playedTime = plPlayerController.videoPlayerController?.state.position;
     }
@@ -905,11 +910,13 @@ class VideoDetailController extends ViewModel
       indexEnd: ThreadRipperManager.indexRangeEnd(firstVideo.segmentBase),
     );
 
-    /// 根据currentAudioQa 重新设置audioUrl
-    if (currentAudioQa != null) {
-      final firstAudio = data.dash!.audio!.firstWhere(
+    final availableAudio = data.dash?.audio;
+    if (currentAudioQa != null &&
+        availableAudio != null &&
+        availableAudio.isNotEmpty) {
+      final firstAudio = availableAudio.firstWhere(
         (i) => i.id == currentAudioQa!.code,
-        orElse: () => data.dash!.audio!.first,
+        orElse: () => availableAudio.first,
       );
       audioUrl = VideoUtils.getCdnUrl(
         firstAudio.playUrls,
@@ -926,13 +933,13 @@ class VideoDetailController extends ViewModel
   }
 
   Future<void>? initPlayerIfNeeded(bool autoFullScreenFlag) {
-    if (_autoPlay.value ||
+    if (autoPlay ||
         (plPlayerController.preInitPlayer && !plPlayerController.processing) &&
             (isFileSource
                 ? true
                 : videoPlayerKey.currentState?.mounted == true)) {
       return playerInit(
-        autoFullScreenFlag: autoFullScreenFlag && _autoPlay.value,
+        autoFullScreenFlag: autoFullScreenFlag && autoPlay,
       );
     }
     return null;
@@ -959,7 +966,7 @@ class VideoDetailController extends ViewModel
   }) async {
     if (!ownsPlayback) return;
     if (!isFileSource && (videoUrl == null || audioUrl == null)) {
-      if (autoplay != null) _autoPlay.value = autoplay;
+      if (autoplay != null) autoPlay = autoplay;
       await queryVideoUrl(autoFullScreenFlag: autoFullScreenFlag);
       return;
     }
@@ -999,7 +1006,7 @@ class VideoDetailController extends ViewModel
       aid: aid,
       bvid: bvid,
       cid: cid.value,
-      autoplay: autoplay ?? _autoPlay.value,
+      autoplay: autoplay ?? autoPlay,
       epid: isUgc ? null : epId,
       seasonId: isUgc ? null : seasonId,
       pgcType: isUgc ? null : pgcType,
@@ -1180,42 +1187,38 @@ class VideoDetailController extends ViewModel
   ) async {
     final recordingMid = activeAccounts.heartbeat.mid;
     final videoMid = activeAccounts.video.mid;
-    bool? netIsWiFi;
-    if (!_autoPlayNetworkChecked) {
-      if (PlatformUtils.isMobile && _autoPlay.value && Pref.autoPlayWifiOnly) {
-        netIsWiFi = await ConnectivityUtils.isWiFi;
-        if (!isCurrent()) return;
-        if (!netIsWiFi) {
-          _autoPlay.value = false;
-        }
-      }
-      _autoPlayNetworkChecked = true;
-    }
+    final needsProfile =
+        PlatformUtils.isMobile ||
+        PlatformUtils.isLinux ||
+        plPlayerController.cacheVideoQa == null;
+    final network = await _policy.network(
+      wifiOnly: PlatformUtils.isMobile && Pref.autoPlayWifiOnly,
+      needsProfile: needsProfile,
+      wifi: () => ConnectivityUtils.isWiFi,
+      current: isCurrent,
+    );
+    if (!isCurrent()) return;
+
     if (plPlayerController.enableSponsorBlock && isBlock && !fromReset) {
       querySponsorBlock(bvid: bvid, cid: cid.value);
     }
-    if (PlatformUtils.isMobile ||
-        PlatformUtils.isLinux ||
-        plPlayerController.cacheVideoQa == null) {
-      final isWiFi = netIsWiFi ?? await ConnectivityUtils.isWiFi;
-      if (!isCurrent()) return;
+    if (network != null && needsProfile) {
       if (plPlayerController.cacheVideoQa == null) {
-        final fsQa = isWiFi ? Pref.defaultVideoQa : Pref.defaultVideoQaCellular;
-        final halfScreenQa = Pref.defaultVideoQaHalfScreen;
         plPlayerController
-          // 半屏与蜂窝是两个正交的画质上限，同时命中取较低者（docs/adr/0002）
-          ..cacheVideoQa =
-              !plPlayerController.isFullScreen.value && halfScreenQa != null
-              ? min(halfScreenQa, fsQa)
-              : fsQa
-          ..cacheAudioQa = isWiFi
+          ..cacheVideoQa = PlaybackPolicy.initialQuality(
+            preferred: network
+                ? Pref.defaultVideoQa
+                : Pref.defaultVideoQaCellular,
+            halfScreen: Pref.defaultVideoQaHalfScreen,
+            fullscreen: plPlayerController.isFullScreen.peek(),
+          )
+          ..cacheAudioQa = network
               ? Pref.defaultAudioQa
               : Pref.defaultAudioQaCellular;
       }
-      preferCodecs = isWiFi ? Pref.preferCodecs : Pref.preferCodecsCellular;
+      preferCodecs = network ? Pref.preferCodecs : Pref.preferCodecsCellular;
     }
 
-    if (!isCurrent()) return;
     final proxyReady = ThreadRipperManager.I.warm();
     final playInfoFuture = _getPlayInfo();
     final streamTimer = Stopwatch()..start();
@@ -1356,7 +1359,7 @@ class VideoDetailController extends ViewModel
           SmartDialog.showToast(
             tr('pages.video.controller.showtoast_8077a82e'),
           );
-          _autoPlay.value = false;
+          autoPlay = false;
           videoState.value = false;
           if (plPlayerController.isFullScreen.value) {
             plPlayerController.triggerFullScreen(status: false);
@@ -1423,6 +1426,7 @@ class VideoDetailController extends ViewModel
         currentAudioQa = AudioQuality.fromCode(firstAudio.id);
       } else {
         audioUrl = '';
+        currentAudioQa = null;
       }
       // Thread Ripper：预加载其他清晰度的 init segment 与索引，
       // 画质切换可即时起播
@@ -1465,7 +1469,7 @@ class VideoDetailController extends ViewModel
         }
       }
     } else {
-      _autoPlay.value = false;
+      autoPlay = false;
       videoState.value = false;
       if (plPlayerController.isFullScreen.value) {
         plPlayerController.triggerFullScreen(status: false);
@@ -1969,6 +1973,8 @@ class VideoDetailController extends ViewModel
   }
 
   void _disposeOwnedResources() {
+    _stopFullscreen?.call();
+    _policy.cancelUpgrade();
     _mediaQueue?.close();
     _intro?.dispose();
     _intro = null;
@@ -2315,7 +2321,7 @@ class VideoDetailController extends ViewModel
       }
     }
     _pendingAudioSyncPosition = null;
-    final origin = _audioOrigin = _autoPlay.value ? Object() : null;
+    final origin = _audioOrigin = autoPlay ? Object() : null;
     openAudio(
       itemType: 1,
       id: id,
