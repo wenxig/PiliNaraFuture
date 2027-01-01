@@ -94,9 +94,20 @@ Future<void> _run() async {
       for (final sample in order) {
         final before = ProcessInfo.currentRss;
         final result = Completer<ClipMeasurement>();
-        _body.value = Bench(run, sample, result);
+        final key = GlobalKey<_BenchState>();
+        _body.value = Bench(run, sample, result, key: key);
+        const limit = Duration(seconds: 65);
         final measured = await result.future.timeout(
-          const Duration(seconds: 65),
+          limit,
+          onTimeout: () {
+            final snapshot = key.currentState?.snapshot ?? 'not-mounted';
+            debugPrintSynchronously(
+              'PNF_VIDEO_STALL sample=$sample clip=${index + 1} '
+              'lifecycle=${binding.lifecycleState?.name} '
+              'framesEnabled=${binding.framesEnabled} $snapshot',
+            );
+            throw TimeoutException('Video clip did not finish', limit);
+          },
         );
         _body.value = const SizedBox.shrink();
         await binding.endOfFrame;
@@ -163,6 +174,19 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
   final rss = <String, int>{};
   var start = 0, cursor = 0, leg = 0, ready = false;
   String phase = '';
+  Duration? _lastTick;
+  String _step = 'mount';
+  String get snapshot {
+    final current = video == null ? null : player.state;
+    return 'step=$_step phase=$phase leg=$leg '
+        'tickMs=${_lastTick?.inMilliseconds} '
+        'ticksMuted=${ticker.muted} frame=$frame painted=${labels.length} '
+        'positionMs=${current?.position.inMilliseconds} observedMs=$lastMedia '
+        'playing=${current?.playing} buffering=${current?.buffering} '
+        'completed=${current?.completed} '
+        'width=${current?.width} height=${current?.height}';
+  }
+
   final perFrame = <String, Map<int, int>>{};
   final lastDrawFrame = <String, int>{};
   int get frame => PlatformDispatcher.instance.frameData.frameNumber;
@@ -209,6 +233,7 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
   }
 
   Future<void> _start() async {
+    _step = 'parse';
     perf.appPerformance
       ..scene = perf.Scene.video
       ..start();
@@ -244,6 +269,7 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
           ),
       ];
     }
+    _step = 'create';
     if (Platform.isAndroid) {
       // Match the native player's Android defaults. The emulator's codec
       // can fail to deliver a frame. Compare both builds in the same mode.
@@ -263,6 +289,7 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
       video = await VideoController.create(player);
     }
     setState(() {});
+    _step = 'open';
     await player.setVolume(0);
     await perf.appPerformance.measure(perf.Operation.firstPicture, () async {
       await player.openMedia(
@@ -271,16 +298,19 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
           start: Duration(milliseconds: start - leadMs - 1000),
         ),
       );
+      _step = 'firstFrame';
       await video!.waitUntilFirstFrameRendered.timeout(
         const Duration(seconds: 8),
       );
     });
+    _step = 'play';
     ready = true;
     ticker.start();
   }
 
   bool indexed = false;
   void _tick(Duration elapsed) {
+    _lastTick = elapsed;
     if (!ready) return;
     final ms = player.state.position.inMilliseconds;
     final dt = ms - start;
@@ -350,8 +380,10 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     cursor = 0;
     leg = 1;
     _seekPaint.start();
+    _step = 'seek';
     await player.seekMedia(Duration(milliseconds: start + 1500));
     _seekCommandUs = _seekPaint.elapsedMicroseconds;
+    _step = 'landing';
     final landed = await player.stream.position
         .firstWhere((p) => (p.inMilliseconds - start - 1500).abs() < 700)
         .timeout(
@@ -359,12 +391,15 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
           onTimeout: () => player.state.position,
         );
     _seekPositionUs = _seekPaint.elapsedMicroseconds;
+    _step = 'replay';
     _seekOffset = landed.inMilliseconds - start - 1500;
     ready = true;
   }
 
   Future<void> _finish() async {
+    _step = 'pause';
     await player.pause();
+    _step = 'flush';
     await perf.appPerformance.stop();
     final report = perf.appPerformance.report!;
     final view = PlatformDispatcher.instance.views.first;
