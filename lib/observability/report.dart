@@ -62,6 +62,7 @@ enum Operation {
   archiveWrite,
   danmakuIndex,
   danmakuLayout,
+  danmakuMerge,
 }
 
 enum Outcome { success, failed, cancelled, incomplete }

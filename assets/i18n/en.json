@@ -4983,6 +4983,7 @@
   "performance.op.archiveRead": "Read danmaku archive",
   "performance.op.archiveWrite": "Write danmaku archive",
   "performance.op.danmakuIndex": "Full danmaku indexing",
+  "performance.op.danmakuMerge": "Danmaku segment merging",
   "performance.op.danmakuLayout": "Full danmaku text layout",
   "settings.open.playbackDiagnostics": "Playback diagnostics",
   "settings.open.playbackDiagnostics.help": "Review playback issues.",

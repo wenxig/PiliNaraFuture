@@ -8,21 +8,12 @@ import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/models/danmaku/merge_output.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/clusterer.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/pinyin_encoder.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_entry.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_models.dart';
-
-class DanmakuMergeSegmentOutput {
-  const DanmakuMergeSegmentOutput({
-    required this.merged,
-    required this.deferredTail,
-  });
-
-  final List<DanmakuElem> merged;
-  final List<DanmakuElem> deferredTail;
-}
 
 class _PendingMergeTask {
   _PendingMergeTask({
