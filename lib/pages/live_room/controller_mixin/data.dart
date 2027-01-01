@@ -17,12 +17,7 @@ mixin _LiveDataMixin on ViewModel {
 
   late final Signal<bool> isPortrait = signal(false);
   late final roomInfoH5 = Signal<RoomInfoH5Data?>(null);
-  late List<LiveQuality> acceptQnList = [];
-  late final Signal<LiveQuality?> currentQn = Signal<LiveQuality?>(
-    PlatformUtils.isMobile || PlatformUtils.isLinux
-        ? null
-        : .fromCode(Pref.liveQuality),
-  );
+  bool get ownsPlayback;
 
   bool? isPlaying;
   String? videoUrl;

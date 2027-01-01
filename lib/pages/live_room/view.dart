@@ -88,7 +88,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   final String heroTag = Utils.generateRandomString(6);
   @override
   late final LiveRoomController liveController;
-  late PlPlayerController plPlayerController;
+  late final PlPlayerController plPlayerController;
   bool get isFullScreen => plPlayerController.isFullScreen.value;
   @override
   ThemeData get pageTheme => appTheme.darkTheme;
@@ -233,7 +233,6 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       // 归还旧 Pop 直播小窗移交的 +1 计数，防止 _playerCount 永久虚高。
       plPlayerController.dispose();
     }
-    _setPlayCallBack();
     liveController.onRequestInAppPip = _enterLivePipManually;
 
     if (isReturningFromPip) {
@@ -249,13 +248,6 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         hideSystemBar();
       }
     }
-  }
-
-  void _setPlayCallBack() {
-    PlPlayerController.setPlayCallBack(
-      plPlayerController.play,
-      playOwner: liveController.mediaOwner,
-    );
   }
 
   Future<void> _showRoomIssue(String message) async {
@@ -310,11 +302,12 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   Future<void> _onPopNext() async {
     final resumeEpoch = _liveResumeEpoch;
     final (:shouldPlay, :needsRecovery) = _prepareLiveRoomResume();
+    if (!_canResumeLiveRoom(resumeEpoch)) return;
+    liveController.claimPlayer();
 
     if (needsRecovery && !liveController.isUnstartedRoom.value) {
-      await liveController.playerInit(autoplay: shouldPlay);
+      await liveController.recoverPlayer(autoplay: shouldPlay);
       if (!_canResumeLiveRoom(resumeEpoch)) return;
-      plPlayerController = liveController.plPlayerController;
       liveController.isLoaded.notifyMutation();
     }
 
@@ -329,10 +322,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       liveController.isLoaded.notifyMutation();
     }
     plPlayerController.danmakuController = liveController.danmakuController;
-    _setPlayCallBack();
-    liveController
-      ..bindNeedsPlayerInit()
-      ..startService(startDM: false);
+    liveController.startService(startDM: false);
 
     if (liveController.isUnstartedRoom.value) {
       liveController
@@ -372,7 +362,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   }
 
   void playerListener(PlayerStatus status) {
-    if (liveController.isUnstartedRoom.value) {
+    if (!liveController.ownsPlayback || liveController.isUnstartedRoom.value) {
       return;
     }
     if (status.isPlaying) {
@@ -413,6 +403,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!liveController.ownsPlayback) return;
     if (plPlayerController.visible = state == .resumed) {
       if (!plPlayerController.showDanmaku) {
         liveController
@@ -983,17 +974,12 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         (liveController.isPlaying ?? plPlayerController.playerStatus.isPlaying);
 
     final restoringSameRoomPip = _reconcilePipOnResume();
-    plPlayerController = liveController.plPlayerController;
 
     final bool needsRecovery =
         !_hasLiveRoomSource(plPlayerController) ||
         (ownerBeforeCleanup != null &&
             ownerBeforeCleanup != liveController.mediaOwner &&
             !restoringSameRoomPip);
-
-    if (needsRecovery) {
-      liveController.isReturningFromPip = false;
-    }
 
     return (shouldPlay: shouldPlay, needsRecovery: needsRecovery);
   }

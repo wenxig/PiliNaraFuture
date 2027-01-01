@@ -5,7 +5,7 @@ mixin _LiveSizeMixin on ViewModel, _LiveDataMixin {
   final streamAspectRatio = Signal<double?>(null);
 
   void _onSizeChanged((int, int) value) {
-    if (value.$1 <= 0 || value.$2 <= 0) return;
+    if (!ownsPlayback || value.$1 <= 0 || value.$2 <= 0) return;
     streamAspectRatio.value = value.$1 / value.$2;
     final isVertical = value.$2 > value.$1;
     isPortrait.value = isVertical;
@@ -13,7 +13,7 @@ mixin _LiveSizeMixin on ViewModel, _LiveDataMixin {
   }
 
   void _startSizeSub() {
-    if (disposed) return;
+    if (!ownsPlayback) return;
     _stopSizeSub();
     final player = plPlayerController.videoPlayerController;
     if (player == null) return;

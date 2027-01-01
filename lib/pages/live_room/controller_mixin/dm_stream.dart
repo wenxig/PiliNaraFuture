@@ -40,7 +40,7 @@ mixin _LiveDMStreamMixin
   );
 
   void startLiveMsgStream() {
-    if (disposed) return;
+    if (!ownsPlayback) return;
     _events.start(
       roomId,
       prefetch: (current) {
