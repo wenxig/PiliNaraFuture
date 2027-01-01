@@ -10,6 +10,7 @@ import 'package:pilinarafuture/features/replies/data/worker.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 
+import '../../tool/check_review_artifact.dart' show isReviewWeight;
 import '../support/model_source.dart';
 import '../support/review_models.dart';
 
@@ -112,16 +113,7 @@ void main() {
     'the application asset manifest does not contain review weights',
     () async {
       final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
-      final weights = {for (final asset in ModelAsset.values) asset.filename};
-      expect(
-        assets.listAssets().where(
-          (name) =>
-              weights.contains(name.split('/').last) ||
-              name.startsWith('packages/anti_deepseek/') &&
-                  RegExp(r'\.(onnx|ort|npz|safetensors)$').hasMatch(name),
-        ),
-        isEmpty,
-      );
+      expect(assets.listAssets().where(isReviewWeight), isEmpty);
     },
   );
 

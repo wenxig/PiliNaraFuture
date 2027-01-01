@@ -171,6 +171,7 @@ Future<void> build(String target, List<String> options) async {
     'packages/anti_deepseek',
     'packages/canvas_danmaku',
     'tool/check_architecture.dart',
+    'tool/check_review_artifact.dart',
     'tool/contracts',
     'tool/performance',
     'tool/full_danmaku_benchmark.dart',
@@ -275,7 +276,7 @@ Future<void> build(String target, List<String> options) async {
     await run('bash', ['tool/prefetch_android.sh', plugin.path], cwd: cwd);
   }
   if (target == 'windows' && env['GITHUB_ACTIONS'] == 'true') {
-    return run(dart, [
+    await run(dart, [
       'pub',
       'global',
       'run',
@@ -288,26 +289,33 @@ Future<void> build(String target, List<String> options) async {
       '--flutter-build-args=dart-define-from-file=pili_release.json',
       '--skip-clean',
     ], cwd: cwd);
+  } else {
+    await invoke([
+      'build',
+      target == 'android' ? 'apk' : target,
+      '--release',
+      '--no-pub',
+      '--dart-define-from-file=pili_release.json',
+      if (target == 'android') ...[
+        '--split-per-abi',
+        '--target-platform',
+        'android-arm,android-arm64,android-x64',
+      ],
+      if (target == 'ios') '--no-codesign',
+      if (target == 'web') ...[
+        '--no-web-resources-cdn',
+        '--no-wasm-dry-run',
+        '--output',
+        Directory('build/web').absolute.path,
+      ],
+    ]);
   }
-  await invoke([
-    'build',
-    target == 'android' ? 'apk' : target,
-    '--release',
-    '--no-pub',
-    '--dart-define-from-file=pili_release.json',
-    if (target == 'android') ...[
-      '--split-per-abi',
-      '--target-platform',
-      'android-arm,android-arm64,android-x64',
-    ],
-    if (target == 'ios') '--no-codesign',
-    if (target == 'web') ...[
-      '--no-web-resources-cdn',
-      '--no-wasm-dry-run',
-      '--output',
-      Directory('build/web').absolute.path,
-    ],
-  ]);
+  await run(dart, [
+    '--packages=.dart_tool/package_config.json',
+    'tool/check_review_artifact.dart',
+    target,
+    if (target == 'web') Directory('build/web').absolute.path,
+  ], cwd: cwd);
 }
 
 Future<void> main(List<String> args) async {

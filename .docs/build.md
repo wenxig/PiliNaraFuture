@@ -27,6 +27,8 @@
 
 [构建钩子](../packages/anti_deepseek/hook/runtime.dart) 按平台下载官方 CPU 版 ONNX Runtime，校验 SHA-256 后提取当前架构，缓存也要通过校验。Android 使用 Maven 的 AAR，iOS 链接 NuGet 中的静态框架，桌面端使用官方发布归档。为保留原来的最低系统版本，macOS 使用 1.19.2，iOS 使用 1.20.1，其他平台使用 1.23.2。所有平台统一使用 API 19。发版前还需核对运行时更新、支持的系统版本和上游许可。
 
+本地构建入口会在打包后[检查实际产物](../tool/check_review_artifact.dart)，拒绝模型文件、旧推理框架，以及原生清单与文件不对应的包。Android 按 APK 中的实际 ABI 分别检查。直接用 Flutter 做增量构建时也可以运行 `dart tool/check_review_artifact.dart macos <应用目录.app>` 或 `dart tool/check_review_artifact.dart android <文件.apk>`。如果从自带权重的旧版升级开发环境，Xcode 可能在应用目录里保留已从清单移除的框架。可使用标准构建入口的独立输出目录重建。
+
 应用包中没有评论模型权重。版本、文件名、大小和摘要见[下载清单](../lib/features/replies/domain/model_catalog.dart)。应用只在用户选择下载或检查更新时请求上游资源，不复用登录客户端。测试文件准备和检查入口见[测试说明](testing.md)。
 
 ## 依赖来源
