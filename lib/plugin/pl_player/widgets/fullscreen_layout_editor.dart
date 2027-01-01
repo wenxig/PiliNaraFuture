@@ -172,24 +172,21 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
 
   Widget _freeHint() {
     final message = _error ?? tr('player.layout.hint');
-    return IgnorePointer(
-      child: Reveal(
-        visible:
-            (_draft.placement.positions.isEmpty || _error != null) &&
-            _dragging == null,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 76),
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: _error == null ? Colors.white70 : Colors.redAccent,
-                fontSize: 13,
-                height: 1.55,
-              ),
+    return Reveal(
+      visible:
+          (_draft.placement.positions.isEmpty || _error != null) &&
+          _dragging == null,
+      child: Center(
+        child: SingleChildScrollView(
+          primary: false,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: _error == null ? Colors.white70 : Colors.redAccent,
+              fontSize: 13,
+              height: 1.55,
             ),
           ),
         ),
@@ -501,99 +498,164 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
     ),
   );
 
-  Widget _center() => Center(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 76),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            tr(
-              'plugin.pl_player.widgets.fullscreen_layout_editor.text_c73ee0db',
-            ),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 12,
-              height: 1.6,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            tr(
-              'plugin.pl_player.widgets.fullscreen_layout_editor.text_79faa715',
-            ),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white54, fontSize: 12),
-          ),
-          const SizedBox(height: 18),
-          if (_error != null) ...[
-            Text(
-              _error!,
-              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
-            ),
-            const SizedBox(height: 8),
-          ],
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              TextButton.icon(
-                key: const ValueKey('placement-enable'),
-                style: TextButton.styleFrom(foregroundColor: _accent),
-                onPressed: _busy
-                    ? null
-                    : () => _place(_draft.placement.configure(enabled: true)),
-                icon: const Icon(Icons.open_with, size: 18),
-                label: Text(tr('player.layout.free')),
-              ),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
-                onPressed: _saving
-                    ? null
-                    : () => setState(() {
-                        _draft = FullscreenLayout.defaults(
-                          isMobile: widget.isMobile,
-                        );
-                        _error = null;
-                      }),
-                child: Text(
-                  tr(
-                    'plugin.pl_player.widgets.fullscreen_layout_editor.text_ba2e93e7',
-                  ),
-                ),
-              ),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
-                onPressed: _saving ? null : () => Navigator.of(context).pop(),
-                child: Text(
-                  tr(
-                    'plugin.pl_player.widgets.fullscreen_layout_editor.text_2cd0f3be',
-                  ),
-                ),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: _accent,
-                  foregroundColor: Colors.black,
-                ),
-                onPressed: _saving ? null : _save,
-                child: Text(
-                  _saving
-                      ? tr(
-                          'plugin.pl_player.widgets.fullscreen_layout_editor.text_ff509c9b',
-                        )
-                      : tr(
-                          'plugin.pl_player.widgets.fullscreen_layout_editor.text_37b5a369',
+  void _resetLayout() {
+    if (_busy) return;
+    setState(() {
+      _draft = FullscreenLayout.defaults(isMobile: widget.isMobile);
+      _error = null;
+    });
+  }
+
+  void _cancel() {
+    if (!_busy) Navigator.of(context).pop();
+  }
+
+  Widget _center() => LayoutBuilder(
+    builder: (context, constraints) {
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final width = constraints.maxWidth / scale;
+      final height = constraints.maxHeight / scale;
+      final compact =
+          width < 190 || height < 110 || (width < 460 && height < 205);
+      final reset = tr(
+        'plugin.pl_player.widgets.fullscreen_layout_editor.text_ba2e93e7',
+      );
+      final cancel = tr(
+        'plugin.pl_player.widgets.fullscreen_layout_editor.text_2cd0f3be',
+      );
+      final save = _saving
+          ? tr(
+              'plugin.pl_player.widgets.fullscreen_layout_editor.text_ff509c9b',
+            )
+          : tr(
+              'plugin.pl_player.widgets.fullscreen_layout_editor.text_37b5a369',
+            );
+      final enable = tr('player.layout.free');
+      void useCanvas() => _place(_draft.placement.configure(enabled: true));
+      final outline = OutlinedButton.styleFrom(foregroundColor: Colors.white);
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                primary: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_error != null) ...[
+                      Text(
+                        _error!,
+                        style: const TextStyle(
+                          color: Colors.redAccent,
+                          fontSize: 12,
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Text(
+                      tr(
+                        'plugin.pl_player.widgets.fullscreen_layout_editor.text_c73ee0db',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        height: 1.6,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      tr(
+                        'plugin.pl_player.widgets.fullscreen_layout_editor.text_79faa715',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ],
-      ),
-    ),
+            ),
+            SizedBox(height: compact ? 6 : 14),
+            if (compact)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      key: const ValueKey('placement-enable'),
+                      tooltip: enable,
+                      icon: const Icon(Icons.open_with),
+                      color: _accent,
+                      onPressed: _busy ? null : useCanvas,
+                    ),
+                    IconButton(
+                      tooltip: reset,
+                      icon: const Icon(Icons.settings_backup_restore),
+                      color: Colors.white,
+                      onPressed: _busy ? null : _resetLayout,
+                    ),
+                    IconButton(
+                      tooltip: cancel,
+                      icon: const Icon(Icons.close),
+                      color: Colors.white,
+                      onPressed: _busy ? null : _cancel,
+                    ),
+                    IconButton.filled(
+                      key: const ValueKey('placement-save'),
+                      style: IconButton.styleFrom(
+                        backgroundColor: _accent,
+                        foregroundColor: Colors.black,
+                      ),
+                      tooltip: save,
+                      icon: const Icon(Icons.check),
+                      onPressed: _busy ? null : _save,
+                    ),
+                  ],
+                ),
+              )
+            else
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  TextButton.icon(
+                    key: const ValueKey('placement-enable'),
+                    style: TextButton.styleFrom(foregroundColor: _accent),
+                    onPressed: _busy ? null : useCanvas,
+                    icon: const Icon(Icons.open_with, size: 18),
+                    label: Text(enable),
+                  ),
+                  OutlinedButton(
+                    style: outline,
+                    onPressed: _busy ? null : _resetLayout,
+                    child: Text(reset),
+                  ),
+                  OutlinedButton(
+                    style: outline,
+                    onPressed: _busy ? null : _cancel,
+                    child: Text(cancel),
+                  ),
+                  FilledButton(
+                    key: const ValueKey('placement-save'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _accent,
+                      foregroundColor: Colors.black,
+                    ),
+                    onPressed: _busy ? null : _save,
+                    child: Text(save),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      );
+    },
   );
 
   Widget _progress() => Padding(
@@ -657,7 +719,10 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
                 'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_c3396195',
               ),
             ),
-            _time(),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 32),
+              child: FittedBox(fit: BoxFit.scaleDown, child: _time()),
+            ),
             _fixed(
               const Icon(Icons.skip_previous, size: 22, color: Colors.white),
               tr(
@@ -728,39 +793,57 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
         builder: (_, _, _) => Stack(
           key: _previewKey,
           children: [
-            Positioned.fill(child: _free ? _freeHint() : _center()),
+            Positioned.fill(
+              top: plane.area.top,
+              bottom: plane.area.top,
+              left: 76,
+              right: 76,
+              child: _free ? _freeHint() : _center(),
+            ),
             Positioned(
               top: 12,
               left: 0,
               right: 0,
-              child: LayoutBuilder(
-                builder: (context, constraints) => FittedBox(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: (plane.area.top - 12).clamp(0, double.infinity),
+                ),
+                child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.topCenter,
                   child: SizedBox(
-                    width: constraints.maxWidth.clamp(
+                    width: size.width.clamp(
                       _isPortrait ? 460 : 600,
                       double.infinity,
                     ),
-                    child: Stack(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Column(
+                        _header(),
+                        const SizedBox(height: 6),
+                        Row(
                           children: [
-                            _header(),
-                            const SizedBox(height: 6),
+                            Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  left: _isPortrait ? 42 : 84,
+                                  right: 8,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _standalone(PlayerLayoutControl.online),
+                                      _standalone(PlayerLayoutControl.dmCount),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                             _actions(),
                           ],
-                        ),
-                        Positioned(
-                          top: 29,
-                          left: _isPortrait ? 42 : 84,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _standalone(PlayerLayoutControl.online),
-                              _standalone(PlayerLayoutControl.dmCount),
-                            ],
-                          ),
                         ),
                       ],
                     ),
@@ -800,13 +883,12 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
                       dockKey: _dockKey,
                       onChange: _place,
                       onSave: _save,
-                      onCancel: () {
-                        if (!_busy) Navigator.of(context).pop();
-                      },
+                      onCancel: _cancel,
                       accent: _accent,
                     )
                   else
                     _progress(),
+                  if (_free) const SizedBox(height: 6),
                   _bottom(),
                 ],
               ),
@@ -816,6 +898,7 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
               if (_dragging case final item?)
                 Positioned.fill(
                   child: AlignmentPreview(
+                    plane: plane,
                     landing: _landing,
                     color: _accent,
                     snap: _draft.placement.snap,

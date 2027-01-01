@@ -31,7 +31,7 @@ final class ControlPlane {
   factory ControlPlane(Size size, FullscreenLayout layout) {
     assert(size.isFinite && !size.isEmpty);
     final side = math.min(34.0, size.width * .1);
-    final band = math.min(96.0, size.height * .28);
+    final band = math.min(104.0, size.height * .31);
     final area = Rect.fromLTRB(
       side,
       band,
@@ -119,6 +119,9 @@ final class ControlPlane {
       Map.unmodifiable(frames),
     );
   }
+
+  /// Reserved regions in front of which guide lines must stay hidden.
+  Iterable<Rect> get obstacles => _sides.followedBy(frames.values);
 
   Size extent(PlayerLayoutControl control) => Size(
     switch (control) {

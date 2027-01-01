@@ -78,7 +78,7 @@ void main() {
     'a corner occupied by a button only leaves the attainable guide active',
     () {
       final canvas = screen(free.place(.lock, (x: .1, y: .3)));
-      final p = canvas.preview(.coin, const Offset(0, 0), snap: true)!;
+      final p = canvas.preview(.coin, Offset.zero, snap: true)!;
       expect(p.frame.left, canvas.area.left);
       expect(p.frame.top, greaterThan(canvas.area.top));
       expect(p.horizontal, isNull);

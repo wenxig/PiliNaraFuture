@@ -80,6 +80,16 @@ class PlacementToolbar extends StatelessWidget {
         ),
       );
     }
+    final compact = MediaQuery.textScalerOf(context).scale(14) > 19;
+    final regions = tr('player.layout.regions');
+    final save = saving
+        ? tr(
+            'plugin.pl_player.widgets.fullscreen_layout_editor.text_ff509c9b',
+          )
+        : tr(
+            'plugin.pl_player.widgets.fullscreen_layout_editor.text_37b5a369',
+          );
+    void restoreRegions() => onChange(placement.configure(enabled: false));
     return SizedBox(
       height: 48,
       child: FittedBox(
@@ -99,14 +109,22 @@ class PlacementToolbar extends StatelessWidget {
                   onPressed: saving ? null : onCancel,
                   icon: const Icon(Icons.close, color: Colors.white, size: 20),
                 ),
-                TextButton.icon(
-                  onPressed: saving
-                      ? null
-                      : () => onChange(placement.configure(enabled: false)),
-                  icon: const Icon(Icons.view_quilt_outlined, size: 18),
-                  label: Text(tr('player.layout.regions')),
-                  style: TextButton.styleFrom(foregroundColor: Colors.white),
-                ),
+                if (compact)
+                  IconButton(
+                    tooltip: regions,
+                    onPressed: saving ? null : restoreRegions,
+                    icon: const Icon(
+                      Icons.view_quilt_outlined,
+                      color: Colors.white,
+                    ),
+                  )
+                else
+                  TextButton.icon(
+                    onPressed: saving ? null : restoreRegions,
+                    icon: const Icon(Icons.view_quilt_outlined, size: 18),
+                    label: Text(regions),
+                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  ),
                 IconButton(
                   key: const ValueKey('placement-snap'),
                   tooltip: tr('player.layout.snap'),
@@ -135,22 +153,27 @@ class PlacementToolbar extends StatelessWidget {
                       ? null
                       : () => onChange(placement.reset()),
                 ),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: Colors.black,
+                if (compact)
+                  IconButton.filled(
+                    key: const ValueKey('placement-save'),
+                    tooltip: save,
+                    style: IconButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: Colors.black,
+                    ),
+                    onPressed: saving ? null : onSave,
+                    icon: const Icon(Icons.check),
+                  )
+                else
+                  FilledButton(
+                    key: const ValueKey('placement-save'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: Colors.black,
+                    ),
+                    onPressed: saving ? null : onSave,
+                    child: Text(save),
                   ),
-                  onPressed: saving ? null : onSave,
-                  child: Text(
-                    saving
-                        ? tr(
-                            'plugin.pl_player.widgets.fullscreen_layout_editor.text_ff509c9b',
-                          )
-                        : tr(
-                            'plugin.pl_player.widgets.fullscreen_layout_editor.text_37b5a369',
-                          ),
-                  ),
-                ),
               ],
             ),
           ),

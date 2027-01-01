@@ -1,3 +1,5 @@
+import 'dart:ui' show ClipOp;
+
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
@@ -11,11 +13,13 @@ class AlignmentPreview extends StatelessWidget {
   const AlignmentPreview({
     super.key,
     required this.landing,
+    required this.plane,
     required this.color,
     required this.snap,
     required this.child,
   });
   final ValueListenable<DragLanding?> landing;
+  final ControlPlane plane;
   final Color color;
   final bool snap;
   final Widget child;
@@ -25,7 +29,7 @@ class AlignmentPreview extends StatelessWidget {
     child: ExcludeSemantics(
       child: RepaintBoundary(
         child: CustomPaint(
-          foregroundPainter: _Guides(landing, color, snap),
+          foregroundPainter: _Guides(plane, landing, color, snap),
           child: Align(
             alignment: Alignment.topLeft,
             child: ValueListenableBuilder<DragLanding?>(
@@ -54,8 +58,10 @@ class AlignmentPreview extends StatelessWidget {
 }
 
 class _Guides extends CustomPainter {
-  _Guides(this.landing, this.color, this.snap) : super(repaint: landing);
+  _Guides(this.plane, this.landing, this.color, this.snap)
+    : super(repaint: landing);
   final ValueListenable<DragLanding?> landing;
+  final ControlPlane plane;
   final Color color;
   final bool snap;
 
@@ -91,16 +97,27 @@ class _Guides extends CustomPainter {
       canvas.drawLine(start, end, paint);
     }
 
+    canvas
+      ..save()
+      ..clipRect(plane.area.inflate(1), doAntiAlias: false);
+    for (final box in plane.obstacles.followedBy([frame])) {
+      canvas.clipRect(box, clipOp: ClipOp.difference, doAntiAlias: false);
+    }
     line(true, center.dx, track);
     line(false, center.dy, track);
     if (placement.vertical case final x?) {
       line(true, x.line, guide);
+    }
+    if (placement.horizontal case final y?) {
+      line(false, y.line, guide);
+    }
+    canvas.restore();
+    if (placement.vertical case final x?) {
       canvas
         ..drawCircle(Offset(x.line, frame.top), 3, guide)
         ..drawCircle(Offset(x.line, frame.bottom), 3, guide);
     }
     if (placement.horizontal case final y?) {
-      line(false, y.line, guide);
       canvas
         ..drawCircle(Offset(frame.left, y.line), 3, guide)
         ..drawCircle(Offset(frame.right, y.line), 3, guide);
@@ -109,6 +126,7 @@ class _Guides extends CustomPainter {
 
   @override
   bool shouldRepaint(_Guides oldDelegate) =>
+      oldDelegate.plane != plane ||
       oldDelegate.landing != landing ||
       oldDelegate.color != color ||
       oldDelegate.snap != snap;

@@ -13,6 +13,7 @@ import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/presentation/alignment_preview.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/main.dart' show onAppBack, onAppKeyEvent;
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -30,6 +31,7 @@ void main() {
     Size size = const Size(1100, 620),
     EdgeInsets viewPadding = EdgeInsets.zero,
     bool removeSafeArea = false,
+    double scale = 1,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -40,6 +42,7 @@ void main() {
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             viewPadding: viewPadding,
+            textScaler: TextScaler.linear(scale),
             padding: EdgeInsets.zero,
           ),
           child: child!,
@@ -755,6 +758,37 @@ void main() {
       PlayerLayoutControl.sponsorInfo,
     ]);
   });
+
+  for (final size in const [Size(320, 580), Size(640, 320)]) {
+    testWidgets('large English labels keep edit actions reachable at $size', (
+      t,
+    ) async {
+      await t.runAsync(() => loadAppStrings(const [englishLocale]));
+      addTearDown(loadChineseStrings);
+      FullscreenLayout? saved;
+      await openEditor(
+        t,
+        size: size,
+        scale: 2,
+        onSave: (layout) async {
+          saved = layout;
+        },
+      );
+      expect(t.takeException(), isNull);
+      final save = find.byKey(const ValueKey('placement-save'));
+      expect(save.hitTestable(), findsOneWidget);
+      await t.tap(free);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      await t.tap(find.byKey(const ValueKey('placement-snap')));
+      await t.pumpAndSettle();
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(saved!.placement.enabled, isTrue);
+      expect(saved!.placement.snap, isFalse);
+      expect(t.takeException(), isNull);
+    });
+  }
 
   for (final size in [const Size(640, 360), const Size(390, 844)]) {
     testWidgets('editor remains usable at $size', (tester) async {
