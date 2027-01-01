@@ -1,41 +1,44 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/features/player/presentation/window.dart';
 import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
-import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-final class _Attachment {
+final videoMiniPlayer = MiniPlayerOverlay<MiniPlayerSource>();
+final liveMiniPlayer = MiniPlayerOverlay<LiveMiniPlayerSource>();
+
+final class _Attachment<T extends MiniPlayerOwner> {
   _Attachment(this.source, this.player, this.restore)
-    : detach = source.retain();
-  final MiniPlayerSource source;
+    : detach = source.retain(),
+      unbind = player.attachMiniPlayer();
+  final T source;
+  final VoidCallback unbind;
   final PlPlayerController player;
   final VoidCallback restore;
   final VoidCallback detach;
   OverlayEntry? entry;
 }
 
-abstract final class PipOverlayService {
-  static _Attachment? _active;
-  static MiniPlayerSource? get owner => _active?.source;
-  static bool get isInPipMode => _active != null;
-  static bool isCurrentOwner(MiniPlayerSource source) =>
-      identical(owner, source);
-  static final _isNativePip = signal(false);
-  static bool get isNativePip => _isNativePip.value;
-  static set isNativePip(bool value) => _isNativePip.value = value;
-  static final transition = PipTransitionCoordinator()
-    ..onRestoreFinished = () => stopPip(MiniPlayerExit.restored);
+/// One resource owner from the start of entry through the last painted frame.
+final class MiniPlayerOverlay<T extends MiniPlayerOwner> {
+  _Attachment<T>? _active;
+  T? get owner => _active?.source;
+  bool get active => _active != null;
+  bool isCurrentOwner(T source) => identical(owner, source);
+  late final transition = PipTransitionCoordinator()
+    ..onRestoreFinished = () => stop(MiniPlayerExit.restored);
 
-  static void onTapToReturn() {
+  void onTapToReturn() {
     final current = _active;
     if (current != null &&
         transition.phase != PipPhase.restoring &&
@@ -44,18 +47,11 @@ abstract final class PipOverlayService {
     }
   }
 
-  /// Pull the full page back only for the current video. A late navigation
-  /// event from a former overlay cannot restore an unrelated playback.
-  static MiniPlayerSource? matchingSource(Map args) {
-    final source = owner;
-    final id = videoFromArgs(args);
-    return id != null && source?.videoIdentity == id ? source : null;
-  }
-
-  static void startPip({
+  void show({
     required BuildContext context,
     required PlPlayerController plPlayerController,
-    required MiniPlayerSource controller,
+    required T controller,
+    AsyncCallback? refresh,
     required Widget Function(bool isNative, double width, double height)
     videoPlayerBuilder,
     required VoidCallback onTapToReturn,
@@ -63,50 +59,72 @@ abstract final class PipOverlayService {
   }) {
     if (_active != null) return;
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    final current = _active = _Attachment(
+    final current = _active = _Attachment<T>(
       controller,
       plPlayerController,
       onTapToReturn,
     );
-    controller.enterMiniPlayer();
-    transition.beginEnter(sourceRect: sourceRect);
+    try {
+      controller.enterMiniPlayer();
+      transition.beginEnter(sourceRect: sourceRect);
+    } catch (_) {
+      stop(MiniPlayerExit.cancelled);
+      rethrow;
+    }
 
     bool active() => identical(_active, current);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!active()) return;
       if (overlay == null || !overlay.mounted) {
-        stopPip();
+        stop();
         return;
       }
       final entry = OverlayEntry(
         builder: (_) => PipWindow(
           transition: transition,
           isVertical: controller.verticalSource,
-          nativePip: _isNativePip,
+          nativePip: plPlayerController.isNativePip,
+          onRefresh: refresh == null
+              ? null
+              : () async {
+                  if (active()) await refresh();
+                },
           player: () => active() ? plPlayerController : null,
           videoPlayerBuilder: videoPlayerBuilder,
           onDispose: () {
             if (active()) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (active()) stopPip();
+                if (active()) stop();
               });
             }
           },
           onClose: () {
-            if (active()) stopPip();
+            if (active()) stop();
           },
           onTapToReturn: () {
-            if (active()) PipOverlayService.onTapToReturn();
+            if (active()) this.onTapToReturn();
           },
         ),
       );
       try {
         overlay.insert(entry);
         current.entry = entry;
-      } catch (_) {
+      } catch (error, stack) {
         entry.dispose();
-        stopPip();
-        rethrow;
+        stop();
+        SmartDialog.showToast(
+          tr('services.live_pip_overlay_service.showtoast_cf31038d', [
+            error.runtimeType.toString(),
+          ]),
+        );
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'mini player',
+          ),
+        );
+        return;
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (active()) _setSystemAutoPipEnabled(plPlayerController, true);
@@ -116,10 +134,11 @@ abstract final class PipOverlayService {
 
   /// The window already animates its exit. Detach when the actual overlay
   /// unmounts, even when another session takes its place in the same frame.
-  static void stopPip([MiniPlayerExit exit = MiniPlayerExit.closed]) {
+  void stop([MiniPlayerExit exit = MiniPlayerExit.closed]) {
     final current = _active;
     if (current == null) return;
     _active = null;
+    current.unbind();
     transition.reset();
     try {
       current.source.leaveMiniPlayer(exit);
@@ -143,12 +162,41 @@ abstract final class PipOverlayService {
           ..remove()
           ..dispose();
       }
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_active == null) isNativePip = false;
-      });
     }
   }
 
+  static void _setSystemAutoPipEnabled(
+    PlPlayerController plPlayerController,
+    bool enabled,
+  ) {
+    // 1. 基础条件判断
+    if (!PlatformUtils.isAndroid ||
+        !plPlayerController.autoPiP ||
+        !Pref.enableInAppPipToSystemPip) {
+      return;
+    }
+
+    if (DeviceUtils.sdkInt >= 31) {
+      if (enabled) {
+        plPlayerController.enterPip(autoEnter: true);
+      } else {
+        plPlayerController.disableAutoEnterPip();
+      }
+    }
+  }
+}
+
+extension VideoLookup on MiniPlayerOverlay<MiniPlayerSource> {
+  /// Pull the full page back only for the current video. A late navigation
+  /// event from a former overlay cannot restore an unrelated playback.
+  MiniPlayerSource? matchingSource(Map args) {
+    final source = owner;
+    final id = videoFromArgs(args);
+    return id != null && source?.videoIdentity == id ? source : null;
+  }
+}
+
+abstract final class PipNavigation {
   /// 静默移除 [context] 所在路由正下方连续的视频/直播播放页，返回移除数量。
   /// 手动进小窗前调用：这些页面若留在栈内，当前页 pop 后会作为新顶层收到
   /// didPopNext，发现小窗里不是自己的内容而把小窗关掉。removeRoute 只发
@@ -192,26 +240,6 @@ abstract final class PipOverlayService {
     final stopwatch = Stopwatch()..start();
     while (!isReady() && stopwatch.elapsed < timeout) {
       await WidgetsBinding.instance.endOfFrame;
-    }
-  }
-
-  static void _setSystemAutoPipEnabled(
-    PlPlayerController plPlayerController,
-    bool enabled,
-  ) {
-    // 1. 基础条件判断
-    if (!PlatformUtils.isAndroid ||
-        !plPlayerController.autoPiP ||
-        !Pref.enableInAppPipToSystemPip) {
-      return;
-    }
-
-    if (DeviceUtils.sdkInt >= 31) {
-      if (enabled) {
-        plPlayerController.enterPip(autoEnter: true);
-      } else {
-        plPlayerController.disableAutoEnterPip();
-      }
     }
   }
 }

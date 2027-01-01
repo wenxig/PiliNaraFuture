@@ -2,9 +2,9 @@ import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/features/player/presentation/overlay.dart';
 import 'package:pilinarafuture/features/player/presentation/window.dart';
 import 'package:pilinarafuture/features/player/presentation/window_geometry.dart';
-import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 void main() {
@@ -15,7 +15,7 @@ void main() {
     PipWindowMemory.position = null;
     vertical = false;
     nativePip.value = false;
-    PipOverlayService.transition.reset();
+    videoMiniPlayer.transition.reset();
   });
 
   tearDown(() {
@@ -23,7 +23,7 @@ void main() {
     PipWindowMemory.position = null;
     vertical = false;
     nativePip.value = false;
-    PipOverlayService.transition.reset();
+    videoMiniPlayer.transition.reset();
   });
 
   test(
@@ -57,7 +57,7 @@ void main() {
       const nativePipSize = Size(200, 112);
 
       PipWindowMemory.scale = 1.5;
-      PipOverlayService.transition.beginEnter();
+      videoMiniPlayer.transition.beginEnter();
 
       Size currentSize = fullScreen;
       late StateSetter updateHost;
@@ -74,7 +74,7 @@ void main() {
                 child: Stack(
                   children: [
                     PipWindow(
-                      transition: PipOverlayService.transition,
+                      transition: videoMiniPlayer.transition,
                       isVertical: vertical,
                       nativePip: nativePip,
                       onDispose: () {},
@@ -136,7 +136,7 @@ void main() {
 
       vertical = true;
       PipWindowMemory.scale = 2.0;
-      PipOverlayService.transition.beginEnter();
+      videoMiniPlayer.transition.beginEnter();
 
       Size currentSize = portrait;
       late StateSetter updateHost;
@@ -153,7 +153,7 @@ void main() {
                 child: Stack(
                   children: [
                     PipWindow(
-                      transition: PipOverlayService.transition,
+                      transition: videoMiniPlayer.transition,
                       isVertical: vertical,
                       nativePip: nativePip,
                       onDispose: () {},
@@ -223,7 +223,7 @@ void main() {
 
       vertical = true;
       PipWindowMemory.scale = 2.0;
-      PipOverlayService.transition.beginEnter();
+      videoMiniPlayer.transition.beginEnter();
 
       await tester.pumpWidget(
         MediaQuery(
@@ -233,7 +233,7 @@ void main() {
             child: Stack(
               children: [
                 PipWindow(
-                  transition: PipOverlayService.transition,
+                  transition: videoMiniPlayer.transition,
                   isVertical: vertical,
                   nativePip: nativePip,
                   onDispose: () {},

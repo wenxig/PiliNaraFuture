@@ -32,7 +32,9 @@ import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
+import 'package:pilinarafuture/features/player/presentation/overlay.dart';
 import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
+import 'package:pilinarafuture/features/player/presentation/window_video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
 import 'package:pilinarafuture/models_new/live/room_board.dart';
@@ -58,9 +60,7 @@ import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
@@ -99,11 +99,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   bool _liveRoomAway = false;
   Future<void>? _liveResumeFuture;
 
-  // 标志位：是否正在进入 PiP 模式
-  bool _isEnteringPipMode = false;
-
-  // 标志位：本页持有的 +1 播放器引用计数是否已正式转交给直播应用内小窗
-  bool _transferredPlayerRefToPip = false;
+  late final VoidCallback _detach;
+  bool get _isEnteringPipMode => liveMiniPlayer.isCurrentOwner(liveController);
 
   // 标志位：三点菜单「应用内画中画」发起的 pop，一次性；由 _onPopInvokedWithResult 消费，
   // 让本次收起绕过设置开关
@@ -191,7 +188,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       );
       return;
     }
-    LivePipOverlayService.transition.attachRestorePage(
+    liveMiniPlayer.transition.attachRestorePage(
       targetRect: targetRect,
       onCompleted: () {
         _setPipRestoreInFlight(false);
@@ -203,24 +200,11 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   void initState() {
     super.initState();
     addObserverMobile(this);
-    // 检测是否是从小窗返回（即：进入的房间正是当前小窗中的房间）
-    final bool isReturningFromPip = LivePipOverlayService.isCurrentLiveRoom(
-      widget.roomId,
-    );
-
-    final livePipRefFromPop = LivePipOverlayService.handoff(
-      restoringRoom: isReturningFromPip,
-    );
-    if (isReturningFromPip &&
-        LivePipOverlayService.transition.phase == PipPhase.restoring) {
-      _pipRestoreInFlight = true;
-      _scheduleLivePipRestoreAttach();
-    }
-
-    // 如果有视频小窗也关闭
-    if (PipOverlayService.isInPipMode) {
-      PipOverlayService.stopPip(MiniPlayerExit.preempted);
-    }
+    final isReturningFromPip =
+        liveMiniPlayer.owner?.roomId == widget.roomId &&
+        PlPlayerController.instance?.isCurrentLiveSource(widget.roomId) == true;
+    if (!isReturningFromPip) liveMiniPlayer.stop(MiniPlayerExit.preempted);
+    videoMiniPlayer.stop(MiniPlayerExit.preempted);
 
     liveController =
         LiveRoomController(heroTag, widget.roomId, fromPip: isReturningFromPip)
@@ -228,10 +212,15 @@ class _LiveRoomPageState extends State<LiveRoomPage>
           ..start();
     plPlayerController = liveController.plPlayerController
       ..addStatusListener(playerListener);
-    if (livePipRefFromPop) {
-      // LiveRoomController 通过 getInstance() 已记入本页 +1，
-      // 归还旧 Pop 直播小窗移交的 +1 计数，防止 _playerCount 永久虚高。
-      plPlayerController.dispose();
+    _detach = liveController.retain();
+    // Acquire the room reference before a restored window can unmount.
+    if (isReturningFromPip) {
+      if (liveMiniPlayer.transition.phase == PipPhase.restoring) {
+        _pipRestoreInFlight = true;
+        _scheduleLivePipRestoreAttach();
+      } else {
+        liveMiniPlayer.stop(MiniPlayerExit.restored);
+      }
     }
     liveController.onRequestInAppPip = _enterLivePipManually;
 
@@ -313,7 +302,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
     if (!_canResumeLiveRoom(resumeEpoch)) return;
     if (!liveController.isUnstartedRoom.value &&
-        !_hasLiveRoomSource(plPlayerController)) {
+        !plPlayerController.isCurrentLiveSource(liveController.roomId)) {
       throw StateError(tr('pages.live_room.view.error_46218ac9'));
     }
 
@@ -379,14 +368,11 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   @override
   void dispose() {
     _chatWidth.dispose();
-    if (!_transferredPlayerRefToPip &&
-        LivePipOverlayService.isCurrentOwner(liveController)) {
-      LivePipOverlayService.adoptDetachedOwnerRef(liveController);
-      _transferredPlayerRefToPip = true;
-    }
     liveController.onIssue = null;
     removeObserverMobile(this);
-    if (PlatformUtils.isAndroid) {
+    if (PlatformUtils.isAndroid &&
+        liveController.ownsPlayback &&
+        !_isEnteringPipMode) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
 
@@ -394,10 +380,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     if (liveController.onRequestInAppPip == _enterLivePipManually) {
       liveController.onRequestInAppPip = null;
     }
-    if (!_transferredPlayerRefToPip) {
-      liveController.dispose();
-      plPlayerController.dispose();
-    }
+    _detach();
     super.dispose();
   }
 
@@ -728,7 +711,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       // 以播放器矩形变化为落定信号；不能拿 MediaQuery.size 当信号——
       // 移动端退全屏只是隐藏系统栏，size 并不变
       // 量不到基线矩形（播放器未就绪，收起本来也不会有动画）时不必等
-      await PipOverlayService.awaitLayoutSettled(
+      await PipNavigation.awaitLayoutSettled(
         () => rectBeforeExit == null || _livePlayerRect() != rectBeforeExit,
       );
       if (!mounted) {
@@ -747,7 +730,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       SmartDialog.showToast(tr('pages.live_room.view.showtoast_4e09a8c4'));
       return;
     }
-    if (PipOverlayService.removeNestedVideoLikeRoutesBelow(context) > 0) {
+    if (PipNavigation.removeNestedVideoLikeRoutesBelow(context) > 0) {
       // 被移除的页面要到下一帧才卸载并归还各自的播放器计数；等它们落地再 pop，
       // 否则小窗按 X 关闭时计数未归零、播放器不会真正销毁
       await WidgetsBinding.instance.endOfFrame;
@@ -761,10 +744,11 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
   /// [manual] 为三点菜单手动触发：不受设置开关约束
   bool _shouldStartLivePip({bool fromPop = false, bool manual = false}) {
+    if (!liveController.ownsPlayback) return false;
     if (!manual && !Pref.enableInAppPip) {
       return false;
     }
-    if (LivePipOverlayService.isInPipMode) {
+    if (liveMiniPlayer.active) {
       return false;
     }
     if (plPlayerController.isDesktopPip || plPlayerController.isPipMode) {
@@ -788,72 +772,31 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     if (!_shouldStartLivePip(fromPop: fromPop, manual: manual)) {
       return;
     }
-    // 设置小窗模式标志
-    _isEnteringPipMode = true;
-    // 继续播放直播消息
-    liveController.startLiveMsgStream();
-
-    try {
-      LivePipOverlayService.startLivePip(
-        context: context,
-        heroTag: heroTag,
-        roomId: liveController.roomId,
-        plPlayerController: plPlayerController,
-        controller: liveController,
-        refresh: liveController.queryLiveUrl,
-        releaseRoom: (detached) {
-          _isEnteringPipMode = false;
-          if (detached) {
-            liveController.dispose();
-          } else {
-            liveController.yieldPlayback();
-          }
-        },
-        // 收起动画源矩形：页面播放器当前屏幕位置；量取失败则无动画直接出现
-        sourceRect: _livePlayerRect(),
-        fromPop: fromPop,
-        onClose: () {
-          _isEnteringPipMode = false;
-          _handleLivePipCloseCleanup();
-        },
-        onReturn: () {
-          _isEnteringPipMode = false;
-          nav.open(
-            RouteId.liveRoom,
-            arguments: {'roomId': liveController.roomId, 'fromPip': true},
-          );
-        },
-      );
-      if (fromPop && LivePipOverlayService.isCurrentOwner(liveController)) {
-        _transferredPlayerRefToPip = true;
-      }
-    } catch (e) {
-      // PiP 启动失败，重置状态
-      _isEnteringPipMode = false;
-      _transferredPlayerRefToPip = false;
-      logger.e('Failed to start live PiP: $e');
-    }
+    _showMiniPlayer(context, liveController, _livePlayerRect());
   }
 
-  void _handleLivePipCloseCleanup() {
-    if (mounted && !_transferredPlayerRefToPip) {
-      liveController
-        ..isPlaying = false
-        ..yieldPlayback();
-      return;
-    }
-    liveController.dispose();
-    if (plPlayerController.isCloseAll) return;
-    if (PlatformUtils.isAndroid) {
-      ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
-    }
-    plPlayerController
-      ..removeStatusListener(playerListener)
-      ..dispose();
-    if (plPlayerController.videoPlayerController != null &&
-        plPlayerController.isLive) {
-      plPlayerController.pause();
-    }
+  /// Window callbacks own only the retained session, never the departing page.
+  static void _showMiniPlayer(
+    BuildContext context,
+    LiveRoomController room,
+    Rect? sourceRect,
+  ) {
+    final player = room.plPlayerController;
+    liveMiniPlayer.show(
+      context: context,
+      plPlayerController: player,
+      controller: room,
+      refresh: room.queryLiveUrl,
+      sourceRect: sourceRect,
+      videoPlayerBuilder: (_, _, _) => PipMiniVideoContent(
+        plPlayerController: player,
+        transition: liveMiniPlayer.transition,
+      ),
+      onTapToReturn: () => nav.open(
+        RouteId.liveRoom,
+        arguments: {'roomId': room.roomId, 'fromPip': true},
+      ),
+    );
   }
 
   int _beginLiveRoomLeave() {
@@ -907,48 +850,28 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     return resumeFuture;
   }
 
-  bool _hasLiveRoomSource(PlPlayerController player) {
-    return identical(player, PlPlayerController.instance) &&
-        player.videoPlayerController != null &&
-        player.isLive &&
-        player.roomId == liveController.roomId &&
-        player.cid == null &&
-        player.dataStatus.value == DataStatus.loaded;
-  }
-
   bool _reconcilePipOnResume() {
-    _isEnteringPipMode = false;
-    _transferredPlayerRefToPip = false;
-
-    if (PipOverlayService.isInPipMode) {
-      PipOverlayService.stopPip();
-    }
-
-    if (!LivePipOverlayService.isInPipMode) {
+    videoMiniPlayer.stop(MiniPlayerExit.preempted);
+    if (!liveMiniPlayer.active) {
       if (_pipRestoreInFlight) {
         _setPipRestoreInFlight(false);
       }
       return false;
     }
 
-    final sameRoom =
-        LivePipOverlayService.currentRoomId == liveController.roomId;
-    final sameSource = _hasLiveRoomSource(liveController.plPlayerController);
+    final sameRoom = liveMiniPlayer.owner?.roomId == liveController.roomId;
+    final sameSource = plPlayerController.isCurrentLiveSource(
+      liveController.roomId,
+    );
 
     if (sameRoom && sameSource) {
-      if (LivePipOverlayService.consumeFromPop()) {
-        plPlayerController.dispose();
-      }
       if (!_pipRestoreInFlight ||
-          LivePipOverlayService.transition.phase != PipPhase.restoring) {
-        if (LivePipOverlayService.transition.beginRestore()) {
+          liveMiniPlayer.transition.phase != PipPhase.restoring) {
+        if (liveMiniPlayer.transition.beginRestore()) {
           _setPipRestoreInFlight(true);
           _scheduleLivePipRestoreAttach();
         } else {
-          LivePipOverlayService.stopLivePip(
-            callOnClose: false,
-            immediate: true,
-          );
+          liveMiniPlayer.stop(MiniPlayerExit.restored);
           if (_pipRestoreInFlight) {
             _setPipRestoreInFlight(false);
           }
@@ -957,9 +880,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       return true;
     }
 
-    LivePipOverlayService.stopLivePip(
-      callOnClose: !LivePipOverlayService.isCurrentOwner(liveController),
-      immediate: true,
+    liveMiniPlayer.stop(
+      liveMiniPlayer.isCurrentOwner(liveController)
+          ? MiniPlayerExit.cancelled
+          : MiniPlayerExit.preempted,
     );
     if (_pipRestoreInFlight) {
       _setPipRestoreInFlight(false);
@@ -976,7 +900,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     final restoringSameRoomPip = _reconcilePipOnResume();
 
     final bool needsRecovery =
-        !_hasLiveRoomSource(plPlayerController) ||
+        !plPlayerController.isCurrentLiveSource(liveController.roomId) ||
         (ownerBeforeCleanup != null &&
             ownerBeforeCleanup != liveController.mediaOwner &&
             !restoringSameRoomPip);

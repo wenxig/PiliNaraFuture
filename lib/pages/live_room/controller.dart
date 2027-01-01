@@ -6,6 +6,7 @@ import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/dialog/report.dart';
@@ -44,11 +45,13 @@ import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/metadata.dart';
+import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/session_lifetime.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -87,7 +90,9 @@ class LiveRoomController extends ViewModel
         _LiveDMTrimMixin,
         _LiveDMStreamMixin,
         _LiveSizeMixin,
-        _LiveLikeMixin {
+        _LiveLikeMixin,
+        RetainedSession
+    implements LiveMiniPlayerSource {
   LiveRoomController(this.heroTag, this.roomId, {this.fromPip = false});
   @override
   final String heroTag;
@@ -125,7 +130,27 @@ class LiveRoomController extends ViewModel
     if (startDM) startLiveMsgStream();
   }
 
-  void yieldPlayback() {
+  @override
+  bool get verticalSource => plPlayerController.isVertical;
+
+  @override
+  void enterMiniPlayer() => startLiveMsgStream();
+
+  @override
+  void leaveMiniPlayer(MiniPlayerExit exit) {
+    if (exit == MiniPlayerExit.cancelled) return;
+    if (exit == MiniPlayerExit.restored && ownsPlayback) return;
+    if (exit == MiniPlayerExit.closed) isPlaying = false;
+    if (ownsPlayback && !plPlayerController.isCloseAll) {
+      if (PlatformUtils.isAndroid && exit == MiniPlayerExit.closed) {
+        ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
+      }
+      plPlayerController.pause();
+    }
+    _yieldPlayback();
+  }
+
+  void _yieldPlayback() {
     _tuning.cancel();
     _stopSizeSub();
     _unbindNeedsPlayerInitIfOwned();
@@ -424,8 +449,12 @@ class LiveRoomController extends ViewModel
   void release() {
     onIssue = null;
     onRequestInAppPip = null;
-    yieldPlayback();
-    super.release();
+    try {
+      _yieldPlayback();
+      super.release();
+    } finally {
+      plPlayerController.dispose();
+    }
   }
 
   // 修改画质

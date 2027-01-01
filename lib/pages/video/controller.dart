@@ -118,7 +118,7 @@ import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
 class VideoDetailController extends ViewModel
-    with BlockMixin
+    with BlockMixin, RetainedSession
     implements MiniPlayerSource {
   /// 路由传参
   VideoDetailController(
@@ -170,14 +170,6 @@ class VideoDetailController extends ViewModel
 
   UgcIntroController get ugcIntroCtr => _intro as UgcIntroController;
   PgcIntroController get pgcIntroCtr => _intro as PgcIntroController;
-
-  late final _lifetime = SessionLifetime(dispose);
-
-  @override
-  VoidCallback retain() {
-    if (disposed) throw StateError('Closed playback session');
-    return _lifetime.retain();
-  }
 
   @override
   bool get verticalSource => isVertical.peek();

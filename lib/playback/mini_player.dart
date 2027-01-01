@@ -40,10 +40,17 @@ VideoIdentity? videoFromArgs(Map args) => identifyVideo(
 
 enum MiniPlayerExit { restored, cancelled, preempted, closed }
 
-abstract interface class MiniPlayerSource {
-  VideoIdentity? get videoIdentity;
+abstract interface class MiniPlayerOwner {
   bool get verticalSource;
   void Function() retain();
   void enterMiniPlayer();
   void leaveMiniPlayer(MiniPlayerExit exit);
+}
+
+abstract interface class MiniPlayerSource implements MiniPlayerOwner {
+  VideoIdentity? get videoIdentity;
+}
+
+abstract interface class LiveMiniPlayerSource implements MiniPlayerOwner {
+  int get roomId;
 }

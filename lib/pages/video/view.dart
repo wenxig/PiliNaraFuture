@@ -35,6 +35,7 @@ import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
+import 'package:pilinarafuture/features/player/presentation/overlay.dart';
 import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
 import 'package:pilinarafuture/features/player/presentation/window_video.dart';
 import 'package:pilinarafuture/features/video/presentation/header_motion.dart';
@@ -90,9 +91,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -319,7 +318,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   void _attachPipRestore() {
     if (!mounted || !_pipRestoreInFlight) return;
     if (!_isPageOwner ||
-        !PipOverlayService.isCurrentOwner(videoDetailController)) {
+        !videoMiniPlayer.isCurrentOwner(videoDetailController)) {
       setState(() => _pipRestoreInFlight = false);
       return;
     }
@@ -328,7 +327,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       WidgetsBinding.instance.addPostFrameCallback((_) => _attachPipRestore());
       return;
     }
-    PipOverlayService.transition.attachRestorePage(
+    videoMiniPlayer.transition.attachRestorePage(
       targetRect: targetRect,
       onCompleted: () {
         // 握手完成(或协调器已离开归位相位的防御路径):亮出页面播放器
@@ -349,21 +348,21 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   @override
   void initState() {
     super.initState();
-    final saved = PipOverlayService.matchingSource(widget.args);
+    final saved = videoMiniPlayer.matchingSource(widget.args);
     final restoringFromPip = saved is VideoDetailController;
     if (restoringFromPip) {
       videoDetailController = saved;
       _detach = saved.retain();
       widget.args['heroTag'] = saved.heroTag;
-      if (PipOverlayService.transition.phase == PipPhase.restoring) {
+      if (videoMiniPlayer.transition.phase == PipPhase.restoring) {
         _pipRestoreInFlight = true;
         _schedulePipRestoreAttach();
       } else {
-        PipOverlayService.stopPip(MiniPlayerExit.restored);
+        videoMiniPlayer.stop(MiniPlayerExit.restored);
       }
     } else {
-      LivePipOverlayService.handoff();
-      PipOverlayService.stopPip(MiniPlayerExit.preempted);
+      liveMiniPlayer.stop(MiniPlayerExit.preempted);
+      videoMiniPlayer.stop(MiniPlayerExit.preempted);
       videoDetailController = VideoDetailController(
         widget.args,
         visitId: widget.visitId,
@@ -572,7 +571,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             _isPageOwner &&
             player.usesFullscreenLayout &&
             !player.isDesktopPip &&
-            !PipOverlayService.isInPipMode &&
+            !videoMiniPlayer.active &&
             (!PlatformUtils.isAndroid || !PiliAndroidHelper.isPipMode) &&
             introController is UgcIntroController &&
             videoDetailController.showRelatedVideo,
@@ -635,8 +634,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     }
     if (_pipRestoreInFlight &&
         wasPageOwner &&
-        PipOverlayService.isCurrentOwner(videoDetailController)) {
-      PipOverlayService.stopPip(MiniPlayerExit.cancelled);
+        videoMiniPlayer.isCurrentOwner(videoDetailController)) {
+      videoMiniPlayer.stop(MiniPlayerExit.cancelled);
     }
     _pipRestoreInFlight = false;
     if (_pipRetryPending &&
@@ -764,26 +763,24 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     plPlayerController?.isLive = false;
 
-    if (PipOverlayService.isCurrentOwner(videoDetailController)) {
+    if (videoMiniPlayer.isCurrentOwner(videoDetailController)) {
       videoDetailController.playerStatus = plPlayerController?.playerStatus;
-      _pipRestoreInFlight = PipOverlayService.transition.beginRestore();
+      _pipRestoreInFlight = videoMiniPlayer.transition.beginRestore();
       if (_pipRestoreInFlight) {
         _schedulePipRestoreAttach();
       } else {
-        PipOverlayService.stopPip(MiniPlayerExit.restored);
+        videoMiniPlayer.stop(MiniPlayerExit.restored);
         plPlayerController?.controls = false;
       }
     } else {
       _pipRestoreInFlight = false;
-      if (PipOverlayService.isInPipMode) {
-        PipOverlayService.stopPip(MiniPlayerExit.preempted);
+      if (videoMiniPlayer.active) {
+        videoMiniPlayer.stop(MiniPlayerExit.preempted);
         _pipRetryPending = true;
       }
     }
     // 视频页返回时，若直播小窗仍在运行，也需关闭
-    if (LivePipOverlayService.isInPipMode) {
-      LivePipOverlayService.stopLivePip(callOnClose: true, immediate: true);
-    }
+    liveMiniPlayer.stop(MiniPlayerExit.preempted);
 
     // 设置页可能改了「智能防挡」开关，回到本页时对齐一次
     videoDetailController.danmakuMaskController.syncEnabledFromPreference(
@@ -2546,8 +2543,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         // 归位动画中途（返回展开或点击展开）立即再次返回：同步中止归位小窗并复位
         // 进入小窗标志，确保下方的 pauseOnPop 立即生效、不会残留旧小窗或误跳过清理。
         _pipRestoreInFlight = false;
-        if (PipOverlayService.isCurrentOwner(videoDetailController)) {
-          PipOverlayService.stopPip(MiniPlayerExit.cancelled);
+        if (videoMiniPlayer.isCurrentOwner(videoDetailController)) {
+          videoMiniPlayer.stop(MiniPlayerExit.cancelled);
         }
       }
       final manual = _manualPipRequested;
@@ -2590,7 +2587,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       _logSponsorBlock('Reject PiP: in-app PiP is disabled in settings');
       return false;
     }
-    if (PipOverlayService.isInPipMode) {
+    if (videoMiniPlayer.active) {
       _logSponsorBlock('Reject PiP: already in PiP mode');
       return false;
     }
@@ -2644,7 +2641,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       // 竖屏视频退出全屏不转屏，isPortrait 已为 true，只等保底的一帧；
       // 方向本就未变时（如 fullScreenMode=.none 的横屏手机）等不到，超时后
       // 由下面的判定拒绝——这种形态本就不该 pop 本页
-      await PipOverlayService.awaitLayoutSettled(() => _canPopPage);
+      await PipNavigation.awaitLayoutSettled(() => _canPopPage);
       if (!mounted) {
         return;
       }
@@ -2664,7 +2661,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       SmartDialog.showToast(tr('pages.video.view.showtoast_4e09a8c4'));
       return;
     }
-    if (PipOverlayService.removeNestedVideoLikeRoutesBelow(context) > 0) {
+    if (PipNavigation.removeNestedVideoLikeRoutesBelow(context) > 0) {
       // 被移除的页面要到下一帧才卸载并归还各自的播放器计数；等它们落地再 pop，
       // 否则小窗按 X 关闭时计数未归零、播放器不会真正销毁
       await WidgetsBinding.instance.endOfFrame;
@@ -2692,14 +2689,14 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     Rect? sourceRect,
   ) {
     final player = video.plPlayerController;
-    PipOverlayService.startPip(
+    videoMiniPlayer.show(
       plPlayerController: player,
       controller: video,
       context: context,
       sourceRect: sourceRect,
       videoPlayerBuilder: (_, w, h) => PipMiniVideoContent(
         plPlayerController: player,
-        transition: PipOverlayService.transition,
+        transition: videoMiniPlayer.transition,
         danmuWidget: player.pipNoDanmaku
             ? null
             : SignalBuilder(

@@ -24,6 +24,7 @@ import 'package:pilinarafuture/design/sheet_grip.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/audio/presentation/queue_sheet.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/player/presentation/overlay.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
@@ -45,8 +46,6 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
-import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
@@ -114,10 +113,10 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
   void initState() {
     super.initState();
     // 进入听视频界面时，确保关闭所有应用内小窗
-    if (PipOverlayService.isInPipMode) {
-      PipOverlayService.stopPip(MiniPlayerExit.preempted);
+    if (videoMiniPlayer.active) {
+      videoMiniPlayer.stop(MiniPlayerExit.preempted);
     }
-    LivePipOverlayService.handoff();
+    liveMiniPlayer.stop(MiniPlayerExit.preempted);
   }
 
   @override

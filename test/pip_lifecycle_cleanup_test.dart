@@ -9,15 +9,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/player/presentation/overlay.dart';
 import 'package:pilinarafuture/features/player/presentation/window.dart';
 import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
 import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
+import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/video/chat.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/discussion.dart';
@@ -26,10 +29,36 @@ import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
-import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
-import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
+
+class _Room extends LiveRoomController {
+  _Room(String tag) : super(tag, 1);
+  final exits = <MiniPlayerExit>[];
+  int releases = 0;
+  @override
+  Future<void> queryLiveUrl({
+    bool autoFullScreenFlag = false,
+    bool autoplay = true,
+    bool reusePlayer = false,
+    LiveQuality? choose,
+  }) async {}
+  @override
+  Future<void> queryLiveInfoH5() async {}
+  @override
+  void startLiveMsgStream() {}
+  @override
+  void leaveMiniPlayer(MiniPlayerExit exit) {
+    exits.add(exit);
+    super.leaveMiniPlayer(exit);
+  }
+
+  @override
+  void release() {
+    releases++;
+    super.release();
+  }
+}
 
 class _FakePlayer extends Fake implements NativePlayer {
   @override
@@ -132,8 +161,8 @@ class _FastCancelRestoreRouteState extends State<_FastCancelRestoreRoute> {
 
   @override
   void dispose() {
-    if (PipOverlayService.isCurrentOwner(widget.sharedOwner)) {
-      PipOverlayService.stopPip(MiniPlayerExit.cancelled);
+    if (videoMiniPlayer.isCurrentOwner(widget.sharedOwner)) {
+      videoMiniPlayer.stop(MiniPlayerExit.cancelled);
     }
     _detach();
     widget.onDisposed();
@@ -252,14 +281,14 @@ void main() {
   });
 
   tearDown(() {
-    if (PipOverlayService.isInPipMode) {
-      PipOverlayService.stopPip();
+    if (videoMiniPlayer.active) {
+      videoMiniPlayer.stop();
     }
-    PipOverlayService.transition.reset();
-    if (LivePipOverlayService.isInPipMode) {
-      LivePipOverlayService.stopLivePip(callOnClose: false, immediate: true);
+    videoMiniPlayer.transition.reset();
+    if (liveMiniPlayer.active) {
+      liveMiniPlayer.stop(MiniPlayerExit.cancelled);
     }
-    LivePipOverlayService.transition.reset();
+    liveMiniPlayer.transition.reset();
     while (PlPlayerController.instanceExists()) {
       PlPlayerController.instance!.dispose();
     }
@@ -329,7 +358,7 @@ void main() {
     VideoDetailController video, {
     VoidCallback? restore,
   }) {
-    PipOverlayService.startPip(
+    videoMiniPlayer.show(
       context: context,
       plPlayerController: video.plPlayerController,
       controller: video,
@@ -360,7 +389,7 @@ void main() {
         expect(video.isEnteringPip, isTrue);
         intro.startTimer();
         expect(intro.timer?.isActive, isTrue);
-        PipOverlayService.stopPip(exit);
+        videoMiniPlayer.stop(exit);
         expect(video.isEnteringPip, isFalse);
         expect(intro.timer, isNull);
         expect(intro.disposed, isFalse);
@@ -371,7 +400,7 @@ void main() {
         await tester.pump(const Duration(seconds: 11));
         expect(intro.onlineQueryCount, requests);
         detach();
-        PipOverlayService.stopPip();
+        videoMiniPlayer.stop();
         expect(intro.disposedCount, 1);
       },
     );
@@ -387,7 +416,7 @@ void main() {
     showWindow(context, video);
     await tester.pumpAndSettle();
     intro.startTimer();
-    PipOverlayService.stopPip();
+    videoMiniPlayer.stop();
     expect(intro.timer, isNull);
     await tester.pump();
     expect(intro.disposedCount, 0);
@@ -440,19 +469,19 @@ void main() {
         showWindow(context, video);
         await tester.pumpAndSettle();
         if (!overlapping) oldPage();
-        expect(PipOverlayService.matchingSource(video.args), same(video));
+        expect(videoMiniPlayer.matchingSource(video.args), same(video));
         expect(
-          PipOverlayService.matchingSource({...video.args, 'cid': 42}),
+          videoMiniPlayer.matchingSource({...video.args, 'cid': 42}),
           isNull,
         );
         video.cid.value = 42;
-        expect(PipOverlayService.matchingSource(video.args), isNull);
+        expect(videoMiniPlayer.matchingSource(video.args), isNull);
         expect(
-          PipOverlayService.matchingSource({...video.args, 'cid': '42'}),
+          videoMiniPlayer.matchingSource({...video.args, 'cid': '42'}),
           same(video),
         );
         final newPage = video.retain();
-        PipOverlayService.stopPip(MiniPlayerExit.restored);
+        videoMiniPlayer.stop(MiniPlayerExit.restored);
         expect(introOf(video), same(intro));
         intro.startTimer();
         await tester.pump();
@@ -479,7 +508,7 @@ void main() {
       final page = video.retain();
       showWindow(context, video);
       await tester.pumpAndSettle();
-      expect(PipOverlayService.transition.beginRestore(), isTrue);
+      expect(videoMiniPlayer.transition.beginRestore(), isTrue);
       var routeDisposed = false;
       Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -491,11 +520,11 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(PipOverlayService.isInPipMode, isTrue);
+      expect(videoMiniPlayer.active, isTrue);
       Navigator.of(context).pop();
       await tester.pumpAndSettle();
       expect(routeDisposed, isTrue);
-      expect(PipOverlayService.transition.phase, PipPhase.hidden);
+      expect(videoMiniPlayer.transition.phase, PipPhase.hidden);
       expect(PlPlayerController.instanceExists(), isTrue);
       expect(video.disposed, isFalse);
       page();
@@ -506,7 +535,7 @@ void main() {
       showWindow(context, detached);
       release();
       expect(PlPlayerController.instanceExists(), isTrue);
-      PipOverlayService.stopPip();
+      videoMiniPlayer.stop();
       await tester.pump();
       expect(PlPlayerController.instanceExists(), isFalse);
     },
@@ -572,7 +601,7 @@ void main() {
       await tester.pumpAndSettle();
       page();
       expect(videoCtr.disposed, isFalse);
-      PipOverlayService.stopPip(MiniPlayerExit.preempted);
+      videoMiniPlayer.stop(MiniPlayerExit.preempted);
 
       expect(videoCtr.playedTime, const Duration(seconds: 75));
       expect(localBoxes.watchProgress.get('1001'), 75000);
@@ -600,14 +629,14 @@ void main() {
       showWindow(context, video);
       await tester.pumpAndSettle();
       player.isLive = true;
-      PipOverlayService.stopPip(MiniPlayerExit.preempted);
+      videoMiniPlayer.stop(MiniPlayerExit.preempted);
       await tester.pump();
       expect(native.pauseCount, 0);
       player.isLive = false;
       showWindow(context, video);
       await tester.pumpAndSettle();
       release();
-      PipOverlayService.stopPip(MiniPlayerExit.preempted);
+      videoMiniPlayer.stop(MiniPlayerExit.preempted);
       expect(native.pauseCount, 1);
       player.isLive = true;
       await tester.pump(const Duration(milliseconds: 350));
@@ -687,19 +716,20 @@ void main() {
       showWindow(context, old, restore: () => fail('stale restore'));
       await tester.pumpAndSettle();
       final previous = tester.widget<PipWindow>(find.byType(PipWindow));
-      PipOverlayService.stopPip(MiniPlayerExit.preempted);
+      videoMiniPlayer.stop(MiniPlayerExit.preempted);
       showWindow(context, next, restore: () => taps++);
       previous.onClose();
       previous.onTapToReturn();
       await tester.pumpAndSettle();
       expect(old.disposed, isTrue);
       expect(next.disposed, isFalse);
-      expect(PipOverlayService.isCurrentOwner(next), isTrue);
+      expect(videoMiniPlayer.isCurrentOwner(next), isTrue);
       expect(taps, 0);
-      PipOverlayService.onTapToReturn();
-      PipOverlayService.onTapToReturn();
+      videoMiniPlayer
+        ..onTapToReturn()
+        ..onTapToReturn();
       expect(taps, 1);
-      PipOverlayService.stopPip();
+      videoMiniPlayer.stop();
       await tester.pump();
       expect(next.disposed, isTrue);
     },
@@ -712,7 +742,7 @@ void main() {
       final video = makeVideo();
       showWindow(context, video);
       await tester.pumpWidget(const SizedBox());
-      expect(PipOverlayService.isInPipMode, isFalse);
+      expect(videoMiniPlayer.active, isFalse);
       expect(video.disposed, isTrue);
     },
   );
@@ -737,7 +767,7 @@ void main() {
       final first = start();
       showWindow(context, first);
       await tester.pumpAndSettle();
-      PipOverlayService.stopPip(MiniPlayerExit.preempted);
+      videoMiniPlayer.stop(MiniPlayerExit.preempted);
       await tester.pump();
       expect(first.disposed, isTrue);
       expect(native.disposeCount, 0);
@@ -747,7 +777,7 @@ void main() {
       player.dataStatus.value = DataStatus.loading;
       showWindow(context, second);
       await tester.pumpAndSettle();
-      PipOverlayService.stopPip(MiniPlayerExit.preempted);
+      videoMiniPlayer.stop(MiniPlayerExit.preempted);
       await tester.pump();
       expect(native.pauseCount, 2);
       expect(native.disposeCount, 0);
@@ -755,46 +785,100 @@ void main() {
       showWindow(context, second);
       page();
       await tester.pumpAndSettle();
-      PipOverlayService.stopPip(MiniPlayerExit.preempted);
+      videoMiniPlayer.stop(MiniPlayerExit.preempted);
       await tester.pump();
       expect(native.disposeCount, 1);
       expect(native.pauseCount, 3);
     },
   );
 
+  void showRoom(BuildContext context, _Room room) {
+    liveMiniPlayer.show(
+      context: context,
+      plPlayerController: room.plPlayerController,
+      controller: room,
+      videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
+      onTapToReturn: () {},
+    );
+  }
+
   testWidgets(
-    'LivePipOverlayService tracks fromPop and releases refcount cleanly on preemption',
+    'a detached room can close before the overlay has been inserted',
     (tester) async {
       final context = await mountHost(tester);
-      final livePlayer = PlPlayerController.getInstance(isLive: true);
-      final ownerToken = Object();
-
-      LivePipOverlayService.startLivePip(
-        context: context,
-        heroTag: 'live-pop-tag',
-        roomId: 12345,
-        plPlayerController: livePlayer,
-        controller: ownerToken,
-        fromPop: true,
-      );
-      await tester.pump();
-
-      expect(LivePipOverlayService.isInPipMode, isTrue);
-      expect(LivePipOverlayService.isFromPop, isTrue);
-      expect(LivePipOverlayService.isCurrentOwner(ownerToken), isTrue);
-
-      // 模拟 VideoDetailPageV 抢占 Pop 收起直播小窗：消费 fromPop 并释放 +1 引用计数
-      final liveFromPop = LivePipOverlayService.consumeFromPop();
-      expect(liveFromPop, isTrue);
-      expect(LivePipOverlayService.isFromPop, isFalse);
-
-      LivePipOverlayService.stopLivePip(callOnClose: false, immediate: true);
-      livePlayer.dispose();
-      await tester.pump();
-
-      // 单例引用计数归零，不会残留泄漏污染后续视频小窗
+      final room = _Room('pop')..start();
+      final page = room.retain();
+      final player = room.plPlayerController;
+      showRoom(context, room);
+      page();
+      expect(room.disposed, isFalse);
+      expect(liveMiniPlayer.isCurrentOwner(room), isTrue);
+      expect(player.hasMiniPlayer, isTrue);
+      liveMiniPlayer.stop(MiniPlayerExit.preempted);
       expect(PlPlayerController.instanceExists(), isFalse);
-      expect(LivePipOverlayService.isInPipMode, isFalse);
+      await tester.pump();
+      expect(room.exits, [MiniPlayerExit.preempted]);
+      expect(room.releases, 1);
+      expect(player.hasMiniPlayer, isFalse);
+      expect(find.byType(PipWindow), findsNothing);
+    },
+  );
+  testWidgets(
+    'closing the restored window does not pause or release its original room',
+    (tester) async {
+      final context = await mountHost(tester);
+      final room = _Room('original')..start();
+      final page = room.retain();
+      showRoom(context, room);
+      await tester.pumpAndSettle();
+      liveMiniPlayer.stop(MiniPlayerExit.restored);
+      await tester.pump();
+      expect(room.ownsPlayback, isTrue);
+      expect(room.releases, 0);
+      page();
+      expect(room.releases, 1);
+      expect(PlPlayerController.instanceExists(), isFalse);
+    },
+  );
+  testWidgets(
+    'a stale window cannot close or refresh a replacement on the same player',
+    (tester) async {
+      final context = await mountHost(tester);
+      final old = _Room('first')..start();
+      final page = old.retain();
+      var taps = 0;
+      liveMiniPlayer.show(
+        context: context,
+        plPlayerController: old.plPlayerController,
+        controller: old,
+        videoPlayerBuilder: (_, _, _) => const SizedBox.shrink(),
+        onTapToReturn: () => taps++,
+        refresh: () async {
+          taps++;
+        },
+      );
+      page();
+      await tester.pumpAndSettle();
+      final stale = tester.widget<PipWindow>(find.byType(PipWindow));
+      liveMiniPlayer.stop(MiniPlayerExit.preempted);
+      final next = _Room('second')..start();
+      final release = next.retain();
+      showRoom(context, next);
+      expect(old.plPlayerController, same(next.plPlayerController));
+      stale.onClose();
+      await stale.onRefresh!();
+      stale.onTapToReturn();
+      await tester.pumpAndSettle();
+      expect(taps, 0);
+      expect(next.ownsPlayback, isTrue);
+      expect(next.plPlayerController.hasMiniPlayer, isTrue);
+      expect(old.releases, 1);
+      expect(next.releases, 0);
+      release();
+      liveMiniPlayer.stop();
+      await tester.pump();
+      expect(next.releases, 1);
+      expect(PlPlayerController.instanceExists(), isFalse);
     },
   );
 
@@ -804,41 +888,36 @@ void main() {
         'a live room handoff releases the owner once (detached=$detached, restore=$restore)',
         (tester) async {
           final context = await mountHost(tester);
-          final player = PlPlayerController.getInstance(isLive: true);
-          final owner = Object();
-          final released = <bool>[];
-          var closed = 0;
-          LivePipOverlayService.startLivePip(
-            context: context,
-            heroTag: 'live',
-            roomId: 1,
-            plPlayerController: player,
-            controller: owner,
-            fromPop: detached,
-            releaseRoom: released.add,
-            onClose: () => closed++,
-          );
+          final room = _Room('first')..start();
+          final page = room.retain();
+          final player = room.plPlayerController;
+          showRoom(context, room);
+          if (detached) page();
+          await tester.pumpAndSettle();
+          expect(find.byType(PipWindow), findsOneWidget);
+          final next = restore ? (_Room('next')..start()) : null;
+          final release = next?.retain();
+          final exit = restore
+              ? MiniPlayerExit.restored
+              : MiniPlayerExit.preempted;
+          liveMiniPlayer
+            ..stop(exit)
+            ..stop();
+          expect(room.exits, [exit]);
+          expect(room.releases, 0);
+          expect(liveMiniPlayer.active, isFalse);
+          expect(player.hasMiniPlayer, isFalse);
+          expect(PlPlayerController.instanceExists(), isTrue);
           await tester.pump();
-          final transferred = LivePipOverlayService.handoff(
-            restoringRoom: restore,
-          );
-          expect(transferred, restore && detached);
-          expect(
-            LivePipOverlayService.handoff(restoringRoom: restore),
-            isFalse,
-          );
-          expect(released, [detached]);
-          expect(closed, 0);
-          expect(LivePipOverlayService.isCurrentOwner(owner), isFalse);
+          expect(room.releases, detached ? 1 : 0);
           expect(PlPlayerController.instanceExists(), restore || !detached);
-          if (restore) {
-            final next = PlPlayerController.getInstance(isLive: true);
-            expect(next, same(player));
-            if (transferred) player.dispose();
-            next.dispose();
+          if (next != null) {
+            expect(next.plPlayerController, same(player));
+            expect(next.ownsPlayback, isTrue);
           }
-          if (!detached) player.dispose();
-          await tester.pump();
+          page();
+          expect(room.releases, 1);
+          release?.call();
           expect(PlPlayerController.instanceExists(), isFalse);
         },
       );

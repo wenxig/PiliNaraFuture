@@ -68,8 +68,6 @@ import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/router/navigation.dart' show nav;
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
-import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
-import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
@@ -221,6 +219,14 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   // final Durations durations;
 
   String get bvid => _bvid!;
+
+  bool isCurrentLiveSource(int room) =>
+      identical(_instance, this) &&
+      _videoPlayerController != null &&
+      isLive &&
+      roomId == room &&
+      cid == null &&
+      dataStatus.peek() == DataStatus.loaded;
 
   bool isCurrentVideoSource({required String bvid, required int cid}) =>
       dataStatus.value == DataStatus.loaded && _bvid == bvid && this.cid == cid;
@@ -433,8 +439,16 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   static bool get _isCurrVideoPage => routeStackObserver.exposedPage.isPlayback;
 
-  bool get _isInInAppPip {
-    return PipOverlayService.isInPipMode || LivePipOverlayService.isInPipMode;
+  Object? _window;
+  bool get hasMiniPlayer => _window != null;
+
+  /// Keep native auto-PiP policy independent of either UI surface. Closing an
+  /// old window cannot release one that replaced it during the same frame.
+  void Function() attachMiniPlayer() {
+    final token = _window = Object();
+    return () {
+      if (identical(_window, token)) _window = null;
+    };
   }
 
   void enterPip({bool autoEnter = false}) {
@@ -962,11 +976,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       // onPipChanged 回调是本 fork 的系统 PiP 状态同步通道（上游没有），
       // 与下方的 autoPiP 注册共用同一个 MethodChannel handler
       Utils.channel.setMethodCallHandler((call) async {
-        if (call.method == 'onPipChanged') {
+        if (_playerCount > 0 && call.method == 'onPipChanged') {
           final bool isInPip = call.arguments as bool;
           isNativePip.value = isInPip;
-          PipOverlayService.isNativePip = isInPip;
-          LivePipOverlayService.isNativePip = isInPip;
           handleAutoAudioOnlyPipChanged(isInPip);
         }
       });
@@ -984,7 +996,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void _onUserLeaveHint() {
-    if (_isInInAppPip) {
+    if (hasMiniPlayer) {
       enterPip();
       return;
     }
@@ -1810,7 +1822,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
           if (_isAutoEnterPip &&
               _autoAudioState != AutoAudioOnlyState.autoAudioOnly) {
-            if (_isCurrVideoPage || _isInInAppPip) {
+            if (_isCurrVideoPage || hasMiniPlayer) {
               enterPip(autoEnter: true);
             } else {
               _disableAutoEnterPip();
