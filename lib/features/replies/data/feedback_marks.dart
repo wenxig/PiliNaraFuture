@@ -20,6 +20,7 @@ final class FeedbackMarks {
     );
   }
 
+  static const _batch = 64;
   static final _indexes = Expando<FeedbackMarks>();
 
   factory FeedbackMarks(Box<String> box) =>
@@ -40,11 +41,17 @@ final class FeedbackMarks {
   }
 
   Future<void> _load() async {
+    // A burst of visible rows should not pay even the first JSON batch inside
+    // the same microtask queue as a frame or navigation.
+    if (box.length > _batch) {
+      await Future<void>.delayed(Duration.zero);
+      if (!box.isOpen) return;
+    }
     // Snapshot keys, not values. A concurrent export can delete or replace a
     // pending record between batches. Always read its current value.
     final keys = List<Object>.of(box.keys.cast<Object>(), growable: false);
     for (var i = 0; i < keys.length; i++) {
-      if (i > 0 && i % 64 == 0) {
+      if (i > 0 && i % _batch == 0) {
         await Future<void>.delayed(Duration.zero);
         if (!box.isOpen) return;
       }

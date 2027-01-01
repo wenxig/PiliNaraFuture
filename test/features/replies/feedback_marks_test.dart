@@ -52,7 +52,12 @@ void main() {
     () async {
       await box.putAll({for (int i = 1; i <= 640; i++) i: mark(i)});
       final index = FeedbackMarks(box);
-      final initial = index.contains('42', '11');
+      var ready = false;
+      final initial = index
+          .contains('42', '11')
+          .whenComplete(() => ready = true);
+      await Future<void>.delayed(Duration.zero);
+      expect(ready, isFalse);
       await box.deleteAll([11, 640]);
       await box.put(633, mark(799));
       await box.add(mark(777));
