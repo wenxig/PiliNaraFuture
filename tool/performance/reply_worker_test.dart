@@ -4,6 +4,7 @@ import 'package:pilinarafuture/features/replies/data/worker.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 
 import '../../test/support/review_models.dart';
+import 'reviews.dart';
 
 /// Both variants execute the same pinned models from the test cache.
 void main() {
@@ -14,17 +15,7 @@ void main() {
     };
     final worker = ReplyInferenceWorker();
     addTearDown(worker.close);
-    const names = ['鲸鱼', '普通用户', '旅途中的大肥鱼', '你是风儿'];
-    const texts = [
-      '画面很好看。',
-      '具体来说，这个问题没有标准答案。关键是找到适合自己的方式。',
-      '第一段好像是上期拍的？',
-      '今天也来看视频了。',
-    ];
-    final rows = List.generate(
-      80,
-      (i) => (names[i % 4], '${texts[(i ~/ 4) % 4]} $i'),
-    );
+    final rows = List.generate(80, reviewInput);
     final separate = <int>[], combined = <int>[];
     for (var round = 0; round < 8; round++) {
       final outputs = <List<Decisions>>[];

@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/features/live/domain/event.dart';
+import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/settings/catalog_index.dart';
 
 // Offline deterministic inputs for profile runs and widget contract checks.
@@ -28,19 +29,27 @@ import 'package:pilinarafuture/utils/waterfall.dart';
 
 late final Directory _sandbox;
 Future<void> closeFixtureStorage() async {
+  await ReplyFilter.shutdown();
   await Hive.close();
   await _sandbox.delete(recursive: true);
 }
 
-Future<void> openFixtureStorage() async {
+Future<void> openFixtureStorage({
+  Future<void> Function(Directory)? prepare,
+}) async {
   _sandbox = await Directory.systemTemp.createTemp('pili_scroll_');
   appSupportDirPath = _sandbox.path;
   tmpDirPath = _sandbox.path;
+  Hive.init(_sandbox.path);
   Future<Box<dynamic>> memory(String name) =>
       Hive.openBox('bench_$name', bytes: Uint8List(0));
   localBoxes.setting = await memory('setting');
   localBoxes.video = await memory('video');
   localBoxes.localCache = await memory('cache');
+  // Finish filesystem work on the real clock, before the first widget
+  // creates a review in the test binding's simulated frame loop.
+  await prepare?.call(_sandbox);
+  await ReplyFilter.instance.models.open();
 }
 
 const _messages = [

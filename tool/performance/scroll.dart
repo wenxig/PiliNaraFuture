@@ -7,10 +7,12 @@ import 'package:flutter/foundation.dart'
     show debugPrintSynchronously, kProfileMode;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 
 import 'fixtures.dart';
+import 'reviews.dart';
 import 'window.dart';
 
 const _runs = int.fromEnvironment('BENCH_RUNS', defaultValue: 3);
@@ -31,7 +33,15 @@ Future<void> main() async {
     handler?.call(details);
   };
   await loadChineseStrings();
-  await openFixtureStorage();
+  final path = Platform.environment['PNF_BENCH_MODEL_DIR'];
+  await openFixtureStorage(
+    prepare: withReviewModels
+        ? (sandbox) => prepareReviewModels(
+            sandbox,
+            files: path == null ? null : Directory(path),
+          )
+        : null,
+  );
   runApp(
     MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -76,6 +86,7 @@ Future<void> main() async {
         }
       }
     }
+    if (withReviewModels) await profileReviewBatches();
     await closeFixtureStorage();
     if (_errors != 0) throw StateError('Unexpected Flutter errors: $_errors');
     final out = Platform.environment['PNF_BENCH_OUTPUT'];
@@ -151,6 +162,7 @@ Future<Map<String, Object?>> _measure(
     'pass': run,
     'scene': scene.name,
     'capture': enabled,
+    if (scene == Scene.comments) 'reviewModels': fixtureVersion,
     'profile': kProfileMode,
     'system': Platform.operatingSystem,
     'dpr': view.devicePixelRatio,

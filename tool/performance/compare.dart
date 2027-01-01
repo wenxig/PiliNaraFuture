@@ -42,6 +42,9 @@ String _condition(Row r) => jsonEncode([
   r['distance'],
   r['frames']['hz'],
   r['estimatedHz'],
+  // The original baseline shipped these models, so even its offline
+  // fixture displayed the AI action and badge on retained comments.
+  if (r['scene'] == 'comments') r['reviewModels'] ?? 'v1.3.0',
 ]);
 
 num _median(Iterable<num> values) {

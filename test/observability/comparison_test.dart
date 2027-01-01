@@ -61,6 +61,20 @@ void main() {
     expect(pair['after']['overPercent'], 1);
   });
 
+  test('original comment runs require the same installed review models', () {
+    final first = _run(1)..['scene'] = 'comments';
+    final before = {
+      ('comments', true): [first],
+    };
+    final after = {...first, 'reviewModels': 'absent'};
+    final runs = {
+      ('comments', true): [after],
+    };
+    expect(() => bench.compare(before, runs), throwsFormatException);
+    after['reviewModels'] = 'v1.3.0';
+    expect(bench.compare(before, runs), hasLength(1));
+  });
+
   test('missing, lost, duplicate or unmatched samples cannot pass', () {
     for (final rows in [
       <Object?>[],
