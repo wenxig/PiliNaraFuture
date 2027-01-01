@@ -159,6 +159,9 @@ class _PressFeedbackState extends State<PressFeedback>
 
   @override
   void dispose() {
+    // A drag proxy can replace the original row while its hit-test path
+    // still receives move, up and cancel events until the pointer ends.
+    _pointer = null;
     _scale?.dispose();
     super.dispose();
   }

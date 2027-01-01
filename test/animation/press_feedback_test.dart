@@ -7,6 +7,34 @@ import 'package:pilinarafuture/design/motion/press.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 
 void main() {
+  testWidgets('a removed press target ignores the rest of the gesture', (
+    t,
+  ) async {
+    for (final reduced in [false, true]) {
+      for (final move in [false, true]) {
+        await t.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: reduced),
+              child: const PressFeedback(
+                enabled: true,
+                dimWhenReduced: true,
+                child: SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+        final gesture = await t.startGesture(const Offset(80, 80));
+        await t.pump();
+        await t.pumpWidget(const SizedBox.shrink());
+        if (move) await gesture.moveBy(const Offset(30, 0));
+        await gesture.up();
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+      }
+    }
+  });
+
   testWidgets('press responds before tap, reverses and cancels on scroll', (
     t,
   ) async {
