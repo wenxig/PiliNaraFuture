@@ -48,7 +48,7 @@ final class MaskSource {
     final segment = await appPerformance.measure(
       Operation.maskDecode,
       () => decode(range.bytes),
-      classify: (_) => token.isCancelled ? Outcome.cancelled : Outcome.success,
+      cancelled: () => token.isCancelled,
     );
     _active(token);
     return segment;

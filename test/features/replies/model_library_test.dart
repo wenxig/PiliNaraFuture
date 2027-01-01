@@ -10,6 +10,7 @@ import 'package:pilinarafuture/features/replies/data/model_source.dart';
 import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 
 import '../../support/model_source.dart';
 
@@ -176,9 +177,81 @@ void main() {
       });
   });
   tearDown(() async {
+    appPerformance.clear();
     await library.close();
     await root.delete(recursive: true);
   });
+
+  test(
+    'model reports link each stage to its install and count only checked files',
+    () async {
+      appPerformance.start();
+      await library.refresh();
+      await library.install(username);
+      source.tag = 'v3.0.0';
+      source.files[ModelAsset.features] = [8];
+      await library.refresh();
+      await library.install(username);
+      await library.install(username);
+      await library.remove(username);
+      await appPerformance.stop();
+      final report = appPerformance.report!;
+      final files = report.caches[CacheKind.reviewFile]!;
+      expect((files.hits, files.misses, files.shared), (1, 3, 0));
+      List<SpanSample> spans(Operation op) =>
+          report.spans.where((s) => s.operation == op).toList();
+      expect(spans(.modelRestore), hasLength(1));
+      expect(spans(.modelCheck), hasLength(2));
+      expect(spans(.modelRemove), hasLength(1));
+      final installs = spans(.modelInstall);
+      expect(installs, hasLength(2));
+      final update = report.spans.where((s) => s.parent == installs.last.id);
+      expect(update.map((s) => s.operation), [
+        Operation.modelReuse,
+        Operation.modelReuse,
+        Operation.modelDownload,
+        Operation.modelVerify,
+        Operation.modelValidate,
+        Operation.modelActivate,
+      ]);
+      expect(report.spans.every((s) => s.outcome == Outcome.success), isTrue);
+      final raw = jsonEncode(report);
+      for (final sensitive in [
+        root.path,
+        source.tag,
+        ModelAsset.names.filename,
+      ]) {
+        expect(raw, isNot(contains(sensitive)));
+      }
+    },
+  );
+
+  test(
+    'a cancelled transfer that throws stays separate from a checksum failure',
+    () async {
+      await library.refresh();
+      source.wait = (token) {
+        library.cancel();
+        return Future.error(token.cancelError!);
+      };
+      appPerformance.start();
+      await library.install(text);
+      expect(library.issue(text), isNull);
+      source
+        ..wait = null
+        ..damage = ModelAsset.compact;
+      await library.install(text);
+      expect(library.issue(text), ModelIssue.checksum);
+      await appPerformance.stop();
+      final spans = appPerformance.report!.spans;
+      Iterable<Outcome> outcomes(Operation op) =>
+          spans.where((s) => s.operation == op).map((s) => s.outcome);
+      expect(outcomes(.modelInstall), [Outcome.cancelled, Outcome.failed]);
+      expect(outcomes(.modelDownload), [Outcome.cancelled, Outcome.success]);
+      expect(outcomes(.modelVerify), [Outcome.failed]);
+      expect(outcomes(.modelActivate), isEmpty);
+    },
+  );
 
   test(
     'cancelling the first transfer also stops the rest of the selection',

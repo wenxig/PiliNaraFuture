@@ -34,12 +34,19 @@ final class ModelInstaller {
     void Function(ModelJob step, int percent) show,
   ) async {
     final stage = package.stage;
+    bool cancelled() => token.isCancelled;
     await store.begin(package);
     var complete = 0;
     for (final blob in package.files) {
       if (token.isCancelled) return null;
-      if (!await store.valid(stage, blob)) {
-        if (token.isCancelled) return null;
+      final reusable = await appPerformance.measure(
+        Operation.modelReuse,
+        () => store.valid(stage, blob),
+        cancelled: cancelled,
+      );
+      if (token.isCancelled) return null;
+      appPerformance.recordCache(.reviewFile, reusable ? .hit : .miss);
+      if (!reusable) {
         await store.write(stage, blob, (part) async {
           void report(int received) {
             if (token.isCancelled) return;
@@ -52,7 +59,7 @@ final class ModelInstaller {
           await appPerformance.measure(
             Operation.modelDownload,
             () => source.transfer(package, blob, part, token, report),
-            classify: (_) => token.isCancelled ? .cancelled : .success,
+            cancelled: cancelled,
           );
           if (token.isCancelled) throw token.cancelError!;
           show(ModelJob.verify, 0);
@@ -61,6 +68,7 @@ final class ModelInstaller {
             Operation.modelVerify,
             () => ModelStore.verify(part, blob),
             classify: (ok) => ok ? .success : .failed,
+            cancelled: cancelled,
           );
           if (!valid) throw ModelIssue.checksum;
           if (token.isCancelled) throw token.cancelError!;
@@ -76,6 +84,7 @@ final class ModelInstaller {
       await appPerformance.measure(
         Operation.modelValidate,
         () => validate(model),
+        cancelled: cancelled,
       );
     } catch (_) {
       throw ModelIssue.incompatible;

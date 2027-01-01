@@ -113,6 +113,12 @@ enum Operation {
   maskDecode,
   maskOutline,
   webpEncode,
+  modelRestore,
+  modelCheck,
+  modelInstall,
+  modelReuse,
+  modelActivate,
+  modelRemove,
 }
 
 enum CacheKind {
@@ -122,6 +128,7 @@ enum CacheKind {
   maskSegment,
   recommendationBatch,
   searchPreview,
+  reviewFile,
 }
 
 enum CacheAccess { hit, shared, miss }

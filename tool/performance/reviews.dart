@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show debugPrintSynchronously;
-import 'package:path_provider/path_provider.dart';
 
 import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/features/replies/data/model_store.dart';
@@ -10,10 +9,13 @@ import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 
+import 'model_files.dart';
+
+export 'model_files.dart' show withReviewModels;
+
 /// Old releases always shipped the text/username models. For an equivalent
 /// profile run, opt in to copying just the pinned graphs into the sandbox.
 /// Without this flag the benchmark never reads application support files.
-const withReviewModels = bool.fromEnvironment('BENCH_MODELS');
 String get fixtureVersion =>
     withReviewModels ? bundledCatalog[ReviewStage.text]!.tag : 'absent';
 
@@ -21,24 +23,12 @@ Future<void> prepareReviewModels(Directory sandbox, {Directory? files}) async {
   final target = ModelStore(
     Directory.fromUri(sandbox.uri.resolve('anti-deepseek/')),
   );
-  final installed = files == null
-      ? ModelStore(
-          Directory.fromUri(
-            (await getApplicationSupportDirectory()).uri.resolve(
-              'anti-deepseek/',
-            ),
-          ),
-        )
-      : null;
+  final source = await pinnedModelFiles(files: files);
   for (final stage in [ReviewStage.text, ReviewStage.username]) {
     final pinned = bundledCatalog[stage]!;
-    final model = installed?.locate(pinned);
     for (final blob in pinned.files) {
-      final source = files == null
-          ? File(blob == pinned.graph ? model!.graph : model!.sidecar!)
-          : File.fromUri(files.uri.resolve(blob.asset.filename));
       await target.write(stage, blob, (part) async {
-        await source.copy(part.path);
+        await source[blob]!.copy(part.path);
         if (!await ModelStore.verify(part, blob)) {
           throw StateError('Wrong test weight: ${blob.asset.filename}');
         }

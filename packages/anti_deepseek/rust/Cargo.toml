@@ -11,6 +11,7 @@ crate-type = ["cdylib", "staticlib"]
 [dependencies]
 anyhow = "1"
 caseless = "0.2"
+hex = "0.4"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff"] }
 indexmap = "2"
 ndarray = "0.16"
@@ -19,6 +20,7 @@ ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "
 regex = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.11"
 tokenizers = { version = "1.0.1", default-features = false, features = ["serialize", "convert", "normalizers", "wordpiece"] }
 unicode-normalization = "0.1"
 

@@ -110,16 +110,19 @@ final class Recording {
     Scene scene,
     Future<T> Function() task, {
     Outcome Function(T)? classify,
+    bool Function()? cancelled,
   }) async {
     final span = begin(operation, scene);
     if (span == null) return task();
+    var outcome = Outcome.failed;
     try {
       final result = await span.run(task);
-      span.end(classify?.call(result) ?? Outcome.success);
+      outcome = classify?.call(result) ?? Outcome.success;
       return result;
-    } catch (_) {
-      span.end(Outcome.failed);
-      rethrow;
+    } finally {
+      // Cancellation may finish a cooperative task normally, or surface as
+      // an I/O exception. Keep that distinction out of the failure count.
+      span.end(cancelled?.call() == true ? Outcome.cancelled : outcome);
     }
   }
 

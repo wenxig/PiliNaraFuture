@@ -81,8 +81,15 @@ final class PerformanceMonitor extends ChangeNotifier {
     Operation operation,
     Future<T> Function() task, {
     Outcome Function(T)? classify,
+    bool Function()? cancelled,
   }) => recording
-      ? _recording!.measure(operation, scene, task, classify: classify)
+      ? _recording!.measure(
+          operation,
+          scene,
+          task,
+          classify: classify,
+          cancelled: cancelled,
+        )
       : task();
 
   void start() {

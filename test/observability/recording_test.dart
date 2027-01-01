@@ -154,6 +154,36 @@ void main() {
     },
   );
 
+  test(
+    'cancellation marks a normal return and preserves the original error',
+    () async {
+      final r = Recording();
+      final error = StateError('cancelled transfer');
+      expect(
+        await r.measure(
+          Operation.api,
+          Scene.comments,
+          () async => 42,
+          cancelled: () => true,
+        ),
+        42,
+      );
+      await expectLater(
+        r.measure(
+          Operation.api,
+          Scene.comments,
+          () async => throw error,
+          cancelled: () => true,
+        ),
+        throwsA(same(error)),
+      );
+      expect(r.report().spans.map((s) => s.outcome), [
+        Outcome.cancelled,
+        Outcome.cancelled,
+      ]);
+    },
+  );
+
   testWidgets('disabled monitoring is passive and stopping is idempotent', (
     tester,
   ) async {

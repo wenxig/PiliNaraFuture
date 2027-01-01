@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:ffi';
+import 'dart:io' show FileSystemException;
+import 'dart:isolate';
 
 import 'package:anti_deepseek/src/runtime.dart';
 import 'package:ffi/ffi.dart';
@@ -37,6 +39,37 @@ external void _free(Pointer<Utf8> string);
 
 @Native<Void Function(Pointer<Void>)>(symbol: 'pili_review_close')
 external void _close(Pointer<Void> handle);
+
+@Native<Int32 Function(Pointer<Utf8>, Uint64, Pointer<Utf8>)>(
+  symbol: 'pili_review_verify',
+)
+external int _verify(Pointer<Utf8> path, int size, Pointer<Utf8> expected);
+
+/// Read the file on a worker without starting an inference session. A missing
+/// or mismatched file can be downloaded again. I/O failures must be surfaced
+/// as storage errors so an update cannot silently replace an unreadable file.
+Future<bool> verifyReviewFile(String path, int size, String expected) async {
+  if (size <= 0 ||
+      expected.length != 64 ||
+      path.contains('\x00') ||
+      expected.contains('\x00')) {
+    return false;
+  }
+  final status = await Isolate.run(
+    () => using(
+      (arena) => _verify(
+        path.toNativeUtf8(allocator: arena),
+        size,
+        expected.toNativeUtf8(allocator: arena),
+      ),
+    ),
+  );
+  return switch (status) {
+    1 => true,
+    0 => false,
+    _ => throw const FileSystemException('Cannot read model'),
+  };
+}
 
 enum ModelKind {
   text(1),

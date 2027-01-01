@@ -9,11 +9,22 @@ import 'package:pilinarafuture/features/replies/data/model_source.dart';
 import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 
 export 'package:pilinarafuture/features/replies/application/model_installer.dart'
     show ModelIssue, ModelJob, TestModel;
 
 typedef Installation = ({ReviewStage? stage, ModelJob job, int percent});
+
+enum _Action {
+  check(ModelJob.checking, Operation.modelCheck),
+  install(ModelJob.verify, Operation.modelInstall),
+  remove(ModelJob.remove, Operation.modelRemove);
+
+  const _Action(this.job, this.operation);
+  final ModelJob job;
+  final Operation operation;
+}
 
 /// Owns the I/O lifecycle. Progress only rebuilds download controls. The
 /// review queue sees a single notification per successful activation/removal.
@@ -123,7 +134,14 @@ final class ModelLibrary extends ChangeNotifier {
   }
 
   Future<void>? _opening;
-  Future<void> open() => _opening ??= _restore();
+  Future<void> open() => _opening ??= supported && !_disposed
+      ? appPerformance.measure(
+          Operation.modelRestore,
+          _restore,
+          classify: (_) => _issues.isEmpty ? .success : .failed,
+          cancelled: () => _disposed,
+        )
+      : _restore();
   Future<void> _restore() async {
     if (supported && !_disposed) {
       for (final stage in ReviewStage.values) {
@@ -165,7 +183,7 @@ final class ModelLibrary extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  Future<void> refresh() => _run(null, ModelJob.checking, (token) async {
+  Future<void> refresh() => _run(null, .check, (token) async {
     _checked = false;
     final data = await _source.latest(token);
     if (token.isCancelled || _disposed) return;
@@ -197,13 +215,8 @@ final class ModelLibrary extends ChangeNotifier {
   }
 
   Future<void> install(ReviewStage stage) =>
-      _run(stage, ModelJob.verify, (token) async {
+      _run(stage, .install, (token) async {
         final next = _target(stage);
-        if (installed(stage) != null &&
-            !updateAvailable(stage) &&
-            !_paused.containsKey(stage)) {
-          return;
-        }
         var interrupted = false;
         try {
           final model = await _installer.prepare(
@@ -214,12 +227,14 @@ final class ModelLibrary extends ChangeNotifier {
           if (model == null || token.isCancelled || _disposed) return;
           _cancel = null;
           _show(stage, ModelJob.activate);
-          await _store.activate(next);
-          _active[stage] = model;
-          if (stage == ReviewStage.image) {
-            _hasEncoder = next.graph.sha256 == legacyEncoder.sha256;
-          }
-          if (!_disposed) await onChange?.call(stage);
+          await appPerformance.measure(Operation.modelActivate, () async {
+            await _store.activate(next);
+            _active[stage] = model;
+            if (stage == ReviewStage.image) {
+              _hasEncoder = next.graph.sha256 == legacyEncoder.sha256;
+            }
+            if (!_disposed) await onChange?.call(stage);
+          });
         } catch (error) {
           interrupted = _networkError(error);
           rethrow;
@@ -250,32 +265,37 @@ final class ModelLibrary extends ChangeNotifier {
         !(stage == ReviewStage.image && _hasEncoder),
   );
 
-  Future<void> discard(ReviewStage stage) =>
-      _run(stage, ModelJob.remove, (_) async {
-        if (_paused.remove(stage) != null) await _clean(stage);
-      });
+  Future<void> discard(ReviewStage stage) => _run(stage, .remove, (_) async {
+    if (_paused.remove(stage) != null) await _clean(stage);
+  });
 
-  Future<void> remove(ReviewStage stage) =>
-      _run(stage, ModelJob.remove, (_) async {
-        await _store.deactivate(stage);
-        _paused.remove(stage);
-        final old = _active.remove(stage);
-        if (old != null && !_disposed) await onChange?.call(stage);
-        await _store.prune(stage, null, remove: true);
-        if (stage == ReviewStage.image) _hasEncoder = false;
-      });
+  Future<void> remove(ReviewStage stage) => _run(stage, .remove, (_) async {
+    await _store.deactivate(stage);
+    _paused.remove(stage);
+    final old = _active.remove(stage);
+    if (old != null && !_disposed) await onChange?.call(stage);
+    await _store.prune(stage, null, remove: true);
+    if (stage == ReviewStage.image) _hasEncoder = false;
+  });
 
   Future<void> _run(
     ReviewStage? stage,
-    ModelJob job,
+    _Action action,
     Future<void> Function(CancelToken) work,
   ) async {
     if (_disposed || !supported) return;
     if (!_ready) await open();
     if (_disposed || busy) return;
-    if (job != ModelJob.remove && retryAt(stage) != null) return;
+    if (action != .remove && retryAt(stage) != null) return;
+    if (action == .install &&
+        stage != null &&
+        installed(stage) != null &&
+        !updateAvailable(stage) &&
+        !_paused.containsKey(stage)) {
+      return;
+    }
     final token = CancelToken();
-    if (job != ModelJob.remove) _cancel = token;
+    if (action != .remove) _cancel = token;
     if (stage == null) {
       _catalogIssue = null;
     } else {
@@ -283,9 +303,15 @@ final class ModelLibrary extends ChangeNotifier {
     }
     final done = Completer<void>();
     _task = done.future;
-    _show(stage, job);
+    _show(stage, action.job);
     try {
-      if (!token.isCancelled) await work(token);
+      if (!token.isCancelled) {
+        await appPerformance.measure(
+          action.operation,
+          () => work(token),
+          cancelled: () => token.isCancelled,
+        );
+      }
     } catch (error) {
       if (error is ModelRateLimit) {
         _defer(error);
