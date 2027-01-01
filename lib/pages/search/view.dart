@@ -7,10 +7,12 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/search/data/history.dart';
+import 'package:pilinarafuture/features/search/presentation/suggestions.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/pages/search/controller.dart';
@@ -19,7 +21,6 @@ import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/em.dart' show Em;
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key, this.text, this.hintText});
@@ -104,14 +105,17 @@ class _SearchPageState extends State<SearchPage> with ModelOwner {
       ),
     ),
     actions: [
-      SignalBuilder(
-        builder: (_) => _searchController.showUidBtn.value
-            ? IconButton(
-                tooltip: tr('pages.search.view.tooltip_90335419'),
-                icon: const Icon(Icons.person_outline, size: 22),
-                onPressed: () => nav.space(_searchController.controller.text),
-              )
-            : const SizedBox.shrink(),
+      MotionSize(
+        alignment: Alignment.centerRight,
+        child: SignalBuilder(
+          builder: (_) => _searchController.showUidBtn.value
+              ? IconButton(
+                  tooltip: tr('pages.search.view.tooltip_90335419'),
+                  icon: const Icon(Icons.person_outline, size: 22),
+                  onPressed: () => nav.space(_searchController.controller.text),
+                )
+              : const SizedBox.shrink(),
+        ),
       ),
       IconButton(
         tooltip: tr('pages.search.view.tooltip_1ef3de06'),
@@ -146,48 +150,12 @@ class _SearchPageState extends State<SearchPage> with ModelOwner {
     ),
   );
 
-  Widget _buildSearchSuggest() {
-    return SignalBuilder(
-      builder: (_) {
-        final list = _searchController.searchSuggestList;
-        return list.isNotEmpty &&
-                list.first.term != null &&
-                _searchController.controller.text != ''
-            ? SliverList.list(
-                children: list
-                    .map(
-                      (item) => InkWell(
-                        borderRadius: const .all(.circular(4)),
-                        onTap: () =>
-                            _searchController.onClickKeyword(item.term!),
-                        child: Padding(
-                          padding: const .only(left: 20, top: 9, bottom: 9),
-                          child: Text.rich(
-                            TextSpan(
-                              children: Em.regTitle(item.textRich)
-                                  .map(
-                                    (e) => TextSpan(
-                                      text: e.text,
-                                      style: e.isEm
-                                          ? TextStyle(
-                                              fontWeight: .bold,
-                                              color: theme.colorScheme.primary,
-                                            )
-                                          : null,
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              )
-            : const SliverToBoxAdapter();
-      },
-    );
-  }
+  Widget _buildSearchSuggest() => SignalBuilder(
+    builder: (_) => SearchSuggestions(
+      items: _searchController.suggestions.value,
+      onChoose: _searchController.onClickKeyword,
+    ),
+  );
 
   Widget _buildHotSearch({bool isTrending = true}) {
     final text = Text(

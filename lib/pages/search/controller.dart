@@ -37,7 +37,7 @@ final class SearchInputModel extends ViewModel {
   final _suggestions = RequestSlot();
   final _recommendations = RequestSlot();
   late final _input = Debouncer<String>(onValueChanged);
-  late final ListSignal<SearchSuggestItem> searchSuggestList;
+  final suggestions = signal<List<SearchSuggestion>>(const []);
   late final Signal<LoadingState<SearchRcmdData>> recommendData;
   StreamSubscription<bool>? _historySetting;
   final _submission = RequestSlot();
@@ -73,10 +73,7 @@ final class SearchInputModel extends ViewModel {
       validateUid();
     }
 
-    if (searchSuggestion) {
-      searchSuggestList = ListSignal(<SearchSuggestItem>[]);
-      if (text != null) onValueChanged(text);
-    }
+    if (searchSuggestion && text != null) onValueChanged(text);
 
     if (enableSearchRcmd) {
       recommendData = signal(LoadingState<SearchRcmdData>.loading());
@@ -92,7 +89,7 @@ final class SearchInputModel extends ViewModel {
     _submission.invalidate();
     _input.cancel();
     _suggestions.invalidate();
-    if (searchSuggestion) searchSuggestList.clear();
+    if (searchSuggestion) suggestions.value = const [];
   }
 
   void onChange(String value) {
@@ -169,7 +166,7 @@ final class SearchInputModel extends ViewModel {
       );
       if (!attempt.current || value != controller.text) return;
       if (result case Success(:final response)) {
-        searchSuggestList.value = response.tag ?? [];
+        suggestions.value = response.items;
       }
     }, replace: true);
   }
