@@ -596,24 +596,6 @@ abstract final class Pref {
 
   static bool get mixWithOthers => prefs.read(K.mixWithOthers);
 
-  static String get audioNormalization => prefs.read(K.audioNormalization);
-
-  static String get lastEnabledAudioNormalization {
-    final val = prefs.stored(K.lastEnabledAudioNormalization) ?? 'bewly';
-    return (val.isNotEmpty && val != '0') ? val : 'bewly';
-  }
-
-  static String get fallbackNormalization =>
-      prefs.read(K.fallbackNormalization);
-
-  static int get loudnessTarget =>
-      (prefs.stored(K.loudnessTarget) ?? -18).clamp(-24, -14);
-
-  static int get loudnessStrength =>
-      (prefs.stored(K.loudnessStrength) ?? 75).clamp(0, 100);
-
-  static bool get showPlayerLoudnessBtn => prefs.read(K.showPlayerLoudnessBtn);
-
   static SuperResolutionType get superResolutionType {
     SuperResolutionType? superResolutionType;
     final index = prefs.stored(K.superResolutionType);
@@ -1286,8 +1268,6 @@ abstract final class Pref {
   static bool get pauseOnMinimize => prefs.read(K.pauseOnMinimize);
 
   static bool get showWindowTitleBar => prefs.read(K.showWindowTitleBar);
-
-  static double get desktopVolume => prefs.read(K.desktopVolume);
 
   static SkipType get pgcSkipType =>
       SkipType.values[prefs.stored(K.pgcSkipType) ?? SkipType.skipOnce.index];

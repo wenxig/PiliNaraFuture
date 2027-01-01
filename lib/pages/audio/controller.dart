@@ -43,7 +43,6 @@ import 'package:pilinarafuture/playback/metadata.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/playback/session.dart';
 import 'package:pilinarafuture/playback/status.dart';
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/media.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
@@ -51,6 +50,7 @@ import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/sound.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
@@ -110,27 +110,22 @@ class AudioController extends ViewModel
   final Future<Player> Function() _factory;
   final String? _initialAudio;
 
-  static final Set<AudioController> _activeInstances = <AudioController>{};
-
-  static void syncAllAudioNormalization() {
-    for (final controller in _activeInstances) {
-      controller.applyAudioNormalization();
-    }
-  }
+  void Function()? _stopFilters;
 
   http_model.Volume? _currentVolume;
 
-  void applyAudioNormalization() {
+  void applyAudioNormalization() => _applyFilters(prefs.filters);
+
+  void _applyFilters(SoundFilters settings) {
     final activePlayer = player;
     if (activePlayer == null || disposed) return;
     applyCombinedAudioFilters(
       activePlayer,
-      config: Pref.audioNormalization,
-      targetLufs: Pref.loudnessTarget,
-      strength: Pref.loudnessStrength,
+      config: settings.config,
+      targetLufs: settings.targetLufs,
+      strength: settings.strength,
       volume: _currentVolume,
-      fallbackConfig: Pref.fallbackNormalization,
-      isLive: false,
+      fallbackConfig: settings.fallback,
     );
   }
 
@@ -193,7 +188,7 @@ class AudioController extends ViewModel
   AudioOrigin? _origin;
 
   double? _lastVolume;
-  late final Signal<double> desktopVolume = Signal<double>(Pref.desktopVolume);
+  late final Signal<double> desktopVolume = Signal<double>(prefs.desktopVolume);
 
   Timer? _statusTimer;
 
@@ -229,22 +224,13 @@ class AudioController extends ViewModel
 
   void syncVolume([_]) {
     final volume = desktopVolume.value;
-    final videoController = PlPlayerController.instance;
-    if (videoController != null) {
-      videoController.volume.value = volume;
-      videoController.setVolumeCapped(
-        videoController.videoPlayerController,
-        volume,
-        reapplyFilters: videoController.applyAudioNormalization,
-      );
-    }
     prefs.write(K.desktopVolume.to(volume.toPrecision(3)));
   }
 
   @override
   void initialize() {
     super.initialize();
-    _activeInstances.add(this);
+    _stopFilters = prefs.observeFilters(_applyFilters);
     claimPlayback(_mediaOwner);
     if (player case final attached?) {
       playing.value = attached.state.playing;
@@ -733,7 +719,8 @@ class AudioController extends ViewModel
   @override
   void release() {
     _playback.close();
-    _activeInstances.remove(this);
+    _stopFilters?.call();
+    _stopFilters = null;
     _origin = null;
     closeSegments();
     _stopStatusTimer();

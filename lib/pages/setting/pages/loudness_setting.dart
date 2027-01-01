@@ -5,12 +5,10 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
-import 'package:pilinarafuture/pages/audio/controller.dart'
-    show AudioController;
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/sound.dart';
 
 class LoudnessSettingPage extends StatefulWidget {
   const LoudnessSettingPage({super.key});
@@ -34,12 +32,12 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
   }
 
   void _reloadFromPref() {
-    _mode = Pref.audioNormalization;
-    _lastEnabledMode = Pref.lastEnabledAudioNormalization;
-    _fallbackMode = Pref.fallbackNormalization;
-    _targetLufs = Pref.loudnessTarget.toDouble();
-    _strength = Pref.loudnessStrength.toDouble();
-    _showPlayerBtn = Pref.showPlayerLoudnessBtn;
+    _mode = prefs.audioNormalization;
+    _lastEnabledMode = prefs.lastEnabledAudioNormalization;
+    _fallbackMode = prefs.fallbackNormalization;
+    _targetLufs = prefs.loudnessTarget.toDouble();
+    _strength = prefs.loudnessStrength.toDouble();
+    _showPlayerBtn = prefs.showPlayerLoudnessBtn;
   }
 
   bool get _isEnabled => AudioNormalization.isEnabledConfig(_mode);
@@ -50,9 +48,8 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
       _activeOrLastMode == AudioNormalization.loudnormCode ||
       AudioNormalization.loudnormRegExp.hasMatch(_activeOrLastMode);
 
-  void _syncPlayers() {
+  void _syncVideo() {
     PlPlayerController.instance?.syncAudioNormalizationFromPref();
-    AudioController.syncAllAudioNormalization();
   }
 
   void _toggleEnabled(bool enabled) {
@@ -69,10 +66,11 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
         _mode = AudioNormalization.disableCode;
       }
     });
-    prefs
-      ..write(K.audioNormalization.to(_mode))
-      ..write(K.lastEnabledAudioNormalization.to(_lastEnabledMode));
-    _syncPlayers();
+    prefs.writeChanged([
+      K.audioNormalization.to(_mode),
+      K.lastEnabledAudioNormalization.to(_lastEnabledMode),
+    ]);
+    _syncVideo();
   }
 
   Future<void> _selectMode({bool isFallback = false}) async {
@@ -130,7 +128,7 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
     if (isFallback) {
       setState(() => _fallbackMode = selected);
       prefs.write(K.fallbackNormalization.to(selected));
-      _syncPlayers();
+      _syncVideo();
       return;
     }
 
@@ -144,7 +142,7 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
     if (AudioNormalization.isEnabledConfig(selected)) {
       prefs.write(K.lastEnabledAudioNormalization.to(_lastEnabledMode));
     }
-    _syncPlayers();
+    _syncVideo();
   }
 
   Future<String?> _promptCustomParam({String initialValue = ''}) {
@@ -203,11 +201,12 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
 
   void _onTargetChangeEnd(double value) {
     final rounded = value.round();
-    prefs
-      ..write(K.audioNormalization.to(_mode))
-      ..write(K.lastEnabledAudioNormalization.to(_lastEnabledMode))
-      ..write(K.loudnessTarget.to(rounded));
-    _syncPlayers();
+    prefs.writeChanged([
+      K.audioNormalization.to(_mode),
+      K.lastEnabledAudioNormalization.to(_lastEnabledMode),
+      K.loudnessTarget.to(rounded),
+    ]);
+    _syncVideo();
   }
 
   void _onStrengthChanged(double value) {
@@ -224,11 +223,12 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
 
   void _onStrengthChangeEnd(double value) {
     final rounded = value.round();
-    prefs
-      ..write(K.audioNormalization.to(_mode))
-      ..write(K.lastEnabledAudioNormalization.to(_lastEnabledMode))
-      ..write(K.loudnessStrength.to(rounded));
-    _syncPlayers();
+    prefs.writeChanged([
+      K.audioNormalization.to(_mode),
+      K.lastEnabledAudioNormalization.to(_lastEnabledMode),
+      K.loudnessStrength.to(rounded),
+    ]);
+    _syncVideo();
   }
 
   void _onShowBtnChanged(bool value) {
@@ -248,7 +248,7 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
     ];
     prefs.resetAll(keys);
     setState(_reloadFromPref);
-    _syncPlayers();
+    _syncVideo();
   }
 
   String _modeSubtitle(String mode) => switch (mode) {

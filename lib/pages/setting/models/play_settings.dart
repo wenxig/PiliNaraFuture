@@ -24,6 +24,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
+import 'package:pilinarafuture/settings/sound.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
@@ -146,10 +147,10 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.graphic_eq),
     getSubtitle: () {
       final summary = AudioNormalization.getSettingSummary(
-        config: Pref.audioNormalization,
-        targetLufs: Pref.loudnessTarget,
-        strength: Pref.loudnessStrength,
-        fallback: Pref.fallbackNormalization,
+        config: prefs.audioNormalization,
+        targetLufs: prefs.loudnessTarget,
+        strength: prefs.loudnessStrength,
+        fallback: prefs.fallbackNormalization,
       );
       return tr('pages.setting.models.play_settings.getsubtitle_5991788e', [
         summary,
@@ -820,7 +821,7 @@ Future<void> _showMaxVolumeDialog(BuildContext context, VoidCallback setState) {
     value: Pref.maxVolume * 100,
     onChanged: (rawValue) {
       final maxVolume = (rawValue / 100).toPrecision(2);
-      if (Pref.desktopVolume > maxVolume) {
+      if (prefs.desktopVolume > maxVolume) {
         prefs.write(K.desktopVolume.to(maxVolume));
       }
       prefs.write(K.maxVolume.to(maxVolume)).whenComplete(setState);

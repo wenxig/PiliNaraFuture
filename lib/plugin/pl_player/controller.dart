@@ -37,8 +37,6 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/pages/audio/controller.dart'
-    show AudioController;
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/platform/android_pip.dart';
 import 'package:pilinarafuture/platform/environment.dart';
@@ -72,6 +70,7 @@ import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
+import 'package:pilinarafuture/settings/sound.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/asset_utils.dart';
@@ -133,7 +132,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   );
 
   final Signal<double> volume = Signal<double>(
-    PlatformUtils.isDesktop ? Pref.desktopVolume : 1.0,
+    PlatformUtils.isDesktop ? prefs.desktopVolume : 1.0,
   );
   final setSystemBrightness = Pref.setSystemBrightness;
 
@@ -939,7 +938,22 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _startListeners(player);
   }
 
+  void Function()? _stopDesktopVolume;
+  void _syncDesktopVolume() {
+    final level = prefs.desktopVolume;
+    if (volume.peek().toPrecision(3) == level) return;
+    volume.value = level;
+    setVolumeCapped(
+      _videoPlayerController,
+      level,
+      reapplyFilters: applyAudioNormalization,
+    );
+  }
+
   PlPlayerController._() {
+    if (PlatformUtils.isDesktop) {
+      _stopDesktopVolume = prefs.observe({K.desktopVolume: _syncDesktopVolume});
+    }
     if (PlatformUtils.isMobile && !DeviceUtils.isChromeOS) {
       _orientationListener = NativeDeviceOrientationPlatform.instance
           .onOrientationChanged(
@@ -1141,12 +1155,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   static const Duration _loudnessSaveDelay = Duration(milliseconds: 250);
   late final Signal<String> audioNormalizationMode = signal(
-    Pref.audioNormalization,
+    prefs.audioNormalization,
   );
-  late final Signal<int> loudnessTarget = signal(Pref.loudnessTarget);
-  late final Signal<int> loudnessStrength = signal(Pref.loudnessStrength);
+  late final Signal<int> loudnessTarget = signal(prefs.loudnessTarget);
+  late final Signal<int> loudnessStrength = signal(prefs.loudnessStrength);
   late final Signal<bool> showPlayerLoudnessBtn = signal(
-    Pref.showPlayerLoudnessBtn,
+    prefs.showPlayerLoudnessBtn,
   );
   final Signal<Volume?> currentVolume = Signal<Volume?>(null);
   Timer? _loudnessSaveTimer;
@@ -1160,7 +1174,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         targetLufs: loudnessTarget.value,
         strength: loudnessStrength.value,
         volume: currentVolume.value,
-        fallbackConfig: Pref.fallbackNormalization,
+        fallbackConfig: prefs.fallbackNormalization,
         isLive: isLive,
       );
 
@@ -1174,7 +1188,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       targetLufs: loudnessTarget.value,
       strength: loudnessStrength.value,
       volume: currentVolume.value,
-      fallbackConfig: Pref.fallbackNormalization,
+      fallbackConfig: prefs.fallbackNormalization,
       isLive: isLive,
     );
   }
@@ -1182,7 +1196,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   void toggleLoudnessBalance([bool? enable]) {
     final nextEnabled = enable ?? !enableAudioNormalization;
     if (nextEnabled) {
-      final mode = Pref.lastEnabledAudioNormalization;
+      final mode = prefs.lastEnabledAudioNormalization;
       audioNormalizationMode.value = mode;
       prefs.writeChanged([
         K.audioNormalization.to(mode),
@@ -1198,7 +1212,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       prefs.write(K.audioNormalization.to(AudioNormalization.disableCode));
     }
     applyAudioNormalization();
-    AudioController.syncAllAudioNormalization();
   }
 
   void setAudioNormalizationMode(String mode) {
@@ -1212,7 +1225,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         K.lastEnabledAudioNormalization.to(normalized),
     ]);
     applyAudioNormalization();
-    AudioController.syncAllAudioNormalization();
   }
 
   void setLoudnessTarget(num value, {bool persist = true}) {
@@ -1269,7 +1281,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     showPlayerLoudnessBtn.value = true;
     persistLoudnessSettings();
     applyAudioNormalization();
-    AudioController.syncAllAudioNormalization();
   }
 
   void setShowPlayerLoudnessBtn(bool show) {
@@ -1278,19 +1289,16 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void syncAudioNormalizationFromPref() {
-    audioNormalizationMode.value = Pref.audioNormalization;
-    loudnessTarget.value = Pref.loudnessTarget;
-    loudnessStrength.value = Pref.loudnessStrength;
-    showPlayerLoudnessBtn.value = Pref.showPlayerLoudnessBtn;
+    audioNormalizationMode.value = prefs.audioNormalization;
+    loudnessTarget.value = prefs.loudnessTarget;
+    loudnessStrength.value = prefs.loudnessStrength;
+    showPlayerLoudnessBtn.value = prefs.showPlayerLoudnessBtn;
     applyAudioNormalization();
   }
 
   void _scheduleLoudnessSettingsSave() {
     _loudnessSaveTimer?.cancel();
-    _loudnessSaveTimer = Timer(_loudnessSaveDelay, () {
-      persistLoudnessSettings();
-      AudioController.syncAllAudioNormalization();
-    });
+    _loudnessSaveTimer = Timer(_loudnessSaveDelay, persistLoudnessSettings);
   }
 
   void persistLoudnessSettings() {
@@ -3361,6 +3369,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     danmakuController = null;
     danmakuMaskPath.value = null;
     _stopOrientationListener();
+    _stopDesktopVolume?.call();
+    _stopDesktopVolume = null;
     _disableAutoEnterPip();
     if (_playOwner case final owner?) releaseOwner(owner);
     dmState.clear();
@@ -3376,19 +3386,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _timer?.cancel();
     persistVideoPictureSettings();
     persistLoudnessSettings();
-    // _position.close();
-    // _playerEventSubs?.cancel();
-    // _sliderPosition.close();
-    // _sliderTempPosition.close();
-    // _isSliderMoving.close();
-    // _duration.close();
-    // _buffered.close();
-    // _showControls.close();
-    // _controlsLock.close();
-
-    // playerStatus.close();
-    // dataStatus.close();
-
     if (PlatformUtils.isDesktop && isAlwaysOnTop.value) {
       WindowController.instance.window?.isAlwaysOnTop = false;
     }
