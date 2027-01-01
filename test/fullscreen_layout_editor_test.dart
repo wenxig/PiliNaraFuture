@@ -12,6 +12,7 @@ import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/alignment_preview.dart';
 import 'package:pilinarafuture/main.dart' show onAppBack, onAppKeyEvent;
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -66,6 +67,171 @@ void main() {
     await tester.tap(find.text('编辑'));
     await tester.pumpAndSettle();
   }
+
+  Finder icon(String name) => find.byKey(ValueKey('layout-$name'));
+  final free = find.byKey(const ValueKey('placement-enable'));
+  final mark = find.byKey(const ValueKey('placement-preview'));
+  final done = find.text('完成编辑');
+  Future<TestGesture> start(WidgetTester t, String name) async {
+    final drag = await t.startGesture(t.getCenter(icon(name)));
+    await t.pump(const Duration(milliseconds: 300));
+    return drag;
+  }
+
+  Future<void> put(WidgetTester t, String name, Offset offset) async {
+    final drag = await start(t, name);
+    await drag.moveTo(offset);
+    await t.pump();
+    await drag.up();
+    await t.pumpAndSettle();
+  }
+
+  for (final (size, padding) in [
+    (const Size(844, 390), const EdgeInsets.only(left: 46, right: 24)),
+    (const Size(390, 844), const EdgeInsets.only(top: 48)),
+  ]) {
+    testWidgets(
+      'a free drop previews the final centre and restores it at $size',
+      (t) async {
+        FullscreenLayout? saved;
+        await openEditor(
+          t,
+          size: size,
+          viewPadding: padding,
+          onSave: (layout) async {
+            saved = layout;
+          },
+        );
+        final original = t.getCenter(icon('like'));
+        await t.tap(free);
+        await t.pumpAndSettle();
+        final center = Offset(
+          padding.left + (size.width - padding.horizontal) / 2,
+          padding.top + (size.height - padding.vertical) / 2,
+        );
+        final drag = await start(t, 'like');
+        await drag.moveTo(center + const Offset(5, -3));
+        await t.pump();
+        expect(mark, findsOneWidget);
+        expect(t.getCenter(mark), center);
+        final guides = t.widget<AlignmentPreview>(
+          find.byType(AlignmentPreview),
+        );
+        expect(guides.landing.value!.placement!.vertical, isNotNull);
+        expect(guides.landing.value!.placement!.horizontal, isNotNull);
+        await drag.moveTo(center + const Offset(12, -5));
+        await t.pump();
+        expect(t.getCenter(mark), center);
+        await drag.up();
+        await t.pumpAndSettle();
+        expect(find.byType(AlignmentPreview), findsNothing);
+        expect(t.getCenter(icon('like')), center);
+        expect(icon('like'), findsOneWidget);
+        await t.tap(find.text('分区排列'));
+        await t.pumpAndSettle();
+        expect(t.getCenter(icon('like')), original);
+        await t.tap(free);
+        await t.pumpAndSettle();
+        expect(t.getCenter(icon('like')), center);
+        expect(done.hitTestable(), findsOneWidget);
+        await t.tap(done);
+        await t.pumpAndSettle();
+        expect(saved!.placement.enabled, isTrue);
+        expect(saved!.placement.positions[PlayerLayoutControl.like], (
+          x: .5,
+          y: .5,
+        ));
+        expect(saved!.regions, initial.regions);
+        expect(saved!.hidden, initial.hidden);
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'switching off snapping keeps the exact release, cancelling and docking preserve other controls',
+    (t) async {
+      const size = Size(844, 390);
+      FullscreenLayout? saved;
+      final draft = initial.withPlacement(
+        initial.placement.configure(enabled: true).place(.qa, (x: .3, y: .5)),
+      );
+      await openEditor(
+        t,
+        size: size,
+        layout: draft,
+        onSave: (layout) async {
+          saved = layout;
+        },
+      );
+      final quality = t.getCenter(icon('qa'));
+      final original = t.getCenter(icon('lock'));
+      await t.tap(find.byKey(const ValueKey('placement-snap')));
+      await t.pumpAndSettle();
+      const target = Offset(427, 192);
+      await put(t, 'lock', target);
+      expect((t.getCenter(icon('lock')) - target).distance, lessThan(.01));
+      final failed = await start(t, 'lock');
+      await failed.moveTo(const Offset(600, 180));
+      await t.pump();
+      await failed.cancel();
+      await t.pumpAndSettle();
+      expect((t.getCenter(icon('lock')) - target).distance, lessThan(.01));
+      final dock = await start(t, 'lock');
+      expect(find.text('拖到此处归位'), findsOneWidget);
+      await dock.moveTo(t.getCenter(find.text('拖到此处归位')));
+      await t.pump();
+      expect(
+        t
+            .widget<AlignmentPreview>(find.byType(AlignmentPreview))
+            .landing
+            .value!
+            .dock,
+        isTrue,
+      );
+      await dock.up();
+      await t.pumpAndSettle();
+      expect(t.getCenter(icon('lock')), original);
+      expect(t.getCenter(icon('qa')), quality);
+      await t.tap(done);
+      await t.pumpAndSettle();
+      expect(saved!.placement.snap, isFalse);
+      expect(saved!.placement.positions, draft.placement.positions);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'a user can restore all floating positions without restoring visibility or slot order',
+    (t) async {
+      FullscreenLayout? saved;
+      final draft = initial
+          .toggle(.share)
+          .move(.coin, .actions, 0)
+          .withPlacement(
+            initial.placement
+                .configure(enabled: true)
+                .place(.coin, (x: .6, y: .5))
+                .place(.lock, (x: .7, y: .5)),
+          );
+      await openEditor(
+        t,
+        size: const Size(320, 600),
+        layout: draft,
+        onSave: (layout) async {
+          saved = layout;
+        },
+      );
+      await t.tap(find.byTooltip('所有控件归位'));
+      await t.pumpAndSettle();
+      await t.tap(done);
+      await t.pumpAndSettle();
+      expect(saved!.placement.positions, isEmpty);
+      expect(saved!.shows(.share), isFalse);
+      expect(saved!.items(.actions).first, PlayerLayoutControl.coin);
+      expect(t.takeException(), isNull);
+    },
+  );
 
   testWidgets('cancel and reset only change the draft', (tester) async {
     var saves = 0;

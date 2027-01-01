@@ -6,9 +6,13 @@ import 'package:pilinarafuture/common/widgets/player_bar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/reveal.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/alignment_preview.dart';
 import 'package:pilinarafuture/features/player/presentation/control_labels.dart';
+import 'package:pilinarafuture/features/player/presentation/control_plane.dart';
+import 'package:pilinarafuture/features/player/presentation/placement_toolbar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/player_control_face.dart';
 
@@ -45,6 +49,154 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
   PlayerLayoutControl? _dragging;
   ({PlayerLayoutControl control, bool after})? _hover;
 
+  final _previewKey = GlobalKey();
+  final _dockKey = GlobalKey();
+  final _landing = ValueNotifier<DragLanding?>(null);
+  ControlPlane? _activePlane;
+  bool get _free => _draft.placement.enabled;
+  bool get _busy => _saving || _dragging != null;
+
+  @override
+  void dispose() {
+    _landing.dispose();
+    super.dispose();
+  }
+
+  void _place(ControlPlacement placement) {
+    if (_busy) return;
+    setState(() {
+      _draft = _draft.withPlacement(placement);
+      _error = null;
+    });
+  }
+
+  void _updateDrag(PlayerLayoutControl item, DragUpdateDetails event) {
+    if (!mounted || _dragging != item || !_free) return;
+    final box = _previewKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || box.size.isEmpty) return;
+    final size = box.size;
+    final point = box.globalToLocal(event.globalPosition);
+    if (!(Offset.zero & size).contains(point)) {
+      _landing.value = null;
+      return;
+    }
+    final dock = _dockKey.currentContext?.findRenderObject();
+    if (dock is RenderBox &&
+        dock.hasSize &&
+        (Offset.zero & dock.size).contains(
+          dock.globalToLocal(event.globalPosition),
+        )) {
+      _landing.value = (placement: null, dock: true, size: size);
+      return;
+    }
+    final prior = _landing.value;
+    if (_activePlane?.size != size) _activePlane = ControlPlane(size, _draft);
+    final target = _activePlane!.preview(
+      item,
+      point,
+      snap: _draft.placement.snap,
+      previous: prior?.size == size ? prior?.placement : null,
+    );
+    _landing.value = (placement: target, dock: false, size: size);
+  }
+
+  void _drop(DragTargetDetails<PlayerLayoutControl> details) {
+    final item = details.data;
+    final current = _landing.value;
+    if (!mounted || _saving || _dragging != item || current == null || !_free) {
+      return;
+    }
+    final box = _previewKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || box.size != current.size) return;
+    final position = current.placement;
+    if (position == null && !current.dock) return;
+    final next = _draft.placement.place(
+      item,
+      current.dock ? null : _activePlane!.position(position!.frame.center),
+    );
+    setState(() => _draft = _draft.withPlacement(next));
+  }
+
+  void _endDrag(PlayerLayoutControl item) {
+    if (!mounted || _dragging != item) return;
+    _landing.value = null;
+    _activePlane = null;
+    setState(() {
+      _dragging = null;
+      _hover = null;
+    });
+  }
+
+  Widget _dragSource(PlayerLayoutControl item) {
+    final face = _check(item, _face(item));
+    return LongPressDraggable<PlayerLayoutControl>(
+      data: item,
+      maxSimultaneousDrags: _busy ? 0 : 1,
+      delay: const Duration(milliseconds: 220),
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      onDragStarted: () {
+        if (mounted && !_busy) setState(() => _dragging = item);
+      },
+      onDragUpdate: _free ? (details) => _updateDrag(item, details) : null,
+      onDraggableCanceled: (_, _) => _endDrag(item),
+      onDragCompleted: () => _endDrag(item),
+      feedback: _free
+          ? const SizedBox.shrink()
+          : Material(
+              color: Colors.transparent,
+              child: FractionalTranslation(
+                translation: const Offset(-.5, -.5),
+                child: Opacity(
+                  opacity: .9,
+                  child: _check(item, _face(item), feedback: true),
+                ),
+              ),
+            ),
+      childWhenDragging: Opacity(opacity: .2, child: face),
+      child: face,
+    );
+  }
+
+  Iterable<Widget> _floating(ControlPlane plane) sync* {
+    for (final MapEntry(key: item, value: rect) in plane.frames.entries) {
+      if (!_supported(item)) continue;
+      yield Positioned.fromRect(
+        key: ValueKey(item),
+        rect: rect,
+        child: Center(
+          child: FittedBox(fit: BoxFit.scaleDown, child: _dragSource(item)),
+        ),
+      );
+    }
+  }
+
+  Widget _freeHint() {
+    final message = _error ?? tr('player.layout.hint');
+    return IgnorePointer(
+      child: Reveal(
+        visible:
+            (_draft.placement.positions.isEmpty || _error != null) &&
+            _dragging == null,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 76),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: _error == null ? Colors.white70 : Colors.redAccent,
+                fontSize: 13,
+                height: 1.55,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   bool get _isPortrait {
     final size = MediaQuery.sizeOf(context);
     return size.height >= size.width;
@@ -64,7 +216,7 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
   };
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_busy) return;
     final route = ModalRoute.of(context);
     setState(() {
       _saving = true;
@@ -91,7 +243,7 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
   }
 
   void _toggle(PlayerLayoutControl item) {
-    if (!_saving) setState(() => _draft = _draft.toggle(item));
+    if (!_busy) setState(() => _draft = _draft.toggle(item));
   }
 
   void _move(PlayerLayoutControl item, PlayerLayoutRegion region, int index) {
@@ -171,6 +323,7 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
   }
 
   Widget _slot(PlayerLayoutControl item, PlayerLayoutRegion region) {
+    if (_free) return _dragSource(item);
     final vertical = region == .left || region == .right;
     return Builder(
       builder: (slotContext) => DragTarget<PlayerLayoutControl>(
@@ -196,34 +349,10 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
         ),
         builder: (context, candidates, rejected) {
           final hover = _hover;
-          final face = _check(item, _face(item));
           return Stack(
             clipBehavior: Clip.none,
             children: [
-              LongPressDraggable<PlayerLayoutControl>(
-                data: item,
-                maxSimultaneousDrags: _saving ? 0 : 1,
-                delay: const Duration(milliseconds: 220),
-                dragAnchorStrategy: pointerDragAnchorStrategy,
-                onDragStarted: () => setState(() => _dragging = item),
-                onDragEnd: (_) {
-                  if (mounted) {
-                    setState(() {
-                      _dragging = null;
-                      _hover = null;
-                    });
-                  }
-                },
-                feedback: Material(
-                  color: Colors.transparent,
-                  child: Opacity(
-                    opacity: 0.9,
-                    child: _check(item, _face(item), feedback: true),
-                  ),
-                ),
-                childWhenDragging: Opacity(opacity: 0.2, child: face),
-                child: face,
-              ),
+              _dragSource(item),
               if (candidates.isNotEmpty && hover?.control == item)
                 Positioned(
                   left: vertical || !hover!.after ? 0 : null,
@@ -267,10 +396,14 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
 
   Widget _region(PlayerLayoutRegion region) {
     final side = region == .left || region == .right;
-    final items = _draft.items(region).where(_supported).toList();
+    final items = _draft
+        .items(region)
+        .where(_supported)
+        .where(_draft.docked)
+        .toList();
     final children = [
       for (final item in items) _slot(item, region),
-      if (items.isEmpty) _endSlot(region),
+      if (items.isEmpty && !_free) _endSlot(region),
     ];
     return side
         ? Column(
@@ -308,9 +441,9 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
         const SizedBox(width: 2),
         _standalone(PlayerLayoutControl.clock),
       ],
-      for (final item in header.take(3).where(_supported))
+      for (final item in header.take(3).where(_supported).where(_draft.docked))
         _slot(item, PlayerLayoutRegion.header),
-      for (final item in header.skip(3).where(_supported))
+      for (final item in header.skip(3).where(_supported).where(_draft.docked))
         _slot(item, PlayerLayoutRegion.header),
       _fixed(
         const Icon(Icons.more_vert_outlined, size: 19, color: Colors.white),
@@ -359,7 +492,10 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final item
-            in _draft.items(PlayerLayoutRegion.actions).where(_supported))
+            in _draft
+                .items(PlayerLayoutRegion.actions)
+                .where(_supported)
+                .where(_draft.docked))
           _slot(item, PlayerLayoutRegion.actions),
       ],
     ),
@@ -403,6 +539,15 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
             spacing: 8,
             runSpacing: 8,
             children: [
+              TextButton.icon(
+                key: const ValueKey('placement-enable'),
+                style: TextButton.styleFrom(foregroundColor: _accent),
+                onPressed: _busy
+                    ? null
+                    : () => _place(_draft.placement.configure(enabled: true)),
+                icon: const Icon(Icons.open_with, size: 18),
+                label: Text(tr('player.layout.free')),
+              ),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
                 onPressed: _saving
@@ -491,6 +636,7 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
     final controls = _draft
         .items(PlayerLayoutRegion.bottom)
         .where(_supported)
+        .where(_draft.docked)
         .toList();
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
@@ -570,72 +716,117 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
     );
   }
 
-  Widget _preview() => Stack(
-    children: [
-      Positioned.fill(child: _center()),
-      Positioned(
-        top: 12,
-        left: 0,
-        right: 0,
-        child: LayoutBuilder(
-          builder: (context, constraints) => FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: constraints.maxWidth.clamp(
-                _isPortrait ? 460 : 600,
-                double.infinity,
-              ),
-              child: Stack(
-                children: [
-                  Column(
-                    children: [
-                      _header(),
-                      const SizedBox(height: 6),
-                      _actions(),
-                    ],
-                  ),
-                  Positioned(
-                    top: 29,
-                    left: _isPortrait ? 42 : 84,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+  Widget _preview() => LayoutBuilder(
+    builder: (context, constraints) {
+      final size = constraints.biggest;
+      if (size.isEmpty || !size.isFinite) return const SizedBox.shrink();
+      final plane = ControlPlane(size, _draft);
+      return DragTarget<PlayerLayoutControl>(
+        hitTestBehavior: HitTestBehavior.opaque,
+        onWillAcceptWithDetails: (_) => _free && !_saving,
+        onAcceptWithDetails: _drop,
+        builder: (_, _, _) => Stack(
+          key: _previewKey,
+          children: [
+            Positioned.fill(child: _free ? _freeHint() : _center()),
+            Positioned(
+              top: 12,
+              left: 0,
+              right: 0,
+              child: LayoutBuilder(
+                builder: (context, constraints) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    width: constraints.maxWidth.clamp(
+                      _isPortrait ? 460 : 600,
+                      double.infinity,
+                    ),
+                    child: Stack(
                       children: [
-                        _standalone(PlayerLayoutControl.online),
-                        _standalone(PlayerLayoutControl.dmCount),
+                        Column(
+                          children: [
+                            _header(),
+                            const SizedBox(height: 6),
+                            _actions(),
+                          ],
+                        ),
+                        Positioned(
+                          top: 29,
+                          left: _isPortrait ? 42 : 84,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _standalone(PlayerLayoutControl.online),
+                              _standalone(PlayerLayoutControl.dmCount),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 34),
+                child: _region(PlayerLayoutRegion.left),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 34),
+                child: _region(PlayerLayoutRegion.right),
+              ),
+            ),
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_free)
+                    PlacementToolbar(
+                      placement: _draft.placement,
+                      saving: _saving,
+                      offerDock:
+                          _dragging != null &&
+                          _draft.placement.floating(_dragging!),
+                      landing: _landing,
+                      dockKey: _dockKey,
+                      onChange: _place,
+                      onSave: _save,
+                      onCancel: () {
+                        if (!_busy) Navigator.of(context).pop();
+                      },
+                      accent: _accent,
+                    )
+                  else
+                    _progress(),
+                  _bottom(),
                 ],
               ),
             ),
-          ),
+            if (_free) ...[
+              ..._floating(plane),
+              if (_dragging case final item?)
+                Positioned.fill(
+                  child: AlignmentPreview(
+                    landing: _landing,
+                    color: _accent,
+                    snap: _draft.placement.snap,
+                    child: _check(item, _face(item), feedback: true),
+                  ),
+                ),
+            ],
+          ],
         ),
-      ),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: Padding(
-          padding: const EdgeInsets.only(left: 34),
-          child: _region(PlayerLayoutRegion.left),
-        ),
-      ),
-      Align(
-        alignment: Alignment.centerRight,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 34),
-          child: _region(PlayerLayoutRegion.right),
-        ),
-      ),
-      Positioned(
-        bottom: 0,
-        left: 0,
-        right: 0,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [_progress(), _bottom()],
-        ),
-      ),
-    ],
+      );
+    },
   );
 
   @override
