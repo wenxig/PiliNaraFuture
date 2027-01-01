@@ -863,6 +863,11 @@ class VideoDetailController extends ViewModel
     return formats.where((e) => !blocked.contains(e.quality)).toList();
   }
 
+  Map<int, String> get qualityLabels => {
+    for (final item in selectableVideoFormats)
+      ?item.quality: item.newDesc ?? item.quality.toString(),
+  };
+
   VideoItem findVideoByQa(int qa, {bool setCodecs = false}) {
     /// 根据currentVideoQa和currentDecodeFormats 重新设置videoUrl
     final allVideos = data.dash!.video!;

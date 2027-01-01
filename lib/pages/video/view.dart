@@ -80,6 +80,7 @@ import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/pages/video/widgets/intro_layout.dart';
 import 'package:pilinarafuture/pages/video/widgets/keyboard_scrollable.dart';
 import 'package:pilinarafuture/pages/video/widgets/pane_resizer.dart';
+import 'package:pilinarafuture/pages/video/widgets/playback_controls.dart';
 import 'package:pilinarafuture/pages/video/widgets/player_focus.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/screen.dart';
@@ -1748,10 +1749,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                 maxHeight: height,
                 isPipMode: isPipMode,
                 plPlayerController: plPlayerController!,
-                videoDetailController: videoDetailController,
-                introController: introController,
-                showDanmakuSettings: () =>
-                    _headerControls.currentState?.showSetDanmaku(),
+                overlay: VideoPageControls(
+                  introController: introController,
+                  showEpisodes: showEpisodes,
+                  showViewPoints: showViewPoints,
+                  showDanmakuSettings: () =>
+                      _headerControls.currentState?.showSetDanmaku(),
+                ),
                 headerControl: HeaderControl(
                   key: _headerControls,
                   isPortrait: isPortrait,
@@ -1774,8 +1778,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                           size: Size(width, height),
                         ),
                       ),
-                showEpisodes: showEpisodes,
-                showViewPoints: showViewPoints,
               ),
       ),
     );

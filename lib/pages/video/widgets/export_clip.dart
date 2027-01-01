@@ -37,10 +37,7 @@ Future<void> exportVideoClip(
     SmartDialog.showToast(tr('player.clipUnavailable'));
     return;
   }
-  final formats = {
-    for (final item in video.selectableVideoFormats)
-      ?item.quality: item.newDesc ?? item.quality.toString(),
-  };
+  final formats = video.qualityLabels;
   final position = (player.positionInMilliseconds / 1000).clamp(0.0, duration);
   try {
     await video.clipExport.run<WebpClip>(

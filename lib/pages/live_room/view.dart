@@ -36,6 +36,7 @@ import 'package:pilinarafuture/features/live/domain/event.dart';
 import 'package:pilinarafuture/features/live/presentation/floating_card.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/features/player/presentation/overlay.dart';
+import 'package:pilinarafuture/features/player/presentation/surface.dart';
 import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
 import 'package:pilinarafuture/features/player/presentation/window_video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -489,10 +490,13 @@ class _LiveRoomPageState extends State<LiveRoomPage>
               liveController: liveController,
               onlineWidget: onlineWidget,
             ),
-            bottomControl: BottomControl(
-              plPlayerController: plPlayerController,
-              liveRoomCtr: liveController,
-              onRefresh: liveController.queryLiveUrl,
+            overlay: LiveOverlay(
+              roomId: () => liveController.roomId,
+              bottom: BottomControl(
+                plPlayerController: plPlayerController,
+                liveRoomCtr: liveController,
+                onRefresh: liveController.queryLiveUrl,
+              ),
             ),
             danmuWidget: !needDm
                 ? null

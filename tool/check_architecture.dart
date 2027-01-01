@@ -215,7 +215,7 @@ final class Architecture {
         final destination = moduleOf(target);
         if (destination == 'pages' &&
             !_models.contains(module) &&
-            !const {'pages', 'routes', 'plugin'}.contains(module)) {
+            !const {'pages', 'routes'}.contains(module)) {
           yield 'Use a route or an independent component instead of importing a page: $file -> $target';
           continue;
         }

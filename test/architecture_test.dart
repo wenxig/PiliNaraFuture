@@ -11,6 +11,7 @@ void main() {
       'common/widgets/row.dart',
       'features/video/presentation/buttons.dart',
       'utils/open.dart',
+      'plugin/player/view.dart',
       'routes/detail/page.dart',
     ];
     final graph = Architecture({
@@ -23,7 +24,7 @@ void main() {
     });
     expect(
       graph.violations.where((v) => v.contains('importing a page')),
-      hasLength(4),
+      hasLength(5),
     );
     expect(graph.violations, isNot(contains(contains('routes/detail'))));
   });
