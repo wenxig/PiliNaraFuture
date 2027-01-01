@@ -1,14 +1,15 @@
-import 'dart:async';
 import 'dart:collection';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/replies/application/lists.dart';
+import 'package:pilinarafuture/features/replies/application/traversal.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo, DetailListReply;
+    show ReplyInfo;
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
@@ -18,8 +19,8 @@ import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-class VideoReplyReplyController extends ReplyController
-    with BaseReplyFoldMixin {
+class VideoReplyReplyController extends ReplyController<ThreadPage>
+    with BaseReplyFoldMixin<ThreadPage> {
   VideoReplyReplyController({
     required this.hasRoot,
     this.playback,
@@ -35,13 +36,13 @@ class VideoReplyReplyController extends ReplyController
   Int64? id;
   // 视频aid 请求时使用的oid
   @override
-  int oid;
+  final int oid;
   // rpid 请求楼中楼回复
-  Int64 rpid;
+  final Int64 rpid;
   @override
-  int replyType;
+  final int replyType;
 
-  bool hasRoot = false;
+  final bool hasRoot;
   final firstFloor = Signal<ReplyInfo?>(null);
 
   final jumpTarget = Signal<ReplyInfo?>(null);
@@ -54,7 +55,8 @@ class VideoReplyReplyController extends ReplyController
   @override
   ReplySortType get prefSortType => Pref.reply2SortType;
 
-  late final removedReply = HashMap<Int64, ReplyInfo>();
+  @override
+  final Map<Int64, ReplyInfo> removedReply = HashMap<Int64, ReplyInfo>();
 
   @override
   void initialize() {
@@ -63,40 +65,36 @@ class VideoReplyReplyController extends ReplyController
   }
 
   @override
-  List<ReplyInfo> getDataList(response) {
-    return dialog != null ? response.replies : response.root.replies;
+  List<ReplyInfo> getDataList(ThreadPage response) => response.rows;
+
+  @override
+  bool customHandleResponse(bool isRefresh, Success<ThreadPage> response) {
+    final data = response.response;
+    if (isRefresh) handleSubjectControl(data.subject);
+    deduplicateReplies(data.rows, isRefresh: isRefresh);
+    if (data.root case final root?) {
+      count.value = root.count.toInt();
+      if (isRefresh && !hasRoot) firstFloor.value = root;
+      getFoldCard(data.cards);
+    }
+    if (id case final target?) {
+      focusReply(target, data.rows);
+      id = null;
+    }
+    handlePagination(cursor: data.cursor, offset: data.offset);
+    return false;
   }
 
   @override
-  bool customHandleResponse(bool isRefresh, Success response) {
-    final data = response.response;
-
-    if (isRefresh) {
-      handleSubjectControl(data.subjectControl);
-    }
-
-    deduplicateReplies(getDataList(data), isRefresh: isRefresh);
-
-    // reply2Reply // isDialogue.not
-    if (data is DetailListReply) {
-      count.value = data.root.count.toInt();
-      if (isRefresh && !hasRoot) {
-        firstFloor.value ??= data.root;
-      }
-      if (id != null) {
-        focusReply(id!, data.root.replies);
-        id = null;
-      }
-
-      getFoldCard(data.mixedCards);
-    }
-
-    handlePagination(
-      cursor: data.cursor,
-      offset: data.paginationReply.nextOffset,
-    );
-
-    return false;
+  void applyPage(bool isRefresh, Success<ThreadPage> response) {
+    super.applyPage(isRefresh, response);
+    final total = count.peek();
+    final loaded = loadingState.peek().dataOrNull?.length ?? 0;
+    progress.value = isEnd
+        ? 1
+        : total > 0
+        ? (loaded / total).clamp(0, 1).toDouble()
+        : 0;
   }
 
   bool focusReply(Int64 id, [List<ReplyInfo>? replies]) {
@@ -111,13 +109,14 @@ class VideoReplyReplyController extends ReplyController
   }
 
   @override
-  Future<LoadingState> customGetData() => dialog != null
+  Future<LoadingState<ThreadPage>> customGetData() => dialog != null
       ? replyLists.dialogList(
           token: pageRead.token,
           type: replyType,
           oid: oid,
           root: rpid,
           dialog: dialog!,
+          removed: removedReply,
           offset: nextOffset,
         )
       : replyLists.detailList(
@@ -163,67 +162,33 @@ class VideoReplyReplyController extends ReplyController
     }
   }
 
-  Timer? _replyTimer;
-  Future<void>? _inflightReply;
   final progress = Signal<double>(0);
+  late final _pages = ThreadTraversal(
+    session: () =>
+        disposed || replyTree.peek() != null ? null : activeAccounts.revision,
+    next: _readNext,
+    complete: buildTree,
+  );
 
-  bool get inFetchReply => _replyTimer != null || _inflightReply != null;
+  bool get inFetchReply => _pages.running;
 
-  void _cancelReplyTimer() {
-    _replyTimer?.cancel();
-    _replyTimer = null;
-  }
+  Future<void> nextReplyRound() => _pages.start();
 
-  void nextReplyRound() {
-    _replyTimer = null;
-    _inflightReply = _fetchNextReply();
-  }
-
-  void _createReplyTimer() {
-    _replyTimer = Timer(const Duration(milliseconds: 300), nextReplyRound);
-  }
-
-  Future<void> _fetchNextReply() async {
-    try {
-      if (isEnd && foldCard != null) {
-        await loadFoldList(toast: false);
-      } else {
-        await queryData(false);
-      }
-    } finally {
-      _inflightReply = null;
-    }
-    if (!disposed) {
-      if (isEnd && foldCard == null) {
-        buildTree();
-      } else {
-        _createReplyTimer();
-      }
-    }
-  }
-
-  @override
-  Future<void> queryData([bool isRefresh = true]) async {
-    await super.queryData(isRefresh);
+  Future<ThreadStep> _readNext() async {
     if (isEnd) {
-      progress.value = 1;
-    } else if (count.peek() > 0) {
-      progress.value =
-          (loadingState.peek().dataOrNull?.length ?? 0) / count.peek();
+      if (foldCard != null) await loadFoldList(toast: false);
+      return foldCard == null ? .complete : .stopped;
     }
+    final before = nextOffset;
+    await queryData(false);
+    if (isEnd) return foldCard == null ? .complete : .more;
+    // Empty pages are valid after local filtering. The server cursor, not the
+    // number of visible rows, tells us whether this request made progress.
+    return before == nextOffset ? .stopped : .more;
   }
 
   @override
-  Future<void> onLoadMore() {
-    if (_replyTimer != null) {
-      assert(_inflightReply == null);
-      _cancelReplyTimer();
-      return _inflightReply = _fetchNextReply();
-    } else if (_inflightReply case final future?) {
-      return future;
-    }
-    return super.onLoadMore();
-  }
+  Future<void> onLoadMore() => _pages.advance() ?? super.onLoadMore();
 
   @override
   void queryBySort() {
@@ -232,16 +197,17 @@ class VideoReplyReplyController extends ReplyController
   }
 
   @override
-  Future<void> onRefresh() async {
-    if (replyTree.peek() != null) return Future.syncValue(null);
-    if (_inflightReply != null) await _inflightReply;
-    _cancelReplyTimer();
+  Future<void> onRefresh() {
+    if (replyTree.peek() != null || disposed) return Future<void>.value();
+    _pages.stop();
+    removedReply.clear();
+    progress.value = 0;
     return super.onRefresh();
   }
 
   @override
   void release() {
-    _cancelReplyTimer();
+    _pages.stop();
     super.release();
   }
 
@@ -249,8 +215,8 @@ class VideoReplyReplyController extends ReplyController
   final replyTree = Signal<ReplyTree?>(null);
 
   void buildTree() {
-    final data = loadingState.peek().data!;
-    if (data.isEmpty) return;
+    final data = loadingState.peek().dataOrNull;
+    if (disposed || data == null || data.isEmpty) return;
     final seen = HashSet<Int64>();
     data.retainWhere((i) => seen.add(i.id));
     showReplyTree = true;

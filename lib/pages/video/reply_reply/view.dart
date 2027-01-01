@@ -17,6 +17,7 @@ import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/design/motion/spring.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/features/replies/application/rows.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
@@ -72,7 +73,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
     with
         TickerProviderStateMixin,
         CommonSlideMixin,
-        ReplyFooterMixin,
+        ReplyFooterMixin<VideoReplyReplyPanel, ThreadPage>,
         ModelOwner {
   @override
   late final VideoReplyReplyController controller;

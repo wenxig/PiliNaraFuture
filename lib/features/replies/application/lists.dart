@@ -13,6 +13,42 @@ final replyLists = ReplyLists(
   filter: () => ReplyFilter.instance,
 );
 
+/// Both thread endpoints expose a list plus a cursor. Only detail pages own
+/// the root and folded cards. Keep that distinction out of the list widget.
+final class ThreadPage {
+  const ThreadPage({
+    required this.rows,
+    required this.subject,
+    required this.cursor,
+    required this.offset,
+    this.root,
+    this.cards = const [],
+  });
+
+  factory ThreadPage.detail(DetailListReply value) => ThreadPage(
+    rows: value.root.replies,
+    subject: value.subjectControl,
+    cursor: value.cursor,
+    offset: value.paginationReply.nextOffset,
+    root: value.root,
+    cards: value.mixedCards,
+  );
+
+  factory ThreadPage.dialog(DialogListReply value) => ThreadPage(
+    rows: value.replies,
+    subject: value.subjectControl,
+    cursor: value.cursor,
+    offset: value.paginationReply.nextOffset,
+  );
+
+  final List<ReplyInfo> rows;
+  final SubjectControl subject;
+  final CursorReply cursor;
+  final String offset;
+  final ReplyInfo? root;
+  final List<MixedCard> cards;
+}
+
 /// Requests own their response messages. Apply local rules only after checking
 /// the session and cancellation token. Model inference belongs to visible rows.
 final class ReplyLists {
@@ -118,7 +154,7 @@ final class ReplyLists {
     return result;
   }
 
-  Future<LoadingState<DetailListReply>> detailList({
+  Future<LoadingState<ThreadPage>> detailList({
     required int type,
     required int oid,
     required Int64 root,
@@ -127,7 +163,7 @@ final class ReplyLists {
     required String? offset,
     Map<Int64, ReplyInfo>? removed,
     CancelToken? token,
-  }) => _children(
+  }) async => (await _children(
     token: token,
     read: () => source.detailList(
       DetailListReq(
@@ -144,13 +180,14 @@ final class ReplyLists {
     rows: (data) => data.root.replies,
     author: (data) => data.subjectControl.upMid.toInt(),
     removed: removed,
-  );
+  )).mapSuccess(ThreadPage.detail);
 
   Future<LoadingState<FoldListResp>> foldList({
     required int type,
     required int oid,
     required FeedPagination pagination,
     int? upMid,
+    Map<Int64, ReplyInfo>? removed,
     CancelToken? token,
   }) => _children(
     token: token,
@@ -164,16 +201,18 @@ final class ReplyLists {
     ),
     rows: (data) => data.replies,
     author: (_) => upMid,
+    removed: removed,
   );
 
-  Future<LoadingState<DialogListReply>> dialogList({
+  Future<LoadingState<ThreadPage>> dialogList({
     required int type,
     required int oid,
     required Int64 root,
     required int dialog,
     required String? offset,
+    Map<Int64, ReplyInfo>? removed,
     CancelToken? token,
-  }) => _children(
+  }) async => (await _children(
     token: token,
     read: () => source.dialogList(
       DialogListReq(
@@ -187,5 +226,6 @@ final class ReplyLists {
     ),
     rows: (data) => data.replies,
     author: (data) => data.subjectControl.upMid.toInt(),
-  );
+    removed: removed,
+  )).mapSuccess(ThreadPage.dialog);
 }
