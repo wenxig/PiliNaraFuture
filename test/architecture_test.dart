@@ -1,8 +1,27 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import '../tool/check_architecture.dart';
 
+import 'package:flutter_test/flutter_test.dart';
+
 void main() {
+  test('pages cannot reintroduce global controller or route lookup', () {
+    final graph = Architecture({
+      'pages/main.dart': Source(
+        'pages/main.dart',
+        "import 'package:get/get.dart';",
+      ),
+      'services/old.dart': Source(
+        'services/old.dart',
+        "export 'package:get/instance_manager.dart';",
+      ),
+      'pages/ok.dart': Source(
+        'pages/ok.dart',
+        "import 'package:get_it/example.dart';",
+      ),
+    });
+    expect(graph.violations, hasLength(2));
+    expect(graph.violations, everyElement(contains('global lookups')));
+  });
+
   test('data cannot import screens or routes, including conditional exports', () {
     final graph = Architecture({
       'models/a.dart': Source('models/a.dart', "import '../router/main.dart';"),

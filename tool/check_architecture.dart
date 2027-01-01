@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'contracts/api.dart';
+
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:collection/collection.dart';
-
-import 'contracts/api.dart';
 
 const _prefix = 'package:pilinarafuture/';
 
@@ -193,7 +193,6 @@ final class Architecture {
           'router',
           'routes',
           'design',
-          'package:get',
           'package:flutter_smart_dialog',
           'package:material_ui',
           'package:signals_flutter',
@@ -220,6 +219,9 @@ final class Architecture {
           yield 'Missing dependency: $file -> $target';
         }
         final destination = moduleOf(target);
+        if (destination == 'package:get') {
+          yield 'Use owned state and Navigator instead of global lookups: $file -> $target';
+        }
         if (target == 'main.dart' ||
             destination == 'app' && module != 'app' && file != 'main.dart') {
           yield 'Application assembly is private: $file -> $target';

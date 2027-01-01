@@ -24,6 +24,43 @@ int visitNumber(AppNavigation router) {
 }
 
 void main() {
+  testWidgets(
+    'same routes on sibling navigators keep independent results and stacks',
+    (tester) async {
+      AppNavigation navigation(String name) => AppNavigation(
+        builder: (input) => Text('$name-${input.id.name}'),
+      )..observers = [];
+      final left = navigation('left');
+      final right = navigation('right');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Row(
+            children: [
+              for (final navigation in [left, right])
+                Expanded(
+                  child: Router<RouteInformation>(routerDelegate: navigation),
+                ),
+            ],
+          ),
+        ),
+      );
+      final one = left.open<int>(RouteId.search);
+      final two = right.open<int>(RouteId.search);
+      await tester.pumpAndSettle();
+      expect(find.text('left-search'), findsOneWidget);
+      expect(find.text('right-search'), findsOneWidget);
+      left.navigatorKey.currentState!.pop(1);
+      await tester.pumpAndSettle();
+      expect(await one, 1);
+      expect(find.text('left-root'), findsOneWidget);
+      expect(find.text('right-search'), findsOneWidget);
+      right.navigatorKey.currentState!.pop(2);
+      await tester.pumpAndSettle();
+      expect(await two, 2);
+      expect(find.text('right-root'), findsOneWidget);
+    },
+  );
+
   testWidgets('video back and home animate the destination with the player', (
     t,
   ) async {
