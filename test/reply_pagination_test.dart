@@ -249,7 +249,11 @@ void main() {
     expect(rows().map((row) => row.id.toInt()), [1, 2, 3, 4]);
     expect(rows()[1], same(original));
     controller.result = batch('a', [2, 1]);
+    await controller.onLoadMore();
+    expect(controller.isEnd, isTrue);
+    controller.result = batch('a', [2, 1]);
     await controller.onRefresh();
+    expect(controller.isEnd, isFalse);
     expect(rows().map((row) => row.id.toInt()), [2, 1]);
     expect(rows().first, isNot(same(original)));
   });

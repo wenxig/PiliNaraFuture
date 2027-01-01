@@ -1,19 +1,19 @@
-import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/http/observe_load.dart';
-
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:pilinarafuture/grpc/bilibili/rpc.pb.dart';
-import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/grpc/framing.dart';
-import 'package:pilinarafuture/http/transport/response.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, compute;
 import 'package:protobuf/protobuf.dart' show GeneratedMessage;
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/rpc.pb.dart';
+import 'package:pilinarafuture/grpc/framing.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/http/observe_load.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 
 abstract final class GrpcReq {
   static const _isolateSize = 256 * 1024;
@@ -34,9 +34,10 @@ abstract final class GrpcReq {
     GeneratedMessage request,
     T Function(Uint8List) grpcParser, {
     bool isolate = false,
+    CancelToken? cancelToken,
   }) => observeLoad(
     Operation.grpc,
-    () => _request(url, request, grpcParser, isolate),
+    () => _request(url, request, grpcParser, isolate, cancelToken),
   );
 
   static Future<LoadingState<T>> _request<T extends GeneratedMessage>(
@@ -44,13 +45,18 @@ abstract final class GrpcReq {
     GeneratedMessage request,
     T Function(Uint8List) grpcParser,
     bool isolate,
+    CancelToken? cancelToken,
   ) async {
     final response = await biliHttp.post<Uint8List>(
       HttpString.appBaseUrl + url,
       data: GrpcFrame.encode(request.writeToBuffer()),
       options: options,
+      cancelToken: cancelToken,
     );
 
+    if (cancelToken?.isCancelled == true) {
+      return const Failure(null, kind: FailureKind.cancelled);
+    }
     if (response case TransportFailure(:final failure)) return failure;
     if (response.data case final Map map) {
       return Failure(map['message']);

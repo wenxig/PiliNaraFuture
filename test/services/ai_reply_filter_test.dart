@@ -100,7 +100,7 @@ void main() {
         final filter = ReplyFilter();
         addTearDown(filter.dispose);
         final rows = [...ads, ...ordinary];
-        await filter.prune(rows, (r) => r);
+        filter.prune(rows, (r) => r);
         expect(rows, [if (!enabled) ...ads, ...ordinary]);
       }
     },
@@ -193,7 +193,7 @@ void main() {
       final before = at(boundary - 1);
       final exact = at(boundary);
       final rows = [before, exact, at(null), at(0)];
-      await filter.prune(rows, (r) => r);
+      filter.prune(rows, (r) => r);
       expect(rows, isEmpty);
       expect((await filter.evaluate(before))['reason'], '命中评论关键词');
       expect((await filter.evaluate(exact))['filtered'], true);

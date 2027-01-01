@@ -1,8 +1,8 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/features/search/domain/query.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show Mode;
-import 'package:pilinarafuture/grpc/reply.dart';
 import 'package:pilinarafuture/models/common/search/video_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
@@ -104,7 +104,7 @@ class SearchVideoController
   Future<VideoReplyPreview?> previewFor(int aid) =>
       _previews.putIfAbsent(aid, () async {
         try {
-          final result = await ReplyGrpc.mainList(
+          final result = await replyLists.mainList(
             type: 1,
             oid: aid,
             mode: Mode.MAIN_LIST_HOT,

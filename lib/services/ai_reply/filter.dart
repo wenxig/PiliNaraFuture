@@ -224,12 +224,14 @@ class ReplyFilter extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> prune<T>(
+  // The transport already yielded. Keep the local pass atomic with respect
+  // to account changes, including the removed-row log used by reply trees.
+  void prune<T>(
     List<T> rows,
     ReplySample Function(T) sample, {
     String? intro,
     void Function(T)? onRemoved,
-  }) => Future.microtask(() {
+  }) {
     rows.removeWhere((row) {
       final comment = sample(row);
       final rule = _rules.match(comment, intro: intro);
@@ -247,7 +249,7 @@ class ReplyFilter extends ChangeNotifier {
       onRemoved?.call(row);
       return true;
     });
-  });
+  }
 
   // Callers outside the list (tests, manual checks and feedback) need the
   // final verdict even if the corresponding row scrolls out of view.

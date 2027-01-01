@@ -5,10 +5,10 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, DetailListReply;
-import 'package:pilinarafuture/grpc/reply.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
@@ -112,14 +112,16 @@ class VideoReplyReplyController extends ReplyController
 
   @override
   Future<LoadingState> customGetData() => dialog != null
-      ? ReplyGrpc.dialogList(
+      ? replyLists.dialogList(
+          token: pageRead.token,
           type: replyType,
           oid: oid,
           root: rpid,
           dialog: dialog!,
           offset: nextOffset,
         )
-      : ReplyGrpc.detailList(
+      : replyLists.detailList(
+          token: pageRead.token,
           type: replyType,
           oid: oid,
           root: rpid,

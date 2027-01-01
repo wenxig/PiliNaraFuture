@@ -4,9 +4,9 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show FoldCard, MainListReply, MixedCard, ReplyInfo;
-import 'package:pilinarafuture/grpc/reply.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
@@ -22,7 +22,8 @@ mixin BaseReplyFoldMixin<R> on ReplyController<R> {
   Future<void> loadFoldList({bool toast = true}) =>
       pageRead.run((attempt) async {
         try {
-          final res = await ReplyGrpc.foldList(
+          final res = await replyLists.foldList(
+            token: attempt.token,
             oid: oid,
             type: replyType,
             upMid: upMid?.toInt(),

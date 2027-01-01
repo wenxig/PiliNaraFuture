@@ -2,12 +2,12 @@ import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter/widgets.dart' show BoxConstraints, WidgetsBinding;
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo;
-import 'package:pilinarafuture/grpc/reply.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
@@ -150,7 +150,8 @@ class VideoReplyController extends ReplyController<MainListReply>
   }
 
   @override
-  Future<LoadingState<MainListReply>> customGetData() => ReplyGrpc.mainList(
+  Future<LoadingState<MainListReply>> customGetData() => replyLists.mainList(
+    token: pageRead.token,
     oid: oid,
     rpid: rootRpId,
     type: replyType,

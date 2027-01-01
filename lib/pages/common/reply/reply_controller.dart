@@ -88,6 +88,7 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
 
   Int64? upMid;
   String? nextOffset;
+  final _seenOffsets = <String>{};
   SubjectControl? subjectControl;
   late bool hasUpTop = false;
 
@@ -157,7 +158,9 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
   }
 
   void handlePagination({required CursorReply cursor, required String offset}) {
-    if (cursor.isEnd || offset.isEmpty || nextOffset == offset) isEnd = true;
+    if (cursor.isEnd || offset.isEmpty || !_seenOffsets.add(offset)) {
+      isEnd = true;
+    }
     nextOffset = offset;
   }
 
@@ -168,6 +171,7 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
 
   @override
   Future<void> onRefresh() {
+    _seenOffsets.clear();
     nextOffset = null;
     subjectControl = null;
     return super.onRefresh();

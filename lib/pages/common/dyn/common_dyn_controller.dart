@@ -1,8 +1,8 @@
 import 'package:fixnum/fixnum.dart' show Int64;
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart';
-import 'package:pilinarafuture/grpc/reply.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
@@ -38,7 +38,8 @@ abstract class CommonDynController extends ReplyController<MainListReply>
   late final showDynActionBar = Pref.showDynActionBar;
 
   @override
-  Future<LoadingState<MainListReply>> customGetData() => ReplyGrpc.mainList(
+  Future<LoadingState<MainListReply>> customGetData() => replyLists.mainList(
+    token: pageRead.token,
     type: replyType,
     oid: oid,
     rpid: rootRpId,

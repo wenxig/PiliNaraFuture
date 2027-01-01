@@ -86,7 +86,7 @@ void main() {
     addTearDown(filter.dispose);
     await filter.update({'logging': false});
     final rows = [rule, other, ai];
-    await filter.prune(rows, (row) => row);
+    filter.prune(rows, (row) => row);
     expect(rows, [ai]);
     final verdict = await filter.evaluate(ai);
     expect(verdict['filtered'], isTrue);
@@ -143,7 +143,7 @@ void main() {
     expect(reopened.isAcquitted(('456', '101')), isTrue);
     await localBoxes.setting.put(SettingBoxKey.banWordForReply, '关键');
     final rows = [ai];
-    await reopened.prune(rows, (row) => row);
+    reopened.prune(rows, (row) => row);
     expect(rows, isEmpty);
     expect((await reopened.evaluate(ai))['origin'], 'rule');
     expect((await reopened.evaluate(ai))['filtered'], isTrue);
@@ -156,7 +156,7 @@ void main() {
     await tester.runAsync(() async {
       filter = ReplyFilter.instance;
       await filter.update({'enabled': true, 'textHighThreshold': 60});
-      await filter.prune([rule], (row) => row);
+      filter.prune([rule], (row) => row);
       expect((await filter.evaluate(ai))['filtered'], isTrue);
     });
     await tester.pumpWidget(
