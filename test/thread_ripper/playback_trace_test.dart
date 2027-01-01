@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/transport.dart';
+
 import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 import 'package:pilinarafuture/services/thread_ripper/media_transport.dart';
 import 'package:pilinarafuture/services/thread_ripper/outcome.dart';
