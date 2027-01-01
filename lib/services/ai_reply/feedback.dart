@@ -5,13 +5,15 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:hive_ce/hive.dart';
 
+import 'package:pilinarafuture/features/replies/data/feedback_marks.dart';
 import 'package:pilinarafuture/services/ai_reply/rules.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
 
 abstract final class ReplyFeedback {
-  static Future<Box<String>> get records =>
-      Hive.openBox<String>('aiReplyFeedback');
+  static Future<FeedbackMarks> get _store async =>
+      FeedbackMarks(await Hive.openBox<String>('aiReplyFeedback'));
+  static Future<Box<String>> get records async => (await _store).box;
   static bool _exporting = false;
 
   // Separate from the export queue: exporting must not re-hide a comment.
@@ -53,23 +55,8 @@ abstract final class ReplyFeedback {
     }
   }
 
-  static Future<bool> isMarked(ReplySample sample) async {
-    for (final value in (await records).values) {
-      try {
-        final record = jsonDecode(value);
-        final comment = record is Map ? record['comment'] : null;
-        if (comment is Map &&
-            record['type'] != '错误屏蔽' &&
-            comment['oid']?.toString() == sample.oid &&
-            comment['rpid']?.toString() == sample.id) {
-          return true;
-        }
-      } catch (_) {
-        continue;
-      }
-    }
-    return false;
-  }
+  static Future<bool> isMarked(ReplySample sample) async =>
+      (await _store).contains(sample.oid, sample.id);
 
   static Future<void> mark(ReplySample sample, Future<Json> decision) async {
     final time = DateTime.now().toUtc().toIso8601String();
