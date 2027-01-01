@@ -49,7 +49,6 @@ import 'package:pilinarafuture/settings/layout_defaults.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 
 /// 关键词过滤规则列表的匹配入口，语义等价于逐项独立匹配、命中任一。
@@ -1285,11 +1284,6 @@ abstract final class Pref {
   static bool get setSystemBrightness => prefs.read(K.setSystemBrightness);
 
   static bool get enableAppVolume => prefs.read(K.enableAppVolume);
-
-  static double get appVolume => prefs.read(K.appVolume);
-
-  static set appVolume(double value) =>
-      prefs.write(K.appVolume.to(value.toPrecision(3)));
 
   static bool get enableVolumeBoost => prefs.read(K.enableVolumeBoost);
 

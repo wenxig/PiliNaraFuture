@@ -8,7 +8,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart'
     show RenderProxyBox, SemanticsConfiguration;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -211,44 +210,39 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     }
   }
 
-  void _getSystemBrightness() {
-    ScreenBrightnessPlatform.instance.system.then((res) {
-      if (mounted) {
-        _brightnessValue.value = res;
+  Future<void> _listenForBrightness() async {
+    final system =
+        PlatformUtils.isIOS || plPlayerController.setSystemBrightness;
+    final source = ScreenBrightnessPlatform.instance;
+    final request = _brightnessRequest;
+    var received = false;
+    try {
+      _brightnessListener =
+          (system
+                  ? source.onSystemScreenBrightnessChanged
+                  : source.onApplicationScreenBrightnessChanged)
+              .listen(
+                (value) {
+                  received = true;
+                  _onBrightnessChanged(value);
+                },
+                onError: (Object error) {
+                  if (kDebugMode) {
+                    debugPrint(
+                      'Brightness changes unavailable: ${error.runtimeType}',
+                    );
+                  }
+                },
+              );
+      final level = await (system ? source.system : source.application);
+      if (mounted && !received && request == _brightnessRequest) {
+        _brightnessValue.value = level;
       }
-    });
-  }
-
-  void _getAppBrightness() {
-    ScreenBrightnessPlatform.instance.application.then((res) {
-      if (mounted) {
-        _brightnessValue.value = res;
-      }
-    });
-  }
-
-  void _onVolumeChanged(double value) {
-    if (mounted && !plPlayerController.volumeInterceptEventStream) {
-      plPlayerController.volume.value = value;
-      if (PlatformUtils.isIOS && !FlutterVolumeController.showSystemUI) {
-        plPlayerController
-          ..volumeIndicator.value = true
-          ..volumeTimer?.cancel()
-          ..volumeTimer = Timer(const Duration(milliseconds: 800), () {
-            if (mounted) {
-              plPlayerController.volumeIndicator.value = false;
-            }
-          });
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('Brightness unavailable: ${error.runtimeType}');
       }
     }
-  }
-
-  void _getCurrVolume() {
-    FlutterVolumeController.getVolume().then((res) {
-      if (mounted) {
-        plPlayerController.volume.value = res!;
-      }
-    });
   }
 
   EffectCleanup? _controlsListener;
@@ -346,51 +340,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _initDanmakuMask();
 
     if (PlatformUtils.isMobile) {
-      Future.microtask(() async {
-        try {
-          if (Pref.enableAppVolume) {
-            // 应用内音量模式：显示系统原生 HUD，不显示应用内指示器
-            FlutterVolumeController.updateShowSystemUI(true);
-            // 只保存系统音量，不改变播放器音量和显示指示器
-            plPlayerController.systemVolume.value =
-                (await FlutterVolumeController.getVolume())!;
-            FlutterVolumeController.addListener(
-              (double value) {
-                if (mounted && !plPlayerController.volumeInterceptEventStream) {
-                  // 只更新系统音量记录，不影响播放器音量和指示器显示
-                  plPlayerController.systemVolume.value = value;
-                }
-              },
-              category: AudioSessionCategory.playback,
-              emitOnStart: false,
-            );
-          } else {
-            FlutterVolumeController.updateShowSystemUI(true);
-            _getCurrVolume();
-            FlutterVolumeController.addListener(
-              _onVolumeChanged,
-              category: AudioSessionCategory.playback,
-              emitOnStart: false,
-            );
-          }
-        } catch (_) {}
-
-        try {
-          if (PlatformUtils.isIOS || plPlayerController.setSystemBrightness) {
-            _getSystemBrightness();
-            _brightnessListener = ScreenBrightnessPlatform
-                .instance
-                .onSystemScreenBrightnessChanged
-                .listen(_onBrightnessChanged);
-          } else {
-            _getAppBrightness();
-            _brightnessListener = ScreenBrightnessPlatform
-                .instance
-                .onApplicationScreenBrightnessChanged
-                .listen(_onBrightnessChanged);
-          }
-        } catch (_) {}
-      });
+      unawaited(_listenForBrightness());
     }
 
     if (plPlayerController.enableTapDm) {
@@ -499,6 +449,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _longPressRecognizer?.dispose();
     _doubleTapGestureRecognizer.dispose();
     _scaleGestureRecognizer.dispose();
+    _brightnessTimer?.cancel();
     _brightnessListener?.cancel();
     _resetSubPaddingIfNeeded();
     _controlsListener?.call();
@@ -510,9 +461,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       ..removeListener(_onTransformChanged)
       ..dispose();
     _removeDmAction();
-    if (PlatformUtils.isMobile) {
-      FlutterVolumeController.removeListener();
-    }
     super.dispose();
   }
 
