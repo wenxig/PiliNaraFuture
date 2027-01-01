@@ -22,7 +22,7 @@ class FavPgcItem extends StatelessWidget {
   });
 
   final FavPgcItemModel item;
-  final MultiSelectBase ctr;
+  final MultiSelectBase<FavPgcItemModel> ctr;
   final VoidCallback onSelect;
   final VoidCallback onUpdateStatus;
 

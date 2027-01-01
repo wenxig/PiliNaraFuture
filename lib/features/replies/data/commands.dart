@@ -43,7 +43,7 @@ final class ReplyCommands {
     required String message,
     int? root,
     int? parent,
-    List? pictures,
+    List<Object?>? pictures,
     bool syncToDynamic = false,
     Map<String, int>? atNameToMid,
   }) async {

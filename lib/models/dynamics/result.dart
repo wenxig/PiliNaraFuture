@@ -26,7 +26,7 @@ class DynamicsDataModel {
     bool Function(DynamicItemModel)? include,
   }) {
     hasMore = json['has_more'];
-    if (json['items'] case final List rows when rows.isNotEmpty) {
+    if (json['items'] case final List<dynamic> rows when rows.isNotEmpty) {
       final result = <DynamicItemModel>[];
       for (final row in rows) {
         final item = DynamicItemModel.fromJson(row);
@@ -71,7 +71,7 @@ class DynamicItemModel {
       basic = Basic.fromJson(json['item']['basic']);
     }
     idStr = json['item']?['id_str'];
-    if (json['item']?['modules'] case List list) {
+    if (json['item']?['modules'] case List<dynamic> list) {
       modules = ItemModulesModel.fromOpusJson(list);
     } else {
       modules = ItemModulesModel();
@@ -149,7 +149,7 @@ class ItemModulesModel {
         : null;
   }
 
-  ItemModulesModel.fromOpusJson(List json) {
+  ItemModulesModel.fromOpusJson(List<dynamic> json) {
     for (Map<String, dynamic> i in json) {
       switch (i['module_type']) {
         case 'MODULE_TYPE_TOP':
@@ -540,7 +540,7 @@ class AddMatch {
 
 class MatchInfo {
   String? centerBottom;
-  List? centerTop;
+  List<dynamic>? centerTop;
   TTeam? leftTeam;
   TTeam? rightTeam;
   dynamic subTitle;
@@ -854,7 +854,7 @@ class DynamicMajorModel {
     medialist = json['medialist'] == null
         ? null
         : Medialist.fromJson(json['medialist']);
-    if (json['subscription_new'] case final Map subscription) {
+    if (json['subscription_new'] case final Map<String, dynamic> subscription) {
       liveSubscription = LivePlayInfo.fromCard(subscription['live_rcmd']);
     }
   }
@@ -1020,7 +1020,8 @@ class DynamicOpusModel {
         ? SummaryModel.fromJson(json['summary'])
         : null;
     title = json['title'];
-    if (json['fold_action'] case final List list when list.length == 1) {
+    if (json['fold_action'] case final List<dynamic> list
+        when list.length == 1) {
       if (list.first == redirectText) {
         redirect = true;
       }

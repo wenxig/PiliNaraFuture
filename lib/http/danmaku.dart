@@ -1,10 +1,11 @@
-import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:dio/dio.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models_new/danmaku/post.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:dio/dio.dart';
 
 abstract final class DanmakuHttp {
   static Future<LoadingState<void>> grade({
@@ -101,7 +102,10 @@ abstract final class DanmakuHttp {
       options: Options(extra: {'account': activeAccounts.main}),
     );
     final result = <int, ({bool liked, int count})>{};
-    if (response.data case {'code': 0, 'data': final Map data}) {
+    if (response.data case {
+      'code': 0,
+      'data': final Map<String, dynamic> data,
+    }) {
       for (final entry in data.entries) {
         final id = int.tryParse(entry.key.toString());
         if (id == null) continue;

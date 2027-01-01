@@ -11,7 +11,7 @@ abstract base class BaseDanmakuPainter extends CustomPainter {
   final int batchThreshold;
   final int tick;
 
-  static void Function(DanmakuItem)? benchmarkDraw;
+  static void Function(DanmakuItem<Object?>)? benchmarkDraw;
 
   static final Paint _paint = Paint();
 
@@ -29,7 +29,7 @@ abstract base class BaseDanmakuPainter extends CustomPainter {
 
   static void paintImg(
     Canvas canvas,
-    DanmakuItem item,
+    DanmakuItem<Object?> item,
     double dx,
     double dy,
   ) {

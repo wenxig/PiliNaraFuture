@@ -65,7 +65,7 @@ class DetailItem extends StatelessWidget {
   final bool enableTap;
   final bool showMoreButton;
   //
-  final MultiSelectBase controller;
+  final MultiSelectBase<Object?> controller;
   final Object? selectionItem;
 
   void showSegmentsDetail(BuildContext context) => showAppDialog<void>(

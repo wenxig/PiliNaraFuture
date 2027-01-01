@@ -20,7 +20,7 @@ import 'package:pilinarafuture/utils/date_utils.dart';
 
 Future<void> showSearchFilters(
   BuildContext context,
-  SearchPanelController model,
+  SearchFiltersController model,
 ) => showAppSheet<void>(
   context: context,
   useSafeArea: true,
@@ -33,13 +33,13 @@ Future<void> showSearchFilters(
 
 class _Filters extends StatefulWidget {
   const _Filters(this.model);
-  final SearchPanelController model;
+  final SearchFiltersController model;
   @override
   State<_Filters> createState() => _FiltersState();
 }
 
 class _FiltersState extends State<_Filters> {
-  SearchPanelController get model => widget.model;
+  SearchFiltersController get model => widget.model;
 
   Widget choices<E extends EnumWithLabel>(
     String title,

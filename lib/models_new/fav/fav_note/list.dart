@@ -17,7 +17,7 @@ class FavNoteItemModel {
   dynamic cvid;
   dynamic noteId;
 
-  FavNoteItemModel.fromJson(Map json) {
+  FavNoteItemModel.fromJson(Map<String, dynamic> json) {
     webUrl = json['web_url'];
     title = json['title'];
     summary = json['summary'];

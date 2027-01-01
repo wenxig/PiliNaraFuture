@@ -58,8 +58,8 @@ abstract final class GrpcReq {
       return const Failure(null, kind: FailureKind.cancelled);
     }
     if (response case TransportFailure(:final failure)) return failure;
-    if (response.data case final Map map) {
-      return Failure(map['message']);
+    if (response.data case final Map<Object?, Object?> map) {
+      return Failure(map['message']?.toString());
     }
 
     if (response.headers.value('Grpc-Status') == '0') {

@@ -63,7 +63,7 @@ class UgcIntroController extends CommonIntroController
   final Signal<MemberCardInfoData> userStat = signal(MemberCardInfoData());
   // 关注状态 默认未关注
   late final Signal<RelationData> followStatus = Signal(const RelationData());
-  late final MapSignal staffRelations = MapSignal({});
+  late final MapSignal<String, Object?> staffRelations = MapSignal({});
 
   // 是否点踩
   Signal<bool> get hasDislike => reactions.disliked;
@@ -124,7 +124,7 @@ class UgcIntroController extends CommonIntroController
         }
       });
     }
-    videoDetail.value.title = videoDetailCtr.args['title'] ?? '';
+    videoDetail.value.title = videoDetailCtr.launch.title ?? '';
   }
 
   // 获取视频简介&分p

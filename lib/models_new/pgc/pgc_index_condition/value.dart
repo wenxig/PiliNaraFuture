@@ -7,7 +7,7 @@ class PgcConditionValue {
     this.name,
   });
 
-  PgcConditionValue.fromJson(Map json) {
+  PgcConditionValue.fromJson(Map<String, dynamic> json) {
     keyword = json['keyword'];
     name = json['name'];
   }

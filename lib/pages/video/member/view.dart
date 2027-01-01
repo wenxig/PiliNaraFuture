@@ -113,7 +113,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
     return false;
   }
 
-  Widget _buildUserPage(LoadingState userState) {
+  Widget _buildUserPage(LoadingState<MemberInfoModel> userState) {
     return switch (userState) {
       Loading() => m3eLoading,
       Success(:final response) => Column(
@@ -378,7 +378,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
 
   Widget _buildChildInfo({
     required UserInfoType type,
-    required Map userStat,
+    required Map<String, dynamic> userStat,
     required MemberInfoModel memberInfoModel,
   }) {
     dynamic num;

@@ -1,11 +1,19 @@
 import 'dart:async';
 
+import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/search/presentation/results.dart';
+import 'package:pilinarafuture/features/search/presentation/results_sliver.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/interfaces/v1.pb.dart'
+    show Arc, SearchArchiveReply;
+import 'package:pilinarafuture/models/dynamics/result.dart';
+import 'package:pilinarafuture/models_new/live/live_search/data.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
+import 'package:pilinarafuture/pages/live_search/child/controller.dart';
+import 'package:pilinarafuture/pages/member_search/child/controller.dart';
 
 class _Results extends SearchResults<List<String>, String> {
   final reads = <(String, int)>[];
@@ -36,7 +44,98 @@ class _PageState extends CommonSearchPageState<_Page, List<String>, String> {
       SliverToBoxAdapter(child: Text(list.join(',')));
 }
 
+class _Rows extends SearchResults<List<int>, int> {
+  int loads = 0;
+  @override
+  Future<LoadingState<List<int>>> customGetData() async => const Success([]);
+  @override
+  Future<void> onLoadMore() async {
+    loads++;
+  }
+}
+
 void main() {
+  test('each search tab owns its own row and total types', () {
+    final live = LiveSearchData.fromJson({
+      'room': {
+        'total_room': 5,
+        'list': [
+          {'roomid': 90},
+        ],
+      },
+      'user': {
+        'total_user': 7,
+        'list': [
+          {'uid': '72'},
+        ],
+      },
+    });
+    final rooms = LiveRoomResults();
+    final hosts = LiveUserResults();
+    final videos = MemberArchiveResults('10');
+    final posts = MemberDynamicResults('10');
+    addTearDown(rooms.dispose);
+    addTearDown(hosts.dispose);
+    addTearDown(videos.dispose);
+    addTearDown(posts.dispose);
+    rooms.applyPage(true, Success(live));
+    hosts.applyPage(true, Success(live));
+    expect(rooms.loadingState.value.data!.single.roomid, 90);
+    expect(hosts.loadingState.value.data!.single.uid, 72);
+    expect(rooms.total.value, 5);
+    expect(hosts.total.value, 7);
+    final arc = Arc();
+    videos.applyPage(
+      true,
+      Success(SearchArchiveReply(archives: [arc], total: Int64.ONE)),
+    );
+    posts.applyPage(
+      true,
+      Success(DynamicsDataModel.fromJson({'has_more': false, 'total': '8'})),
+    );
+    expect(videos.loadingState.value.data!.single, same(arc));
+    expect(videos.total.value, 1);
+    expect(videos.isEnd, isTrue);
+    expect(posts.isEnd, isTrue);
+    expect(posts.total.value, 8);
+  });
+
+  testWidgets(
+    'a typed search list asks for the next page only when the final row appears',
+    (tester) async {
+      final results = _Rows();
+      addTearDown(results.dispose);
+      results.applyPage(true, Success(List.generate(80, (index) => index)));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CustomScrollView(
+            controller: results.scrollController,
+            slivers: [
+              searchResultsSliver(
+                model: results,
+                loading: () => const SliverToBoxAdapter(),
+                rows: (count, row) => SliverFixedExtentList.builder(
+                  itemExtent: 100,
+                  itemCount: count,
+                  itemBuilder: (_, index) => Text(row(index).toString()),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(find.text('0'), findsOneWidget);
+      expect(results.loads, 0);
+      results.scrollController.jumpTo(
+        results.scrollController.position.maxScrollExtent,
+      );
+      await tester.pump();
+      expect(find.text('79'), findsOneWidget);
+      expect(results.loads, 1);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets(
     'typing a draft does not change paging or retry; clearing cancels pending requests',
     (tester) async {

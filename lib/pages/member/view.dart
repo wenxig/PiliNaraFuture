@@ -253,7 +253,7 @@ class _MemberPageState extends State<MemberPage>
     ),
     StaticPopupMenuButton(
       icon: const Icon(Icons.more_vert),
-      itemBuilder: (_) => <PopupMenuEntry>[
+      itemBuilder: (_) => <PopupMenuEntry<void>>[
         if (_userController.account.mid != _mid) ...[
           PopupMenuItem(
             onTap: () => _userController.editRemark(context),

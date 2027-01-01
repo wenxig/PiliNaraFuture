@@ -67,7 +67,7 @@ class ComposerPicker extends StatefulWidget {
     this.onCachePos,
   });
   final String hint;
-  final ComposerResults results;
+  final ComposerResults<Object?, Object?> results;
   final ScrollController? scrollController;
   final ValueChanged<double>? onCachePos;
   final Widget child;

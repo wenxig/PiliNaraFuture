@@ -379,7 +379,7 @@ class _ReplyPageState extends RichTextComposerState<ReplyPage> {
   }
 
   @override
-  Future<void> onCustomPublish({List? pictures}) async {
+  Future<void> onCustomPublish({List<Map<String, dynamic>>? pictures}) async {
     Map<String, int> atNameToMid = {};
     for (final e in editController.items) {
       if (e.type == RichTextType.at) {

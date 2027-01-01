@@ -1,7 +1,5 @@
 // The pinned mpv fork exposes its platform-independent state and events separately.
 // ignore_for_file: implementation_imports
-import 'package:pilinarafuture/http/browser_relay.dart';
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
@@ -13,10 +11,13 @@ import 'package:media_kit/src/models/video_params.dart';
 import 'package:media_kit/src/player/platform_player.dart';
 import 'package:web/web.dart' as web;
 
+import 'package:pilinarafuture/http/browser_relay.dart';
+
 export 'package:media_kit/src/models/playable.dart';
 export 'package:media_kit/src/models/player_log.dart';
 export 'package:media_kit/src/models/player_state.dart';
 export 'package:media_kit/src/models/track.dart';
+export 'package:media_kit/src/models/video_params.dart' show VideoParams;
 export 'package:media_kit/src/models/subtitle.dart' show Subtitle;
 export 'package:media_kit/src/player/platform_player.dart';
 

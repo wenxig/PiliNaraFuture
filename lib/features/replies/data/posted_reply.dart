@@ -7,10 +7,10 @@ ReplyInfo postedReply(Map<String, dynamic> body) {
   if (body['rpid'] == null) throw const FormatException('Missing reply ID');
   final content = Map<String, dynamic>.from(body['content'] as Map)
     ..remove('members');
-  if (content['emote'] case final Map emotes) {
+  if (content['emote'] case final Map<String, dynamic> emotes) {
     content['emotes'] = {
       for (final entry in emotes.entries)
-        if (entry.value case final Map value)
+        if (entry.value case final Map<String, dynamic> value)
           entry.key: {
             ...value,
             if (value['meta'] case {'size': final int size}) 'size': size,
@@ -29,7 +29,7 @@ ReplyInfo postedReply(Map<String, dynamic> body) {
         'face': ?member['avatar'],
         if (member['level_info'] case {'current_level': final level})
           'level': level,
-        if (member['vip'] case final Map vip) ...{
+        if (member['vip'] case final Map<String, dynamic> vip) ...{
           'vipStatus': ?vip['vipStatus'],
           'vipType': ?vip['vipType'],
         },

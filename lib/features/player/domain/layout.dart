@@ -77,7 +77,7 @@ final class ControlPlacement {
   factory ControlPlacement.read(Object? json) {
     if (json is! Map) return const ControlPlacement();
     final positions = <PlayerLayoutControl, ControlPosition>{};
-    if (json['positions'] case final Map values) {
+    if (json['positions'] case final Map<Object?, Object?> values) {
       for (final entry in values.entries) {
         final item = PlayerLayoutControl.fromName(entry.key);
         if (item == null || item.region == null) continue;

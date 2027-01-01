@@ -59,7 +59,7 @@ final class LiveVariant {
 
   static LiveVariant? select(
     List<Stream> streams, {
-    List? preference,
+    List<Object?>? preference,
     int node = 0,
   }) {
     LiveVariant? best;

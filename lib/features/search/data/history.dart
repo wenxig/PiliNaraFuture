@@ -10,7 +10,7 @@ final searchHistory = SearchHistory(localBoxes.historyWord);
 /// Hive record. A sliver retains its immutable list for its entire build.
 final class SearchHistory {
   SearchHistory(this._box);
-  final Box _box;
+  final Box<dynamic> _box;
   static const _key = 'cacheList';
 
   List<String> get words =>
@@ -38,9 +38,10 @@ final class SearchHistory {
 
   static List<String> decode(Object? data) {
     final raw = switch (data) {
-      {'historyWord': {_key: final List words}} => words,
-      {'historyWord': final Map box} when box.isEmpty => const <String>[],
-      final List words => words,
+      {'historyWord': {_key: final List<Object?> words}} => words,
+      {'historyWord': final Map<Object?, Object?> box} when box.isEmpty =>
+        const <String>[],
+      final List<Object?> words => words,
       _ => throw const FormatException('搜索记录格式无效'),
     };
     if (raw.any((word) => word is! String)) {

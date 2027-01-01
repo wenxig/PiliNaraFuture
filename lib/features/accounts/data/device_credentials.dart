@@ -1,8 +1,8 @@
-import 'package:pilinarafuture/domain/in_flight.dart';
-
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+
+import 'package:pilinarafuture/domain/in_flight.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/http/transport/executor.dart';
@@ -37,7 +37,10 @@ final class DeviceCredentials {
     );
     if (revision != _revision) return;
     final values = result
-        .payload((Map data) => (data['b_3'] as String, data['b_4'] as String))
+        .payload(
+          (Map<String, dynamic> data) =>
+              (data['b_3'] as String, data['b_4'] as String),
+        )
         .dataOrNull;
     if (values case (final b3, final b4) when b3.isNotEmpty && b4.isNotEmpty) {
       _guest.cookieJar.replaceDeviceCookies(b3, b4, _now());

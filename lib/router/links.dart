@@ -16,7 +16,7 @@ abstract class LinkNavigation {
     Uri uri, {
     bool selfHandle = false,
     bool off = false,
-    Map? parameters,
+    Map<String, String>? parameters,
     int? businessId,
     int? oid,
   });
@@ -36,7 +36,7 @@ abstract class LinkNavigation {
     String url, {
     bool selfHandle = false,
     bool off = false,
-    Map? parameters,
+    Map<String, String>? parameters,
     int? businessId,
     int? oid,
   }) async {
@@ -58,7 +58,11 @@ abstract class LinkNavigation {
     );
   }
 
-  Future<void> open(String url, {bool inApp = false, Map? parameters}) async {
+  Future<void> open(
+    String url, {
+    bool inApp = false,
+    Map<String, String>? parameters,
+  }) async {
     final external = !inApp && preferExternal;
     final handled = await routeUrl(
       url,

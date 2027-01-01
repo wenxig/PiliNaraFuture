@@ -14,7 +14,7 @@ final class _Links extends LinkNavigation {
           Uri uri,
           bool self,
           bool off,
-          Map? parameters,
+          Map<String, String>? parameters,
           int? businessId,
           int? oid,
         })
@@ -26,7 +26,7 @@ final class _Links extends LinkNavigation {
     Uri uri, {
     bool selfHandle = false,
     bool off = false,
-    Map? parameters,
+    Map<String, String>? parameters,
     int? businessId,
     int? oid,
   }) {

@@ -210,7 +210,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     super.dispose();
   }
 
-  double? _imageHeight(DanmakuContentItem content) => content.images.isEmpty
+  double? _imageHeight(DanmakuContentItem<T> content) => content.images.isEmpty
       ? null
       : max(
           1.0,
@@ -696,7 +696,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     newCount = max(1, newCount);
 
     final oldCount = _trackCount;
-    void updateImageHeight(DanmakuItem item) {
+    void updateImageHeight(DanmakuItem<T> item) {
       if (item.content.images.isEmpty) return;
       final height = _imageHeight(item.content);
       if (height != item.imageHeight) {
@@ -936,7 +936,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     final dy = position.dy;
     // A tall sticker on the last lane extends upwards into its neighbour.
     final start = min(dy ~/ _danmakuHeight + 1, _trackCount - 1);
-    double top(int track, DanmakuItem item) =>
+    double top(int track, DanmakuItem<T> item) =>
         item.paintTop(track * _danmakuHeight, _viewHeight);
 
     bool hit(int track, DanmakuItem<T> item) =>

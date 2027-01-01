@@ -14,7 +14,10 @@ final class AiProfiles {
     if (raw == null) return null;
     try {
       if (jsonDecode(raw)
-          case {'profiles': final List profiles, 'active': final int active}
+          case {
+            'profiles': final List<Object?> profiles,
+            'active': final int active,
+          }
           when active >= 0 && active < profiles.length) {
         final items = <Map<String, String>>[];
         for (final profile in profiles) {

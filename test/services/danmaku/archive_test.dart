@@ -506,16 +506,19 @@ void main() {
     }
   });
   test('主客户端先解压弹幕和业务错误，CDN 已自动解压', () {
-    Response compressed(List<int> data, String encoding, String type) =>
-        Response(
-          requestOptions: RequestOptions(),
-          statusCode: 200,
-          data: data,
-          headers: Headers.fromMap({
-            'content-type': [type],
-            'content-encoding': [encoding],
-          }),
-        );
+    Response<dynamic> compressed(
+      List<int> data,
+      String encoding,
+      String type,
+    ) => Response(
+      requestOptions: RequestOptions(),
+      statusCode: 200,
+      data: data,
+      headers: Headers.fromMap({
+        'content-type': [type],
+        'content-encoding': [encoding],
+      }),
+    );
 
     const binary = 'application/octet-stream';
     final snapshot = DmSegMobileReply(
@@ -541,15 +544,16 @@ void main() {
   });
 
   test('空快照、业务错误与异常 protobuf 分开处理', () {
-    Response response(List<int> data, int status, String type) => Response(
-      requestOptions: RequestOptions(),
-      statusCode: status,
-      data: data,
-      headers: Headers.fromMap({
-        'content-type': [type],
-        'retry-after': ['90'],
-      }),
-    );
+    Response<dynamic> response(List<int> data, int status, String type) =>
+        Response(
+          requestOptions: RequestOptions(),
+          statusCode: status,
+          data: data,
+          headers: Headers.fromMap({
+            'content-type': [type],
+            'retry-after': ['90'],
+          }),
+        );
     expect(
       decodeSnapshot(
         archivePayload(response([], 200, 'application/octet-stream')),

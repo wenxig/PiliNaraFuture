@@ -258,7 +258,7 @@ class ThreadRipperManager {
 
   /// DASH `segmentBase.initialization/index_range`（"0-963" 形态）取索引段
   /// 末字节偏移；无索引信息返回 null。
-  static int? indexRangeEnd(Map? segmentBase) {
+  static int? indexRangeEnd(Map<String, dynamic>? segmentBase) {
     if (segmentBase == null) {
       return null;
     }
@@ -399,7 +399,7 @@ class PreloadStream {
   final String? baseUrl;
   final Iterable<String> playUrls;
   final bool isAudio;
-  final Map? segmentBase;
+  final Map<String, dynamic>? segmentBase;
 
   /// 该清晰度的声明码率（bits/s），供调度器学习。
   final int? bandWidth;

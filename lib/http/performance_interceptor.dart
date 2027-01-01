@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/observability/performance.dart';
 
 /// Measures one transport attempt, up to response headers for streams.
@@ -25,7 +26,10 @@ final class PerformanceInterceptor extends Interceptor {
   }
 
   @override
-  void onResponse(Response response, ResponseInterceptorHandler handler) {
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
     _finish(response.requestOptions, Outcome.success);
     handler.next(response);
   }

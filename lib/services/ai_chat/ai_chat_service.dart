@@ -137,7 +137,7 @@ class AiChatService {
   }
 
   /// 提取错误响应的可读信息：优先 OpenAI 风格 error.message，否则返回原文
-  static Future<String> _responseText(Response? response) async {
+  static Future<String> _responseText(Response<dynamic>? response) async {
     dynamic data = response?.data;
     if (data is ResponseBody) {
       try {
@@ -219,7 +219,7 @@ class AiChatService {
       }
     }
     final url = '$baseUrl/models';
-    final Response res;
+    final Response<dynamic> res;
     try {
       res = await createApiClient().get(
         url,

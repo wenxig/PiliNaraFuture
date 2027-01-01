@@ -456,7 +456,7 @@ class _MediaPageState extends CommonPageState<MinePage>
     );
   }
 
-  void _autoRefresh(MineRefreshMixin tab) {
+  void _autoRefresh(MineRefreshMixin<Object?, Object?> tab) {
     if (mounted && controller.isLogin && !tab.disposed) {
       tab.onRefresh(isManual: false);
     }

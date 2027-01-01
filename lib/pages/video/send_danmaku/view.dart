@@ -447,7 +447,7 @@ class _SendDanmakuPanelState extends PlainTextComposerState<SendDanmakuPanel> {
   );
 
   @override
-  Future<void> onCustomPublish({List? pictures}) async {
+  Future<void> onCustomPublish({List<Map<String, dynamic>>? pictures}) async {
     final snapshot = _draft;
     final result = await widget.send(snapshot);
     if (!mounted) return;

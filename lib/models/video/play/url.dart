@@ -1,6 +1,7 @@
 import 'dart:math' show max, min;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
+
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/video/play/format.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
@@ -189,7 +190,7 @@ class PlayUrlModel {
     //   },
     // ];
     try {
-      final List? clipInfoList = json['clip_info_list'];
+      final List<dynamic>? clipInfoList = json['clip_info_list'];
       if (clipInfoList != null && clipInfoList.isNotEmpty) {
         this.clipInfoList = clipInfoList
             .map((e) => SegmentItemModel.fromPgcJson(e, timeLength))
@@ -268,9 +269,9 @@ class Dash {
     final audio = [
       if (json['flac']?['audio'] case Map<String, dynamic> flac)
         AudioItem.fromJson(flac),
-      if (json['dolby']?['audio'] case List list)
+      if (json['dolby']?['audio'] case List<dynamic> list)
         ...list.map((e) => AudioItem.fromJson(e)),
-      if (json['audio'] case List list)
+      if (json['audio'] case List<dynamic> list)
         ...list.map((e) => AudioItem.fromJson(e)),
     ];
     this.audio = audio.isEmpty ? null : audio;
@@ -326,7 +327,7 @@ abstract class BaseItem {
   String? frameRate;
   String? sar;
   int? startWithSap;
-  Map? segmentBase;
+  Map<String, dynamic>? segmentBase;
   int? codecid;
 
   BaseItem({

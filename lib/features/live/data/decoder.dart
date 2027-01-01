@@ -54,7 +54,7 @@ final class RoomDecoder {
               : null;
           return ViewsChanged(
             RoomBoardData.fromJson(
-              rooms is Map ? rooms : const {},
+              rooms is Map<String, dynamic> ? rooms : const {},
               RoomBoard.views,
               boardRoom(),
             ).entries,

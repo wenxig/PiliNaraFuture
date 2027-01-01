@@ -270,7 +270,9 @@ abstract final class MemberHttp {
     return res.payload(MemberInfoModel.fromJson);
   }
 
-  static Future<LoadingState<Map>> memberStat({int? mid}) async {
+  static Future<LoadingState<Map<String, dynamic>>> memberStat({
+    int? mid,
+  }) async {
     final res = await biliHttp.get(
       Api.userStat,
       queryParameters: {'vmid': mid},
@@ -521,7 +523,9 @@ abstract final class MemberHttp {
   }
 
   // 获取up播放数、点赞数
-  static Future<LoadingState<Map>> memberView({required int mid}) async {
+  static Future<LoadingState<Map<String, dynamic>>> memberView({
+    required int mid,
+  }) async {
     final res = await biliHttp.get(
       Api.getMemberViewApi,
       queryParameters: {'mid': mid},
@@ -546,7 +550,7 @@ abstract final class MemberHttp {
       'name': name,
       'web_location': 333.999,
     };
-    Map params = await WbiSign.makSign(data);
+    Map<String, dynamic> params = await WbiSign.makSign(data);
     final res = await biliHttp.get(
       Api.followSearch,
       queryParameters: {

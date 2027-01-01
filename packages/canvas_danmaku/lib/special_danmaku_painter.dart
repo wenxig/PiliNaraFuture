@@ -7,7 +7,7 @@ import 'package:canvas_danmaku/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 final class SpecialDanmakuPainter extends BaseDanmakuPainter {
-  final List<DanmakuItem> danmakuItems;
+  final List<DanmakuItem<Object?>> danmakuItems;
   final int layoutRevision;
 
   @override
@@ -32,7 +32,7 @@ final class SpecialDanmakuPainter extends BaseDanmakuPainter {
 
   static final _paint = Paint();
 
-  void paintDanmaku(ui.Canvas canvas, ui.Size size, DanmakuItem item) {
+  void paintDanmaku(ui.Canvas canvas, ui.Size size, DanmakuItem<Object?> item) {
     final elapsed = tick - (item.drawTick ??= tick);
     final content = item.content as SpecialDanmakuContentItem;
     if (0 <= elapsed && elapsed < content.duration) {
@@ -45,8 +45,8 @@ final class SpecialDanmakuPainter extends BaseDanmakuPainter {
   @pragma("vm:prefer-inline")
   void _paintSpecialDanmaku(
     Canvas canvas,
-    DanmakuItem dm,
-    SpecialDanmakuContentItem item,
+    DanmakuItem<Object?> dm,
+    SpecialDanmakuContentItem<Object?> item,
     Size size,
     int elapsed,
   ) {

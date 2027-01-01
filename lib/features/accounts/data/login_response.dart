@@ -15,10 +15,11 @@ abstract final class LoginResponse {
     return value;
   }
 
-  static LoginAccount account(Map data) => LoginAccount.fromSession(
-    data['token_info'],
-    data['cookie_info']['cookies'],
-  );
+  static LoginAccount account(Map<String, dynamic> data) =>
+      LoginAccount.fromSession(
+        data['token_info'],
+        data['cookie_info']['cookies'],
+      );
 
   static LoginCaptcha? _registration(Object? raw) {
     if (raw is! String || raw.isEmpty) return null;
@@ -28,7 +29,7 @@ abstract final class LoginResponse {
   static LoadingState<LoginStep<T>> _step<T>(
     Response<dynamic> response, {
     required String challenge,
-    required LoginStep<T> Function(Map) decode,
+    required LoginStep<T> Function(Map<String, dynamic>) decode,
     bool allowMissing = false,
   }) {
     final error = response.failure;
@@ -44,7 +45,7 @@ abstract final class LoginResponse {
         }
         return NeedsCaptcha(registration);
       }
-      return decode(data as Map);
+      return decode(data as Map<String, dynamic>);
     });
   }
 

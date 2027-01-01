@@ -525,7 +525,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
       ),
       StaticPopupMenuButton(
         icon: const Icon(Icons.more_vert, size: 19),
-        itemBuilder: (BuildContext context) => <PopupMenuEntry>[
+        itemBuilder: (BuildContext context) => <PopupMenuEntry<void>>[
           if (controller.commentType == 12)
             PopupMenuItem(
               onTap: () => controller.actionCoin(context),

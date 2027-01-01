@@ -46,7 +46,7 @@ abstract final class Update {
     return UpdateVersionInfo(versionCode: versionCode, releaseTag: releaseTag);
   }
 
-  static int? extractVersionCodeFromAssets(List assets) {
+  static int? extractVersionCodeFromAssets(List<dynamic> assets) {
     for (final item in assets) {
       final name = item is Map ? item['name']?.toString() : null;
       if (name == null || name.isEmpty) continue;
@@ -67,7 +67,7 @@ abstract final class Update {
   }) => remoteVersionCode > localVersionCode;
 
   static UpdateVersionInfo? resolveRemoteVersionInfo(
-    Map release, {
+    Map<String, dynamic> release, {
     Map<String, dynamic>? manifest,
   }) {
     final manifestInfo = parseReleaseManifest(manifest);
@@ -83,9 +83,9 @@ abstract final class Update {
   }
 
   static Future<Map<String, dynamic>?> _fetchReleaseManifest(
-    Map release,
+    Map<String, dynamic> release,
   ) async {
-    final List assets = release['assets'] ?? [];
+    final List<dynamic> assets = release['assets'] ?? [];
     final manifestAsset = assets.firstWhereOrNull(
       (item) => item is Map && item['name'] == _releaseManifestName,
     );
@@ -109,7 +109,7 @@ abstract final class Update {
         : null;
   }
 
-  static Map? selectRelease(
+  static Map<String, dynamic>? selectRelease(
     Object? response, {
     required bool includePreRelease,
   }) {
@@ -117,7 +117,7 @@ abstract final class Update {
       response = [response];
     }
     if (response is! List) return null;
-    return response.whereType<Map>().firstWhereOrNull(
+    return response.whereType<Map<String, dynamic>>().firstWhereOrNull(
       (release) =>
           release['draft'] != true &&
           (includePreRelease || release['prerelease'] != true),
@@ -259,7 +259,11 @@ abstract final class Update {
   }
 
   // 下载适用于当前系统的安装包
-  static Future<void> onDownload(Map data, {String? ext, String? url}) async {
+  static Future<void> onDownload(
+    Map<String, dynamic> data, {
+    String? ext,
+    String? url,
+  }) async {
     SmartDialog.dismiss<void>();
     if (url != null) {
       LinkOpener.open(url);
@@ -296,8 +300,10 @@ abstract final class Update {
     }
   }
 
-  static Future<Map<String, dynamic>?> _findBestAsset(Map data) async {
-    final List assets = data['assets'] ?? [];
+  static Future<Map<String, dynamic>?> _findBestAsset(
+    Map<String, dynamic> data,
+  ) async {
+    final List<dynamic> assets = data['assets'] ?? [];
     if (assets.isEmpty) return null;
 
     if (PlatformUtils.isAndroid) {

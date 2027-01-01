@@ -22,7 +22,7 @@ import 'package:pilinarafuture/utils/id_utils.dart';
 
 class HistoryItem extends StatelessWidget {
   final HistoryItemModel item;
-  final MultiSelectBase ctr;
+  final MultiSelectBase<HistoryItemModel> ctr;
   final VoidCallback onDelete;
 
   const HistoryItem({

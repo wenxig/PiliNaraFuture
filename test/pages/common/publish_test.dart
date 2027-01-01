@@ -23,7 +23,7 @@ class _ComposerState extends PlainTextComposerState<_Composer> {
   @override
   Future<void> onPublish() => onCustomPublish();
   @override
-  Future<void> onCustomPublish({List? pictures}) {
+  Future<void> onCustomPublish({List<Map<String, dynamic>>? pictures}) {
     posts.add(Completer<void>());
     return posts.last.future;
   }

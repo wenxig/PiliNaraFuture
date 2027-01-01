@@ -95,12 +95,12 @@ class PgcIntroController extends CommonIntroController
 
   @override
   void initialize() {
-    final args = videoDetailCtr.args;
-    seasonId = args['seasonId'];
-    epId = args['epId'];
-    isPgc = args['videoType'] == VideoType.pgc;
-    _catalog = signal(args['pgcItem'] as PgcInfoModel);
-    if (args['sectionIndex'] case final int value) {
+    final launch = videoDetailCtr.launch;
+    seasonId = launch.season!;
+    epId = launch.episode!;
+    isPgc = launch.type == VideoType.pgc;
+    _catalog = signal(launch.catalog);
+    if (launch.section case final value?) {
       episodeType = .section;
       sectionIndex = _playingSection = value;
     } else {

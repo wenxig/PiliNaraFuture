@@ -46,7 +46,8 @@ final class SubtitleAsset {
 /// language names and list positions can repeat after switching parts.
 final class SubtitleLibrary {
   SubtitleLibrary({required this._body, required this._bytes});
-  final Future<List?> Function(String, {CancelToken? cancelToken}) _body;
+  final Future<List<Object?>?> Function(String, {CancelToken? cancelToken})
+  _body;
   final Future<Uint8List?> Function(String) _bytes;
   final _pending = InFlight<Subtitle, SubtitleAsset?>.identity();
   final _cache = Map<Subtitle, SubtitleAsset>.identity();

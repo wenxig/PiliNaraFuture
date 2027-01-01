@@ -14,6 +14,10 @@ import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
+/// Search filters do not need to own the type of the tab's result rows.
+typedef SearchFiltersController =
+    SearchPanelController<SearchNumData<Object?>, Object?>;
+
 class SearchPanelController<R extends SearchNumData<T>, T>
     extends ListPageModel<R, T> {
   SearchPanelController({

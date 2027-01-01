@@ -25,7 +25,7 @@ class SpeechVoice {
     'age': age,
     'locale': locale,
   };
-  factory SpeechVoice.fromJson(Map data) => SpeechVoice(
+  factory SpeechVoice.fromJson(Map<Object?, Object?> data) => SpeechVoice(
     model: data['model'] as String,
     id: data['id'] as String,
     name: data['name'] as String,

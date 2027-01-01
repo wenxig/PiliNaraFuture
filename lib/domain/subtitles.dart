@@ -40,10 +40,10 @@ abstract final class SubtitleCodec {
     return '$h:$m:$s$separator$fraction';
   }
 
-  static String webVtt(List cues) => _encode(cues, vtt: true);
-  static String srt(List cues) => _encode(cues, vtt: false);
+  static String webVtt(List<Object?> cues) => _encode(cues, vtt: true);
+  static String srt(List<Object?> cues) => _encode(cues, vtt: false);
 
-  static String _encode(List cues, {required bool vtt}) {
+  static String _encode(List<Object?> cues, {required bool vtt}) {
     final out = StringBuffer(vtt ? 'WEBVTT\n\n' : '');
     final separator = vtt ? '.' : ',';
     for (final (index, cue) in cues.indexed) {
@@ -66,14 +66,14 @@ abstract final class SubtitleCodec {
     return out.toString();
   }
 
-  static List _decode(Uint8List bytes) {
+  static List<Object?> _decode(Uint8List bytes) {
     final Object? data;
     try {
       data = jsonDecode(utf8.decode(bytes));
     } on FormatException {
       throw const FormatException('Subtitle JSON');
     }
-    if (data case {'body': final List cues}) return cues;
+    if (data case {'body': final List<Object?> cues}) return cues;
     throw const FormatException('Subtitle body');
   }
 

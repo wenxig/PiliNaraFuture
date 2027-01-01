@@ -33,8 +33,11 @@ export 'package:pilinarafuture/router/targets.dart';
 /// Installed once by the application before bootstrapping any feature.
 late final AppNavigation nav;
 
-Future<void> openLink(String url, {bool inApp = false, Map? parameters}) =>
-    nav.links.open(url, inApp: inApp, parameters: parameters);
+Future<void> openLink(
+  String url, {
+  bool inApp = false,
+  Map<String, String>? parameters,
+}) => nav.links.open(url, inApp: inApp, parameters: parameters);
 
 typedef PageFactory = Widget Function(RouteInput);
 typedef RouteResolver = Future<RouteInput> Function(RouteInput);
@@ -513,7 +516,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
 
   void videoChanged(
     int? visitId,
-    Map args, {
+    Map<Object?, Object?> args, {
     required int aid,
     required int cid,
     int? epId,
@@ -602,7 +605,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
       final entry = _Entry(input, id, instanceId: ++_serial, builder: builder);
       if (state is Map && number == id) {
         entry.visit.pushed = state['pushed'] == true;
-        if (state['offsets'] case final Map offsets) {
+        if (state['offsets'] case final Map<Object?, Object?> offsets) {
           for (final item in offsets.entries.take(16)) {
             final key = item.key;
             final value = item.value;

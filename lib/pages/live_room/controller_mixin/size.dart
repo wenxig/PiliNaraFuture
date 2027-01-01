@@ -1,7 +1,7 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveSizeMixin on ViewModel, _LiveDataMixin {
-  StreamSubscription? _sizeSub;
+  StreamSubscription<(int, int)>? _sizeSub;
   final streamAspectRatio = Signal<double?>(null);
 
   void _onSizeChanged((int, int) value) {

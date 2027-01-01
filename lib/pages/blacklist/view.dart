@@ -163,7 +163,7 @@ class _BlackListPageState extends State<BlackListPage>
   }
 
   void _showImportExportDialog() {
-    showImportExportDialog<List>(
+    showImportExportDialog<List<Object?>>(
       context,
       title: tr('pages.blacklist.view.title_174ec5a4'),
       localFileName: () => 'blackMids',

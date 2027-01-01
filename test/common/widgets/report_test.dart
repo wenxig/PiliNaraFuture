@@ -72,7 +72,7 @@ void main() {
   testWidgets(
     'the English report opens the same url and one tap pair submits once',
     (tester) async {
-      final gate = Completer<LoadingState>();
+      final gate = Completer<LoadingState<void>>();
       var submitted = 0;
       await show(tester, (type, desc, block) {
         submitted++;

@@ -1,12 +1,15 @@
-import 'package:pilinarafuture/http/transport/response.dart';
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:dio/dio.dart';
 
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
+
 abstract final class ValidateHttp {
-  static Future<LoadingState<Map?>> gaiaVgateRegister(String vVoucher) async {
+  static Future<LoadingState<Map<String, dynamic>?>> gaiaVgateRegister(
+    String vVoucher,
+  ) async {
     final res = await biliHttp.post(
       Api.gaiaVgateRegister,
       queryParameters: {
@@ -22,7 +25,7 @@ abstract final class ValidateHttp {
     return res.mapEnvelope((body) => body['data']);
   }
 
-  static Future<LoadingState<Map?>> gaiaVgateValidate({
+  static Future<LoadingState<Map<String, dynamic>?>> gaiaVgateValidate({
     required dynamic challenge,
     required dynamic seccode,
     required dynamic token,

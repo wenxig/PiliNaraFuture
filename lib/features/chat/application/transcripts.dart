@@ -32,7 +32,7 @@ final class ChatTranscripts {
 
   final int Function() _revision;
   final Future<String?> Function(ChatClip, int, CancelToken) _lookup;
-  final Future<List?> Function(String, CancelToken) _body;
+  final Future<List<Object?>?> Function(String, CancelToken) _body;
 
   Future<AnalysisTranscript?> read(String url, CancelToken token) {
     final session = _revision();

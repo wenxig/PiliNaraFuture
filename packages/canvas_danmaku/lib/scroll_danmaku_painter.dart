@@ -8,7 +8,7 @@ final class ScrollDanmakuPainter extends BaseDanmakuPainter {
   final double smallFontScale;
   final double trackHeight;
   final int layoutRevision;
-  final List<List<DanmakuItem>> danmakuItems;
+  final List<List<DanmakuItem<Object?>>> danmakuItems;
   final double durationInMilliseconds;
 
   const ScrollDanmakuPainter({
@@ -42,7 +42,7 @@ final class ScrollDanmakuPainter extends BaseDanmakuPainter {
       pictureCanvas = canvas;
     }
 
-    DanmakuItem? suspend;
+    DanmakuItem<Object?>? suspend;
     int suspendIndex = 0;
     for (int index = 0; index < danmakuItems.length; index++) {
       for (var i in danmakuItems[index]) {
@@ -79,7 +79,7 @@ final class ScrollDanmakuPainter extends BaseDanmakuPainter {
   void paintDanmaku(
     ui.Canvas canvas,
     ui.Size size,
-    DanmakuItem item,
+    DanmakuItem<Object?> item,
     double yPos,
   ) {
     item.drawParagraphIfNeeded(

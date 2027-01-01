@@ -16,14 +16,14 @@ final class SubtitleSource {
   const SubtitleSource(this._client);
   final RequestExecutor Function() _client;
 
-  Future<List?> body(String url, {CancelToken? cancelToken}) async {
+  Future<List<Object?>?> body(String url, {CancelToken? cancelToken}) async {
     final res = await _client().get(
       url.http2https,
       resource: true,
       cancelToken: cancelToken,
     );
     return switch (res.data) {
-      {'body': final List cues} => cues,
+      {'body': final List<Object?> cues} => cues,
       _ => null,
     };
   }

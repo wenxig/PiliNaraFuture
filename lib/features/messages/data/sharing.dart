@@ -7,7 +7,7 @@ import 'package:pilinarafuture/grpc/bilibili/im/type.pbenum.dart';
 import 'package:pilinarafuture/grpc/im.dart';
 
 final class PrivateShare implements ShareSource {
-  PrivateShare(Map content)
+  PrivateShare(Map<Object?, Object?> content)
     : _card = jsonEncode(content),
       _type = content['source'] is String
           ? MsgType.EN_MSG_TYPE_COMMON_SHARE_CARD

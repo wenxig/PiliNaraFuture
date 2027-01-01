@@ -15,7 +15,7 @@ import 'package:pilinarafuture/storage/local_storage.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  late Box box;
+  late Box<dynamic> box;
   late Settings settings;
   late DanmakuRules rules;
   setUpAll(() async {

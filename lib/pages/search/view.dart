@@ -396,7 +396,7 @@ class _SearchPageState extends State<SearchPage> with ModelOwner {
       tapTargetSize: .shrinkWrap,
       padding: WidgetStatePropertyAll(.zero),
     ),
-    onPressed: () => showImportExportDialog<List>(
+    onPressed: () => showImportExportDialog<List<Object?>>(
       context,
       title: tr('pages.search.view.title_5467922d'),
       localFileName: () => 'search',

@@ -1,9 +1,11 @@
+import 'package:pilinarafuture/domain/user_visibility.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/tag.dart';
-import 'package:pilinarafuture/domain/user_visibility.dart';
+import 'package:pilinarafuture/models_new/live/rooms.dart';
 
-class LiveSecondData {
+class LiveSecondData implements LiveRoomPage {
   int? count;
+  @override
   List<CardLiveItem>? cardList;
   List<LiveSecondTag>? newTags;
 

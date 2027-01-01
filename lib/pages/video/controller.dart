@@ -36,6 +36,7 @@ import 'package:pilinarafuture/features/segments/presentation/skip_controls.dart
 import 'package:pilinarafuture/features/subtitles/application/library.dart';
 import 'package:pilinarafuture/features/subtitles/application/session.dart';
 import 'package:pilinarafuture/features/subtitles/data/source.dart';
+import 'package:pilinarafuture/features/video/application/arguments.dart';
 import 'package:pilinarafuture/features/video/application/clip.dart';
 import 'package:pilinarafuture/features/video/application/introduction.dart';
 import 'package:pilinarafuture/features/video/application/media_queue.dart';
@@ -108,6 +109,7 @@ import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_density_trend.dart';
 import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';
+import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
@@ -117,11 +119,12 @@ class VideoDetailController extends ViewModel
     implements MiniPlayerSource, ProgressMarkers {
   /// 路由传参
   VideoDetailController(
-    this.args, {
+    Map<Object?, Object?> arguments, {
     this.visitId,
     this._offline,
     PlPlayerController? player,
-  }) : plPlayerController =
+  }) : launch = VideoArguments.session(arguments),
+       plPlayerController =
            player ?? (PlPlayerController.getInstance()..brightness.value = -1);
 
   final DownloadLibraryService? _offline;
@@ -129,7 +132,8 @@ class VideoDetailController extends ViewModel
       _offline ??
       (throw StateError('Offline playback requires a download library.'));
   int? visitId;
-  final Map args;
+  final VideoArguments launch;
+  Map<Object?, Object?> get args => launch.values;
   final _bvid = signal('');
   String get bvid => _bvid.peek();
   set bvid(String value) => _bvid.value = value;
@@ -244,7 +248,7 @@ class VideoDetailController extends ViewModel
   @override
   late bool isFileSource;
   String get watchLaterTitle =>
-      args['favTitle'] ?? tr('pages.video.medialist.view.text_5d2cb017');
+      launch.folderTitle ?? tr('pages.video.medialist.view.text_5d2cb017');
   MediaQueue? _mediaQueue;
   ListOrder get listOrder => _mediaQueue?.window.value.order ?? ListOrder.asc;
   MediaRows get mediaList => _mediaQueue?.window.value.items ?? const [];
@@ -623,41 +627,41 @@ class VideoDetailController extends ViewModel
     super.initialize();
     bindNeedsPlayerInit();
 
-    videoType = args['videoType'];
+    videoType = launch.type;
     if (videoType == VideoType.pgc) {
       if (!isLoginVideo) {
         _actualVideoType = VideoType.ugc;
       }
     }
 
-    bvid = args['bvid'];
-    aid = args['aid'];
-    cid = Signal<int>(args['cid']);
-    epId = args['epId'];
-    seasonId = args['seasonId'];
-    pgcType = args['pgcType'];
-    heroTag = args['heroTag'];
-    cover = Signal<String>(args['cover'] ?? '');
-    isVertical = Signal<bool>(args['isVertical'] ?? false);
+    bvid = launch.bvid;
+    aid = launch.aid;
+    cid = Signal<int>(launch.cid);
+    epId = launch.episode;
+    seasonId = launch.season;
+    pgcType = launch.pgcType;
+    heroTag = launch.heroTag;
+    cover = Signal<String>(launch.cover);
+    isVertical = Signal<bool>(launch.vertical);
 
-    sourceType = args['sourceType'] ?? SourceType.normal;
+    sourceType = launch.source;
     isFileSource = sourceType == SourceType.file;
     isPlayAll = sourceType != SourceType.normal && !isFileSource;
     if (isFileSource) {
-      initFileSource(args['entry']);
+      initFileSource(launch.entry);
     } else if (isPlayAll) {
       _mediaQueue = MediaQueue(
         account: () => activeAccounts.main,
         read: MediaPageReader(
-          type: args['mediaType'] ?? sourceType.mediaType!,
-          id: args['mediaId'] ?? -1,
-          sort: args['sortField'] ?? 1,
+          type: launch.mediaType,
+          id: launch.mediaId ?? -1,
+          sort: launch.sort ?? 1,
         ).call,
         current: () => _bvid.value,
-        count: args['count'],
-        initial: args['desc'] == true ? ListOrder.desc : ListOrder.asc,
-        continueAt: args['oid'],
-        withCurrent: args['isContinuePlaying'] == true,
+        count: launch.count,
+        initial: launch.descending ? ListOrder.desc : ListOrder.asc,
+        continueAt: launch.anchor,
+        withCurrent: launch.continuePlaying,
         failed: (error) => error.toast(),
       );
       unawaited(getMediaList());
@@ -683,7 +687,7 @@ class VideoDetailController extends ViewModel
     }
     final res = await FavHttp.favVideo(
       resources: '${item.aid}:${item.type}',
-      delIds: '${args['mediaId']}',
+      delIds: '${launch.mediaId}',
     );
     if (!disposed) {
       if (res.isSuccess) {
@@ -710,7 +714,7 @@ class VideoDetailController extends ViewModel
     }
     final editable =
         sourceType == SourceType.watchLater ||
-        sourceType == SourceType.fav && args['isOwner'] == true;
+        sourceType == SourceType.fav && launch.owned;
     final owner = activeAccounts.main;
     Widget panel() => MediaListPanel(
       queue: queue,
@@ -1014,7 +1018,7 @@ class VideoDetailController extends ViewModel
     final loaded = await plPlayerController.setDataSource(
       isFileSource
           ? FileSource(
-              dir: args['dirPath'],
+              dir: launch.directory,
               typeTag: entry.typeTag!,
               isMp4: entry.mediaType == 1,
               hasDashAudio: entry.hasDashAudio,
@@ -1255,7 +1259,7 @@ class VideoDetailController extends ViewModel
         !_initialProgressSelected &&
         recordingMid != videoMid &&
         defaultST == null &&
-        args['progress'] == null &&
+        !launch.hasProgress &&
         playedTime == null) {
       resumeInfo = (await playInfoFuture).dataOrNull;
       if (!isCurrent()) return;
@@ -1275,7 +1279,7 @@ class VideoDetailController extends ViewModel
       volume = data.volume;
 
       if (!_initialProgressSelected) {
-        final progress = args.remove('progress');
+        final progress = launch.takeProgress();
         _explicitStart =
             progress != null || defaultST != null || playedTime != null;
         if (progress != null) {
@@ -1950,11 +1954,11 @@ class VideoDetailController extends ViewModel
   }
 
   void updateMediaListHistory(int aid) {
-    if (args['sortField'] != null) {
+    if (launch.sort != null) {
       VideoHttp.medialistHistory(
         desc: listOrder.isDesc ? 1 : 0,
         oid: aid,
-        upperMid: args['mediaId'],
+        upperMid: launch.mediaId!,
       );
     }
   }
@@ -2327,7 +2331,7 @@ class VideoDetailController extends ViewModel
     int? extraId;
     PlaylistSource from = PlaylistSource.UP_ARCHIVE;
     if (isPlayAll) {
-      id = args['mediaId'];
+      id = safeToInt(launch.mediaId);
       extraId = sourceType.extraId;
       from = sourceType.playlistSource!;
     } else if (_intro case final PartIntroduction intro) {

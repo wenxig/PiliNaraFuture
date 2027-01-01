@@ -80,11 +80,11 @@ class UserInfoData {
   @HiveField(7)
   int? moral;
   @HiveField(8)
-  Map? official;
+  Map<Object?, Object?>? official;
   @HiveField(9)
-  Map? officialVerify;
+  Map<Object?, Object?>? officialVerify;
   @HiveField(10)
-  Map? pendant;
+  Map<Object?, Object?>? pendant;
 
   String? get pendantImage => Pendant.imageFrom(pendant);
   @HiveField(11)
@@ -102,13 +102,13 @@ class UserInfoData {
   @HiveField(17)
   int? vipThemeType;
   @HiveField(18)
-  Map? vipLabel;
+  Map<Object?, Object?>? vipLabel;
   @HiveField(19)
   int? vipAvatarSub;
   @HiveField(20)
   String? vipNicknameColor;
   @HiveField(21)
-  Map? wallet;
+  Map<Object?, Object?>? wallet;
   @HiveField(22)
   bool? hasShop;
   @HiveField(23)

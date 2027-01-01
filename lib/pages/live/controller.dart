@@ -9,11 +9,13 @@ import 'package:pilinarafuture/models_new/live/live_feed_index/card_list.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/tag.dart';
+import 'package:pilinarafuture/models_new/live/rooms.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
-class LiveController extends ListPageModel with ProfileBinding {
+class LiveController extends ListPageModel<LiveRoomPage, CardLiveItem>
+    with ProfileBinding {
   @override
   void initialize() {
     super.initialize();
@@ -53,12 +55,10 @@ class LiveController extends ListPageModel with ProfileBinding {
   }
 
   @override
-  List? getDataList(response) {
-    return response.cardList;
-  }
+  List<CardLiveItem>? getDataList(LiveRoomPage response) => response.cardList;
 
   @override
-  bool customHandleResponse(bool isRefresh, Success response) {
+  bool customHandleResponse(bool isRefresh, Success<LiveRoomPage> response) {
     if (isRefresh) {
       final res = response.response;
       if (res is LiveIndexData) {
@@ -82,7 +82,7 @@ class LiveController extends ListPageModel with ProfileBinding {
   }
 
   @override
-  Future<LoadingState> customGetData() {
+  Future<LoadingState<LiveRoomPage>> customGetData() {
     if (areaIndex.value != 0) {
       return LiveHttp.liveSecondList(
         pn: page,

@@ -144,7 +144,8 @@ class _LiveSendDmPanelState extends RichTextComposerState<LiveSendDmPanel> {
   }
 
   @override
-  Future<void> onCustomPublish({List? pictures}) => _send();
+  Future<void> onCustomPublish({List<Map<String, dynamic>>? pictures}) =>
+      _send();
 
   Future<void> _send([String? emote]) async {
     if (!widget.editor.active()) return;

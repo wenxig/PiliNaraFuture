@@ -53,7 +53,7 @@ import 'package:pilinarafuture/utils/share_utils.dart';
 
 class DynamicDetailPage extends StatefulWidget {
   const DynamicDetailPage({super.key, required this.args});
-  final Map args;
+  final Map<Object?, Object?> args;
 
   @override
   State<DynamicDetailPage> createState() => _DynamicDetailPageState();
@@ -106,7 +106,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
     controller = own(
       DynamicDetailController(
         dynItem: item,
-        onUpdate: args['onUpdate'],
+        onUpdate: args['onUpdate'] as ValueChanged<DynamicItemModel>?,
         startAt: ReplyStart.from(args),
         count: stat?.comment?.count ?? -1,
       ),

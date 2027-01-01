@@ -1,14 +1,11 @@
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models/common/member/search_type.dart';
+import 'package:pilinarafuture/features/search/presentation/results_sliver.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/member_search/child/controller.dart';
 import 'package:pilinarafuture/pages/member_search/child/widgets/search_archive_grpc.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
-import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
@@ -19,7 +16,7 @@ class MemberSearchChildPage extends StatefulWidget {
     required this.controller,
   });
 
-  final MemberSearchChildController controller;
+  final MemberSearchSection<Object, Object> controller;
 
   @override
   State<MemberSearchChildPage> createState() => _MemberSearchChildPageState();
@@ -27,31 +24,53 @@ class MemberSearchChildPage extends StatefulWidget {
 
 class _MemberSearchChildPageState extends State<MemberSearchChildPage>
     with AutomaticKeepAliveClientMixin, DynMixin, GridMixin {
-  MemberSearchChildController get _controller => widget.controller;
-
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final model = widget.controller;
     return AppRefresh(
-      onRefresh: _controller.onRefresh,
+      onRefresh: model.onRefresh,
       child: CustomScrollView(
-        controller: _controller.scrollController,
+        controller: model.scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverPadding(
             padding: EdgeInsets.only(
-              top: _controller.searchType == MemberSearchType.archive ? 7 : 0,
+              top: model is MemberArchiveResults ? 7 : 0,
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: switch (_controller.searchType) {
-              MemberSearchType.archive => LoadView.sliver(
-                source: _controller.loadingState,
-                builder: (_, state) => _buildBody(state),
+            sliver: switch (model) {
+              MemberArchiveResults() => searchResultsSliver(
+                model: model,
+                loading: () => gridSkeleton,
+                rows: (count, row) => SliverGrid.builder(
+                  gridDelegate: gridDelegate,
+                  itemCount: count,
+                  itemBuilder: (_, index) =>
+                      SearchArchiveGrpc(item: row(index)),
+                ),
               ),
-              MemberSearchType.dynamic => buildPage(
-                LoadView.sliver(
-                  source: _controller.loadingState,
-                  builder: (_, state) => _buildBody(state),
+              MemberDynamicResults() => buildPage(
+                searchResultsSliver(
+                  model: model,
+                  loading: () => dynSkeleton,
+                  rows: (count, row) {
+                    Widget item(BuildContext context, int index) =>
+                        DynamicPanel(item: row(index));
+                    return prefs.read(K.dynamicsWaterfallFlow)
+                        ? SliverMasonryGrid(
+                            crossAxisSpacing: 4,
+                            gridDelegate: dynGridDelegate,
+                            delegate: SliverChildBuilderDelegate(
+                              item,
+                              childCount: count,
+                            ),
+                          )
+                        : SliverList.builder(
+                            itemBuilder: item,
+                            itemCount: count,
+                          );
+                  },
                 ),
               ),
             },
@@ -59,60 +78,6 @@ class _MemberSearchChildPageState extends State<MemberSearchChildPage>
         ],
       ),
     );
-  }
-
-  Widget get _buildLoading {
-    return switch (_controller.searchType) {
-      MemberSearchType.archive => gridSkeleton,
-      MemberSearchType.dynamic => dynSkeleton,
-    };
-  }
-
-  Widget _buildBody(LoadingState<List?> loadingState) {
-    return switch (loadingState) {
-      Loading() => _buildLoading,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? switch (_controller.searchType) {
-                MemberSearchType.archive => SliverGrid.builder(
-                  gridDelegate: gridDelegate,
-                  itemBuilder: (context, index) {
-                    if (index == response.length - 1) {
-                      _controller.onLoadMore();
-                    }
-                    return SearchArchiveGrpc(item: response[index]);
-                  },
-                  itemCount: response.length,
-                ),
-                MemberSearchType.dynamic =>
-                  prefs.read(K.dynamicsWaterfallFlow)
-                      ? SliverMasonryGrid(
-                          crossAxisSpacing: 4,
-                          gridDelegate: dynGridDelegate,
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) => _itemBuilder(response, index),
-                            childCount: response.length,
-                          ),
-                        )
-                      : SliverList.builder(
-                          itemBuilder: (context, index) =>
-                              _itemBuilder(response, index),
-                          itemCount: response.length,
-                        ),
-              }
-            : HttpError(onReload: _controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: _controller.onReload,
-      ),
-    };
-  }
-
-  Widget _itemBuilder(List list, int index) {
-    if (index == list.length - 1) {
-      _controller.onLoadMore();
-    }
-    return DynamicPanel(item: list[index]);
   }
 
   @override

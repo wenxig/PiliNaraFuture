@@ -284,7 +284,7 @@ class PlPlayerController with AudioNormalizationMixin {
   bool _autoAudioRestoreInProgress = false;
   int _autoAudioRestoreGeneration = 0;
   Timer? _autoAudioRestoreTimer;
-  StreamSubscription? _autoAudioRestoreSubscription;
+  StreamSubscription<VideoParams>? _autoAudioRestoreSubscription;
   Completer<bool>? _autoAudioRestoreCompleter;
   final Signal<bool> suppressBufferingIndicator = signal(false);
 
@@ -1815,7 +1815,7 @@ class PlPlayerController with AudioNormalizationMixin {
     if (load.current) _initVideoFit();
   }
 
-  List<StreamSubscription>? _subscriptions;
+  List<StreamSubscription<Object?>>? _subscriptions;
   final _positionListeners = ValueListeners<Duration>();
   final _statusListeners = ValueListeners<PlayerStatus>();
 

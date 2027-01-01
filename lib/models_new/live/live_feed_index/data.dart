@@ -1,8 +1,11 @@
-import 'package:pilinarafuture/models_new/live/live_feed_index/card_list.dart';
 import 'package:pilinarafuture/domain/user_visibility.dart';
+import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
+import 'package:pilinarafuture/models_new/live/live_feed_index/card_list.dart';
+import 'package:pilinarafuture/models_new/live/rooms.dart';
 
-class LiveIndexData {
-  List<LiveCardList>? cardList;
+class LiveIndexData implements LiveRoomPage {
+  @override
+  List<CardLiveItem>? cardList;
   int? hasMore;
   LiveCardList? followItem;
   LiveCardList? areaItem;
@@ -16,24 +19,21 @@ class LiveIndexData {
     Map<String, dynamic> json, {
     required UserVisibility visibility,
   }) {
-    if (json['card_list'] case final List list when list.isNotEmpty) {
-      // banner_v2
-      // my_idol_v1
-      // area_entrance_v3
-      // small_card_v1
-      for (final json in list) {
-        switch (json['card_type']) {
+    if (json['card_list'] case final List<Object?> list) {
+      for (final entry in list) {
+        if (entry is! Map<String, dynamic>) continue;
+        switch (entry['card_type']) {
           case 'my_idol_v1':
-            followItem = LiveCardList.fromJson(json);
-            break;
+            followItem = LiveCardList.fromJson(entry);
           case 'area_entrance_v3':
-            areaItem = LiveCardList.fromJson(json);
-            break;
+            areaItem = LiveCardList.fromJson(entry);
           case 'small_card_v1':
-            final mid = json['card_data']?['small_card_v1']?['uid'];
-            if (visibility.blocked.contains(mid)) continue;
-            (cardList ??= <LiveCardList>[]).add(LiveCardList.fromJson(json));
-            break;
+            if (entry['card_data'] case {
+              'small_card_v1': final Map<String, dynamic> room,
+            }) {
+              if (visibility.blocked.contains(room['uid'])) continue;
+              (cardList ??= []).add(CardLiveItem.fromJson(room));
+            }
         }
       }
     }

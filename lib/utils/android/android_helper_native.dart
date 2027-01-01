@@ -52,7 +52,7 @@ abstract final class PiliAndroidHelper {
     int parent,
     int ctime,
     String commentText,
-    List pictures,
+    List<Object?> pictures,
     String sourceId,
     int uid,
     String cookie,

@@ -1,7 +1,7 @@
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/live/live_danmaku/live_emote.dart';
 import 'package:pilinarafuture/models_new/live/live_medal_wall/uinfo_medal.dart';
-import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 
 class DanmakuMsg {
   final String name;
@@ -46,7 +46,7 @@ class DanmakuMsg {
     }
     final checkInfo = obj['check_info'];
     Owner? reply;
-    if (obj['reply'] case final Map map) {
+    if (obj['reply'] case final Map<String, dynamic> map) {
       final replyMid = map['reply_mid'];
       if (replyMid != null && replyMid != 0) {
         reply = Owner(

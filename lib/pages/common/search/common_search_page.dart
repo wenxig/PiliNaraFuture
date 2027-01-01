@@ -22,7 +22,7 @@ abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
   @override
   void submit(String text) {
     if (text.isEmpty) return;
-    if (controller case final MultiSelectBase selection) {
+    if (controller case final MultiSelectBase<T> selection) {
       selection.handleSelect();
     }
     controller.search(text);
@@ -30,7 +30,7 @@ abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
 
   @override
   void clearSearch() {
-    if (controller case final MultiSelectBase selection) {
+    if (controller case final MultiSelectBase<T> selection) {
       selection.handleSelect();
     }
     controller.clearQuery();
@@ -42,7 +42,7 @@ abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
 
   @override
   Widget build(BuildContext context) {
-    if (controller case final MultiSelectBase multiCtr) {
+    if (controller case final MultiSelectBase<T> multiCtr) {
       return SignalBuilder(
         builder: (_) {
           final enableMultiSelect = multiCtr.enableMultiSelect.value;

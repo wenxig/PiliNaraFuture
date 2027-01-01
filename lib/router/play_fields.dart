@@ -1,8 +1,9 @@
 import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-import 'package:pilinarafuture/router/route_contract.dart';
 
-void writeComments(Map data, Fields query) {
+import 'package:pilinarafuture/router/route_contract.dart';
+import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
+
+void writeComments(Map<Object?, Object?> data, Fields query) {
   for (final key in [rootRpIdKey, secondRpIdKey]) {
     final id = data[key];
     if ((id is Int64 || id is int) && commentId('$id') != null) {

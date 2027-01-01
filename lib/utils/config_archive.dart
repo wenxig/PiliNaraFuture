@@ -200,7 +200,7 @@ abstract final class ConfigArchive {
   }
 
   /// 生成合并警告
-  static String? _warningOf(Map meta) {
+  static String? _warningOf(Map<Object?, Object?> meta) {
     final warnings = StringBuffer();
 
     final format = _parseFormat(meta['formatVersion']);

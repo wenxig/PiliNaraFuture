@@ -15,7 +15,7 @@ final class VideoParts {
 
   final RequestExecutor _client;
   final Account Function() _account;
-  final _reads = SharedReads<(Object?, Object?), List>(parallelism: 4);
+  final _reads = SharedReads<(Object?, Object?), List<Object?>>(parallelism: 4);
 
   Future<LoadingState<PageItem?>> lookup({
     Object? aid,
@@ -32,7 +32,7 @@ final class VideoParts {
         options: Options(extra: {'account': account}),
         cancelToken: token,
       );
-      return res.payload((List? parts) => parts ?? const []);
+      return res.payload((List<Object?>? parts) => parts ?? const []);
     }, cancelToken: cancelToken);
     if (result case final Failure error) return error;
     if (!identical(_account(), account)) {

@@ -103,7 +103,7 @@ class SpecialDanmakuContentItem<T> extends DanmakuContentItem<T> {
     r'([ML])\s*(-?[0-9]+(?:\.[0-9]+)?)\s*,\s*(-?[0-9]+(?:\.[0-9]+)?)',
     caseSensitive: false,
   );
-  static PathMetric? _path(List raw) {
+  static PathMetric? _path(List<dynamic> raw) {
     if (raw.length <= 14 || raw[14] is! String) return null;
     final path = Path();
     for (final point in _motionPoints.allMatches(raw[14] as String)) {
@@ -167,7 +167,7 @@ class SpecialDanmakuContentItem<T> extends DanmakuContentItem<T> {
   factory SpecialDanmakuContentItem.fromList(
     Color color,
     double fontSize,
-    List list, {
+    List<dynamic> list, {
     double videoX = 1920,
     double videoY = 1080,
     bool disableGradient = false,

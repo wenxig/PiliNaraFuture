@@ -61,7 +61,7 @@ abstract final class LoginHttp {
     };
     AppSign.appSign(params);
     final res = await biliHttp.post(Api.qrcodePoll, queryParameters: params);
-    return res.payload<LoginAccount, Map>(
+    return res.payload<LoginAccount, Map<String, dynamic>>(
       (body) => LoginAccount.fromSession(body, body['cookie_info']['cookies']),
     );
   }
@@ -70,7 +70,7 @@ abstract final class LoginHttp {
   static Future<LoadingState<({String key, String hash})>> getWebKey() async {
     final res = await biliHttp.get(Api.getWebKey);
     //data: {'disable_rcmd': 0, 'local_id': ClientIds.generateBuvid()});
-    return res.payload<({String key, String hash}), Map>(
+    return res.payload<({String key, String hash}), Map<String, dynamic>>(
       (data) => (
         key: LoginResponse.text(data['key']),
         hash: data['hash'] as String? ?? '',
@@ -252,13 +252,16 @@ abstract final class LoginHttp {
         'tmp_code': tmpCode,
       },
     );
-    return res.payload<({String? number, bool supported}), Map>((data) {
-      final details = data['account_info'] as Map;
-      return (
-        number: details['hide_tel'] as String?,
-        supported: details['tel_verify'] as bool,
-      );
-    });
+    return res
+        .payload<({String? number, bool supported}), Map<String, dynamic>>((
+          data,
+        ) {
+          final details = data['account_info'] as Map;
+          return (
+            number: details['hide_tel'] as String?,
+            supported: details['tel_verify'] as bool,
+          );
+        });
   }
 
   // 检查原生 iOS 验证码配置是否已失效
@@ -283,7 +286,7 @@ abstract final class LoginHttp {
   static Future<LoadingState<LoginCaptcha>> preCapture() async {
     final res = await biliHttp.post(Api.preCapture);
 
-    return res.payload<LoginCaptcha, Map>(
+    return res.payload<LoginCaptcha, Map<String, dynamic>>(
       (data) => parseLoginCaptcha(data) ?? (throw const FormatException()),
     );
   }
@@ -319,7 +322,7 @@ abstract final class LoginHttp {
       ),
     );
 
-    return res.payload<String, Map>(
+    return res.payload<String, Map<String, dynamic>>(
       (data) => LoginResponse.text(data['captcha_key']),
     );
   }
@@ -354,7 +357,9 @@ abstract final class LoginHttp {
       ),
     );
 
-    return res.payload<String, Map>((data) => LoginResponse.text(data['code']));
+    return res.payload<String, Map<String, dynamic>>(
+      (data) => LoginResponse.text(data['code']),
+    );
   }
 
   // 风控验证手机：用oauthCode换回accessToken

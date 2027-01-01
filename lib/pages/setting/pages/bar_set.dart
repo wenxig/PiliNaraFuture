@@ -27,7 +27,7 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
   @override
   void initState() {
     super.initState();
-    final List? cache = prefs.stored(key);
+    final List<int>? cache = prefs.stored(key);
     list = widget.layout.options
         .map((e) => Pair(first: e, second: cache?.contains(e.index) ?? true))
         .toList();

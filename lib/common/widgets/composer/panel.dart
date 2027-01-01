@@ -30,7 +30,8 @@ abstract class ComposerPanel<T> extends StatefulWidget {
   final PanelType panelType;
 }
 
-abstract class ComposerPanelState<T extends ComposerPanel> extends State<T>
+abstract class ComposerPanelState<T extends ComposerPanel<Object?>>
+    extends State<T>
     with WidgetsBindingObserver {
   int get openingAuthor => activeAccounts.mainRevision.value;
   late final int _author;

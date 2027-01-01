@@ -40,7 +40,7 @@ class CreatorVideoController
     if (!attempt.current || !current) return;
     userState.value = result;
     if (!result.isSuccess) return;
-    Future<void> merge(Future<LoadingState<Map>> query) async {
+    Future<void> merge(Future<LoadingState<Map<String, dynamic>>> query) async {
       final state = await query;
       if (!attempt.current || !current) return;
       if (state case Success(:final response)) {

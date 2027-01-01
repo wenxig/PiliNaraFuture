@@ -10,7 +10,7 @@ class RoomEntry {
   final int? rank;
   final int? parentAreaId;
 
-  RoomEntry.fromJson(Map json)
+  RoomEntry.fromJson(Map<String, dynamic> json)
     : roomId = json['room_id'] ?? 0,
       uid = json['uinfo']?['uid'] ?? json['anchor_id'] ?? 0,
       name =
@@ -34,16 +34,21 @@ class RoomBoardData {
 
   const RoomBoardData(this.entries, this.previous);
 
-  factory RoomBoardData.fromJson(Map data, RoomBoard board, int roomId) {
+  factory RoomBoardData.fromJson(
+    Map<String, dynamic> data,
+    RoomBoard board,
+    int roomId,
+  ) {
     List<RoomEntry> parse(dynamic list) => [
       if (list is List)
-        for (final item in list.whereType<Map>()) RoomEntry.fromJson(item),
+        for (final item in list.whereType<Map<String, dynamic>>())
+          RoomEntry.fromJson(item),
     ];
     if (board == RoomBoard.views) {
       final rooms = <int, RoomEntry>{};
       void add(dynamic list) {
         if (list is! List) return;
-        for (final item in list.whereType<Map>()) {
+        for (final item in list.whereType<Map<String, dynamic>>()) {
           final id = item['room_id'];
           if (id is int &&
               id > 0 &&
@@ -59,7 +64,7 @@ class RoomBoardData {
       add(data['relation_view']);
       final compose = data['compose_info'];
       add(compose?['whole_session']?['members']);
-      if (compose?['split_sessions'] case final List sessions) {
+      if (compose?['split_sessions'] case final List<dynamic> sessions) {
         for (final session in sessions) {
           add(session['members']);
         }

@@ -4,7 +4,7 @@ class ArticleOpus {
   List<ArticleContentModel>? content;
 
   ArticleOpus.fromJson(Map<String, dynamic> json) {
-    if (json['content']?['paragraphs'] case List list) {
+    if (json['content']?['paragraphs'] case List<dynamic> list) {
       content = list.map((i) => ArticleContentModel.fromJson(i)).toList();
     }
   }

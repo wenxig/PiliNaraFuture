@@ -54,7 +54,7 @@ class LocalIntroController extends CommonIntroController {
   @override
   void initialize() {
     super.initialize();
-    videoDetail.value.title = videoDetailCtr.args['title'];
+    videoDetail.value.title = videoDetailCtr.launch.title;
     unawaited(
       _initPlaylist(
         videoDetailCtr.offline,
@@ -144,7 +144,7 @@ class LocalIntroController extends CommonIntroController {
       ..aid = entry.avid
       ..bvid = entry.bvid
       ..cid.value = entry.cid
-      ..args['dirPath'] = entry.entryDirPath
+      ..launch.directory = entry.entryDirPath
       ..initFileSource(entry)
       ..initPlayerIfNeeded(false);
     videoDetail

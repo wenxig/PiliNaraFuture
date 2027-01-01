@@ -166,7 +166,7 @@ class AudioController extends ViewModel
 
   final playing = signal(false);
 
-  List<StreamSubscription>? _subscriptions;
+  List<StreamSubscription<Object?>>? _subscriptions;
 
   final speed = signal(1.0);
 

@@ -2,13 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
 
 void main() {
-  late Box box;
+  late Box<dynamic> box;
   late PeopleDirectory directory;
   setUpAll(() async {
     final path = await Directory.systemTemp.createTemp('pili-people');

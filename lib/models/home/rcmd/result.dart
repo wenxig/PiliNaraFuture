@@ -99,7 +99,7 @@ class ThreePoint {
         Reason(4, '标题党/封面党'),
       ];
 
-  ThreePoint.fromJson(List json) {
+  ThreePoint.fromJson(List<dynamic> json) {
     for (final elem in json) {
       switch (elem['type']) {
         // case 'watch_later':

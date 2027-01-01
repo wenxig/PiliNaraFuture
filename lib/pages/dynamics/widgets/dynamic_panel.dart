@@ -30,7 +30,7 @@ class DynamicPanel extends LinkedContent {
   final VoidCallback? onBlock;
   final VoidCallback? onUnfold;
   final bool isDetailPortraitW;
-  final Future<LoadingState> Function(bool isPrivate, Object dynId)?
+  final Future<LoadingState<void>> Function(bool isPrivate, Object dynId)?
   onSetPubSetting;
   final VoidCallback? onEdit;
   final ValueChanged<int>? onSetReplySubject;

@@ -36,7 +36,7 @@ Future<void> openFixtureStorage() async {
   _sandbox = await Directory.systemTemp.createTemp('pili_scroll_');
   appSupportDirPath = _sandbox.path;
   tmpDirPath = _sandbox.path;
-  Future<Box> memory(String name) =>
+  Future<Box<dynamic>> memory(String name) =>
       Hive.openBox('bench_$name', bytes: Uint8List(0));
   localBoxes.setting = await memory('setting');
   localBoxes.video = await memory('video');

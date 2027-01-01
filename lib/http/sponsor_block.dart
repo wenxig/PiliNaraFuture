@@ -34,7 +34,7 @@ abstract final class SponsorBlock {
     extra: {'account': const NoAccount()},
   );
 
-  static Failure getErrMsg(Response res) {
+  static Failure getErrMsg(Response<dynamic> res) {
     String statusMessage = switch (res.statusCode) {
       200 => '意料之外的响应',
       400 => '参数错误',
@@ -75,7 +75,7 @@ abstract final class SponsorBlock {
     );
 
     if (res.statusCode == 200) {
-      if (res.data case final List list) {
+      if (res.data case final List<dynamic> list) {
         return Success(list.map((i) => SegmentItemModel.fromJson(i)).toList());
       }
     }
@@ -195,7 +195,7 @@ abstract final class SponsorBlock {
     );
 
     if (res.statusCode == 200) {
-      if (res.data case final List list) {
+      if (res.data case final List<dynamic> list) {
         return Success(list.map((i) => SegmentItemModel.fromJson(i)).toList());
       }
     }

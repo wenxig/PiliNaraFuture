@@ -33,7 +33,7 @@ Future<void>? openVideo({
   String? coverTag,
   String? title,
   int? progress, // milliseconds
-  Map? extraArguments,
+  Map<Object?, Object?>? extraArguments,
   bool off = false,
   bool isVertical = false,
   Dimension? dimension,

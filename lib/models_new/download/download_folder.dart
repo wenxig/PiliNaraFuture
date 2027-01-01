@@ -94,7 +94,7 @@ class DownloadFolder {
     title: json['title'] as String? ?? '',
     createdAt: json['createdAt'] as int? ?? 0,
     items: (json['items'] as List? ?? const <dynamic>[])
-        .whereType<Map>()
+        .whereType<Map<Object?, Object?>>()
         .map(
           (item) => DownloadFolderItem.fromJson(item.cast<String, dynamic>()),
         )

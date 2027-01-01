@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/features/subtitles/application/library.dart';
 import 'package:pilinarafuture/features/subtitles/application/transcript.dart';
@@ -53,12 +54,12 @@ void main() {
   test(
     'share pending conversion, cancel on source change, never key by track ID',
     () async {
-      final work = <Completer<List?>>[];
+      final work = <Completer<List<Object?>?>>[];
       final tokens = <CancelToken?>[];
       final library = SubtitleLibrary(
         body: (url, {cancelToken}) {
           tokens.add(cancelToken);
-          final pending = Completer<List?>();
+          final pending = Completer<List<Object?>?>();
           work.add(pending);
           return pending.future;
         },

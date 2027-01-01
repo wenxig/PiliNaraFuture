@@ -98,7 +98,7 @@ class DownloadFolderService {
       ..addAll([
         for (final item
             in (json['folders'] as List? ?? const <dynamic>[])
-                .whereType<Map>()
+                .whereType<Map<Object?, Object?>>()
                 .map((item) => item.cast<dynamic, dynamic>()))
           DownloadFolder(
             id: item['id'] as String,
@@ -135,7 +135,7 @@ class DownloadFolderService {
         .toList();
     final manual =
         (json['folders'] as List? ?? const <dynamic>[])
-            .whereType<Map>()
+            .whereType<Map<Object?, Object?>>()
             .map((item) => item.cast<dynamic, dynamic>())
             .where((item) => item['sourceKey'] == null)
             .toList()
@@ -176,7 +176,7 @@ class DownloadFolderService {
   ) {
     if (json['items'] is List) {
       return (json['items'] as List)
-          .whereType<Map>()
+          .whereType<Map<Object?, Object?>>()
           .map(
             (item) => DownloadFolderItem.fromJson(item.cast<String, dynamic>()),
           )

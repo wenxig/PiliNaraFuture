@@ -100,7 +100,7 @@ class MineController extends ViewModel
   LaterCtr? laterCtr;
   SubCtr? subCtr;
 
-  Iterable<MineRefreshMixin> tabCtr() sync* {
+  Iterable<MineRefreshMixin<Object?, Object?>> tabCtr() sync* {
     if (favCtr != null) yield favCtr!;
     if (historyCtr != null) yield historyCtr!;
     if (laterCtr != null) yield laterCtr!;

@@ -10,7 +10,7 @@ import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
 
 Future<LocalBoxes> _memory(String name) async {
-  Future<Box> open(String suffix) =>
+  Future<Box<dynamic>> open(String suffix) =>
       Hive.openBox('$name-$suffix', bytes: Uint8List(0));
   return LocalBoxes()
     ..setting = await open('setting')
@@ -78,7 +78,7 @@ void main() {
     for (final field in [...storedFields.values, ...registeredFields.values]) {
       final address = field.address;
       final parts = address.split('.');
-      final Box source;
+      final Box<dynamic> source;
       if (address.startsWith('video.')) {
         source = handles.video;
         parts.removeAt(0);

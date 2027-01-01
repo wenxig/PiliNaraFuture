@@ -18,7 +18,6 @@ import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
@@ -125,10 +124,7 @@ abstract class CommonIntroController extends ViewModel
   @override
   void initialize() {
     super.initialize();
-    final args = videoDetailCtr.args;
-    hasLater = Signal<bool>(
-      args['viewLater'] ?? args['sourceType'] == SourceType.watchLater,
-    );
+    hasLater = Signal<bool>(videoDetailCtr.launch.savedForLater);
 
     videoDetailCtr.firstFrame.loading(queryVideoIntro);
     startTimer();

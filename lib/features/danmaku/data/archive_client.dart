@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/danmaku/domain/archive_request.dart';
 import 'package:pilinarafuture/http/api.dart';
@@ -75,7 +76,7 @@ final class ArchiveClient {
   }
 }
 
-List<int> archivePayload(Response response, {bool cdn = false}) {
+List<int> archivePayload(Response<dynamic> response, {bool cdn = false}) {
   final status = response.statusCode ?? 0;
   if (status != 200) {
     final retry = response.headers.value('retry-after');

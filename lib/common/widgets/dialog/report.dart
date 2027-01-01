@@ -19,7 +19,7 @@ typedef ReasonCheck = bool Function(int? reasonType);
 
 bool _kReportCheck(int? reasonType) => reasonType == 0;
 
-typedef OnReport = Future<LoadingState> Function(
+typedef OnReport = Future<LoadingState<void>> Function(
   int reasonType,
   String? reasonDesc,
   bool banUid,
@@ -212,7 +212,7 @@ Future<void> autoWrapReportDialog(
                       return;
                     }
                     redraw(() => pending = true);
-                    LoadingState result;
+                    LoadingState<void> result;
                     try {
                       result = await onReport(
                         reasonType!,

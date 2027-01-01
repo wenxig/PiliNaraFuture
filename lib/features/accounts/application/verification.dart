@@ -2,15 +2,17 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/access.dart';
 import 'package:pilinarafuture/models/login/captcha_config.dart';
 
-typedef VoucherRegistration = Future<LoadingState<Map?>> Function(
-  String voucher,
-);
-typedef VoucherValidation = Future<LoadingState<Map?>> Function({
-  required String challenge,
-  required String seccode,
-  required String token,
-  required String validate,
-});
+typedef VoucherRegistration =
+    Future<LoadingState<Map<String, dynamic>?>> Function(
+      String voucher,
+    );
+typedef VoucherValidation =
+    Future<LoadingState<Map<String, dynamic>?>> Function({
+      required String challenge,
+      required String seccode,
+      required String token,
+      required String validate,
+    });
 
 CaptchaProof? parseProof(LoginCaptcha registration, Object? data) {
   if (data

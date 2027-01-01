@@ -26,7 +26,7 @@ abstract class SearchNumData<T> {
   bool get hasSourceRows => (_sourceCount ?? list?.length ?? 0) > 0;
 
   void _readPage(
-    List? source,
+    List<dynamic>? source,
     UserVisibility visibility,
     T Function(Map<String, dynamic>) decode, {
     String field = 'mid',
@@ -70,7 +70,7 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
     required String liveOrigin,
   }) {
     numResults = (json['numResults'] as num?)?.toInt();
-    if (json['result'] case List result when result.isNotEmpty) {
+    if (json['result'] case List<dynamic> result when result.isNotEmpty) {
       for (final item in result) {
         switch (item['result_type']) {
           case 'video':
@@ -80,7 +80,7 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
               SearchVideoItemModel.fromJson,
             );
           case 'bili_user':
-            if (item['data'] case List users when users.isNotEmpty) {
+            if (item['data'] case List<dynamic> users when users.isNotEmpty) {
               for (final e in users) {
                 if (!visibility.blocked.contains(safeToInt(e['mid']))) {
                   (searchUser ??= <SearchUser>[]).add(SearchUser.fromJson(e));
@@ -88,13 +88,14 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
               }
             }
           case 'media_bangumi' || 'media_ft':
-            if (item['data'] case List medias when medias.isNotEmpty) {
+            if (item['data'] case List<dynamic> medias when medias.isNotEmpty) {
               (searchMedia ??= <SearchPgcItemModel>[]).addAll(
                 medias.map((e) => SearchPgcItemModel.fromJson(e)),
               );
             }
           case 'activity':
-            if (item['data'] case List activities when activities.isNotEmpty) {
+            if (item['data'] case List<dynamic> activities
+                when activities.isNotEmpty) {
               for (final e in activities) {
                 if (e['url'] case final String url
                     when url == liveOrigin ||
@@ -107,7 +108,8 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
               }
             }
           case 'esports':
-            if (item['data'] case List esports when esports.isNotEmpty) {
+            if (item['data'] case List<dynamic> esports
+                when esports.isNotEmpty) {
               try {
                 searchEsports = SearchEsports.fromJson(esports.first);
               } catch (_) {
@@ -436,7 +438,7 @@ class SearchLiveItemModel {
   int? roomid;
   int? attentions;
   String? cateName;
-  Map? watchedShow;
+  Map<String, dynamic>? watchedShow;
 
   SearchLiveItemModel.fromJson(Map<String, dynamic> json) {
     rankOffset = json['rank_offset'];
@@ -526,7 +528,7 @@ class SearchPgcItemModel {
   String? desc;
   int? pubtime;
   int? mediaMode;
-  Map? mediaScore;
+  Map<String, dynamic>? mediaScore;
   String? indexShow;
 
   SearchPgcItemModel.fromJson(Map<String, dynamic> json) {

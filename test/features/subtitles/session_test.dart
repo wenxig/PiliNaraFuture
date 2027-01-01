@@ -13,7 +13,7 @@ void main() {
   late SubtitleSession session;
   late SubtitleLibrary library;
   late Object decoder;
-  final requests = <String, Completer<List?>>{};
+  final requests = <String, Completer<List<Object?>?>>{};
   final calls = <(String?, bool)>[];
   final errors = <Type>[];
   late Future<void> Function(String?) prepare;

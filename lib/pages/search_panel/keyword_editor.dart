@@ -10,7 +10,7 @@ import 'package:pilinarafuture/state/signals.dart';
 
 class SearchKeywordEditor extends StatelessWidget {
   const SearchKeywordEditor(this.controller, {super.key});
-  final SearchPanelController controller;
+  final SearchFiltersController controller;
 
   @override
   Widget build(BuildContext context) {

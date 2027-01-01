@@ -19,7 +19,7 @@ void main() {
     validate: 'answer',
     token: 'new',
   );
-  Response<dynamic> reply(int code, Map? data) => Response(
+  Response<dynamic> reply(int code, Map<String, dynamic>? data) => Response(
     requestOptions: RequestOptions(),
     data: {'code': code, 'data': data},
   );

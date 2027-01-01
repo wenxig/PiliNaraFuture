@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/features/search/presentation/tabbed_search.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/member/search_type.dart';
 import 'package:pilinarafuture/pages/member_search/child/controller.dart';
 import 'package:pilinarafuture/pages/member_search/child/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -23,7 +22,7 @@ class MemberSearchPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      TabbedSearch<MemberSearchChildController>(
+      TabbedSearch<MemberSearchSection<Object, Object>>(
         key: ValueKey(mid),
         initialKeyword: keyword,
         initialIndex: dynamics ? 1 : 0,
@@ -38,16 +37,13 @@ class MemberSearchPage extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
         ),
-        create: () => [
-          for (final section in MemberSearchType.values)
-            MemberSearchChildController(mid, section),
-        ],
-        label: (section, count) => switch (section.searchType) {
-          MemberSearchType.archive => tr(
+        create: () => [MemberArchiveResults(mid), MemberDynamicResults(mid)],
+        label: (section, count) => switch (section) {
+          MemberArchiveResults() => tr(
             'pages.member_search.view.text_12bf8377',
             [count],
           ),
-          MemberSearchType.dynamic => tr(
+          MemberDynamicResults() => tr(
             'pages.member_search.view.text_7e3ecf52',
             [count],
           ),

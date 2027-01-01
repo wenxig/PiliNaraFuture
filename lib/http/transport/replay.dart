@@ -58,7 +58,7 @@ final class ReplayPolicy {
 
   /// A Location replaces the original query. Only an explicit 303 converts a
   /// write to a body-free read. Never forward identity headers across origins.
-  RequestOptions? redirect(Response response) {
+  RequestOptions? redirect(Response<dynamic> response) {
     final request = response.requestOptions;
     final status = response.statusCode;
     if ((!request.followRedirects && request.extra[_managed] != true) ||

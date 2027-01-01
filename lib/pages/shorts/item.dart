@@ -60,7 +60,7 @@ class _ShortsItemState extends State<ShortsItem> {
   final _navigation = LatestIntent();
   FirstFrame? _frame;
   final _videoAccount = activeAccounts.roleRevision(.video);
-  late final StreamSubscription _backgroundModeSub;
+  late final StreamSubscription<ShortsBackgroundMode> _backgroundModeSub;
   ShortsInteraction? _interaction;
 
   ShortsInteraction get _it => _interaction ??= ShortsInteraction(widget.video);

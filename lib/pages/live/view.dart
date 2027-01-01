@@ -216,7 +216,7 @@ class _LivePageState extends State<LivePage>
     captionExtent: textScaler.scale(90),
   );
 
-  Widget _buildBody(LoadingState<List?> loadingState) {
+  Widget _buildBody(LoadingState<List<CardLiveItem>?> loadingState) {
     return switch (loadingState) {
       Loading() => SliverPadding(
         padding: const .only(top: Style.cardSpace),
@@ -275,15 +275,8 @@ class _LivePageState extends State<LivePage>
                     if (index == response.length - 1) {
                       controller.onLoadMore();
                     }
-                    final item = response[index];
-                    if (item is LiveCardList) {
-                      return LiveCardVApp(
-                        item: item.cardData!.smallCardV1!,
-                        showFirstFrame: controller.showFirstFrame,
-                      );
-                    }
                     return LiveCardVApp(
-                      item: item,
+                      item: response[index],
                       showFirstFrame: controller.showFirstFrame,
                     );
                   },

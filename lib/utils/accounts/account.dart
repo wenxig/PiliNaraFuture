@@ -115,22 +115,25 @@ class LoginAccount extends Account {
     cookieJar.setBuvid3();
   }
 
-  factory LoginAccount.fromSession(Map tokens, List cookies) {
+  factory LoginAccount.fromSession(
+    Map<Object?, Object?> tokens,
+    List<dynamic> cookies,
+  ) {
     final account = LoginAccount(
       BiliCookieJar.fromList(cookies),
-      tokens['access_token'],
-      tokens['refresh_token'],
+      tokens['access_token'] as String?,
+      tokens['refresh_token'] as String?,
     );
     if (!account.isValid) throw const FormatException('登录信息不完整');
     return account;
   }
 
-  factory LoginAccount.fromJson(Map json) => LoginAccount(
-    BiliCookieJar.fromJson(json['cookies']),
-    json['accessKey'],
-    json['refresh'],
+  factory LoginAccount.fromJson(Map<Object?, Object?> json) => LoginAccount(
+    BiliCookieJar.fromJson(json['cookies'] as Map<Object?, Object?>),
+    json['accessKey'] as String?,
+    json['refresh'] as String?,
     (json['type'] as Iterable?)?.map((i) => AccountType.values[i]).toSet(),
-    json['buvid'],
+    json['buvid'] as String?,
   );
 
   @override
@@ -249,18 +252,18 @@ extension BiliCookieJar on DefaultCookieJar {
     );
   }
 
-  static DefaultCookieJar fromJson(Map json) =>
+  static DefaultCookieJar fromJson(Map<Object?, Object?> json) =>
       DefaultCookieJar(ignoreExpires: true)
         ..domainCookies['bilibili.com'] = {
           '/': {
-            for (final i in json.entries)
+            for (final i in json.cast<String, String>().entries)
               i.key: SerializableCookie(
                 Cookie(i.key, i.value)..setBiliDomain(),
               ),
           },
         };
 
-  static DefaultCookieJar fromList(List cookies) =>
+  static DefaultCookieJar fromList(List<dynamic> cookies) =>
       DefaultCookieJar(ignoreExpires: true)
         ..domainCookies['bilibili.com'] = {
           '/': {

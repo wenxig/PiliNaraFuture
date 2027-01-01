@@ -43,7 +43,7 @@ void main() {
         'title': 'yes',
         'duration': '00:12',
       };
-      List<SearchNumData> decode(List<Map<String, dynamic>> rows) {
+      List<SearchNumData<Object?>> decode(List<Map<String, dynamic>> rows) {
         final data = <String, dynamic>{'result': rows};
         return [
           SearchVideoData.fromJson(data, visibility: rules),

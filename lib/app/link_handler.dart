@@ -57,7 +57,7 @@ final class AppLinkHandler extends LinkNavigation {
     Uri uri, {
     bool selfHandle = false,
     bool off = false,
-    Map? parameters,
+    Map<String, String>? parameters,
     int? businessId,
     int? oid,
   }) async {
@@ -81,7 +81,7 @@ final class AppLinkHandler extends LinkNavigation {
     Uri uri, {
     bool selfHandle = false,
     bool off = false,
-    Map? parameters,
+    Map<String, String>? parameters,
     int? businessId,
     int? oid,
   }) async {
@@ -430,7 +430,7 @@ final class AppLinkHandler extends LinkNavigation {
     Uri uri, {
     bool selfHandle = false,
     bool off = false,
-    Map? parameters,
+    Map<String, String>? parameters,
   }) async {
     // https://m.bilibili.com/bangumi/play/ss39708
     // https | m.bilibili.com | /bangumi/play/ss39708
@@ -851,7 +851,11 @@ final class AppLinkHandler extends LinkNavigation {
     return false;
   }
 
-  static void _toWebview(String url, bool off, Map? parameters) {
+  static void _toWebview(
+    String url,
+    bool off,
+    Map<String, String>? parameters,
+  ) {
     nav.openAnother<void>(
       RouteId.webview,
       parameters: {'url': url, ...?parameters},

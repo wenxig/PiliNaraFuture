@@ -42,10 +42,10 @@ void main(List<String> args) {
     return "'$v'";
   }
 
-  final built = Map<Map, String?>.identity();
+  final built = Map<Map<String, dynamic>, String?>.identity();
   final groups = StringBuffer();
   var groupCount = 0;
-  String? build(Map n) {
+  String? build(Map<String, dynamic> n) {
     final id = n['id'] ?? n['action'] ?? n['address'];
     if (n.containsKey('action') && n['title'] == null ||
         n.containsKey('children') && n['title'] == null ||
@@ -91,7 +91,7 @@ void main(List<String> args) {
       throw FormatException('该类型需要专用编辑器 $id');
     }
     final children = (n['children'] as List? ?? [])
-        .cast<Map>()
+        .cast<Map<String, dynamic>>()
         .map((child) => built[child])
         .whereType<String>()
         .toList();
@@ -265,7 +265,10 @@ void main(List<String> args) {
   }
 
   // Post-order traversal also keeps generated Dart expression depth bounded.
-  final stack = [for (final root in roots.reversed.cast<Map>()) (root, false)];
+  final stack = [
+    for (final root in roots.reversed.cast<Map<String, dynamic>>())
+      (root, false),
+  ];
   while (stack.isNotEmpty) {
     final (node, visited) = stack.removeLast();
     if (visited) {
@@ -273,7 +276,8 @@ void main(List<String> args) {
     } else {
       stack.add((node, true));
       for (final child
-          in (node['children'] as List? ?? []).reversed.cast<Map>()) {
+          in (node['children'] as List? ?? []).reversed
+              .cast<Map<String, dynamic>>()) {
         stack.add((child, false));
       }
     }

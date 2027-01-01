@@ -261,7 +261,7 @@ class ChatItem extends LinkedContent {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (content['image_urls'] case final List urls
+          if (content['image_urls'] case final List<dynamic> urls
               when urls.isNotEmpty) ...[
             Row(
               children: [
@@ -747,7 +747,7 @@ class ChatItem extends LinkedContent {
   }
 
   Widget msgTypeNotifyMsg_10(ThemeData theme, Map<String, dynamic> content) {
-    List? modules = content['modules'] as List?;
+    List<dynamic>? modules = content['modules'] as List?;
     List<Widget>? jumpItem([String index = '']) {
       final String? uri = content['jump_uri$index'];
       if (uri != null && uri.isNotEmpty) {

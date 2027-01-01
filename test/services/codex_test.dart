@@ -24,13 +24,14 @@ class _Server implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    ResponseBody json(Map data, [int status = 200]) => ResponseBody.fromString(
-      jsonEncode(data),
-      status,
-      headers: {
-        'content-type': ['application/json'],
-      },
-    );
+    ResponseBody json(Map<String, dynamic> data, [int status = 200]) =>
+        ResponseBody.fromString(
+          jsonEncode(data),
+          status,
+          headers: {
+            'content-type': ['application/json'],
+          },
+        );
     final path = options.uri.path;
     if (options.uri.host == 'auth.openai.com') {
       expect(options.headers.containsKey('Authorization'), isFalse);

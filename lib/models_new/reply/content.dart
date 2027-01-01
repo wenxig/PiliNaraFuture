@@ -4,7 +4,7 @@ class ReplyContent {
   String? message;
   final bool hasEmotes;
   List<dynamic>? members;
-  Map? jumpUrl;
+  Map<String, dynamic>? jumpUrl;
   int? maxLine;
   List<ReplyPicture>? pictures;
   double? pictureScale;

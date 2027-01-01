@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/features/player/presentation/window.dart';
 import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
+import 'package:pilinarafuture/features/video/application/arguments.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
@@ -189,9 +190,9 @@ final class MiniPlayerOverlay<T extends MiniPlayerOwner> {
 extension VideoLookup on MiniPlayerOverlay<MiniPlayerSource> {
   /// Pull the full page back only for the current video. A late navigation
   /// event from a former overlay cannot restore an unrelated playback.
-  MiniPlayerSource? matchingSource(Map args) {
+  MiniPlayerSource? matchingSource(Map<Object?, Object?> args) {
     final source = owner;
-    final id = videoFromArgs(args);
+    final id = VideoArguments(args).identity;
     return id != null && source?.videoIdentity == id ? source : null;
   }
 }

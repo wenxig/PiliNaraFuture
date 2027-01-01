@@ -18,7 +18,7 @@ class AuthorPlaySpeed {
   @override
   int get hashCode => Object.hash(mid, name, speed);
 
-  factory AuthorPlaySpeed.fromJson(Map json) {
+  factory AuthorPlaySpeed.fromJson(Map<Object?, Object?> json) {
     final midRaw = json['mid'];
     final mid = midRaw is int ? midRaw : int.tryParse(midRaw?.toString() ?? '');
     if (mid == null) {

@@ -20,7 +20,7 @@ import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
 Future<void> showPrivateShare(
   BuildContext context, {
-  required Map content,
+  required Map<Object?, Object?> content,
 }) async {
   final source = PrivateShare(content);
   final draft = ShareDraft(source);

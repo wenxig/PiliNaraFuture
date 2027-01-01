@@ -38,6 +38,7 @@ import 'package:pilinarafuture/features/player/presentation/first_frame.dart';
 import 'package:pilinarafuture/features/player/presentation/overlay.dart';
 import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
 import 'package:pilinarafuture/features/player/presentation/window_video.dart';
+import 'package:pilinarafuture/features/video/application/arguments.dart';
 import 'package:pilinarafuture/features/video/presentation/header_motion.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/summary_panel.dart';
@@ -108,7 +109,8 @@ import 'package:pilinarafuture/utils/num_utils.dart';
 class VideoDetailPageV extends StatefulWidget {
   const VideoDetailPageV({super.key, required this.args, this.visitId});
   final int? visitId;
-  final Map args;
+  final Map<Object?, Object?> args;
+  VideoArguments get launch => VideoArguments(args);
 
   @override
   State<VideoDetailPageV> createState() => _VideoDetailPageVState();
@@ -352,7 +354,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     if (restoringFromPip) {
       videoDetailController = saved;
       _detach = saved.retain();
-      widget.args['heroTag'] = saved.heroTag;
       if (videoMiniPlayer.transition.phase == PipPhase.restoring) {
         _pipRestoreInFlight = true;
         _schedulePipRestoreAttach();
@@ -1639,7 +1640,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     List<Shadow>? shadows,
   }) => StaticPopupMenuButton(
     icon: Icon(size: 22, Icons.more_vert, color: color, shadows: shadows),
-    itemBuilder: (BuildContext context) => <PopupMenuEntry>[
+    itemBuilder: (BuildContext context) => <PopupMenuEntry<void>>[
       if (_canAdjustPageRatio)
         PopupMenuItem(
           onTap: _showPageRatio,
@@ -2078,10 +2079,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
               },
             ),
             manualPlayerWidget(height),
-            if (widget.args['coverTag'] case final String tag
+            if (widget.launch.coverTag case final tag?
                 when !isFullScreen &&
                     pageMotionEnabled(context) &&
-                    videoDetailController.bvid == widget.args['bvid'])
+                    videoDetailController.bvid == widget.launch.bvid)
               Positioned.fill(child: playerCoverTarget(tag)),
 
             if (videoDetailController

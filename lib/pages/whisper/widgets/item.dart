@@ -53,7 +53,7 @@ class WhisperSessionItem extends StatelessWidget {
         : resource.hasResAnimation()
         ? resource.resAnimation.webpSrc.remote.url
         : resource.resNativeDraw.drawSrc.remote.url;
-    Map? vipInfo = item.sessionInfo.hasVipInfo()
+    Map<String, dynamic>? vipInfo = item.sessionInfo.hasVipInfo()
         ? jsonDecode(item.sessionInfo.vipInfo)
         : null;
 

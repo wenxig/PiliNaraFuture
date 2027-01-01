@@ -115,7 +115,7 @@ final class AccountManager extends Interceptor {
 
   @override
   Future<void> onResponse(
-    Response response,
+    Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) async {
     await _saveCookies(response);
@@ -131,7 +131,7 @@ final class AccountManager extends Interceptor {
     handler.next(err);
   }
 
-  Future<void> _saveCookies(Response response) async {
+  Future<void> _saveCookies(Response<dynamic> response) async {
     final setCookies = response.headers[HttpHeaders.setCookieHeader];
     if (setCookies == null || setCookies.isEmpty) return;
     final options = response.requestOptions;

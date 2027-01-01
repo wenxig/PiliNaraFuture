@@ -11,7 +11,8 @@ import 'package:pilinarafuture/features/search/presentation/input.dart';
 import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
-class TabbedSearch<M extends SearchResults> extends StatefulWidget {
+class TabbedSearch<M extends SearchResults<Object?, Object?>>
+    extends StatefulWidget {
   const TabbedSearch({
     required this.create,
     required this.label,
@@ -41,7 +42,8 @@ class TabbedSearch<M extends SearchResults> extends StatefulWidget {
   State<TabbedSearch<M>> createState() => _TabbedSearchState<M>();
 }
 
-class _TabbedSearchState<M extends SearchResults> extends State<TabbedSearch<M>>
+class _TabbedSearchState<M extends SearchResults<Object?, Object?>>
+    extends State<TabbedSearch<M>>
     with SingleTickerProviderStateMixin, ModelOwner, SearchInput {
   late final List<M> _sections;
   late final TabController _tabs;

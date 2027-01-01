@@ -43,7 +43,8 @@ abstract final class SearchHttp {
   }
 
   // 分类搜索
-  static Future<LoadingState<R>> searchByType<R extends SearchNumData>({
+  static Future<LoadingState<R>>
+  searchByType<R extends SearchNumData<Object?>>({
     required SearchQuery query,
     String? gaiaVtoken,
     CancelToken? cancelToken,

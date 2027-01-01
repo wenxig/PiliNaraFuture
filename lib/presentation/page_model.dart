@@ -75,7 +75,7 @@ mixin PageQuery<R, T> on RefreshImplMixin {
 
   final pageRead = RequestSlot();
   bool get isLoading => pageRead.busy;
-  Signal<LoadingState> get loadingState;
+  Signal<LoadingState<Object?>> get loadingState;
 
   Future<LoadingState<R>> customGetData();
 

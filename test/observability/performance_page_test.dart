@@ -41,7 +41,7 @@ void main() {
       (tester) async {
         final monitor = PerformanceMonitor()..scene = Scene.settings;
         addTearDown(monitor.dispose);
-        Map? saved;
+        Map<String, dynamic>? saved;
         String? summary;
         await tester.binding.setSurfaceSize(const Size(360, 740));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -55,7 +55,9 @@ void main() {
                   summary = report.readable;
                   return;
                 }
-                saved = jsonDecode(utf8.decode(encodeReport(report))) as Map;
+                saved = jsonDecode(
+                  utf8.decode(encodeReport(report)),
+                ) as Map<String, dynamic>;
               },
             ),
           ),

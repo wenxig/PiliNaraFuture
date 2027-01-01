@@ -340,7 +340,7 @@ class _FavDetailPageState extends State<FavDetailPage>
                   ),
                   child: Text(tr('pages.fav_detail.view.text_d8216c17')),
                 ),
-              if (isOwner) ...<PopupMenuEntry>[
+              if (isOwner) ...<PopupMenuEntry<void>>[
                 PopupMenuItem(
                   onTap: controller.cleanFav,
                   child: Text(tr('pages.fav_detail.view.text_1a482918')),

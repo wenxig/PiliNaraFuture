@@ -30,14 +30,6 @@ VideoIdentity? identifyVideo({
   );
 }
 
-VideoIdentity? videoFromArgs(Map args) => identifyVideo(
-  videoType: args['videoType'],
-  bvid: args['bvid'],
-  cid: args['cid'],
-  epId: args['epId'],
-  seasonId: args['seasonId'],
-);
-
 enum MiniPlayerExit { restored, cancelled, preempted, closed }
 
 abstract interface class MiniPlayerOwner {

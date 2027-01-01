@@ -54,10 +54,11 @@ abstract final class Transcript {
   );
 
   /// Timestamps have the same width throughout an entire part.
-  static AnalysisTranscript forAnalysis(List body) {
+  static AnalysisTranscript forAnalysis(List<Object?> body) {
     final output = StringBuffer();
-    final hasHour = body.isNotEmpty && (body.last['from'] as num) >= 3600;
-    for (final item in body) {
+    final cues = body.cast<Map<Object?, Object?>>();
+    final hasHour = cues.isNotEmpty && (cues.last['from'] as num) >= 3600;
+    for (final item in cues) {
       final from = item['from'] as num;
       final content = (item['content'] as String?)?.trim() ?? '';
       if (content.isEmpty) continue;

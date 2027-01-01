@@ -147,7 +147,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
   bool _pauseDueToPauseUponEnteringBackgroundMode = false;
 
-  StreamSubscription? _brightnessListener;
+  StreamSubscription<double>? _brightnessListener;
   int _brightnessRequest = 0;
   void _onBrightnessChanged(double value) {
     if (mounted && _gestureType != .left) {

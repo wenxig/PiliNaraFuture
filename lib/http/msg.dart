@@ -127,7 +127,7 @@ abstract final class MsgHttp {
     return res.acknowledge();
   }
 
-  static Future<LoadingState<Map>> uploadImage({
+  static Future<LoadingState<Map<String, dynamic>>> uploadImage({
     required dynamic path,
     required String bucket,
     required String dir,
@@ -479,8 +479,8 @@ abstract final class MsgHttp {
     required int accusedUid,
     required int reasonType,
     required String reasonDesc,
-    required Map comment,
-    required Map extra,
+    required Map<String, dynamic> comment,
+    required Map<String, dynamic> extra,
   }) async {
     final res = await biliHttp.post(
       Api.imMsgReport,

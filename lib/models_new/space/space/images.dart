@@ -9,7 +9,7 @@ class SpaceImages {
     : imgUrl = json['imgUrl'] as String?,
       nightImgurl = json['night_imgurl'] as String?,
       collectionTopSimple = switch (json['collection_top_simple']) {
-        final Map data => CollectionTopSimple.fromJson(data),
+        final Map<String, dynamic> data => CollectionTopSimple.fromJson(data),
         _ => null,
       };
 }

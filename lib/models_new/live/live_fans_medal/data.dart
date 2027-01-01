@@ -11,12 +11,13 @@ class FansMedalData {
   });
 
   FansMedalData.fromJson(Map<String, dynamic> json) {
-    if (json['special_list'] case final List list when list.isNotEmpty) {
+    if (json['special_list'] case final List<dynamic> list
+        when list.isNotEmpty) {
       this.list = list
           .map((e) => FansMedalItem.fromJson(e as Map<String, dynamic>))
           .toList();
     }
-    if (json['list'] case final List list when list.isNotEmpty) {
+    if (json['list'] case final List<dynamic> list when list.isNotEmpty) {
       (this.list ??= <FansMedalItem>[]).addAll(
         list.map((e) => FansMedalItem.fromJson(e as Map<String, dynamic>)),
       );

@@ -208,7 +208,9 @@ abstract final class PgcHttp {
     return res.acknowledge();
   }
 
-  static Future<LoadingState<Map>> seasonStatus(Object seasonId) async {
+  static Future<LoadingState<Map<String, dynamic>>> seasonStatus(
+    Object seasonId,
+  ) async {
     final res = await biliHttp.get(
       Api.seasonStatus,
       queryParameters: {'season_id': seasonId},

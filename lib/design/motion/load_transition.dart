@@ -9,7 +9,7 @@ enum _Stage {
   content,
   failed;
 
-  static _Stage of(LoadingState state) => switch (state) {
+  static _Stage of(LoadingState<Object?> state) => switch (state) {
     Loading() => loading,
     Failure() => failed,
     Success(response: null) => empty,
@@ -22,12 +22,15 @@ enum _Stage {
 /// controller, or a duplicate set of Hero tags alive during the transition.
 /// Snapshot the stage now: paginated lists may be mutated in place.
 class LoadTransition extends StatefulWidget {
-  LoadTransition({super.key, required LoadingState state, required this.child})
-    : _stage = _Stage.of(state),
-      _sliver = false;
+  LoadTransition({
+    super.key,
+    required LoadingState<Object?> state,
+    required this.child,
+  }) : _stage = _Stage.of(state),
+       _sliver = false;
   LoadTransition.sliver({
     super.key,
-    required LoadingState state,
+    required LoadingState<Object?> state,
     required this.child,
   }) : _stage = _Stage.of(state),
        _sliver = true;

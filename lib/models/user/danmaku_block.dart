@@ -10,7 +10,7 @@ class DanmakuBlockDataModel {
     rule = <SimpleRule>[];
     rule1 = <SimpleRule>[];
     rule2 = <SimpleRule>[];
-    if (json['rule'] case List list) {
+    if (json['rule'] case List<dynamic> list) {
       for (final e in list) {
         SimpleRule item = SimpleRule.fromJson(e);
         switch (item.type) {
