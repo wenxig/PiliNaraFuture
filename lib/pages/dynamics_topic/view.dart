@@ -8,7 +8,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
@@ -30,6 +29,7 @@ import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_create/view.dart';
 import 'package:pilinarafuture/pages/dynamics_topic/controller.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -370,32 +370,25 @@ class _DynTopicPageState extends State<DynTopicPage>
     };
   }
 
-  Widget _buildBody(LoadingState<List<TopicCardItem>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => dynSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? Pref.dynamicsWaterfallFlow
-                  ? SliverMasonryGrid(
-                      crossAxisSpacing: 4,
-                      gridDelegate: dynGridDelegate,
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) => _itemBuilder(response, index),
-                        childCount: response.length,
-                      ),
-                    )
-                  : SliverList.builder(
-                      itemBuilder: (context, index) =>
-                          _itemBuilder(response, index),
-                      itemCount: response.length,
-                    )
-            : HttpError(onReload: _controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<TopicCardItem>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _controller.onReload,
-      ),
-    };
-  }
+        loading: () => dynSkeleton,
+        content: (response) => Pref.dynamicsWaterfallFlow
+            ? SliverMasonryGrid(
+                crossAxisSpacing: 4,
+                gridDelegate: dynGridDelegate,
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => _itemBuilder(response, index),
+                  childCount: response.length,
+                ),
+              )
+            : SliverList.builder(
+                itemBuilder: (context, index) => _itemBuilder(response, index),
+                itemCount: response.length,
+              ),
+      );
 
   Widget _itemBuilder(List<TopicCardItem> list, int index) {
     if (index == list.length - 1) {

@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
@@ -14,6 +13,7 @@ import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
@@ -82,32 +82,25 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<DynamicItemModel>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => dynSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? Pref.dynamicsWaterfallFlow
-                  ? SliverMasonryGrid(
-                      crossAxisSpacing: 4,
-                      gridDelegate: dynGridDelegate,
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) => _itemBuilder(response, index),
-                        childCount: response.length,
-                      ),
-                    )
-                  : SliverList.builder(
-                      itemBuilder: (context, index) =>
-                          _itemBuilder(response, index),
-                      itemCount: response.length,
-                    )
-            : HttpError(onReload: controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<DynamicItemModel>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: controller.onReload,
-      ),
-    };
-  }
+        loading: () => dynSkeleton,
+        content: (response) => Pref.dynamicsWaterfallFlow
+            ? SliverMasonryGrid(
+                crossAxisSpacing: 4,
+                gridDelegate: dynGridDelegate,
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => _itemBuilder(response, index),
+                  childCount: response.length,
+                ),
+              )
+            : SliverList.builder(
+                itemBuilder: (context, index) => _itemBuilder(response, index),
+                itemCount: response.length,
+              ),
+      );
 
   Widget _itemBuilder(List<DynamicItemModel> list, int index) {
     if (index == list.length - 1) {

@@ -5,7 +5,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
@@ -33,6 +32,7 @@ import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/fav_detail/controller.dart';
 import 'package:pilinarafuture/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:pilinarafuture/presentation/order_page.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -526,44 +526,37 @@ class _FavDetailPageState extends State<FavDetailPage>
     bool enableMultiSelect,
     ThemeData theme,
     LoadingState<List<FavDetailItemModel>?> loadingState,
-  ) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length) {
-                    controller.onLoadMore();
-                    return Container(
-                      height: 60,
-                      alignment: Alignment.center,
-                      child: Text(
-                        controller.isEnd
-                            ? tr('pages.fav_detail.view.text_cbbea4cf')
-                            : tr('pages.fav_detail.view.text_9dc0825f'),
-                        style: TextStyle(
-                          color: theme.colorScheme.outline,
-                          fontSize: 13,
-                        ),
-                      ),
-                    );
-                  }
-                  FavDetailItemModel item = response[index];
-                  return FavVideoCardH(
-                    item: item,
-                    index: index,
-                    ctr: controller,
-                  );
-                },
-                itemCount: response.length + 1,
-              )
-            : HttpError(onReload: controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: controller.onReload,
-      ),
-    };
-  }
+  ) => resultsSliver(
+    loadingState,
+    onReload: controller.onReload,
+    loading: () => gridSkeleton,
+    content: (response) => SliverGrid.builder(
+      gridDelegate: gridDelegate,
+      itemBuilder: (context, index) {
+        if (index == response.length) {
+          controller.onLoadMore();
+          return Container(
+            height: 60,
+            alignment: Alignment.center,
+            child: Text(
+              controller.isEnd
+                  ? tr('pages.fav_detail.view.text_cbbea4cf')
+                  : tr('pages.fav_detail.view.text_9dc0825f'),
+              style: TextStyle(
+                color: theme.colorScheme.outline,
+                fontSize: 13,
+              ),
+            ),
+          );
+        }
+        FavDetailItemModel item = response[index];
+        return FavVideoCardH(
+          item: item,
+          index: index,
+          ctr: controller,
+        );
+      },
+      itemCount: response.length + 1,
+    ),
+  );
 }

@@ -5,7 +5,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
@@ -22,6 +21,7 @@ import 'package:pilinarafuture/pages/pgc/controller.dart';
 import 'package:pilinarafuture/pages/pgc/widgets/pgc_card_v.dart';
 import 'package:pilinarafuture/pages/pgc/widgets/pgc_card_v_timeline.dart';
 import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -244,28 +244,22 @@ class _PgcPageState extends State<PgcPage>
     mainAxisExtent: MediaQuery.textScalerOf(context).scale(50),
   );
 
-  Widget _buildRcmdBody(LoadingState<List<PgcIndexItem>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => const SliverToBoxAdapter(),
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    controller.onLoadMore();
-                  }
-                  return PgcCardVPgcIndex(item: response[index]);
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildRcmdBody(LoadingState<List<PgcIndexItem>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: controller.onReload,
-      ),
-    };
-  }
+        loading: () => const SliverToBoxAdapter(),
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              controller.onLoadMore();
+            }
+            return PgcCardVPgcIndex(item: response[index]);
+          },
+          itemCount: response.length,
+        ),
+      );
 
   Widget _buildFollow(ThemeData theme) => SliverToBoxAdapter(
     child: SignalBuilder(

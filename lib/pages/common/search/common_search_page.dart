@@ -11,6 +11,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/search/presentation/input.dart';
 import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
 abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
@@ -94,19 +95,12 @@ abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
     return bar;
   }
 
-  Widget _buildBody(LoadingState<List<T>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => const HttpError(),
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? buildList(response)
-            : HttpError(onReload: controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: controller.onReload,
-      ),
-    };
-  }
+  Widget _buildBody(LoadingState<List<T>?> loadingState) => resultsSliver(
+    loadingState,
+    onReload: controller.onReload,
+    loading: () => const HttpError(),
+    content: buildList,
+  );
 
   Widget buildList(List<T> list);
 }

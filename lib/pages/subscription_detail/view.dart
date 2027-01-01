@@ -3,7 +3,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -13,6 +12,7 @@ import 'package:pilinarafuture/models_new/sub/sub_detail/media.dart';
 import 'package:pilinarafuture/pages/common/page_order/page_order_btn_mixin.dart';
 import 'package:pilinarafuture/pages/subscription_detail/controller.dart';
 import 'package:pilinarafuture/pages/subscription_detail/widget/sub_video_card.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/sub-detail/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -82,28 +82,22 @@ class _SubDetailPageState extends State<SubDetailPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<SubDetailItemModel>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    controller.onLoadMore();
-                  }
-                  return SubVideoCardH(videoItem: response[index]);
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<SubDetailItemModel>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: controller.onReload,
-      ),
-    };
-  }
+        loading: () => gridSkeleton,
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              controller.onLoadMore();
+            }
+            return SubVideoCardH(videoItem: response[index]);
+          },
+          itemCount: response.length,
+        ),
+      );
 
   Widget _appBar(ThemeData theme, EdgeInsets padding) {
     final info = controller.subInfo;

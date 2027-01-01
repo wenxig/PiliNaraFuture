@@ -4,7 +4,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_morph.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -12,6 +11,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/data.dart';
 import 'package:pilinarafuture/pages/member_favorite/controller.dart';
 import 'package:pilinarafuture/pages/member_favorite/widget/item.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
@@ -64,43 +64,36 @@ class _MemberFavoriteState extends State<MemberFavorite>
   Widget _buildBody(
     ThemeData theme,
     LoadingState<List<SpaceFavData>?> loadingState,
-  ) {
-    return switch (loadingState) {
-      Loading() => SliverPadding(
-        padding: const EdgeInsets.only(top: 7),
-        sliver: SliverGrid(
-          gridDelegate: gridDelegate,
-          delegate: const SliverSingleChildDelegate(
-            count: 10,
-            child: VideoCardHSkeleton(),
-          ),
+  ) => resultsSliver(
+    loadingState,
+    onReload: _controller.onReload,
+    loading: () => SliverPadding(
+      padding: const EdgeInsets.only(top: 7),
+      sliver: SliverGrid(
+        gridDelegate: gridDelegate,
+        delegate: const SliverSingleChildDelegate(
+          count: 10,
+          child: VideoCardHSkeleton(),
         ),
       ),
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverMainAxisGroup(
-                slivers: [
-                  _buildItem(
-                    theme,
-                    data: _controller.favState,
-                    isEnd: _controller.favEnd,
-                    isFav: true,
-                  ),
-                  _buildItem(
-                    theme,
-                    data: _controller.subState,
-                    isEnd: _controller.subEnd,
-                    isFav: false,
-                  ),
-                ],
-              )
-            : HttpError(onReload: _controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: _controller.onReload,
-      ),
-    };
-  }
+    ),
+    content: (response) => SliverMainAxisGroup(
+      slivers: [
+        _buildItem(
+          theme,
+          data: _controller.favState,
+          isEnd: _controller.favEnd,
+          isFav: true,
+        ),
+        _buildItem(
+          theme,
+          data: _controller.subState,
+          isEnd: _controller.subEnd,
+          isFav: false,
+        ),
+      ],
+    ),
+  );
 
   Widget _buildItem(
     ThemeData theme, {

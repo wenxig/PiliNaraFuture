@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
@@ -13,6 +12,7 @@ import 'package:pilinarafuture/models_new/space/space_season_series/season.dart'
 import 'package:pilinarafuture/pages/member_season_series/controller.dart';
 import 'package:pilinarafuture/pages/member_season_series/widget/season_series_card.dart';
 import 'package:pilinarafuture/pages/member_video/view.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
@@ -61,55 +61,49 @@ class _SeasonSeriesPageState extends State<SeasonSeriesPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<SpaceSsModel>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    _controller.onLoadMore();
-                  }
-                  SpaceSsModel item = response[index];
-                  return SeasonSeriesCard(
-                    item: item,
-                    onTap: () {
-                      final meta = item.meta;
-                      if (meta == null ||
-                          meta.seasonId == null && meta.seriesId == null) {
-                        return;
-                      }
-                      final isSeason = meta.seasonId != null;
-                      openPage<void>(
-                        context,
-                        (_) => SimpleScaffold(
-                          appBar: AppBar(title: Text(meta.name ?? '')),
-                          body: ViewSafeArea(
-                            child: MemberVideo(
-                              type: isSeason
-                                  ? ContributeType.season
-                                  : ContributeType.series,
-                              username: widget.username,
-                              mid: widget.mid,
-                              seasonId: meta.seasonId,
-                              seriesId: isSeason ? null : meta.seriesId,
-                              title: meta.name,
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: _controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<SpaceSsModel>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _controller.onReload,
-      ),
-    };
-  }
+        loading: () => gridSkeleton,
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              _controller.onLoadMore();
+            }
+            SpaceSsModel item = response[index];
+            return SeasonSeriesCard(
+              item: item,
+              onTap: () {
+                final meta = item.meta;
+                if (meta == null ||
+                    meta.seasonId == null && meta.seriesId == null) {
+                  return;
+                }
+                final isSeason = meta.seasonId != null;
+                openPage<void>(
+                  context,
+                  (_) => SimpleScaffold(
+                    appBar: AppBar(title: Text(meta.name ?? '')),
+                    body: ViewSafeArea(
+                      child: MemberVideo(
+                        type: isSeason
+                            ? ContributeType.season
+                            : ContributeType.series,
+                        username: widget.username,
+                        mid: widget.mid,
+                        seasonId: meta.seasonId,
+                        seriesId: isSeason ? null : meta.seriesId,
+                        title: meta.name,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+          itemCount: response.length,
+        ),
+      );
 }

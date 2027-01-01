@@ -7,7 +7,6 @@ import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/messages/application/sharing.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -16,6 +15,7 @@ import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
 import 'package:pilinarafuture/pages/follow/controller.dart';
 import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
 import 'package:pilinarafuture/pages/follow_type/follow_same/view.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -100,42 +100,36 @@ class _FollowChildPageState extends State<FollowChildPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<FollowItemModel>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => const SliverPrototypeExtentList(
-        prototypeItem: MsgFeedTopSkeleton(),
-        delegate: SliverSingleChildDelegate(
-          count: 12,
-          child: MsgFeedTopSkeleton(),
-        ),
-      ),
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverList.builder(
-                itemCount: response.length,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    _followController.onLoadMore();
-                  }
-                  final item = response[index];
-                  return FollowItem(
-                    item: item,
-                    isOwner: widget.parent?.isOwner,
-                    onSelect: widget.onSelect,
-                    afterMod: (attr) {
-                      item.attribute = attr == 0 ? -1 : 0;
-                      _followController.loadingState.notifyMutation();
-                    },
-                  );
-                },
-              )
-            : HttpError(onReload: _followController.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<FollowItemModel>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _followController.onReload,
-      ),
-    };
-  }
+        loading: () => const SliverPrototypeExtentList(
+          prototypeItem: MsgFeedTopSkeleton(),
+          delegate: SliverSingleChildDelegate(
+            count: 12,
+            child: MsgFeedTopSkeleton(),
+          ),
+        ),
+        content: (response) => SliverList.builder(
+          itemCount: response.length,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              _followController.onLoadMore();
+            }
+            final item = response[index];
+            return FollowItem(
+              item: item,
+              isOwner: widget.parent?.isOwner,
+              onSelect: widget.onSelect,
+              afterMod: (attr) {
+                item.attribute = attr == 0 ? -1 : 0;
+                _followController.loadingState.notifyMutation();
+              },
+            );
+          },
+        ),
+      );
 
   Widget _buildSameFollowing(
     ColorScheme colorScheme,

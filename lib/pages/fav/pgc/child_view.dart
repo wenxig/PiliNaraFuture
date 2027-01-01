@@ -4,7 +4,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/skeleton/fav_pgc_item.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
@@ -15,6 +14,7 @@ import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
 import 'package:pilinarafuture/pages/fav/pgc/controller.dart';
 import 'package:pilinarafuture/pages/fav/pgc/pgc_layout.dart';
 import 'package:pilinarafuture/pages/fav/pgc/widget/item.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class FavPgcChildPage extends StatefulWidget {
@@ -150,52 +150,46 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<FavPgcItemModel>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => SliverGrid(
-        gridDelegate: gridDelegate,
-        delegate: const SliverSingleChildDelegate(
-          count: 10,
-          child: FavPgcItemSkeleton(),
-        ),
-      ),
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    _favPgcController.onLoadMore();
-                  }
-                  final item = response[index];
-                  return FavPgcItem(
-                    item: item,
-                    ctr: _favPgcController,
-                    onSelect: () => _favPgcController.onSelect(item),
-                    onUpdateStatus: () => showPgcFollowDialog(
-                      context: context,
-                      target: _favPgcController.shelf.target,
-                      followStatus: _favPgcController.status.code,
-                      onUpdateStatus: (code) => _favPgcController.change(
-                        [item],
-                        code == -1
-                            ? null
-                            : WatchStatus.values.firstWhere(
-                                (e) => e.code == code,
-                              ),
-                      ),
-                    ),
-                  );
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: _favPgcController.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<FavPgcItemModel>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _favPgcController.onReload,
-      ),
-    };
-  }
+        loading: () => SliverGrid(
+          gridDelegate: gridDelegate,
+          delegate: const SliverSingleChildDelegate(
+            count: 10,
+            child: FavPgcItemSkeleton(),
+          ),
+        ),
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              _favPgcController.onLoadMore();
+            }
+            final item = response[index];
+            return FavPgcItem(
+              item: item,
+              ctr: _favPgcController,
+              onSelect: () => _favPgcController.onSelect(item),
+              onUpdateStatus: () => showPgcFollowDialog(
+                context: context,
+                target: _favPgcController.shelf.target,
+                followStatus: _favPgcController.status.code,
+                onUpdateStatus: (code) => _favPgcController.change(
+                  [item],
+                  code == -1
+                      ? null
+                      : WatchStatus.values.firstWhere(
+                          (e) => e.code == code,
+                        ),
+                ),
+              ),
+            );
+          },
+          itemCount: response.length,
+        ),
+      );
 
   @override
   bool get wantKeepAlive => true;

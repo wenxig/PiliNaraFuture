@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadScrollPhysics;
@@ -20,6 +19,7 @@ import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/models/horizontal_video_model.dart';
 import 'package:pilinarafuture/pages/member_video_web/base/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 abstract class BaseVideoWebState<
@@ -84,35 +84,28 @@ abstract class BaseVideoWebState<
   Widget buildBody(
     ColorScheme colorScheme,
     LoadingState<List<T>?> loadingState,
-  ) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverMainAxisGroup(
-                slivers: [
-                  buildHeader(colorScheme),
-                  ?buildTags(colorScheme),
-                  SliverGrid.builder(
-                    gridDelegate: gridDelegate,
-                    itemCount: response.length,
-                    itemBuilder: (context, index) {
-                      if (index == response.length - 1) {
-                        controller.onLoadMore();
-                      }
-                      // TODO: dimension
-                      return VideoCardH(videoItem: response[index]);
-                    },
-                  ),
-                ],
-              )
-            : HttpError(onReload: controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: controller.onReload,
-      ),
-    };
-  }
+  ) => resultsSliver(
+    loadingState,
+    onReload: controller.onReload,
+    loading: () => gridSkeleton,
+    content: (response) => SliverMainAxisGroup(
+      slivers: [
+        buildHeader(colorScheme),
+        ?buildTags(colorScheme),
+        SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemCount: response.length,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              controller.onLoadMore();
+            }
+            // TODO: dimension
+            return VideoCardH(videoItem: response[index]);
+          },
+        ),
+      ],
+    ),
+  );
 
   Widget? buildTags(ColorScheme colorScheme) => null;
 

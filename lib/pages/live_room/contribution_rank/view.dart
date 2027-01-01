@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
@@ -14,6 +13,7 @@ import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.da
 import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart';
 import 'package:pilinarafuture/pages/live_room/contribution_rank/controller.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -157,30 +157,23 @@ class _ContributionRankTypeState extends State<_ContributionRankType>
   Widget _buildBody(
     bool showScore,
     LoadingState<List<LiveContributionRankItem>?> state,
-  ) {
-    return switch (state) {
-      Loading() => linearLoading,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverFixedExtentList.builder(
-                itemCount: response.length,
-                itemBuilder: (context, index) {
-                  final item = response[index];
-                  return _Item(
-                    index: index,
-                    item: item,
-                    showScore: showScore,
-                  );
-                },
-                itemExtent: 60,
-              )
-            : HttpError(onReload: _controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: _controller.onReload,
-      ),
-    };
-  }
+  ) => resultsSliver(
+    state,
+    onReload: _controller.onReload,
+    loading: () => linearLoading,
+    content: (response) => SliverFixedExtentList.builder(
+      itemCount: response.length,
+      itemBuilder: (context, index) {
+        final item = response[index];
+        return _Item(
+          index: index,
+          item: item,
+          showScore: showScore,
+        );
+      },
+      itemExtent: 60,
+    ),
+  );
 
   @override
   bool get wantKeepAlive => true;

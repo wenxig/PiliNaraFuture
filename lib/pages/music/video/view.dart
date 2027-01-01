@@ -3,7 +3,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
 import 'package:pilinarafuture/pages/music/video/controller.dart';
 import 'package:pilinarafuture/pages/music/widget/music_video_card_h.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
@@ -55,24 +55,18 @@ class _MusicRecommendPageState extends State<MusicRecommendPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<BgmRecommend>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) =>
-                    MusicVideoCardH(videoItem: response[index]),
-                itemCount: response.length,
-              )
-            : HttpError(onReload: _controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<BgmRecommend>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _controller.onReload,
-      ),
-    };
-  }
+        loading: () => gridSkeleton,
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) =>
+              MusicVideoCardH(videoItem: response[index]),
+          itemCount: response.length,
+        ),
+      );
 
   Widget _buildAppBar(ThemeData theme, EdgeInsets padding) {
     final info = _controller.musicDetail;

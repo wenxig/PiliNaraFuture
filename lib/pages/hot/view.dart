@@ -3,7 +3,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -13,6 +12,7 @@ import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/hot/controller.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -171,21 +171,13 @@ class _HotPageState extends State<HotPage>
   Widget _buildBody(
     BuildContext context,
     LoadingState<List<HotVideoItemModel>?> loadingState,
-  ) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? _buildGridWithFooter(context, response)
-            : controller.hasFilteredOut
-            ? _buildFilteredOut(context)
-            : HttpError(onReload: controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: controller.onReload,
-      ),
-    };
-  }
+  ) => resultsSliver(
+    loadingState,
+    onReload: controller.onReload,
+    loading: () => gridSkeleton,
+    content: (response) => _buildGridWithFooter(context, response),
+    empty: () => controller.hasFilteredOut ? _buildFilteredOut(context) : null,
+  );
 
   Widget _buildGridWithFooter(
     BuildContext context,

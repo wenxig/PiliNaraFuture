@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
@@ -16,6 +15,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/item.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -79,33 +79,26 @@ class _FansMedalPageState extends State<FansMedalPage> with ModelOwner {
     );
   }
 
-  Widget _buildBody(LoadingState<List<FansMedalItem>?> state) {
-    return switch (state) {
-      Loading() => linearLoading,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverList.builder(
-                itemCount: response.length + 1,
-                itemBuilder: (context, index) {
-                  if (index == 0) {
-                    return _header();
-                  }
+  Widget _buildBody(LoadingState<List<FansMedalItem>?> state) => resultsSliver(
+    state,
+    onReload: _controller.onReload,
+    loading: () => linearLoading,
+    content: (response) => SliverList.builder(
+      itemCount: response.length + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return _header();
+        }
 
-                  if (index == response.length) {
-                    _controller.onLoadMore();
-                  }
+        if (index == response.length) {
+          _controller.onLoadMore();
+        }
 
-                  final item = response[index - 1];
-                  return _buildItem(index, item);
-                },
-              )
-            : HttpError(onReload: _controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: _controller.onReload,
-      ),
-    };
-  }
+        final item = response[index - 1];
+        return _buildItem(index, item);
+      },
+    ),
+  );
 
   Widget _buildItem(int index, FansMedalItem item) {
     final medal = item.medal;

@@ -7,7 +7,6 @@ import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show displacement;
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/refresh_indicator.dart';
@@ -29,6 +28,7 @@ import 'package:pilinarafuture/pages/fan/view.dart';
 import 'package:pilinarafuture/pages/follow/view.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
 import 'package:pilinarafuture/pages/video/member/controller.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
@@ -201,50 +201,44 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
     );
   }
 
-  Widget _buildVideoList(LoadingState<List<SpaceArchiveItem>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => const SliverFixedExtentList(
-        delegate: SliverSingleChildDelegate(
-          count: 10,
-          child: VideoCardHSkeleton(),
-        ),
-        itemExtent: _extent,
-      ),
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverMainAxisGroup(
-                slivers: [
-                  _buildHeader(),
-                  SliverFixedExtentList.builder(
-                    itemBuilder: (context, index) {
-                      if (index == response.length - 1 && _controller.hasNext) {
-                        _controller.onLoadMore();
-                      }
-                      final videoItem = response[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 2),
-                        child: VideoCardHMemberVideo(
-                          videoItem: videoItem,
-                          bvid: widget.bvid,
-                          onTap: () {
-                            if (!finishRoute(context)) return;
-                            widget.onSelect(videoItem);
-                          },
-                        ),
-                      );
-                    },
-                    itemCount: response.length,
-                    itemExtent: _extent,
-                  ),
-                ],
-              )
-            : HttpError(onReload: _controller.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildVideoList(LoadingState<List<SpaceArchiveItem>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _controller.onReload,
-      ),
-    };
-  }
+        loading: () => const SliverFixedExtentList(
+          delegate: SliverSingleChildDelegate(
+            count: 10,
+            child: VideoCardHSkeleton(),
+          ),
+          itemExtent: _extent,
+        ),
+        content: (response) => SliverMainAxisGroup(
+          slivers: [
+            _buildHeader(),
+            SliverFixedExtentList.builder(
+              itemBuilder: (context, index) {
+                if (index == response.length - 1 && _controller.hasNext) {
+                  _controller.onLoadMore();
+                }
+                final videoItem = response[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: VideoCardHMemberVideo(
+                    videoItem: videoItem,
+                    bvid: widget.bvid,
+                    onTap: () {
+                      if (!finishRoute(context)) return;
+                      widget.onSelect(videoItem);
+                    },
+                  ),
+                );
+              },
+              itemCount: response.length,
+              itemExtent: _extent,
+            ),
+          ],
+        ),
+      );
 
   Widget _buildUserInfo(MemberInfoModel memberInfoModel) {
     return Padding(

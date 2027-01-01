@@ -7,7 +7,6 @@ import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
@@ -24,6 +23,7 @@ import 'package:pilinarafuture/models_new/history/tab.dart';
 import 'package:pilinarafuture/pages/history/controller.dart';
 import 'package:pilinarafuture/pages/history/widgets/item.dart';
 import 'package:pilinarafuture/presentation/page_tabs.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
@@ -253,33 +253,26 @@ class _HistoryPageState extends State<HistoryPage>
   Widget _buildBody(
     HistoryController model,
     LoadingState<List<HistoryItemModel>?> loadingState,
-  ) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    model.onLoadMore();
-                  }
-                  final item = response[index];
-                  return HistoryItem(
-                    item: item,
-                    ctr: model,
-                    onDelete: () => model.deleteHistory([item]),
-                  );
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: model.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: model.onReload,
-      ),
-    };
-  }
+  ) => resultsSliver(
+    loadingState,
+    onReload: model.onReload,
+    loading: () => gridSkeleton,
+    content: (response) => SliverGrid.builder(
+      gridDelegate: gridDelegate,
+      itemBuilder: (context, index) {
+        if (index == response.length - 1) {
+          model.onLoadMore();
+        }
+        final item = response[index];
+        return HistoryItem(
+          item: item,
+          ctr: model,
+          onDelete: () => model.deleteHistory([item]),
+        );
+      },
+      itemCount: response.length,
+    ),
+  );
 
   PreferredSizeWidget? get _buildPauseTip {
     if (_source.session.paused.value) {

@@ -2,11 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
 import 'package:pilinarafuture/pages/fav/video/controller.dart';
 import 'package:pilinarafuture/pages/fav/video/widgets/item.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -49,44 +49,38 @@ class _FavVideoPageState extends State<FavVideoPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<FavFolderInfo>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (BuildContext context, int index) {
-                  if (index == response.length - 1) {
-                    _favController.onLoadMore();
-                  }
-                  final item = response[index];
-                  String heroTag = Utils.makeHeroTag(item.fid);
-                  return FavVideoItem(
-                    heroTag: heroTag,
-                    item: item,
-                    onTap: () async {
-                      final res = await nav.open(
-                        RouteId.favDetail,
-                        arguments: item,
-                        parameters: {
-                          'heroTag': heroTag,
-                          'mediaId': item.id.toString(),
-                        },
-                      );
-                      if (res == true) {
-                        _favController.removeRows((row) => row.id == item.id);
-                      }
-                    },
-                  );
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: _favController.onReload),
-      Failure(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<FavFolderInfo>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _favController.onReload,
-      ),
-    };
-  }
+        loading: () => gridSkeleton,
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (BuildContext context, int index) {
+            if (index == response.length - 1) {
+              _favController.onLoadMore();
+            }
+            final item = response[index];
+            String heroTag = Utils.makeHeroTag(item.fid);
+            return FavVideoItem(
+              heroTag: heroTag,
+              item: item,
+              onTap: () async {
+                final res = await nav.open(
+                  RouteId.favDetail,
+                  arguments: item,
+                  parameters: {
+                    'heroTag': heroTag,
+                    'mediaId': item.id.toString(),
+                  },
+                );
+                if (res == true) {
+                  _favController.removeRows((row) => row.id == item.id);
+                }
+              },
+            );
+          },
+          itemCount: response.length,
+        ),
+      );
 }
