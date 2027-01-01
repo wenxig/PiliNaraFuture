@@ -8,7 +8,7 @@ class EndScreenState {
   EffectCleanup? _fullscreen;
 
   void complete({
-    required Signal<bool> fullscreen,
+    required ReadonlySignal<bool> fullscreen,
     required PlayRepeat repeat,
     required bool stayedPaused,
   }) {

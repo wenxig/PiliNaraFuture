@@ -4970,6 +4970,7 @@
   "performance.op.playUrl": "获取播放地址",
   "performance.op.mediaSource": "媒体选源与准备（含排队）",
   "performance.op.mediaWait": "等待解码器空闲",
+  "performance.op.fullscreen": "全屏切换",
   "performance.op.mediaReopen": "重新打开媒体",
   "performance.op.mediaOpen": "打开媒体指令",
   "performance.op.firstPicture": "视频详情到画面就绪",

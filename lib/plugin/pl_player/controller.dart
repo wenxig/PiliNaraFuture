@@ -45,6 +45,7 @@ import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/ios_pip.dart';
 import 'package:pilinarafuture/playback/audio_filters.dart';
+import 'package:pilinarafuture/playback/fullscreen.dart';
 import 'package:pilinarafuture/playback/listeners.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
@@ -160,7 +161,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   final Signal<bool> controlsLock = signal(false);
 
-  final Signal<bool> isFullScreen = signal(false);
+  final _presentation = FullscreenSession(
+    observe: appPerformance.begin,
+    onError: (type) {
+      if (kDebugMode) debugPrint('Fullscreen unavailable: $type');
+    },
+  );
+  ReadonlySignal<bool> get isFullScreen => _presentation.fullscreen;
   late final Signal<FullscreenLayout> fullscreenLayout = signal(
     Pref.fullscreenLayout,
   );
@@ -2706,14 +2713,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     controls = !val;
   }
 
-  void _setFullScreen(bool val) {
-    isFullScreen.value = val;
-    updateSubtitleStyle();
-    onFullScreenChanged?.call(val);
-  }
-
   double screenRatio = 0.0;
-  bool isManualFS = true;
+  bool get isManualFS => _presentation.manual;
   late final FullScreenMode mode = Pref.fullScreenMode;
   late final horizontalScreen = Pref.horizontalScreen;
   late final removeSafeArea = Pref.removeSafeArea;
@@ -2750,47 +2751,49 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   // 全屏
-  bool _fsProcessing = false;
   Future<void> triggerFullScreen({
     bool status = true,
     bool inAppFullScreen = false,
     DeviceOrientation? orientation,
     bool isManualFS = true,
-  }) async {
-    if (isDesktopPip) return;
-    if (isFullScreen.value == status) return;
-
-    if (_fsProcessing) return;
-    _fsProcessing = true;
-    this.isManualFS = isManualFS;
-    try {
-      if (status) {
-        if (PlatformUtils.isMobile) {
-          hideSystemBar();
-          await changeOrientation(
-            isVertical: isVertical,
-            orientation: orientation,
-          );
-        } else {
-          enterDesktopFullScreen(inAppFullScreen: inAppFullScreen);
-        }
-      } else {
-        if (PlatformUtils.isMobile) {
-          if (!removeSafeArea) {
-            showSystemBar();
+  }) {
+    if (isDesktopPip) return Future.value();
+    final previous = isFullScreen.peek();
+    final result = _presentation.request(
+      status,
+      manual: isManualFS,
+      apply: () async {
+        if (!PlatformUtils.isMobile) {
+          if (status) {
+            enterDesktopFullScreen(inAppFullScreen: inAppFullScreen);
+          } else {
+            exitDesktopFullScreen();
           }
-          if (orientation == null && mode == .none) {
-            return;
-          }
-          await resetScreenRotation();
-        } else {
-          exitDesktopFullScreen();
+          return;
         }
-      }
-    } finally {
-      _setFullScreen(status);
-      _fsProcessing = false;
+        // Both commands must be sent before yielding. On disposal the host
+        // can then reset rotation and system bars without a late override.
+        final systemBars = status
+            ? hideSystemBar()
+            : removeSafeArea
+            ? null
+            : showSystemBar();
+        final rotation = status
+            ? changeOrientation(
+                isVertical: isVertical,
+                orientation: orientation,
+              )
+            : orientation == null && mode == .none
+            ? null
+            : resetScreenRotation();
+        await Future.wait([?systemBars, ?rotation]);
+      },
+    );
+    if (previous != isFullScreen.peek()) {
+      updateSubtitleStyle();
+      onFullScreenChanged?.call(status);
     }
+    return result;
   }
 
   void addPositionListener(ValueChanged<Duration> listener) {
@@ -3310,7 +3313,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _autoAudioState = AutoAudioOnlyState.idle;
     _audioReopened = false;
     _lastAppLifecycleState = null;
-    // 每次减1，最后销毁
+    _presentation.close();
+    if (PlatformUtils.isDesktop) exitDesktopFullScreen();
     resetScreenRotation();
     cancelLongPressTimer();
     _cancelSpeedLockHintTimer();
@@ -3320,7 +3324,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _playerCount = 0;
     _session.close();
     _endBuffering(Outcome.cancelled);
-    if (removeSafeArea) {
+    if (removeSafeArea || isFullScreen.peek()) {
       showSystemBar();
     }
     danmakuController = null;

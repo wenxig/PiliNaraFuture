@@ -39,6 +39,7 @@ enum Operation {
   mediaSource,
   mediaWait,
   mediaReopen,
+  fullscreen,
   mediaOpen,
   firstPicture,
   buffering,

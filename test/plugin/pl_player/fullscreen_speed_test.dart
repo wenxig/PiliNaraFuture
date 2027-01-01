@@ -12,7 +12,7 @@ import 'package:pilinarafuture/state/signals.dart';
 
 class _Player extends Fake implements PlPlayerController {
   @override
-  final isFullScreen = signal(false);
+  final Signal<bool> isFullScreen = signal(false);
   @override
   final fullscreenLayout = signal(FullscreenLayout.defaults(isMobile: true));
   @override

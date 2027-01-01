@@ -4970,6 +4970,7 @@
   "performance.op.playUrl": "Playback URL requests",
   "performance.op.mediaSource": "Media source preparation (including queue)",
   "performance.op.mediaWait": "Media waiting for decoder",
+  "performance.op.fullscreen": "Fullscreen transition",
   "performance.op.mediaReopen": "Reopen media",
   "performance.op.mediaOpen": "Open media command",
   "performance.op.firstPicture": "Video details to picture ready",
