@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/observability/report.dart';
 
+import '../../tool/performance/video_soak.dart';
 import '../../tool/performance/video_summary.dart';
 
 VideoRow _trace({int frames = 1, bool slow = false, bool legacy = false}) {
@@ -82,7 +84,78 @@ VideoRow _trace({int frames = 1, bool slow = false, bool legacy = false}) {
   return jsonDecode(jsonEncode(data)) as VideoRow;
 }
 
+List<VideoRow> _series() => [
+  for (var pass = 1; pass <= 3; pass++)
+    for (final name
+        in pass.isOdd
+            ? ['real-1000', 'unique-1000']
+            : ['unique-1000', 'real-1000'])
+      {
+        ..._trace(slow: pass == 2),
+        'pass': pass,
+        'sample': name,
+        'afterDisposeRss': 100 * pass + (name == 'real-1000' ? 1 : 2),
+      },
+];
+
 void main() {
+  test('desktop clip order follows sequence numbers and checks duplicates and gaps', () {
+    final dir = Directory.systemTemp.createTempSync('video-pass-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final rows = _series();
+    File file(String name) => File.fromUri(dir.uri.resolve(name));
+    for (final (i, row) in rows.indexed.toList().reversed) {
+      file("atlas-${row['sample']}-000${i + 1}.json")
+          .writeAsStringSync(jsonEncode(row));
+    }
+    expect(readSoak(dir.path), rows);
+    final copy = file('another-0003.json')..writeAsStringSync('{}');
+    expect(() => readSoak(dir.path), throwsFormatException);
+    copy.deleteSync();
+    file('atlas-unique-1000-0003.json').deleteSync();
+    expect(() => readSoak(dir.path), throwsFormatException);
+    final archive = file('clips.json')..writeAsStringSync(jsonEncode(rows));
+    expect(readSoak(archive.path), rows);
+  });
+  test('soak compares whole passes and identifies the last partial block', () {
+    final report = summarizeSoak(_series(), passes: 3, blockSize: 2);
+    expect(report['clips'], 6);
+    expect(report['initialRss'], 12);
+    expect(report['finalRss'], 302);
+    final blocks = report['blocks'] as List<VideoRow>;
+    expect(blocks, hasLength(2));
+    expect(blocks.first['throughPass'], 2);
+    expect(blocks.first['phases']['cold'], {'frames': 4, 'over': 2});
+    expect(blocks.first['afterDisposeRss']['count'], 4);
+    expect(blocks.first['afterDisposeRss']['min'], 101);
+    expect(blocks.first['afterDisposeRss']['max'], 202);
+    expect(blocks.last['fromPass'], 3);
+    expect(blocks.last['afterDisposeRss']['count'], 2);
+    expect(blocks.last['seekToPaintUs']['p95'], 41000);
+  });
+
+  test('soak rejects clipped, reordered, mixed and invalid recordings', () {
+    for (final data in [
+      _series()..removeLast(),
+      _series()..removeRange(4, 6),
+      _series()..first['sample'] = 'unique-1000',
+      _series()..[2]['sample'] = 'real-1000',
+      _series()..[3]['pass'] = 1,
+      _series()..last['complete'] = false,
+      _series()..last['report']['unreportedFrames'] = 1,
+      _series()..first['startRss'] = 0,
+      _series()..last['afterDisposeRss'] = -1,
+      _series()..last['pauseMs'] = 300,
+    ]) {
+      expect(() => summarizeSoak(data, passes: 3), throwsFormatException);
+    }
+    expect(() => summarizeSoak(_series(), passes: 1), throwsFormatException);
+    expect(
+      () => summarizeSoak(_series(), passes: 3, blockSize: 0),
+      throwsFormatException,
+    );
+  });
+
   test('pool actual frames across clips and preserve each peak', () {
     final rows = summarizeVideo([
       _trace(legacy: true),
