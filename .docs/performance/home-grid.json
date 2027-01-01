@@ -1,0 +1,38 @@
+{
+  "host": "Intel macOS, Flutter 3.50.2, debug JIT, widget test",
+  "tree": "Element and RenderObjectElement counts under first VideoCardV, including root",
+  "scroll": "390x600 viewport, two columns of 240 synthetic home cards at 210px + 8px spacing; 50 steps down and back at 120 logical pixels per pump; no network or GPU display.",
+  "order": "Alternate first builder on successive rounds in one test. Each series starts with an excluded warm-up. Samples in microseconds, medianMS of remaining seven in milliseconds.",
+  "previous": {
+    "nodes": 141,
+    "boxes": 71,
+    "samples": [
+      1664119,
+      959070,
+      930021,
+      841653,
+      1052888,
+      778313,
+      712946,
+      788453
+    ],
+    "medianMS": 841.653,
+    "commit": "e52e030084db39cfaf873b7d13c6a57e420e0df0"
+  },
+  "current": {
+    "nodes": 108,
+    "boxes": 47,
+    "samples": [
+      1053140,
+      904938,
+      718956,
+      757785,
+      734078,
+      597180,
+      596871,
+      588760
+    ],
+    "medianMS": 718.956,
+    "commit": "1825812518c483f967edc8b6cca02d04cba14b25"
+  }
+}
