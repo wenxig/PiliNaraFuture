@@ -60,6 +60,25 @@ extension VideoComposer on VideoDetailController {
           return reply.mapSuccess<void>((receipt) {
             savedDanmaku = null;
             final dmid = receipt.dmid;
+            if (dmid != null && dmid > 0) {
+              player.segments
+                  .submissions(id, create: true)
+                  ?.add(
+                    player.videoDanmaku(id, dmid, player.midHash),
+                    positionMs: position,
+                    text: draft.text,
+                    mode: draft.mode,
+                    fontSize: draft.fontSize,
+                    color: colorful
+                        ? 0xffffff
+                        : draft.color.toARGB32() & 0xffffff,
+                    colorful: colorful,
+                  );
+              player.danmakuClock.refresh(player.positionInMilliseconds);
+              return;
+            }
+            // Without a server ID the receipt cannot be matched to a later
+            // segment. Keep the existing one-off echo, without inventing an ID.
             player.danmakuController?.addDanmaku(
               DanmakuContentItem<DanmakuExtra>(
                 draft.text,
@@ -72,9 +91,6 @@ extension VideoComposer on VideoDetailController {
                 isSmall: draft.fontSize == smallDanmakuFontSize,
                 selfSend: true,
                 isColorful: colorful,
-                extra: dmid == null
-                    ? null
-                    : player.videoDanmaku(id, dmid, player.midHash),
               ),
             );
           });

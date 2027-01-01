@@ -41,7 +41,7 @@ final class DanmakuPresenter {
       _ => DanmakuCountPosition.head,
     };
     for (final e in items) {
-      if (e.weight < minWeight ||
+      if ((e.hasWeight() || !e.isSelf) && e.weight < minWeight ||
           !e.isSelf && filter != null && filter.remove(e)) {
         continue;
       }

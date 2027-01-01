@@ -202,7 +202,12 @@ class PlDanmakuController {
       replace: time.replace,
     );
     if (range == null) return null;
-    return (replace: range.replace, items: _head.read(range));
+    final posts = _plPlayerController.segments.submissions(_cid);
+    final items = _head.read(range);
+    return (
+      replace: range.replace,
+      items: posts?.during(items, range) ?? items,
+    );
   }
 
   VideoDanmaku metadataFor(DanmakuElem e) => _plPlayerController.videoDanmaku(

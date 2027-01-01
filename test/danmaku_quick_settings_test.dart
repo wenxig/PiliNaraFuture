@@ -267,8 +267,24 @@ void main() {
     }
 
     expect(player.requests.keys, [1, 0]);
+    final own = player.videoDanmaku(1, 360500, '360500');
+    player.segments
+        .submissions(1, create: true)!
+        .add(
+          own,
+          positionMs: 360500,
+          text: 'new',
+          mode: 1,
+          fontSize: 25,
+          color: 0xffffff,
+          colorful: false,
+        );
+    clock.refresh(0);
+    await tester.pump();
+    expect(visible(), ['new']);
     await reply(1, 360500, 'new');
     expect(visible(), ['new']);
+    expect(canvas.scrollDanmaku.first.single.content.selfSend, isTrue);
     await reply(0, 359100, 'tail');
     expect(visible(), unorderedEquals(['tail', 'new']));
     clock.preview(const Duration(milliseconds: 359900));

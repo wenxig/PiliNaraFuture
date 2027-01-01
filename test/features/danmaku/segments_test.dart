@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/danmaku/application/segments.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/models/danmaku/segment.dart';
 import 'package:pilinarafuture/observability/report.dart';
 import 'package:pilinarafuture/utils/danmaku_density_trend.dart';
@@ -12,6 +14,57 @@ import 'package:pilinarafuture/utils/danmaku_density_trend.dart';
 void main() {
   SegmentResult data(int id) =>
       Success(DmSegMobileReply(elems: [DanmakuElem(idStr: '$id')]));
+  test('confirmed sends overlay a session without entering the archive or crossing account boundaries', () async {
+    var owner = 4;
+    final collected = <String>[];
+    final segment = DanmakuSegments(
+      fetch: (_, _) async => data(1),
+      revision: () => owner,
+      collect: (_, records) => collected.addAll(records.map(danmakuId)),
+    );
+    expect(segment.submissions(1), isNull);
+    final local = segment.submissions(1, create: true)!;
+    VideoDanmaku post(int id, int ms) {
+      final receipt = VideoDanmaku(cid: 1, id: id, mid: 'me', account: owner);
+      local.add(
+        receipt,
+        positionMs: ms,
+        mode: 1,
+        fontSize: 25,
+        text: 'same',
+        color: 0xffffff,
+        colorful: true,
+      );
+      return receipt;
+    }
+
+    final first = post(1, 150);
+    post(2, 50);
+    post(3, 180);
+    post(3, 180);
+    expect(local.revision, 3);
+    final original = await segment.read(1, 0);
+    final remote = [
+      DanmakuElem(idStr: '4', progress: 90, content: 'same'),
+      DanmakuElem(idStr: '5', progress: 150, content: 'same'),
+      ...original.data.elems,
+    ];
+    Iterable<DanmakuElem> during() =>
+        local.during(remote, (startMs: 80, endMs: 150, replace: true));
+    expect(during().map(danmakuId), ['4', '1', '5']);
+    expect(during().elementAt(1).isSelf, isTrue);
+    expect(local.overlay(remote).map(danmakuId), ['2', '1', '3', '4', '5']);
+    expect(collected, ['1']);
+    expect(original.data.elems.single.isSelf, isFalse);
+    first.markRecalled();
+    expect(during().map(danmakuId), ['4', '5']);
+    expect(local.overlay(remote).map(danmakuId), ['2', '3', '4', '5']);
+    expect(segment.submissions(2), isNull);
+    owner++;
+    expect(segment.submissions(1), isNull);
+    segment.close();
+    expect(segment.submissions(1, create: true), isNull);
+  });
   test('segment boundaries are shared by playback, download and density', () {
     const ms = 360000;
     expect(DanmakuSegment.milliseconds, ms);

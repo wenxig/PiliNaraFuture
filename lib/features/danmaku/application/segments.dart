@@ -1,5 +1,6 @@
 import 'package:pilinarafuture/domain/in_flight.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/danmaku/application/submissions.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/observability/report.dart';
 
@@ -27,6 +28,19 @@ final class DanmakuSegments {
   final _pending = InFlight<_Key, SegmentResult>();
   final _recent = <_Key, SegmentResult>{};
   final _retain = <_Key>{};
+  final _submissions = <int, DanmakuSubmissions>{};
+  DanmakuSubmissions? submissions(int cid, {bool create = false}) {
+    if (_closed) return null;
+    _syncOwner(revision());
+    if (!create) return _submissions[cid];
+    return _submissions.putIfAbsent(cid, () {
+      if (_submissions.length == capacity) {
+        _submissions.remove(_submissions.keys.first);
+      }
+      return DanmakuSubmissions();
+    });
+  }
+
   int? _owner;
   bool _closed = false;
 
@@ -35,6 +49,7 @@ final class DanmakuSegments {
     _owner = owner;
     _pending.clear();
     _recent.clear();
+    _submissions.clear();
     _retain.clear();
   }
 
@@ -85,6 +100,7 @@ final class DanmakuSegments {
     _closed = true;
     _pending.clear();
     _recent.clear();
+    _submissions.clear();
     _retain.clear();
   }
 }

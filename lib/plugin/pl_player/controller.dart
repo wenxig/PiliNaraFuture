@@ -1718,6 +1718,7 @@ class PlPlayerController with AudioNormalizationMixin {
     try {
       await player.openMedia(media, play: false);
       if (!load.current) return;
+      if (!isLive) danmakuClock.refresh(positionInMilliseconds);
       if (openTimer != null && identical(this.dataSource, dataSource)) {
         playbackDiagnostics.record(.opened, ms: openTimer.elapsedMilliseconds);
       }

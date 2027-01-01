@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/features/danmaku/application/submissions.dart';
 import 'package:pilinarafuture/features/danmaku/application/window.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
@@ -42,6 +43,13 @@ class _FullState extends State<FullDanmakuPlayback>
   late FullDanmakuScene scene;
   double? _density;
   final clock = _PaintClock();
+  (DanmakuSubmissions?, int?)? _shown;
+  void _replace() {
+    final posted = player.segments.submissions(widget.cid);
+    _shown = (posted, posted?.revision);
+    scene.replace(posted?.overlay(window.items) ?? window.items);
+    clock.redraw();
+  }
 
   late final window = DanmakuWindow(
     cid: widget.cid,
@@ -57,10 +65,7 @@ class _FullState extends State<FullDanmakuPlayback>
     file: widget.file
         ? () => readLocalDanmaku(player.dataSource as FileSource)
         : null,
-    onChange: (records) {
-      scene.replace(records);
-      clock.redraw();
-    },
+    onChange: (_) => _replace(),
     onError: Utils.reportError,
   );
 
@@ -96,6 +101,10 @@ class _FullState extends State<FullDanmakuPlayback>
   }
 
   void _sync(DanmakuTime time) {
+    if (time.replace) {
+      final posts = player.segments.submissions(widget.cid);
+      if (_shown != (posts, posts?.revision)) _replace();
+    }
     elapsed.reset();
     if (time.preview) {
       _running(false);
@@ -152,7 +161,7 @@ class _FullState extends State<FullDanmakuPlayback>
           options.staticDurationInMilliseconds,
         )
         .ceil();
-    if (window.items.isNotEmpty) scene.replace(window.items);
+    _replace();
     if (!initial) window.move(anchor, lifetimeMs: _lifetimeMs);
   }
 
