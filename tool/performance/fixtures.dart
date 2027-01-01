@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/features/live/domain/event.dart';
+
 // Offline deterministic inputs for profile runs and widget contract checks.
 import 'dart:io';
 import 'dart:typed_data';
@@ -93,8 +95,9 @@ class ScrollFixture with DynMixin {
 
   late final Widget body = _create();
   late final LiveRoomController live = LiveRoomController('fixture', 1)
-    ..scrollController = controller
-    ..messages.addAll(List.generate(240, _message));
+    // Offset zero now starts at the bottom. Keep the sequence of messages
+    // encountered while scrolling the same as the original forward list.
+    ..chat.prepend([for (var i = 239; i >= 0; i--) PublicMessage(_message(i))]);
 
   Widget _create() {
     switch (scene) {
@@ -129,7 +132,11 @@ class ScrollFixture with DynMixin {
               CatalogTile(node: fields[i].$1, path: fields[i].$2),
         );
       case Scene.live:
-        return LiveRoomChatPanel(liveRoomController: live, isPP: false);
+        return LiveRoomChatPanel(
+          liveRoomController: live,
+          isPP: false,
+          controller: controller,
+        );
       case Scene.dynamics:
         return SkeletonScope(
           child: GridView.builder(
@@ -144,5 +151,8 @@ class ScrollFixture with DynMixin {
     }
   }
 
-  void dispose() => controller.dispose();
+  void dispose() {
+    if (scene == Scene.live) live.chat.dispose();
+    controller.dispose();
+  }
 }

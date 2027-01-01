@@ -7,9 +7,10 @@ mixin _LiveDataMixin on ViewModel {
   String get heroTag;
   int? ruid;
   int get roomId;
-  late final int mid;
-  late final bool isMainLogin;
-  late final Account heartbeat;
+  int get mid => activeAccounts.main.mid;
+  bool get isMainLogin => activeAccounts.main.isLogin;
+  Account get heartbeat => activeAccounts.heartbeat;
+  int _mainRevision = 0;
   bool get isHeartbeatLogin => heartbeat.isLogin;
 
   DanmakuController<DanmakuExtra>? danmakuController;
@@ -22,15 +23,6 @@ mixin _LiveDataMixin on ViewModel {
   bool? isPlaying;
   String? videoUrl;
   late bool isFullScreen = false;
-
-  @override
-  void initialize() {
-    final mainAccount = activeAccounts.main;
-    heartbeat = activeAccounts.heartbeat;
-    isMainLogin = mainAccount.isLogin;
-    mid = mainAccount.mid;
-    super.initialize();
-  }
 
   @override
   void release() {

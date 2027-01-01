@@ -1,17 +1,19 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveDMStreamMixin
-    on
-        ViewModel,
-        _LiveDMTrimMixin,
-        _LiveSCMixin,
-        _LiveDMMixin,
-        _LiveBlockMixin {
+    on ViewModel, _LiveSCMixin, _LiveDMMixin, _LiveBlockMixin {
   late final _events = RoomEvents(
     lookup: roomSocket,
-    onMessage: _danmakuListener,
-    onError: (error) =>
-        SmartDialog.showToast(tr('tcp.live.showtoast_3e3153c4', [error])),
+    onMessage: RoomDecoder(
+      room: () => roomId,
+      boardRoom: () => roomInfoH5.peek()?.roomInfo?.roomId ?? roomId,
+      blocked: isBlocked,
+      showMedal: () => Pref.showMedal,
+      superChat: () => showSuperChat,
+    ).bind(_deliver),
+    onError: (_) {
+      if (ownsPlayback) SmartDialog.showToast(tr('live.chatUnavailable'));
+    },
   );
 
   late final Signal<String> title = signal('');
@@ -38,195 +40,98 @@ mixin _LiveDMStreamMixin
     },
   );
 
+  bool _chatRequested = false;
+  int _likesRevision = 0;
+  int _watchedRevision = 0;
+  int _titleRevision = 0;
   void startLiveMsgStream() {
     if (!ownsPlayback) return;
+    _chatRequested = true;
     _events.start(
       roomId,
-      prefetch: (current) {
-        if (messages.isNotEmpty) return;
-        prefetchDM(current);
-        if (showSuperChat) getSuperChatMsg(current);
+      prefetch: (current, token) {
+        if (chat.isEmpty) prefetchDM(current, token);
+        if (showSuperChat && superChatMsg.peek().isEmpty) {
+          getSuperChatMsg(current, token);
+        }
       },
     );
   }
 
-  void addDm(dynamic msg, [DanmakuContentItem<DanmakuExtra>? item]) {
-    _trimDm();
-
-    if (plPlayerController.showDanmaku) {
-      if (item != null && plPlayerController.enableShowLiveDanmaku.value) {
-        danmakuController?.addDanmaku(item);
-      }
-      if (autoScroll && !disableAutoScroll.value) {
-        messages.add(msg);
-        scrollToBottom();
-        return;
-      }
-    }
-
-    messages.peek().add(msg);
-  }
-
-  @pragma('vm:notify-debugger-on-exception')
-  void _danmakuListener(RoomEvent obj) {
-    try {
-      // logger.i(' 原始弹幕消息 ======> ${jsonEncode(obj)}');
-      switch (obj['cmd']) {
-        case String cmd when cmd == 'DANMU_MSG' || cmd.startsWith('DANMU_MSG:'):
-          final info = obj['info'];
-          final first = info[0];
-          final content = first[15];
-          final user = content['user'];
-          // final midHash = first[7];
-          final uid = user['uid'] as int;
-          final msg = info[1];
-          if (isBlocked(msg, uid)) {
-            return;
-          }
-          final Map<String, dynamic> extra = jsonDecode(content['extra']);
-          final name = user['base']['name'];
-          BaseEmote? uemote;
-          if (first[13] case Map<String, dynamic> map) {
-            uemote = BaseEmote.fromJson(map);
-          }
-          final checkInfo = info[9];
-          final liveExtra = LiveDanmaku(
-            id: extra['id_str'],
-            mid: uid,
-            dmType: extra['dm_type'],
-            ts: checkInfo['ts'],
-            ct: checkInfo['ct'],
-          );
-          Owner? reply;
-          final replyMid = extra['reply_mid'];
-          if (replyMid != null && replyMid != 0) {
-            reply = Owner(
-              mid: replyMid,
-              name: extra['reply_uname'],
-            );
-          }
-          final message = DanmakuMsg(
-            name: name,
-            text: msg,
-            emots: BaseEmote.parseMap(extra['emots']),
-            uemote: uemote,
-            extra: liveExtra,
-            reply: reply,
-            medalInfo: Pref.showMedal
-                ? UinfoMedal.lightMedal(user['medal'])
-                : null,
-          );
-          addDm(
-            message,
-            DanmakuContentItem(
-              msg,
-              rows: uemote?.url.isNotEmpty == true ? 2 : 1,
-              images: [
-                for (final part in message.images)
-                  (
-                    start: part.start,
-                    end: part.end,
-                    aspectRatio: part.image.aspectRatio,
-                    provider: CachedNetworkImageProvider(part.image.url),
-                  ),
-              ],
-              color: DanmakuOptions.blockColorful
-                  ? Colors.white
-                  : DmUtils.decimalToColor(extra['color']),
-              type: DmUtils.getPosition(extra['mode']),
-              // extra['send_from_me'] is invalid
-              selfSend: isMainLogin && uid == mid,
-              extra: liveExtra,
+  void _deliver(RoomEvent event) {
+    if (!ownsPlayback) return;
+    switch (event) {
+      case PublicMessage(:final message, :final mode, :final color):
+        if (!chat.append(event) ||
+            !plPlayerController.showDanmaku ||
+            !plPlayerController.enableShowLiveDanmaku.value) {
+          return;
+        }
+        danmakuController?.addDanmaku(
+          DanmakuContentItem<DanmakuExtra>(
+            message.text,
+            rows: message.uemote?.url.isNotEmpty == true ? 2 : 1,
+            images: [
+              for (final part in message.images)
+                (
+                  start: part.start,
+                  end: part.end,
+                  aspectRatio: part.image.aspectRatio,
+                  provider: CachedNetworkImageProvider(part.image.url),
+                ),
+            ],
+            color: DanmakuOptions.blockColorful
+                ? Colors.white
+                : DmUtils.decimalToColor(color),
+            type: DmUtils.getPosition(mode),
+            // extra['send_from_me'] is invalid
+            selfSend: isMainLogin && message.extra.mid == mid,
+            extra: message.extra,
+          ),
+        );
+      case PaidMessage(:final item):
+        if (!chat.append(event)) return;
+        if (!superChatMsg.peek().any((old) => old.id == item.id)) {
+          superChatMsg.insert(0, item);
+        }
+        if (!enableFSSC) return;
+        if (PlatformUtils.isAndroid && PiliAndroidHelper.isPipMode) return;
+        if (plPlayerController.showDanmaku &&
+            (isFullScreen || plPlayerController.isDesktopPip)) {
+          fsSC.value = item.copyWith(
+            endTime: math.min(
+              item.endTime,
+              DateTime.now().millisecondsSinceEpoch ~/ 1000 + 10,
             ),
           );
-          break;
-        case 'SUPER_CHAT_MESSAGE' when showSuperChat:
-          final item = SuperChatItem.fromJson(
-            obj['data'],
-            roomId,
-            showMedal: Pref.showMedal,
-          );
-          superChatMsg.insert(0, item);
-          addDm(item);
-          if (!enableFSSC) return;
-          if (PlatformUtils.isAndroid && PiliAndroidHelper.isPipMode) return;
-          if (plPlayerController.showDanmaku &&
-              (isFullScreen || plPlayerController.isDesktopPip)) {
-            fsSC.value = item.copyWith(
-              endTime: math.min(
-                item.endTime,
-                DateTime.now().millisecondsSinceEpoch ~/ 1000 + 10,
-              ),
-            );
-          }
-          break;
-        // case 'SUPER_CHAT_MESSAGE_DELETE' when showSuperChat:
-        //   if (obj['roomid'] == roomId) {
-        //     final ids = obj['data']?['ids'] as List?;
-        //     if (ids != null && ids.isNotEmpty) {
-        //       if (superChatType == .valid) {
-        //         superChatMsg.removeWhere((e) => ids.contains(e.id));
-        //       } else {
-        //         bool? refresh;
-        //         for (final id in ids) {
-        //           if (superChatMsg.firstWhereOrNull((e) => e.id == id)
-        //               case final item?) {
-        //             item.deleted = true;
-        //             refresh ??= true;
-        //           }
-        //         }
-        //         if (refresh ?? false) {
-        //           superChatMsg.refresh();
-        //         }
-        //       }
-        //     }
-        //   }
-        case 'LIKE_INFO_V3_UPDATE':
-          likes.value = obj['data']['click_count'];
-          break;
-        case 'COLLABORATION_LIVE_INFO':
-          viewsRevision++;
-          final data = obj['data'];
-          views.value = [
-            ...RoomBoardData.fromJson(
-              data['show_multi_view'] == 1
-                  ? data['multi_view'] ?? const {}
-                  : const {},
-              RoomBoard.views,
-              roomInfoH5.value?.roomInfo?.roomId ?? roomId,
-            ).entries,
-          ];
-          break;
-        case 'WATCHED_CHANGE':
-          watchedShow.value = obj['data']['text_large'];
-          break;
-        case 'ONLINE_RANK_COUNT':
-          onlineCount.value = NumUtils.numFormat(obj['data']['count']);
-          break;
-        case 'ROOM_CHANGE':
-          title.value = obj['data']['title'];
-          break;
-        case 'MESSAGEBOX_USER_MEDAL_CHANGE':
-          if (isMainLogin && _medals.current) {
-            final json = obj['data']['uinfo_medal'];
-            final updateRuid = json['ruid'];
-            final medalRuid = medal.peek()?.ruid;
-            if (medalRuid == updateRuid ||
-                (medalRuid == null && updateRuid == ruid)) {
-              _readMedal++;
-              medal.value = .fromJson(json);
-            }
-          }
-          break;
-      }
-    } catch (e, s) {
-      if (kDebugMode) {
-        Utils.reportError(e, s);
-      }
+        }
+      case LikesChanged(:final likes):
+        _likesRevision++;
+        this.likes.value = likes;
+      case ViewsChanged(:final rooms):
+        viewsRevision++;
+        views.value = [...rooms];
+      case WatchedChanged(:final text):
+        _watchedRevision++;
+        watchedShow.value = text;
+      case AudienceChanged(:final count):
+        onlineCount.value = NumUtils.numFormat(count);
+      case RoomTitleChanged(:final title):
+        _titleRevision++;
+        this.title.value = title;
+      case MedalChanged(medal: final update):
+        if (isMainLogin &&
+            _medals.current &&
+            update.ruid != null &&
+            update.ruid == (medal.peek()?.ruid ?? ruid)) {
+          _readMedal++;
+          medal.value = update;
+        }
     }
   }
 
   void stopLiveMsgStream() {
+    _chatRequested = false;
     _events.stop();
   }
 }

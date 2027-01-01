@@ -1,8 +1,8 @@
 import 'dart:async' show Timer, StreamSubscription;
-import 'dart:convert' show jsonDecode;
 import 'dart:math' as math;
 
 import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,29 +12,28 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/live/application/medals.dart';
 import 'package:pilinarafuture/features/live/application/messages.dart';
 import 'package:pilinarafuture/features/live/application/tuning.dart';
+import 'package:pilinarafuture/features/live/data/decoder.dart';
 import 'package:pilinarafuture/features/live/data/medals.dart';
 import 'package:pilinarafuture/features/live/data/socket.dart';
 import 'package:pilinarafuture/features/live/domain/event.dart';
 import 'package:pilinarafuture/features/live/domain/room_rules.dart';
 import 'package:pilinarafuture/features/live/domain/variant.dart';
 import 'package:pilinarafuture/features/live/presentation/chat_draft.dart';
+import 'package:pilinarafuture/features/live/presentation/chat_feed.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/super_chat_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
-import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart';
-import 'package:pilinarafuture/models_new/live/live_danmaku/danmaku_msg.dart';
-import 'package:pilinarafuture/models_new/live/live_danmaku/live_emote.dart';
 import 'package:pilinarafuture/models_new/live/live_info_by_user/medal.dart';
 import 'package:pilinarafuture/models_new/live/live_medal_wall/uinfo_medal.dart';
 import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
@@ -67,16 +66,11 @@ part 'package:pilinarafuture/pages/live_room/controller_mixin/block.dart';
 part 'package:pilinarafuture/pages/live_room/controller_mixin/data.dart';
 part 'package:pilinarafuture/pages/live_room/controller_mixin/dm.dart';
 part 'package:pilinarafuture/pages/live_room/controller_mixin/dm_stream.dart';
-part 'package:pilinarafuture/pages/live_room/controller_mixin/dm_trim.dart';
 part 'package:pilinarafuture/pages/live_room/controller_mixin/like.dart';
 part 'package:pilinarafuture/pages/live_room/controller_mixin/medal.dart';
 part 'package:pilinarafuture/pages/live_room/controller_mixin/sc.dart';
 part 'package:pilinarafuture/pages/live_room/controller_mixin/size.dart';
 part 'package:pilinarafuture/pages/live_room/controller_mixin/time.dart';
-
-const int _kMaxChatCount = 500;
-const int _kTrimCount = _kMaxChatCount + 50;
-const int _kSafeTrimIndex = 200;
 
 class LiveRoomController extends ViewModel
     with
@@ -86,7 +80,6 @@ class LiveRoomController extends ViewModel
         _LiveMedalMixin,
         _LiveBlockMixin,
         _LiveDMMixin,
-        _LiveDMTrimMixin,
         _LiveDMStreamMixin,
         _LiveSizeMixin,
         _LiveLikeMixin,
@@ -158,7 +151,10 @@ class LiveRoomController extends ViewModel
   }
 
   void stopService({bool stopTrace = true, bool stopDM = true}) {
-    if (stopTrace) LiveHttp.cancelLiveHeartbeat(owner: _heartbeatOwner);
+    if (stopTrace) {
+      _traceRequested = false;
+      LiveHttp.cancelLiveHeartbeat(owner: _heartbeatOwner);
+    }
     _stopLiveTimeTimer();
     if (stopDM) stopLiveMsgStream();
   }
@@ -179,6 +175,7 @@ class LiveRoomController extends ViewModel
       playOwner: mediaOwner,
     );
     plPlayerController.onNeedsPlayerInit = _needsPlayerInitCallback;
+    if (_needsRoomRefresh) _refreshAccount();
   }
 
   void _unbindNeedsPlayerInitIfOwned() {
@@ -193,6 +190,11 @@ class LiveRoomController extends ViewModel
   @override
   void initialize() {
     super.initialize();
+    _detachRoles = activeAccounts.listenRoles({
+      .main,
+      .heartbeat,
+      .video,
+    }, _rolesChanged);
     claimPlayer();
     if (fromPip) {
       isPortrait.value = plPlayerController.isVertical;
@@ -204,6 +206,51 @@ class LiveRoomController extends ViewModel
     if (heartbeat.isLogin && !Pref.historyPause) {
       VideoHttp.roomEntryAction(roomId: roomId);
     }
+  }
+
+  VoidCallback? _detachRoles;
+  int _playRevision = 0;
+  bool _needsRoomRefresh = false;
+  bool _traceRequested = false;
+
+  void _rolesChanged(Set<AccountType> roles) {
+    if (disposed) return;
+    final main = roles.contains(AccountType.main);
+    final trace = roles.contains(AccountType.heartbeat);
+    if (main || roles.contains(AccountType.video)) {
+      _playRevision++;
+      _tuning.cancel();
+      if (ownsPlayback && !isLoaded.peek()) queryLiveUrl();
+    }
+    if (!main && !trace) return;
+    final restartChat = _chatRequested;
+    stopLiveMsgStream();
+    chat.reset();
+    superChatMsg.clear();
+    fsSC.value = null;
+    if (ownsPlayback) danmakuController?.clear();
+    if (main) {
+      _mainRevision++;
+      _stopLiveLikeTimer();
+      likeClickTime.value = 0;
+      _rules.reset();
+      _resetMedal();
+      chatDraft.reset();
+      relation.value = null;
+      _needsRoomRefresh = true;
+      if (ownsPlayback) _refreshAccount();
+    }
+    if (trace) {
+      LiveHttp.cancelLiveHeartbeat(owner: _heartbeatOwner);
+      if (_traceRequested) _startRoomHeartbeat();
+    }
+    if (restartChat && ownsPlayback) startLiveMsgStream();
+  }
+
+  void _refreshAccount() {
+    _needsRoomRefresh = false;
+    if (isMainLogin && isLoaded.peek()) _fetchBlockRules();
+    queryLiveInfoH5();
   }
 
   Future<void> recoverPlayer({required bool autoplay}) {
@@ -229,9 +276,8 @@ class LiveRoomController extends ViewModel
   }
 
   late final _tuning = RoomTuning(
-    owner: () => ownsPlayback
-        ? (PlPlayerController.ownerRevision, activeAccounts.revision)
-        : null,
+    owner: () =>
+        ownsPlayback ? (PlPlayerController.ownerRevision, _playRevision) : null,
     initial: PlatformUtils.isMobile || PlatformUtils.isLinux
         ? null
         : LiveQuality.fromCode(Pref.liveQuality),
@@ -355,7 +401,9 @@ class LiveRoomController extends ViewModel
   final relation = Signal<int?>(null);
   final viewers = ListSignal(<LiveContributionRankItem>[]);
 
+  int _headerRevision = 0;
   Future<void> _loadHeader(int id, int anchor) async {
+    final header = _headerRevision;
     Future<void> optional(Future<void> Function() load) async {
       try {
         await load();
@@ -367,7 +415,7 @@ class LiveRoomController extends ViewModel
     if (isMainLogin && mid != anchor) {
       optional(() async {
         final result = await activeRelationships.read(anchor);
-        if (disposed) return;
+        if (disposed || header != _headerRevision) return;
         if (result case Success(:final response)) {
           relation.value = response.attribute;
         }
@@ -380,7 +428,7 @@ class LiveRoomController extends ViewModel
         page: 1,
         type: .online_rank,
       );
-      if (disposed) return;
+      if (disposed || header != _headerRevision) return;
       if (result case Success(:final response)) {
         viewers.value = [...response.item?.take(3) ?? const []];
       }
@@ -388,23 +436,30 @@ class LiveRoomController extends ViewModel
     final revision = viewsRevision;
     await optional(() async {
       final result = await LiveHttp.roomBoard(RoomBoard.views, id, anchor);
-      if (!disposed && revision == viewsRevision) {
+      if (!disposed && header == _headerRevision && revision == viewsRevision) {
         views.value = [...result.entries];
       }
     });
   }
 
   Future<void> queryLiveInfoH5() async {
+    final header = ++_headerRevision;
+    final owner = _mainRevision;
+    final before = (_likesRevision, _watchedRevision, _titleRevision);
     final res = await LiveHttp.liveRoomInfoH5(roomId: roomId);
-    if (disposed) return;
+    if (disposed || header != _headerRevision || owner != _mainRevision) return;
     if (res case Success(:final response)) {
       roomInfoH5.value = response;
-      likes.value = response.likes;
+      if (before.$1 == _likesRevision) likes.value = response.likes;
       if (response.roomInfo?.uid case final anchor?) {
         _loadHeader(response.roomInfo?.roomId ?? roomId, anchor);
       }
-      title.value = response.roomInfo?.title ?? '';
-      watchedShow.value = response.watchedShow?.textLarge;
+      if (before.$3 == _titleRevision) {
+        title.value = response.roomInfo?.title ?? '';
+      }
+      if (before.$2 == _watchedRevision) {
+        watchedShow.value = response.watchedShow?.textLarge;
+      }
       mediaSystem?.controls.publish(mediaOwner.roomTrack(response, roomId));
     } else {
       res.toast();
@@ -438,6 +493,7 @@ class LiveRoomController extends ViewModel
   final _heartbeatOwner = Object();
 
   void _startRoomHeartbeat() {
+    _traceRequested = true;
     final upId = ruid;
     if (ownsPlayback && heartbeat.isLogin && upId != null) {
       LiveHttp.startLiveHeartbeat(roomId, upId, owner: _heartbeatOwner);
@@ -446,6 +502,8 @@ class LiveRoomController extends ViewModel
 
   @override
   void release() {
+    _detachRoles?.call();
+    _detachRoles = null;
     onIssue = null;
     onRequestInAppPip = null;
     try {

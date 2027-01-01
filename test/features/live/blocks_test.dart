@@ -10,6 +10,22 @@ import 'package:pilinarafuture/models_new/live/live_info_by_user/shield_info.dar
 import 'package:pilinarafuture/models_new/live/live_info_by_user/shield_user_list.dart';
 
 void main() {
+  test(
+    'same-room account changes invalidate open editors and outstanding reads',
+    () {
+      final rules = RoomRules();
+      rules.beginRead(3)(['old'], [9]);
+      final editor = rules.beginEdit(3);
+      final load = rules.beginRead(3);
+      rules.reset();
+      rules.beginRead(3)(['new'], [2]);
+      load(['late'], [8]);
+      editor(['old'], [9]);
+      expect(rules.blocks('old late', 9), isFalse);
+      expect(rules.blocks('new', 0), isTrue);
+    },
+  );
+
   test('a previous room, a replaced editor and a late read cannot overwrite current rules', () {
     final rules = RoomRules();
     final oldRead = rules.beginRead(1);

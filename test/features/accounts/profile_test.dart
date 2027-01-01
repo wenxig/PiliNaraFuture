@@ -6,6 +6,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/profile.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -55,6 +56,23 @@ void main() {
       expire: (session) async => expired.add(session),
       onFailure: (_) => fail('unexpected failure'),
     );
+  });
+
+  test('role watchers see one complete update and detect replacement with an equal UID', () {
+    final updates = <Set<AccountType>>[];
+    final detach = selection.listenRoles({.main, .heartbeat}, updates.add);
+    selection.apply({.recommend: login('2')}, hasLogin: true);
+    final next = login('13');
+    selection
+      ..apply({.main: next, .heartbeat: next}, hasLogin: true)
+      ..apply({.heartbeat: next}, hasLogin: true)
+      ..apply({.heartbeat: main}, hasLogin: true);
+    detach();
+    selection.apply({.main: main}, hasLogin: true);
+    expect(updates, [
+      {AccountType.main, AccountType.heartbeat},
+      {AccountType.heartbeat},
+    ]);
   });
 
   test(

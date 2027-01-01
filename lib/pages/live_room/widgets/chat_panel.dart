@@ -1,11 +1,9 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/flutter/live_list_view.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
@@ -14,10 +12,11 @@ import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/menu/transition.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/danmaku/presentation/actions.dart';
+import 'package:pilinarafuture/features/live/domain/event.dart';
+import 'package:pilinarafuture/features/live/presentation/chat_list.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_danmaku/danmaku_msg.dart';
-import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/send_danmaku/open.dart';
 import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
@@ -30,15 +29,28 @@ class LiveRoomChatPanel extends StatelessWidget {
     super.key,
     required this.liveRoomController,
     required this.isPP,
+    this.controller,
   });
 
   final LiveRoomController liveRoomController;
   final bool isPP;
-
-  bool get disableAutoScroll => liveRoomController.disableAutoScroll.value;
+  final ScrollController? controller;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LiveChatList(
+    feed: liveRoomController.chat,
+    controller: controller,
+    rowBuilder: _row,
+    physics: platformClampingPhysics,
+    jumpButton: (jump) => ElevatedButton.icon(
+      style: const ButtonStyle(visualDensity: .comfortable),
+      icon: const Icon(Icons.arrow_downward_rounded, size: 20),
+      label: Text(tr('pages.live_room.widgets.chat_panel.text_2fdb6c46')),
+      onPressed: jump,
+    ),
+  );
+
+  Widget _row(BuildContext context, ChatEntry entry) {
     late final bg = isPP
         ? Colors.black.withValues(alpha: 0.4)
         : const Color(0x15FFFFFF);
@@ -47,133 +59,96 @@ class LiveRoomChatPanel extends StatelessWidget {
     late final primary = colorScheme.isDark
         ? colorScheme.primary
         : colorScheme.inversePrimary;
-    return Stack(
-      children: [
-        SignalBuilder(
-          builder: (_) => LiveListView.separated(
-            key: const PageStorageKey(LiveRoomChatPanel),
-            // multiply by 2 to account for separators
-            initialIndex: liveRoomController.trimDmIndex * 2,
-            padding: const .symmetric(horizontal: 16),
-            controller: liveRoomController.scrollController,
-            separatorBuilder: (_, _) => const SizedBox(height: 6),
-            itemCount: liveRoomController.builtLength =
-                liveRoomController.messages.length,
-            physics: platformClampingPhysics,
-            itemBuilder: (_, index) {
-              liveRoomController.chatSimpleIndex = index;
-              final item = liveRoomController.messages[index];
-              if (item is DanmakuMsg) {
-                WidgetSpan? medal;
-                if (item.medalInfo case final medalInfo?) {
-                  try {
-                    medal = WidgetSpan(
-                      child: Padding(
-                        padding: const .only(right: 4),
-                        child: MedalWidget.fromMedalInfo(
-                          medal: medalInfo,
-                          padding: MedalWidget.mediumPadding,
-                        ),
-                      ),
-                    );
-                  } catch (e, s) {
-                    if (kDebugMode) {
-                      Utils.reportError(e, s);
-                    }
-                  }
-                }
-                return Align(
-                  alignment: Alignment.centerLeft,
-                  child: Builder(
-                    builder: (itemContext) {
-                      return Container(
-                        padding: const .symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: bg,
-                          borderRadius: const .all(.circular(14)),
-                        ),
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              if (item.extra.mid == liveRoomController.ruid)
-                                WidgetSpan(
-                                  child: Padding(
-                                    padding: const .only(right: 4),
-                                    child: PBadge(
-                                      text: tr(
-                                        'pages.live_room.widgets.chat_panel.text_a41fab00',
-                                      ),
-                                      isStack: false,
-                                      type: .line_primary,
-                                    ),
-                                  ),
-                                ),
-                              ?medal,
-                              TextSpan(
-                                text: '${item.name}: ',
-                                style: const TextStyle(
-                                  color: nameColor,
-                                  fontSize: 15,
-                                ),
-                                recognizer: item.extra.mid == 0
-                                    ? null
-                                    : (NoDeadlineTapGestureRecognizer()
-                                        ..onTapUp = (e) => _showMsgMenu(
-                                          context,
-                                          itemContext,
-                                          e,
-                                          item,
-                                        )),
+    switch (entry) {
+      case PublicMessage(message: final item):
+        WidgetSpan? medal;
+        if (item.medalInfo case final medalInfo?) {
+          try {
+            medal = WidgetSpan(
+              child: Padding(
+                padding: const .only(right: 4),
+                child: MedalWidget.fromMedalInfo(
+                  medal: medalInfo,
+                  padding: MedalWidget.mediumPadding,
+                ),
+              ),
+            );
+          } catch (e, s) {
+            if (kDebugMode) {
+              Utils.reportError(e, s);
+            }
+          }
+        }
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: LinkBuilder(
+            linkOwner: item,
+            builder: (itemContext, links) {
+              return Container(
+                padding: const .symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: const .all(.circular(14)),
+                ),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      if (item.extra.mid == liveRoomController.ruid)
+                        WidgetSpan(
+                          child: Padding(
+                            padding: const .only(right: 4),
+                            child: PBadge(
+                              text: tr(
+                                'pages.live_room.widgets.chat_panel.text_a41fab00',
                               ),
-                              if (item.reply case final reply?)
-                                TextSpan(
-                                  text: '@${reply.name} ',
-                                  style: TextStyle(
-                                    color: primary,
-                                    fontSize: 15,
-                                  ),
-                                  recognizer: NoDeadlineTapGestureRecognizer()
-                                    ..onTap = () => nav.space(reply.mid),
-                                ),
-                              _buildMsg(item),
-                            ],
+                              isStack: false,
+                              type: .line_primary,
+                            ),
                           ),
                         ),
-                      );
-                    },
+                      ?medal,
+                      TextSpan(
+                        text: '${item.name}: ',
+                        style: const TextStyle(
+                          color: nameColor,
+                          fontSize: 15,
+                        ),
+                        recognizer: item.extra.mid == 0
+                            ? null
+                            : (links.tap()
+                                ..onTapUp = (e) => _showMsgMenu(
+                                  context,
+                                  itemContext,
+                                  e,
+                                  item,
+                                )),
+                      ),
+                      if (item.reply case final reply?)
+                        TextSpan(
+                          text: '@${reply.name} ',
+                          style: TextStyle(
+                            color: primary,
+                            fontSize: 15,
+                          ),
+                          recognizer: links.tap()
+                            ..onTap = () => nav.space(reply.mid),
+                        ),
+                      _buildMsg(item),
+                    ],
                   ),
-                );
-              }
-              if (item is SuperChatItem) {
-                return SuperChatCard(
-                  item: item,
-                  persistentSC: true,
-                  superChatTimeType: liveRoomController.superChatTimeType,
-                  onReport: () => liveRoomController.reportSC(context, item),
-                );
-              }
-              return null;
+                ),
+              );
             },
           ),
-        ),
-        SignalBuilder(
-          builder: (_) => liveRoomController.disableAutoScroll.value
-              ? Positioned(
-                  right: 12,
-                  bottom: 0,
-                  child: ElevatedButton.icon(
-                    style: const ButtonStyle(visualDensity: .comfortable),
-                    icon: const Icon(Icons.arrow_downward_rounded, size: 20),
-                    label: Text(
-                      tr('pages.live_room.widgets.chat_panel.text_2fdb6c46'),
-                    ),
-                    onPressed: liveRoomController.handleJumpToBottom,
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-      ],
-    );
+        );
+      case PaidMessage(:final item):
+        return SuperChatCard(
+          item: item,
+          persistentSC: true,
+          superChatTimeType: liveRoomController.superChatTimeType,
+          onReport: () => liveRoomController.reportSC(context, item),
+        );
+    }
   }
 
   InlineSpan _buildMsg(DanmakuMsg message) {
@@ -224,12 +199,7 @@ class LiveRoomChatPanel extends StatelessWidget {
         details.localPosition.dy +
         renderBox.size.height -
         4; // padding
-    final autoScroll =
-        liveRoomController.autoScroll &&
-        !liveRoomController.disableAutoScroll.value;
-    if (autoScroll) {
-      liveRoomController.autoScroll = false;
-    }
+    final resume = liveRoomController.chat.hold();
     showMorphMenu(
       context: context,
       position: RelativeRect.fromLTRB(dx, dy, dx, 0),
@@ -310,12 +280,6 @@ class LiveRoomChatPanel extends StatelessWidget {
           ),
         ],
       ],
-    ).whenComplete(() {
-      if (autoScroll && context.mounted) {
-        liveRoomController
-          ..autoScroll = true
-          ..scrollToBottom();
-      }
-    });
+    ).whenComplete(resume);
   }
 }

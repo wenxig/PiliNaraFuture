@@ -125,9 +125,11 @@ abstract final class LiveHttp {
   static Future<LoadingState<List<DanmakuMsg>?>> liveRoomDmPrefetch({
     required bool showMedal,
     required Object roomId,
+    CancelToken? cancelToken,
   }) async {
     final res = await biliHttp.get(
       Api.liveRoomDmPrefetch,
+      cancelToken: cancelToken,
       queryParameters: {'roomid': roomId},
       options: Options(
         headers: {
@@ -145,9 +147,11 @@ abstract final class LiveHttp {
 
   static Future<LoadingState<LiveDmInfoData>> liveRoomGetDanmakuToken({
     required Object roomId,
+    CancelToken? cancelToken,
   }) async {
     final res = await biliHttp.get(
       Api.liveRoomDmToken,
+      cancelToken: cancelToken,
       queryParameters: await WbiSign.makSign({
         'id': roomId,
         'web_location': 444.8,
@@ -555,10 +559,12 @@ abstract final class LiveHttp {
 
   @pragma('vm:notify-debugger-on-exception')
   static Future<LoadingState<SuperChatData>> superChatMsg(
-    int roomId,
-  ) async {
+    int roomId, {
+    CancelToken? cancelToken,
+  }) async {
     final res = await biliHttp.get(
       Api.superChatMsg,
+      cancelToken: cancelToken,
       queryParameters: {
         'room_id': roomId,
       },

@@ -28,7 +28,7 @@ void main() {
   test('decode concatenated room messages with complete delivery', () {
     var last = 0;
     var delivered = 0;
-    void receive(RoomEvent message) {
+    void receive(RoomPacket message) {
       final index = message['index'] as int;
       if (index == last + 1) delivered++;
       last = index;

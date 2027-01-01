@@ -24,6 +24,34 @@ final class AccountSelection {
   };
   ValueListenable<int> roleRevision(AccountType type) => _versions[type]!;
 
+  /// Observe a group of roles once per atomic selection, including a new
+  /// login for the same UID. Changes to other roles do not interrupt a session.
+  VoidCallback listenRoles(
+    Set<AccountType> roles,
+    void Function(Set<AccountType>) changed,
+  ) {
+    final prior = {for (final role in roles) role: get(role)};
+    void update() {
+      final delta = <AccountType>{};
+      for (final role in prior.keys) {
+        final current = get(role);
+        if (identical(current, prior[role])) continue;
+        prior[role] = current;
+        delta.add(role);
+      }
+      if (delta.isNotEmpty) changed(delta);
+    }
+
+    for (final role in prior.keys) {
+      roleRevision(role).addListener(update);
+    }
+    return () {
+      for (final role in prior.keys) {
+        roleRevision(role).removeListener(update);
+      }
+    };
+  }
+
   /// New sign-ins (including the same UID) invalidate old editors. Switching
   /// only the playback or history account must leave drafts usable.
   ValueListenable<int> get mainRevision => roleRevision(.main);

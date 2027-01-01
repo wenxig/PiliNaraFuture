@@ -24,13 +24,14 @@ mixin _LiveLikeMixin on ViewModel, _LiveDataMixin {
     final count = likeClickTime.value;
     likeClickTime.value = 0;
     if (!isMainLogin || count == 0) return;
+    final owner = _mainRevision;
     final res = await LiveHttp.liveLikeReport(
       clickTime: count,
       roomId: roomId,
       uid: mid,
       anchorId: roomInfoH5.value?.roomInfo?.uid,
     );
-    if (silent || disposed) return;
+    if (silent || disposed || owner != _mainRevision) return;
     if (res.isSuccess) {
       SmartDialog.showToast(
         tr('pages.live_room.controller_mixin.like.showtoast_1b3f994b'),

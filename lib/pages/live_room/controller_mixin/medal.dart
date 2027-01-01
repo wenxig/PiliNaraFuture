@@ -4,13 +4,13 @@ mixin _LiveMedalMixin on ViewModel, _LiveDataMixin {
   final _ownsMedal = signal(false);
   bool get hasMedal => _ownsMedal.value;
   final medal = Signal<UinfoMedal?>(null);
-  late final MedalSession _medals;
+  MedalSession get _medals => activeMedals;
   int _readMedal = 0;
 
-  @override
-  void initialize() {
-    super.initialize();
-    _medals = activeMedals;
+  void _resetMedal() {
+    _readMedal++;
+    _ownsMedal.value = false;
+    medal.value = null;
   }
 
   Future<bool> getUserMedal() async {
@@ -44,13 +44,18 @@ mixin _LiveMedalMixin on ViewModel, _LiveDataMixin {
     if (!_medals.current || _medals.revision != expected) return;
     _applyMedal(response);
     if (!Pref.autoWearMedal) return;
+    final owner = _mainRevision;
     var candidate = response.lookupV2;
     final anchor = ruid;
     if (candidate == null || candidate.ruid == response.currWearedV2?.ruid) {
       return;
     }
     final target = roomId;
-    bool sameRoom() => !disposed && roomId == target && anchor == ruid;
+    bool sameRoom() =>
+        !disposed &&
+        owner == _mainRevision &&
+        roomId == target &&
+        anchor == ruid;
     if ((candidate.id ?? 0) <= 0) {
       if (anchor == null) return;
       candidate = (await LiveHttp.userMedalInfo(

@@ -46,44 +46,101 @@ abstract final class LivePackets {
   /// length leaves no reliable next boundary so terminate only that batch.
   static bool decode(
     Uint8List bytes,
-    void Function(RoomEvent) emit,
+    void Function(RoomPacket) emit,
     void Function() authenticated,
-  ) => _batch(bytes, emit, authenticated, compressed: false);
+  ) {
+    final batch = LiveBatch(bytes, emit, authenticated)..read();
+    return batch.complete;
+  }
+}
 
-  static bool _batch(
-    Uint8List bytes,
-    void Function(RoomEvent) emit,
-    void Function() authenticated, {
-    required bool compressed,
-  }) {
-    final data = ByteData.sublistView(bytes);
-    var complete = true;
-    for (var offset = 0; offset < bytes.length;) {
-      if (bytes.length - offset < _header) return false;
+/// Reads a websocket frame in bounded steps. Only one nested (decompressed)
+/// frame is legal. The cursor holds bytes, never an expanding list of maps.
+final class LiveBatch {
+  LiveBatch(Uint8List bytes, this.emit, this.authenticated, {this.rejected})
+    : _bytes = bytes,
+      _data = ByteData.sublistView(bytes);
+
+  final void Function(RoomPacket) emit;
+  final void Function() authenticated;
+  final void Function()? rejected;
+  Uint8List _bytes;
+  ByteData _data;
+  int _offset = 0;
+  ({Uint8List bytes, ByteData data, int offset})? _outer;
+  bool complete = true;
+  bool _cancelled = false;
+  bool get pending =>
+      !_cancelled && (_offset < _data.lengthInBytes || _outer != null);
+
+  void cancel() => _cancelled = true;
+
+  void read({int? limit}) {
+    assert(limit == null || limit > 0);
+    var count = 0;
+    while (!_cancelled) {
+      final data = _data;
+      final offset = _offset;
+      if (offset >= data.lengthInBytes) {
+        final outer = _outer;
+        if (outer == null) return;
+        _bytes = outer.bytes;
+        _data = outer.data;
+        _offset = outer.offset;
+        _outer = null;
+        continue;
+      }
+      if (limit != null && count >= limit) return;
+      count++;
+      if (data.lengthInBytes - offset < LivePackets._header) {
+        complete = false;
+        _offset = data.lengthInBytes;
+        continue;
+      }
       final size = data.getUint32(offset);
       final header = data.getUint16(offset + 4);
       final end = offset + size;
-      if (header < _header || size < header || end > bytes.length) return false;
-      final body = offset + header;
-      final version = data.getUint16(offset + 6);
+      if (header < LivePackets._header ||
+          size < header ||
+          end > data.lengthInBytes) {
+        complete = false;
+        _offset = data.lengthInBytes;
+        continue;
+      }
       final operation = data.getUint32(offset + 8);
-      offset = end;
+      final version = data.getUint16(offset + 6);
+      _offset = end;
       if (operation == 3) continue;
-      if (operation == 8) authenticated();
-      if (body == end) continue;
+      final body = offset + header;
+      if (body == end) {
+        if (operation == 8) authenticated();
+        continue;
+      }
+      final bytes = _bytes;
       if (version == 0 || version == 1) {
         Object? value;
         try {
           value = jsonDecode(utf8.decoder.convert(bytes, body, end));
         } on FormatException {
           complete = false;
+          if (operation == 8) rejected?.call();
           continue;
         }
-        if (value is RoomEvent) emit(value);
+        if (operation == 8) {
+          if (value is RoomPacket && value['code'] == 0) {
+            authenticated();
+          } else {
+            complete = false;
+            rejected?.call();
+          }
+        } else if (value is RoomPacket) {
+          emit(value);
+        }
         continue;
       }
-      if (compressed || (version != 2 && version != 3)) {
+      if (_outer != null || (version != 2 && version != 3) || operation == 8) {
         complete = false;
+        if (operation == 8) rejected?.call();
         continue;
       }
       final payload = Uint8List.sublistView(bytes, body, end);
@@ -96,10 +153,10 @@ abstract final class LivePackets {
         complete = false;
         continue;
       }
-      if (!_batch(batch, emit, authenticated, compressed: true)) {
-        complete = false;
-      }
+      _outer = (bytes: _bytes, data: data, offset: end);
+      _bytes = batch;
+      _data = ByteData.sublistView(batch);
+      _offset = 0;
     }
-    return complete;
   }
 }

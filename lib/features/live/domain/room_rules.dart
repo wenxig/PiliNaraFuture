@@ -15,7 +15,9 @@ final class RoomRules {
   bool blocks(String text, Object uid) =>
       _users.contains(uid) || _terms.any(text.contains);
 
-  void _select(int room) {
+  void reset() => _select(null);
+
+  void _select(int? room) {
     if (room == _room) return;
     _room = room;
     _read++;

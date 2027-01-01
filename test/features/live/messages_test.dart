@@ -9,13 +9,18 @@ import 'package:pilinarafuture/observability/performance.dart';
 
 class _Link implements RoomTransport {
   final ready = Completer<void>();
-  late final void Function(RoomEvent) emit;
+  late final void Function(RoomPacket) emit;
+  late void Function() lost;
   int starts = 0;
   int closes = 0;
   @override
   bool get active => ready.isCompleted && closes == 0;
   @override
-  Future<void> connect(void Function(RoomEvent) receive) {
+  Future<void> connect(
+    void Function(RoomPacket) receive,
+    void Function() onLost,
+  ) {
+    lost = onLost;
     emit = receive;
     starts++;
     return ready.future;
@@ -37,7 +42,7 @@ void main() {
     failures = [];
     reads = [];
     feed = RoomEvents(
-      lookup: (_) {
+      lookup: (_, _) {
         final lookup = Completer<_Link?>();
         reads.add(lookup);
         return lookup.future;
@@ -48,12 +53,87 @@ void main() {
   });
   tearDown(() => feed.stop());
 
+  testWidgets(
+    'disconnect retries are bounded, obsolete events ignored and stop cancels recovery',
+    (tester) async {
+      final opened = feed.start(8);
+      final first = _Link()..ready.complete();
+      reads.single.complete(first);
+      await opened;
+      first
+        ..close()
+        ..lost()
+        ..lost();
+      await feed.start(8);
+      expect(reads, hasLength(1));
+      await tester.pump(const Duration(seconds: 1));
+      final second = _Link()..ready.complete();
+      reads.last.complete(second);
+      await tester.pump();
+      first
+        ..emit({'id': 0})
+        ..lost();
+      second
+        ..emit({'id': 1})
+        ..close()
+        ..lost();
+      expect(delivered, [1]);
+      await tester.pump(const Duration(seconds: 3));
+      reads.last.completeError(StateError('unreachable'));
+      await tester.pump(const Duration(seconds: 8));
+      expect(reads, hasLength(4));
+      reads.last.complete(null);
+      await tester.pump();
+      expect(failures.single, isStateError);
+      await tester.pump(const Duration(minutes: 2));
+      expect(reads, hasLength(4));
+      final again = feed.start(8);
+      final last = _Link()..ready.complete();
+      reads.last.complete(last);
+      await again;
+      last
+        ..close()
+        ..lost();
+      feed.stop();
+      await tester.pump(const Duration(minutes: 1));
+      expect(reads, hasLength(5));
+    },
+  );
+
+  testWidgets(
+    'a minute of service replenishes recovery without repeating prefetch',
+    (tester) async {
+      final cancelled = <bool Function()>[];
+      final opened = feed.start(
+        8,
+        prefetch: (current, token) => cancelled.add(() => token.isCancelled),
+      );
+      var last = _Link()..ready.complete();
+      reads.single.complete(last);
+      await opened;
+      for (var i = 0; i < 5; i++) {
+        last
+          ..close()
+          ..lost();
+        await tester.pump(const Duration(seconds: 1));
+        expect(reads, hasLength(i + 2));
+        last = _Link()..ready.complete();
+        reads.last.complete(last);
+        await tester.pump(const Duration(minutes: 1));
+      }
+      expect(cancelled.single(), isFalse);
+      feed.stop();
+      expect(cancelled.single(), isTrue);
+      expect(failures, isEmpty);
+    },
+  );
+
   test(
     'stop before token and A to B to A cannot open an abandoned socket',
     () async {
       appPerformance.start();
       late bool Function() current;
-      final a = feed.start(1, prefetch: (check) => current = check);
+      final a = feed.start(1, prefetch: (check, _) => current = check);
       expect(current(), isTrue);
       expect(identical(feed.start(1), a), isTrue);
       final b = feed.start(2);

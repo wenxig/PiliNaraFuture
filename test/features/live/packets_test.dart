@@ -4,24 +4,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:pilinarafuture/features/live/data/packets.dart';
+import 'packet.dart';
 
-Uint8List packet(
-  List<int> body, {
-  int version = 0,
-  int op = 5,
-  int header = 16,
-}) {
-  final bytes = Uint8List(body.length + header);
-  ByteData.sublistView(bytes)
-    ..setUint32(0, bytes.length)
-    ..setUint16(4, header)
-    ..setUint16(6, version)
-    ..setUint32(8, op)
-    ..setUint32(12, 1);
-  bytes.setAll(header, body);
-  return bytes;
-}
+import 'package:pilinarafuture/features/live/data/packets.dart';
 
 void main() {
   final first = packet(utf8.encode('{"id":1}'));
@@ -119,6 +104,45 @@ void main() {
       expect(ids, isEmpty);
     },
   );
+
+  test(
+    'a cursor resumes inside a compressed batch, even after malformed input',
+    () {
+      final delivered = <int>[];
+      final bytes = Uint8List.fromList([
+        ...first,
+        ...packet(
+          zlib.encode([
+            ...first,
+            ...packet([0xff]),
+            ...second,
+          ]),
+          version: 2,
+        ),
+        ...first,
+      ]);
+      final batch = LiveBatch(bytes, (msg) => delivered.add(msg['id']), () {})
+        ..read(limit: 3);
+      expect(delivered, [1, 1]);
+      expect(batch.pending, isTrue);
+      batch.read(limit: 1);
+      expect(batch.complete, isFalse);
+      batch.read(limit: 2);
+      expect(batch.pending, isFalse);
+      expect(delivered, [1, 1, 2, 1]);
+    },
+  );
+  test('reject malformed or unsuccessful subscription acknowledgements', () {
+    for (final text in ['x', 'null', '{}', '{"code":-1}']) {
+      expect(decode(packet(utf8.encode(text), op: 8)), isFalse);
+    }
+    expect(ready, 0);
+    expect(
+      decode(packet(utf8.encode('{"code":0}'), op: 8, version: 1)),
+      isTrue,
+    );
+    expect(ready, 1);
+  });
 
   test('large batches keep constant call depth', () {
     final bytes = Uint8List(first.length * 20000);

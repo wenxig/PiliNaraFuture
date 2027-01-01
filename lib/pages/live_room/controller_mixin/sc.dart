@@ -22,11 +22,17 @@ mixin _LiveSCMixin on ViewModel, _LiveDataMixin {
     super.initialize();
   }
 
-  Future<void> getSuperChatMsg(bool Function() current) async {
-    final res = await LiveHttp.superChatMsg(roomId);
+  Future<void> getSuperChatMsg(
+    bool Function() current,
+    CancelToken token,
+  ) async {
+    final res = await LiveHttp.superChatMsg(roomId, cancelToken: token);
     if (disposed || !current()) return;
     if (res.dataOrNull?.list case final list? when list.isNotEmpty) {
-      superChatMsg.addAll(list);
+      final known = {for (final item in superChatMsg.peek()) item.id};
+      superChatMsg.addAll(
+        list.where((item) => item.id <= 0 || known.add(item.id)),
+      );
     }
   }
 

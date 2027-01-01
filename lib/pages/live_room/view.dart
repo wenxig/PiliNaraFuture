@@ -31,6 +31,8 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/live/domain/event.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/features/player/presentation/overlay.dart';
 import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
@@ -213,6 +215,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     plPlayerController = liveController.plPlayerController
       ..addStatusListener(playerListener);
     _detach = liveController.retain();
+    activeAccounts.mainRevision.addListener(_performUpdate);
     // Acquire the room reference before a restored window can unmount.
     if (isReturningFromPip) {
       if (liveMiniPlayer.transition.phase == PipPhase.restoring) {
@@ -380,6 +383,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     if (liveController.onRequestInAppPip == _enterLivePipManually) {
       liveController.onRequestInAppPip = null;
     }
+    activeAccounts.mainRevision.removeListener(_performUpdate);
     _detach();
     super.dispose();
   }
@@ -390,11 +394,12 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     if (plPlayerController.visible = state == .resumed) {
       if (!plPlayerController.showDanmaku) {
         liveController
-          ..refreshMsgIfNeeded()
+          ..chat.hidden = false
           ..startService(startTrace: false, startDM: false);
         plPlayerController.showDanmaku = true;
       }
     } else if (state == .paused) {
+      liveController.chat.hidden = true;
       liveController.stopService(stopTrace: false, stopDM: false);
       plPlayerController
         ..showDanmaku = false
@@ -519,7 +524,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   final item = previewSuperChat();
                   liveController
                     ..fsSC.value = item
-                    ..addDm(item);
+                    ..chat.append(PaidMessage(item));
                 },
                 child: Text(tr('pages.live_room.view.text_fd6be576')),
               ),
