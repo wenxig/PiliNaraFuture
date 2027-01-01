@@ -1,8 +1,37 @@
 import '../tool/check_architecture.dart';
+import '../tool/contracts/motion.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'check shared motion entry points and inventory custom gesture regions',
+    () {
+      final audit = MotionAudit();
+      Source('pages/example.dart', '''
+      void build() {
+        showDialog<int>(context:context);
+        m.showModalBottomSheet(context:context);
+        final route = new DialogRoute<String>();
+        const AnimatedSize();
+        // showDialog(context:context);
+        const PressTarget(onTap:action,child:Text("action"));
+        showAppDialog(context:context);
+        GestureDetector(onHorizontalDragStart:start);
+        GestureDetector(onTap:toggle,onDoubleTap:zoom);
+      }
+    ''', motion: audit);
+      Source(
+        'design/motion/modal.dart',
+        'void open() => showDialog();',
+        motion: audit,
+      );
+      expect(audit.violations, hasLength(4));
+      expect(audit.counts, {'PressTarget': 1, 'showAppDialog': 1});
+      expect(audit.manualTaps['pages/example.dart'], hasLength(1));
+    },
+  );
+
   test('the design system accepts values and callbacks but no feature or storage implementations', () {
     final graph = Architecture({
       'design/icon.dart': Source('design/icon.dart', '''

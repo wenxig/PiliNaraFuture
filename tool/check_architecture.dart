@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'contracts/api.dart';
+import 'contracts/motion.dart';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -12,9 +13,10 @@ const _prefix = 'package:pilinarafuture/';
 /// Count distinct file pairs, not individual show/hide clauses. Include every
 /// conditional target so an import used only on Web cannot bypass the check.
 final class Source {
-  Source(String path, String content, {ApiAudit? audit}) {
+  Source(String path, String content, {ApiAudit? audit, MotionAudit? motion}) {
     final unit = parseString(content: content, path: path).unit;
     audit?.add(path, unit);
+    motion?.add(path, unit);
     final base = Uri.parse('$_prefix$path');
     void add(StringLiteral literal, String reason) {
       final uri = base.resolve(literal.stringValue!).toString();
@@ -319,19 +321,30 @@ void main(List<String> args) {
           .toList()
         ..sort();
   final audit = ApiAudit(File('tool/contracts/bilibili.tsv').readAsLinesSync());
+  final motion = MotionAudit();
   final app = Architecture({
     for (final file in files)
-      file: Source(file, File('lib/$file').readAsStringSync(), audit: audit),
+      file: Source(
+        file,
+        File('lib/$file').readAsStringSync(),
+        audit: audit,
+        motion: motion,
+      ),
   });
   final output = File(args.isEmpty ? 'build/architecture.json' : args.single);
   output.parent.createSync(recursive: true);
-  output.writeAsStringSync(jsonEncode(app.report()));
+  output.writeAsStringSync(
+    jsonEncode({...app.report(), 'motion': motion.report()}),
+  );
   stdout.writeln(
     '${files.length} files, ${app.mutual.length} mutual pairs, '
     'cyclic components ${app.cycles.map((c) => c.length).join(", ")}',
   );
   stdout.writeln(output.path);
-  for (final violation in app.violations.followedBy(audit.violations)) {
+  for (final violation
+      in app.violations
+          .followedBy(audit.violations)
+          .followedBy(motion.violations)) {
     stderr.writeln(violation);
     exitCode = 1;
   }
