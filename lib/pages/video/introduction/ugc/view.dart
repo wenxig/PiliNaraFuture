@@ -496,9 +496,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             builder: (_) => ActionItem(
               icon: const Icon(FontAwesomeIcons.thumbsDown),
               selectIcon: const Icon(FontAwesomeIcons.solidThumbsDown),
-              onTap: () => introController.handleAction(
-                introController.actionDislikeVideo,
-              ),
+              onTap: introController.actionDislikeVideo,
               selectStatus: introController.hasDislike.value,
               semanticsLabel: tr(
                 'pages.video.introduction.ugc.view.semanticslabel_85b73b13',
@@ -529,8 +527,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             builder: (_) => ActionItem(
               icon: const Icon(FontAwesomeIcons.clock),
               selectIcon: const Icon(FontAwesomeIcons.solidClock),
-              onTap: () =>
-                  introController.handleAction(introController.viewLater),
+              onTap: introController.viewLater,
               selectStatus: introController.hasLater.value,
               semanticsLabel: tr(
                 'pages.video.introduction.ugc.view.semanticslabel_d2f25a68',
@@ -1050,9 +1047,11 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     child: PressTarget(
       behavior: .opaque,
       onTap: () async {
+        final current = introController.requests.begin(.summary);
         if (introController.aiConclusionResult == null) {
           await introController.aiConclusion();
         }
+        if (!mounted || !current()) return;
         if (introController.aiConclusionResult case AiConclusionResult(
           :final summary,
           :final outline,

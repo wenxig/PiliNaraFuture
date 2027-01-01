@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/action_scope.dart';
 import 'package:pilinarafuture/domain/latest_intent.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -18,6 +19,7 @@ import 'package:pilinarafuture/features/video/domain/directory.dart';
 import 'package:pilinarafuture/features/video/domain/episode_path.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
+import 'package:pilinarafuture/features/video/presentation/summary.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/member.dart';
@@ -44,6 +46,8 @@ import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
+enum _Details { member, following, relation }
+
 class UgcIntroController extends CommonIntroController with ReloadMixin {
   UgcIntroController(super.videoDetailCtr);
 
@@ -60,6 +64,11 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   Signal<bool> get hasDislike => reactions.disliked;
   // Switching parts preserves the upload's reactions. Returning to the
   // same upload after a different video starts a new interaction session.
+  late final _details = ActionScope<_Details>(
+    () => disposed || reactionOwner == null
+        ? null
+        : (reactionOwner, activeAccounts.revision),
+  );
   int _upload = 0;
   bool _awaitingUpload = false;
   @override
@@ -118,10 +127,16 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   Future<void> queryVideoIntro() async {
     if (disposed) return;
     final active = _introRequest.begin();
+    final session = activeAccounts.revision;
     final video = bvid;
     queryVideoTags();
     final res = await VideoHttp.videoIntro(bvid: video);
-    if (disposed || !active() || bvid != video) return;
+    if (disposed ||
+        !active() ||
+        bvid != video ||
+        session != activeAccounts.revision) {
+      return;
+    }
     if (res case Success(:final response)) {
       if (response.redirectUrl != null &&
           videoDetailCtr.epId == null &&
@@ -140,18 +155,18 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       _directory.value = updated;
       status.value = true;
       // UGC 开播 / 切稿件：按作者注入 effective 默认倍速（幂等，可与 playerInit 重复调用）
-      unawaited(
-        videoDetailCtr.plPlayerController.applyAuthorDefaultSpeed(
-          response.owner?.mid,
-        ),
-      );
-      try {
-        if (videoDetailCtr.cover.value.isEmpty ||
-            (videoDetailCtr.videoUrl.isNullOrEmpty &&
-                !videoDetailCtr.isQuerying)) {
-          videoDetailCtr.cover.value = response.pic ?? '';
-        }
-      } catch (_) {}
+      if (videoDetailCtr.ownsPlayback) {
+        unawaited(
+          videoDetailCtr.plPlayerController.applyAuthorDefaultSpeed(
+            response.owner?.mid,
+          ),
+        );
+      }
+      if (videoDetailCtr.cover.value.isEmpty ||
+          (videoDetailCtr.videoUrl.isNullOrEmpty &&
+              !videoDetailCtr.isQuerying)) {
+        videoDetailCtr.cover.value = response.pic ?? '';
+      }
       if (videoDetailCtr.replies case final replies?) {
         replies
           ..count.value = response.stat?.reply ?? 0
@@ -162,6 +177,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     } else {
       res.toast();
       status.value = false;
+      return;
     }
 
     if (isLogin) {
@@ -194,13 +210,14 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   }
 
   Future<void> queryUserStat(List<Staff>? staff) async {
+    final current = _details.begin(.member);
     if (staff != null && staff.isNotEmpty) {
       final res = await biliHttp.get(
         Api.relations,
         queryParameters: {'fids': staff.map((item) => item.mid).join(',')},
       );
-      if (res.data['code'] == 0) {
-        staffRelations.addAll({'status': true, ...?res.data['data']});
+      if (current() && res.data['code'] == 0) {
+        staffRelations.value = {'status': true, ...?res.data['data']};
       }
     } else {
       final mid = videoDetail.value.owner?.mid;
@@ -208,21 +225,18 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
         return;
       }
       final res = await MemberHttp.memberCardInfo(mid: mid);
-      if (res case Success(:final response)) {
+      if (res case Success(:final response) when current()) {
         userStat.value = response;
       }
     }
   }
 
   Future<void> queryAllStatus() async {
+    final current = _details.begin(.relation);
     final apply = reactions.read();
     final detail = videoDetail.peek();
     final result = await VideoHttp.videoRelation(bvid: bvid);
-    if (disposed ||
-        !identical(detail, videoDetail.peek()) ||
-        detail.bvid != bvid) {
-      return;
-    }
+    if (!current()) return;
     if (result case Success(:final response)) {
       apply((
         liked: response.like ?? false,
@@ -296,12 +310,12 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     if (videoDetail.owner == null || videoDetail.staff?.isNotEmpty == true) {
       return;
     }
-    final res = await activeRelationships.read(videoDetail.owner!.mid!);
-    if (!disposed) {
-      if (res case Success(:final response)
-          when this.videoDetail.value.owner?.mid == videoDetail.owner?.mid) {
-        followStatus.value = response;
-      }
+    final mid = videoDetail.owner?.mid;
+    if (mid == null) return;
+    final current = _details.begin(.following);
+    final res = await activeRelationships.read(mid);
+    if (res case Success(:final response) when current()) {
+      followStatus.value = response;
     }
   }
 
@@ -321,7 +335,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     if (mid == null) {
       return;
     }
-    bool current() => !disposed && this.videoDetail.peek().owner?.mid == mid;
+    final current = _details.begin(.following);
     final status = followStatus.peek();
     if (status.displayAttribute == 128) {
       final result = await activeRelationships.change(mid, .unblock);
@@ -406,14 +420,19 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       if (seekTo != null) {
         videoDetailCtr.defaultST = seekTo;
       }
+      aiConclusionResult = null;
       videoDetailCtr.queryVideoUrl();
 
       if (lastBvid != bvid) {
         _upload++;
         _awaitingUpload = true;
         reactions.reset();
+        videoTags.value = null;
+        followStatus.value = const RelationData();
+        userStat.value = MemberCardInfoData();
+        staffRelations.clear();
         reload = true;
-        aiConclusionResult = null;
+
         videoDetailCtr.clearChat();
 
         if (cover != null && cover.isNotEmpty) {
@@ -426,6 +445,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
         hasLater.value = videoDetailCtr.sourceType == SourceType.watchLater;
         queryVideoIntro();
       } else {
+        queryVideoTags();
         updateIndex();
         if (episode is Part) {
           final videoDetail = this.videoDetail.value;
@@ -541,42 +561,13 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     ),
   );
 
-  // ai总结
-  static Future<AiConclusionResult?> getAiConclusion(
-    String bvid,
-    int cid,
-    int? mid,
-  ) async {
-    if (!activeAccounts.heartbeat.isLogin) {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_14a2c5dc'),
-      );
-      return null;
-    }
-    SmartDialog.showLoading(
-      msg: tr('pages.video.introduction.ugc.controller.msg_fd0fd438'),
-    );
-    final res = await VideoHttp.aiConclusion(bvid: bvid, cid: cid, upMid: mid);
-    SmartDialog.dismiss();
-    if (res case Success(:final response)) {
-      return response.modelResult;
-    } else if (res is Failure && res.code == 1) {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_641c03af'),
-      );
-    } else {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_29ec0194'),
-      );
-    }
-    return null;
-  }
-
-  Future<void> aiConclusion() async {
-    aiConclusionResult = await getAiConclusion(
+  Future<void> aiConclusion() => requests.run(.summary, (current) async {
+    final result = await loadVideoSummary(
       bvid,
-      cid.value,
-      videoDetail.value.owner?.mid,
+      cid.peek(),
+      videoDetail.peek().owner?.mid,
+      active: current,
     );
-  }
+    if (current()) aiConclusionResult = result;
+  });
 }

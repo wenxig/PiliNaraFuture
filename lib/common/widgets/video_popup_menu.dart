@@ -12,6 +12,7 @@ import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/presentation/anonymity.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
+import 'package:pilinarafuture/features/video/presentation/summary.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -20,7 +21,6 @@ import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models/model_video.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
@@ -422,10 +422,11 @@ class VideoPopupMenu extends StatelessWidget {
             tr('common.widgets.video_popup_menu.videocustomaction_9d84b691'),
             const Icon(CustomIcons.ai_circle, size: 16),
             () async {
-              final res = await UgcIntroController.getAiConclusion(
+              final res = await loadVideoSummary(
                 videoItem.bvid!,
                 videoItem.cid!,
                 videoItem.owner.mid,
+                active: () => context.mounted,
               );
               if (res != null && context.mounted) {
                 showAppDialog(

@@ -2458,13 +2458,15 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   // ai总结
   void showAiBottomSheet() {
     final current = videoDetailController;
-    final part = current.cid.peek();
+    final summary = ugcIntroController.aiConclusionResult;
+    if (summary == null) return;
+    final active = current.guardSource();
     videoDetailController.childKey.currentState?.showBottomSheet(
       constraints: const BoxConstraints(),
       (context) => AiConclusionPanel(
-        item: ugcIntroController.aiConclusionResult!,
+        item: summary,
         onSeek: (target) {
-          if (mounted && !current.disposed && current.cid.peek() == part) {
+          if (mounted && active()) {
             current.seekTo(target);
           }
         },

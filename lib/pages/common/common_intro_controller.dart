@@ -5,6 +5,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/action_scope.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -26,6 +27,8 @@ import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
+
+enum IntroRequest { online, tags, watchLater, summary }
 
 abstract class CommonIntroController extends ViewModel
     with TripleMixin, FavMixin {
@@ -49,17 +52,11 @@ abstract class CommonIntroController extends ViewModel
     null,
   );
 
-  bool isProcessing = false;
-  Future<void> handleAction(FutureOr Function() action) async {
-    if (!isProcessing) {
-      isProcessing = true;
-      try {
-        await action();
-      } finally {
-        isProcessing = false;
-      }
-    }
-  }
+  late final requests = ActionScope<IntroRequest>(
+    () => disposed
+        ? null
+        : (videoDetailCtr.sourceRevision, activeAccounts.revision),
+  );
 
   @override
   bool get isLogin => activeAccounts.main.isLogin;
@@ -157,6 +154,7 @@ abstract class CommonIntroController extends ViewModel
   }
 
   void cancelTimer() {
+    requests.invalidate(.online);
     timer?.cancel();
     timer = null;
   }
@@ -166,15 +164,15 @@ abstract class CommonIntroController extends ViewModel
     if (disposed || !_needsOnlineTotal) {
       return;
     }
+    final current = requests.begin(.online);
     final result = await VideoHttp.onlineTotal(
       aid: aid,
       bvid: bvid,
       cid: cid.value,
     );
-    if (!disposed) {
-      if (result case Success(:final response)) {
-        total.value = response;
-      }
+    if (result case Success(:final response)
+        when current() && _needsOnlineTotal) {
+      total.value = response;
     }
   }
 
@@ -219,14 +217,17 @@ abstract class CommonIntroController extends ViewModel
   }
 
   Future<void> queryVideoTags() async {
-    final result = await UserHttp.videoTags(bvid: bvid, cid: cid.value);
-    videoTags.value = result.dataOrNull;
+    if (disposed) return;
+    final current = requests.begin(.tags);
+    final result = await UserHttp.videoTags(bvid: bvid, cid: cid.peek());
+    if (current()) videoTags.value = result.dataOrNull;
   }
 
-  Future<void> viewLater() async {
-    final res = await (hasLater.value
-        ? removeFromWatchLater(aids: aid)
-        : addToWatchLater(bvid: bvid));
-    if (res.isSuccess) hasLater.invert();
-  }
+  Future<void> viewLater() => requests.run(.watchLater, (current) async {
+    final before = hasLater.peek();
+    final res = await (before
+        ? removeFromWatchLater(aids: aid, active: current)
+        : addToWatchLater(bvid: bvid, active: current));
+    if (res.isSuccess && current()) hasLater.value = !before;
+  });
 }

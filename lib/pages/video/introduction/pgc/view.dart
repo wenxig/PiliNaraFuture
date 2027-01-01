@@ -459,8 +459,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
             builder: (_) => ActionItem(
               icon: const Icon(FontAwesomeIcons.clock),
               selectIcon: const Icon(FontAwesomeIcons.solidClock),
-              onTap: () =>
-                  introController.handleAction(introController.viewLater),
+              onTap: introController.viewLater,
               selectStatus: introController.hasLater.value,
               semanticsLabel: tr(
                 'pages.video.introduction.pgc.view.semanticslabel_d2f25a68',
