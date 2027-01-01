@@ -7,6 +7,10 @@ on:
       - 'lib/**'
       - 'hook/**'
       - 'test/**'
+      - 'web/**'
+      - 'packages/tampermonkey/**'
+      - 'packages/web-extension/**'
+      - '.node-version'
       - 'packages/**/*.dart'
       - 'packages/anti_deepseek/rust/**'
       - 'packages/**/pubspec.yaml'
@@ -43,3 +47,13 @@ jobs:
         run: ./tool/check.sh --native
       - name: Run Flutter tests
         run: ./tool/test.sh --no-pub -r expanded
+      - name: Check browser media and networking in Chrome
+        run: >-
+          ./tool/test.sh --no-pub --platform chrome test/web
+          test/http/browser_relay_test.dart test/http/retry_after_test.dart -r expanded
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Check Web and userscript bootstraps and transport
+        run: node --test test/web/*.test.mjs

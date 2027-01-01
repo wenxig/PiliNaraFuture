@@ -16,6 +16,17 @@
 
 轻量引擎的固定编译时间较长，小批量调试继续使用标准模式。依赖、工具链、环境或原生源文件变化后，首次标准运行仍可能触发原生库编译。入口既不修改 SDK 缓存，也不禁用构建钩子。
 
+## 浏览器回归
+
+原生测试无法运行浏览器的媒体元素。客户端检查另用 Chrome 测试浏览器播放、字幕手势、弹幕合并、网址转发与限流时间，再用仓库固定的 Node 版本检查网页和用户脚本的启动与传输。无需下载媒体或登录。
+
+~~~sh
+./tool/test.sh --no-pub --platform chrome test/web test/http/browser_relay_test.dart test/http/retry_after_test.dart -r expanded
+node --test test/web/*.test.mjs
+~~~
+
+当前 Flutter 的 Chrome 测试服务器提供测试目录和包文件，未挂载原生测试的应用资源包。浏览器测试跳过全局中文词表的预读。需要翻译的用例通过测试资源注入词表。原生测试仍会预读并验证全部消息。
+
 ## 评论模型与原生检查
 
 [模型格式、下载行为、原生对照和头像复测](review-models.md)
