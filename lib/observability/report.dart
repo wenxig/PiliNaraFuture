@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// The recording format deliberately has no fields for identifiers, content,
 /// arbitrary labels, request URLs, headers, error text or wall-clock timestamps.
 enum Scene {
@@ -228,7 +230,50 @@ final class FrameSample {
 
 /// Nearest rank. A missing measurement must never appear as a zero latency.
 final class Distribution {
-  Distribution(Iterable<int> data) : _values = data.toList()..sort();
+  Distribution(Iterable<int> data) : this._take(data.toList(growable: false));
+
+  // Only for lists owned exclusively by this report.
+  Distribution._take(List<int> data) : _values = _sort(data);
+
+  /// Most frame intervals fit in two bytes. Count both digits in one pass,
+  /// then stably distribute by the low byte and the high byte. Keep the
+  /// original microseconds for every long frame and operation.
+  static List<int> _sort(List<int> values) {
+    if (values.length < 512) return values..sort();
+    final counts = Uint32List(512);
+    final outliers = <int>[];
+    for (final value in values) {
+      if (value < 0) return values..sort();
+      if (value >= 65536) {
+        if (outliers.length >= values.length ~/ 4) return values..sort();
+        outliers.add(value);
+        continue;
+      }
+      ++counts[value & 255];
+      ++counts[256 + (value >> 8)];
+    }
+    var lo = 0, hi = 0;
+    for (var i = 0; i < 256; i++) {
+      final lowCount = counts[i];
+      final highCount = counts[i + 256];
+      counts[i] = lo;
+      counts[i + 256] = hi;
+      lo += lowCount;
+      hi += highCount;
+    }
+    final scratch = Uint16List(lo);
+    for (final value in values) {
+      if (value < 65536) scratch[counts[value & 255]++] = value;
+    }
+    for (final value in scratch) {
+      values[counts[256 + (value >> 8)]++] = value;
+    }
+    if (outliers.isNotEmpty) {
+      values.setRange(lo, values.length, outliers..sort());
+    }
+    return values;
+  }
+
   final List<int> _values;
   int get count => _values.length;
   int? percentile(int percent) {
@@ -236,8 +281,14 @@ final class Distribution {
     return count == 0 ? null : _values[(count * percent - 1) ~/ 100];
   }
 
-  double? get mean =>
-      count == 0 ? null : _values.reduce((a, b) => a + b) / count;
+  late final double? mean = count == 0 ? null : _sum() / count;
+  int _sum() {
+    var total = 0;
+    for (final value in _values) {
+      total += value;
+    }
+    return total;
+  }
 
   Map<String, num?> toJson() => {
     'count': count,
@@ -250,30 +301,50 @@ final class Distribution {
 }
 
 final class FrameStats {
-  FrameStats(List<FrameSample> samples)
-    : build = Distribution(samples.map((f) => f.buildUs)),
-      raster = Distribution(samples.map((f) => f.rasterUs)),
-      total = Distribution(samples.map((f) => f.totalUs)),
-      misses = _misses(samples),
-      refreshRates = (samples.map((f) => f.hz).toSet().toList()..sort());
+  FrameStats._(
+    this.build,
+    this.raster,
+    this.total,
+    this.misses,
+    this.refreshRates,
+  );
 
-  // Three exclusive buckets. Compute once at export/view time, with each
-  // frame's own refresh rate, without recording another stream of events.
-  static ({int ui, int raster, int both}) _misses(List<FrameSample> samples) {
-    var ui = 0, raster = 0, both = 0;
-    for (final sample in samples) {
+  factory FrameStats(List<FrameSample> samples) {
+    final count = samples.length;
+    final build = List<int>.filled(count, 0);
+    final raster = List<int>.filled(count, 0);
+    final total = List<int>.filled(count, 0);
+    final rates = <double>{};
+    double? previous;
+    // Each frame belongs to at most one bucket at its own refresh rate.
+    var ui = 0, rasterOnly = 0, both = 0;
+    for (var i = 0; i < count; i++) {
+      final sample = samples[i];
+      build[i] = sample.buildUs;
+      raster[i] = sample.rasterUs;
+      total[i] = sample.totalUs;
+      if (sample.hz != previous) {
+        rates.add(sample.hz);
+        previous = sample.hz;
+      }
       switch ((sample.buildOverBudget, sample.rasterOverBudget)) {
         case (true, false):
           ui++;
         case (false, true):
-          raster++;
+          rasterOnly++;
         case (true, true):
           both++;
         case (false, false):
           break;
       }
     }
-    return (ui: ui, raster: raster, both: both);
+    return FrameStats._(
+      Distribution._take(build),
+      Distribution._take(raster),
+      Distribution._take(total),
+      (ui: ui, raster: rasterOnly, both: both),
+      List.unmodifiable(rates.toList()..sort()),
+    );
   }
 
   final Distribution build;
@@ -297,16 +368,20 @@ final class FrameStats {
 }
 
 final class OperationStats {
-  OperationStats(List<SpanSample> samples)
-    : duration = Distribution(
-        samples
-            .where((e) => e.outcome == Outcome.success)
-            .map((e) => e.durationUs),
-      ),
-      outcomes = {
-        for (final outcome in Outcome.values)
-          outcome: samples.where((e) => e.outcome == outcome).length,
-      };
+  OperationStats._(this.duration, this.outcomes);
+
+  factory OperationStats(List<SpanSample> samples) {
+    final totals = List<int>.filled(Outcome.values.length, 0);
+    final successes = <int>[];
+    for (final sample in samples) {
+      totals[sample.outcome.index]++;
+      if (sample.outcome == Outcome.success) successes.add(sample.durationUs);
+    }
+    return OperationStats._(
+      Distribution._take(successes),
+      {for (final outcome in Outcome.values) outcome: totals[outcome.index]},
+    );
+  }
 
   final Distribution duration;
   final Map<Outcome, int> outcomes;
@@ -359,20 +434,25 @@ final class PerformanceReport {
   // Keep the five most expensive samples without sorting or copying a trace.
   static List<T> _slowest<T>(Iterable<T> samples, num Function(T) score) {
     final top = <T>[];
+    num? cutoff;
     for (final sample in samples) {
       final value = score(sample);
-      if (top.length == 5 && score(top.last) >= value) continue;
+      if (cutoff != null && cutoff >= value) continue;
       var index = top.length;
       while (index > 0 && score(top[index - 1]) < value) {
         index--;
       }
       top.insert(index, sample);
       if (top.length > 5) top.removeLast();
+      if (top.length == 5) cutoff = score(top.last);
     }
     return List.unmodifiable(top);
   }
 
-  late final scenes = _group(frames, (f) => f.scene, FrameStats.new);
+  late final scenes =
+      frames.isNotEmpty && frames.every((f) => f.scene == frames.first.scene)
+      ? {frames.first.scene: frameStats}
+      : _group(frames, (f) => f.scene, FrameStats.new);
   late final operations = _group(spans, (s) => s.operation, OperationStats.new);
 
   static Map<K, V> _group<T, K, V>(
