@@ -1965,6 +1965,8 @@
   "pages.live.widgets.live_item_app.msg_6b70462d": "Submitting…",
   "pages.live.widgets.live_item_app.showtoast_205dfc7c": "Submitted",
   "pages.live.widgets.live_item_app.text_2cd0f3be": "Cancel",
+  "live.area.signIn": "Sign in again with an app login to save your favorite tags.",
+  "live.area.reorder": "Hold and drag to reorder, tap to remove",
   "pages.live_area.controller.showtoast_c48405ac": "Settings applied",
   "pages.live_area.view.text_05183656": "Edit",
   "pages.live_area.view.text_629f503f": "My top tags  ",

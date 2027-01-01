@@ -1965,6 +1965,8 @@
   "pages.live.widgets.live_item_app.msg_6b70462d": "正在提交",
   "pages.live.widgets.live_item_app.showtoast_205dfc7c": "提交成功",
   "pages.live.widgets.live_item_app.text_2cd0f3be": "取消",
+  "live.area.signIn": "当前账号缺少客户端登录凭证，请重新登录后保存常用标签",
+  "live.area.reorder": "长按拖动排序，点击移除",
   "pages.live_area.controller.showtoast_c48405ac": "设置成功",
   "pages.live_area.view.text_05183656": "编辑",
   "pages.live_area.view.text_629f503f": "我的常用标签  ",

@@ -16,6 +16,7 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -42,6 +43,59 @@ void main() {
     );
   });
   setUp(requests.clear);
+  test(
+    'missing app credentials cannot produce a malformed tag request',
+    () async {
+      final result = await LiveHttp.setLiveFavTag(ids: '5');
+      expect((result as Failure).kind, FailureKind.unavailable);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test('live area order uses the existing signed tag payload', () async {
+    final owner = activeAccounts.main;
+    final actor = LoginAccount(
+      BiliCookieJar.fromJson({'DedeUserID': '17', 'bili_jct': 'test'}),
+      'local-fixture',
+      null,
+      null,
+      'test',
+    );
+    activeAccounts.apply({.main: actor}, hasLogin: true);
+    addTearDown(
+      () => activeAccounts.apply({.main: owner}, hasLogin: owner.isLogin),
+    );
+    body = {
+      'code': 0,
+      'data': {
+        'tags': [
+          {'id': '71'},
+          {'id': 5},
+        ],
+      },
+    };
+    final tags = await LiveHttp.getLiveFavTag();
+    expect(tags.data.map((e) => e.id), ['71', 5]);
+    expect(requests.last.method, 'GET');
+    expect(requests.last.path, Api.getLiveFavTag);
+    expect(requests.last.extra['account'], same(activeAccounts.main));
+    body = {'code': 0};
+    await LiveHttp.setLiveFavTag(ids: '5,71');
+    final write = requests.last;
+    expect(write.method, 'POST');
+    expect(write.path, Api.setLiveFavTag);
+    expect(write.extra['account'], same(activeAccounts.main));
+    expect(write.data['tags'], '5,71');
+    expect(write.data['access_key'], actor.accessKey);
+    expect(write.data['platform'], 'android');
+    expect(write.contentType, Headers.formUrlEncodedContentType);
+    body = {
+      'code': 0,
+      'data': {'list': []},
+    };
+    expect((await LiveHttp.liveAreaList()).data, isEmpty);
+    expect(requests.last.path, Api.liveAreaList);
+  });
 
   test(
     'reply targets retain form fields for both reactions and undo',

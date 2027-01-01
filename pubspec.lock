@@ -894,15 +894,6 @@ packages:
       url: "https://github.com/bggRGjQaUbCoE/flutter_smart_dialog.git"
     source: git
     version: "5.3.1"
-  flutter_sortable_wrap:
-    dependency: "direct main"
-    description:
-      path: "."
-      ref: master
-      resolved-ref: "4c26cbdad3b6efb5625cc5bd5fd0ae2459bf31f7"
-      url: "https://github.com/bggRGjQaUbCoE/flutter_sortable_wrap.git"
-    source: git
-    version: "1.0.6"
   flutter_staggered_grid_view:
     dependency: "direct main"
     description:

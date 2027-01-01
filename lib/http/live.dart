@@ -14,6 +14,7 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models/common/live/live_search_type.dart';
@@ -303,24 +304,31 @@ abstract final class LiveHttp {
     );
   }
 
-  static Future<LoadingState<List<AreaList>?>> liveAreaList() async {
+  static Map<String, dynamic> get _areaParams => {
+    'actionKey': 'appkey',
+    'build': 8430300,
+    'channel': 'master',
+    'version': '8.43.0',
+    'c_locale': 'zh_CN',
+    'device': 'android',
+    'disable_rcmd': 0,
+    'mobi_app': 'android',
+    'platform': 'android',
+    's_locale': 'zh_CN',
+    'statistics': Constants.statisticsApp,
+  };
+
+  static Future<LoadingState<List<AreaList>?>> liveAreaList({
+    CancelToken? cancelToken,
+  }) async {
     final params = {
       'access_key': ?recommend.accessKey,
-      'actionKey': 'appkey',
-      'build': 8430300,
-      'channel': 'master',
-      'version': '8.43.0',
-      'c_locale': 'zh_CN',
-      'device': 'android',
-      'disable_rcmd': 0,
-      'mobi_app': 'android',
-      'platform': 'android',
-      's_locale': 'zh_CN',
-      'statistics': Constants.statisticsApp,
+      ..._areaParams,
     };
     AppSign.appSign(params);
     final res = await biliHttp.get(
       Api.liveAreaList,
+      cancelToken: cancelToken,
       queryParameters: params,
     );
     return res.mapEnvelope(
@@ -330,24 +338,19 @@ abstract final class LiveHttp {
     );
   }
 
-  static Future<LoadingState<List<AreaItem>>> getLiveFavTag() async {
+  static Future<LoadingState<List<AreaItem>>> getLiveFavTag({
+    CancelToken? cancelToken,
+  }) async {
+    final actor = activeAccounts.main;
     final params = {
-      'access_key': ?activeAccounts.main.accessKey,
-      'actionKey': 'appkey',
-      'build': 8430300,
-      'channel': 'master',
-      'version': '8.43.0',
-      'c_locale': 'zh_CN',
-      'device': 'android',
-      'disable_rcmd': 0,
-      'mobi_app': 'android',
-      'platform': 'android',
-      's_locale': 'zh_CN',
-      'statistics': Constants.statisticsApp,
+      'access_key': ?actor.accessKey,
+      ..._areaParams,
     };
     AppSign.appSign(params);
     final res = await biliHttp.get(
       Api.getLiveFavTag,
+      cancelToken: cancelToken,
+      options: Options(extra: {'account': actor}),
       queryParameters: params,
     );
 
@@ -363,26 +366,24 @@ abstract final class LiveHttp {
   static Future<LoadingState<void>> setLiveFavTag({
     required String ids,
   }) async {
+    final actor = activeAccounts.main;
+    final access = actor.accessKey;
+    if (access == null || access.isEmpty) {
+      return Failure(tr('live.area.signIn'), kind: FailureKind.unavailable);
+    }
     final data = {
       'tags': ids,
-      'access_key': activeAccounts.main.accessKey,
-      'actionKey': 'appkey',
-      'build': 8430300,
-      'channel': 'master',
-      'version': '8.43.0',
-      'c_locale': 'zh_CN',
-      'device': 'android',
-      'disable_rcmd': 0,
-      'mobi_app': 'android',
-      'platform': 'android',
-      's_locale': 'zh_CN',
-      'statistics': Constants.statisticsApp,
+      'access_key': access,
+      ..._areaParams,
     };
     AppSign.appSign(data);
     final res = await biliHttp.post(
       Api.setLiveFavTag,
       data: data,
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        extra: {'account': actor},
+      ),
     );
 
     return res.acknowledge();
