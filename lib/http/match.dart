@@ -1,7 +1,7 @@
-import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models_new/match/match_info/contest.dart';
 import 'package:pilinarafuture/models_new/match/match_info/data.dart';
 
@@ -15,7 +15,8 @@ abstract final class MatchHttp {
       },
     );
     return res.mapEnvelope(
-      (body) => MatchInfoData.fromJson(body['data']).contest,
+      (body) =>
+          MatchInfoData.fromJson(body['data'] as Map<String, dynamic>).contest,
     );
   }
 }

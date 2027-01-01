@@ -42,33 +42,35 @@ class DanmakuMsg {
     final user = obj['user'];
     BaseEmote? uemote;
     if ((obj['emoticon']?['emoticon_unique'] as String?)?.isNotEmpty == true) {
-      uemote = BaseEmote.fromJson(obj['emoticon']);
+      uemote = BaseEmote.fromJson(obj['emoticon'] as Map<String, dynamic>);
     }
     final checkInfo = obj['check_info'];
     Owner? reply;
     if (obj['reply'] case final Map<String, dynamic> map) {
-      final replyMid = map['reply_mid'];
+      final replyMid = map['reply_mid'] as int?;
       if (replyMid != null && replyMid != 0) {
         reply = Owner(
           mid: replyMid,
-          name: map['reply_uname'],
+          name: map['reply_uname'] as String?,
         );
       }
     }
     return DanmakuMsg(
-      name: user['base']['name'],
-      text: obj['text'],
+      name: user['base']['name'] as String,
+      text: obj['text'] as String,
       emots: BaseEmote.parseMap(obj['emots']),
       uemote: uemote,
       reply: reply,
       extra: LiveDanmaku(
-        id: obj['id_str'],
-        mid: user['uid'],
-        dmType: obj['dm_type'],
-        ts: checkInfo['ts'],
-        ct: checkInfo['ct'],
+        id: obj['id_str'] as Object,
+        mid: user['uid'] as int,
+        dmType: obj['dm_type'] as int,
+        ts: checkInfo['ts'] as Object,
+        ct: checkInfo['ct'] as Object,
       ),
-      medalInfo: showMedal ? UinfoMedal.lightMedal(user['medal']) : null,
+      medalInfo: showMedal
+          ? UinfoMedal.lightMedal(user['medal'] as Map<String, dynamic>?)
+          : null,
     );
   }
 

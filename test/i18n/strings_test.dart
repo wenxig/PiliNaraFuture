@@ -3,6 +3,7 @@ import 'dart:ui' show Locale;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/i18n/strings.dart';
 
 class _CatalogBundle extends CachingAssetBundle {
@@ -33,7 +34,11 @@ void main() {
             ..sort();
       for (final key in zh.keys) {
         expect((en[key] as String).trim(), isNotEmpty, reason: key.toString());
-        expect(slots(en[key]), slots(zh[key]), reason: key.toString());
+        expect(
+          slots(en[key] as String),
+          slots(zh[key] as String),
+          reason: key.toString(),
+        );
       }
     },
   );

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/coin_log/list.dart';
 
 class CoinLogData {
@@ -6,8 +7,6 @@ class CoinLogData {
   List<CoinLogItem>? list;
 
   factory CoinLogData.fromJson(Map<String, dynamic> json) => CoinLogData(
-    list: (json['list'] as List<dynamic>?)
-        ?.map((e) => CoinLogItem.fromJson(e as Map<String, dynamic>))
-        .toList(),
+    list: json.objects('list', CoinLogItem.fromJson),
   );
 }

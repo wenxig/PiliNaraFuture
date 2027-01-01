@@ -106,7 +106,9 @@ class Codex {
     const auth = 'https://api.openai.com/auth';
     final account =
         claims[auth]?['chatgpt_account_id'] ??
-        _claims(data['id_token'] ?? '')[auth]?['chatgpt_account_id'] ??
+        _claims(
+          data['id_token'] as String? ?? '',
+        )[auth]?['chatgpt_account_id'] ??
         previous?['account'];
     if (access.isEmpty ||
         refresh.isEmpty ||
@@ -132,14 +134,14 @@ class Codex {
         if (raw == null) throw Exception('请在 AI 视频总结设置中登录 Codex');
         final current = jsonDecode(raw) as Map<String, dynamic>;
         if (current['access'] != rejected &&
-            current['expires'] >
+            (current['expires'] as int) >
                 DateTime.now().millisecondsSinceEpoch ~/ 1000 + 60) {
           return current;
         }
         try {
           final next = await _exchange({
             'grant_type': 'refresh_token',
-            'refresh_token': current['refresh'],
+            'refresh_token': current['refresh'] as String,
           }, previous: current);
           await _storage.write(key: _key, value: jsonEncode(next));
           return next;
@@ -185,7 +187,7 @@ class Codex {
         if (e.response?.statusCode != 401 || attempt != 0) rethrow;
         final data = e.response?.data;
         if (data is ResponseBody) await data.stream.listen(null).cancel();
-        session = await _session(rejected: session['access']);
+        session = await _session(rejected: session['access'] as String?);
       }
     }
   }

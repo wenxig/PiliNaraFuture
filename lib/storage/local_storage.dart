@@ -150,7 +150,7 @@ final class LocalStorage {
   }
 
   Future<void> importAllSettings(String data) =>
-      importAllJsonSettings(jsonDecode(data));
+      importAllJsonSettings(jsonDecode(data) as Map<String, dynamic>);
 
   Future<void> importAllJsonSettings(
     Map<String, dynamic> map, {

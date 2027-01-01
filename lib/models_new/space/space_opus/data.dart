@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/space/space_opus/item.dart';
 
 class SpaceOpusData {
@@ -7,8 +8,6 @@ class SpaceOpusData {
 
   SpaceOpusData.fromJson(Map<String, dynamic> json)
     : hasMore = json['has_more'] as bool?,
-      items = (json['items'] as List<dynamic>?)
-          ?.map((e) => SpaceOpusItemModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      items = json.objects('items', SpaceOpusItemModel.fromJson),
       offset = json['offset'] as String?;
 }

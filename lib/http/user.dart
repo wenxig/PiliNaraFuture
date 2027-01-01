@@ -107,7 +107,7 @@ abstract final class UserHttp {
       Api.historyStatus,
       options: Options(extra: {'account': account ?? activeAccounts.history}),
     );
-    return res.mapEnvelope((body) => body['data']);
+    return res.field();
   }
 
   // 清空历史记录
@@ -216,7 +216,7 @@ abstract final class UserHttp {
     );
     return res.mapEnvelope(
       (body) => (body['data'] as List?)
-          ?.map((e) => VideoTagItem.fromJson(e))
+          ?.map((e) => VideoTagItem.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }
@@ -259,7 +259,7 @@ abstract final class UserHttp {
       Api.getCoin,
       options: Options(extra: {'account': account}),
     );
-    return res.mapEnvelope((body) => body['data']?['money']);
+    return res.mapEnvelope((body) => body['data']?['money'] as num?);
   }
 
   static Future<LoadingState<int>> coinTodayExp() async {

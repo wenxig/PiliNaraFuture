@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/user_progress.dart';
 
 class UserStatus {
@@ -10,9 +11,7 @@ class UserStatus {
   });
 
   factory UserStatus.fromJson(Map<String, dynamic> json) => UserStatus(
-    progress: json['progress'] == null
-        ? null
-        : UserProgress.fromJson(json['progress']),
+    progress: json.object('progress', UserProgress.fromJson),
     favored: json['favored'] as int?,
   );
 }

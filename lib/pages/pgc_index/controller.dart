@@ -1,6 +1,8 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/pgc.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/data.dart';
+import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/sort.dart';
+import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/value.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
@@ -23,10 +25,10 @@ final class IndexFilter {
         IndexFilter('order', [
           for (final item in order) (name: item.name ?? '', value: item.field),
         ]),
-      for (final filter in data.filter ?? const [])
+      for (final filter in data.filter ?? const <PgcConditionFilter>[])
         if (filter.field case final String key when key.isNotEmpty)
           IndexFilter(key, [
-            for (final item in filter.values ?? const [])
+            for (final item in filter.values ?? const <PgcConditionValue>[])
               (name: item.name ?? '', value: item.keyword),
           ]),
     ];

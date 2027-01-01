@@ -16,12 +16,10 @@ import 'package:pilinarafuture/presentation/results.dart';
 class DynRepostPage extends StatelessWidget {
   const DynRepostPage({
     super.key,
-    required this.id,
     this.isPortrait = true,
     required this.controller,
   });
 
-  final Object id;
   final bool isPortrait;
   final DynRepostController controller;
 

@@ -154,6 +154,8 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
 
   void _onEdit() {
     final item = controller.dynItem;
+    final id = item.idStr;
+    if (id == null) return;
     List<RichTextItem>? items;
     final moduleDynamic = item.modules.moduleDynamic;
     final desc = moduleDynamic?.desc;
@@ -233,7 +235,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       topic: topic,
       replyOption: replyOption ?? .allow,
       isPrivate: item.modules.moduleAuthor?.badgeText != null,
-      editConfig: (dynId: item.idStr, repostDynId: item.orig?.idStr),
+      editConfig: (dynId: id, repostDynId: item.orig?.idStr),
       onSuccess: () => controller.refreshAfterEdit(item, owner),
     );
   }
@@ -353,13 +355,11 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
             (e) => switch (e) {
               .repost => DynRepostPage(
                 isPortrait: isPortrait,
-                id: controller.dynItem.idStr,
                 controller: _repostController,
               ),
               .reply => reply,
               .like => DynLikePage(
                 isPortrait: isPortrait,
-                id: controller.dynItem.idStr,
                 controller: _likeController,
               ),
             },

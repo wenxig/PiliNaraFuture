@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_pub_search/page_info.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 
@@ -6,10 +7,6 @@ class TopicPubSearchData {
   PageInfo? pageInfo;
 
   TopicPubSearchData.fromJson(Map<String, dynamic> json)
-    : topicItems = (json['topic_items'] as List<dynamic>?)
-          ?.map((e) => TopicItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      pageInfo = json['page_info'] == null
-          ? null
-          : PageInfo.fromJson(json['page_info'] as Map<String, dynamic>);
+    : topicItems = json.objects('topic_items', TopicItem.fromJson),
+      pageInfo = json.object('page_info', PageInfo.fromJson);
 }

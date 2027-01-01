@@ -24,7 +24,7 @@ class MsgSysItem {
       try {
         dynamic json = jsonDecode(content!);
         if (json?['web'] != null) {
-          content = json['web'];
+          content = json['web'] as String?;
         }
       } catch (_) {}
     }

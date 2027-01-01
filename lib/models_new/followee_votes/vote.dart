@@ -19,10 +19,10 @@ class FolloweeVote extends Owner {
   });
 
   factory FolloweeVote.fromJson(Map<String, dynamic> json) => FolloweeVote(
-    mid: json['uid'],
-    name: json['name'],
-    face: json['face'],
-    votes: List<int>.from(json['votes']),
-    ctime: json['ctime'],
+    mid: json['uid'] as int?,
+    name: json['name'] as String,
+    face: json['face'] as String,
+    votes: List<int>.from(json['votes'] as Iterable<Object?>),
+    ctime: json['ctime'] as int,
   );
 }

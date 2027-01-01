@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/article/article_list/stats.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 
@@ -15,7 +16,5 @@ class ArticleListItemModel {
       imageUrls = (json['image_urls'] as List?)?.fromCast(),
       summary = json['summary'] as String?,
       dynIdStr = json['dyn_id_str'] as String?,
-      stats = json['stats'] == null
-          ? null
-          : Stats.fromJson(json['stats'] as Map<String, dynamic>);
+      stats = json.object('stats', Stats.fromJson);
 }

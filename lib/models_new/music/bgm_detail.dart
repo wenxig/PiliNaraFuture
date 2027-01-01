@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 
 class MusicDetail {
@@ -43,34 +44,28 @@ class MusicDetail {
 
   factory MusicDetail.fromJson(Map<String, dynamic> json) {
     return MusicDetail(
-      musicTitle: json["music_title"],
-      originArtist: json["origin_artist"],
-      originArtistList: json["origin_artist_list"],
-      mvAid: json["mv_aid"],
-      mvCid: json["mv_cid"] ?? 0,
-      mvBvid: json["mv_bvid"],
-      mvCover: json["mv_cover"],
-      wishListen: json["wish_listen"],
-      wishCount: json["wish_count"],
-      musicSource: json["music_source"],
-      album: json["album"],
-      artistsList: (json["artists_list"] as List?)
-          ?.map((x) => Artist.fromJson(x))
-          .toList(),
-      listenPv: json["listen_pv"],
+      musicTitle: json["music_title"] as String?,
+      originArtist: json["origin_artist"] as String?,
+      originArtistList: json["origin_artist_list"] as String?,
+      mvAid: json["mv_aid"] as int?,
+      mvCid: json["mv_cid"] as int? ?? 0,
+      mvBvid: json["mv_bvid"] as String?,
+      mvCover: json["mv_cover"] as String?,
+      wishListen: json["wish_listen"] as bool?,
+      wishCount: json["wish_count"] as int?,
+      musicSource: json["music_source"] as String?,
+      album: json["album"] as String?,
+      artistsList: json.objects('artists_list', Artist.fromJson),
+      listenPv: json["listen_pv"] as int?,
       achievement: [
-        ...?json["achievement"],
-        ?json["music_rank"],
-        ?json["recreation_rank"],
+        ...?(json["achievement"] as List<Object?>?)?.cast<String>(),
+        ?json["music_rank"] as String?,
+        ?json["recreation_rank"] as String?,
       ],
-      hotSongHeat: json["hot_song_heat"] == null
-          ? null
-          : HotSongHeat.fromJson(json["hot_song_heat"]),
-      musicComment: json["music_comment"] == null
-          ? null
-          : MusicComment.fromJson(json["music_comment"]),
-      musicRelation: json["music_relation"],
-      musicPublish: json["music_publish"],
+      hotSongHeat: json.object('hot_song_heat', HotSongHeat.fromJson),
+      musicComment: json.object('music_comment', MusicComment.fromJson),
+      musicRelation: json["music_relation"] as int?,
+      musicPublish: json["music_publish"] as String?,
     );
   }
 }
@@ -79,7 +74,7 @@ class Artist extends Owner {
   String? identity;
 
   Artist.fromJson(Map<String, dynamic> json) : super.fromJson(json) {
-    identity = json["identity"];
+    identity = json["identity"] as String?;
   }
 }
 
@@ -94,9 +89,9 @@ class HotSongHeat {
 
   factory HotSongHeat.fromJson(Map<String, dynamic> json) {
     return HotSongHeat(
-      lastHeat: json["last_heat"],
+      lastHeat: json["last_heat"] as int?,
       songHeat: (json["song_heat"] as List?)?.reversed
-          .map((x) => SongHeat.fromJson(x))
+          .map((x) => SongHeat.fromJson(x as Map<String, dynamic>))
           .toList(),
     );
   }
@@ -113,8 +108,8 @@ class SongHeat {
 
   factory SongHeat.fromJson(Map<String, dynamic> json) {
     return SongHeat(
-      date: json["date"],
-      heat: json["heat"],
+      date: json["date"] as int,
+      heat: json["heat"] as int,
     );
   }
 }
@@ -132,9 +127,9 @@ class MusicComment {
 
   factory MusicComment.fromJson(Map<String, dynamic> json) {
     return MusicComment(
-      nums: json["nums"],
-      oid: json["oid"],
-      pageType: json["page_type"],
+      nums: json["nums"] as int?,
+      oid: json["oid"] as int?,
+      pageType: json["page_type"] as int?,
     );
   }
 }

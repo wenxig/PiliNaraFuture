@@ -69,7 +69,10 @@ abstract final class FavHttp {
       },
     );
     return res.mapEnvelope(
-      (body) => FavDetailData.fromJson(body['data'], pageDesc: pageDesc),
+      (body) => FavDetailData.fromJson(
+        body['data'] as Map<String, dynamic>,
+        pageDesc: pageDesc,
+      ),
     );
   }
 
@@ -106,7 +109,10 @@ abstract final class FavHttp {
       },
     );
     return res.mapEnvelope(
-      (body) => SubDetailData.fromJson(body['data'], pageDesc: pageDesc),
+      (body) => SubDetailData.fromJson(
+        body['data'] as Map<String, dynamic>,
+        pageDesc: pageDesc,
+      ),
     );
   }
 
@@ -255,7 +261,7 @@ abstract final class FavHttp {
 
   static List<FavNoteItemModel>? _notes(Map<String, dynamic> body) =>
       (body['data']?['list'] as List?)
-          ?.map((e) => FavNoteItemModel.fromJson(e))
+          ?.map((e) => FavNoteItemModel.fromJson(e as Map<String, dynamic>))
           .toList();
 
   static Future<LoadingState<List<FavNoteItemModel>?>> userNoteList({
@@ -491,7 +497,7 @@ abstract final class FavHttp {
     );
     return res.mapEnvelope(
       (body) => (body['data'] as List?)
-          ?.map((e) => SpaceFavData.fromJson(e))
+          ?.map((e) => SpaceFavData.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }

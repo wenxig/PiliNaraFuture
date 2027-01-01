@@ -30,6 +30,23 @@ const first = Contact(mid: 1, name: '1', avatar: '');
 const second = Contact(mid: 2, name: '2', avatar: '');
 
 void main() {
+  test(
+    'video shares reject missing values and restore numeric legacy identifiers',
+    () {
+      expect(sharedVideo(), isNull);
+      expect(sharedVideo(aid: 'bad', bvid: ''), isNull);
+      expect(sharedVideo(aid: 0), isNull);
+      expect(sharedVideo(aid: -13), isNull);
+      final target = sharedVideo(aid: '170001')!;
+      expect(target.aid, 170001);
+      expect(target.bvid, 'BV17x411w7KC');
+      expect(sharedVideo(aid: 170001), target);
+      expect(sharedVideo(bvid: target.bvid), target);
+      expect(sharedVideo(bvid: 'invalid'), isNull);
+      expect(sharedVideo(bvid: 'invalid', aid: '170001'), target);
+      expect(sharedVideo(bvid: target.bvid, aid: 41), target);
+    },
+  );
   late _Source source;
   late ShareDraft draft;
   setUp(() async {

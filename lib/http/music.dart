@@ -56,7 +56,7 @@ abstract final class MusicHttp {
     );
     return res.mapEnvelope(
       (body) => (body['data']?['list'] as List?)
-          ?.map((i) => BgmRecommend.fromJson(i))
+          ?.map((i) => BgmRecommend.fromJson(i as Map<String, dynamic>))
           .toList(),
     );
   }

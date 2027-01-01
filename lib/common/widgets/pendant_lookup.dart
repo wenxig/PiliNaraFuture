@@ -1,8 +1,9 @@
 import 'dart:async';
 
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
 
 final pendantLookup = PendantLookup(
   batchSize: () => activeAccounts.main.isLogin ? 30 : 1,
@@ -14,7 +15,7 @@ final pendantLookup = PendantLookup(
     }
     final result = await MsgHttp.imUserInfos(uids: ids.join(','));
     return {
-      for (final user in result.dataOrNull ?? const [])
+      for (final user in result.dataOrNull ?? const <ImUserInfosData>[])
         if (user.mid != null) user.mid!: user.pendant?.image,
     };
   },

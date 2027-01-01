@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:encrypt/encrypt.dart';
+import 'package:pointycastle/asymmetric/api.dart' show RSAPublicKey;
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -46,7 +47,7 @@ abstract final class LoginHttp {
     final res = await biliHttp.post(Api.getTVCode, queryParameters: params);
 
     return res.mapEnvelope((body) {
-      final Map<String, dynamic> data = body['data'];
+      final Map<String, dynamic> data = body['data'] as Map<String, dynamic>;
       return (
         authCode: data['auth_code'] as String,
         url: data['url'] as String,
@@ -62,7 +63,10 @@ abstract final class LoginHttp {
     AppSign.appSign(params);
     final res = await biliHttp.post(Api.qrcodePoll, queryParameters: params);
     return res.payload<LoginAccount, Map<String, dynamic>>(
-      (body) => LoginAccount.fromSession(body, body['cookie_info']['cookies']),
+      (body) => LoginAccount.fromSession(
+        body,
+        body['cookie_info']['cookies'] as List<dynamic>,
+      ),
     );
   }
 
@@ -137,7 +141,7 @@ abstract final class LoginHttp {
     String? geeValidate,
     String? recaptchaToken,
   }) async {
-    dynamic publicKey = RSAKeyParser().parse(key);
+    final publicKey = RSAKeyParser().parse(key) as RSAPublicKey;
     String passwordEncrypted = Encrypter(
       RSA(publicKey: publicKey),
     ).encrypt(salt + password).base64;
@@ -196,7 +200,7 @@ abstract final class LoginHttp {
     required Object cid,
     required String key,
   }) async {
-    dynamic publicKey = RSAKeyParser().parse(key);
+    final publicKey = RSAKeyParser().parse(key) as RSAPublicKey;
     Map<String, Object> data = {
       'bili_local_id': deviceId,
       'build': '2001100',
@@ -275,7 +279,7 @@ abstract final class LoginHttp {
           extra: {'account': const NoAccount()},
         ),
       );
-      return isMissingCaptchaConfig(res.data ?? '');
+      return isMissingCaptchaConfig(res.data as String? ?? '');
     } catch (_) {
       // Transport failures do not prove the registration is unavailable.
       return false;

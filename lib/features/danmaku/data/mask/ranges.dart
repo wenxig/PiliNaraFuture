@@ -63,7 +63,7 @@ Future<DanmakuMaskRange> loadMaskRange(
     start,
     end,
     response.headers.value('content-range'),
-    response.data!,
+    response.data! as List<int>,
   );
 }
 

@@ -201,6 +201,6 @@ abstract final class DanmakuHttp {
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    return res.mapEnvelope((body) => body['message']);
+    return res.mapEnvelope((body) => body['message'] as String?);
   }
 }

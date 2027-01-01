@@ -6,11 +6,17 @@ class Avatar extends Owner {
   Vip? vip;
 
   Avatar.fromJson(Map<String, dynamic> json) : super.fromJson(json) {
-    if (json['pendant'] != null) pendant = Pendant.fromJson(json['pendant']);
-    if (json['official_verify'] != null) {
-      officialVerify = BaseOfficialVerify.fromJson(json['official_verify']);
+    if (json['pendant'] != null) {
+      pendant = Pendant.fromJson(json['pendant'] as Map<String, dynamic>);
     }
-    if (json['vip'] != null) vip = Vip.fromJson(json['vip']);
+    if (json['official_verify'] != null) {
+      officialVerify = BaseOfficialVerify.fromJson(
+        json['official_verify'] as Map<String, dynamic>,
+      );
+    }
+    if (json['vip'] != null) {
+      vip = Vip.fromJson(json['vip'] as Map<String, dynamic>);
+    }
   }
 }
 
@@ -34,8 +40,8 @@ class BaseOfficialVerify {
   String? desc;
 
   BaseOfficialVerify.fromJson(Map<String, dynamic> json) {
-    type = json['type'];
-    desc = json['desc'];
+    type = json['type'] as int?;
+    desc = json['desc'] as String?;
   }
 }
 
@@ -45,9 +51,11 @@ class Vip {
   Label? label;
 
   Vip.fromJson(Map<String, dynamic> json) {
-    type = json['type'] ?? json['vipType'];
-    status = json['status'] ?? json['vipStatus'] ?? 0;
-    if (json['label'] != null) label = Label.fromJson(json['label']);
+    type = (json['type'] ?? json['vipType']) as int?;
+    status = (json['status'] ?? json['vipStatus']) as int? ?? 0;
+    if (json['label'] != null) {
+      label = Label.fromJson(json['label'] as Map<String, dynamic>);
+    }
   }
 }
 
@@ -55,6 +63,6 @@ class Label {
   String? text;
 
   Label.fromJson(Map<String, dynamic> json) {
-    text = json['text'];
+    text = json['text'] as String?;
   }
 }

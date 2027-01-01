@@ -53,7 +53,7 @@ abstract final class DynamicsHttp {
       final res = await biliHttp.get(Api.followDynamic, queryParameters: data);
       return res.mapEnvelope(
         (body) => DynamicsDataModel.fromJson(
-          body['data'],
+          body['data'] as Map<String, dynamic>,
           include: visibility.allows,
         ),
         messages: const {4101132: '没有数据'},
@@ -154,7 +154,9 @@ abstract final class DynamicsHttp {
       options: clearCookie ? ReplyHttp.options : null,
     );
     return res.mapEnvelope(
-      (body) => DynamicItemModel.fromJson(body['data']['item']),
+      (body) => DynamicItemModel.fromJson(
+        body['data']['item'] as Map<String, dynamic>,
+      ),
     );
   }
 
@@ -204,7 +206,7 @@ abstract final class DynamicsHttp {
   }
 
   static Future<LoadingState<ArticleViewData>> articleView({
-    required dynamic cvId,
+    required Object cvId,
   }) async {
     final res = await biliHttp.get(
       Api.articleView,
@@ -218,7 +220,7 @@ abstract final class DynamicsHttp {
   }
 
   static Future<LoadingState<DynamicItemModel>> opusDetail({
-    required dynamic opusId,
+    required Object opusId,
   }) async {
     final res = await biliHttp.get(
       Api.opusDetail,
@@ -238,7 +240,9 @@ abstract final class DynamicsHttp {
       queryParameters: {'vote_id': voteId},
     );
     return res.mapEnvelope((body) {
-      final vote = VoteInfo.fromSeparatedJson(body['data']);
+      final vote = VoteInfo.fromSeparatedJson(
+        body['data'] as Map<String, dynamic>,
+      );
       if (vote.voteId == null) throw const Failure('无效的投票id');
       return vote;
     });
@@ -272,7 +276,8 @@ abstract final class DynamicsHttp {
       ),
     );
     return res.mapEnvelope(
-      (body) => VoteInfo.fromJson(body['data']['vote_info']),
+      (body) =>
+          VoteInfo.fromJson(body['data']['vote_info'] as Map<String, dynamic>),
     );
   }
 
@@ -290,13 +295,17 @@ abstract final class DynamicsHttp {
     );
     return res.mapEnvelope((body) {
       final top = body['data']?['top_details'];
-      return top == null ? null : TopDetails.fromJson(top);
+      return top == null
+          ? null
+          : TopDetails.fromJson(top as Map<String, dynamic>);
     });
   }
 
   static TopicCardList? _topicCards(Map<String, dynamic> body) {
     final cards = body['data']?['topic_card_list'];
-    return cards == null ? null : TopicCardList.fromJson(cards);
+    return cards == null
+        ? null
+        : TopicCardList.fromJson(cards as Map<String, dynamic>);
   }
 
   static Future<LoadingState<TopicCardList?>> topicFeed({
@@ -385,7 +394,7 @@ abstract final class DynamicsHttp {
     );
     return res.mapEnvelope(
       (body) => (body['data']?['topic_items'] as List?)
-          ?.map((e) => TopicItem.fromJson(e))
+          ?.map((e) => TopicItem.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }
@@ -400,7 +409,7 @@ abstract final class DynamicsHttp {
     );
     return res.mapEnvelope(
       (body) => (body['data'] as List?)
-          ?.map((e) => OpusPicModel.fromJson(e))
+          ?.map((e) => OpusPicModel.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }
@@ -418,7 +427,8 @@ abstract final class DynamicsHttp {
       },
     );
     return res.mapEnvelope(
-      (body) => DynMentionData.fromJson(body['data']).groups,
+      (body) =>
+          DynMentionData.fromJson(body['data'] as Map<String, dynamic>).groups,
     );
   }
 
@@ -428,7 +438,7 @@ abstract final class DynamicsHttp {
       queryParameters: {'csrf': activeAccounts.main.csrf},
       data: {'vote_info': voteInfo.toJson()},
     );
-    return res.mapEnvelope((body) => body['data']?['vote_id']);
+    return res.mapEnvelope((body) => body['data']?['vote_id'] as int?);
   }
 
   static Future<LoadingState<int?>> updateVote(VoteInfo voteInfo) async {
@@ -437,7 +447,7 @@ abstract final class DynamicsHttp {
       queryParameters: {'csrf': activeAccounts.main.csrf},
       data: {'vote_info': voteInfo.toJson()},
     );
-    return res.mapEnvelope((body) => body['data']?['vote_id']);
+    return res.mapEnvelope((body) => body['data']?['vote_id'] as int?);
   }
 
   static Future<LoadingState<int?>> createReserve({
@@ -457,7 +467,7 @@ abstract final class DynamicsHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    return res.mapEnvelope((body) => body['data']?['sid']);
+    return res.mapEnvelope((body) => body['data']?['sid'] as int?);
   }
 
   static Future<LoadingState<int?>> updateReserve({
@@ -479,7 +489,7 @@ abstract final class DynamicsHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    return res.mapEnvelope((body) => body['data']?['sid']);
+    return res.mapEnvelope((body) => body['data']?['sid'] as int?);
   }
 
   static Future<LoadingState<ReserveInfoData>> reserveInfo({
@@ -508,7 +518,7 @@ abstract final class DynamicsHttp {
     );
     return res.mapEnvelope(
       (body) => (body['data']?['votes'] as List?)
-          ?.map((e) => FolloweeVote.fromJson(e))
+          ?.map((e) => FolloweeVote.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }

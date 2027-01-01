@@ -38,7 +38,9 @@ abstract final class SearchHttp {
       }),
     );
     return res.mapEnvelope(
-      (body) => SearchSuggestModel.fromJson(body['data']['result']),
+      (body) => SearchSuggestModel.fromJson(
+        body['data']['result'] as Map<String, dynamic>,
+      ),
     );
   }
 
@@ -148,7 +150,9 @@ abstract final class SearchHttp {
       final code = res.data['code'] as int?;
       final message = res.data['message'] as String?;
       if (code == 0) {
-        final info = PgcInfoModel.fromJson(res.data['result']);
+        final info = PgcInfoModel.fromJson(
+          res.data['result'] as Map<String, dynamic>,
+        );
         final (episode, _) = info.findEpisode();
         if (episode != null || servers.isEmpty) return Success(info);
       } else if (servers.isEmpty ||
@@ -200,7 +204,10 @@ abstract final class SearchHttp {
       },
     );
     return res.mapEnvelope(
-      (body) => SearchTrendingData.fromJson(body['data'], needsTop: needsTop),
+      (body) => SearchTrendingData.fromJson(
+        body['data'] as Map<String, dynamic>,
+        needsTop: needsTop,
+      ),
     );
   }
 

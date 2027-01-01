@@ -3,6 +3,6 @@ class LiveSecondTag {
   String? sortType;
 
   LiveSecondTag.fromJson(Map<String, dynamic> json)
-    : name = json['name'],
-      sortType = json['sort_type'];
+    : name = json['name'] as String?,
+      sortType = json['sort_type'] as String?;
 }

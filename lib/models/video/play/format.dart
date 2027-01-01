@@ -16,10 +16,10 @@ class FormatItem {
   List<String>? codecs;
 
   FormatItem.fromJson(Map<String, dynamic> json) {
-    quality = json['quality'];
-    format = json['format'];
-    newDesc = json['new_description'];
-    displayDesc = json['display_desc'];
+    quality = json['quality'] as int?;
+    format = json['format'] as String?;
+    newDesc = json['new_description'] as String?;
+    displayDesc = json['display_desc'] as String?;
     codecs = (json['codecs'] as List?)?.fromCast<String>();
   }
 }

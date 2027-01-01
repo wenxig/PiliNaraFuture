@@ -12,10 +12,10 @@ class MemberTagItemModel {
   String? tip;
 
   MemberTagItemModel.fromJson(Map<String, dynamic> json) {
-    count = json['count'];
-    name = json['name'];
-    tagid = json['tagid'];
-    tip = json['tip'];
+    count = json['count'] as int?;
+    name = json['name'] as String?;
+    tagid = json['tagid'] as int?;
+    tip = json['tip'] as String?;
   }
 
   MemberTagItemModel.fromCreate(

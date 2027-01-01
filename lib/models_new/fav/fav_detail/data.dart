@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
 
@@ -9,9 +10,7 @@ class FavDetailData {
   FavDetailData.fromJson(
     Map<String, dynamic> json, {
     bool pageDesc = false,
-  }) : info = json['info'] == null
-           ? null
-           : FavFolderInfo.fromJson(json['info'] as Map<String, dynamic>),
+  }) : info = json.object('info', FavFolderInfo.fromJson),
        medias =
            (pageDesc
                    ? (json['medias'] as List<dynamic>?)?.reversed

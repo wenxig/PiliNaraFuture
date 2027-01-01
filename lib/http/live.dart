@@ -141,7 +141,12 @@ abstract final class LiveHttp {
     );
     return res.mapEnvelope(
       (body) => (body['data']?['room'] as List?)
-          ?.map((e) => DanmakuMsg.fromPrefetch(e, showMedal: showMedal))
+          ?.map(
+            (e) => DanmakuMsg.fromPrefetch(
+              e as Map<String, dynamic>,
+              showMedal: showMedal,
+            ),
+          )
           .toList(),
     );
   }
@@ -171,7 +176,10 @@ abstract final class LiveHttp {
         'room_id': roomId,
       },
     );
-    return res.mapEnvelope((body) => LiveEmoteData.fromJson(body['data']).data);
+    return res.mapEnvelope(
+      (body) =>
+          LiveEmoteData.fromJson(body['data'] as Map<String, dynamic>).data,
+    );
   }
 
   static Future<LoadingState<LiveIndexData>> liveFeedIndex({
@@ -223,7 +231,7 @@ abstract final class LiveHttp {
     );
     return res.mapEnvelope(
       (body) => LiveIndexData.fromJson(
-        body['data'],
+        body['data'] as Map<String, dynamic>,
         visibility: people.visibility,
       ),
     );
@@ -298,7 +306,7 @@ abstract final class LiveHttp {
     );
     return res.mapEnvelope(
       (body) => LiveSecondData.fromJson(
-        body['data'],
+        body['data'] as Map<String, dynamic>,
         visibility: people.visibility,
       ),
     );
@@ -333,7 +341,7 @@ abstract final class LiveHttp {
     );
     return res.mapEnvelope(
       (body) => (body['data']?['list'] as List?)
-          ?.map((e) => AreaList.fromJson(e))
+          ?.map((e) => AreaList.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }
@@ -357,7 +365,7 @@ abstract final class LiveHttp {
     return res.mapEnvelope(
       (body) =>
           (body['data']?['tags'] as List?)
-              ?.map((e) => AreaItem.fromJson(e))
+              ?.map((e) => AreaItem.fromJson(e as Map<String, dynamic>))
               .toList() ??
           <AreaItem>[],
     );
@@ -415,8 +423,9 @@ abstract final class LiveHttp {
       queryParameters: params,
     );
     return res.mapEnvelope(
-      (body) =>
-          (body['data'] as List?)?.map((e) => AreaItem.fromJson(e)).toList(),
+      (body) => (body['data'] as List?)
+          ?.map((e) => AreaItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
   }
 
@@ -572,7 +581,7 @@ abstract final class LiveHttp {
     );
     return res.mapEnvelope(
       (body) => SuperChatData.fromJson(
-        body['data'],
+        body['data'] as Map<String, dynamic>,
         roomId,
         showMedal: prefs.read(K.showMedal),
       ),
@@ -643,7 +652,11 @@ abstract final class LiveHttp {
     );
     return res
         .mapEnvelope(
-          (body) => RoomBoardData.fromJson(body['data'], board, roomId),
+          (body) => RoomBoardData.fromJson(
+            body['data'] as Map<String, dynamic>,
+            board,
+            roomId,
+          ),
         )
         .data;
   }

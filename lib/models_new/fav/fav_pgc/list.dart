@@ -1,4 +1,6 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/new_ep.dart';
+import 'package:pilinarafuture/utils/parse_string.dart';
 
 class FavPgcItemModel {
   int? seasonId;
@@ -29,10 +31,8 @@ class FavPgcItemModel {
     cover: json['cover'] as String?,
     isFinish: json['is_finish'] as int?,
     badge: json['badge'] as String?,
-    newEp: json['new_ep'] == null
-        ? null
-        : NewEp.fromJson(json['new_ep'] as Map<String, dynamic>),
+    newEp: json.object('new_ep', NewEp.fromJson),
     renewalTime: json['renewal_time'] as String?,
-    progress: json['progress'] == '' ? null : json['progress'],
+    progress: nonNullOrEmptyString(json['progress'] as String?),
   );
 }

@@ -229,19 +229,13 @@ class RouteRestoreService extends NavigatorObserver {
     switch (page) {
       case {'route': '/videoV', 'type': 'pgc' || 'pugv'}
           when page['aid'] == null:
-        if (page['type'] == 'pgc') {
-          unawaited(
-            openSeries(epId: page['epId'], seasonId: page['seasonId']),
-          );
-        } else {
-          unawaited(
-            openSeries(
-              course: true,
-              epId: page['epId'],
-              seasonId: page['seasonId'],
-            ),
-          );
-        }
+        unawaited(
+          openSeries(
+            course: page['type'] == 'pugv',
+            epId: page['epId'] as int?,
+            seasonId: page['seasonId'],
+          ),
+        );
       case {'route': '/videoV', 'aid': final int aid, 'cid': final int cid}
           when aid > 0 && cid > 0:
         switch (page['type']) {

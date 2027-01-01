@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/space/space_opus/cover.dart';
 import 'package:pilinarafuture/models_new/space/space_opus/stat.dart';
 
@@ -10,10 +11,6 @@ class SpaceOpusItemModel {
   SpaceOpusItemModel.fromJson(Map<String, dynamic> json)
     : content = json['content'] as String?,
       opusId = json['opus_id'] as String?,
-      stat = json['stat'] == null
-          ? null
-          : Stat.fromJson(json['stat'] as Map<String, dynamic>),
-      cover = json['cover'] == null
-          ? null
-          : Cover.fromJson(json['cover'] as Map<String, dynamic>);
+      stat = json.object('stat', Stat.fromJson),
+      cover = json.object('cover', Cover.fromJson);
 }

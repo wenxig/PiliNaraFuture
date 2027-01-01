@@ -18,8 +18,8 @@ import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/features/messages/application/history.dart';
+import 'package:pilinarafuture/features/messages/application/sharing.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
-import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg, MsgType;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
@@ -28,6 +28,7 @@ import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
+import 'package:pilinarafuture/utils/parse_int.dart';
 
 class ChatItem extends LinkedContent {
   static MsgType msgTypeFromValue(int value) {
@@ -210,20 +211,18 @@ class ChatItem extends LinkedContent {
     if (content['source'] == '直播') {
       return PressTarget(
         behavior: .opaque,
-        onTap: () {
-          dynamic roomId = content['sourceID'];
-          if (roomId is String) {
-            roomId = int.parse(roomId);
-          }
-          nav.live(roomId);
-        },
+        onTap: () => nav.live(safeToInt(content['sourceID'])),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            NetworkImgLayer(width: 220, height: 123.75, src: content['cover']),
+            NetworkImgLayer(
+              width: 220,
+              height: 123.75,
+              src: content['cover'] as String?,
+            ),
             const SizedBox(height: 6),
             Text(
-              content['title'] ?? "",
+              content['title'] as String? ?? "",
               style: TextStyle(
                 letterSpacing: 0.6,
                 height: 1.5,
@@ -265,7 +264,7 @@ class ChatItem extends LinkedContent {
               when urls.isNotEmpty) ...[
             Row(
               children: [
-                for (final url in urls)
+                for (final url in urls.whereType<String>())
                   NetworkImgLayer(width: 130, height: 73.125, src: url),
               ],
             ),
@@ -301,6 +300,26 @@ class ChatItem extends LinkedContent {
     );
   }
 
+  Future<void> _openVideo({
+    Object? bvid,
+    Object? aid,
+    required String? cover,
+  }) async {
+    final target = sharedVideo(bvid: bvid, aid: aid);
+    if (target == null) {
+      SmartDialog.showToast(
+        tr('pages.whisper_detail.widget.chat_item.showtoast_74234e98'),
+      );
+      return;
+    }
+    SmartDialog.showLoading<void>();
+    try {
+      await openFirstVideoPart(target.bvid, aid: target.aid, cover: cover);
+    } finally {
+      SmartDialog.dismiss<void>(status: SmartStatus.loading);
+    }
+  }
+
   Widget msgType_16(
     ThemeData theme,
     Map<String, dynamic> content,
@@ -319,7 +338,7 @@ class ChatItem extends LinkedContent {
           spacing: 6,
           children: [
             Text(
-              content['main_title'],
+              content['main_title'] as String,
               style: TextStyle(
                 letterSpacing: 0.6,
                 height: 1.5,
@@ -327,43 +346,32 @@ class ChatItem extends LinkedContent {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            for (final i in content['sub_cards'])
+            for (final i
+                in (content['sub_cards'] as List<Object?>)
+                    .cast<Map<String, dynamic>>())
               Builder(
                 builder: (context) {
-                  final flight = VideoCardFlight(context, i['cover_url']);
+                  final flight = VideoCardFlight(
+                    context,
+                    i['cover_url'] as String?,
+                  );
                   return PressTarget(
                     onTap: flight.tap(() async {
-                      String? bvid = IdUtils.bvRegex
-                          .firstMatch(i['jump_url'])
+                      final bvid = IdUtils.bvRegex
+                          .firstMatch(i['jump_url'] as String)
                           ?.group(0);
                       if (bvid != null) {
-                        try {
-                          SmartDialog.showLoading<void>();
-                          final res = await resolveVideoPart(
-                            bvid: bvid,
-                          );
-                          final cid = res?.cid;
-                          SmartDialog.dismiss<void>();
-                          if (cid != null) {
-                            openVideo(
-                              bvid: bvid,
-                              cid: cid,
-                              cover: i['cover_url'],
-                              dimension: res!.dimension,
-                              // title: res.title,
-                            );
-                          }
-                        } catch (err) {
-                          SmartDialog.dismiss<void>();
-                          SmartDialog.showToast(err.toString());
-                        }
+                        await _openVideo(
+                          bvid: bvid,
+                          cover: i['cover_url'] as String?,
+                        );
                       } else {
                         SmartDialog.showToast(
                           tr(
                             'pages.whisper_detail.widget.chat_item.showtoast_6d9ed24b',
                           ),
                         );
-                        openLink(i['jump_url']);
+                        openLink(i['jump_url'] as String);
                       }
                     }),
                     child: Row(
@@ -373,7 +381,7 @@ class ChatItem extends LinkedContent {
                           NetworkImgLayer(
                             width: 130,
                             height: 73.125,
-                            src: i['cover_url'],
+                            src: i['cover_url'] as String?,
                           ),
                         ),
                         Expanded(
@@ -381,7 +389,7 @@ class ChatItem extends LinkedContent {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                i['field1'],
+                                i['field1'] as String,
                                 maxLines: 2,
                                 style: TextStyle(
                                   letterSpacing: 0.6,
@@ -391,7 +399,7 @@ class ChatItem extends LinkedContent {
                                 ),
                               ),
                               Text(
-                                i['field2'],
+                                i['field2'] as String,
                                 style: TextStyle(
                                   letterSpacing: 0.6,
                                   height: 1.5,
@@ -400,7 +408,7 @@ class ChatItem extends LinkedContent {
                                 ),
                               ),
                               Text(
-                                i['field3'],
+                                i['field3'] as String,
                                 style: TextStyle(
                                   letterSpacing: 0.6,
                                   height: 1.5,
@@ -429,7 +437,7 @@ class ChatItem extends LinkedContent {
     Color textColor,
     TextLinks links,
   ) {
-    final flight = VideoCardFlight(context, content['cover']);
+    final flight = VideoCardFlight(context, content['cover'] as String?);
     final attachment = switch (content['attach_msg']) {
       {'content': final String text} when text.isNotEmpty => msgTypeText_1(
         theme,
@@ -450,27 +458,12 @@ class ChatItem extends LinkedContent {
           builder: (_, constrains) {
             return PressTarget(
               behavior: HitTestBehavior.opaque,
-              onTap: flight.tap(() async {
-                try {
-                  SmartDialog.showLoading<void>();
-                  final bvid = content["bvid"];
-                  final res = await resolveVideoPart(bvid: bvid);
-                  final cid = res?.cid;
-                  SmartDialog.dismiss<void>();
-                  if (cid != null) {
-                    openVideo(
-                      bvid: bvid,
-                      cid: cid,
-                      cover: content['cover'],
-                      dimension: res!.dimension,
-                      // title: res.title,
-                    );
-                  }
-                } catch (err) {
-                  SmartDialog.dismiss<void>();
-                  SmartDialog.showToast(err.toString());
-                }
-              }),
+              onTap: flight.tap(
+                () => _openVideo(
+                  bvid: content['bvid'],
+                  cover: content['cover'] as String?,
+                ),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -481,7 +474,7 @@ class ChatItem extends LinkedContent {
                         NetworkImgLayer(
                           width: constrains.maxWidth,
                           height: constrains.maxWidth / Style.aspectRatio16x9,
-                          src: content['cover'],
+                          src: content['cover'] as String?,
                           borderRadius: const .vertical(top: Style.imgRadius),
                         ),
                       ),
@@ -491,7 +484,9 @@ class ChatItem extends LinkedContent {
                         type: .gray,
                         text: content['times'] == 0
                             ? '--:--'
-                            : DurationUtils.formatDuration(content['times']),
+                            : DurationUtils.formatDuration(
+                                content['times'] as num?,
+                              ),
                       ),
                     ],
                   ),
@@ -505,7 +500,7 @@ class ChatItem extends LinkedContent {
                           ? tr(
                               'pages.whisper_detail.widget.chat_item.text_b90aaf0f',
                             )
-                          : content['title'],
+                          : content['title'] as String,
                       style: TextStyle(
                         letterSpacing: 0.6,
                         height: 1.5,
@@ -538,7 +533,7 @@ class ChatItem extends LinkedContent {
     Map<String, dynamic> content,
     Color textColor,
   ) {
-    final flight = VideoCardFlight(context, content['thumb']);
+    final flight = VideoCardFlight(context, content['thumb'] as String?);
     String? type;
     GestureTapCallback onTap;
     switch (content['source']) {
@@ -551,33 +546,11 @@ class ChatItem extends LinkedContent {
       // video
       case 5:
         type = '视频';
-        onTap = () async {
-          dynamic aid = content['id'];
-          if (aid is String) {
-            aid = int.tryParse(aid);
-          }
-          dynamic bvid = content["bvid"];
-          if (aid == null && bvid == null) {
-            SmartDialog.showToast(
-              tr('pages.whisper_detail.widget.chat_item.showtoast_74234e98'),
-            );
-          }
-          bvid ??= IdUtils.av2bv(aid);
-          SmartDialog.showLoading<void>();
-          final res = await resolveVideoPart(bvid: bvid);
-          final cid = res?.cid;
-          SmartDialog.dismiss<void>();
-          if (cid != null) {
-            openVideo(
-              aid: aid,
-              bvid: bvid,
-              cid: cid,
-              cover: content['thumb'],
-              dimension: res!.dimension,
-              // title: res.title,
-            );
-          }
-        };
+        onTap = () => _openVideo(
+          bvid: content['bvid'],
+          aid: content['id'],
+          cover: content['thumb'] as String?,
+        );
         break;
 
       // article
@@ -592,12 +565,12 @@ class ChatItem extends LinkedContent {
       // dynamic
       case 11:
         type = '动态';
-        onTap = () => openDynamicById(id: content['id']);
+        onTap = () => openDynamicById(id: content['id']?.toString());
         break;
 
       // pgc
       case 16:
-        onTap = () => openSeries(epId: content['id']);
+        onTap = () => openSeries(epId: safeToInt(content['id']));
         break;
 
       default:
@@ -614,11 +587,15 @@ class ChatItem extends LinkedContent {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           flight.cover(
-            NetworkImgLayer(width: 220, height: 123.75, src: content['thumb']),
+            NetworkImgLayer(
+              width: 220,
+              height: 123.75,
+              src: content['thumb'] as String?,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
-            content['title'] ?? "",
+            content['title'] as String? ?? "",
             style: TextStyle(
               letterSpacing: 0.6,
               height: 1.5,
@@ -630,7 +607,7 @@ class ChatItem extends LinkedContent {
               (content['headline'] as String?)?.isNotEmpty == true) ...[
             const SizedBox(height: 1),
             Text(
-              content['headline'],
+              content['headline'] as String,
               style: TextStyle(
                 letterSpacing: 0.6,
                 height: 1.5,
@@ -657,7 +634,7 @@ class ChatItem extends LinkedContent {
   }
 
   Widget msgTypePic_2(Map<String, dynamic> content) {
-    final url = content['url'];
+    final url = content['url'] as String;
     final imgWidth = (content['width'] as num).toDouble();
     final imgHeight = (content['height'] as num).toDouble();
     final width = math.min(220.0, imgWidth);
@@ -749,9 +726,9 @@ class ChatItem extends LinkedContent {
   Widget msgTypeNotifyMsg_10(ThemeData theme, Map<String, dynamic> content) {
     List<dynamic>? modules = content['modules'] as List?;
     List<Widget>? jumpItem([String index = '']) {
-      final String? uri = content['jump_uri$index'];
+      final String? uri = content['jump_uri$index'] as String?;
       if (uri != null && uri.isNotEmpty) {
-        final String? text = content['jump_text$index'];
+        final String? text = content['jump_text$index'] as String?;
         return [
           Divider(color: theme.colorScheme.primary.withValues(alpha: 0.05)),
           PressTarget(
@@ -780,14 +757,14 @@ class ChatItem extends LinkedContent {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              content['title'],
+              content['title'] as String,
               style: theme.textTheme.titleMedium!.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
             Divider(color: theme.colorScheme.primary.withValues(alpha: 0.05)),
             if ((content['text'] as String?)?.isNotEmpty == true)
-              Text(content['text']),
+              Text(content['text'] as String),
             if (modules != null && modules.isNotEmpty) ...[
               const SizedBox(height: 4),
               ...modules.map(
@@ -798,11 +775,11 @@ class ChatItem extends LinkedContent {
                     SizedBox(
                       width: 80,
                       child: Text(
-                        e['title'],
+                        e['title'] as String,
                         style: TextStyle(color: theme.colorScheme.outline),
                       ),
                     ),
-                    Expanded(child: Text(e['detail'])),
+                    Expanded(child: Text(e['detail'] as String)),
                   ],
                 ),
               ),
@@ -817,7 +794,7 @@ class ChatItem extends LinkedContent {
   }
 
   Widget msgTypePictureCard_13(Map<String, dynamic> content) {
-    final String? url = content['jump_url'];
+    final String? url = content['jump_url'] as String?;
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = math.max(400.0, constraints.maxWidth);
@@ -827,7 +804,7 @@ class ChatItem extends LinkedContent {
             width: maxWidth,
             gaplessPlayback: true,
             memCacheWidth: maxWidth.cacheSize(context),
-            imageUrl: thumbnailUrl(content['pic_url']),
+            imageUrl: thumbnailUrl(content['pic_url'] as String?),
             placeholder: (_, _) => const SizedBox.shrink(),
           ),
         );

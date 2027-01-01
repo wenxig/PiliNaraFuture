@@ -26,7 +26,7 @@ class MemberArcPage extends StatefulWidget {
   });
 
   final MemberArcType type;
-  final dynamic mid;
+  final int mid;
   final String? name;
 
   @override

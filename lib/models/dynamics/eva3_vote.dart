@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
+
 class Eva3Vote {
   Eva3VoteInfo? info;
 
   Eva3Vote.fromJson(Map<String, dynamic> json)
-    : info = json['info'] == null
-          ? null
-          : Eva3VoteInfo.fromJson(json['info'] as Map<String, dynamic>);
+    : info = json.object('info', Eva3VoteInfo.fromJson);
 }
 
 class Eva3VoteInfo {

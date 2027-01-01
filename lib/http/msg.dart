@@ -110,8 +110,9 @@ abstract final class MsgHttp {
       },
     );
     return res.mapEnvelope(
-      (body) =>
-          (body['data'] as List?)?.map((e) => MsgSysItem.fromJson(e)).toList(),
+      (body) => (body['data'] as List?)
+          ?.map((e) => MsgSysItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
   }
 
@@ -128,7 +129,7 @@ abstract final class MsgHttp {
   }
 
   static Future<LoadingState<Map<String, dynamic>>> uploadImage({
-    required dynamic path,
+    required String path,
     required String bucket,
     required String dir,
   }) async {
@@ -141,7 +142,7 @@ abstract final class MsgHttp {
         'csrf': activeAccounts.main.csrf,
       }),
     );
-    return res.mapEnvelope((body) => body['data']);
+    return res.field();
   }
 
   static Future<LoadingState<UploadBfsResData>> uploadBfs({
@@ -406,7 +407,7 @@ abstract final class MsgHttp {
     );
     return res.mapEnvelope(
       (body) => (body['data'] as List?)
-          ?.map((e) => ImUserInfosData.fromJson(e))
+          ?.map((e) => ImUserInfosData.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }
@@ -445,7 +446,7 @@ abstract final class MsgHttp {
     );
     return res.mapEnvelope(
       (body) => (body['data']?['uid_settings'] as List?)
-          ?.map((e) => UidSetting.fromJson(e))
+          ?.map((e) => UidSetting.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 
@@ -8,12 +9,8 @@ class CardDataItem {
   const CardDataItem({this.list, this.extraInfo});
 
   factory CardDataItem.fromJson(Map<String, dynamic> json) => CardDataItem(
-    list: (json['list'] as List<dynamic>?)
-        ?.map((e) => CardLiveItem.fromJson(e as Map<String, dynamic>))
-        .toList(),
-    extraInfo: json['extra_info'] == null
-        ? null
-        : ExtraInfo.fromJson(json['extra_info'] as Map<String, dynamic>),
+    list: json.objects('list', CardLiveItem.fromJson),
+    extraInfo: json.object('extra_info', ExtraInfo.fromJson),
   );
 
   static const kAreaEntrance = CardDataItem(
@@ -110,6 +107,6 @@ class ExtraInfo {
   int? totalCount;
 
   ExtraInfo.fromJson(Map<String, dynamic> json) {
-    totalCount = json['total_count'];
+    totalCount = json['total_count'] as int?;
   }
 }

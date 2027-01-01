@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/live/live_medal_wall/uinfo_medal.dart';
 
 class Medal {
@@ -14,15 +15,9 @@ class Medal {
   });
 
   factory Medal.fromJson(Map<String, dynamic> json) => Medal(
-    currShow: json['curr_show'] == null
-        ? null
-        : UinfoMedal.fromJson(json['curr_show'] as Map<String, dynamic>),
-    currWearedV2: json['curr_weared_v2'] == null
-        ? null
-        : UinfoMedal.fromJson(json['curr_weared_v2'] as Map<String, dynamic>),
-    lookupV2: json['lookup_v2'] == null
-        ? null
-        : UinfoMedal.fromJson(json['lookup_v2'] as Map<String, dynamic>),
+    currShow: json.object('curr_show', UinfoMedal.fromJson),
+    currWearedV2: json.object('curr_weared_v2', UinfoMedal.fromJson),
+    lookupV2: json.object('lookup_v2', UinfoMedal.fromJson),
     hasMedal: json['up_medal'] != null,
   );
 }

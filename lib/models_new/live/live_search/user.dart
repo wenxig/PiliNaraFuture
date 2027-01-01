@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/live/live_search/user_item.dart';
 
 class User {
@@ -7,9 +8,7 @@ class User {
   User({this.list, this.totalUser});
 
   factory User.fromJson(Map<String, dynamic> json) => User(
-    list: (json['list'] as List<dynamic>?)
-        ?.map((e) => LiveSearchUserItemModel.fromJson(e))
-        .toList(),
+    list: json.objects('list', LiveSearchUserItemModel.fromJson),
     totalUser: json['total_user'] as int?,
   );
 }

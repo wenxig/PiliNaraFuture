@@ -84,9 +84,9 @@ extension ThreeDotItemTypeExt on ThreeDotItemType {
           ),
         );
       case ThreeDotItemType.THREE_DOT_ITEM_TYPE_UP_HELPER:
-        dynamic talkerId = RegExp(r'/(\d{3,})').firstMatch(item.url)?.group(1);
-        if (talkerId != null) {
-          talkerId = int.parse(talkerId);
+        final match = RegExp(r'/(\d{3,})').firstMatch(item.url)?.group(1);
+        if (match != null) {
+          final talkerId = int.parse(match);
           nav.push(
             whisperDetailTarget((
               talkerId: talkerId,

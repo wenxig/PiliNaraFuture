@@ -53,9 +53,10 @@ class WhisperSessionItem extends StatelessWidget {
         : resource.hasResAnimation()
         ? resource.resAnimation.webpSrc.remote.url
         : resource.resNativeDraw.drawSrc.remote.url;
-    Map<String, dynamic>? vipInfo = item.sessionInfo.hasVipInfo()
-        ? jsonDecode(item.sessionInfo.vipInfo)
+    final vipInfo = item.sessionInfo.hasVipInfo()
+        ? jsonDecode(item.sessionInfo.vipInfo) as Map<String, dynamic>?
         : null;
+    final vipStatus = vipInfo?['status'] as int?;
 
     final theme = Theme.of(context);
 
@@ -254,7 +255,7 @@ class WhisperSessionItem extends StatelessWidget {
               badgeSize: 14,
               mid: item.sessionInfo.avatar.mid,
               pendantImage: item.sessionInfo.avatar.pendantUrl,
-              vipStatus: vipInfo?['status'],
+              vipStatus: vipStatus,
               officialType: official?.hasLocalValue() == true
                   ? switch (official!.localValue) {
                       3 => 0,
@@ -280,10 +281,7 @@ class WhisperSessionItem extends StatelessWidget {
                     overflow: .ellipsis,
                     style: TextStyle(
                       fontSize: 15,
-                      color:
-                          vipInfo?['status'] != null &&
-                              vipInfo!['status'] > 0 &&
-                              vipInfo['type'] == 2
+                      color: (vipStatus ?? 0) > 0 && vipInfo?['type'] == 2
                           ? theme.colorScheme.vipColor
                           : null,
                     ),

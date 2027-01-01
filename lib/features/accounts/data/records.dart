@@ -114,6 +114,9 @@ final class AccountRecords {
   Future<void> restore(Map<String, dynamic> backup) async {
     final records = <String, LoginAccount>{};
     for (final value in backup.values) {
+      if (value is! Map<Object?, Object?>) {
+        throw const FormatException('登录备份包含无效的账号记录');
+      }
       final account = LoginAccount.fromJson(value);
       if (!account.isValid || records.containsKey(account.storageKey)) {
         throw const FormatException('登录备份包含无效或重复的账号记录');

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/bubble/tribee_info.dart';
 
 class BaseInfo {
@@ -7,9 +8,7 @@ class BaseInfo {
   BaseInfo({this.tribeInfo, this.isJoined});
 
   factory BaseInfo.fromJson(Map<String, dynamic> json) => BaseInfo(
-    tribeInfo: json['tribee_info'] == null
-        ? null
-        : TribeInfo.fromJson(json['tribee_info'] as Map<String, dynamic>),
+    tribeInfo: json.object('tribee_info', TribeInfo.fromJson),
     isJoined: json['is_joined'] as bool?,
   );
 }

@@ -55,7 +55,7 @@ Future<void> importFromClipBoard<T>(
     final T json;
     final String formatText;
     try {
-      json = jsonDecode(text);
+      json = jsonDecode(text) as T;
       formatText = Utils.jsonEncoder.convert(json);
     } catch (e) {
       SmartDialog.showToast(
@@ -141,7 +141,7 @@ Future<void> importFromLocalFile<T>({
     final data = await result.xFile.readAsString();
     final T json;
     try {
-      json = jsonDecode(data);
+      json = jsonDecode(data) as T;
     } catch (e) {
       SmartDialog.showToast(
         tr('common.widgets.dialog.export_import.showtoast_8e515049', [e]),

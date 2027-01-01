@@ -269,6 +269,7 @@ class AuthorPanel extends StatelessWidget {
   void morePanel(BuildContext context) {
     final moduleAuthor = item.modules.moduleAuthor;
     if (moduleAuthor == null) return;
+    final post = item.idStr;
     final bvid = item.queueVideoId ?? item.orig?.queueVideoId;
     final commentType = item.basic?.commentType;
 
@@ -488,11 +489,11 @@ class AuthorPanel extends StatelessWidget {
                     style: theme.textTheme.titleSmall!,
                   ),
                 ),
-                if (onSetTop != null)
+                if (onSetTop != null && post != null)
                   ListTile(
                     onTap: () {
                       dismissRoute(context1);
-                      onSetTop!(moduleAuthor.isTop ?? false, item.idStr);
+                      onSetTop!(moduleAuthor.isTop ?? false, post);
                     },
                     minLeadingWidth: 0,
                     leading: const Icon(Icons.vertical_align_top, size: 19),
@@ -595,14 +596,13 @@ class AuthorPanel extends StatelessWidget {
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),
-                if (onSetPubSetting != null)
+                if (onSetPubSetting != null && post != null)
                   ListTile(
                     onTap: () async {
                       if (!dismissRoute(context1)) return;
                       final isPrivate = moduleAuthor.badgeText != null;
                       final owner = activeAccounts.captureMain();
-                      final id = item.idStr;
-                      if (id == null) return;
+                      final id = post;
                       final confirmed = await showAppDialog<bool>(
                         context: context,
                         builder: (context) => SimpleDialog(
@@ -655,7 +655,7 @@ class AuthorPanel extends StatelessWidget {
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),
-                if (onRemove != null)
+                if (onRemove != null && post != null)
                   ListTile(
                     onTap: () {
                       dismissRoute(context1);
@@ -682,7 +682,7 @@ class AuthorPanel extends StatelessWidget {
                             TextButton(
                               onPressed: () {
                                 dismissRoute(context);
-                                onRemove!(item.idStr);
+                                onRemove!(post);
                               },
                               child: Text(
                                 tr(
@@ -733,7 +733,7 @@ class AuthorPanel extends StatelessWidget {
                   },
                   minLeadingWidth: 0,
                 )
-              else
+              else if (post != null)
                 ListTile(
                   title: Text(
                     tr('pages.dynamics.widgets.author_panel.text_d2433b5a'),
@@ -758,7 +758,7 @@ class AuthorPanel extends StatelessWidget {
                         }
                         return UserHttp.dynamicReport(
                           mid: moduleAuthor.mid!,
-                          dynId: item.idStr,
+                          dynId: post,
                           reasonType: reasonType,
                           reasonDesc: reasonDesc,
                         );

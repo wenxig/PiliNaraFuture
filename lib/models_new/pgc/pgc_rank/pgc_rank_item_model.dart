@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_rank/new_ep.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_rank/stat.dart';
 
@@ -10,12 +11,8 @@ class PgcRankItemModel {
 
   PgcRankItemModel.fromJson(Map<String, dynamic> json)
     : cover = json['cover'] as String?,
-      newEp = json['new_ep'] == null
-          ? null
-          : NewEp.fromJson(json['new_ep'] as Map<String, dynamic>),
-      stat = json['stat'] == null
-          ? null
-          : Stat.fromJson(json['stat'] as Map<String, dynamic>),
+      newEp = json.object('new_ep', NewEp.fromJson),
+      stat = json.object('stat', Stat.fromJson),
       title = json['title'] as String?,
       url = json['url'] as String?;
 }

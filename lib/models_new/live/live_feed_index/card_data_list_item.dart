@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/feedback.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/watched_show.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
@@ -33,21 +34,17 @@ class CardLiveItem {
   });
 
   factory CardLiveItem.fromJson(Map<String, dynamic> json) => CardLiveItem(
-    roomid: json['roomid'] ?? json['id'],
+    roomid: (json['roomid'] ?? json['id']) as int?,
     uid: json['uid'] as int?,
     uname: json['uname'] as String?,
     face: json['face'] as String?,
     cover: json['cover'] as String?,
-    systemCover: nonNullOrEmptyString(json['system_cover']),
+    systemCover: nonNullOrEmptyString(json['system_cover'] as String?),
     title: json['title'] as String?,
     areaName: json['area_name'] as String?,
     areaV2Id: json['area_v2_id'] as int?,
     areaV2ParentId: json['area_v2_parent_id'] as int?,
-    watchedShow: json['watched_show'] == null
-        ? null
-        : WatchedShow.fromJson(json['watched_show'] as Map<String, dynamic>),
-    feedback: (json['feedback'] as List?)
-        ?.map((x) => Feedback.fromJson(x))
-        .toList(),
+    watchedShow: json.object('watched_show', WatchedShow.fromJson),
+    feedback: json.objects('feedback', Feedback.fromJson),
   );
 }

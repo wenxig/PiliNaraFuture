@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/live/live_info_by_user/shield_user_list.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 
@@ -11,9 +12,7 @@ class ShieldInfo {
   });
 
   factory ShieldInfo.fromJson(Map<String, dynamic> json) => ShieldInfo(
-    shieldUserList: (json['shield_user_list'] as List<dynamic>?)
-        ?.map((e) => ShieldUserList.fromJson(e as Map<String, dynamic>))
-        .toList(),
+    shieldUserList: json.objects('shield_user_list', ShieldUserList.fromJson),
     keywordList: (json['keyword_list'] as List?)?.fromCast(),
   );
 }

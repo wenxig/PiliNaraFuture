@@ -67,7 +67,9 @@ final class ReplyCommands {
     if (res.failure case final problem?) return problem;
     ReplyInfo? reply;
     await _record(() async {
-      final posted = postedReply(res.data['data']['reply']);
+      final posted = postedReply(
+        res.data['data']['reply'] as Map<String, dynamic>,
+      );
       reply = posted;
       await _archive.save(posted);
     });

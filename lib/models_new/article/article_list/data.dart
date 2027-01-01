@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/article/article_list/article.dart';
 import 'package:pilinarafuture/models_new/article/article_list/list.dart';
@@ -8,15 +9,7 @@ class ArticleListData {
   Owner? author;
 
   ArticleListData.fromJson(Map<String, dynamic> json)
-    : list = json['list'] == null
-          ? null
-          : ArticleListInfo.fromJson(json['list'] as Map<String, dynamic>),
-      articles = (json['articles'] as List<dynamic>?)
-          ?.map(
-            (e) => ArticleListItemModel.fromJson(e as Map<String, dynamic>),
-          )
-          .toList(),
-      author = json['author'] == null
-          ? null
-          : Owner.fromJson(json['author'] as Map<String, dynamic>);
+    : list = json.object('list', ArticleListInfo.fromJson),
+      articles = json.objects('articles', ArticleListItemModel.fromJson),
+      author = json.object('author', Owner.fromJson);
 }

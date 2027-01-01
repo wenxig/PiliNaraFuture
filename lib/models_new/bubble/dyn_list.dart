@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/bubble/meta.dart';
 
 class DynList {
@@ -8,7 +9,5 @@ class DynList {
   DynList.fromJson(Map<String, dynamic> json)
     : dynId = json['dyn_id'] as String?,
       title = json['title'] as String?,
-      meta = json['meta'] == null
-          ? null
-          : Meta.fromJson(json['meta'] as Map<String, dynamic>);
+      meta = json.object('meta', Meta.fromJson);
 }

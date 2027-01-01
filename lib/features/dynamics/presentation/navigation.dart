@@ -5,7 +5,6 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
-import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -136,7 +135,11 @@ Future<void> openDynamic(
         detail();
         return;
       }
-      await _video(bvid, cover: archive.cover, title: archive.title);
+      await openFirstVideoPart(
+        bvid,
+        cover: archive.cover,
+        title: archive.title,
+      );
     case 'DYNAMIC_TYPE_UGC_SEASON':
       final season = major?.ugcSeason;
       final aid = season?.aid;
@@ -144,7 +147,7 @@ Future<void> openDynamic(
         detail();
         return;
       }
-      await _video(
+      await openFirstVideoPart(
         IdUtils.av2bv(aid),
         aid: aid,
         cover: season.cover,
@@ -196,24 +199,5 @@ Future<void> openDynamic(
       }
     default:
       detail();
-  }
-}
-
-Future<void> _video(
-  String bvid, {
-  int? aid,
-  String? cover,
-  String? title,
-}) async {
-  final part = await resolveVideoPart(bvid: bvid);
-  if (part?.cid case final cid?) {
-    openVideo(
-      aid: aid,
-      bvid: bvid,
-      cid: cid,
-      cover: cover,
-      dimension: part!.dimension,
-      title: title,
-    );
   }
 }

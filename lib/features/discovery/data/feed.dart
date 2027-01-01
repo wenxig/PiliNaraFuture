@@ -82,7 +82,7 @@ abstract final class DiscoveryFeed {
       queryParameters: await WbiSign.makSign(params),
     );
     return res.mapEnvelope(
-      (body) => FeedDecoder(rules).web(body['data']['item']),
+      (body) => FeedDecoder(rules).web(body['data']['item'] as List<dynamic>),
     );
   }
 
@@ -142,7 +142,7 @@ abstract final class DiscoveryFeed {
     );
 
     return res.mapEnvelope(
-      (body) => FeedDecoder(rules).app(body['data']['items']),
+      (body) => FeedDecoder(rules).app(body['data']['items'] as List<dynamic>),
     );
   }
 
@@ -159,7 +159,7 @@ abstract final class DiscoveryFeed {
     );
     return res.mapEnvelope(
       (body) => FeedDecoder(discoveryPreferences.rules).popular(
-        body['data'],
+        body['data'] as Map<String, dynamic>?,
         full: discoveryPreferences.filterPopular,
       ),
     );
@@ -177,7 +177,7 @@ abstract final class DiscoveryFeed {
     );
     return res.mapEnvelope(
       (body) => FeedDecoder(discoveryPreferences.rules).related(
-        body['data'],
+        body['data'] as List<dynamic>?,
         full: discoveryPreferences.filterRelated,
       ),
     );
@@ -195,7 +195,7 @@ abstract final class DiscoveryFeed {
     );
     return res.mapEnvelope(
       (body) => FeedDecoder(discoveryPreferences.rules).ranking(
-        body['data']['list'],
+        body['data']['list'] as List<dynamic>,
         full: discoveryPreferences.filterRank,
       ),
     );
@@ -209,8 +209,8 @@ abstract final class DiscoveryFeed {
         : null;
     return [
       for (final item in items)
-        if (rules == null || rules.acceptsTitle(item['title'] ?? ''))
-          RankedSeries(PgcRankItemModel.fromJson(item)),
+        if (rules == null || rules.acceptsTitle(item['title'] as String? ?? ''))
+          RankedSeries(PgcRankItemModel.fromJson(item as Map<String, dynamic>)),
     ];
   }
 

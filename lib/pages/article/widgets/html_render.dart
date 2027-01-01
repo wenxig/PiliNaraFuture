@@ -76,7 +76,7 @@ Widget htmlRender({
             return const SizedBox.shrink();
           }
 
-          String? clazz = attributes['class'];
+          String? clazz = attributes['class'] as String?;
           String? height = RegExp(
             r'max-height:(\d+)px',
           ).firstMatch('${attributes['style']}')?.group(1);

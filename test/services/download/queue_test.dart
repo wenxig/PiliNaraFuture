@@ -2,8 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'download_index_test.dart' show entry;
-
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,6 +12,8 @@ import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart
 import 'package:pilinarafuture/models_new/download/bili_download_media_file_info.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
+
+import 'download_index_test.dart' show entry;
 
 Type2File _track(String name) => Type2File(
   id: 1,
@@ -128,7 +128,7 @@ void main() {
   File metadata(BiliDownloadEntryInfo entry) =>
       File('${entry.entryDirPath}/entry.json');
   Future<Map<String, dynamic>> snapshot(BiliDownloadEntryInfo item) async =>
-      jsonDecode(await metadata(item).readAsString());
+      jsonDecode(await metadata(item).readAsString()) as Map<String, dynamic>;
 
   setUp(() async {
     root = await Directory.systemTemp.createTemp('pili_queue');

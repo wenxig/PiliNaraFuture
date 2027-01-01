@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/watched_show.dart';
 
@@ -31,22 +32,18 @@ class MemberInfoModel {
   int? isSeniorMember;
 
   MemberInfoModel.fromJson(Map<String, dynamic> json) {
-    mid = json['mid'];
-    name = json['name'];
-    sex = json['sex'];
-    face = json['face'];
-    sign = json['sign'];
-    level = json['level'];
-    isFollowed = json['is_followed'];
-    topPhoto = json['top_photo'];
-    official = json['official'] == null
-        ? null
-        : BaseOfficialVerify.fromJson(json['official']);
-    vip = Vip.fromJson(json['vip']);
-    liveRoom = json['live_room'] != null
-        ? LiveRoom.fromJson(json['live_room'])
-        : null;
-    isSeniorMember = json['is_senior_member'];
+    mid = json['mid'] as int?;
+    name = json['name'] as String?;
+    sex = json['sex'] as String?;
+    face = json['face'] as String?;
+    sign = json['sign'] as String?;
+    level = json['level'] as int?;
+    isFollowed = json['is_followed'] as bool?;
+    topPhoto = json['top_photo'] as String?;
+    official = json.object('official', BaseOfficialVerify.fromJson);
+    vip = Vip.fromJson(json['vip'] as Map<String, dynamic>);
+    liveRoom = json.object('live_room', LiveRoom.fromJson);
+    isSeniorMember = json['is_senior_member'] as int?;
   }
 }
 
@@ -72,15 +69,13 @@ class LiveRoom {
   WatchedShow? watchedShow;
 
   LiveRoom.fromJson(Map<String, dynamic> json) {
-    roomStatus = json['roomStatus'];
-    liveStatus = json['liveStatus'];
-    url = json['url'];
-    title = json['title'];
-    cover = json['cover'];
-    roomId = json['roomid'];
-    roundStatus = json['roundStatus'];
-    watchedShow = json['watched_show'] == null
-        ? null
-        : WatchedShow.fromJson(json['watched_show']);
+    roomStatus = json['roomStatus'] as int?;
+    liveStatus = json['liveStatus'] as int?;
+    url = json['url'] as String?;
+    title = json['title'] as String?;
+    cover = json['cover'] as String?;
+    roomId = json['roomid'] as int?;
+    roundStatus = json['roundStatus'] as int?;
+    watchedShow = json.object('watched_show', WatchedShow.fromJson);
   }
 }

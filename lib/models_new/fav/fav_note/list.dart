@@ -18,11 +18,11 @@ class FavNoteItemModel {
   dynamic noteId;
 
   FavNoteItemModel.fromJson(Map<String, dynamic> json) {
-    webUrl = json['web_url'];
-    title = json['title'];
-    summary = json['summary'];
-    message = json['message'];
-    pic = json['arc']?['pic'];
+    webUrl = json['web_url'] as String?;
+    title = json['title'] as String?;
+    summary = json['summary'] as String?;
+    message = json['message'] as String?;
+    pic = json['arc']?['pic'] as String?;
     cvid = json['cvid'];
     noteId = json['note_id'];
   }

@@ -13,6 +13,7 @@ import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
 import 'package:pilinarafuture/models_new/space/space/elec.dart';
 import 'package:pilinarafuture/models_new/space/space/live.dart';
+import 'package:pilinarafuture/models_new/space/space/reservation_card_list.dart';
 import 'package:pilinarafuture/models_new/space/space/setting.dart';
 import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
@@ -103,7 +104,8 @@ class MemberController extends DetailPageModel<SpaceData, SpaceData?> {
     late final List<SpaceReminder> snapshot;
     bool active() => current && identical(reminders, snapshot);
     snapshot = [
-      for (final item in data.reservationCardList ?? const [])
+      for (final item
+          in data.reservationCardList ?? const <ReservationCardItem>[])
         SpaceReminder(item, current: active, update: UserHttp.spaceReserve),
     ];
     reminders = snapshot;

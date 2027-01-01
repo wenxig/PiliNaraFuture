@@ -106,7 +106,7 @@ final class RoomDecoder {
     if (encoded is! String) return null;
     final data = jsonDecode(encoded);
     if (data is! Map<String, dynamic>) return null;
-    final id = data['id_str'],
+    final Object? id = data['id_str'],
         timestamp = check['ts'],
         checkToken = check['ct'];
     final name = user['base']?['name'];
@@ -134,8 +134,10 @@ final class RoomDecoder {
       ),
       reply: reply == null || reply <= 0
           ? null
-          : Owner(mid: reply, name: data['reply_uname']),
-      medalInfo: showMedal() ? UinfoMedal.lightMedal(user['medal']) : null,
+          : Owner(mid: reply, name: data['reply_uname'] as String?),
+      medalInfo: showMedal()
+          ? UinfoMedal.lightMedal(user['medal'] as Map<String, dynamic>?)
+          : null,
     );
     return PublicMessage(
       message,

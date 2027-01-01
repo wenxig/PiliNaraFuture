@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/item.dart';
 
 class SpaceShopData {
@@ -8,9 +9,7 @@ class SpaceShopData {
   bool? haveNextPage;
 
   SpaceShopData.fromJson(Map<String, dynamic> json)
-    : data = (json['data'] as List<dynamic>?)
-          ?.map((e) => SpaceShopItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
+    : data = json.objects('data', SpaceShopItem.fromJson),
       showMoreTab = json['showMoreTab'] as bool?,
       clickUrl = json['clickUrl'] as String?,
       showMoreDesc = json['showMoreDesc'] as String?,

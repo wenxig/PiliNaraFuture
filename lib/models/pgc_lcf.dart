@@ -5,8 +5,8 @@ class PgcLCF {
   int? like;
 
   PgcLCF.fromJson(Map<String, dynamic> json)
-    : coinNumber = json["coin_number"],
-      favorite = json["favorite"],
-      isOriginal = json["is_original"],
-      like = json["like"];
+    : coinNumber = json["coin_number"] as num?,
+      favorite = json["favorite"] as int?,
+      isOriginal = json["is_original"] as int?,
+      like = json["like"] as int?;
 }

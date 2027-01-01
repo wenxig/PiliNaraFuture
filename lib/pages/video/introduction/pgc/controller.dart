@@ -457,7 +457,7 @@ class PgcIntroController extends CommonIntroController
     if (!current()) return;
     if (res case Success(:final response)) {
       isFollowed.value = response['follow'] == 1;
-      followStatus.value = response['follow_status'] ?? -1;
+      followStatus.value = response['follow_status'] as int? ?? -1;
     }
   }
 

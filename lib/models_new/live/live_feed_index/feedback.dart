@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
+
 class Feedback {
   Feedback({
     this.title,
@@ -13,12 +15,10 @@ class Feedback {
 
   factory Feedback.fromJson(Map<String, dynamic> json) {
     return Feedback(
-      title: json['title'],
-      subtitle: json['subtitle'],
-      type: json['type'],
-      reasons: (json['reasons'] as List?)
-          ?.map((x) => Reason.fromJson(x))
-          .toList(),
+      title: json['title'] as String?,
+      subtitle: json['subtitle'] as String?,
+      type: json['type'] as String?,
+      reasons: json.objects('reasons', Reason.fromJson),
     );
   }
 }
@@ -38,10 +38,10 @@ class Reason {
 
   factory Reason.fromJson(Map<String, dynamic> json) {
     return Reason(
-      id: json['id'],
-      name: json['name'],
-      idType: json['id_type'],
-      reasonId: json['reason_id'],
+      id: json['id'] as int?,
+      name: json['name'] as String?,
+      idType: json['id_type'] as String?,
+      reasonId: json['reason_id'] as int?,
     );
   }
 }

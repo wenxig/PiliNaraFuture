@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/live/live_search/room_item.dart';
 
 class Room {
@@ -5,10 +6,6 @@ class Room {
   int? totalRoom;
 
   Room.fromJson(Map<String, dynamic> json)
-    : list = (json['list'] as List<dynamic>?)
-          ?.map(
-            (e) => LiveSearchRoomItemModel.fromJson(e as Map<String, dynamic>),
-          )
-          .toList(),
+    : list = json.objects('list', LiveSearchRoomItemModel.fromJson),
       totalRoom = json['total_room'] as int?;
 }

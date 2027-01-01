@@ -6,16 +6,18 @@ class ViewPoint {
   String? imgUrl;
 
   ViewPoint.fromJson(Map<String, dynamic> json)
-    : type = json["type"],
-      from = json["from"],
-      to = json["to"],
-      content = json["content"],
-      imgUrl = json["imgUrl"];
+    : type = json["type"] as int?,
+      from = json["from"] as int?,
+      to = json["to"] as int?,
+      content = json["content"] as String?,
+      imgUrl = json["imgUrl"] as String?;
 
   static List<ViewPoint>? fromCache(dynamic viewPoints) {
     if (viewPoints == null) return null;
     try {
-      return (viewPoints as List?)?.map((e) => ViewPoint.fromJson(e)).toList();
+      return (viewPoints as List?)
+          ?.map((e) => ViewPoint.fromJson(e as Map<String, dynamic>))
+          .toList();
     } catch (_) {}
     return null;
   }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 
 class Author {
@@ -27,14 +28,8 @@ class Author {
     face: json['face'] as String?,
     level: json['level'] as int?,
     isSeniorMember: json['is_senior_member'] as int?,
-    vipInfo: json['vip_info'] == null
-        ? null
-        : Vip.fromJson(json['vip_info'] as Map<String, dynamic>),
-    pendant: json['pendant'] == null
-        ? null
-        : Pendant.fromJson(json['pendant'] as Map<String, dynamic>),
-    official: json['official'] == null
-        ? null
-        : BaseOfficialVerify.fromJson(json['official'] as Map<String, dynamic>),
+    vipInfo: json.object('vip_info', Vip.fromJson),
+    pendant: json.object('pendant', Pendant.fromJson),
+    official: json.object('official', BaseOfficialVerify.fromJson),
   );
 }

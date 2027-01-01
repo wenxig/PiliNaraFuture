@@ -63,10 +63,7 @@ void main(List<String> args) {
     'Missing or unused pins',
   );
   for (final target in build.targets) {
-    final names = forks
-        .branches(target)
-        .map((b) => pins[b]!['package'])
-        .toList();
+    final names = forks.branches(target).map((b) => pins[b]!.package).toList();
     check(
       names.join(',') ==
           [
@@ -80,12 +77,12 @@ void main(List<String> args) {
   }
   for (final entry in pins.entries) {
     final pin = entry.value;
-    for (final key in ['base', 'sha']) {
-      check(RegExp(r'^[a-f0-9]{40}$').hasMatch(pin[key]), '${entry.key} $key');
+    for (final (key, value) in [('base', pin.base), ('sha', pin.sha)]) {
+      check(RegExp(r'^[a-f0-9]{40}$').hasMatch(value), '${entry.key} $key');
     }
-    if (pin['package'] == 'flutter') {
+    if (pin.package == 'flutter') {
       check(
-        pin['base'] == build.flutterRevision,
+        pin.base == build.flutterRevision,
         'Flutter framework and engine mismatch',
       );
     }

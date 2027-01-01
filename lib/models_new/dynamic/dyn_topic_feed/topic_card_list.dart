@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/item.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/topic_sort_by_conf.dart';
 
@@ -9,13 +10,10 @@ class TopicCardList {
 
   TopicCardList.fromJson(Map<String, dynamic> json)
     : hasMore = json['has_more'] as bool?,
-      items = (json['items'] as List<dynamic>?)
-          ?.map((e) => TopicCardItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      items = json.objects('items', TopicCardItem.fromJson),
       offset = json['offset'] as String?,
-      topicSortByConf = json['topic_sort_by_conf'] == null
-          ? null
-          : TopicSortByConf.fromJson(
-              json['topic_sort_by_conf'] as Map<String, dynamic>,
-            );
+      topicSortByConf = json.object(
+        'topic_sort_by_conf',
+        TopicSortByConf.fromJson,
+      );
 }

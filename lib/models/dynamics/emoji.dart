@@ -7,10 +7,10 @@ class Emoji {
 
   Emoji.fromJson(Map<String, dynamic> json) {
     url =
-        nonNullOrEmptyString(json['webp_url']) ??
-        nonNullOrEmptyString(json['gif_url']) ??
-        nonNullOrEmptyString(json['icon_url']);
-    size = json['size'] ?? 1;
-    jumpUrl = json['jump_url'];
+        nonNullOrEmptyString(json['webp_url'] as String?) ??
+        nonNullOrEmptyString(json['gif_url'] as String?) ??
+        nonNullOrEmptyString(json['icon_url'] as String?);
+    size = json['size'] as num? ?? 1;
+    jumpUrl = json['jump_url'] as String?;
   }
 }

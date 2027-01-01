@@ -10,8 +10,8 @@ class CoinLogItem {
   final String reason;
 
   factory CoinLogItem.fromJson(Map<String, dynamic> json) => CoinLogItem(
-    time: json['time'],
+    time: json['time'] as String,
     delta: (json['delta'] as num).toString(),
-    reason: json['reason'],
+    reason: json['reason'] as String,
   );
 }

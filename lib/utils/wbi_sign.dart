@@ -79,8 +79,8 @@ abstract final class WbiSign {
       final wbiUrls = resp.data['data']['wbi_img'];
 
       final mixinKey = getMixinKey(
-        Utils.getFileName(wbiUrls['img_url'], fileExt: false) +
-            Utils.getFileName(wbiUrls['sub_url'], fileExt: false),
+        Utils.getFileName(wbiUrls['img_url'] as String, fileExt: false) +
+            Utils.getFileName(wbiUrls['sub_url'] as String, fileExt: false),
       );
 
       _localCache.put(LocalCacheKey.mixinKey, mixinKey);
@@ -97,7 +97,8 @@ abstract final class WbiSign {
           _localCache.get(LocalCacheKey.timeStamp, defaultValue: 0) as int,
         ).day ==
         nowDate.day) {
-      final String? mixinKey = _localCache.get(LocalCacheKey.mixinKey);
+      final String? mixinKey =
+          _localCache.get(LocalCacheKey.mixinKey) as String?;
       if (mixinKey != null) return mixinKey;
       return _future ??= _getWbiKeys();
     } else {

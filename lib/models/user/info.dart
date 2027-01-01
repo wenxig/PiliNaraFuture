@@ -1,5 +1,6 @@
 import 'package:hive_ce/hive.dart';
 
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 import 'package:pilinarafuture/utils/extension/map_ext.dart';
 
@@ -117,33 +118,31 @@ class UserInfoData {
   int? isSeniorMember;
 
   UserInfoData.fromJson(Map<String, dynamic> json) {
-    isLogin = json['isLogin'] ?? false;
-    emailVerified = json['email_verified'];
-    face = json['face'];
-    levelInfo = json['level_info'] != null
-        ? LevelInfo.fromJson(json['level_info'])
-        : null;
-    mid = json['mid'];
-    mobileVerified = json['mobile_verified'];
-    money = json['money'] is int ? json['money'].toDouble() : json['money'];
-    moral = json['moral'];
-    official = json['official'];
-    officialVerify = json['officialVerify'];
-    pendant = json['pendant'];
-    scores = json['scores'];
-    uname = json['uname'];
-    vipDueDate = json['vipDueDate'];
-    vipStatus = json['vipStatus'];
-    vipType = json['vipType'];
-    vipPayType = json['vip_pay_type'];
-    vipThemeType = json['vip_theme_type'];
-    vipLabel = json['vip_label'];
-    vipAvatarSub = json['vip_avatar_subscript'];
-    vipNicknameColor = json['vip_nickname_color'];
-    wallet = json['wallet'];
-    hasShop = json['has_shop'];
-    shopUrl = json['shop_url'];
-    isSeniorMember = json['is_senior_member'];
+    isLogin = json['isLogin'] as bool? ?? false;
+    emailVerified = json['email_verified'] as int?;
+    face = json['face'] as String?;
+    levelInfo = json.object('level_info', LevelInfo.fromJson);
+    mid = json['mid'] as int?;
+    mobileVerified = json['mobile_verified'] as int?;
+    money = (json['money'] as num?)?.toDouble();
+    moral = json['moral'] as int?;
+    official = json['official'] as Map<Object?, Object?>?;
+    officialVerify = json['officialVerify'] as Map<Object?, Object?>?;
+    pendant = json['pendant'] as Map<Object?, Object?>?;
+    scores = json['scores'] as int?;
+    uname = json['uname'] as String?;
+    vipDueDate = json['vipDueDate'] as int?;
+    vipStatus = json['vipStatus'] as int?;
+    vipType = json['vipType'] as int?;
+    vipPayType = json['vip_pay_type'] as int?;
+    vipThemeType = json['vip_theme_type'] as int?;
+    vipLabel = json['vip_label'] as Map<Object?, Object?>?;
+    vipAvatarSub = json['vip_avatar_subscript'] as int?;
+    vipNicknameColor = json['vip_nickname_color'] as String?;
+    wallet = json['wallet'] as Map<Object?, Object?>?;
+    hasShop = json['has_shop'] as bool?;
+    shopUrl = json['shop_url'] as String?;
+    isSeniorMember = json['is_senior_member'] as int?;
   }
 
   @override
@@ -184,12 +183,10 @@ class LevelInfo {
   int? nextExp;
 
   LevelInfo.fromJson(Map<String, dynamic> json) {
-    currentLevel = json['current_level'];
-    currentMin = json['current_min'];
-    currentExp = json['current_exp'];
-    nextExp = json['current_level'] == 6
-        ? json['current_exp']
-        : json['next_exp'];
+    currentLevel = json['current_level'] as int?;
+    currentMin = json['current_min'] as int?;
+    currentExp = json['current_exp'] as int?;
+    nextExp = currentLevel == 6 ? currentExp : json['next_exp'] as int?;
   }
 
   @override

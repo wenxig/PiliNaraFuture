@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/cnt_info.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/ogv.dart';
@@ -42,18 +43,12 @@ class FavDetailItemModel {
         cover: json['cover'] as String?,
         intro: json['intro'] as String?,
         duration: json['duration'] as int?,
-        upper: json['upper'] == null
-            ? null
-            : Owner.fromJson(json['upper'] as Map<String, dynamic>),
+        upper: json.object('upper', Owner.fromJson),
         attr: json['attr'] as int?,
-        cntInfo: json['cnt_info'] == null
-            ? null
-            : CntInfo.fromJson(json['cnt_info'] as Map<String, dynamic>),
+        cntInfo: json.object('cnt_info', CntInfo.fromJson),
         favTime: json['fav_time'] as int?,
-        bvid: json['bvid'] ?? json['bv_id'],
-        ogv: json['ogv'] == null ? null : Ogv.fromJson(json['ogv']),
-        ugc: json['ugc'] == null
-            ? null
-            : Ugc.fromJson(json['ugc'] as Map<String, dynamic>),
+        bvid: (json['bvid'] ?? json['bv_id']) as String?,
+        ogv: json.object('ogv', Ogv.fromJson),
+        ugc: json.object('ugc', Ugc.fromJson),
       );
 }

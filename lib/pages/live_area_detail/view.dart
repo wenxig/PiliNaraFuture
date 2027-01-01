@@ -30,7 +30,7 @@ class LiveAreaDetailPage extends StatefulWidget {
   });
 
   final dynamic areaId;
-  final dynamic parentAreaId;
+  final int parentAreaId;
   final String parentName;
 
   @override

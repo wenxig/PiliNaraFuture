@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
 
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/argue_info.dart';
@@ -101,37 +102,19 @@ class VideoDetailData {
         pubdate: json['pubdate'] as int?,
         ctime: json['ctime'] as int?,
         desc: json['desc'] as String?,
-        descV2: (json['desc_v2'] as List<dynamic>?)
-            ?.map((e) => DescV2.fromJson(e as Map<String, dynamic>))
-            .toList(),
+        descV2: json.objects('desc_v2', DescV2.fromJson),
         duration: json['duration'] as int?,
-        rights: json['rights'] == null
-            ? null
-            : Rights.fromJson(json['rights'] as Map<String, dynamic>),
-        owner: json['owner'] == null
-            ? null
-            : Owner.fromJson(json['owner'] as Map<String, dynamic>),
-        stat: json['stat'] == null
-            ? null
-            : VideoStat.fromJson(json['stat'] as Map<String, dynamic>),
-        argueInfo: json['argue_info'] == null
-            ? null
-            : ArgueInfo.fromJson(json['argue_info'] as Map<String, dynamic>),
+        rights: json.object('rights', Rights.fromJson),
+        owner: json.object('owner', Owner.fromJson),
+        stat: json.object('stat', VideoStat.fromJson),
+        argueInfo: json.object('argue_info', ArgueInfo.fromJson),
         cid: json['cid'] as int?,
-        dimension: json['dimension'] == null
-            ? null
-            : Dimension.fromJson(json['dimension'] as Map<String, dynamic>),
+        dimension: json.object('dimension', Dimension.fromJson),
         seasonId: json['season_id'] as int?,
         isUpowerExclusive: json['is_upower_exclusive'] as bool?,
-        pages: (json['pages'] as List<dynamic>?)
-            ?.map((e) => Part.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        ugcSeason: json['ugc_season'] == null
-            ? null
-            : UgcSeason.fromJson(json['ugc_season'] as Map<String, dynamic>),
-        staff: (json["staff"] as List?)
-            ?.map((item) => Staff.fromJson(item))
-            .toList(),
-        redirectUrl: nonNullOrEmptyString(json['redirect_url']),
+        pages: json.objects('pages', Part.fromJson),
+        ugcSeason: json.object('ugc_season', UgcSeason.fromJson),
+        staff: json.objects('staff', Staff.fromJson),
+        redirectUrl: nonNullOrEmptyString(json['redirect_url'] as String?),
       );
 }

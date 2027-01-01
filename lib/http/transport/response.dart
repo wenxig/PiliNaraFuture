@@ -41,6 +41,10 @@ extension BiliResponse on Response<dynamic> {
   LoadingState<void> acknowledge({String? fallback}) =>
       _problem(const {}, fallback) ?? const Success(null);
 
+  LoadingState<T> field<T>([String key = 'data']) => mapEnvelope(
+    (body) => body[key] as T,
+  );
+
   LoadingState<T> payload<T, R>(
     T Function(R value) decode, {
     String field = 'data',

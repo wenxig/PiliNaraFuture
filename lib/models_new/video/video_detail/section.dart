@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 
 class SectionItem {
@@ -12,7 +13,5 @@ class SectionItem {
       id = json['id'] as int?,
       title = json['title'] as String?,
       type = json['type'] as int?,
-      episodes = (json['episodes'] as List<dynamic>?)
-          ?.map((e) => EpisodeItem.fromJson(e as Map<String, dynamic>))
-          .toList();
+      episodes = json.objects('episodes', EpisodeItem.fromJson);
 }

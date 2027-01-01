@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models_new/live/live_room_play_info/stream.dart';
 
@@ -9,9 +10,7 @@ class Playurl {
   });
 
   Playurl.fromJson(Map<String, dynamic> json) {
-    final liveQn = (json['g_qn_desc'] as List<dynamic>?)
-        ?.map((e) => LiveQuality.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final liveQn = json.objects('g_qn_desc', LiveQuality.fromJson);
     stream = (json['stream'] as List<dynamic>)
         .map((e) => Stream.fromJson(e as Map<String, dynamic>, liveQn))
         .toList();

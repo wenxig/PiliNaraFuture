@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:catcher_2/model/report.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
 import 'package:pilinarafuture/storage/json_log.dart';
 
@@ -79,7 +80,9 @@ void main() {
       );
       expect(await handler.handle(report), isFalse);
       expect(await handler.handle(report), isTrue);
-      final stored = Report.fromJson(jsonDecode((await log.read()).single));
+      final stored = Report.fromJson(
+        jsonDecode((await log.read()).single) as Map<String, dynamic>,
+      );
       expect(stored.error, 'event');
       expect(stored.customParameters, {'count': 3});
     },

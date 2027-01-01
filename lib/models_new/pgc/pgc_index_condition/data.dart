@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/sort.dart';
 
 class PgcIndexConditionData {
@@ -5,10 +6,6 @@ class PgcIndexConditionData {
   List<PgcConditionOrder>? order;
 
   PgcIndexConditionData.fromJson(Map<String, dynamic> json)
-    : filter = (json['filter'] as List<dynamic>?)
-          ?.map((e) => PgcConditionFilter.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      order = (json['order'] as List<dynamic>?)
-          ?.map((e) => PgcConditionOrder.fromJson(e as Map<String, dynamic>))
-          .toList();
+    : filter = json.objects('filter', PgcConditionFilter.fromJson),
+      order = json.objects('order', PgcConditionOrder.fromJson);
 }

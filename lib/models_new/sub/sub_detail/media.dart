@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/cnt_info.dart';
 
 class SubDetailItemModel {
@@ -16,7 +17,5 @@ class SubDetailItemModel {
       duration = json['duration'] as int?,
       pubtime = json['pubtime'] as int?,
       bvid = json['bvid'] as String?,
-      cntInfo = json['cnt_info'] == null
-          ? null
-          : CntInfo.fromJson(json['cnt_info'] as Map<String, dynamic>);
+      cntInfo = json.object('cnt_info', CntInfo.fromJson);
 }

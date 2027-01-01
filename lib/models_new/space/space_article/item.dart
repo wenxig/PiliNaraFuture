@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/space/space_article/stats.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 
@@ -10,9 +11,7 @@ class SpaceArticleItem {
 
   SpaceArticleItem.fromJson(Map<String, dynamic> json)
     : title = json['title'] as String?,
-      stats = json['stats'] == null
-          ? null
-          : Stats.fromJson(json['stats'] as Map<String, dynamic>),
+      stats = json.object('stats', Stats.fromJson),
       originImageUrls = (json['origin_image_urls'] as List?)?.fromCast(),
       uri = json['uri'] as String?,
       publishTimeText = json['publish_time_text'] as String?;

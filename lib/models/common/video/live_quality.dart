@@ -60,7 +60,10 @@ class LiveQuality extends BaseQuality {
   factory LiveQuality.fromCode(int code) => _codeMap[code] ?? .fromId(code);
 
   LiveQuality.fromJson(Map<String, dynamic> json)
-    : super(json['qn'] ?? -1, json['desc'] ?? json['qn'].toString());
+    : super(
+        json['qn'] as int? ?? -1,
+        json['desc'] as String? ?? json['qn'].toString(),
+      );
 
   factory LiveQuality.fromFormat(int code, List<LiveQuality>? liveQn) {
     if (liveQn != null && liveQn.isNotEmpty) {

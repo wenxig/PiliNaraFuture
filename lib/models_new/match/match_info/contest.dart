@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/match/match_info/season.dart';
 import 'package:pilinarafuture/models_new/match/match_info/team.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
@@ -35,15 +36,9 @@ class MatchContest {
     homeScore: json['home_score'] as int?,
     awayScore: json['away_score'] as int?,
     liveRoom: json['live_room'] as int?,
-    season: json['season'] == null
-        ? null
-        : MatchSeason.fromJson(json['season'] as Map<String, dynamic>),
-    homeTeam: json['home_team'] == null
-        ? null
-        : MatchTeam.fromJson(json['home_team'] as Map<String, dynamic>),
-    awayTeam: json['away_team'] == null
-        ? null
-        : MatchTeam.fromJson(json['away_team'] as Map<String, dynamic>),
+    season: json.object('season', MatchSeason.fromJson),
+    homeTeam: json.object('home_team', MatchTeam.fromJson),
+    awayTeam: json.object('away_team', MatchTeam.fromJson),
     contestStatus: json['contest_status'] as int?,
     playback: json['playback'] as String?,
   );
@@ -55,11 +50,9 @@ class MatchContest {
     homeScore: json['homeScore'] as int?,
     awayScore: json['awayScore'] as int?,
     liveRoom: json['liveRoom'] as int?,
-    season: json['season'] == null
-        ? null
-        : MatchSeason.fromJson(json['season']),
-    homeTeam: MatchTeam.fromJson(json['homeTeam']),
-    awayTeam: MatchTeam.fromJson(json['awayTeam']),
+    season: json.object('season', MatchSeason.fromJson),
+    homeTeam: MatchTeam.fromJson(json['homeTeam'] as Map<String, dynamic>),
+    awayTeam: MatchTeam.fromJson(json['awayTeam'] as Map<String, dynamic>),
     contestStatus: json['contestStatus'] as int?,
     playback: json['playback'] as String?,
   );

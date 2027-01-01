@@ -20,9 +20,9 @@ Map<Key, List<Row>> readResults(String path) {
   for (final row in rows) {
     final key = (row['scene'] as String, row['capture'] as bool);
     final frames = row['frames'] as Row;
-    if (row['pass'] <= 0 ||
+    if ((row['pass'] as int) <= 0 ||
         row['profile'] != true ||
-        frames['count'] <= 0 ||
+        (frames['count'] as int) <= 0 ||
         (row['lost'] ?? 0) != 0) {
       throw FormatException('Invalid or incomplete profile for $key');
     }

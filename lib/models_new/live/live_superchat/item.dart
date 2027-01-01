@@ -51,20 +51,24 @@ class SuperChatItem {
   }) => SuperChatItem(
     id: safeToInt(json['id']) ?? Random().nextInt(2147483647),
     uid: safeToInt(json['uid'])!,
-    price: json['price'],
-    backgroundImage: nonNullOrEmptyString(json['background_image']),
-    backgroundColor: json['background_color'] ?? '#EDF5FF',
-    backgroundBottomColor: json['background_bottom_color'] ?? '#2A60B2',
-    backgroundPriceColor: json['background_price_color'] ?? '#7497CD',
-    messageFontColor: json['message_font_color'] ?? '#FFFFFF',
+    price: json['price'] as int,
+    backgroundImage: nonNullOrEmptyString(json['background_image'] as String?),
+    backgroundColor: json['background_color'] as String? ?? '#EDF5FF',
+    backgroundBottomColor:
+        json['background_bottom_color'] as String? ?? '#2A60B2',
+    backgroundPriceColor:
+        json['background_price_color'] as String? ?? '#7497CD',
+    messageFontColor: json['message_font_color'] as String? ?? '#FFFFFF',
     startSime: safeToInt(json['start_time'])!,
     endTime: safeToInt(json['end_time'])!,
-    message: json['message'],
-    token: json['token'],
+    message: json['message'] as String,
+    token: json['token'] as String,
     ts: safeToInt(json['ts'])!,
     userInfo: UserInfo.fromJson(json['user_info'] as Map<String, dynamic>),
     medalInfo: showMedal
-        ? UinfoMedal.lightMedal(json['uinfo']?['medal'])
+        ? UinfoMedal.lightMedal(
+            json['uinfo']?['medal'] as Map<String, dynamic>?,
+          )
         : null,
     roomid: roomid,
   );

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode_base.dart';
 
@@ -31,11 +32,9 @@ class Part extends BaseEpisodeItem {
     part: json['part'] as String?,
     duration: json['duration'] as int?,
     vid: json['vid'] as String?,
-    dimension: json['dimension'] == null
-        ? null
-        : Dimension.fromJson(json['dimension'] as Map<String, dynamic>),
+    dimension: json.object('dimension', Dimension.fromJson),
     ctime: json['ctime'] as int?,
     firstFrame: json['first_frame'] as String?,
-    badge: json["badge"],
+    badge: json["badge"] as String?,
   );
 }

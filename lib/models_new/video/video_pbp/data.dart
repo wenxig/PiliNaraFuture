@@ -1,10 +1,12 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
+
 class PbpData {
   int? stepSec;
   Events? events;
 
   PbpData.fromJson(Map<String, dynamic> json)
-    : stepSec = json["step_sec"],
-      events = json["events"] == null ? null : Events.fromJson(json["events"]);
+    : stepSec = json["step_sec"] as int?,
+      events = json.object('events', Events.fromJson);
 }
 
 class Events {

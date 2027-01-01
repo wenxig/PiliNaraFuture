@@ -13,8 +13,9 @@ final class SearchHistory {
   final Box<dynamic> _box;
   static const _key = 'cacheList';
 
-  List<String> get words =>
-      List<String>.unmodifiable(_box.get(_key) ?? const []);
+  List<String> get words => List<String>.unmodifiable(
+    _box.get(_key) as Iterable<Object?>? ?? const [],
+  );
   late final Stream<List<String>> changes = _box
       .watch(key: _key)
       .map((_) => words);

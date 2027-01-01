@@ -6,6 +6,10 @@ class ReplyInteractData {
   // InteractStatus upDm;
 
   ReplyInteractData.fromJson(Map<String, dynamic> json)
-    : upReplySelection = InteractStatus.fromJson(json["up_reply_selection"]),
-      upReply = InteractStatus.fromJson(json["up_reply"]);
+    : upReplySelection = InteractStatus.fromJson(
+        json["up_reply_selection"] as Map<String, dynamic>,
+      ),
+      upReply = InteractStatus.fromJson(
+        json["up_reply"] as Map<String, dynamic>,
+      );
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/author.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/cover.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/stat.dart';
@@ -13,14 +14,8 @@ class FavArticleItemModel {
   FavArticleItemModel.fromJson(Map<String, dynamic> json)
     : opusId = json['opus_id'] as String?,
       content = json['content'] as String?,
-      author = json['author'] == null
-          ? null
-          : Author.fromJson(json['author'] as Map<String, dynamic>),
-      cover = json['cover'] == null
-          ? null
-          : Cover.fromJson(json['cover'] as Map<String, dynamic>),
-      stat = json['stat'] == null
-          ? null
-          : Stat.fromJson(json['stat'] as Map<String, dynamic>),
+      author = json.object('author', Author.fromJson),
+      cover = json.object('cover', Cover.fromJson),
+      stat = json.object('stat', Stat.fromJson),
       pubTime = json['pub_time'] as String?;
 }

@@ -20,8 +20,8 @@ Future<RouteInput> resolveLocation(RouteInput input) async {
       throw const FormatException('动态加载失败');
     }
   } else {
-    final int? ep = args['epId'];
-    final int? season = args['seasonId'];
+    final int? ep = args['epId'] as int?;
+    final int? season = args['seasonId'] as int?;
     switch (args['videoType']) {
       case VideoType.pgc || VideoType.pugv:
         final request = EpisodeRequest(
@@ -49,7 +49,7 @@ Future<RouteInput> resolveLocation(RouteInput input) async {
           aid: args['aid'],
           bvid: args['bvid'],
           part: part,
-          cid: args['cid'],
+          cid: args['cid'] as int?,
         );
         if (item == null) throw const FormatException('视频分 P 不存在');
         args['cid'] = item.cid;

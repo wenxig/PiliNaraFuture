@@ -6,6 +6,6 @@ class UserProgress {
   int? lastEpId;
 
   UserProgress.fromJson(Map<String, dynamic> json) {
-    lastEpId = json['last_ep_id'];
+    lastEpId = json['last_ep_id'] as int?;
   }
 }

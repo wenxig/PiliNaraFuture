@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/space/space/list.dart';
 import 'package:pilinarafuture/models_new/space/space_article/item.dart';
 
@@ -9,11 +10,7 @@ class Article {
 
   Article.fromJson(Map<String, dynamic> json)
     : count = json['count'] as int?,
-      item = (json['item'] as List<dynamic>?)
-          ?.map((e) => SpaceArticleItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      item = json.objects('item', SpaceArticleItem.fromJson),
       listsCount = json['lists_count'] as int?,
-      lists = (json['lists'] as List<dynamic>?)
-          ?.map((e) => ListItem.fromJson(e as Map<String, dynamic>))
-          .toList();
+      lists = json.objects('lists', ListItem.fromJson);
 }

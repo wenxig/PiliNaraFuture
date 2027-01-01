@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
 
 class LaterData {
@@ -6,7 +7,5 @@ class LaterData {
 
   LaterData.fromJson(Map<String, dynamic> json)
     : count = json['count'] as int?,
-      list = (json['list'] as List<dynamic>?)
-          ?.map((e) => LaterItemModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      list = json.objects('list', LaterItemModel.fromJson);
 }

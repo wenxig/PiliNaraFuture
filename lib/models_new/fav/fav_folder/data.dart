@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
 
 class FavFolderData {
@@ -9,9 +10,7 @@ class FavFolderData {
 
   factory FavFolderData.fromJson(Map<String, dynamic> json) => FavFolderData(
     count: json['count'] as int?,
-    list: (json['list'] as List<dynamic>?)
-        ?.map((e) => FavFolderInfo.fromJson(e as Map<String, dynamic>))
-        .toList(),
+    list: json.objects('list', FavFolderInfo.fromJson),
     hasMore: json['has_more'] as bool?,
   );
 }

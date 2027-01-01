@@ -5,8 +5,8 @@ class VideoTagItem {
   String? musicId;
 
   VideoTagItem.fromJson(Map<String, dynamic> json)
-    : tagId = json["tag_id"],
-      tagName = json["tag_name"],
-      tagType = json["tag_type"],
-      musicId = json["music_id"];
+    : tagId = json["tag_id"] as int?,
+      tagName = json["tag_name"] as String?,
+      tagType = json["tag_type"] as String?,
+      musicId = json["music_id"] as String?;
 }

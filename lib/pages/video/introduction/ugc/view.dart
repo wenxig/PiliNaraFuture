@@ -734,7 +734,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             children: [
               Text(
                 remarkedName(
-                  item.mid is int ? item.mid : int.tryParse('${item.mid}'),
+                  item.mid,
                   item.name!,
                 ),
                 maxLines: 1,

@@ -1,8 +1,10 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/later/bangumi.dart';
 import 'package:pilinarafuture/models_new/later/rights.dart';
 import 'package:pilinarafuture/models_new/later/stat.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
+import 'package:pilinarafuture/utils/parse_string.dart';
 
 class LaterItemModel {
   int? aid;
@@ -54,18 +56,10 @@ class LaterItemModel {
     pubdate: json['pubdate'] as int?,
     duration: json['duration'] as int?,
     redirectUrl: json['redirect_url'] as String?,
-    rights: json['rights'] == null
-        ? null
-        : Rights.fromJson(json['rights'] as Map<String, dynamic>),
-    owner: json['owner'] == null
-        ? null
-        : Owner.fromJson(json['owner'] as Map<String, dynamic>),
-    stat: json['stat'] == null
-        ? null
-        : Stat.fromJson(json['stat'] as Map<String, dynamic>),
-    bangumi: json['bangumi'] == null
-        ? null
-        : Bangumi.fromJson(json['bangumi'] as Map<String, dynamic>),
+    rights: json.object('rights', Rights.fromJson),
+    owner: json.object('owner', Owner.fromJson),
+    stat: json.object('stat', Stat.fromJson),
+    bangumi: json.object('bangumi', Bangumi.fromJson),
     subtitle: json['bangumi'] == null
         ? null
         : (json['title'] as String).replaceFirst(
@@ -76,11 +70,9 @@ class LaterItemModel {
     progress: json['progress'] as int?,
     bvid: json['bvid'] as String?,
     isPgc: json['is_pgc'] as bool?,
-    pgcLabel: json['pgc_label'] == '' ? null : json['pgc_label'],
+    pgcLabel: nonNullOrEmptyString(json['pgc_label'] as String?),
     isPugv: json['is_pugv'] as bool?,
     isCharging: json['charging_pay']?['level'] != null,
-    dimension: json['dimension'] == null
-        ? null
-        : Dimension.fromJson(json['dimension'] as Map<String, dynamic>),
+    dimension: json.object('dimension', Dimension.fromJson),
   );
 }

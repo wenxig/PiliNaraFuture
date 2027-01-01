@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/reply/content.dart';
 import 'package:pilinarafuture/models_new/reply/folder.dart';
 import 'package:pilinarafuture/models_new/reply/member.dart';
@@ -60,26 +61,14 @@ class ReplyRoot {
       dialogStr = json['dialog_str'] as String?,
       like = json['like'] as int?,
       action = json['action'] as int?,
-      member = json['member'] == null
-          ? null
-          : ReplyMember.fromJson(json['member'] as Map<String, dynamic>),
-      content = json['content'] == null
-          ? null
-          : ReplyContent.fromJson(json['content'] as Map<String, dynamic>),
+      member = json.object('member', ReplyMember.fromJson),
+      content = json.object('content', ReplyContent.fromJson),
       replies = json['replies'] as dynamic,
       assist = json['assist'] as int?,
-      upAction = json['up_action'] == null
-          ? null
-          : UpAction.fromJson(json['up_action'] as Map<String, dynamic>),
+      upAction = json.object('up_action', UpAction.fromJson),
       invisible = json['invisible'] as bool?,
-      replyControl = json['reply_control'] == null
-          ? null
-          : ReplyControl.fromJson(
-              json['reply_control'] as Map<String, dynamic>,
-            ),
-      folder = json['folder'] == null
-          ? null
-          : ReplyFolder.fromJson(json['folder'] as Map<String, dynamic>),
+      replyControl = json.object('reply_control', ReplyControl.fromJson),
+      folder = json.object('folder', ReplyFolder.fromJson),
       dynamicIdStr = json['dynamic_id_str'] as String?,
       noteCvidStr = json['note_cvid_str'] as String?,
       trackInfo = json['track_info'] as String?;

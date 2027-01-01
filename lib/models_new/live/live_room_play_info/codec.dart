@@ -11,10 +11,10 @@ class CodecItem {
   CodecItem.fromJson(
     Map<String, dynamic> json,
     List<LiveQuality>? liveQn,
-  ) : codecName = json['codec_name'],
+  ) : codecName = json['codec_name'] as String?,
       currentQn = LiveQuality.fromFormat(json['current_qn'] as int, liveQn),
       acceptQn = (json['accept_qn'] as List)
-          .map((e) => LiveQuality.fromFormat(e, liveQn))
+          .map((e) => LiveQuality.fromFormat(e as int, liveQn))
           .toList(),
       baseUrl = json['base_url'] as String,
       urlInfo = (json['url_info'] as List<dynamic>)

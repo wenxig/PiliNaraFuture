@@ -13,7 +13,8 @@ class DynamicUpReadService {
     if (account <= 0 || mid <= 0) return Future.value();
     final key = _key(account);
     final state = Map<String, int>.from(
-      localBoxes.localCache.get(key, defaultValue: const <String, int>{}),
+      localBoxes.localCache.get(key, defaultValue: const <String, int>{})
+          as Map<Object?, Object?>,
     );
     final creator = '$mid';
     state

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/later/season.dart';
 
 class Bangumi {
@@ -6,7 +7,5 @@ class Bangumi {
 
   Bangumi.fromJson(Map<String, dynamic> json)
     : epId = json['ep_id'] as int?,
-      season = json['season'] == null
-          ? null
-          : Season.fromJson(json['season'] as Map<String, dynamic>);
+      season = json.object('season', Season.fromJson);
 }

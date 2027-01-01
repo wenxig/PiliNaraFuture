@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/models_new/history/tab.dart';
 
@@ -6,10 +7,6 @@ class HistoryData {
   List<HistoryItemModel>? list;
 
   HistoryData.fromJson(Map<String, dynamic> json)
-    : tab = (json['tab'] as List<dynamic>?)
-          ?.map((e) => HistoryTab.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      list = (json['list'] as List<dynamic>?)
-          ?.map((e) => HistoryItemModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+    : tab = json.objects('tab', HistoryTab.fromJson),
+      list = json.objects('list', HistoryItemModel.fromJson);
 }

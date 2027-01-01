@@ -22,7 +22,7 @@ abstract final class ValidateHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    return res.mapEnvelope((body) => body['data']);
+    return res.field();
   }
 
   static Future<LoadingState<Map<String, dynamic>?>> gaiaVgateValidate({
@@ -43,6 +43,6 @@ abstract final class ValidateHttp {
         'validate': validate,
       },
     );
-    return res.mapEnvelope((body) => body['data']);
+    return res.field();
   }
 }

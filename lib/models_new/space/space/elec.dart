@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 
 class Elec {
@@ -6,9 +7,7 @@ class Elec {
 
   Elec.fromJson(Map<String, dynamic> json)
     : total = json['total'] as int?,
-      list = (json['list'] as List<dynamic>?)
-          ?.map((e) => ElecItem.fromJson(e))
-          .toList();
+      list = json.objects('list', ElecItem.fromJson);
 }
 
 class ElecItem extends Owner {

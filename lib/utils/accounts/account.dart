@@ -132,7 +132,10 @@ class LoginAccount extends Account {
     BiliCookieJar.fromJson(json['cookies'] as Map<Object?, Object?>),
     json['accessKey'] as String?,
     json['refresh'] as String?,
-    (json['type'] as Iterable?)?.map((i) => AccountType.values[i]).toSet(),
+    (json['type'] as Iterable<Object?>?)
+        ?.cast<int>()
+        .map((i) => AccountType.values[i])
+        .toSet(),
     json['buvid'] as String?,
   );
 
@@ -267,9 +270,10 @@ extension BiliCookieJar on DefaultCookieJar {
       DefaultCookieJar(ignoreExpires: true)
         ..domainCookies['bilibili.com'] = {
           '/': {
-            for (final i in cookies)
-              i['name']!: SerializableCookie(
-                Cookie(i['name']!, i['value']!)..setBiliDomain(),
+            for (final i in cookies.cast<Map<Object?, Object?>>())
+              i['name'] as String: SerializableCookie(
+                Cookie(i['name'] as String, i['value'] as String)
+                  ..setBiliDomain(),
               ),
           },
         };

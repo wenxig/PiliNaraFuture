@@ -17,8 +17,8 @@ abstract final class LoginResponse {
 
   static LoginAccount account(Map<String, dynamic> data) =>
       LoginAccount.fromSession(
-        data['token_info'],
-        data['cookie_info']['cookies'],
+        data['token_info'] as Map<Object?, Object?>,
+        data['cookie_info']['cookies'] as List<dynamic>,
       );
 
   static LoginCaptcha? _registration(Object? raw) {

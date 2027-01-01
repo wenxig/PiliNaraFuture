@@ -3,5 +3,8 @@ import 'package:pilinarafuture/router/route_input.dart';
 
 FollowPage follow(RouteInput input) {
   final args = input.arguments as Map?;
-  return FollowPage(userId: args?['mid'], userName: args?['name']);
+  return FollowPage(
+    userId: args?['mid'] as int?,
+    userName: args?['name'] as String?,
+  );
 }

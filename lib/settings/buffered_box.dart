@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/utils/write_buffer.dart';
 
 /// Coalesces replaceable values. Never use for an append log or recovery journal.
@@ -81,7 +82,7 @@ final class BufferedBox<E> implements Box<E> {
 
   @override
   E? get(dynamic key, {E? defaultValue}) {
-    final item = _latest[key];
+    final item = _latest[key as Object];
     if (item == null) {
       if (_before?.containsKey(key) == true) {
         return _before![key] ?? defaultValue;
@@ -93,7 +94,7 @@ final class BufferedBox<E> implements Box<E> {
 
   @override
   bool containsKey(dynamic key) {
-    final item = _latest[key];
+    final item = _latest[key as Object];
     if (item != null) return !item.remove;
     if (_before?.containsKey(key) == true) return _before![key] != null;
     return _disk.containsKey(key);

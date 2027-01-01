@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/list.dart';
 
 class SearchRcmdData {
@@ -6,10 +7,6 @@ class SearchRcmdData {
   SearchRcmdData({this.list});
 
   factory SearchRcmdData.fromJson(Map<String, dynamic> json) => SearchRcmdData(
-    list: (json['list'] as List<dynamic>?)
-        ?.map(
-          (e) => SearchTrendingItemModel.fromJson(e as Map<String, dynamic>),
-        )
-        .toList(),
+    list: json.objects('list', SearchTrendingItemModel.fromJson),
   );
 }

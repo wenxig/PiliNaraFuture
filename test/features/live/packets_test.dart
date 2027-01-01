@@ -4,9 +4,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'packet.dart';
-
 import 'package:pilinarafuture/features/live/data/packets.dart';
+
+import 'packet.dart';
 
 void main() {
   final first = packet(utf8.encode('{"id":1}'));
@@ -121,8 +121,11 @@ void main() {
         ),
         ...first,
       ]);
-      final batch = LiveBatch(bytes, (msg) => delivered.add(msg['id']), () {})
-        ..read(limit: 3);
+      final batch = LiveBatch(
+        bytes,
+        (msg) => delivered.add(msg['id'] as int),
+        () {},
+      )..read(limit: 3);
       expect(delivered, [1, 1]);
       expect(batch.pending, isTrue);
       batch.read(limit: 1);

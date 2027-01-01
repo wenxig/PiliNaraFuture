@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 class BgmRecommend {
@@ -25,17 +26,15 @@ class BgmRecommend {
 
   factory BgmRecommend.fromJson(Map<String, dynamic> json) {
     return BgmRecommend(
-      bvid: json["bvid"],
-      cid: json["cid"],
-      cover: json["cover"],
-      title: json["title"],
-      upNickName: json["up_nick_name"],
-      play: json["play"],
-      danmu: json["danmu"],
-      duration: json["duration"],
-      labelList: (json["label_list"] as List?)
-          ?.map((x) => LabelList.fromJson(x))
-          .toList(),
+      bvid: json["bvid"] as String?,
+      cid: json["cid"] as int?,
+      cover: json["cover"] as String?,
+      title: json["title"] as String?,
+      upNickName: json["up_nick_name"] as String?,
+      play: json["play"] as int?,
+      danmu: json["danmu"] as int?,
+      duration: json["duration"] as int?,
+      labelList: json.objects('label_list', LabelList.fromJson),
     );
   }
 }
@@ -46,7 +45,7 @@ class LabelList {
   final String? name;
 
   factory LabelList.fromJson(Map<String, dynamic> json) {
-    return LabelList(name: json["name"]);
+    return LabelList(name: json["name"] as String?);
   }
 }
 

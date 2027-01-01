@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/blacklist/list.dart';
 
 class BlackListData {
@@ -5,8 +6,6 @@ class BlackListData {
   int? total;
 
   BlackListData.fromJson(Map<String, dynamic> json)
-    : list = (json['list'] as List<dynamic>?)
-          ?.map((e) => BlackListItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
+    : list = json.objects('list', BlackListItem.fromJson),
       total = json['total'] as int?;
 }

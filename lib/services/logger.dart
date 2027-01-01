@@ -23,7 +23,7 @@ class PiliLogger extends Logger {
   @override
   void log(
     Level level,
-    dynamic message, {
+    Object? message, {
     Object? error,
     StackTrace? stackTrace,
     DateTime? time,

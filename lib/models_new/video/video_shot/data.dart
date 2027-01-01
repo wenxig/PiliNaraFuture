@@ -15,9 +15,9 @@ typedef PreviewTile = ({
 /// the count of timestamps <= the cursor, even for an unordered response.
 final class VideoShotData {
   VideoShotData.fromJson(Map<String, dynamic> json)
-    : pvdata = json['pvdata'],
-      imgXLen = json['img_x_len'],
-      imgYLen = json['img_y_len'],
+    : pvdata = json['pvdata'] as String?,
+      imgXLen = json['img_x_len'] as int,
+      imgYLen = json['img_y_len'] as int,
       imgXSize = (json['img_x_size'] as num?)?.toDouble() ?? 0,
       imgYSize = (json['img_y_size'] as num?)?.toDouble() ?? 0,
       image = List<String>.unmodifiable(

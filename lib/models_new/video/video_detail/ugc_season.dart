@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/section.dart';
 
 class UgcSeason {
@@ -20,8 +21,6 @@ class UgcSeason {
     title: json['title'] as String?,
     cover: json['cover'] as String?,
     mid: json['mid'] as int?,
-    sections: (json['sections'] as List<dynamic>?)
-        ?.map((e) => SectionItem.fromJson(e as Map<String, dynamic>))
-        .toList(),
+    sections: json.objects('sections', SectionItem.fromJson),
   );
 }

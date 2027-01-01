@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/reply/control.dart';
 import 'package:pilinarafuture/models_new/reply/reply.dart';
 import 'package:pilinarafuture/models_new/reply/upper.dart';
@@ -12,19 +13,9 @@ class ReplyReplyData {
   ReplyControl? control;
 
   ReplyReplyData.fromJson(Map<String, dynamic> json)
-    : page = json['page'] == null
-          ? null
-          : ReplyPage.fromJson(json['page'] as Map<String, dynamic>),
-      upper = json['upper'] == null
-          ? null
-          : Upper.fromJson(json['upper'] as Map<String, dynamic>),
-      replies = (json['replies'] as List<dynamic>?)
-          ?.map((e) => ReplyItemModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      root = json['root'] == null
-          ? null
-          : ReplyRoot.fromJson(json['root'] as Map<String, dynamic>),
-      control = json['control'] == null
-          ? null
-          : ReplyControl.fromJson(json['control'] as Map<String, dynamic>);
+    : page = json.object('page', ReplyPage.fromJson),
+      upper = json.object('upper', Upper.fromJson),
+      replies = json.objects('replies', ReplyItemModel.fromJson),
+      root = json.object('root', ReplyRoot.fromJson),
+      control = json.object('control', ReplyControl.fromJson);
 }

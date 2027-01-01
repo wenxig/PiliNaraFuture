@@ -1765,7 +1765,9 @@ class VideoDetailController extends ViewModel
         },
       );
       if (res.data['code'] == 0) {
-        steinEdgeInfo = EdgeInfoData.fromJson(res.data['data']);
+        steinEdgeInfo = EdgeInfoData.fromJson(
+          res.data['data'] as Map<String, dynamic>,
+        );
       } else {
         if (kDebugMode) {
           debugPrint('getSteinEdgeInfo error: ${res.data['message']}');
@@ -2255,7 +2257,7 @@ class VideoDetailController extends ViewModel
       } catch (_) {
         json = res.data;
       }
-      final data = PbpData.fromJson(json);
+      final data = PbpData.fromJson(json as Map<String, dynamic>);
       final stepSec = data.stepSec ?? 0;
       if (stepSec != 0 && data.events?.eDefault?.isNotEmpty == true) {
         return data.events!.eDefault!;

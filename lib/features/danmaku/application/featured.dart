@@ -22,12 +22,12 @@ sealed class FeaturedDanmakuCue {
       return switch (command.command) {
         '#GRADE#' when submitGrade != null => GradeCue(
           command.progress,
-          jsonDecode(command.extra),
+          jsonDecode(command.extra) as Map<String, dynamic>,
           submitGrade,
         ),
         '#VOTE#' => VoteCue(
           command.progress,
-          jsonDecode(command.extra),
+          jsonDecode(command.extra) as Map<String, dynamic>,
           submitVote,
         ),
         _ => null,

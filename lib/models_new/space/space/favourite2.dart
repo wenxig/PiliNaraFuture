@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
 
 class Favourite2 {
@@ -6,7 +7,5 @@ class Favourite2 {
 
   Favourite2.fromJson(Map<String, dynamic> json)
     : count = json['count'] as int?,
-      item = (json['item'] as List<dynamic>?)
-          ?.map((e) => SpaceFavItemModel.fromJson(e))
-          .toList();
+      item = json.objects('item', SpaceFavItemModel.fromJson);
 }

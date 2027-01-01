@@ -225,7 +225,10 @@ class UgcIntroController extends CommonIntroController
         queryParameters: {'fids': staff.map((item) => item.mid).join(',')},
       );
       if (current() && res.data['code'] == 0) {
-        staffRelations.value = {'status': true, ...?res.data['data']};
+        staffRelations.value = {
+          'status': true,
+          ...?res.data['data'] as Map<String, Object?>?,
+        };
       }
     } else {
       final mid = videoDetail.value.owner?.mid;

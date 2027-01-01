@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/msg/msg_reply/cursor.dart';
 import 'package:pilinarafuture/models_new/msg/msg_reply/item.dart';
 
@@ -7,11 +8,7 @@ class MsgReplyData {
   int? lastViewAt;
 
   MsgReplyData.fromJson(Map<String, dynamic> json)
-    : cursor = json['cursor'] == null
-          ? null
-          : Cursor.fromJson(json['cursor'] as Map<String, dynamic>),
-      items = (json['items'] as List<dynamic>?)
-          ?.map((e) => MsgReplyItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
+    : cursor = json.object('cursor', Cursor.fromJson),
+      items = json.objects('items', MsgReplyItem.fromJson),
       lastViewAt = json['last_view_at'] as int?;
 }

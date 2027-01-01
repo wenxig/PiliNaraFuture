@@ -384,7 +384,7 @@ void main() {
     expect(results[1]['username']?['label'], 'control');
     expect(
       results[2]['text']?['threshold'],
-      lessThan(results[0]['text']!['threshold']),
+      lessThan(results[0]['text']!['threshold'] as num),
     );
   });
 
@@ -400,17 +400,16 @@ void main() {
         final result = await filter.evaluate(
           ReplySample(text, '2', '3', '', '', text, []),
         );
-        final Json decision = result['decisions']['text'];
+        final decision = result['decisions']['text'] as Json;
+        final score = decision['score'] as double;
+        final threshold = decision['threshold'] as double;
         expect(
           result['confidence'],
-          textConfidence(
-            decision['score'],
-            decision['threshold'],
-          ),
+          textConfidence(score, threshold),
         );
         expect(
           decision['likeDeepSeek'],
-          decision['score'] >= decision['threshold'],
+          score >= threshold,
         );
         return decision;
       }
@@ -419,7 +418,7 @@ void main() {
       final longDecision = await predict('$short好');
       expect(
         shortDecision['threshold'],
-        greaterThan(longDecision['threshold']),
+        greaterThan(longDecision['threshold'] as num),
       );
       expect(
         (await predict('首先，我建议你试试！'))['threshold'],

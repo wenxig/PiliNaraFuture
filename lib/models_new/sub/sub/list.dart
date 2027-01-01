@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/cnt_info.dart';
 
@@ -53,9 +54,7 @@ class SubItemModel {
     attr: json['attr'] as int?,
     title: json['title'] as String?,
     cover: json['cover'] as String?,
-    upper: json['upper'] == null
-        ? null
-        : Owner.fromJson(json['upper'] as Map<String, dynamic>),
+    upper: json.object('upper', Owner.fromJson),
     coverType: json['cover_type'] as int?,
     intro: json['intro'] as String?,
     ctime: json['ctime'] as int?,
@@ -65,8 +64,6 @@ class SubItemModel {
     mediaCount: json['media_count'] as int?,
     viewCount: json['view_count'] as int?,
     type: json['type'] as int?,
-    cntInfo: json['cnt_info'] == null
-        ? null
-        : CntInfo.fromJson(json['cnt_info']),
+    cntInfo: json.object('cnt_info', CntInfo.fromJson),
   );
 }

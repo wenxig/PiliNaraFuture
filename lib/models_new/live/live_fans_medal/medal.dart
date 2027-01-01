@@ -16,10 +16,10 @@ class Medal {
   });
 
   factory Medal.fromJson(Map<String, dynamic> json) => Medal(
-    intimacy: json['intimacy'] ?? 0,
-    nextIntimacy: json['next_intimacy'] ?? 0,
-    todayFeed: json['today_feed'] ?? 0,
-    dayLimit: json['day_limit'] ?? 0,
-    wearingStatus: json['wearing_status'] ?? 0,
+    intimacy: json['intimacy'] as int? ?? 0,
+    nextIntimacy: json['next_intimacy'] as int? ?? 0,
+    todayFeed: json['today_feed'] as int? ?? 0,
+    dayLimit: json['day_limit'] as int? ?? 0,
+    wearingStatus: json['wearing_status'] as int? ?? 0,
   );
 }

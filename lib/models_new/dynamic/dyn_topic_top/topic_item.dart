@@ -22,12 +22,12 @@ class TopicItem {
   });
 
   factory TopicItem.fromJson(Map<String, dynamic> json) => TopicItem(
-    id: json['id'],
-    name: json['name'],
-    view: json['view'] ?? 0,
-    discuss: json['discuss'] ?? 0,
-    fav: json['fav'] ?? 0,
-    like: json['like'] ?? 0,
+    id: json['id'] as int,
+    name: json['name'] as String,
+    view: json['view'] as int? ?? 0,
+    discuss: json['discuss'] as int? ?? 0,
+    fav: json['fav'] as int? ?? 0,
+    like: json['like'] as int? ?? 0,
     description: json['description'] as String?,
     isFav: json['is_fav'] as bool?,
     isLike: json['is_like'] as bool?,

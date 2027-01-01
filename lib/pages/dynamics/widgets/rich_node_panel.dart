@@ -363,7 +363,7 @@ TextSpan? richNode(
             break;
         }
       }
-      if (opus?.redirect ?? false) {
+      if (opus?.redirect == true && item.idStr != null) {
         spanChildren.add(
           TextSpan(
             text: '\n${DynamicOpusModel.redirectText}',
@@ -371,7 +371,7 @@ TextSpan? richNode(
             recognizer: (links.tap()
               ..onTap = () => nav.open<void>(
                 RouteId.articlePage,
-                parameters: {'id': item.idStr, 'type': 'opus'},
+                parameters: {'id': item.idStr.toString(), 'type': 'opus'},
               )),
           ),
         );

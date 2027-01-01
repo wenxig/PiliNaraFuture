@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/live/live_emote/emoticon.dart';
 
 class LiveEmoteDatum {
@@ -6,9 +7,7 @@ class LiveEmoteDatum {
   String? currentCover;
 
   LiveEmoteDatum.fromJson(Map<String, dynamic> json)
-    : emoticons = (json['emoticons'] as List<dynamic>?)
-          ?.map((e) => Emoticon.fromJson(e as Map<String, dynamic>))
-          .toList(),
+    : emoticons = json.objects('emoticons', Emoticon.fromJson),
       pkgType = json['pkg_type'] as int?,
       currentCover = json['current_cover'] as String?;
 }

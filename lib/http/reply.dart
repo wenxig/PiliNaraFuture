@@ -111,7 +111,9 @@ abstract final class ReplyHttp {
       },
     );
     return res.mapEnvelope(
-      (body) => EmoteModelData.fromJson(body['data']).packages,
+      (body) =>
+          EmoteModelData.fromJson(body['data'] as Map<String, dynamic>)
+              .packages,
     );
   }
 

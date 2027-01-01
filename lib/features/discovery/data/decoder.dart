@@ -38,7 +38,7 @@ final class FeedDecoder {
       final args = card['args'];
       if (!rules.acceptsApp(
         safeToInt(args?['up_id']),
-        zone: args?['tname'],
+        zone: args?['tname'] as String?,
         playable: safeToInt(card['can_play']),
       )) {
         continue;
@@ -58,8 +58,10 @@ final class FeedDecoder {
     final result = <HotVideoItemModel>[];
     for (final row in rows) {
       final mid = safeToInt(row['owner']?['mid']);
-      if (!rules.acceptsCategory(mid, row['tname'], full: full)) continue;
-      final item = HotVideoItemModel.fromJson(row);
+      if (!rules.acceptsCategory(mid, row['tname'] as String?, full: full)) {
+        continue;
+      }
+      final item = HotVideoItemModel.fromJson(row as Map<String, dynamic>);
       if (!full || rules.acceptsVideo(item)) result.add(item);
     }
     return result;
@@ -82,7 +84,7 @@ final class FeedDecoder {
     final result = <HotVideoItemModel>[];
     for (final row in rows) {
       if (!rules.acceptsOwner(safeToInt(row['owner']?['mid']))) continue;
-      final item = HotVideoItemModel.fromJson(row);
+      final item = HotVideoItemModel.fromJson(row as Map<String, dynamic>);
       if (!full || rules.acceptsVideo(item)) result.add(item);
     }
     return result;

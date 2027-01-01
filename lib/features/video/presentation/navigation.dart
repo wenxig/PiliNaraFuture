@@ -5,6 +5,7 @@ import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/video/data/episode.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
@@ -19,6 +20,25 @@ void reportVideo(int aid) {
     RouteId.webview,
     parameters: {'url': 'https://www.bilibili.com/appeal/?avid=$aid'},
   );
+}
+
+Future<void> openFirstVideoPart(
+  String bvid, {
+  int? aid,
+  String? cover,
+  String? title,
+}) async {
+  final part = await resolveVideoPart(bvid: bvid);
+  if (part?.cid case final cid?) {
+    openVideo(
+      aid: aid,
+      bvid: bvid,
+      cid: cid,
+      cover: cover,
+      dimension: part!.dimension,
+      title: title,
+    );
+  }
 }
 
 Future<void>? openVideo({

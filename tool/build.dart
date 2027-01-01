@@ -12,8 +12,8 @@ const targets = {
   'windows',
 };
 String get flutterVersion =>
-    jsonDecode(File('.fvmrc').readAsStringSync())['flutter'];
-String get flutterRevision => forks.pins()['framework-common']!['base'];
+    jsonDecode(File('.fvmrc').readAsStringSync())['flutter'] as String;
+String get flutterRevision => forks.pins()['framework-common']!.base;
 const windowsMediaKitRef = '965529ec4954a8915ea96e1bc4a7684d8cf520bd';
 const usage = '''
 dart tool/build.dart all
@@ -23,7 +23,7 @@ dart tool/build.dart <android|ios|web|linux|macos|windows>
 
 String git(List<String> args) {
   final result = Process.runSync('git', args, stdoutEncoding: utf8);
-  if (result.exitCode != 0) throw StateError(result.stderr);
+  if (result.exitCode != 0) throw StateError(result.stderr as String);
   return result.stdout as String;
 }
 
@@ -121,10 +121,12 @@ String nativeVersion(String target, String name) =>
 
 Map<String, Directory> packages(String cwd) {
   final config = File('$cwd/.dart_tool/package_config.json');
+  final packages =
+      jsonDecode(config.readAsStringSync())['packages'] as List<Object?>;
   return {
-    for (final p in jsonDecode(config.readAsStringSync())['packages'])
+    for (final p in packages.cast<Map<String, dynamic>>())
       p['name'] as String: Directory.fromUri(
-        config.absolute.uri.resolve(p['rootUri']),
+        config.absolute.uri.resolve(p['rootUri'] as String),
       ),
   };
 }

@@ -8,7 +8,7 @@ class AnchorInfo {
   });
 
   factory AnchorInfo.fromJson(Map<String, dynamic> json) => AnchorInfo(
-    nickName: json['nick_name'],
+    nickName: json['nick_name'] as String,
     avatar: json['avatar'] as String?,
   );
 }

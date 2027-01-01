@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/all_sort_by.dart';
 
 class TopicSortByConf {
@@ -8,9 +9,7 @@ class TopicSortByConf {
 
   factory TopicSortByConf.fromJson(Map<String, dynamic> json) {
     return TopicSortByConf(
-      allSortBy: (json['all_sort_by'] as List<dynamic>?)
-          ?.map((e) => AllSortBy.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      allSortBy: json.objects('all_sort_by', AllSortBy.fromJson),
       showSortBy: json['show_sort_by'] as int?,
     );
   }

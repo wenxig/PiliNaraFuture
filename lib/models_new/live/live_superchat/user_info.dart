@@ -12,10 +12,10 @@ class UserInfo {
   });
 
   factory UserInfo.fromJson(Map<String, dynamic> json) => UserInfo(
-    face: json['face'],
-    faceFrame: json['face_frame'],
-    uname: json['uname'],
-    nameColor: json['name_color'] ?? '#666666',
+    face: json['face'] as String,
+    faceFrame: json['face_frame'] as String?,
+    uname: json['uname'] as String,
+    nameColor: json['name_color'] as String? ?? '#666666',
   );
 
   Map<String, dynamic> toJson() => <String, dynamic>{

@@ -42,8 +42,8 @@ abstract final class VideoHttp {
     String? bvid,
     required int cid,
     required int qn,
-    dynamic epid,
-    dynamic seasonId,
+    Object? epid,
+    Object? seasonId,
     required bool tryLook,
     required VideoType videoType,
     String? language,
@@ -119,19 +119,22 @@ abstract final class VideoHttp {
         late PlayUrlModel data;
         switch (videoType) {
           case .ugc:
-            data = PlayUrlModel.fromJson(res.data['data']);
+            data = PlayUrlModel.fromJson(
+              res.data['data'] as Map<String, dynamic>,
+            );
 
           // ogv
           case .pgc || .pugv when !fallback:
             final result = res.data['data'];
-            final videoInfo = result['video_info'];
+            final videoInfo = result['video_info'] as Map<String, dynamic>?;
             if (videoInfo != null) {
               data = PlayUrlModel.fromJson(videoInfo);
               final progress = result['watch_progress'];
               if (progress != null) {
                 data.lastPlayTime =
-                    progress['current_watch_progress'] ??
-                    progress['current_progress'];
+                    (progress['current_watch_progress'] ??
+                            progress['current_progress'])
+                        as int?;
               }
             } else if (videoType == .pgc &&
                 BangumiRoaming.hasAreaLimitPanel(result['plugins'])) {
@@ -154,23 +157,26 @@ abstract final class VideoHttp {
             } else {
               final reason = result['not_playable_reason'];
               if (reason != null) {
-                return await playbackError(reason['code'], reason['message']);
+                return await playbackError(
+                  reason['code'] as int?,
+                  reason['message'] as String?,
+                );
               } else {
                 return const Failure('B 站未返回可播放的视频流');
               }
             }
 
-          case .pgc:
-            final result = res.data['result'];
-            data = PlayUrlModel.fromJson(result['video_info'])
+          case .pgc || .pugv:
+            final result =
+                res.data[videoType == .pgc ? 'result' : 'data']
+                    as Map<String, dynamic>;
+            final info = videoType == .pgc
+                ? result['video_info'] as Map<String, dynamic>
+                : result;
+            data = PlayUrlModel.fromJson(info)
               ..lastPlayTime =
-                  result['play_view_business_info']?['user_status']?['watch_progress']?['current_watch_progress'];
-
-          case .pugv:
-            final result = res.data['data'];
-            data = PlayUrlModel.fromJson(result)
-              ..lastPlayTime =
-                  result['play_view_business_info']?['user_status']?['watch_progress']?['current_watch_progress'];
+                  result['play_view_business_info']?['user_status']?['watch_progress']?['current_watch_progress']
+                      as int?;
         }
         return Success(data);
       } else if (epid != null && videoType == .ugc) {
@@ -498,7 +504,7 @@ abstract final class VideoHttp {
       data: {'season_id': seasonId, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    return res.mapEnvelope((body) => body['result']['toast']);
+    return res.mapEnvelope((body) => body['result']['toast'] as String);
   }
 
   // 取消追番
@@ -508,7 +514,7 @@ abstract final class VideoHttp {
       data: {'season_id': seasonId, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    return res.mapEnvelope((body) => body['result']['toast']);
+    return res.mapEnvelope((body) => body['result']['toast'] as String);
   }
 
   static Future<LoadingState<String>> pgcUpdate({
@@ -524,7 +530,7 @@ abstract final class VideoHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    return res.mapEnvelope((body) => body['result']['toast']);
+    return res.mapEnvelope((body) => body['result']['toast'] as String);
   }
 
   // 查看视频同时在看人数
@@ -538,7 +544,7 @@ abstract final class VideoHttp {
       Api.onlineTotal,
       queryParameters: {'aid': aid, 'bvid': bvid, 'cid': cid},
     );
-    return res.mapEnvelope((body) => body['data']['total']);
+    return res.mapEnvelope((body) => body['data']['total'] as String);
   }
 
   static Future<LoadingState<AiConclusionData>> aiConclusion({
@@ -553,9 +559,9 @@ abstract final class VideoHttp {
     });
     final res = await biliHttp.get(Api.aiConclusion, queryParameters: params);
     return res.mapEnvelope((body) {
-      final int? dataCode = body['data']?['code'];
+      final int? dataCode = body['data']?['code'] as int?;
       if (dataCode != 0) throw Failure(null, code: dataCode);
-      return AiConclusionData.fromJson(body['data']);
+      return AiConclusionData.fromJson(body['data'] as Map<String, dynamic>);
     });
   }
 
@@ -563,8 +569,8 @@ abstract final class VideoHttp {
     String? aid,
     String? bvid,
     required int cid,
-    dynamic seasonId,
-    dynamic epId,
+    Object? seasonId,
+    Object? epId,
     CancelToken? cancelToken,
   }) async {
     assert(aid != null || bvid != null);
@@ -714,6 +720,6 @@ abstract final class VideoHttp {
         },
       ),
     );
-    return res.mapEnvelope((body) => VideoShotData.fromJson(body['data']));
+    return res.payload(VideoShotData.fromJson);
   }
 }

@@ -107,7 +107,9 @@ abstract final class MemberHttp {
       queryParameters: {'mid': mid, 'page_num': pn, 'page_size': 10},
     );
     return res.mapEnvelope(
-      (body) => SpaceSsData.fromJson(body['data']?['items_lists'] ?? {}),
+      (body) => SpaceSsData.fromJson(
+        body['data']?['items_lists'] as Map<String, dynamic>? ?? {},
+      ),
     );
   }
 
@@ -277,7 +279,7 @@ abstract final class MemberHttp {
       Api.userStat,
       queryParameters: {'vmid': mid},
     );
-    return res.mapEnvelope((body) => body['data']);
+    return res.field();
   }
 
   static Future<LoadingState<MemberCardInfoData>> memberCardInfo({
@@ -407,7 +409,7 @@ abstract final class MemberHttp {
       );
       return res.mapEnvelope(
         (body) => DynamicsDataModel.fromJson(
-          body['data'],
+          body['data'] as Map<String, dynamic>,
           include: visibility.allows,
         ),
         messages: errorMsg,
@@ -434,7 +436,7 @@ abstract final class MemberHttp {
     );
     return res.mapEnvelope(
       (body) => DynamicsDataModel.fromJson(
-        body['data'],
+        body['data'] as Map<String, dynamic>,
         include: dynamicPreferences.snapshot().allows,
       ),
     );
@@ -445,7 +447,7 @@ abstract final class MemberHttp {
     final res = await biliHttp.get(Api.followUpTag);
     return res.mapEnvelope(
       (body) => (body['data'] as List)
-          .map((e) => MemberTagItemModel.fromJson(e))
+          .map((e) => MemberTagItemModel.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }
@@ -472,7 +474,9 @@ abstract final class MemberHttp {
       (body) => FollowData(
         list:
             (body['data'] as List?)
-                ?.map((e) => FollowItemModel.fromJson(e))
+                ?.map(
+                  (e) => FollowItemModel.fromJson(e as Map<String, dynamic>),
+                )
                 .toList() ??
             <FollowItemModel>[],
       ),
@@ -490,7 +494,7 @@ abstract final class MemberHttp {
       data: {'tag': tagName, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    return res.mapEnvelope((body) => body['data']['tagid']);
+    return res.mapEnvelope((body) => body['data']['tagid'] as int);
   }
 
   static Future<LoadingState<void>> updateFollowTag(
@@ -530,7 +534,7 @@ abstract final class MemberHttp {
       Api.getMemberViewApi,
       queryParameters: {'mid': mid},
     );
-    return res.mapEnvelope((body) => body['data']);
+    return res.field();
   }
 
   // 搜索follow

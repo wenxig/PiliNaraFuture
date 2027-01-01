@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/reply/picture.dart';
 
 class ReplyContent {
@@ -13,10 +14,8 @@ class ReplyContent {
     : hasEmotes = json['emote'] is Map && (json['emote'] as Map).isNotEmpty,
       message = json['message'] as String?,
       members = json['members'] as List<dynamic>?,
-      jumpUrl = json['jump_url'],
+      jumpUrl = json['jump_url'] as Map<String, dynamic>?,
       maxLine = json['max_line'] as int?,
-      pictures = (json['pictures'] as List<dynamic>?)
-          ?.map((e) => ReplyPicture.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      pictures = json.objects('pictures', ReplyPicture.fromJson),
       pictureScale = (json['picture_scale'] as num?)?.toDouble();
 }

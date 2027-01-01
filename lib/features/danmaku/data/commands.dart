@@ -19,5 +19,5 @@ Future<List<CommandDm>> fetchFeaturedCommands(
     ),
     cancelToken: token,
   );
-  return DmWebViewReply.fromBuffer(response.data).commandDms;
+  return DmWebViewReply.fromBuffer(response.data as List<int>).commandDms;
 }

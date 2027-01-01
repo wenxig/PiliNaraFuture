@@ -18,8 +18,8 @@ class UserStat {
   final int? dynamicCount;
 
   factory UserStat.fromJson(Map<String, dynamic> json) => UserStat(
-    following: json['following'],
-    follower: json['follower'],
-    dynamicCount: json['dynamic_count'],
+    following: json['following'] as int?,
+    follower: json['follower'] as int?,
+    dynamicCount: json['dynamic_count'] as int?,
   );
 }

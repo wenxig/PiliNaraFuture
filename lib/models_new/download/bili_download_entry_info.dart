@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/video/play/url.dart' show Volume;
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
@@ -128,22 +129,14 @@ class BiliDownloadEntryInfo {
     bvid: json['bvid'] as String,
     ownerId: json['owner_id'] as int?,
     ownerName: json['owner_name'] as String?,
-    pageData: json['page_data'] != null
-        ? PageInfo.fromJson(json['page_data'] as Map<String, dynamic>)
-        : null,
+    pageData: json.object('page_data', PageInfo.fromJson),
     seasonId: json['season_id'] is int
         ? json['season_id'].toString()
         : json['season_id'] as String?,
-    source: json['source'] != null
-        ? SourceInfo.fromJson(json['source'] as Map<String, dynamic>)
-        : null,
-    ep: json['ep'] != null
-        ? EpInfo.fromJson(json['ep'] as Map<String, dynamic>)
-        : null,
+    source: json.object('source', SourceInfo.fromJson),
+    ep: json.object('ep', EpInfo.fromJson),
     segments: SegmentItemModel.fromCache(json['segments']),
-    seasonInfo: json['season_info'] != null
-        ? SeasonInfo.fromJson(json['season_info'] as Map<String, dynamic>)
-        : null,
+    seasonInfo: json.object('season_info', SeasonInfo.fromJson),
     subtitles: LocalSubtitle.fromCache(json['subtitles'], entryDirPath),
     viewPoints: ViewPoint.fromCache(json['view_points']),
     volume: .fromCache(json['volume']),

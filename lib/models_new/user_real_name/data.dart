@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/user_real_name/reject_page.dart';
 
 class UserRealNameData {
@@ -6,7 +7,5 @@ class UserRealNameData {
 
   UserRealNameData.fromJson(Map<String, dynamic> json)
     : name = json['name'] as String?,
-      rejectPage = json['reject_page'] == null
-          ? null
-          : RejectPage.fromJson(json['reject_page'] as Map<String, dynamic>);
+      rejectPage = json.object('reject_page', RejectPage.fromJson);
 }

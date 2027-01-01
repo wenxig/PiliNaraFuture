@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_item.dart';
 
 class CardData {
@@ -10,14 +11,8 @@ class CardData {
   });
 
   factory CardData.fromJson(Map<String, dynamic> json) => CardData(
-    myIdolV1: json['my_idol_v1'] == null
-        ? null
-        : CardDataItem.fromJson(json['my_idol_v1'] as Map<String, dynamic>),
-    areaEntranceV3: json['area_entrance_v3'] == null
-        ? null
-        : CardDataItem.fromJson(
-            json['area_entrance_v3'] as Map<String, dynamic>,
-          ),
+    myIdolV1: json.object('my_idol_v1', CardDataItem.fromJson),
+    areaEntranceV3: json.object('area_entrance_v3', CardDataItem.fromJson),
   );
 
   static const kAreaEntrance = CardData(

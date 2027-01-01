@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/video/video_ai_conclusion/outline.dart';
 
 class AiConclusionResult {
@@ -12,8 +13,6 @@ class AiConclusionResult {
   factory AiConclusionResult.fromJson(Map<String, dynamic> json) =>
       AiConclusionResult(
         summary: json['summary'] as String?,
-        outline: (json['outline'] as List<dynamic>?)
-            ?.map((e) => Outline.fromJson(e as Map<String, dynamic>))
-            .toList(),
+        outline: json.objects('outline', Outline.fromJson),
       );
 }

@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
+
 class Eva3Opus {
   Eva3OpusInfo? info;
 
   Eva3Opus.fromJson(Map<String, dynamic> json)
-    : info = json['info'] == null
-          ? null
-          : Eva3OpusInfo.fromJson(json['info'] as Map<String, dynamic>);
+    : info = json.object('info', Eva3OpusInfo.fromJson);
 }
 
 class Eva3OpusInfo {
@@ -27,9 +27,7 @@ class Eva3OpusInfo {
       authorName = json['author_name'] as String?,
       view = json['view'] as String?,
       reply = json['reply'] as String?,
-      pics = (json['pics'] as List<dynamic>?)
-          ?.map((e) => Eva3OpusPic.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      pics = json.objects('pics', Eva3OpusPic.fromJson),
       badge = json['badge'] as String?,
       cardType = json['card_type'] as String?;
 }

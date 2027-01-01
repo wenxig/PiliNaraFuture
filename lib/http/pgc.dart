@@ -79,7 +79,8 @@ abstract final class PgcHttp {
       },
     );
     return res.mapEnvelope(
-      (body) => PgcIndexResult.fromJson(body['data']).list,
+      (body) =>
+          PgcIndexResult.fromJson(body['data'] as Map<String, dynamic>).list,
     );
   }
 
@@ -215,6 +216,6 @@ abstract final class PgcHttp {
       Api.seasonStatus,
       queryParameters: {'season_id': seasonId},
     );
-    return res.mapEnvelope((body) => body['result']);
+    return res.field('result');
   }
 }

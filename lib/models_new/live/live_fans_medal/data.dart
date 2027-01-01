@@ -22,7 +22,7 @@ class FansMedalData {
         list.map((e) => FansMedalItem.fromJson(e as Map<String, dynamic>)),
       );
     }
-    totalNumber = json['total_number'];
-    hasMore = json['page_info']?['has_more'];
+    totalNumber = json['total_number'] as int?;
+    hasMore = json['page_info']?['has_more'] as bool?;
   }
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/space/space/item.dart';
 
 class UgcSeason {
@@ -8,8 +9,6 @@ class UgcSeason {
 
   factory UgcSeason.fromJson(Map<String, dynamic> json) => UgcSeason(
     count: json['count'] as int?,
-    item: (json['item'] as List<dynamic>?)
-        ?.map((e) => Item.fromJson(e as Map<String, dynamic>))
-        .toList(),
+    item: json.objects('item', Item.fromJson),
   );
 }

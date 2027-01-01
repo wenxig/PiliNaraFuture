@@ -46,7 +46,11 @@ abstract final class Update {
     return UpdateVersionInfo(versionCode: versionCode, releaseTag: releaseTag);
   }
 
-  static int? extractVersionCodeFromAssets(List<dynamic> assets) {
+  static Iterable<Map<String, dynamic>> _assets(Map<String, dynamic> release) =>
+      (release['assets'] as List<Object?>? ?? const [])
+          .whereType<Map<String, dynamic>>();
+
+  static int? extractVersionCodeFromAssets(Iterable<Object?> assets) {
     for (final item in assets) {
       final name = item is Map ? item['name']?.toString() : null;
       if (name == null || name.isEmpty) continue;
@@ -73,7 +77,7 @@ abstract final class Update {
     final manifestInfo = parseReleaseManifest(manifest);
     if (manifestInfo != null) return manifestInfo;
 
-    final versionCode = extractVersionCodeFromAssets(release['assets'] ?? []);
+    final versionCode = extractVersionCodeFromAssets(_assets(release));
     final releaseTag = release['tag_name']?.toString();
     if (versionCode == null || releaseTag == null || releaseTag.isEmpty) {
       return null;
@@ -85,11 +89,11 @@ abstract final class Update {
   static Future<Map<String, dynamic>?> _fetchReleaseManifest(
     Map<String, dynamic> release,
   ) async {
-    final List<dynamic> assets = release['assets'] ?? [];
+    final assets = _assets(release);
     final manifestAsset = assets.firstWhereOrNull(
-      (item) => item is Map && item['name'] == _releaseManifestName,
+      (item) => item['name'] == _releaseManifestName,
     );
-    if (manifestAsset is! Map) return null;
+    if (manifestAsset == null) return null;
 
     final String? url = manifestAsset['browser_download_url']?.toString();
     if (url == null || url.isEmpty) return null;
@@ -102,11 +106,9 @@ abstract final class Update {
       ),
     );
 
-    return manifestRes.data is Map<String, dynamic>
-        ? manifestRes.data as Map<String, dynamic>
-        : manifestRes.data is Map
-        ? Map<String, dynamic>.from(manifestRes.data)
-        : null;
+    final data = manifestRes.data;
+    if (data is Map<String, dynamic>) return data;
+    return data is Map ? Map<String, dynamic>.from(data) : null;
   }
 
   static Map<String, dynamic>? selectRelease(
@@ -242,7 +244,7 @@ abstract final class Update {
                   if (bestAsset != null)
                     downloadBtn(
                       tr('utils.update.downloadApk'),
-                      url: bestAsset['browser_download_url'],
+                      url: bestAsset['browser_download_url'] as String?,
                     )
                   else
                     downloadBtn('Github'),
@@ -271,17 +273,18 @@ abstract final class Update {
     }
     try {
       void download(String plat) {
-        if (data['assets'].isNotEmpty) {
-          for (Map<String, dynamic> i in data['assets']) {
-            final String name = i['name'];
-            if (name.contains(plat) &&
-                (ext == null || ext.isEmpty ? true : name.endsWith(ext))) {
-              LinkOpener.open(i['browser_download_url']);
-              return;
-            }
+        for (final asset in _assets(data)) {
+          final name = asset['name'];
+          final link = asset['browser_download_url'];
+          if (name is String &&
+              link is String &&
+              name.contains(plat) &&
+              (ext == null || ext.isEmpty || name.endsWith(ext))) {
+            LinkOpener.open(link);
+            return;
           }
-          throw UnsupportedError('platform not found: $plat');
         }
+        throw UnsupportedError('platform not found: $plat');
       }
 
       if (PlatformUtils.isAndroid) {
@@ -295,7 +298,7 @@ abstract final class Update {
     } catch (e) {
       if (kDebugMode) debugPrint('download error: $e');
       LinkOpener.open(
-        data['html_url'] ?? '${Constants.sourceCodeUrl}/releases',
+        data['html_url'] as String? ?? '${Constants.sourceCodeUrl}/releases',
       );
     }
   }
@@ -303,7 +306,7 @@ abstract final class Update {
   static Future<Map<String, dynamic>?> _findBestAsset(
     Map<String, dynamic> data,
   ) async {
-    final List<dynamic> assets = data['assets'] ?? [];
+    final assets = _assets(data);
     if (assets.isEmpty) return null;
 
     if (PlatformUtils.isAndroid) {

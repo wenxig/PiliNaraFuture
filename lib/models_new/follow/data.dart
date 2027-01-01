@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 
 class FollowData {
@@ -7,9 +8,7 @@ class FollowData {
   FollowData({required this.list, this.total});
 
   factory FollowData.fromJson(Map<String, dynamic> json) => FollowData(
-    list: (json['list'] as List<dynamic>?)
-        ?.map((e) => FollowItemModel.fromJson(e as Map<String, dynamic>))
-        .toList(),
+    list: json.objects('list', FollowItemModel.fromJson),
     total: json['total'] as int?,
   );
 }

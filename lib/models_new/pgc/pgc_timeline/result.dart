@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/episode.dart';
 
 class TimelineResult {
@@ -11,9 +12,7 @@ class TimelineResult {
     : date = json['date'] as String?,
       dateTs = json['date_ts'] as int?,
       dayOfWeek = json['day_of_week'] as int?,
-      episodes = (json['episodes'] as List<dynamic>?)
-          ?.map((e) => Episode.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      episodes = json.objects('episodes', Episode.fromJson),
       isToday = json['is_today'] as int?;
 
   void addAll(TimelineResult other) {

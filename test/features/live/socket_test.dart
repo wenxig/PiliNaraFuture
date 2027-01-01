@@ -56,7 +56,10 @@ void main() {
       handshakeTimeout: const Duration(seconds: 2),
       heartbeat: const Duration(seconds: 1),
     );
-    connected = socket.connect((msg) => delivered.add(msg['id']), () => lost++);
+    connected = socket.connect(
+      (msg) => delivered.add(msg['id'] as int),
+      () => lost++,
+    );
   }
 
   testWidgets(

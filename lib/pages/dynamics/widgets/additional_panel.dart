@@ -15,6 +15,7 @@ import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_reserve/data.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
+import 'package:pilinarafuture/utils/parse_int.dart';
 
 final _reservations = ItemActions<(String, int?), Reserve>();
 
@@ -23,7 +24,7 @@ Widget? addWidget(
   required TextLinks links,
   required int floor,
   required ThemeData theme,
-  required Object idStr,
+  required Object? idStr,
   required DynamicAddModel additional,
 }) {
   final type = additional.type;
@@ -180,7 +181,7 @@ Widget? addWidget(
                             ),
                             onPressed: canJump
                                 ? () => nav.links.routeUrl(btn.jumpUrl!)
-                                : btn.disable == 1
+                                : btn.disable == 1 || idStr == null
                                 ? null
                                 : () => action.run<DynReserveData>(
                                     send: () => DynamicsHttp.dynReserve(
@@ -412,11 +413,7 @@ Widget? addWidget(
           onTap: () => showVoteDialog(
             context,
             vote.voteId!,
-            dynamicId: idStr is int
-                ? idStr
-                : idStr is String
-                ? int.parse(idStr)
-                : null,
+            dynamicId: safeToInt(idStr),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -467,11 +464,7 @@ Widget? addWidget(
                   onPressed: () => showVoteDialog(
                     context,
                     vote.voteId!,
-                    dynamicId: idStr is int
-                        ? idStr
-                        : idStr is String
-                        ? int.parse(idStr)
-                        : null,
+                    dynamicId: safeToInt(idStr),
                   ),
                   style: FilledButton.styleFrom(
                     shape: const RoundedRectangleBorder(

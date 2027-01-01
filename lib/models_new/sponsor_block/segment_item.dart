@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
+
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 
 class SegmentItemModel {
   String? cid;
@@ -23,17 +24,17 @@ class SegmentItemModel {
 
   factory SegmentItemModel.fromJson(Map<String, dynamic> json) =>
       SegmentItemModel(
-        cid: json["cid"],
-        category: json["category"],
-        actionType: json["actionType"],
+        cid: json["cid"] as String?,
+        category: json["category"] as String,
+        actionType: json["actionType"] as String?,
         segment: (json["segment"] as List)
             .map((e) => ((e as num) * 1000).round())
             .toList(),
-        uuid: json["UUID"],
+        uuid: json["UUID"] as String,
         videoDuration: json["videoDuration"] == null
             ? null
             : (json["videoDuration"] as num) * 1000,
-        votes: json["votes"],
+        votes: json["votes"] as int?,
       );
 
   factory SegmentItemModel.fromPgcJson(
@@ -65,20 +66,23 @@ class SegmentItemModel {
 
   factory SegmentItemModel.fromNormalizedJson(Map<String, dynamic> json) =>
       SegmentItemModel(
-        cid: json["cid"],
-        category: json["category"],
-        actionType: json["actionType"],
+        cid: json["cid"] as String?,
+        category: json["category"] as String,
+        actionType: json["actionType"] as String?,
         segment: (json["segment"] as List).fromCast<int>(),
-        uuid: json["UUID"],
-        videoDuration: json["videoDuration"],
-        votes: json["votes"],
+        uuid: json["UUID"] as String,
+        videoDuration: json["videoDuration"] as num?,
+        votes: json["votes"] as int?,
       );
 
   static List<SegmentItemModel>? fromCache(dynamic segments) {
     if (segments == null) return null;
     try {
       return (segments as List?)
-          ?.map((e) => SegmentItemModel.fromNormalizedJson(e))
+          ?.map(
+            (e) =>
+                SegmentItemModel.fromNormalizedJson(e as Map<String, dynamic>),
+          )
           .toList();
     } catch (_) {
       if (kDebugMode) rethrow;

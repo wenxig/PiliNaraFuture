@@ -14,7 +14,7 @@ class LiveAreaDetailController
   LiveAreaDetailController(this.areaId, this.parentAreaId, this.vsync);
   final TickerProvider vsync;
   final String? areaId;
-  final dynamic parentAreaId;
+  final int parentAreaId;
 
   TabController? tabController;
 

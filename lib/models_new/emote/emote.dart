@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/emote/meta.dart';
 
 class Emote {
@@ -14,8 +15,6 @@ class Emote {
   factory Emote.fromJson(Map<String, dynamic> json) => Emote(
     text: json['text'] as String?,
     url: json['url'] as String?,
-    meta: json['meta'] == null
-        ? null
-        : Meta.fromJson(json['meta'] as Map<String, dynamic>),
+    meta: json.object('meta', Meta.fromJson),
   );
 }

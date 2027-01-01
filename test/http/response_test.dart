@@ -26,6 +26,16 @@ void main() {
       field: 'result',
     );
     expect(selected.data, 12);
+    expect(response.field<Map<String, dynamic>>('result').data, {'a': 12});
+    expect(response.field<int?>(), const Success<int?>(null));
+    expect((response.field<int>() as Failure).kind, FailureKind.malformed);
+    expect(
+      (response.field<String>('result') as Failure).kind,
+      FailureKind.malformed,
+    );
+    final bad = _reply({'code': 0, 'data': 'private'}).field<List<int>>();
+    expect((bad as Failure).kind, FailureKind.malformed);
+    expect(bad.toString(), isNot(contains('private')));
     expect(response.acknowledge().isSuccess, isTrue);
     expect(response.payload((int? value) => value), const Success<int?>(null));
     expect(response.payload((int value) => value), isA<Failure>());
@@ -41,6 +51,7 @@ void main() {
       expect(called, isFalse);
       expect(result, const Failure('已失效', code: -101));
       expect(response.acknowledge(), result);
+      expect(response.field<int>(), result);
     },
   );
 

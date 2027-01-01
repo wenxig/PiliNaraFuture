@@ -35,7 +35,10 @@ class AiPromptTemplate {
   Map<String, dynamic> toJson() => {'name': name, 'prompt': prompt};
 
   factory AiPromptTemplate.fromJson(Map<String, dynamic> json) =>
-      AiPromptTemplate(name: json['name'] ?? '', prompt: json['prompt'] ?? '');
+      AiPromptTemplate(
+        name: json['name'] as String? ?? '',
+        prompt: json['prompt'] as String? ?? '',
+      );
 }
 
 /// 一次响应内思考内容的来源。以最先产生非空思考内容的来源为准，
@@ -138,7 +141,7 @@ class AiChatService {
 
   /// 提取错误响应的可读信息：优先 OpenAI 风格 error.message，否则返回原文
   static Future<String> _responseText(Response<dynamic>? response) async {
-    dynamic data = response?.data;
+    Object? data = response?.data;
     if (data is ResponseBody) {
       try {
         data = await utf8.decodeStream(data.stream);
@@ -147,10 +150,11 @@ class AiChatService {
       }
     }
     if (data is String) {
+      final raw = data;
       try {
-        data = jsonDecode(data);
-      } catch (_) {
-        return data;
+        data = jsonDecode(raw);
+      } on FormatException {
+        return raw;
       }
     }
     if (data is Map) {

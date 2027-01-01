@@ -16,7 +16,7 @@ enum MemberArcType {
 
 class MemberArcController
     extends ListPageModel<CoinLikeArcData, CoinLikeArcItem> {
-  final dynamic mid;
+  final int mid;
   final MemberArcType type;
   MemberArcController({required this.type, required this.mid});
 

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
+
 class LiveFansWearing {
   DetailV2? detailV2;
 
@@ -7,9 +9,7 @@ class LiveFansWearing {
 
   factory LiveFansWearing.fromJson(Map<String, dynamic> json) {
     return LiveFansWearing(
-      detailV2: json['detail_v2'] == null
-          ? null
-          : DetailV2.fromJson(json['detail_v2']),
+      detailV2: json.object('detail_v2', DetailV2.fromJson),
     );
   }
 }
@@ -33,12 +33,12 @@ class DetailV2 {
 
   factory DetailV2.fromJson(Map<String, dynamic> json) {
     return DetailV2(
-      uid: json["uid"],
-      level: json["level"],
-      medalColorName: json["medal_color_name"],
-      medalName: json["medal_name"],
-      medalId: json["medal_id"],
-      medalColor: json["medal_color"],
+      uid: json["uid"] as int?,
+      level: json["level"] as int?,
+      medalColorName: json["medal_color_name"] as String?,
+      medalName: json["medal_name"] as String?,
+      medalId: json["medal_id"] as int?,
+      medalColor: json["medal_color"] as String?,
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 import 'package:pilinarafuture/models_new/reply/level_info.dart';
 import 'package:pilinarafuture/models_new/reply/nameplate.dart';
@@ -32,26 +33,15 @@ class ReplyMember {
       rank = json['rank'] as String?,
       faceNftNew = json['face_nft_new'] as int?,
       isSeniorMember = json['is_senior_member'] as int?,
-      senior = json['senior'] == null
-          ? null
-          : Senior.fromJson(json['senior'] as Map<String, dynamic>),
-      levelInfo = json['level_info'] == null
-          ? null
-          : LevelInfo.fromJson(json['level_info'] as Map<String, dynamic>),
-      pendant = json['pendant'] == null
-          ? null
-          : Pendant.fromJson(json['pendant'] as Map<String, dynamic>),
-      nameplate = json['nameplate'] == null
-          ? null
-          : Nameplate.fromJson(json['nameplate'] as Map<String, dynamic>),
-      officialVerify = json['official_verify'] == null
-          ? null
-          : BaseOfficialVerify.fromJson(
-              json['official_verify'] as Map<String, dynamic>,
-            ),
-      vip = json['vip'] == null
-          ? null
-          : Vip.fromJson(json['vip'] as Map<String, dynamic>),
+      senior = json.object('senior', Senior.fromJson),
+      levelInfo = json.object('level_info', LevelInfo.fromJson),
+      pendant = json.object('pendant', Pendant.fromJson),
+      nameplate = json.object('nameplate', Nameplate.fromJson),
+      officialVerify = json.object(
+        'official_verify',
+        BaseOfficialVerify.fromJson,
+      ),
+      vip = json.object('vip', Vip.fromJson),
       fansDetail = json['fans_detail'] as dynamic,
       isContractor = json['is_contractor'] as bool?,
       contractDesc = json['contract_desc'] as String?,

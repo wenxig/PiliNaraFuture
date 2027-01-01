@@ -6,6 +6,6 @@ class Page {
   });
 
   factory Page.fromJson(Map<String, dynamic> json) => Page(
-    id: json["id"],
+    id: json["id"] as int?,
   );
 }

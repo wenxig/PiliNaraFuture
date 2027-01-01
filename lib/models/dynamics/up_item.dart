@@ -17,11 +17,11 @@ class UpItem {
   });
 
   UpItem.fromJson(Map<String, dynamic> json) {
-    pendantImage = Pendant.imageFrom(json['pendant']);
-    face = json['face'];
-    hasUpdate = json['has_update'];
+    pendantImage = Pendant.imageFrom(json['pendant'] as Map<Object?, Object?>?);
+    face = json['face'] as String?;
+    hasUpdate = json['has_update'] as bool?;
     mid = safeToInt(json['mid']) ?? 0;
-    uname = json['uname'];
+    uname = json['uname'] as String?;
   }
 
   @override

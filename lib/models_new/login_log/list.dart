@@ -10,8 +10,8 @@ class LoginLogItem {
   });
 
   factory LoginLogItem.fromJson(Map<String, dynamic> json) => LoginLogItem(
-    ip: json['ip'] ?? '',
-    timeAt: json['time_at'] ?? '',
-    geo: json['geo'] ?? '',
+    ip: json['ip'] as String? ?? '',
+    timeAt: json['time_at'] as String? ?? '',
+    geo: json['geo'] as String? ?? '',
   );
 }

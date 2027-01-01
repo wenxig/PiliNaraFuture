@@ -49,7 +49,7 @@ class MemberDynamicsController
   Future<LoadingState<DynamicsDataModel>> customGetData() =>
       MemberHttp.memberDynamic(offset: offset, mid: mid);
 
-  Future<void> onRemove(dynamic dynamicId) async {
+  Future<void> onRemove(Object dynamicId) async {
     final res = await MsgHttp.removeDynamic(dynIdStr: dynamicId);
     if (res.isSuccess) {
       loadingState

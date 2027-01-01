@@ -11,21 +11,23 @@ class RoomEntry {
   final int? parentAreaId;
 
   RoomEntry.fromJson(Map<String, dynamic> json)
-    : roomId = json['room_id'] ?? 0,
-      uid = json['uinfo']?['uid'] ?? json['anchor_id'] ?? 0,
+    : roomId = json['room_id'] as int? ?? 0,
+      uid = (json['uinfo']?['uid'] ?? json['anchor_id']) as int? ?? 0,
       name =
-          json['uinfo']?['base']?['name'] ??
-          json['name'] ??
-          json['anchor_name'] ??
+          (json['uinfo']?['base']?['name'] ??
+                  json['name'] ??
+                  json['anchor_name'])
+              as String? ??
           '',
       face =
-          json['uinfo']?['base']?['face'] ??
-          json['cover'] ??
-          json['anchor_face'],
-      area = json['area_name'],
-      parentAreaId = json['area_parent_id'] ?? json['parent_area_id'],
-      rank = json['rank'],
-      score = json['score'];
+          (json['uinfo']?['base']?['face'] ??
+                  json['cover'] ??
+                  json['anchor_face'])
+              as String?,
+      area = json['area_name'] as String?,
+      parentAreaId = (json['area_parent_id'] ?? json['parent_area_id']) as int?,
+      rank = json['rank'] as int?,
+      score = json['score'] as int?;
 }
 
 class RoomBoardData {

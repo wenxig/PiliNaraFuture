@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/utils/id_utils.dart';
+
 final class Contact {
   const Contact({required this.mid, required this.name, required this.avatar});
   final int mid;
@@ -88,4 +90,20 @@ final class ShareDraft {
       return false;
     }
   }
+}
+
+/// Older share cards include only a numeric AV number, sometimes as text.
+/// Prefer a valid BV value as that is the identifier used to resolve the CID.
+({int aid, String bvid})? sharedVideo({Object? bvid, Object? aid}) {
+  if (bvid is String) {
+    final id = IdUtils.tryBv2av(bvid);
+    if (id != null && id > 0) return (aid: id, bvid: bvid);
+  }
+  final id = switch (aid) {
+    int value => value,
+    String value => int.tryParse(value),
+    _ => null,
+  };
+  if (id == null || id <= 0 || id >= IdUtils.MAX_AID) return null;
+  return (aid: id, bvid: IdUtils.av2bv(id));
 }

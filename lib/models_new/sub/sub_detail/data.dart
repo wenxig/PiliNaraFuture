@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/media.dart';
 
@@ -8,9 +9,7 @@ class SubDetailData {
   SubDetailData.fromJson(
     Map<String, dynamic> json, {
     bool pageDesc = false,
-  }) : info = json['info'] == null
-           ? null
-           : SubItemModel.fromJson(json['info'] as Map<String, dynamic>),
+  }) : info = json.object('info', SubItemModel.fromJson),
        medias =
            (pageDesc
                    ? (json['medias'] as List<dynamic>?)?.reversed

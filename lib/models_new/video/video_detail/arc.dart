@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat.dart';
@@ -29,14 +30,8 @@ class Arc {
     title: json['title'] as String?,
     pubdate: json['pubdate'] as int?,
     duration: json['duration'] as int?,
-    author: json['author'] == null
-        ? null
-        : Owner.fromJson(json['author'] as Map<String, dynamic>),
-    stat: json['stat'] == null
-        ? null
-        : VideoStat.fromJson(json['stat'] as Map<String, dynamic>),
-    dimension: json['dimension'] == null
-        ? null
-        : Dimension.fromJson(json['dimension'] as Map<String, dynamic>),
+    author: json.object('author', Owner.fromJson),
+    stat: json.object('stat', VideoStat.fromJson),
+    dimension: json.object('dimension', Dimension.fromJson),
   );
 }
