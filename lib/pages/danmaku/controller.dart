@@ -6,8 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/danmaku/application/scheduler.dart';
 import 'package:pilinarafuture/features/danmaku/application/viewer.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
@@ -62,26 +62,27 @@ class PlDanmakuController {
   final Map<int, List<DanmakuElem>> _dmSegMap = HashMap();
   final Map<int, List<DanmakuElem>> _rawDmSegMap = HashMap();
   final Map<int, List<DanmakuElem>> _pendingTailSegMap = HashMap();
-  final Map<int, int> _prefetchRetryAtMs = HashMap();
-  final Map<int, int> _prefetchFailureCount = HashMap();
-  final Set<int> _missingSeg = HashSet();
+  late final _scheduler = DanmakuScheduler(
+    read: (i) => _plPlayerController.segments.read(_cid, i),
+    received: (i, response) async {
+      if (response.state == 1) _plPlayerController.dmState.add(_cid);
+      await _receive(i, response.elems);
+    },
+    missing: (i) {
+      if (_mergeDanmaku && i > 0) unawaited(_mergeSegment(i - 1));
+    },
+    onError: Utils.reportError,
+  );
+
   final Set<int> _receivedSeg = HashSet();
-  // 已请求的段落标记
-  late final Set<int> _requestedSeg = HashSet();
-  late final Set<int> _queuedSeg = HashSet();
   late final Set<int> _earlyMergedSeg = HashSet();
   late final Set<int> _mergedSeg = HashSet();
-  final ListQueue<_QueuedDanmakuRequest> _downloadQueue = ListQueue();
   final Set<int> _mergingSeg = HashSet();
   EffectCleanup? _durationSubscription;
-  int _activeDownloads = 0;
   int? _fileMaxSegment;
   bool _disposed = false;
 
-  static const int _maxConcurrentDownloads = 2;
-  static const int _prefetchRetryCooldownMs = 5000;
   static const int _prefetchLeadMs = 30000;
-  static const int _maxPrefetchFailures = 5;
 
   late final _workerOwnerId = DanmakuMergeWorkerClient.nextOwnerId();
   late final _mergeWorker = DanmakuMergeWorkerClient.shared(
@@ -104,12 +105,8 @@ class PlDanmakuController {
   );
 
   void dispose() {
-    if (kDebugMode) {
-      debugPrint(
-        '[PlDanmakuController] dispose instance=${identityHashCode(this)} '
-        'cid=$_cid requested=${_requestedSeg.length} merged=${_mergedSeg.length}',
-      );
-    }
+    if (_disposed) return;
+    if (!_isFileSource) _scheduler.close();
     _disposed = true;
     _durationSubscription?.call();
     _durationSubscription = null;
@@ -119,22 +116,14 @@ class PlDanmakuController {
     _dmSegMap.clear();
     _rawDmSegMap.clear();
     _pendingTailSegMap.clear();
-    _prefetchRetryAtMs.clear();
-    _prefetchFailureCount.clear();
-    _missingSeg.clear();
     _receivedSeg.clear();
-    _requestedSeg.clear();
-    _queuedSeg.clear();
     _earlyMergedSeg.clear();
     _mergedSeg.clear();
     _mergingSeg.clear();
-    _downloadQueue.clear();
   }
 
-  /// Schedules the initial segment via the unified download queue so it counts
-  /// towards [_activeDownloads] consistently.
-  void scheduleInitialSegment(int segmentIndex) {
-    _scheduleSegment(segmentIndex);
+  void scheduleInitialSegment(int index) {
+    if (!_disposed && !_isFileSource) _scheduler.focus(index);
   }
 
   void _onDurationChanged(int durationSeconds) {
@@ -155,100 +144,7 @@ class PlDanmakuController {
     }
   }
 
-  Future<void> queryDanmaku(int segmentIndex, {bool isPrefetch = false}) async {
-    if (_isFileSource || _disposed) {
-      return;
-    }
-    if (_requestedSeg.contains(segmentIndex)) {
-      if (kDebugMode) {
-        debugPrint(
-          '[PlDanmakuController] skip duplicate instance=${identityHashCode(this)} '
-          'cid=$_cid segment=$segmentIndex requested=${_requestedSeg.length}',
-        );
-      }
-      return;
-    }
-    if (_missingSeg.contains(segmentIndex)) {
-      if (kDebugMode) {
-        debugPrint(
-          '[PlDanmakuController] skip missing instance=${identityHashCode(this)} '
-          'cid=$_cid segment=$segmentIndex',
-        );
-      }
-      return;
-    }
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    if (isPrefetch) {
-      final retryAtMs = _prefetchRetryAtMs[segmentIndex];
-      if (retryAtMs != null && nowMs < retryAtMs) {
-        if (kDebugMode) {
-          debugPrint(
-            '[PlDanmakuController] skip prefetch cooldown '
-            'instance=${identityHashCode(this)} cid=$_cid segment=$segmentIndex '
-            'retryAfter=${retryAtMs - nowMs}ms',
-          );
-        }
-        return;
-      }
-    }
-    if (kDebugMode) {
-      debugPrint(
-        '[PlDanmakuController] request instance=${identityHashCode(this)} '
-        'cid=$_cid segment=$segmentIndex requestedBefore=${_requestedSeg.length} '
-        'prefetch=$isPrefetch',
-      );
-    }
-    _requestedSeg.add(segmentIndex);
-    final res = await _plPlayerController.segments.read(_cid, segmentIndex);
-    if (_disposed) return;
-    if (res case Failure(kind: FailureKind.cancelled)) {
-      _requestedSeg.remove(segmentIndex);
-      return;
-    }
-
-    if (res case Success(:final response)) {
-      if (kDebugMode) {
-        debugPrint(
-          '[PlDanmakuController] response instance=${identityHashCode(this)} '
-          'cid=$_cid segment=$segmentIndex elems=${response.elems.length} '
-          'prefetch=$isPrefetch',
-        );
-      }
-      _prefetchRetryAtMs.remove(segmentIndex);
-      _prefetchFailureCount.remove(segmentIndex);
-      if (response.state == 1) {
-        _plPlayerController.dmState.add(_cid);
-      }
-      await handleDanmaku(segmentIndex, response.elems);
-    } else {
-      if (kDebugMode) {
-        debugPrint(
-          '[PlDanmakuController] request failed instance=${identityHashCode(this)} '
-          'cid=$_cid segment=$segmentIndex prefetch=$isPrefetch',
-        );
-      }
-      if (isPrefetch) {
-        final failures = (_prefetchFailureCount[segmentIndex] ?? 0) + 1;
-        _prefetchFailureCount[segmentIndex] = failures;
-        _prefetchRetryAtMs[segmentIndex] = nowMs + _prefetchRetryCooldownMs;
-        if (failures >= _maxPrefetchFailures) {
-          _missingSeg.add(segmentIndex);
-          if (kDebugMode) {
-            debugPrint(
-              '[PlDanmakuController] mark missing instance=${identityHashCode(this)} '
-              'cid=$_cid segment=$segmentIndex failures=$failures',
-            );
-          }
-        }
-        if (segmentIndex > 0) {
-          unawaited(_mergeSegment(segmentIndex - 1));
-        }
-      }
-      _requestedSeg.remove(segmentIndex);
-    }
-  }
-
-  Future<void> handleDanmaku(
+  Future<void> _receive(
     int segmentIndex,
     List<DanmakuElem> original,
   ) async {
@@ -283,7 +179,7 @@ class PlDanmakuController {
     }
     return _isLastSegment(segmentIndex) ||
         _receivedSeg.contains(segmentIndex + 1) ||
-        _missingSeg.contains(segmentIndex + 1);
+        _scheduler.unavailable(segmentIndex + 1);
   }
 
   Future<void> _mergeSegment(int segmentIndex) async {
@@ -487,27 +383,13 @@ class PlDanmakuController {
             _canFinalizeSegment(segmentIndex)) {
           unawaited(_mergeSegment(segmentIndex));
         }
-        if (_shouldPrefetchNextSegment(progress, segmentIndex)) {
-          // Only prefetch the immediate next segment once approaching the
-          // boundary window; Phase 1 already displays the bulk of each segment
-          // without waiting for segment+1 or segment+2.
-          _scheduleSegment(segmentIndex + 1, isPrefetch: true);
-        }
       }
-      if (!_requestedSeg.contains(segmentIndex)) {
-        if (kDebugMode) {
-          debugPrint(
-            '[PlDanmakuController] current miss instance=${identityHashCode(this)} '
-            'cid=$_cid progress=$progress segment=$segmentIndex',
-          );
-        }
-        _scheduleSegment(segmentIndex);
-        if (!_mergeDanmaku) {
-          _scheduleSegment(segmentIndex + 1, isPrefetch: true);
-        }
-        return null;
-      }
+      _scheduler.focus(
+        segmentIndex,
+        prefetch: _shouldPrefetchNextSegment(progress, segmentIndex),
+      );
     }
+
     final tick = progress ~/ 100;
     if (activeAccounts.main.isLogin && _lastLikeWindow != tick ~/ 50) {
       _lastLikeWindow = tick ~/ 50;
@@ -560,9 +442,6 @@ class PlDanmakuController {
   }
 
   bool _shouldPrefetchNextSegment(int progress, int segmentIndex) {
-    if (!_mergeDanmaku) {
-      return false;
-    }
     final maxSegmentIndex = _maxSegmentIndex;
     if (maxSegmentIndex == null) {
       return false;
@@ -572,7 +451,8 @@ class PlDanmakuController {
     }
     final currentSegmentEndMs =
         (segmentIndex + 1) * DanmakuSegment.milliseconds;
-    return currentSegmentEndMs - progress <= _prefetchLeadMs + _mergeWindowMs;
+    return currentSegmentEndMs - progress <=
+        _prefetchLeadMs + (_mergeDanmaku ? _mergeWindowMs : 0);
   }
 
   int? get _maxSegmentIndex {
@@ -583,91 +463,12 @@ class PlDanmakuController {
     if (totalDurationMs <= 0) {
       return null;
     }
-    return (totalDurationMs - 1) ~/ DanmakuSegment.milliseconds;
+    return DanmakuSegment.count(totalDurationMs) - 1;
   }
 
   bool _isLastSegment(int segmentIndex) {
     final maxSegmentIndex = _maxSegmentIndex;
     return maxSegmentIndex != null && segmentIndex >= maxSegmentIndex;
-  }
-
-  void _scheduleSegment(int segmentIndex, {bool isPrefetch = false}) {
-    if (_isFileSource || _disposed || segmentIndex < 0) {
-      return;
-    }
-    if (isPrefetch) {
-      final maxSegmentIndex = _maxSegmentIndex;
-      if (maxSegmentIndex == null || segmentIndex > maxSegmentIndex) {
-        return;
-      }
-    }
-    if (_missingSeg.contains(segmentIndex)) {
-      return;
-    }
-    if (_requestedSeg.contains(segmentIndex) ||
-        _queuedSeg.contains(segmentIndex)) {
-      return;
-    }
-
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    if (isPrefetch) {
-      final retryAtMs = _prefetchRetryAtMs[segmentIndex];
-      if (retryAtMs != null && nowMs < retryAtMs) {
-        if (kDebugMode) {
-          debugPrint(
-            '[PlDanmakuController] skip prefetch cooldown '
-            'instance=${identityHashCode(this)} cid=$_cid segment=$segmentIndex '
-            'retryAfter=${retryAtMs - nowMs}ms',
-          );
-        }
-        return;
-      }
-    }
-
-    final request = _QueuedDanmakuRequest(
-      segmentIndex: segmentIndex,
-      isPrefetch: isPrefetch,
-    );
-    _queuedSeg.add(segmentIndex);
-    if (isPrefetch) {
-      _downloadQueue.addLast(request);
-      if (kDebugMode) {
-        debugPrint(
-          '[PlDanmakuController] queue prefetch instance=${identityHashCode(this)} '
-          'cid=$_cid segment=$segmentIndex queue=${_downloadQueue.length}',
-        );
-      }
-    } else {
-      _downloadQueue.addFirst(request);
-      if (kDebugMode) {
-        debugPrint(
-          '[PlDanmakuController] queue current instance=${identityHashCode(this)} '
-          'cid=$_cid segment=$segmentIndex queue=${_downloadQueue.length}',
-        );
-      }
-    }
-    unawaited(_pumpDownloadQueue());
-  }
-
-  Future<void> _pumpDownloadQueue() async {
-    while (_downloadQueue.isNotEmpty &&
-        !_disposed &&
-        _activeDownloads < _maxConcurrentDownloads) {
-      final request = _downloadQueue.removeFirst();
-      _queuedSeg.remove(request.segmentIndex);
-      _activeDownloads++;
-      unawaited(
-        queryDanmaku(
-          request.segmentIndex,
-          isPrefetch: request.isPrefetch,
-        ).catchError(Utils.reportError).whenComplete(() {
-          _activeDownloads--;
-          if (!_disposed) {
-            _pumpDownloadQueue();
-          }
-        }),
-      );
-    }
   }
 
   bool _fileDmLoaded = false;
@@ -719,14 +520,4 @@ class PlDanmakuController {
       }
     }
   }
-}
-
-class _QueuedDanmakuRequest {
-  const _QueuedDanmakuRequest({
-    required this.segmentIndex,
-    required this.isPrefetch,
-  });
-
-  final int segmentIndex;
-  final bool isPrefetch;
 }
