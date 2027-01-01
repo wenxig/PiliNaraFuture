@@ -1,15 +1,14 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart' hide TextField;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/animated_height.dart';
 import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
+import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/dynamics/domain/post_payload.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/post_editor.dart';
@@ -62,8 +61,7 @@ class RepostPanel extends CommonRichTextPubPage {
   State<RepostPanel> createState() => _RepostPanelState();
 }
 
-class _RepostPanelState extends PostEditor<RepostPanel>
-    with SingleTickerProviderStateMixin {
+class _RepostPanelState extends PostEditor<RepostPanel> {
   bool _expanded = false;
 
   late final String? _pic;
@@ -71,8 +69,6 @@ class _RepostPanelState extends PostEditor<RepostPanel>
   late final String? _uname;
 
   late final Signal<bool> _reply = signal(false);
-
-  static const _durtion = Duration(milliseconds: 300);
 
   late final String _initialText;
   late final List<Object> _initialImages;
@@ -136,11 +132,10 @@ class _RepostPanelState extends PostEditor<RepostPanel>
     );
 
     return _guard(
-      AnimatedHeight(
-        vsync: this,
-        expand: _expanded,
-        curve: Curves.ease,
-        duration: _durtion,
+      MotionSize(
+        duration: AppMotion.layout,
+        curve: AppMotion.drawer,
+        alignment: Alignment.topCenter,
         child: _expanded
             ? DynDraggableScrollableSheet(
                 snap: true,
@@ -220,11 +215,8 @@ class _RepostPanelState extends PostEditor<RepostPanel>
     behavior: HitTestBehavior.opaque,
     onTap: () {
       setState(() => _expanded = true);
-      Timer(_durtion, () {
-        if (mounted) {
-          focusNode.requestFocus();
-        }
-      });
+      // FocusNode defers the request until the editor is attached.
+      focusNode.requestFocus();
     },
     child: SizedBox(
       width: double.infinity,
