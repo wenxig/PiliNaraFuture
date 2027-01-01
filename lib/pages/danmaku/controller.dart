@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/danmaku/application/likes.dart';
 import 'package:pilinarafuture/features/danmaku/application/merge_buffer.dart';
 import 'package:pilinarafuture/features/danmaku/application/playhead.dart';
 import 'package:pilinarafuture/features/danmaku/application/scheduler.dart';
@@ -140,6 +141,7 @@ class PlDanmakuController {
       _buffer.close();
       _mergeWorker.cancelOwner(_workerOwnerId);
     }
+    _likes.close();
     _head.clear();
   }
 
@@ -159,7 +161,7 @@ class PlDanmakuController {
   }
 
   void _storeDanmaku(List<DanmakuElem> elems) {
-    _lastLikeWindow = null;
+    _likes.invalidate();
 
     for (final element in elems) {
       _head.add(element.progress, element);
@@ -191,11 +193,7 @@ class PlDanmakuController {
       );
     }
 
-    final tick = range.last;
-    if (activeAccounts.main.isLogin && _lastLikeWindow != tick ~/ 50) {
-      _lastLikeWindow = tick ~/ 50;
-      unawaited(_loadLikeWindow(tick).catchError(Utils.reportError));
-    }
+    _likes.move(range.last);
     return _head.read(range);
   }
 
@@ -207,38 +205,20 @@ class PlDanmakuController {
     isHot: (e.attr & 4) != 0, // DMAttrHighLike, bit 2
   );
 
-  int? _lastLikeWindow;
-  final _pendingLikes = <VideoDanmaku>{};
+  late final _likes = DanmakuLikeWindow(
+    viewer: () => activeAccounts.main.isLogin ? activeAccounts.revision : null,
+    itemsAt: _likesAt,
+    fetch: (ids) => DanmakuHttp.likeStats(_cid, ids),
+    onError: Utils.reportError,
+  );
 
-  // Look ahead ten seconds, so seeking doesn't fetch stats for skipped segments.
-  Future<void> _loadLikeWindow(int tick) async {
-    final account = activeAccounts.main;
-    final items = <VideoDanmaku>[];
-    for (var i = tick; i < tick + 100; i++) {
-      final elems = _head.at(i);
-      if (elems == null) continue;
-      for (final e in elems) {
-        final item = metadataFor(e);
-        if (item.id > 0 && !item.hasLikeStats && _pendingLikes.add(item)) {
-          items.add(item);
-        }
-      }
-    }
-    try {
-      for (var offset = 0; offset < items.length; offset += 50) {
-        if (_disposed || account != activeAccounts.main) return;
-        final batch = items.skip(offset).take(50);
-        final stats = await DanmakuHttp.likeStats(_cid, batch.map((e) => e.id));
-        if (_disposed || account != activeAccounts.main) return;
-        for (final item in batch) {
-          final stat = stats[item.id];
-          if (!item.hasLikeStats && stat != null) {
-            item.setLike(stat.liked, stat.count);
-          }
-        }
-      }
-    } finally {
-      _pendingLikes.removeAll(items);
+  Iterable<VideoDanmaku> _likesAt(int tick) sync* {
+    final items = _head.at(tick);
+    if (items == null) return;
+    // A merge may append to the same bucket while a request is awaiting I/O.
+    final length = items.length;
+    for (var i = 0; i < length; i++) {
+      yield metadataFor(items[i]);
     }
   }
 
