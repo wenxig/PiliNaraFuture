@@ -1,4 +1,3 @@
-import 'package:pilinarafuture/settings/settings.dart';
 /*
  * This file is part of PiliPlus
  *
@@ -42,18 +41,19 @@ import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/menu/transition.dart';
 import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/design/motion/color.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/viewport.dart';
 import 'package:pilinarafuture/domain/numbers.dart';
-import 'package:pilinarafuture/http/network_proxy.dart';
+import 'package:pilinarafuture/features/player/presentation/preview.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/screen.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
@@ -144,9 +144,8 @@ class _GalleryViewerState extends State<GalleryViewer>
   GlobalKey? _key;
   EdgeInsets? _padding;
 
-  late bool _hasInit = false;
-  Player? _player;
-  VideoController? _videoController;
+  VideoPreview? _preview;
+  final _liveOutput = signal<VideoController?>(null);
 
   late final PageController _pageController;
 
@@ -169,28 +168,6 @@ class _GalleryViewerState extends State<GalleryViewer>
 
   String _getActualUrl(String url) {
     return _quality != 100 ? thumbnailUrl(url, _quality) : url.http2https;
-  }
-
-  Future<void> _initPlayer() async {
-    assert(_player == null);
-    final player = await Player.create();
-    _videoController = await VideoController.create(player);
-    if (!mounted) {
-      player.dispose();
-      _videoController = null;
-      return;
-    }
-    _player = player;
-    final currItem = widget.sources[_currIndex.value];
-    if (currItem.sourceType == .livePhoto) {
-      player.open(
-        Media(
-          currItem.liveUrl!,
-          extras: NetworkProxy.mediaOptions(currItem.liveUrl!),
-        ),
-      );
-      _currIndex.notifyMutation();
-    }
   }
 
   @override
@@ -351,9 +328,8 @@ class _GalleryViewerState extends State<GalleryViewer>
 
   @override
   void dispose() {
-    _player?.dispose();
-    _player = null;
-    _videoController = null;
+    _preview?.dispose();
+    _liveOutput.dispose();
     _pageController.dispose();
     _animateController.dispose();
     _tapGestureRecognizer.dispose();
@@ -364,7 +340,7 @@ class _GalleryViewerState extends State<GalleryViewer>
     _longPressGestureRecognizer.dispose();
     if (widget.quality != _quality) {
       for (final item in widget.sources) {
-        if (item.sourceType == SourceType.networkImage) {
+        if (item.sourceType != SourceType.fileImage) {
           CachedNetworkImageProvider(_getActualUrl(item.url)).evict();
         }
       }
@@ -446,25 +422,18 @@ class _GalleryViewerState extends State<GalleryViewer>
   );
 
   void _playIfNeeded(SourceModel item) {
-    if (item.sourceType == .livePhoto) {
-      if (_player != null) {
-        _player!.open(
-          Media(
-            item.liveUrl!,
-            extras: NetworkProxy.mediaOptions(item.liveUrl!),
-          ),
-        );
-      } else if (!_hasInit) {
-        _hasInit = true;
-        _initPlayer();
-      }
+    if (item.sourceType != .livePhoto) {
+      _preview?.show(null);
+      return;
     }
+    (_preview ??= VideoPreview(
+      publish: (controller) => _liveOutput.value = controller,
+    )).show(item.liveUrl);
   }
 
   void _onPageChanged(int index) {
-    _player?.pause();
-    _playIfNeeded(widget.sources[index]);
     _currIndex.value = index;
+    _playIfNeeded(widget.sources[index]);
     widget.onPageChanged?.call(index);
   }
 
@@ -489,6 +458,51 @@ class _GalleryViewerState extends State<GalleryViewer>
           }
         };
 
+  Widget _still(SourceModel item, {Key? key}) => Image(
+    key: key,
+    image: CachedNetworkImageProvider(_getActualUrl(item.url)),
+    minScale: widget.minScale,
+    maxScale: widget.maxScale,
+    containerSize: _containerSize,
+    doubleTapGestureRecognizer: _doubleTapGestureRecognizer,
+    horizontalDragGestureRecognizer: _horizontalDragGestureRecognizer,
+    onChangePage: _onChangePage,
+    frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+      if (wasSynchronouslyLoaded) {
+        return child;
+      }
+      if (frame == null) {
+        if (widget.quality == _quality) {
+          return child;
+        } else {
+          return Image(
+            image: ResizeImage.resizeIfNeeded(
+              _containerSize.width.cacheSize(context),
+              null,
+              CachedNetworkImageProvider(
+                thumbnailUrl(item.url, widget.quality),
+              ),
+            ),
+            minScale: widget.minScale,
+            maxScale: widget.maxScale,
+            containerSize: _containerSize,
+            onDragStart: null,
+            onDragUpdate: null,
+            onDragEnd: null,
+            doubleTapGestureRecognizer: _doubleTapGestureRecognizer,
+            horizontalDragGestureRecognizer: _horizontalDragGestureRecognizer,
+            onChangePage: _onChangePage,
+          );
+        }
+      }
+      return child;
+    },
+    loadingBuilder: loadingBuilder,
+    onDragStart: _onDragStart,
+    onDragUpdate: _onDragUpdate,
+    onDragEnd: _onDragEnd,
+  );
+
   Widget _itemBuilder(BuildContext context, int index) {
     final item = widget.sources[index];
     final Widget child;
@@ -509,88 +523,42 @@ class _GalleryViewerState extends State<GalleryViewer>
           onChangePage: _onChangePage,
         );
       case SourceType.networkImage:
-        final isLongPic = item.isLongPic;
-        child = Image(
-          key: _key,
-          image: CachedNetworkImageProvider(_getActualUrl(item.url)),
-          minScale: widget.minScale,
-          maxScale: widget.maxScale,
-          containerSize: _containerSize,
-          doubleTapGestureRecognizer: _doubleTapGestureRecognizer,
-          horizontalDragGestureRecognizer: _horizontalDragGestureRecognizer,
-          onChangePage: _onChangePage,
-          frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-            if (wasSynchronouslyLoaded) {
-              return child;
-            }
-            if (frame == null) {
-              if (widget.quality == _quality) {
-                return child;
-              } else {
-                return Image(
-                  image: ResizeImage.resizeIfNeeded(
-                    _containerSize.width.cacheSize(context),
-                    null,
-                    CachedNetworkImageProvider(
-                      thumbnailUrl(item.url, widget.quality),
-                    ),
-                  ),
-                  minScale: widget.minScale,
-                  maxScale: widget.maxScale,
-                  containerSize: _containerSize,
-                  onDragStart: null,
-                  onDragUpdate: null,
-                  onDragEnd: null,
-                  doubleTapGestureRecognizer: _doubleTapGestureRecognizer,
-                  horizontalDragGestureRecognizer:
-                      _horizontalDragGestureRecognizer,
-                  onChangePage: _onChangePage,
-                );
-                // final isLongPic = item.isLongPic;
-                // return CachedNetworkImage(
-                //   fadeInDuration: Duration.zero,
-                //   fadeOutDuration: Duration.zero,
-                //   // fit: isLongPic ? .fitWidth : null,
-                //   // alignment: isLongPic ? .topCenter : .center,
-                //   imageUrl: thumbnailUrl(item.url, widget.quality),
-                //   placeholder: (_, _) => const SizedBox.expand(),
-                // );
-              }
-            }
-            return child;
-          },
-          loadingBuilder: loadingBuilder,
-          onDragStart: _onDragStart,
-          onDragUpdate: _onDragUpdate,
-          onDragEnd: _onDragEnd,
-        );
-        if (isLongPic) {
+        child = _still(item, key: _key);
+        if (item.isLongPic) {
           return child;
         }
       case SourceType.livePhoto:
         child = SignalBuilder(
           key: _key,
-          builder: (_) => _currIndex.value == index && _videoController != null
-              ? Viewer(
-                  minScale: widget.minScale,
-                  maxScale: widget.maxScale,
-                  containerSize: _containerSize,
-                  childSize: _containerSize,
-                  onDragStart: _onDragStart,
-                  onDragUpdate: _onDragUpdate,
-                  onDragEnd: _onDragEnd,
-                  doubleTapGestureRecognizer: _doubleTapGestureRecognizer,
-                  horizontalDragGestureRecognizer:
-                      _horizontalDragGestureRecognizer,
-                  onChangePage: _onChangePage,
-                  child: FittedBox(
-                    child: SimpleVideo(
-                      controller: _videoController!,
-                      fill: Colors.transparent,
-                    ),
+          builder: (_) {
+            final still = _still(item);
+            final controller = _currIndex.value == index
+                ? _liveOutput.value
+                : null;
+            if (controller == null) return still;
+            return EntryFade(
+              placeholder: still,
+              child: Viewer(
+                minScale: widget.minScale,
+                maxScale: widget.maxScale,
+                containerSize: _containerSize,
+                childSize: _containerSize,
+                onDragStart: _onDragStart,
+                onDragUpdate: _onDragUpdate,
+                onDragEnd: _onDragEnd,
+                doubleTapGestureRecognizer: _doubleTapGestureRecognizer,
+                horizontalDragGestureRecognizer:
+                    _horizontalDragGestureRecognizer,
+                onChangePage: _onChangePage,
+                child: FittedBox(
+                  child: SimpleVideo(
+                    controller: controller,
+                    fill: Colors.transparent,
                   ),
-                )
-              : const SizedBox.shrink(),
+                ),
+              ),
+            );
+          },
         );
     }
     return Hero(

@@ -6,8 +6,11 @@ import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/playback/session.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/media.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/output.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
+import 'package:pilinarafuture/settings/playback.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 /// Owns the video texture, player, bullet comments and their subscriptions.
 /// Creation commits only after open succeeds. Every other exit closes the player.
@@ -33,7 +36,10 @@ final class ClipOutput {
     var adopted = false;
     try {
       if (!load.current) return null;
-      final screen = await VideoController.create(player);
+      final screen = await attachVideoOutput(
+        player,
+        decoder: prefs.secondaryVideoDecoder,
+      );
       if (!load.current) return null;
       player.setMediaHeader(
         userAgent: BrowserUa.pc,

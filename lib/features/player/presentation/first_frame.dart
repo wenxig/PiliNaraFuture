@@ -39,6 +39,11 @@ class FirstFrame extends ValueNotifier<bool> {
 
   final TraceSpan? _picture;
 
+  /// Cover gates can terminate on error or cancellation. Only a decoded frame
+  /// is safe to substitute for the still in a Live Photo.
+  bool get rendered => _rendered;
+  bool _rendered = false;
+
   /// Only work launched before the first complete picture belongs here.
   T loading<T>(T Function() start) {
     final picture = _picture;
@@ -110,6 +115,8 @@ class FirstFrame extends ValueNotifier<bool> {
   void finish() => _finish(Outcome.cancelled);
 
   void _finish(Outcome outcome) {
+    if (value) return;
+    _rendered = outcome == Outcome.success;
     _picture?.end(outcome);
     _stop();
     value = true;

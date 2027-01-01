@@ -699,9 +699,7 @@ class PlPlayerController with AudioNormalizationMixin {
       : prefs.defaultVideoQa;
   late int cacheAudioQa = prefs.defaultAudioQa;
   bool enableHeart = true;
-  late final String? hwdec = prefs.read(K.enableHA)
-      ? prefs.hardwareDecoding
-      : null;
+  late final String? hwdec = prefs.videoDecoder;
 
   late final progressType = prefs.btmProgressBehavior;
   late final enableQuickDouble = prefs.read(K.enableQuickDouble);

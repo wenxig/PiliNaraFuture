@@ -42,6 +42,26 @@ void main() {
   });
 
   test(
+    'auxiliary video respects decoder opt-out and an explicit choice',
+    () async {
+      final android = Settings(localBoxes, android: true);
+      final desktop = Settings(localBoxes, android: false);
+      expect(android.secondaryVideoDecoder, 'auto-safe');
+      expect(desktop.secondaryVideoDecoder, 'auto');
+      expect(localBoxes.setting.isEmpty, isTrue);
+      await android.write(K.hardwareDecoding.to('mediacodec-copy'));
+      expect(android.videoDecoder, 'mediacodec-copy');
+      expect(android.secondaryVideoDecoder, android.videoDecoder);
+      await android.write(K.enableHA.to(false));
+      expect(android.secondaryVideoDecoder, isNull);
+      expect(android.videoDecoder, isNull);
+      expect(desktop.secondaryVideoDecoder, isNull);
+      await android.write(K.enableHA.to(true));
+      expect(android.secondaryVideoDecoder, 'mediacodec-copy');
+    },
+  );
+
+  test(
     'window geometry tolerates older ints, signed offsets and damaged pairs',
     () async {
       await localBoxes.setting.putAll({

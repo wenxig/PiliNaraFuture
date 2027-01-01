@@ -8,6 +8,16 @@ import 'package:pilinarafuture/settings/settings.dart';
 extension PlaybackSettings on Settings {
   String get hardwareDecoding => stored(K.hardwareDecoding) ?? HwDecType.kHwdec;
 
+  String? get videoDecoder => read(K.enableHA) ? hardwareDecoding : null;
+
+  /// Short clips used the plugin's conservative automatic selection on Android.
+  /// A user-selected decoder or an explicit opt-out takes precedence everywhere.
+  String? get secondaryVideoDecoder {
+    if (!read(K.enableHA)) return null;
+    return stored(K.hardwareDecoding) ??
+        (isAndroid ? HwDecType.autoSafe.hwdec : HwDecType.auto.hwdec);
+  }
+
   String get autosync => (stored(K.autosync) ?? (isAndroid ? '30' : '0'));
 
   SuperResolutionType get superResolutionType =>
