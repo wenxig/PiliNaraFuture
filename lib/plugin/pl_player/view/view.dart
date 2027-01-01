@@ -45,6 +45,8 @@ import 'package:pilinarafuture/design/time_range_editor.dart';
 import 'package:pilinarafuture/design/value_menu.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/control_transition.dart';
+import 'package:pilinarafuture/features/player/presentation/floating_controls.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
@@ -63,6 +65,7 @@ import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/send_danmaku/open.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
+import 'package:pilinarafuture/pages/video/widgets/video_buttons.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/bottom_control_type.dart';
@@ -78,7 +81,6 @@ import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/brightness.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/drag_level.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/screenshot.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/app_bar_ani.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/backward_seek.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/bottom_control.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
@@ -518,11 +520,13 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     super.dispose();
   }
 
-  // 动态构建底部控制条
-  Widget buildBottomControl(
-    VideoDetailController videoDetailController,
-    bool isLandscape,
-  ) {
+  ({
+    Widget Function(BottomControlType) build,
+    List<BottomControlType> left,
+    List<BottomControlType> available,
+    double width,
+  })
+  _bottomItems(bool isLandscape) {
     final videoDetail = introController.videoDetail.value;
     final isSeason = videoDetail.ugcSeason != null;
     final isPart = videoDetail.hasParts;
@@ -1071,7 +1075,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       ),
     };
 
-    const danmakuStyle = ButtonStyle(padding: WidgetStatePropertyAll(.zero));
     final isNotFileSource = !plPlayerController.isFileSource;
 
     List<BottomControlType> userSpecifyItemLeft = [
@@ -1094,12 +1097,26 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       if (isNotFileSource && flag) .qa,
       if (!plPlayerController.isDesktopPip) .fullscreen,
     ];
+    return (
+      build: progressWidget,
+      left: userSpecifyItemLeft,
+      available: userSpecifyItemRight,
+      width: widgetWidth,
+    );
+  }
+
+  Widget _bottomBar(bool isLandscape) {
+    const danmakuStyle = ButtonStyle(padding: WidgetStatePropertyAll(.zero));
+    final isNotFileSource = !plPlayerController.isFileSource;
+    final buttons = _bottomItems(isLandscape);
+    final widgetWidth = buttons.width;
+    var userSpecifyItemRight = buttons.available;
     if (plPlayerController.usesFullscreenLayout) {
       final layout = plPlayerController.fullscreenLayout.value;
       final available = userSpecifyItemRight.toSet();
       userSpecifyItemRight = [
         for (final item in layout.items(PlayerLayoutRegion.bottom))
-          if (layout.shows(item))
+          if (layout.showInBar(item))
             if (BottomControlType.values.byName(item.name) case final control)
               if (available.contains(control)) control,
         .fullscreen,
@@ -1108,7 +1125,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     return PlayerBar(
       left: Row(
         mainAxisSize: .min,
-        children: userSpecifyItemLeft.map(progressWidget).toList(),
+        children: buttons.left.map(buttons.build).toList(),
       ),
       right: Row(
         mainAxisSize: .min,
@@ -1196,7 +1213,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
               ),
             ),
           ),
-          ...userSpecifyItemRight.map(progressWidget),
+          ...userSpecifyItemRight.map(buttons.build),
         ],
       ),
     );
@@ -2059,6 +2076,50 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   double get _rightControlInset =>
       _hasRelatedPicker ? RelatedPicker.handleWidth(maxHeight) : 34;
 
+  Widget _floatingControls(FullscreenLayout layout) {
+    final safe = !plPlayerController.removeSafeArea;
+    return Positioned.fill(
+      child: ViewSafeArea(
+        top: safe && PlatformUtils.isMobile && maxHeight >= maxWidth,
+        left: safe,
+        right: safe,
+        child: SignalBuilder(
+          builder: (context) {
+            late final buttons = videoButtons(context, introController);
+            late final bottom = _bottomItems(maxWidth > maxHeight);
+            Widget? bottomButton(PlayerLayoutControl item) {
+              final type = BottomControlType.values.byName(item.name);
+              return bottom.available.contains(type)
+                  ? bottom.build(type)
+                  : null;
+            }
+
+            return FloatingControls(
+              layout: layout,
+              controls: _animationController,
+              sides: _sideController,
+              locked: plPlayerController.controlsLock.value,
+              buttons: {
+                for (final item in layout.placement.positions.keys)
+                  item: switch (item.region) {
+                    .header => buttons.header[item],
+                    .actions =>
+                      plPlayerController.isFileSource
+                          ? null
+                          : buttons.actions[item],
+                    .bottom => bottomButton(item),
+                    .left => _buildLockBtn(),
+                    .right => _buildScreenshotBtn(),
+                    null => null,
+                  },
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildLayoutSide(PlayerLayoutRegion region) {
     final isLeft = region == PlayerLayoutRegion.left;
     return ViewSafeArea(
@@ -2077,7 +2138,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
               final items = layout
                   .items(region)
                   .where(
-                    (item) => layout.shows(item) || (item == .lock && locked),
+                    (item) =>
+                        layout.docked(item) &&
+                        (layout.shows(item) || (item == .lock && locked)),
                   );
               return PlayerControlTransition(
                 controller: _sideController,
@@ -2445,7 +2508,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  AppBarAni(
+                  PlayerBarTransition(
                     isTop: true,
                     controller: _animationController,
                     isFullScreen: isFullScreen,
@@ -2459,7 +2522,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           )
                         : widget.headerControl,
                   ),
-                  AppBarAni(
+                  PlayerBarTransition(
                     isTop: false,
                     controller: _animationController,
                     isFullScreen: isFullScreen,
@@ -2473,8 +2536,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           rightControlInset: _rightControlInset,
                           controller: plPlayerController,
                           videoDetailController: videoDetailController,
-                          buildBottomControl: () => buildBottomControl(
-                            videoDetailController,
+                          buildBottomControl: () => _bottomBar(
                             maxWidth > maxHeight,
                           ),
                         ),
@@ -2671,6 +2733,18 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         if (plPlayerController.usesFullscreenLayout) ...[
           _buildLayoutSide(PlayerLayoutRegion.left),
           _buildLayoutSide(PlayerLayoutRegion.right),
+          if (widget.videoDetailController != null &&
+              widget.introController != null &&
+              !widget.isPipMode &&
+              !widget.isInAppPip &&
+              plPlayerController.fullscreenLayout.value.placement.enabled &&
+              plPlayerController
+                  .fullscreenLayout
+                  .value
+                  .placement
+                  .positions
+                  .isNotEmpty)
+            _floatingControls(plPlayerController.fullscreenLayout.value),
         ] else if (isFullScreen || plPlayerController.isDesktopPip) ...[
           // 锁（左侧）
           if (plPlayerController.showFsLockBtn && !lockBtnOnRight)

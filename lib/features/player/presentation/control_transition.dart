@@ -1,9 +1,10 @@
 import 'package:flutter/physics.dart' show SpringSimulation;
-import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:material_ui/material_ui.dart';
 
-class AppBarAni extends StatelessWidget {
-  const AppBarAni({
+import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+
+class PlayerBarTransition extends StatelessWidget {
+  const PlayerBarTransition({
     super.key,
     required this.child,
     required this.controller,

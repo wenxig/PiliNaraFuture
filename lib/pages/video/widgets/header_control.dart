@@ -5,7 +5,6 @@ import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:collection/collection.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -31,7 +30,6 @@ import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
-import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/http/danmaku_block.dart';
 import 'package:pilinarafuture/http/live.dart';
@@ -48,9 +46,9 @@ import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
+import 'package:pilinarafuture/pages/video/widgets/video_buttons.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
@@ -58,7 +56,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show NativePlayer;
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
-import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart'
     show shutdownTimerService, ShutdownPanel;
 import 'package:pilinarafuture/settings/settings.dart';
@@ -2259,13 +2256,8 @@ class HeaderControlState extends State<HeaderControl>
 
   late final isFileSource = videoDetailCtr.isFileSource;
 
-  static const btnWidth = 42.0;
-  static const btnHeight = 34.0;
-  static const btnStyle = ButtonStyle(padding: WidgetStatePropertyAll(.zero));
-
   @override
   Widget build(BuildContext context) {
-    final hold = context.watchFeature<TripleInput>();
     final isFullScreen = this.isFullScreen;
     final isFSOrPip = isFullScreen || plPlayerController.isDesktopPip;
     final layout = plPlayerController.usesFullscreenLayout
@@ -2285,188 +2277,13 @@ class HeaderControlState extends State<HeaderControl>
             introController.isShowDmCount);
     showCurrTimeIfNeeded(isFullScreen);
 
-    final actionWidgets = <PlayerLayoutControl, Widget>{
-      PlayerLayoutControl.like: SizedBox(
-        width: btnWidth,
-        height: btnHeight,
-        child: SignalBuilder(
-          builder: (_) => ActionItem(
-            expand: false,
-            icon: const Icon(FontAwesomeIcons.thumbsUp, color: Colors.white),
-            selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
-            selectStatus: introController.hasLike.value,
-            semanticsLabel: tr(
-              'pages.video.widgets.header_control.semanticslabel_aced5d7f',
-            ),
-            animation: hold.progress,
-            onStartTriple: () {
-              plPlayerController.tripling = true;
-              hold.start();
-            },
-            onCancelTriple: ([bool isTapUp = false]) {
-              plPlayerController
-                ..tripling = false
-                ..hideTaskControls();
-              hold.end(isTapUp);
-            },
-          ),
-        ),
-      ),
-      PlayerLayoutControl.coin: SizedBox(
-        width: btnWidth,
-        height: btnHeight,
-        child: SignalBuilder(
-          builder: (_) => ActionItem(
-            expand: false,
-            animation: hold.progress,
-            icon: const Icon(FontAwesomeIcons.b, color: Colors.white),
-            selectIcon: const Icon(FontAwesomeIcons.b),
-            onTap: () => introController.actionCoinVideo(context),
-            selectStatus: introController.hasCoin,
-            semanticsLabel: tr(
-              'pages.video.widgets.header_control.semanticslabel_9e7e005e',
-            ),
-          ),
-        ),
-      ),
-      PlayerLayoutControl.favorite: SizedBox(
-        width: btnWidth,
-        height: btnHeight,
-        child: SignalBuilder(
-          builder: (_) => ActionItem(
-            expand: false,
-            animation: hold.progress,
-            icon: const Icon(FontAwesomeIcons.star, color: Colors.white),
-            selectIcon: const Icon(FontAwesomeIcons.solidStar),
-            onTap: () => introController.showFavBottomSheet(context),
-            onLongPress: () =>
-                introController.showFavBottomSheet(context, isLongPress: true),
-            selectStatus: introController.hasFav.value,
-            semanticsLabel: tr(
-              'pages.video.widgets.header_control.semanticslabel_60a53514',
-            ),
-          ),
-        ),
-      ),
-      PlayerLayoutControl.download: SizedBox(
-        width: btnWidth,
-        height: btnHeight,
-        child: ActionItem(
-          expand: false,
-          icon: const Icon(CustomIcons.download, color: Colors.white),
-          onTap: () => videoDetailCtr.onDownload(context),
-          text: tr('pages.video.widgets.header_control.text_e3ca04a9'),
-          semanticsLabel: tr(
-            'pages.video.widgets.header_control.semanticslabel_e3ca04a9',
-          ),
-        ),
-      ),
-      PlayerLayoutControl.share: SizedBox(
-        width: btnWidth,
-        height: btnHeight,
-        child: ActionItem(
-          expand: false,
-          icon: const Icon(
-            FontAwesomeIcons.shareFromSquare,
-            color: Colors.white,
-          ),
-          onTap: () => introController.actionShareVideo(context),
-          semanticsLabel: tr(
-            'pages.video.widgets.header_control.semanticslabel_7e564575',
-          ),
-        ),
-      ),
-    };
-
-    final headerWidgets = <PlayerLayoutControl, Widget>{
-      if (PlatformUtils.isDesktop && !plPlayerController.isDesktopPip)
-        PlayerLayoutControl.pin: SignalBuilder(
-          builder: (_) {
-            final isAlwaysOnTop = plPlayerController.isAlwaysOnTop.value;
-            return SizedBox(
-              width: btnWidth,
-              height: btnHeight,
-              child: IconButton(
-                style: btnStyle,
-                tooltip: isAlwaysOnTop ? tr('action.unpin') : tr('action.pin'),
-                onPressed: () =>
-                    plPlayerController.setAlwaysOnTop(!isAlwaysOnTop),
-                icon: isAlwaysOnTop
-                    ? const Icon(size: 19, Icons.push_pin, color: Colors.white)
-                    : const Icon(
-                        size: 19,
-                        Icons.push_pin_outlined,
-                        color: Colors.white,
-                      ),
-              ),
-            );
-          },
-        ),
-      if (!isFileSource &&
-          (kDebugMode || plPlayerController.enableSponsorBlock))
-        PlayerLayoutControl.sponsorSubmit: SizedBox(
-          width: btnWidth,
-          height: btnHeight,
-          child: IconButton(
-            tooltip: tr('pages.video.widgets.header_control.tooltip_c015543e'),
-            style: btnStyle,
-            onPressed: () => videoDetailCtr.onBlock(context),
-            icon: const Icon(
-              CustomIcons.shield_play_arrow,
-              size: 20,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      if (plPlayerController.enableBlock)
-        PlayerLayoutControl.sponsorInfo: SignalBuilder(
-          builder: (_) => videoDetailCtr.segmentProgressList.isNotEmpty
-              ? SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
-                  child: IconButton(
-                    tooltip: tr(
-                      'pages.video.widgets.header_control.tooltip_a3c7f3f1',
-                    ),
-                    style: btnStyle,
-                    onPressed: () => videoDetailCtr.showSBDetail(context),
-                    icon: const Icon(
-                      MdiIcons.advertisements,
-                      size: 19,
-                      color: Colors.white,
-                    ),
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-      if ((PlatformUtils.isAndroid && PiliAndroidHelper.isPipAvailable) ||
-          (PlatformUtils.isIOS && IOSPipHelper.isAvailable) ||
-          (PlatformUtils.isDesktop && !isFullScreen))
-        PlayerLayoutControl.pip: SizedBox(
-          width: btnWidth,
-          height: btnHeight,
-          child: IconButton(
-            tooltip: tr('pages.video.widgets.header_control.tooltip_850875a7'),
-            style: btnStyle,
-            onPressed: () {
-              if (PlatformUtils.isDesktop) {
-                plPlayerController.toggleDesktopPip();
-              } else {
-                plPlayerController.enterPip();
-              }
-            },
-            icon: const Icon(
-              Icons.picture_in_picture_outlined,
-              size: 19,
-              color: Colors.white,
-            ),
-          ),
-        ),
-    };
-
+    final (actions: actionWidgets, header: headerWidgets) = videoButtons(
+      context,
+      introController,
+    );
     Iterable<Widget> headerControls(Iterable<PlayerLayoutControl> items) sync* {
       for (final item in items) {
-        if (layout!.shows(item)) {
+        if (layout!.showInBar(item)) {
           if (headerWidgets[item] case final child?) yield child;
         }
       }
@@ -2557,13 +2374,13 @@ class HeaderControlState extends State<HeaderControl>
               mainAxisSize: .min,
               children: [
                 SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
+                  width: playerBtnWidth,
+                  height: playerBtnHeight,
                   child: IconButton(
                     tooltip: tr(
                       'pages.video.widgets.header_control.tooltip_572cf45b',
                     ),
-                    style: btnStyle,
+                    style: playerBtnStyle,
                     icon: const Icon(
                       FontAwesomeIcons.arrowLeft,
                       size: 15,
@@ -2578,13 +2395,13 @@ class HeaderControlState extends State<HeaderControl>
                 if (!plPlayerController.isDesktopPip &&
                     (!isFullScreen || !isPortrait))
                   SizedBox(
-                    width: btnWidth,
-                    height: btnHeight,
+                    width: playerBtnWidth,
+                    height: playerBtnHeight,
                     child: IconButton(
                       tooltip: tr(
                         'pages.video.widgets.header_control.tooltip_5ff221f0',
                       ),
-                      style: btnStyle,
+                      style: playerBtnStyle,
                       icon: const Icon(
                         FontAwesomeIcons.house,
                         size: 15,
@@ -2610,13 +2427,13 @@ class HeaderControlState extends State<HeaderControl>
                   if (!isFSOrPip) ...[
                     if (videoDetailCtr.isUgc)
                       SizedBox(
-                        width: btnWidth,
-                        height: btnHeight,
+                        width: playerBtnWidth,
+                        height: playerBtnHeight,
                         child: IconButton(
                           tooltip: tr(
                             'pages.video.widgets.header_control.tooltip_093559db',
                           ),
-                          style: btnStyle,
+                          style: playerBtnStyle,
                           onPressed: videoDetailCtr.toAudioPage,
                           icon: const Icon(
                             Icons.headphones_outlined,
@@ -2626,13 +2443,13 @@ class HeaderControlState extends State<HeaderControl>
                         ),
                       ),
                     SizedBox(
-                      width: btnWidth,
-                      height: btnHeight,
+                      width: playerBtnWidth,
+                      height: playerBtnHeight,
                       child: IconButton(
                         tooltip: tr(
                           'pages.video.widgets.header_control.tooltip_f842e7a3',
                         ),
-                        style: btnStyle,
+                        style: playerBtnStyle,
                         onPressed: videoDetailCtr.onCast,
                         icon: const Icon(
                           Icons.cast,
@@ -2656,13 +2473,13 @@ class HeaderControlState extends State<HeaderControl>
                       final enabled =
                           plPlayerController.enableAudioNormalization;
                       return SizedBox(
-                        width: btnWidth,
-                        height: btnHeight,
+                        width: playerBtnWidth,
+                        height: playerBtnHeight,
                         child: IconButton(
                           tooltip: tr(
                             'pages.video.widgets.header_control.tooltip_5431dc7b',
                           ),
-                          style: btnStyle,
+                          style: playerBtnStyle,
                           onPressed: showLoudnessBalanceSheet,
                           icon: Icon(
                             Icons.graphic_eq,
@@ -2681,13 +2498,13 @@ class HeaderControlState extends State<HeaderControl>
                 else
                   ?headerWidgets[PlayerLayoutControl.pip],
                 SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
+                  width: playerBtnWidth,
+                  height: playerBtnHeight,
                   child: IconButton(
                     tooltip: tr(
                       'pages.video.widgets.header_control.tooltip_86ffbbfc',
                     ),
-                    style: btnStyle,
+                    style: playerBtnStyle,
                     onPressed: showSettingSheet,
                     icon: const Icon(
                       Icons.more_vert_outlined,
@@ -2708,7 +2525,7 @@ class HeaderControlState extends State<HeaderControl>
                 for (final item
                     in layout?.items(PlayerLayoutRegion.actions) ??
                         actionWidgets.keys)
-                  if (layout?.shows(item) ?? true) actionWidgets[item]!,
+                  if (layout?.showInBar(item) ?? true) actionWidgets[item]!,
               ],
             ),
           // 计入人数行的高度，收起顶部控制栏时避免溢出内容残留。

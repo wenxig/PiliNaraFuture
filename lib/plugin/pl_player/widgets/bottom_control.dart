@@ -86,7 +86,7 @@ class BottomControl extends StatelessWidget {
                   return const SizedBox.shrink();
                 }
                 final layout = controller.fullscreenLayout.value;
-                final hasButtons = layout.items(.right).any(layout.shows);
+                final hasButtons = layout.items(.right).any(layout.showInBar);
                 // 外层已有 10 像素边距，网速与最靠内的按钮再间隔 8 像素。
                 final right = hasButtons
                     ? rightControlInset + ComBtn.defaultSize + 8 - 10
