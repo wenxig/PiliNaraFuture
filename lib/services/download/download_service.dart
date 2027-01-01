@@ -51,10 +51,10 @@ class DownloadService {
   DownloadService({
     required this._directory,
     required this._saveDirectory,
-    required this.cachePlayInfo,
+    required bool cachePlayInfo,
     this._scan = DownloadDirectory.scan,
     this._onReadFailure,
-  }) {
+  }) : _cachePlayInfo = signal(cachePlayInfo) {
     waitForInitialization = _downloadLock.synchronized(_initialize);
   }
 
@@ -102,9 +102,10 @@ class DownloadService {
 
   late final Future<void> waitForInitialization;
 
-  bool cachePlayInfo;
+  final Signal<bool> _cachePlayInfo;
+  bool get cachePlayInfo => _cachePlayInfo.value;
   void toggleCachePlayInfo() {
-    cachePlayInfo = !cachePlayInfo;
+    _cachePlayInfo.invert();
     prefs.write(K.cachePlayInfo.to(cachePlayInfo));
   }
 
