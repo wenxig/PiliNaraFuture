@@ -4,18 +4,18 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
-    show NativePlayer;
+    show DecoderDetails, NativePlayer;
 import 'package:pilinarafuture/utils/utils.dart';
 
 /// Snapshot decoder properties while the requesting surface is still active.
 /// Values stay local. Copy only the field explicitly selected by the user.
 void showPlayerInfo(BuildContext context, {required NativePlayer player}) {
   final state = player.state;
-  final hwdec = player.getProperty('hwdec-current');
-  final vo = player.getProperty('current-vo');
-  final af = player.getProperty('af');
+  final hwdec = player.propertyWhenReady('hwdec-current') ?? '—';
+  final vo = player.propertyWhenReady('current-vo') ?? '—';
+  final af = player.propertyWhenReady('af') ?? '—';
   final volume =
-      '${(double.tryParse(player.getProperty('volume')) ?? 0).toStringAsFixed(1)}%';
+      '${(double.tryParse(player.propertyWhenReady('volume') ?? '') ?? state.volume).toStringAsFixed(1)}%';
   final dimensions = (state.width, state.height);
   final tracks = (state.track.audio.toString(), state.track.video.toString());
   final params = (state.audioParams.toString(), state.videoParams.toString());

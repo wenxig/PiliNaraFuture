@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
+import 'package:pilinarafuture/features/player/application/bandwidth.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/presentation/download_speed.dart';
 import 'package:pilinarafuture/features/player/presentation/playback_time.dart';
@@ -36,6 +37,8 @@ class _Player extends Fake implements PlPlayerController {
   bool get showDmChart => false;
   @override
   Null get videoPlayerController => null;
+  @override
+  final bandwidth = ValueNotifier<TransferRate?>(null);
   @override
   final showControls = signal(true);
   @override

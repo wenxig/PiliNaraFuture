@@ -35,6 +35,8 @@ import 'package:pilinarafuture/playback/resume.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
+    show DecoderDetails;
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -107,7 +109,10 @@ class _Player extends Fake implements NativePlayer {
     await rates[rate]?.future;
   }
 
-  Duration? nativePosition;
+  final properties = <String>[];
+  @override
+  bool disposed = false;
+  Stream<Duration> durations = const Stream.empty();
   final seeks = <Duration>[];
 
   @override
@@ -116,7 +121,7 @@ class _Player extends Fake implements NativePlayer {
     const Stream.empty(),
     const Stream.empty(),
     positions.stream,
-    const Stream.empty(),
+    durations,
     const Stream.empty(),
     const Stream.empty(),
     const Stream.empty(),
@@ -139,7 +144,6 @@ class _Player extends Fake implements NativePlayer {
       ..clear()
       ..add(playable as Media);
     opens.add(current.single.uri);
-    nativePosition = null;
     state.position = Duration.zero;
     state.duration = const Duration(hours: 2);
     if (!opened.isCompleted) opened.complete();
@@ -147,11 +151,10 @@ class _Player extends Fake implements NativePlayer {
   }
 
   @override
-  String getProperty(String property) => property == 'time-pos'
-      ? nativePosition == null
-            ? ''
-            : '${nativePosition!.inMilliseconds / 1000}'
-      : '';
+  String getProperty(String property) {
+    properties.add(property);
+    return property == 'cache-speed' ? '800' : '';
+  }
 
   @override
   void setProperty(String property, String value) {}
@@ -163,7 +166,7 @@ class _Player extends Fake implements NativePlayer {
   }
 
   void emit(Duration position) {
-    nativePosition = state.position = position;
+    state.position = position;
     positions.add(position);
   }
 }
@@ -624,6 +627,80 @@ void main() {
     playInfoResponse!.complete({'last_play_time': 3347000, 'last_play_cid': 1});
     await query;
     expect(page.defaultST, history);
+  });
+
+  test('decoder properties wait for output and stop after disposal', () {
+    final player = _Player();
+    expect(player.propertyWhenReady('hwdec-current'), isNull);
+    player.state.duration = const Duration(hours: 1);
+    expect(player.propertyWhenReady('cache-speed'), isNull);
+    expect(player.properties, isEmpty);
+    player.state
+      ..width = 480
+      ..height = 360;
+    expect(player.propertyWhenReady('cache-speed'), '800');
+    player.state
+      ..width = 0
+      ..height = 0
+      ..audioParams = const AudioParams(sampleRate: 48000);
+    expect(player.propertyWhenReady('cache-speed'), '800');
+    player.disposed = true;
+    expect(player.propertyWhenReady('hwdec-current'), isNull);
+    expect(player.properties, ['cache-speed', 'cache-speed']);
+  });
+
+  testWidgets(
+    'a reset cannot seek the next source, a paused timeline at zero can',
+    (tester) async {
+      await mount(tester);
+      final durations = StreamController<Duration>.broadcast(sync: true);
+      final player = _Player()..durations = durations.stream;
+      final controller = PlPlayerController.forTesting(player);
+      await open(controller, PlaybackResume());
+      player.emit(const Duration(seconds: 9));
+      await open(controller, PlaybackResume());
+      player.state.duration = Duration.zero;
+      player.emit(Duration.zero);
+      await controller.seekTo(const Duration(seconds: 17));
+      await controller.seekTo(const Duration(seconds: 21));
+      expect(player.seeks, isEmpty);
+      // An event queued for the first source cannot acknowledge the new one.
+      player.positions.add(const Duration(seconds: 9));
+      expect(player.seeks, isEmpty);
+      durations.add(player.state.duration = const Duration(minutes: 10));
+      expect(player.seeks, [const Duration(seconds: 21)]);
+      player.emit(const Duration(seconds: 21));
+      await controller.seekTo(Duration.zero);
+      expect(player.seeks, [const Duration(seconds: 21), Duration.zero]);
+      expect(player.properties, isNot(contains('time-pos')));
+      await durations.close();
+      await player.positions.close();
+    },
+  );
+
+  testWidgets('a seek during source recovery runs once after the new open', (
+    tester,
+  ) async {
+    await mount(tester);
+    final player = _Player();
+    final controller = PlPlayerController.forTesting(player);
+    await open(controller, PlaybackResume());
+    player
+      ..emit(const Duration(seconds: 9))
+      ..openGate = Completer<void>();
+    final loading = controller.refreshPlayer();
+    await tester.pump();
+    expect(player.opens, hasLength(2));
+    await controller.seekTo(const Duration(seconds: 17));
+    player.emit(const Duration(seconds: 1));
+    expect(player.seeks, isEmpty);
+    await controller.seekTo(const Duration(seconds: 20));
+    player.openGate!.complete();
+    await loading;
+    expect(player.seeks, [const Duration(seconds: 20)]);
+    player.emit(const Duration(seconds: 20));
+    expect(player.seeks, hasLength(1));
+    await player.positions.close();
   });
 
   testWidgets(

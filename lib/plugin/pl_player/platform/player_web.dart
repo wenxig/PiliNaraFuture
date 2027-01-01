@@ -74,13 +74,19 @@ class Player extends PlatformPlayer {
       audio.pause();
       completedController.add(state.completed = true);
     });
-    on('timeupdate', () {
+    void reportPosition() {
+      if (current.isEmpty || video.readyState == 0) return;
       final seconds = video.currentTime;
       positionController.add(state.position = _time(seconds));
       if (_split && (audio.currentTime - seconds).abs() > 0.3) {
         audio.currentTime = seconds;
       }
-    });
+    }
+
+    // A paused video can sit at zero indefinitely without a timeupdate.
+    // Report the browser timeline as soon as its metadata is available.
+    on('loadedmetadata', reportPosition);
+    on('timeupdate', reportPosition);
     on(
       'durationchange',
       () => durationController.add(state.duration = _time(video.duration)),
@@ -163,6 +169,11 @@ class Player extends PlatformPlayer {
         ..load();
     }
     current.clear();
+    state
+      ..width = 0
+      ..height = 0
+      ..videoParams = const VideoParams();
+    durationController.add(state.duration = Duration.zero);
     completedController.add(state.completed = false);
     positionController.add(state.position = Duration.zero);
     bufferController.add(state.buffer = Duration.zero);

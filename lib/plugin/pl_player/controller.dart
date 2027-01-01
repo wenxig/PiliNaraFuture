@@ -6,6 +6,7 @@ import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:flutter/foundation.dart'
     show
+        ValueListenable,
         ValueNotifier,
         clampDouble,
         debugPrint,
@@ -31,6 +32,7 @@ import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/danmaku/application/segments.dart';
 import 'package:pilinarafuture/features/danmaku/data/rules.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
+import 'package:pilinarafuture/features/player/application/bandwidth.dart';
 import 'package:pilinarafuture/features/player/application/seek_preview.dart';
 import 'package:pilinarafuture/features/player/domain/double_tap_seek_layout.dart';
 import 'package:pilinarafuture/features/player/domain/double_tap_type.dart';
@@ -209,6 +211,22 @@ class PlPlayerController with AudioNormalizationMixin {
 
   final _progress = PlaybackProgress(reportWatchProgress);
   PlaybackResume get _playbackResume => _progress.resume;
+  Duration? _reportedPosition;
+  PlaybackBandwidth? _bandwidth;
+  ValueListenable<TransferRate?> get bandwidth =>
+      _bandwidth ??= PlaybackBandwidth(
+        () => _videoPlayerController,
+        readApplicationBytes: PlatformUtils.isAndroid
+            ? () => Utils.channel.invokeMethod<int>('getAppRxBytes')
+            : null,
+      );
+
+  Future<void> _openMedia(Player player, Media source, {required bool play}) {
+    _reportedPosition = null;
+    _bandwidth?.reset();
+    return player.openMedia(source, play: play);
+  }
+
   String? get _bvid => _progress.target?.bvid;
   int? get cid => _progress.target?.cid;
   VideoType get _videoType => _progress.target?.type ?? VideoType.ugc;
@@ -964,6 +982,7 @@ class PlPlayerController with AudioNormalizationMixin {
   }
 
   void syncShortsPosition(Duration value) {
+    if (value >= Duration.zero) _reportedPosition = value;
     danmakuClock.sample(value);
     _positionListeners.emit(value);
   }
@@ -971,6 +990,8 @@ class PlPlayerController with AudioNormalizationMixin {
   void detachShorts() {
     _volume.close();
     _session.close();
+    _bandwidth?.dispose();
+    _bandwidth = null;
     segments.close();
     _playerCount = 0;
     _videoPlayerController = null;
@@ -1688,7 +1709,7 @@ class PlPlayerController with AudioNormalizationMixin {
       );
     }
     try {
-      await player.openMedia(media, play: false);
+      await _openMedia(player, media, play: false);
       if (!load.current) return;
       if (!isLive) danmakuClock.refresh(positionInMilliseconds);
       if (openTimer != null && identical(this.dataSource, dataSource)) {
@@ -1720,7 +1741,7 @@ class PlPlayerController with AudioNormalizationMixin {
       return;
     }
     try {
-      await _session.reopen((load) async {
+      final reopened = await _session.reopen((load) async {
         if (!identical(player, _videoPlayerController) ||
             !identical(source, dataSource)) {
           return false;
@@ -1767,9 +1788,10 @@ class PlPlayerController with AudioNormalizationMixin {
             playbackDiagnostics.record(.retry);
           }
         }
-        await player.openMedia(next, play: load.autoplay);
+        await _openMedia(player, next, play: load.autoplay);
         return load.current;
       }, manual: manual);
+      if (reopened) await _updatePlaybackResume();
     } catch (_) {
       if (!identical(dataSource, source)) return;
       playbackDiagnostics.record(failed == null ? .retryFailed : .backupFailed);
@@ -1831,6 +1853,31 @@ class PlPlayerController with AudioNormalizationMixin {
 
   /// 播放事件监听
   void _startListeners(NativePlayer player) {
+    void samplePosition(Duration position) {
+      final state = player.state;
+      if (!identical(player, _videoPlayerController) ||
+          state.position != position ||
+          position.isNegative) {
+        return;
+      }
+      // Both backends emit a zero during stop/open. A paused source at zero
+      // is only seekable once its own timeline or decoder output is known.
+      if (position == Duration.zero &&
+          state.duration <= Duration.zero &&
+          !player.hasOutput) {
+        _reportedPosition = null;
+        return;
+      }
+      _reportedPosition = position;
+      unawaited(_updatePlaybackResume());
+    }
+
+    void outputReady() {
+      if (_reportedPosition == null && player.hasOutput) {
+        samplePosition(player.state.position);
+      }
+    }
+
     assert(_subscriptions == null);
     final stream = player.stream;
     _subscriptions = [
@@ -1890,7 +1937,7 @@ class PlPlayerController with AudioNormalizationMixin {
         }
         final posInSeconds = position.inSeconds;
 
-        unawaited(_updatePlaybackResume());
+        samplePosition(position);
         if (posInSeconds != this.position.value) {
           if (posInSeconds == 0 && playerStatus.isPlaying) {
             _updatePlaybackState(position: position);
@@ -1904,7 +1951,15 @@ class PlPlayerController with AudioNormalizationMixin {
         danmakuClock.sample(position);
         _positionListeners.emit(position);
       }),
+      stream.size.listen((_) => outputReady()),
+      stream.audioParams.listen((_) => outputReady()),
       stream.duration.listen((Duration duration) {
+        // Consecutive zero position events can be collapsed by the backend.
+        if (_reportedPosition == null &&
+            duration > Duration.zero &&
+            duration == player.state.duration) {
+          samplePosition(player.state.position);
+        }
         updateDuration(duration);
         _updateIOSPip();
       }),
@@ -2033,6 +2088,7 @@ class PlPlayerController with AudioNormalizationMixin {
 
   /// 移除事件监听
   void _removeListeners() {
+    _reportedPosition = null;
     _recovery.reset();
     _subscriptions?.forEach((e) => e.cancel());
     _subscriptions?.clear();
@@ -2044,14 +2100,17 @@ class PlPlayerController with AudioNormalizationMixin {
     if (_playerCount == 0) return;
     if (userInitiated) {
       if (processing ||
-          _nativePosition == null ||
+          _session.reopening ||
+          _reportedPosition == null ||
           _playbackResume.hasUserTarget) {
         _playbackResume.selectByUser(position);
         await _updatePlaybackResume();
         return;
       }
       _playbackResume.cancel();
-    } else if (processing || _playbackResume.hasUserTarget) {
+    } else if (processing ||
+        _session.reopening ||
+        _playbackResume.hasUserTarget) {
       return;
     }
     await _seekPlayer(position);
@@ -2077,30 +2136,17 @@ class PlPlayerController with AudioNormalizationMixin {
     }
   }
 
-  Duration? get _nativePosition {
-    final player = _videoPlayerController;
-    if (player == null) return null;
-    try {
-      final seconds = double.tryParse(player.getProperty('time-pos'));
-      if (seconds == null || !seconds.isFinite || seconds < 0) return null;
-      return Duration(
-        microseconds: (seconds * Duration.microsecondsPerSecond).round(),
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
   Future<void>? _updatePlaybackResume() {
     final resume = _playbackResume;
     if (processing ||
+        _session.reopening ||
         _playerCount == 0 ||
         dataStatus.value != DataStatus.loaded ||
         resume.pendingTarget == null) {
       return null;
     }
     // 应用的 loaded 和 open Future 均早于原生就绪，不能用界面的预设位置确认。
-    final position = _nativePosition;
+    final position = _reportedPosition;
     if (position == null) return null;
     if (resume.takeUserSeek() case final target?) {
       return _seekPlayer(target);
@@ -3207,7 +3253,8 @@ class PlPlayerController with AudioNormalizationMixin {
             player.current.isEmpty) {
           return false;
         }
-        await player.openMedia(
+        await _openMedia(
+          player,
           player.current.last.copyWith(
             start: _playbackResume.pendingTarget ?? player.state.position,
           ),
@@ -3216,6 +3263,7 @@ class PlPlayerController with AudioNormalizationMixin {
         return load.current;
       }, allowPaused: true);
       if (!reopened) return false;
+      await _updatePlaybackResume();
       if (!_isAutoAudioRestoreCurrent(restoreGeneration)) {
         if (_autoAudioState == AutoAudioOnlyState.autoAudioOnly &&
             onlyPlayAudio.value) {
@@ -3356,6 +3404,8 @@ class PlPlayerController with AudioNormalizationMixin {
     speedLockHint.value = SpeedLockHint.none;
     _playerCount = 0;
     _session.close();
+    _bandwidth?.dispose();
+    _bandwidth = null;
     segments.close();
     _endBuffering(Outcome.cancelled);
     if (removeSafeArea || isFullScreen.peek()) {
