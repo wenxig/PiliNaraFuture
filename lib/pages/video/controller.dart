@@ -671,7 +671,7 @@ class VideoDetailController extends ViewModel
 
   Future<void> getMediaList() => _mediaQueue?.next() ?? Future.value();
 
-  bool get canLoadMedia => _mediaQueue?.window.peek().hasNext ?? false;
+  MediaQueue? get mediaQueue => _mediaQueue;
 
   Future<bool> _removeMedia(MediaListItemModel item) async {
     if (item.aid == null) return false;

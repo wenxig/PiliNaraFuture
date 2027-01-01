@@ -11,6 +11,7 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/video/domain/episode_path.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/fav.dart';
@@ -389,49 +390,24 @@ class PgcIntroController extends CommonIntroController {
   }
 
   @override
-  bool prevPlay({bool manual = false}) {
-    final episodes = this.episodes;
-    int currentIndex = episodes.indexWhere(
-      (e) => e.cid == videoDetailCtr.cid.value,
-    );
-    int prevIndex = currentIndex - 1;
-    PlayRepeat playRepeat = videoDetailCtr.plPlayerController.playRepeat;
-    if (prevIndex < 0) {
-      if (playRepeat == PlayRepeat.listCycle) {
-        prevIndex = episodes.length - 1;
-      } else {
-        return false;
-      }
-    }
-    onChangeEpisode(episodes[prevIndex], manual: manual);
-    return true;
-  }
+  bool prevPlay({bool manual = false}) => _move(forward: false, manual: manual);
 
-  /// 列表循环或者顺序播放时，自动播放下一个；自动连播时，播放相关视频
   @override
-  bool nextPlay({bool manual = false}) {
-    try {
-      final episodes = this.episodes;
+  bool nextPlay({bool manual = false}) => _move(forward: true, manual: manual);
 
-      PlayRepeat playRepeat = videoDetailCtr.plPlayerController.playRepeat;
-
-      int currentIndex = episodes.indexWhere(
-        (e) => e.cid == videoDetailCtr.cid.value,
-      );
-      int nextIndex = currentIndex + 1;
-      // 列表循环
-      if (nextIndex >= episodes.length) {
-        if (playRepeat == PlayRepeat.listCycle) {
-          nextIndex = 0;
-        } else {
-          return false;
-        }
-      }
-      onChangeEpisode(episodes[nextIndex], manual: manual);
-      return true;
-    } catch (_) {
-      return false;
-    }
+  bool _move({required bool forward, required bool manual}) {
+    if (disposed) return false;
+    final list = episodes;
+    final index = adjacentIndex(
+      list.indexWhere((e) => e.cid == cid.peek()),
+      list.length,
+      forward: forward,
+      cycle:
+          videoDetailCtr.plPlayerController.playRepeat == PlayRepeat.listCycle,
+    );
+    if (index == null) return false;
+    onChangeEpisode(list[index], manual: manual);
+    return true;
   }
 
   // 一键三连

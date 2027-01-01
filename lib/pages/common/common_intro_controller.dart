@@ -79,6 +79,7 @@ abstract class CommonIntroController extends ViewModel
 
   bool prevPlay({bool manual = false});
   bool nextPlay({bool manual = false});
+  FutureOr<bool> continueAfterCompletion() => nextPlay();
 
   void actionShareVideo(BuildContext context);
 

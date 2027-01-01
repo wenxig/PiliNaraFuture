@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 
+import 'package:pilinarafuture/features/video/domain/episode_path.dart';
 import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
 import 'package:pilinarafuture/models/common/video/play_repeat.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
@@ -108,35 +109,28 @@ class LocalIntroController extends CommonIntroController {
   final list = ListSignal<BiliDownloadEntryInfo>([]);
 
   @override
-  bool nextPlay({bool manual = false}) {
-    final next = index.value + 1;
-    if (next < list.length) {
-      playIndex(next);
-      return true;
-    } else {
-      final playCtr = videoDetailCtr.plPlayerController;
-      if (playCtr.playRepeat == PlayRepeat.listCycle) {
-        if (list.length == 1) {
-          if (playCtr.videoPlayerController case final ctr?) {
-            ctr.seek(Duration.zero).whenComplete(ctr.play);
-          }
-        } else {
-          playIndex(0);
-        }
-        return true;
-      }
-    }
-    return false;
-  }
+  bool prevPlay({bool manual = false}) => _move(forward: false, manual: manual);
 
   @override
-  bool prevPlay({bool manual = false}) {
-    final prev = index.value - 1;
-    if (prev >= 0) {
-      playIndex(prev);
-      return true;
+  bool nextPlay({bool manual = false}) => _move(forward: true, manual: manual);
+
+  bool _move({required bool forward, required bool manual}) {
+    if (disposed) return false;
+    final player = videoDetailCtr.plPlayerController;
+    final next = adjacentIndex(
+      index.peek(),
+      list.length,
+      forward: forward,
+      cycle: forward && player.playRepeat == PlayRepeat.listCycle,
+    );
+    if (next == null) return false;
+    if (next == index.peek()) {
+      player.play(repeat: true, userInitiated: manual);
+    } else {
+      if (manual) player.markManualEpisodeChange();
+      playIndex(next);
     }
-    return false;
+    return true;
   }
 
   void playIndex(
