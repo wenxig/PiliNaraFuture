@@ -16,6 +16,9 @@ final class FakeModelSource implements ModelSource {
   final received = <ModelAsset>[];
   ModelAsset? damage;
   bool offline = false;
+  ModelRateLimit? catalogLimit;
+  ModelRateLimit? transferLimit;
+  int checks = 0;
   int? limit;
   final offsets = <int>[];
   Future<void> Function(CancelToken)? wait;
@@ -38,6 +41,8 @@ final class FakeModelSource implements ModelSource {
 
   @override
   Future<Object?> latest(CancelToken cancel) async {
+    checks++;
+    if (catalogLimit case final limit?) throw limit;
     if (offline) throw DioException(requestOptions: RequestOptions());
     return release;
   }
@@ -51,6 +56,7 @@ final class FakeModelSource implements ModelSource {
     void Function(int received) progress,
   ) async {
     received.add(blob.asset);
+    if (transferLimit case final limit?) throw limit;
     if (offline) throw DioException(requestOptions: RequestOptions());
     final bytes = files[blob.asset]!;
     await transferModelBytes(

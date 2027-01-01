@@ -4597,6 +4597,7 @@
   "reply.model.installing": "正在启用模型",
   "reply.model.cancelling": "正在取消",
   "reply.model.removing": "正在移除模型",
+  "reply.model.limited": "GitHub 暂时限制了请求，请在 {0} 后手动重试。",
   "reply.model.network": "网络连接失败，请稍后重试。",
   "reply.model.checksum": "文件校验失败，请重新下载。",
   "reply.model.incompatible": "版本或格式不兼容，请更新应用后重试。",

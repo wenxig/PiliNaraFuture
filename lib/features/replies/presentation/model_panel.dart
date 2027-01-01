@@ -9,6 +9,7 @@ import 'package:pilinarafuture/features/replies/application/model_library.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
 
 String modelTitle(ReviewStage stage) => switch (stage) {
   ReviewStage.text => tr('reply.model.text'),
@@ -36,6 +37,9 @@ String pausedModelStatus(ModelPackage package, int received) {
   }
   return tr('reply.model.paused', [package.tag, saved, total]);
 }
+
+String _retryMessage(DateTime until) =>
+    tr('reply.model.limited', [DateFormatUtils.longFormatDs.format(until)]);
 
 String _error(ModelIssue issue) => switch (issue) {
   ModelIssue.checksum => tr('reply.model.checksum'),
@@ -84,10 +88,12 @@ class _ReviewModelPanelState extends State<ReviewModelPanel> {
       builder: (context, _) {
         final checking = library.busy && library.progress?.stage == null;
         final issue = library.catalogIssue;
+        final retry = library.retryAt(null);
         final message = switch (library) {
           ModelLibrary(supported: false) => tr('reply.model.unsupported'),
           ModelLibrary(ready: false) => tr('reply.model.verifying'),
           _ when checking => _status(library.progress!),
+          _ when retry != null => _retryMessage(retry),
           _ when issue != null => _error(issue),
           _ when ReviewStage.values.any(library.updateAvailable) => tr(
             'reply.model.available',
@@ -104,7 +110,7 @@ class _ReviewModelPanelState extends State<ReviewModelPanel> {
                 title: Text(tr('reply.model.title')),
                 subtitle: Text(
                   message,
-                  style: issue == null
+                  style: issue == null && retry == null
                       ? null
                       : TextStyle(color: ColorScheme.of(context).error),
                 ),
@@ -115,7 +121,8 @@ class _ReviewModelPanelState extends State<ReviewModelPanel> {
                     : IconButton(
                         tooltip: tr('reply.model.check'),
                         icon: const Icon(Icons.refresh),
-                        onPressed: library.busy || !library.ready
+                        onPressed:
+                            library.busy || !library.ready || retry != null
                             ? null
                             : library.refresh,
                       ),
@@ -200,8 +207,10 @@ class _ModelRow extends StatelessWidget {
     final next = library.latest(stage);
     final remaining = modelSize(library.downloadSize(stage));
     final issue = library.issue(stage);
+    final retry = library.retryAt(stage);
+    final canInstall =
+        current == null || library.updateAvailable(stage) || pending != null;
     final progress = library.progress?.stage == stage ? library.progress : null;
-    final update = library.updateAvailable(stage);
     final legacy = stage == ReviewStage.image && library.hasLegacyEncoder;
     final label = modelTitle(stage);
     final active = progress != null;
@@ -229,7 +238,7 @@ class _ModelRow extends StatelessWidget {
             if (!active && pending != null)
               Text(pausedModelStatus(pending.package, pending.received)),
             if (legacy && !active) Text(tr('reply.model.reuse')),
-            if (update && !active && pending == null)
+            if (current != null && canInstall && !active && pending == null)
               Text(
                 tr('reply.model.next', [next.tag, remaining]),
                 style: TextStyle(color: color.primary),
@@ -251,7 +260,9 @@ class _ModelRow extends StatelessWidget {
                   ),
                 ),
             ],
-            if (issue != null)
+            if (canInstall && retry != null)
+              Text(_retryMessage(retry), style: TextStyle(color: color.error))
+            else if (issue != null)
               Text(
                 [
                   _error(issue),
@@ -286,21 +297,23 @@ class _ModelRow extends StatelessWidget {
                       : () => _remove(context, current),
                   icon: const Icon(Icons.delete_outline),
                 ),
-              if (current == null || update || pending != null)
+              if (canInstall)
                 IconButton.filledTonal(
                   tooltip: tr(
                     pending != null
                         ? 'reply.model.resume'
-                        : update
+                        : current != null
                         ? 'reply.model.update'
                         : 'reply.model.download',
                     [label],
                   ),
-                  onPressed: library.busy ? null : () => library.install(stage),
+                  onPressed: library.busy || retry != null
+                      ? null
+                      : () => library.install(stage),
                   icon: Icon(
                     pending != null
                         ? Icons.play_arrow_outlined
-                        : update
+                        : current != null
                         ? Icons.system_update_alt
                         : Icons.download_outlined,
                   ),

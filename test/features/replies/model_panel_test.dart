@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/features/replies/application/model_library.dart';
+import 'package:pilinarafuture/features/replies/data/model_source.dart';
 import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/data/review_preferences.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
@@ -130,6 +131,57 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(filter.models.empty, isTrue);
       expect(filter.models.checked, isFalse);
+    },
+  );
+
+  testWidgets(
+    'a temporary API limit expires locally without background network requests',
+    (tester) async {
+      await size(tester, const Size(360, 820));
+      await tester.pumpWidget(
+        host(ReviewModelPanel(library: library), reduced: true, scale: 1.35),
+      );
+      source.catalogLimit = ModelRateLimit(
+        modelCatalogUri.host,
+        const Duration(minutes: 2),
+      );
+      await library.refresh();
+      await tester.pumpAndSettle();
+      expect(library.checked, isFalse);
+      final until = library.retryAt(null);
+      expect(until, isNotNull);
+      expect(library.retryAt(.image), until);
+      expect(library.retryAt(.text), isNull);
+      expect(library.retryAt(.username), isNull);
+      expect(find.textContaining('GitHub 暂时限制了请求'), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+      bool enabled(String label) =>
+          tester
+              .widget<IconButton>(
+                find.byWidgetPredicate(
+                  (w) => w is IconButton && w.tooltip == label,
+                ),
+              )
+              .onPressed !=
+          null;
+      expect(enabled('检查模型更新'), isFalse);
+      expect(enabled('下载头像模型'), isFalse);
+      expect(enabled('下载正文模型'), isTrue);
+      source.catalogLimit = null;
+      await library.refresh();
+      await library.install(.image);
+      expect(source.received, isEmpty);
+      expect(source.checks, 1);
+      await tester.pump(const Duration(minutes: 2));
+      await tester.pumpAndSettle();
+      expect(enabled('检查模型更新'), isTrue);
+      expect(enabled('下载头像模型'), isTrue);
+      expect(find.textContaining('GitHub 暂时限制了请求'), findsNothing);
+      expect(source.checks, 1);
+      await library.refresh();
+      expect(library.checked, isTrue);
+      expect(source.checks, 2);
+      await tester.pumpAndSettle();
     },
   );
 

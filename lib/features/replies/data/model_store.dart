@@ -8,7 +8,11 @@ import 'package:path/path.dart' as path;
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 
-typedef SavedDownload = ({ModelPackage package, int received});
+typedef SavedDownload = ({
+  ModelPackage package,
+  int received,
+  Set<ModelAsset> complete,
+});
 
 /// Immutable files plus an atomic pointer per stage. A cancelled or failed
 /// update can never turn a valid graph and its companion into a mixed pair.
@@ -90,14 +94,21 @@ final class ModelStore {
     }
     if (package == null) return null;
     var received = 0;
+    final complete = <ModelAsset>{};
     for (final blob in package.files) {
       final file = _file(stage, blob);
       final size = await bytesOnDisk(file, blob.size);
-      received += size == blob.size
+      final saved = size == blob.size
           ? size
           : await bytesOnDisk(File('${file.path}.part'), blob.size);
+      received += saved;
+      if (saved == blob.size) complete.add(blob.asset);
     }
-    return (package: package, received: received);
+    return (
+      package: package,
+      received: received,
+      complete: Set<ModelAsset>.unmodifiable(complete),
+    );
   }
 
   Future<InstalledModel?> restore(ReviewStage stage) async {

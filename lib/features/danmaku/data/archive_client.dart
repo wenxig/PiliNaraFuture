@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/http/bili_client.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/transport/codec.dart';
+import 'package:pilinarafuture/http/transport/retry_after.dart';
 
 /// Special packs use a credential-free client with automatic decompression.
 final class ArchiveClient {
@@ -79,20 +79,7 @@ final class ArchiveClient {
 List<int> archivePayload(Response<dynamic> response, {bool cdn = false}) {
   final status = response.statusCode ?? 0;
   if (status != 200) {
-    final retry = response.headers.value('retry-after');
-    Duration? delay;
-    if (retry != null) {
-      final seconds = int.tryParse(retry);
-      if (seconds != null) {
-        delay = Duration(seconds: seconds);
-      } else {
-        try {
-          delay = HttpDate.parse(retry).difference(DateTime.now());
-        } on FormatException {
-          /* use backoff */
-        }
-      }
-    }
+    final delay = response.headers.retryAfter;
     throw ArchiveFailure(status, '请求失败（HTTP $status）', delay);
   }
   final raw = response.data;

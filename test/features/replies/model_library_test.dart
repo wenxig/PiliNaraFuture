@@ -284,6 +284,39 @@ void main() {
     await relaunched.close();
   });
 
+  test('a transfer limit preserves partial bytes, blocks repeat starts and still allows removal', () async {
+    await library.refresh();
+    source.limit = 2;
+    await library.install(text);
+    expect(library.downloadSize(text), 1);
+    source
+      ..limit = null
+      ..transferLimit = const ModelRateLimit(
+        'github.com',
+        Duration(minutes: 3),
+      );
+    await library.install(text);
+    final until = library.retryAt(text);
+    expect(until, isNotNull);
+    expect(library.retryAt(username), until);
+    expect(library.retryAt(null), isNull);
+    expect(library.downloadSize(text), 1);
+    expect(library.paused(text)?.received, 2);
+    expect(library.issue(text), isNull);
+    source.transferLimit = null;
+    await library.installSelection({username, text});
+    await library.refresh();
+    expect(source.checks, 2);
+    expect(source.received, [ModelAsset.compact, ModelAsset.compact]);
+    expect(source.offsets, [0]);
+    await library.discard(text);
+    expect(library.paused(text), isNull);
+    expect(await store.pending(text), isNull);
+    expect(library.retryAt(text), until);
+    await library.close();
+    expect(library.retryAt(text), isNull);
+  });
+
   test('resume the exact suffix after a disconnect and a relaunch without automatic network', () async {
     await library.refresh();
     source.limit = 2;

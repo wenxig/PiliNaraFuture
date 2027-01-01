@@ -4597,6 +4597,7 @@
   "reply.model.installing": "Activating model",
   "reply.model.cancelling": "Cancelling",
   "reply.model.removing": "Removing model",
+  "reply.model.limited": "GitHub has temporarily limited requests. Try again after {0}.",
   "reply.model.network": "Couldn’t connect. Try again later.",
   "reply.model.checksum": "File verification failed. Download again.",
   "reply.model.incompatible": "Incompatible model version or format. Update the app and try again.",

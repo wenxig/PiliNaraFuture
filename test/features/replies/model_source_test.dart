@@ -32,6 +32,58 @@ void main() {
     type: DioExceptionType.connectionError,
   );
 
+  DioException rejected(int status, Map<String, String> headers) {
+    final request = RequestOptions(path: locations.first.uri.toString());
+    return DioException(
+      requestOptions: request,
+      response: Response<void>(
+        requestOptions: request,
+        statusCode: status,
+        headers: Headers.fromMap({
+          for (final e in headers.entries) e.key: [e.value],
+        }),
+      ),
+      type: DioExceptionType.badResponse,
+    );
+  }
+
+  test(
+    'explicit quotas respect the response clock and do not try a mirror',
+    () async {
+      const start = 1735689600;
+      final failure = rejected(403, {
+        'date': 'Wed, 01 Jan 2025 00:00:00 GMT',
+        'X-RateLimit-Remaining': '0',
+        'x-ratelimit-reset': '${start + 312}',
+        'retry-after': '40',
+      });
+      final calls = <ModelLocation>[];
+      await expectLater(
+        requestModelBody(locations, cancel, (location) {
+          calls.add(location);
+          throw failure;
+        }),
+        throwsA(
+          isA<ModelRateLimit>()
+              .having((e) => e.host, 'host', 'api.github.com')
+              .having((e) => e.delay, 'delay', const Duration(seconds: 312)),
+        ),
+      );
+      expect(calls, [locations.first]);
+      expect(
+        ModelRateLimit.from(rejected(403, {'retry-after': '75'}))?.delay,
+        const Duration(seconds: 75),
+      );
+      expect(
+        ModelRateLimit.from(rejected(429, {'x-ratelimit-reset': 'abc'}))?.delay,
+        const Duration(minutes: 1),
+      );
+      expect(ModelRateLimit.from(rejected(403, {})), isNull);
+      expect(ModelRateLimit.from(rejected(404, {'retry-after': '9'})), isNull);
+      expect(ModelRateLimit.from(offline()), isNull);
+    },
+  );
+
   test('only the pinned legacy classifier can use the repository fallback', () {
     final head = image.sidecar!;
     for (final blob in [

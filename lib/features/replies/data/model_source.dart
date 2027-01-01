@@ -6,6 +6,7 @@ import 'package:dio/io.dart';
 import 'package:pilinarafuture/domain/content_range.dart';
 import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
+import 'package:pilinarafuture/http/transport/retry_after.dart';
 
 abstract interface class ModelSource {
   Future<Object?> latest(CancelToken cancel);
@@ -20,6 +21,44 @@ abstract interface class ModelSource {
 
 typedef ModelLocation = ({Uri uri, String? accept});
 const _repo = 'wenxig/anti-deepseek';
+final modelCatalogUri = Uri.https(
+  'api.github.com',
+  '/repos/$_repo/releases/latest',
+);
+
+/// Retain just the requested host and its cooldown. No raw response,
+/// request data, or response text needs to reach a widget.
+final class ModelRateLimit implements Exception {
+  const ModelRateLimit(this.host, this.delay);
+  final String host;
+  final Duration delay;
+
+  static final _epoch = RegExp(r'^[0-9]{1,10}$');
+  static ModelRateLimit? from(DioException error) {
+    final status = error.response?.statusCode;
+    if (status != 403 && status != 429) return null;
+    final headers = error.response!.headers;
+    final exhausted = headers['x-ratelimit-remaining']?.singleOrNull == '0';
+    var delay = headers.retryAfter;
+    if (status == 403 && !exhausted && delay == null) return null;
+    if (exhausted) {
+      final reset = headers['x-ratelimit-reset']?.singleOrNull;
+      if (reset != null && _epoch.hasMatch(reset)) {
+        final until = DateTime.fromMillisecondsSinceEpoch(
+          int.parse(reset) * 1000,
+        );
+        final remaining = until.difference(headers.responseTime);
+        if (delay == null || remaining > delay) delay = remaining;
+      }
+    }
+    return ModelRateLimit(
+      error.requestOptions.uri.host,
+      delay != null && delay > Duration.zero
+          ? delay
+          : const Duration(minutes: 1),
+    );
+  }
+}
 
 /// Ignore URLs from release metadata. Only the exact embedded v1.3.0
 /// classifier can be fetched from a source commit. GitHub's Contents API
@@ -53,7 +92,7 @@ List<ModelLocation> modelLocations(ModelPackage package, ModelBlob blob) {
 }
 
 /// Only retry a connection or response failure before any bytes enter the
-/// destination. A cancelled download or an invalid payload is never retried.
+/// destination. Never retry a cancellation, a rate limit or an invalid payload.
 Future<Response<ResponseBody>> requestModelBody(
   List<ModelLocation> locations,
   CancelToken cancel,
@@ -68,11 +107,9 @@ Future<Response<ResponseBody>> requestModelBody(
       }
       return result;
     } on DioException catch (error) {
-      if (cancel.isCancelled ||
-          CancelToken.isCancel(error) ||
-          index + 1 == locations.length) {
-        rethrow;
-      }
+      if (cancel.isCancelled || CancelToken.isCancel(error)) rethrow;
+      if (ModelRateLimit.from(error) case final limit?) throw limit;
+      if (index + 1 == locations.length) rethrow;
     }
   }
   throw const FormatException('Missing model source');
@@ -98,6 +135,9 @@ final class GitHubModelSource implements ModelSource {
           );
     try {
       return await request(dio);
+    } on DioException catch (error) {
+      if (ModelRateLimit.from(error) case final limit?) throw limit;
+      rethrow;
     } finally {
       dio.close(force: true);
     }
@@ -105,8 +145,8 @@ final class GitHubModelSource implements ModelSource {
 
   @override
   Future<Object?> latest(CancelToken cancel) => _using((dio) async {
-    final result = await dio.get<Object?>(
-      'https://api.github.com/repos/$_repo/releases/latest',
+    final result = await dio.getUri<Object?>(
+      modelCatalogUri,
       cancelToken: cancel,
     );
     if (result.realUri.scheme != 'https') {

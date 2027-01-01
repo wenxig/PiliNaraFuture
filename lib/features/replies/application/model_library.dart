@@ -67,19 +67,59 @@ final class ModelLibrary extends ChangeNotifier {
     return prior != null && next.newerThan(prior) && !next.sameWeights(prior);
   }
 
-  /// Estimate remaining transfer bytes. A resumed file is checked in full.
+  /// Use the package chosen before a pause even if a newer one is available.
+  ModelPackage _target(ReviewStage stage) =>
+      paused(stage)?.package ?? latest(stage);
+
+  Iterable<ModelBlob> _missing(ReviewStage stage) sync* {
+    final pending = paused(stage);
+    final existing = installed(stage)?.package.files ?? const <ModelBlob>[];
+    for (final blob in _target(stage).files) {
+      final present = pending != null
+          ? pending.complete.contains(blob.asset)
+          : existing.any((old) => old.sha256 == blob.sha256) ||
+                _hasEncoder && blob.sha256 == legacyEncoder.sha256;
+      if (!present) yield blob;
+    }
+  }
+
+  /// Estimate remaining transfer bytes. Every complete file is reverified.
   int downloadSize(ReviewStage stage) {
-    if (_paused[stage] case final saved?) {
+    if (paused(stage) case final saved?) {
       return saved.package.bytes - saved.received;
     }
-    final existing = _active[stage]?.package.files ?? const <ModelBlob>[];
-    return latest(stage).files.fold(0, (total, blob) {
-      if (existing.any((old) => old.sha256 == blob.sha256) ||
-          (_hasEncoder && blob.sha256 == legacyEncoder.sha256)) {
-        return total;
+    return _missing(stage).fold(0, (total, blob) => total + blob.size);
+  }
+
+  final _limits = <String, ({DateTime until, Timer timer})>{};
+
+  /// Do not block offline verification, removal or unrelated downloads.
+  DateTime? retryAt(ReviewStage? stage) {
+    if (_limits.isEmpty) return null;
+    if (stage == null) return _limits[modelCatalogUri.host]?.until;
+    DateTime? last;
+    final package = _target(stage);
+    for (final blob in _missing(stage)) {
+      for (final location in modelLocations(package, blob)) {
+        final until = _limits[location.uri.host]?.until;
+        if (until != null && (last == null || last.isBefore(until))) {
+          last = until;
+        }
       }
-      return total + blob.size;
-    });
+    }
+    return last;
+  }
+
+  void _defer(ModelRateLimit limit) {
+    if (_disposed) return;
+    _limits[limit.host]?.timer.cancel();
+    _limits[limit.host] = (
+      until: DateTime.now().add(limit.delay),
+      timer: Timer(limit.delay, () {
+        _limits.remove(limit.host);
+        if (!_disposed) notifyListeners();
+      }),
+    );
   }
 
   Future<void>? _opening;
@@ -158,7 +198,7 @@ final class ModelLibrary extends ChangeNotifier {
 
   Future<void> install(ReviewStage stage) =>
       _run(stage, ModelJob.verify, (token) async {
-        final next = _paused[stage]?.package ?? latest(stage);
+        final next = _target(stage);
         if (installed(stage) != null &&
             !updateAvailable(stage) &&
             !_paused.containsKey(stage)) {
@@ -196,6 +236,7 @@ final class ModelLibrary extends ChangeNotifier {
       });
 
   static bool _networkError(Object error) =>
+      error is ModelRateLimit ||
       error is DioException ||
       error is HttpException ||
       error is SocketException;
@@ -232,6 +273,7 @@ final class ModelLibrary extends ChangeNotifier {
     if (_disposed || !supported) return;
     if (!_ready) await open();
     if (_disposed || busy) return;
+    if (job != ModelJob.remove && retryAt(stage) != null) return;
     final token = CancelToken();
     if (job != ModelJob.remove) _cancel = token;
     if (stage == null) {
@@ -245,7 +287,9 @@ final class ModelLibrary extends ChangeNotifier {
     try {
       if (!token.isCancelled) await work(token);
     } catch (error) {
-      if (!token.isCancelled) {
+      if (error is ModelRateLimit) {
+        _defer(error);
+      } else if (!token.isCancelled) {
         final issue = switch (error) {
           ModelIssue failure => failure,
           FileSystemException() => ModelIssue.storage,
@@ -301,6 +345,10 @@ final class ModelLibrary extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    for (final entry in _limits.values) {
+      entry.timer.cancel();
+    }
+    _limits.clear();
     if (canPause) {
       pause();
     } else {
