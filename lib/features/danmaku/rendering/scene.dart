@@ -55,11 +55,12 @@ final class FullDanmakuScene {
     int ms, {
     void Function(String)? onDraw,
   }) {
-    final changed = _timeline.advance(ms);
+    final keep = _preloader.covers(ms);
+    final changed = _timeline.advance(ms, retainLookahead: keep);
     if (changed) {
-      if (_timeline.discontinuity || _preloader.due(ms)) _preloader.reset();
-      _atlas.prepare(_timeline.active, _labels);
+      _atlas.prepare(_timeline.active, _labels, _preloader.rows);
     }
+    if (!keep && _preloader.pending > 0) _preloader.reset();
     if (changed || size != _size) {
       _size = size;
       _plan.rebuild(_timeline.active, _atlas, _labels, options, size);

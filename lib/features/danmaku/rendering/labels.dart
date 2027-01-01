@@ -114,8 +114,9 @@ final class LabelCache {
   /// on the texture packer. Lines in a group share typography, never identity.
   Map<LabelStyle, LabelRow> shape(
     Set<LabelStyle> missing,
-    List<LabelLayout> temporary,
-  ) {
+    List<LabelLayout> temporary, {
+    Map<LabelStyle, LabelRow>? prepared,
+  }) {
     final results = <LabelStyle, LabelRow>{};
     final byScale = <double, List<LabelStyle>>{};
     final gap = (options.strokeWidth + 3).ceilToDouble();
@@ -137,6 +138,10 @@ final class LabelCache {
     }
 
     for (final style in missing) {
+      if (prepared?[style] case final row?) {
+        results[style] = row;
+        continue;
+      }
       final text = style.text;
       if (missing.length < 8 ||
           style.colorful ||
@@ -206,7 +211,11 @@ final class LabelCache {
     }
     final stroke = options.strokeWidth > 0 ? build(stroke: true) : null;
     return (
-      content: LabelLayout(fill, stroke, 0),
+      content: LabelLayout(
+        fill,
+        stroke,
+        rows.fold<int>(0, (n, item) => n + item.text.length),
+      ),
       rows: [for (var i = 0; i < rows.length; i++) (rows[i], rects[i])],
     );
   }

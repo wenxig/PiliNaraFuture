@@ -11,7 +11,9 @@ import 'package:pilinarafuture/observability/performance.dart';
 final class TextPreloader {
   final pinned = <LabelLayout>{};
   final _styles = <LabelStyle>{};
-  final _rows = <LabelStyle, LabelRow>{};
+  final rows = <LabelStyle, LabelRow>{};
+  final _temporary = <LabelLayout>[];
+  static const _lookahead = 3500;
   final _order = <LabelStyle>[];
   final _watch = Stopwatch();
   List<LabelPage> _pages = const [];
@@ -21,7 +23,8 @@ final class TextPreloader {
   int get pending => _styles.length;
   bool get _full =>
       _bytes >= LabelCache.budget || _order.length >= (_dense ? 8192 : 48);
-  bool due(int ms) => _first != null && _first! <= ms;
+  bool covers(int ms) =>
+      _first != null && _first! > ms && _first! <= ms + _lookahead;
 
   void reset() {
     _first = null;
@@ -30,12 +33,16 @@ final class TextPreloader {
     _pages = const [];
     _styles.clear();
     _order.clear();
-    _rows.clear();
+    rows.clear();
+    for (final layout in _temporary) {
+      layout.dispose();
+    }
+    _temporary.clear();
     pinned.clear();
   }
 
   bool tick(int ms, CueTimeline timeline, TextAtlas atlas, LabelCache labels) {
-    final horizon = ms + 3500;
+    final horizon = ms + _lookahead;
     if (_pages.isNotEmpty) {
       appPerformance.measureSync(Operation.danmakuLayout, () {
         if (!atlas.prime(_pages[_next++]) || _next == _pages.length) reset();
@@ -58,7 +65,7 @@ final class TextPreloader {
       // Enforce both entry and byte limits, even for pathological repeated
       // strings. For sparse data do not wait for a distant cue before packing.
       if (!_full && timeline.hasUpcoming(horizon)) return;
-      _pages = atlas.pack(_rows, _styles, _order).pages;
+      _pages = atlas.pack(rows, _styles, _order).pages;
       if (_pages.isEmpty) reset();
     });
     return true;
@@ -72,6 +79,17 @@ final class TextPreloader {
     bool preload,
   ) {
     final budgetUs = _dense ? 4600 : 1200;
+    final batch = <LabelStyle>{};
+    void flush() {
+      if (batch.isEmpty) return;
+      final group = labels.shape(batch, _temporary);
+      rows.addAll(group);
+      for (final row in group.values) {
+        if (pinned.add(row.layout)) _bytes += row.layout.bytes;
+      }
+      batch.clear();
+    }
+
     _watch
       ..reset()
       ..start();
@@ -84,16 +102,13 @@ final class TextPreloader {
       } else if (preload && !atlas.contains(style)) {
         _first ??= cue.progress;
         _order.add(style);
-        if (_styles.add(style)) {
-          final layout = labels.resolve(style);
-          _rows[style] = layout.row;
-          pinned.add(layout);
-          _bytes += layout.bytes;
-        }
+        if (_styles.add(style)) batch.add(style);
+        if (batch.length == (_dense ? 8 : 1)) flush();
         if (_full) break;
       }
       if (_watch.elapsedMicroseconds >= budgetUs) break;
     }
+    flush();
     _watch.stop();
   }
 }

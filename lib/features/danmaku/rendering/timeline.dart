@@ -34,7 +34,6 @@ final class CueTimeline {
   List<DanmakuCue> _items = [];
   int _cursor = 0, _ahead = 0, _longest = 0;
   int? _last, _expiry;
-  bool discontinuity = false;
 
   Iterable<LabelStyle> get styles => _items.map((e) => e.style);
 
@@ -96,12 +95,15 @@ final class CueTimeline {
     return lo;
   }
 
-  bool advance(int ms) {
+  bool advance(int ms, {bool retainLookahead = false}) {
     final last = _last;
     var changed = false;
-    discontinuity = last == null || ms < last || ms - last > 1000;
-    if (discontinuity) {
-      _cursor = _ahead = _lowerBound(ms - _longest);
+    if (last == null || ms < last || ms - last > 1000) {
+      _cursor = _lowerBound(ms - _longest);
+      // A late media sample may rewind the interpolated clock by a few ms.
+      // Reconstruct the visible cues every time but keep a still valid future
+      // window, including its partially prepared groups.
+      if (!retainLookahead) _ahead = _cursor;
       _expiry = null;
       active.clear();
       changed = true;

@@ -286,6 +286,29 @@ void main() {
     expect(scene.renderingStats['paragraphs'], 0);
   });
 
+  test(
+    'small media clock corrections keep pending shapes and exact rewind pixels',
+    () async {
+      final items = futureBurst();
+      final warm = FullDanmakuScene(options, atlasScale: 2)..replace(items);
+      final cold = FullDanmakuScene(options, atlasScale: 2)..replace(items);
+      addTearDown(warm.dispose);
+      addTearDown(cold.dispose);
+      expect(paintFrame(warm, 100), isEmpty);
+      final first = warm.renderingStats['pending']!;
+      expect(first, greaterThan(0));
+      expect(paintFrame(warm, 94), isEmpty);
+      expect(warm.renderingStats['pending'], greaterThan(first));
+      final ids = <String>[];
+      final reference = await pixels(cold, 6800, []);
+      expect(await pixels(warm, 6800, ids), reference);
+      expect(warm.renderingStats['pending'], 0);
+      expect(ids, items.map((e) => e.idStr));
+      await pixels(warm, 8400, []);
+      expect(await pixels(warm, 6800, []), reference);
+    },
+  );
+
   test('seek, interruption and source change discard unfinished plans', () {
     final items = futureBurst();
     final scene = FullDanmakuScene(options, atlasScale: 2)..replace(items);

@@ -80,7 +80,11 @@ final class TextAtlas {
     _bytes = 0;
   }
 
-  void prepare(List<DanmakuCue> active, LabelCache labels) {
+  void prepare(
+    List<DanmakuCue> active,
+    LabelCache labels,
+    Map<LabelStyle, LabelRow> prepared,
+  ) {
     if (scale <= 0 || budget <= 0) return;
     final missing = <LabelStyle>{};
     final order = <LabelStyle>[];
@@ -98,7 +102,7 @@ final class TextAtlas {
     if (missing.isEmpty) return;
     appPerformance.measureSync(
       Operation.danmakuLayout,
-      () => _populate(missing, reserved, labels, order),
+      () => _populate(missing, reserved, labels, order, prepared),
     );
   }
 
@@ -134,6 +138,7 @@ final class TextAtlas {
     Set<Image> reserved,
     LabelCache labels,
     List<LabelStyle> order,
+    Map<LabelStyle, LabelRow> prepared,
   ) {
     final available =
         budget -
@@ -143,7 +148,7 @@ final class TextAtlas {
     try {
       final rows = appPerformance.measureSync(
         Operation.danmakuShape,
-        () => labels.shape(missing, temporary),
+        () => labels.shape(missing, temporary, prepared: prepared),
       );
       final packing = pack(rows, missing, order, available: available);
       for (final page in packing.pages) {
