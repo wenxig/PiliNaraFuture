@@ -4,6 +4,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/multi_select_dialog.dart';
 import 'package:pilinarafuture/design/route_result.dart';
@@ -18,6 +19,7 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/hwdec_type.dart';
+import 'package:pilinarafuture/settings/cdn.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -80,7 +82,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(MdiIcons.cloudPlusOutline),
     getSubtitle: () =>
         tr('pages.setting.models.video_settings.getsubtitle_99e02600', [
-          Pref.liveCdnUrl ??
+          prefs.stored(K.liveCdnUrl) ??
               tr('pages.setting.models.video_settings.argument_844b8cc8'),
         ]),
     onTap: _showLiveCDNDialog,
@@ -91,7 +93,6 @@ List<SettingsModel> get videoSettings => [
     subtitle: tr('pages.setting.models.video_settings.subtitle_9e5199e6'),
     leading: const Icon(MdiIcons.musicNotePlus),
     field: K.disableAudioCDN,
-    onChanged: (value) => VideoUtils.disableAudioCDN = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.video_settings.title_f4af27ba'),
@@ -332,8 +333,7 @@ Future<void> _showCDNDialog(BuildContext context, VoidCallback setState) async {
     context: context,
     builder: (context) => const CdnSelectDialog(),
   );
-  if (res != null) {
-    await applyCdnSelectResult(res);
+  if (res != null && await applyCdnSelectResult(res) && context.mounted) {
     setState();
   }
 }
@@ -342,7 +342,7 @@ Future<void> _showLiveCDNDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  String host = Pref.liveCdnUrl ?? '';
+  String host = prefs.stored(K.liveCdnUrl) ?? '';
   String? res = await showAppDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
@@ -368,7 +368,7 @@ Future<void> _showLiveCDNDialog(
                 builder: (context) => const CdnNodeDialog(isLive: true),
               );
               if (node != null && context.mounted) {
-                Navigator.pop(context, node);
+                finishRoute(context, node);
               }
             },
           ),
@@ -389,16 +389,15 @@ Future<void> _showLiveCDNDialog(
       ],
     ),
   );
-  if (res != null) {
-    if (res.isEmpty) {
-      res = null;
-      await prefs.remove(K.liveCdnUrl);
-    } else {
-      if (!res.startsWith('http')) {
-        res = 'https://$res';
-      }
-      await prefs.write(K.liveCdnUrl.to(res));
-    }
+  if (res == null) return;
+  final source = res.trim();
+  final value = source.isEmpty
+      ? null
+      : source.startsWith('http')
+      ? source
+      : 'https://$source';
+  if (await saveLocalChange(() => prefs.write(K.liveCdnUrl.optional(value))) &&
+      context.mounted) {
     setState();
   }
 }

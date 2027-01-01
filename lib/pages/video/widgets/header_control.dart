@@ -50,6 +50,7 @@ import 'package:pilinarafuture/playback/sleep_timer.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
+import 'package:pilinarafuture/settings/cdn.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/speeds.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -569,6 +570,7 @@ class HeaderControlState extends State<HeaderControl>
                   ),
                   onTap: () async {
                     finishRoute(context);
+                    final current = videoDetailCtr.guardSource();
                     final result = await showAppDialog<CdnSelectResult>(
                       context: context,
                       builder: (context) => CdnSelectDialog(
@@ -576,13 +578,15 @@ class HeaderControlState extends State<HeaderControl>
                       ),
                     );
                     if (result != null) {
-                      await applyCdnSelectResult(
+                      final saved = await applyCdnSelectResult(
                         result,
                         toastSuffix: tr(
                           'pages.video.widgets.header_control.toastsuffix_54225ba4',
                         ),
                       );
-                      videoDetailCtr.queryVideoUrl(fromReset: true);
+                      if (saved && mounted && current()) {
+                        videoDetailCtr.queryVideoUrl(fromReset: true);
+                      }
                     }
                   },
                 ),

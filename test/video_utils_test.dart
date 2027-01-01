@@ -1,13 +1,26 @@
-import 'package:pilinarafuture/models/common/video/cdn_type.dart';
-import 'package:pilinarafuture/utils/video_utils.dart';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/models/common/video/cdn_type.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/video_utils.dart';
 
 void main() {
-  setUp(() {
-    // 静态字段先赋值，避免触发 Pref/Hive 的惰性初始化
-    VideoUtils.cdnService = CDNService.ali;
-    VideoUtils.customCDNUrl = null;
-    VideoUtils.disableAudioCDN = false;
+  setUpAll(() async {
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.localCache = await Hive.openBox(
+      'localCache',
+      bytes: Uint8List(0),
+    );
+    addTearDown(Hive.close);
+  });
+  setUp(() async {
+    await prefs.write(K.CDNService.to(CDNService.ali.name));
+    await prefs.remove(K.customCDNUrl);
+    await prefs.write(K.disableAudioCDN.to(false));
   });
 
   group('normalizeCustomCDNHost', () {
@@ -62,8 +75,8 @@ void main() {
       );
     });
 
-    test('global custom host bypasses baseUrl/backupUrl semantics', () {
-      VideoUtils.customCDNUrl = 'custom.cdn.test';
+    test('global custom host bypasses baseUrl/backupUrl semantics', () async {
+      await prefs.write(K.customCDNUrl.to('custom.cdn.test'));
       expect(
         VideoUtils.getCdnUrl(
           [mirrorUrl],
@@ -80,8 +93,8 @@ void main() {
       );
     });
 
-    test('applyCustomCDN: false ignores global custom host', () {
-      VideoUtils.customCDNUrl = 'custom.cdn.test';
+    test('applyCustomCDN: false ignores global custom host', () async {
+      await prefs.write(K.customCDNUrl.to('custom.cdn.test'));
       expect(
         VideoUtils.getCdnUrl(
           [mirrorUrl],
@@ -92,9 +105,9 @@ void main() {
       );
     });
 
-    test('audio with disableAudioCDN ignores custom host', () {
-      VideoUtils.customCDNUrl = 'custom.cdn.test';
-      VideoUtils.disableAudioCDN = true;
+    test('audio with disableAudioCDN ignores custom host', () async {
+      await prefs.write(K.customCDNUrl.to('custom.cdn.test'));
+      await prefs.write(K.disableAudioCDN.to(true));
       expect(
         VideoUtils.getCdnUrl(
           [mirrorUrl],
@@ -161,16 +174,16 @@ void main() {
       );
     });
 
-    test('custom host bypasses akamai enum semantics', () {
-      VideoUtils.cdnService = CDNService.akamai;
-      VideoUtils.customCDNUrl = 'custom.cdn.test';
+    test('custom host bypasses akamai enum semantics', () async {
+      await prefs.write(K.CDNService.to(CDNService.akamai.name));
+      await prefs.write(K.customCDNUrl.to('custom.cdn.test'));
       const akamaiUrl =
           'https://upos-hz-mirrorakam.akamaized.net/upgcxcode/12/34/video.m4s?os=akam';
       expect(
         VideoUtils.getCdnUrl([mirrorUrl, akamaiUrl]),
         'https://custom.cdn.test/upgcxcode/12/34/video.m4s?e=1',
       );
-      VideoUtils.customCDNUrl = null;
+      await prefs.remove(K.customCDNUrl);
       expect(
         VideoUtils.getCdnUrl(
           [mirrorUrl, akamaiUrl],
@@ -243,18 +256,21 @@ void main() {
       );
     });
 
-    test('disableAudioCDN preserves original mcdn url including port', () {
-      VideoUtils.disableAudioCDN = true;
-      VideoUtils.customCDNUrl = 'cn-sh-ct-01-01.bilivideo.com';
-      expect(
-        VideoUtils.getCdnUrl(
-          [mcdnPortUrl],
-          defaultCDNService: CDNService.alib,
-          isAudio: true,
-        ),
-        mcdnPortUrl,
-      );
-    });
+    test(
+      'disableAudioCDN preserves original mcdn url including port',
+      () async {
+        await prefs.write(K.disableAudioCDN.to(true));
+        await prefs.write(K.customCDNUrl.to('cn-sh-ct-01-01.bilivideo.com'));
+        expect(
+          VideoUtils.getCdnUrl(
+            [mcdnPortUrl],
+            defaultCDNService: CDNService.alib,
+            isAudio: true,
+          ),
+          mcdnPortUrl,
+        );
+      },
+    );
 
     test('prefers mirror os=mcdn candidate regardless of order', () {
       const expected =
@@ -338,25 +354,25 @@ void main() {
   });
 
   group('openFailureHint', () {
-    test('reports custom host when set', () {
-      VideoUtils.cdnService = CDNService.alib;
-      VideoUtils.customCDNUrl = 'cn-sh-ct-01-01.bilivideo.com';
+    test('reports custom host when set', () async {
+      await prefs.write(K.CDNService.to(CDNService.alib.name));
+      await prefs.write(K.customCDNUrl.to('cn-sh-ct-01-01.bilivideo.com'));
       final (msg, duration) = VideoUtils.openFailureHint();
       expect(msg, contains('cn-sh-ct-01-01.bilivideo.com'));
       expect(duration, const Duration(milliseconds: 3000));
     });
 
-    test('reports builtin non-baseUrl cdn service', () {
-      VideoUtils.cdnService = CDNService.alib;
-      VideoUtils.customCDNUrl = null;
+    test('reports builtin non-baseUrl cdn service', () async {
+      await prefs.write(K.CDNService.to(CDNService.alib.name));
+      await prefs.remove(K.customCDNUrl);
       final (msg, duration) = VideoUtils.openFailureHint();
       expect(msg, contains(CDNService.alib.desc));
       expect(duration, const Duration(milliseconds: 3000));
     });
 
-    test('keeps brief generic hint for baseUrl', () {
-      VideoUtils.cdnService = CDNService.baseUrl;
-      VideoUtils.customCDNUrl = null;
+    test('keeps brief generic hint for baseUrl', () async {
+      await prefs.write(K.CDNService.to(CDNService.baseUrl.name));
+      await prefs.remove(K.customCDNUrl);
       final (msg, duration) = VideoUtils.openFailureHint();
       expect(msg, '视频链接打开失败，重试中');
       expect(duration, const Duration(milliseconds: 500));

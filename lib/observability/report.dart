@@ -49,6 +49,7 @@ enum Operation {
   mediaReopen,
   fullscreen,
   displayMode,
+  cdnProbe,
   mediaOpen,
   firstPicture,
   buffering,

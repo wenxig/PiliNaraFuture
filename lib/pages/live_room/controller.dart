@@ -394,7 +394,7 @@ class LiveRoomController extends ViewModel
 
   void _select(LiveVariant selection) {
     sources = selection;
-    videoUrl = selection.url(Pref.liveCdnUrl);
+    videoUrl = selection.url(prefs.stored(K.liveCdnUrl));
     _tuning.confirm(selection.track.currentQn);
   }
 
@@ -468,7 +468,7 @@ class LiveRoomController extends ViewModel
 
   Future<void> onCast() async {
     final currentUrl = videoUrl;
-    final url = sources?.cast(Pref.liveCdnUrl) ?? currentUrl;
+    final url = sources?.cast(prefs.stored(K.liveCdnUrl)) ?? currentUrl;
     if (url == null || url.isEmpty) {
       SmartDialog.showToast(
         tr('pages.live_room.controller.showtoast_b4b36ca9'),

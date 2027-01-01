@@ -1,7 +1,80 @@
-import 'package:pilinarafuture/utils/cdn_node_store.dart';
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/utils/cdn_node_store.dart';
+
 void main() {
+  test(
+    'refresh wins a late load, shares work, and only publishes durable entries',
+    () async {
+      final initial = Completer<CdnNodes>();
+      final saved = Completer<void>();
+      var requests = 0;
+      var writes = 0;
+      const updated = {
+        'new': ['a.bilivideo.com'],
+        'duplicate': ['a.bilivideo.com'],
+      };
+      final store = CdnDirectory(
+        load: () => initial.future,
+        fetch: () async {
+          requests++;
+          return updated;
+        },
+        persist: (_) async {
+          writes++;
+          await saved.future;
+        },
+      );
+      final cold = store.read();
+      final pending = store.refresh();
+      final joined = store.refresh();
+      expect(store.nodes, isNull);
+      saved.complete();
+      expect(await pending, isTrue);
+      expect(await joined, isTrue);
+      expect(requests, 1);
+      expect(writes, 1);
+      initial.complete({
+        'old': ['old.bilivideo.com'],
+      });
+      expect(await cold, updated);
+      expect(await store.read(), updated);
+      expect(store.regionOf('a.bilivideo.com'), 'new');
+      expect(store.regionOf('old.bilivideo.com'), isNull);
+    },
+  );
+  test('a failed asset read can retry and failed persistence retains previous labels', () async {
+    var loads = 0;
+    const current = {
+      'old': ['a.bilivideo.com'],
+    };
+    final store = CdnDirectory(
+      load: () async {
+        if (++loads == 1) throw const FormatException();
+        return current;
+      },
+      fetch: () async => {
+        'new': ['b.bilivideo.com'],
+      },
+      persist: (_) async => throw StateError('failed'),
+    );
+    await store.preload();
+    expect(await store.read(), current);
+    expect(await store.refresh(), isFalse);
+    expect(store.nodes, current);
+    expect(store.regionOf('a.bilivideo.com'), 'old');
+  });
+  test('node directories are ordered, deduplicated and immutable', () {
+    final parsed = CdnNodeStore.parseNodes({
+      'area': ['a.bilivideo.com', 'a.bilivideo.com', 'b.bilivideo.com'],
+    })!;
+    expect(parsed['area'], ['a.bilivideo.com', 'b.bilivideo.com']);
+    expect(parsed.clear, throwsUnsupportedError);
+    expect(parsed['area']!.clear, throwsUnsupportedError);
+  });
+
   group('isValidNodeHost', () {
     test('accepts bilibili media hosts', () {
       expect(

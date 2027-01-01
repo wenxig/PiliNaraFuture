@@ -2,14 +2,19 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/loading_widget/m3e_loading_indicator.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
+import 'package:pilinarafuture/design/option_item.dart';
 import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/player/data/cdn_probe.dart';
+import 'package:pilinarafuture/features/player/presentation/probe_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
-import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
+import 'package:pilinarafuture/settings/cdn.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/cdn_node_store.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
 /// 二级对话框：按地区浏览 CDN 节点，返回选中的 host
@@ -26,17 +31,17 @@ class CdnNodeDialog extends StatefulWidget {
 class _CdnNodeDialogState extends State<CdnNodeDialog> {
   late final Future<Map<String, List<String>>> _future = CdnNodeStore.load();
   String? _region;
-  CdnSpeedTester? _tester;
+  CdnProbe? _tester;
   final Map<String, ValueNotifier<String?>> _speedResults = {};
   bool _refreshing = false;
 
   String? get _currentHost {
     if (widget.isLive) {
-      final url = Pref.liveCdnUrl;
+      final url = prefs.stored(K.liveCdnUrl);
       final host = url == null ? null : Uri.tryParse(url)?.host;
       return host == null || host.isEmpty ? null : host;
     }
-    return VideoUtils.customCDNUrl;
+    return prefs.customCdnHost;
   }
 
   @override
@@ -63,7 +68,7 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
 
   void _selectRegion(String region) {
     setState(() => _region = region);
-    prefs.write(K.cdnNodeRegion.to(region));
+    saveLocalChange(() => prefs.write(K.cdnNodeRegion.to(region)));
   }
 
   Future<void> _testNode(String host) async {
@@ -72,21 +77,15 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
       return;
     }
     notifier.value = '';
-    String result;
-    try {
-      final tester = _tester ??= CdnSpeedTester(sample: widget.sample);
-      final sample = await tester.getSample();
-      final url = VideoUtils.getCdnUrl(sample.playUrls, customHost: host);
-      result = await tester.measure(url);
-    } catch (e) {
-      result = tr('cdn.failed');
-    }
-    if (mounted) {
-      notifier.value = result;
-    }
+    final tester = _tester ??= CdnProbe(sample: widget.sample);
+    final result = await tester.test(
+      (sample) => VideoUtils.getCdnUrl(sample.playUrls, customHost: host),
+    );
+    if (mounted) notifier.value = describeProbe(result);
   }
 
   Future<void> _refresh() async {
+    if (_refreshing) return;
     setState(() => _refreshing = true);
     final error = await CdnNodeStore.refresh();
     if (!mounted) {
@@ -128,16 +127,19 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
             child: M3ELoadingIndicator(size: Size.square(20)),
           );
         }
-        return PressTarget(
-          onTap: () => _testNode(host),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 96),
-            child: Text(
-              value,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: const TextStyle(fontSize: 11),
+        return EntryFade(
+          key: ValueKey(value),
+          child: PressTarget(
+            onTap: () => _testNode(host),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 96),
+              child: Text(
+                value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: const TextStyle(fontSize: 11),
+              ),
             ),
           ),
         );
@@ -213,12 +215,14 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
           final hosts = nodes[region]!;
           final currentHost = _currentHost;
           final updateTime = CdnNodeStore.updateTime;
-          return Column(
+          final header = Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     StaticPopupMenuButton<String>(
                       initialValue: region,
@@ -232,12 +236,18 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(region, style: textTheme.labelLarge),
+                          Flexible(
+                            child: Text(
+                              region,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.labelLarge,
+                            ),
+                          ),
                           const Icon(Icons.arrow_drop_down, size: 20),
                         ],
                       ),
                     ),
-                    const Spacer(),
                     Text(
                       tr(
                         'pages.setting.widgets.cdn_node_dialog.text_9f8300e9',
@@ -265,65 +275,99 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
                     'pages.setting.widgets.cdn_node_dialog.buildhint_30093d09',
                   ),
                 ),
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: hosts.length,
-                  itemBuilder: (context, index) {
-                    final host = hosts[index];
-                    return M3eOptionItem(
-                      selected: host == currentHost,
-                      selectionControl: true,
-                      title: Text(CdnNodeStore.nodeTitleOf(host)),
-                      subtitle: Text(
-                        host,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: widget.isLive ? null : _buildTrailing(host),
-                      onTap: () => Navigator.pop(context, host),
-                    );
-                  },
-                ),
+            ],
+          );
+          Widget option(BuildContext context, int index) {
+            final host = hosts[index];
+            return M3eOptionItem(
+              selected: host == currentHost,
+              selectionControl: true,
+              title: Text(CdnNodeStore.nodeTitleOf(host)),
+              subtitle: Text(
+                host,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        updateTime == null
-                            ? tr(
-                                'pages.setting.widgets.cdn_node_dialog.text_2c6b907f',
-                              )
-                            : tr(
-                                'pages.setting.widgets.cdn_node_dialog.text_8da1ada0',
-                                [_formatTime(updateTime)],
-                              ),
-                        style: textTheme.bodySmall!.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+              trailing: widget.isLive ? null : _buildTrailing(host),
+              onTap: () => finishRoute(context, host),
+            );
+          }
+
+          final footer = Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    updateTime == null
+                        ? tr(
+                            'pages.setting.widgets.cdn_node_dialog.text_2c6b907f',
+                          )
+                        : tr(
+                            'pages.setting.widgets.cdn_node_dialog.text_8da1ada0',
+                            [_formatTime(updateTime)],
+                          ),
+                    style: textTheme.bodySmall!.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                if (_refreshing)
+                  const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: M3ELoadingIndicator(size: Size.square(18)),
+                  )
+                else
+                  TextButton(
+                    onPressed: _refresh,
+                    child: Text(
+                      tr(
+                        'pages.setting.widgets.cdn_node_dialog.text_1b9654cb',
                       ),
                     ),
-                    if (_refreshing)
-                      const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: M3ELoadingIndicator(size: Size.square(18)),
-                      )
-                    else
-                      TextButton(
-                        onPressed: _refresh,
-                        child: Text(
-                          tr(
-                            'pages.setting.widgets.cdn_node_dialog.text_1b9654cb',
-                          ),
-                        ),
+                  ),
+              ],
+            ),
+          );
+          return SizedBox(
+            width: double.maxFinite,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+                final compact =
+                    constraints.maxHeight < 270 * scale ||
+                    constraints.maxWidth < 235 ||
+                    scale > 1.45;
+                if (compact) {
+                  return CustomScrollView(
+                    shrinkWrap: true,
+                    slivers: [
+                      SliverToBoxAdapter(child: header),
+                      SliverToBoxAdapter(child: footer),
+                      SliverList.builder(
+                        itemBuilder: option,
+                        itemCount: hosts.length,
                       ),
+                    ],
+                  );
+                }
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    header,
+                    Flexible(
+                      child: ListView.builder(
+                        key: ValueKey(region),
+                        shrinkWrap: true,
+                        itemCount: hosts.length,
+                        itemBuilder: option,
+                      ),
+                    ),
+                    footer,
                   ],
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           );
         },
       ),

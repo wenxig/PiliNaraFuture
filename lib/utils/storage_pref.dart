@@ -28,7 +28,6 @@ import 'package:pilinarafuture/models/common/super_chat_type.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
-import 'package:pilinarafuture/models/common/video/cdn_type.dart';
 import 'package:pilinarafuture/models/common/video/play_repeat.dart';
 import 'package:pilinarafuture/models/common/video/subtitle_pref_type.dart';
 import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
@@ -180,18 +179,6 @@ abstract final class Pref {
   static String get autosync =>
       (prefs.stored(K.autosync) ?? (PlatformUtils.isAndroid ? '30' : '0'));
 
-  static CDNService get defaultCDNService {
-    if (prefs.stored(K.CDNService) case final String cdnName) {
-      return CDNService.values.byName(cdnName);
-    }
-    return CDNService.backupUrl;
-  }
-
-  static String? get customCDNUrl {
-    final value = prefs.stored(K.customCDNUrl);
-    return value != null && value.isNotEmpty ? value : null;
-  }
-
   static String get banWordForReply => prefs.read(K.banWordForReply);
 
   static String get banWordForReplyUpName =>
@@ -257,15 +244,6 @@ abstract final class Pref {
     }
     return {bangumiAppArea: bangumiAppUrl};
   }
-
-  static CDNService? get bangumiUpos {
-    final name = prefs.stored(K.bangumiUpos);
-    return CDNService.values
-        .where((service) => service.name == name)
-        .firstOrNull;
-  }
-
-  static bool get bangumiUposForAll => prefs.read(K.bangumiUposForAll);
 
   static const defaultBangumiAppUrl = 'https://bili.nepnep.moe';
   static String get bangumiAppUrl =>
@@ -376,8 +354,6 @@ abstract final class Pref {
       prefs.read(K.badCertificateCallback);
 
   static bool get continuePlayingPart => prefs.read(K.continuePlayingPart);
-
-  static bool get cdnSpeedTest => prefs.read(K.cdnSpeedTest);
 
   static bool get enableThreadRipper => prefs.read(K.enableThreadRipper);
 
@@ -642,8 +618,6 @@ abstract final class Pref {
 
   static bool get enableAndroidRouteRestore =>
       prefs.read(K.enableAndroidRouteRestore);
-
-  static bool get disableAudioCDN => prefs.read(K.disableAudioCDN);
 
   static bool get enableBackgroundPlay => prefs.read(K.enableBackgroundPlay);
 
@@ -959,8 +933,6 @@ abstract final class Pref {
   static String? get downloadPath => prefs.stored(K.downloadPath);
 
   static String? get imageSavePath => prefs.stored(K.imageSavePath);
-
-  static String? get liveCdnUrl => prefs.stored(K.liveCdnUrl);
 
   static bool get showBatteryLevel => prefs.read(K.showBatteryLevel);
 

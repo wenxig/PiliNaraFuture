@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/http/bangumi_roaming.dart';
@@ -9,6 +10,7 @@ import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/cdn.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -28,7 +30,7 @@ List<SettingsModel> get roamingSettings => [
   NormalModel(
     title: tr('pages.setting.models.roaming_settings.title_4d3bab32'),
     getSubtitle: () =>
-        Pref.bangumiUpos?.desc ??
+        prefs.bangumiUpos?.desc ??
         tr('pages.setting.models.roaming_settings.getsubtitle_0f0aaedd'),
     leading: const Icon(Icons.cloud_outlined),
     onTap: (context, setState) =>
@@ -102,12 +104,16 @@ Future<void> _showUpos(
     context: context,
     builder: (context) => CdnSelectDialog(uposOnly: true, speedTest: speedTest),
   );
-  if (result case CdnBuiltinResult(:final service)) {
-    await prefs.write(K.bangumiUpos.to(service.name));
-  } else if (result is CdnClearCustomResult) {
-    await prefs.remove(K.bangumiUpos);
+  final change = switch (result) {
+    CdnBuiltinResult(:final service) => K.bangumiUpos.to(service.name),
+    CdnClearCustomResult() => K.bangumiUpos.clear,
+    _ => null,
+  };
+  if (change != null &&
+      await saveLocalChange(() => prefs.write(change)) &&
+      context.mounted) {
+    setState();
   }
-  if (result != null && context.mounted) setState();
 }
 
 String _serverAddress(String value) {

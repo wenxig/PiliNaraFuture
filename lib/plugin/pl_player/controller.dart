@@ -83,6 +83,7 @@ import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
+import 'package:pilinarafuture/settings/cdn.dart';
 import 'package:pilinarafuture/settings/seek.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/settings/sound.dart';
@@ -1668,12 +1669,11 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       _startupTimer = Stopwatch();
       final upos =
           Pref.bangumiRoamingEnabled &&
-              (_videoType != VideoType.ugc || Pref.bangumiUposForAll)
-          ? Pref.bangumiUpos
+              (_videoType != VideoType.ugc || prefs.read(K.bangumiUposForAll))
+          ? prefs.bangumiUpos
           : null;
       final node =
-          upos ??
-          (VideoUtils.customCDNUrl == null ? VideoUtils.cdnService : null);
+          upos ?? (prefs.customCdnHost == null ? prefs.cdnService : null);
       playbackDiagnostics.record(
         .open,
         video: _videoType,
