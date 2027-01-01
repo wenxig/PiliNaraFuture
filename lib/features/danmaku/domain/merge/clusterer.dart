@@ -6,11 +6,10 @@
 import 'dart:collection';
 import 'dart:typed_data';
 
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/normalizer.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/pinyin_encoder.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/similarity_matcher.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/models.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/normalizer.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/pinyin_encoder.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/similarity_matcher.dart';
 
 class DanmakuClusterer {
   DanmakuClusterer({
@@ -158,85 +157,6 @@ class DanmakuClusterer {
       pinyinLength: pinyinLength,
       pinyinPairs: pinyinPairs,
       featureMask: featureMask,
-    );
-  }
-
-  /// Merges [currentSegment] using [nextSegmentPrefix] for segment-boundary
-  /// lookahead, returning the merged [DanmakuElem] list sorted by progress.
-  List<DanmakuElem> mergeSegment({
-    required int segmentIndex,
-    required List<DanmakuElem> currentSegment,
-    required List<DanmakuElem> nextSegmentPrefix,
-  }) {
-    if (!config.enabled || currentSegment.isEmpty) {
-      return currentSegment;
-    }
-
-    final input = buildColumnarInput(currentSegment, nextSegmentPrefix);
-    final result = mergeColumnar(input: input);
-
-    final curLen = currentSegment.length;
-    final outLen = result.repIndices.length;
-    final output = List<DanmakuElem>.generate(outLen, (i) {
-      final repIdx = result.repIndices[i];
-      final source = repIdx < curLen
-          ? currentSegment[repIdx]
-          : nextSegmentPrefix[repIdx - curLen];
-      final count = result.counts[i];
-      if (count == 0) {
-        return source;
-      }
-      final copy = source.deepCopy()..count = count;
-      final overrideContent = result.overrideContents[i];
-      if (overrideContent != null) {
-        copy.content = overrideContent;
-      }
-      return copy;
-    }, growable: false);
-
-    return output;
-  }
-
-  static DanmakuColumnarInput buildColumnarInput(
-    List<DanmakuElem> currentSegment,
-    List<DanmakuElem> nextSegmentPrefix,
-  ) {
-    final curLen = currentSegment.length;
-    final totalLen = curLen + nextSegmentPrefix.length;
-    final progresses = Int32List(totalLen);
-    final modes = Uint8List(totalLen);
-    final flags = Uint8List(totalLen);
-    final contents = List<String>.filled(totalLen, '', growable: false);
-
-    for (var i = 0; i < curLen; i++) {
-      final e = currentSegment[i];
-      progresses[i] = e.progress;
-      modes[i] = e.mode;
-      var flag = 0;
-      if (e.isSelf) flag |= DanmakuColumnarInput.flagIsSelf;
-      if (e.pool == 1) flag |= DanmakuColumnarInput.flagIsSubtitle;
-      flags[i] = flag;
-      contents[i] = e.content;
-    }
-
-    for (var i = 0; i < nextSegmentPrefix.length; i++) {
-      final dst = curLen + i;
-      final e = nextSegmentPrefix[i];
-      progresses[dst] = e.progress;
-      modes[dst] = e.mode;
-      var flag = 0;
-      if (e.isSelf) flag |= DanmakuColumnarInput.flagIsSelf;
-      if (e.pool == 1) flag |= DanmakuColumnarInput.flagIsSubtitle;
-      flags[dst] = flag;
-      contents[dst] = e.content;
-    }
-
-    return DanmakuColumnarInput(
-      currentCount: curLen,
-      progresses: progresses,
-      modes: modes,
-      flags: flags,
-      contents: contents,
     );
   }
 

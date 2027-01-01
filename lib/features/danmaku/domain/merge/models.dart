@@ -3,8 +3,6 @@
 
 import 'dart:typed_data';
 
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-
 enum DanmakuMergeReason {
   exact,
   charDistance,
@@ -110,22 +108,6 @@ class DanmakuPreparedText {
 
   bool hasFeatures(int requiredMask) =>
       (featureMask & requiredMask) == requiredMask;
-}
-
-class DanmakuMergeCandidate {
-  const DanmakuMergeCandidate({
-    required this.element,
-    required this.segmentIndex,
-    required this.prepared,
-  });
-
-  final DanmakuElem element;
-  final int segmentIndex;
-  final DanmakuPreparedText prepared;
-
-  String get normalizedText => prepared.normalizedText;
-  int get mode => element.mode;
-  int get progress => element.progress;
 }
 
 class DanmakuSimilarityMatchResult {

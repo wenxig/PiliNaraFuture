@@ -2,15 +2,17 @@ import 'dart:collection';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/clusterer.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/normalizer.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/pinyin_encoder.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/similarity_matcher.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pilinarafuture/features/danmaku/data/merge/client.dart';
+import 'package:pilinarafuture/features/danmaku/data/merge/records.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/clusterer.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/models.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/normalizer.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/pinyin_encoder.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/similarity_matcher.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 
 void main() {
   late String dictContent;
@@ -249,7 +251,6 @@ void main() {
           pinyinEncoder: encoder,
         );
         final actual = clusterer.mergeSegment(
-          segmentIndex: 0,
           currentSegment: current,
           nextSegmentPrefix: nextPrefix,
         );
@@ -305,13 +306,12 @@ void main() {
         pinyinEncoder: encoder,
       );
       final singlePass = clusterer.mergeSegment(
-        segmentIndex: 0,
         currentSegment: current,
         nextSegmentPrefix: nextPrefix,
       );
 
       // Phase 1: merge current with cutoff = 360000 - 20000 = 340000.
-      final p1Input = DanmakuClusterer.buildColumnarInput(current, const []);
+      final p1Input = MergeRecords(current, const []).columns();
       final p1Result = clusterer.mergeColumnar(
         input: p1Input,
         cutoffProgress: 340000,
@@ -326,7 +326,6 @@ void main() {
 
       // Phase 2: merge only deferredTail + nextPrefix.
       final p2Elems = clusterer.mergeSegment(
-        segmentIndex: 0,
         currentSegment: deferredTail,
         nextSegmentPrefix: nextPrefix,
       );
@@ -409,7 +408,6 @@ void main() {
             config: noPinyinConfig,
             pinyinEncoder: DanmakuPinyinEncoder.empty(),
           ).mergeSegment(
-            segmentIndex: 0,
             currentSegment: elems,
             nextSegmentPrefix: const [],
           );
@@ -927,4 +925,34 @@ List<DanmakuElem> _naiveMergeSegment({
       return c != 0 ? c : a.compareTo(b);
     });
   return order.map((i) => output[i]).toList(growable: false);
+}
+
+// The unoptimized reference matcher operates on individual records.
+class DanmakuMergeCandidate {
+  const DanmakuMergeCandidate({
+    required this.element,
+    required this.segmentIndex,
+    required this.prepared,
+  });
+
+  final DanmakuElem element;
+  final int segmentIndex;
+  final DanmakuPreparedText prepared;
+
+  String get normalizedText => prepared.normalizedText;
+  int get mode => element.mode;
+  int get progress => element.progress;
+}
+
+extension on DanmakuSimilarityMatcher {
+  DanmakuSimilarityMatchResult? match(
+    DanmakuMergeCandidate source,
+    DanmakuMergeCandidate target,
+  ) {
+    if (!config.crossMode && source.mode != target.mode) {
+      return null;
+    }
+
+    return matchPrepared(source.prepared, target.prepared);
+  }
 }

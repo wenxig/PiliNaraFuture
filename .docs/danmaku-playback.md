@@ -16,6 +16,16 @@
 
 全弹幕走[独立时间线](../lib/features/danmaku/rendering/timeline.dart)，按真实 ID 去重。同文不同 ID 分开绘制。图集满时回退到文字段落。查看[压力基准](full-danmaku-benchmark.md)了解逐帧完整性校验。
 
+## 合并与故障恢复
+
+[分组与相似度算法](../lib/features/danmaku/domain/merge/clusterer.dart)只读取文字、规则和数值列。原始弹幕留在[调用端](../lib/features/danmaku/data/merge/records.dart)，按返回的代表索引、计数、替换文字和尾部索引生成结果。原生平台把同一方向的数值列合并到一个可转移的缓冲区。Web 使用相同的算法，在当前执行环境直接计算。
+
+播放器共享[合并服务](../lib/features/danmaku/data/merge/client.dart)。每个播放器有自己的任务标识。切换分 P、替换合并规则或退出时，取消该播放器的请求。尚未调度的请求不再生成数值列。正在计算的旧结果会被丢弃。拼音词典按需加载，收到后台确认后才用于分组。换一代服务时，晚到的词典不能覆盖新实例。
+
+[后台通道](../lib/runtime/worker_channel.dart)还用于本地评论推理，两类任务各自持有独立实例。启动握手、等待答复和释放资源分别处理。后台意外退出、超时或返回类型不符会使当前通道失效，下次请求重新启动。合并失败时仍在当前会话的片段继续显示原始记录。已经发布前半段的，只回退到尚未发布的尾部。
+
+将以上实现与 `4373e995e` 的合并器放在同一个测试进程，用冻结的四份弹幕分段按进度排序，依次取 1,000、2,500、5,000 和 10,000 条。每档使用八种拼音、距离、余弦、模式和代表位置组合，交替加入下一段前缀或设置截止位置。含重复测试输入共 168,000 条。对照 32 组查询的输出顺序和每个 Protobuf 字段，共 48,160 条代表记录与 3,121 条延后处理的尾部记录，全部一致。原文没有写入报告。
+
 ## 合并后的字号
 
 [样式设置](../lib/settings/danmaku_merge.dart) 将计数标记和字号放大分开。数量严格大于标记阈值才显示计数，位置可选前置、后置或隐藏。字号放大关闭，或数量没有超过放大阈值时，比例为 1。超过阈值时使用以下比例。
@@ -26,6 +36,6 @@
 
 ## 复测与录制
 
-    ./tool/test.sh --no-pub test/playback/danmaku_clock_test.dart test/features/danmaku test/danmaku_quick_settings_test.dart test/featured_danmaku_test.dart
+    ./tool/test.sh --no-pub test/runtime/worker_channel_test.dart test/utils/danmaku_merge_test.dart test/playback/danmaku_clock_test.dart test/features/danmaku test/danmaku_quick_settings_test.dart test/featured_danmaku_test.dart
 
 轨迹用例会在同一视口比较连续播放、直接定位与反复拖动后的像素，并验证轨道与点击命中。另有用例覆盖倍速、分段延迟返回、暂停、离线合并、撤回、触摸取消和投票卡片。设置的性能录制中，「弹幕轨迹恢复」统计普通画布一次重建的同步准备与提交耗时。网络、异步合并和光栅化分别观察，不能将这项耗时当成从松手到出画的全部延迟。

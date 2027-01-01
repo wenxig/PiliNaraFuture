@@ -1,7 +1,7 @@
 import 'dart:math';
 
+import 'package:pilinarafuture/features/danmaku/domain/merge/models.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
 
 typedef DanmakuCountStyle = ({
   int position,

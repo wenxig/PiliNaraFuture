@@ -10,7 +10,9 @@ import 'package:pilinarafuture/features/danmaku/application/merge_buffer.dart';
 import 'package:pilinarafuture/features/danmaku/application/playhead.dart';
 import 'package:pilinarafuture/features/danmaku/application/scheduler.dart';
 import 'package:pilinarafuture/features/danmaku/application/viewer.dart';
+import 'package:pilinarafuture/features/danmaku/data/merge/client.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/models.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/models/danmaku/record.dart';
@@ -20,8 +22,6 @@ import 'package:pilinarafuture/playback/danmaku_clock.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 // Page, fullscreen and PiP share the same in-flight request and original bytes.

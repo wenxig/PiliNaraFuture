@@ -3,7 +3,6 @@
 // pakkujs/similarity/repo-cpp/src/pinyin_dict.txt.
 
 import 'dart:collection';
-import 'dart:io' show File;
 import 'dart:typed_data';
 
 class DanmakuPinyinEncoder {
@@ -16,19 +15,11 @@ class DanmakuPinyinEncoder {
 
   DanmakuPinyinEncoder.empty();
 
-  factory DanmakuPinyinEncoder.fromFileSystem() {
-    return DanmakuPinyinEncoder.withDictionaryContent(
-      File(_assetPath).readAsStringSync(),
-    );
-  }
-
-  static const String _assetPath = 'assets/danmaku_merge/pinyin_dict.txt';
+  static const String assetPath = 'assets/danmaku_merge/pinyin_dict.txt';
   static const int _tokenBase = 0xE000;
   static const int _cjkStart = 0x4E00;
   static const int _cjkEnd = 0x9FFF;
   static const int _cjkSpan = _cjkEnd - _cjkStart + 1;
-
-  static String get assetPath => _assetPath;
 
   // Packed entry per CJK code point: (secondary << 8) | primary. 0 means unmapped.
   final Uint16List _cjkTable = Uint16List(_cjkSpan);

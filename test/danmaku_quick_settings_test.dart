@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/danmaku/application/segments.dart';
+import 'package:pilinarafuture/features/danmaku/data/merge/client.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/pages/danmaku/view.dart';
@@ -22,7 +23,6 @@ import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
 
 class _Player extends Fake implements PlPlayerController {
   @override

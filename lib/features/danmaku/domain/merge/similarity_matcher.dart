@@ -4,7 +4,7 @@
 import 'dart:math' show max;
 import 'dart:typed_data';
 
-import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/models.dart';
 
 class DanmakuSimilarityMatcher {
   static const int hashMod = 1007;
@@ -12,17 +12,6 @@ class DanmakuSimilarityMatcher {
   DanmakuSimilarityMatcher({required this.config});
 
   final DanmakuMergeConfig config;
-
-  DanmakuSimilarityMatchResult? match(
-    DanmakuMergeCandidate source,
-    DanmakuMergeCandidate target,
-  ) {
-    if (!config.crossMode && source.mode != target.mode) {
-      return null;
-    }
-
-    return matchPrepared(source.prepared, target.prepared);
-  }
 
   DanmakuSimilarityMatchResult? matchPrepared(
     DanmakuPreparedText sourceText,
