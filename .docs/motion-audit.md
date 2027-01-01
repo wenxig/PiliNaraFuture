@@ -39,3 +39,32 @@
 - 相关视频面板的外层遮罩、AI 聊天和视频总结的两个关闭把手只负责退出，反馈来自整块面板。
 - 视频详情页的折叠标题区域、整幅封面和收起后的播放浮层由标题展开、共享元素或播放状态反馈，避免整页按压缩放。
 - 截图预览使用对话框转场和独立保存快捷键。保留图像原始比例和焦点。
+
+## 交互覆盖复查
+
+本轮把原计划的 18 类交互拆成可复查的动作。每类都已有具体的组件和行为测试。对不同平台、布局和无障碍组合的实际覆盖，还需要结合设备走查。不能由下表推断每个页面都达到了某个帧率，或把控件的调用次数当作用户操作次数。
+
+| 交互类别 | 正常模式、退出或中断、减弱动态效果 | 代表性回归文件，路径从 test 开始 |
+| --- | --- | --- |
+| 按钮 | 自定义目标在按下时反馈，拖动或被移除时释放。减弱时保留必要状态 | animation/press_feedback_test.dart |
+| 视频封面 | 对应入口展开与收回，首帧未就绪时保留封面。减弱时关闭空间飞行 | animation/route_motion_test.dart、animation/first_frame_test.dart |
+| 导航 | 保留用户选定的转场，原生路径支持交互返回。减弱时取消额外位移 | design/page_motion_test.dart、router/route_accent_test.dart |
+| 主导航 | 指示器、工具栏和正文让出的空间同步。反向时从当前位置继续 | animation/navigation_test.dart、common/widgets/main_layout_test.dart |
+| 标签 | 页面滑动与标签切换共用控制器，响应运行中的系统偏好变化 | design/tabs_motion_test.dart |
+| 对话框 | 从可用触发点或中心进退，减弱时立即就位 | design/modal_motion_test.dart |
+| 底部面板 | 保留 Material 拖动、松手和键盘避让。减弱时跳过额外转场 | design/action_sheet_test.dart、design/modal_motion_test.dart |
+| 侧边面板 | 手指接管、撤回与关闭，宽屏时协调底页。减弱时不平移底页 | design/panel_test.dart、design/edge_dismiss_test.dart |
+| 列表变化 | 推荐网格按条目身份重排，保留重复项与可见位置。普通分页不逐项重播 | design/grid_motion_test.dart、presentation/order_page_test.dart |
+| 点赞、收藏、投币 | 点按、长按三连和滑动取消分别处理，减弱时保留触发阈值 | features/video/triple_input_test.dart、pages/video/coin_choice_test.dart |
+| 数字 | 按增减方向切换，缩写相同不动，退出值不参与读屏 | animation/counts_test.dart |
+| 搜索 | 搜索框和结果页按路由衔接，已过期建议不可点击，减弱时直接切换 | router/search_motion_test.dart、features/search/suggestions_test.dart |
+| 图片 | 缩放过程中允许反向，拖动松手可回弹或关闭。减弱时保留触点跟随 | animation/gallery_test.dart、animation/zoom_test.dart |
+| 加载 | 首次内容、空白与失败切换，翻页保留原列表。减弱时停止骨架循环 | design/load_transition_test.dart、animation/skeleton_test.dart |
+| 设置 | 选择、折叠与面板可中断，隐藏内容放弃输入。减弱时跳过伸缩 | animation/selection_test.dart、design/motion_size_test.dart |
+| 播放器 | 控件、缩略图与手势提示同步，选集按实际布局定位。减弱时停止引导与滚动补间 | features/player/seek_preview_test.dart、features/video/episode_scrolls_test.dart |
+| 小窗 | 拖动和缩放只更新展示位置，控件淡出就让出输入，交接后不重复释放 | features/player/window_geometry_test.dart、animation/pip_test.dart、pip_lifecycle_cleanup_test.dart |
+| 主题 | 明暗主题共享设置快照，色彩随切换过渡，减弱时使用零时长 | design/theme_test.dart、animation/tokens_test.dart |
+
+交互复查中保留了几个例外。跟手拖动、按键重复以及播放时钟使用直接更新。配置了自定义动画的路由沿用用户选择。时间、倒计时、网络速度和性能报告等高频信息不加数字滚动。系统输入法、原生播放器窗口及操作系统手势仍由对应平台控制。
+
+`4c652328c` 的语法树复查记录了 147 个 PressTarget、6 个 PressFeedback、160 个 InkWell、26 处 AppTabController 和 6 处 AppTabs。177 处标准对话框、3 处直接操作路由的对话框及 42 处标准底部面板仍通过公共入口调用。全屏布局编辑器另有一个需要键盘焦点的全屏弹层，显式跟随系统减弱设置。复核的 11 处自定义点击手势与上节一致。列表加载还检查了 72 处 AppRefresh 和 42 处 resultsSliver。全部计数均按调用点统计。
