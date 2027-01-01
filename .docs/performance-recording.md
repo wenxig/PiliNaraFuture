@@ -106,6 +106,10 @@ build/macos/Build/Products/Profile/PiliNaraFuture.app/Contents/MacOS/PiliNaraFut
 
 每段结束先卸载视频和画布，释放计时器、布局与播放器，再等待 `DM_PAUSE_MS` 并采样进程驻留内存。`startRss` 与 `afterDisposeRss` 的单位为字节。进程可能保留解码器、字体及分配器缓存，单次差值不足以判断泄漏。应比较连续多轮的走势，另查资源释放及操作异常。首画面计时包含播放器打开媒体到首帧的等待。`seekToPaintUs` 从请求回退到第 31.5 秒开始，到第一次在目标附近提交全部弹幕的 Flutter 帧结束，不包含屏幕实际呈现时间。
 
+新增的跳转分段沿用同一只单调时钟。原始记录中的 `seekCommandUs` 代表命令返回，`seekPositionUs` 代表位置达到容差范围或超时后读取当前位置。汇总将总时间拆成命令耗时、返回后等待目标位置（`waitPositionUs`）、获知位置后等到绘制完成（`waitPaintUs`）。逐次相减后再计算分布，不能直接把分位数相加。历史录制仍可单独复算，不与新增分段混合。
+
+Android 入口通过与主播放器相同的配置绑定视频输出。默认采用应用的 Android 硬解策略。如果设备的硬件解码器无法输出首帧，可以像在设置关闭硬件解码一样，为新旧版本都追加 `--dart-define=DM_SOFTWARE_DECODE=true`。输出中的 `decoding` 标记策略，不能推断自动模式实际用了哪一种解码器。比较时不混合不同策略。移动端将脱敏报告压缩后按 920 个 Base64 字符分行，保留分块序号，任一缺块或截断都须重新采集。
+
 Android 只在隔离设备使用下面的测试包。`stage_video.dart` 限定生成工程，按白名单复制测试输入，打印每份副本的 SHA-256。先在仓库根目录执行，路径替换为本次冻结样本。安装包包含视频和弹幕原文，勿上传或发布。后续用 `tool/build.dart` 正常构建会重新生成独立工程，清除测试输入。iOS 的生成项目同样可以用 `stage_video.dart ios` 准备。
 
 ```sh
@@ -131,7 +135,7 @@ dart tool/performance/stage_video.dart android build/measure/fixtures
 dart tool/performance/video_summary.dart build/measure/videos/atlas-*.json > build/measure/summary.json
 ```
 
-复测重构前的全弹幕时，在独立的 `9f8673444` 源码副本中覆盖这版 `tool/full_danmaku_benchmark.dart`，复制 `tool/performance/` 中的 `video_corpus.dart`、`video_workload.dart`、`video_log.dart` 和 `stage_video.dart`。在该副本执行 `git apply /绝对路径/replay-video.diff`。这份[适配差异](performance/before/replay-video.diff)只调整原版两个导入路径并移除旧实现不提供的绘制细分计数。按对应版本准备平台工程，确认它包含这些工具脚本再编译。
+复测重构前的全弹幕时，在独立的 `9f8673444` 源码副本中覆盖这版 `tool/full_danmaku_benchmark.dart`，复制 `tool/performance/` 中的 `video_corpus.dart`、`video_workload.dart`、`video_log.dart` 和 `stage_video.dart`，以及主播放器的 `lib/plugin/pl_player/platform/output.dart` 和 `lib/platform/environment.dart`。在该副本执行 `git apply /绝对路径/replay-video.diff`。这份[适配差异](performance/before/replay-video.diff)只调整原版两个导入路径并移除旧实现不提供的绘制细分计数。按对应版本准备平台工程，确认它包含这些工具脚本再编译。
 
 ### 弹幕入屏与预热
 

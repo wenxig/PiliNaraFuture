@@ -24,7 +24,7 @@ void main() {
 
   test('mobile profile round trip keeps incomplete diagnostics explicit', () {
     expect(first.length, greaterThan(1));
-    expect(first.every((line) => line.length < 3000), isTrue);
+    expect(first.every((line) => utf8.encode(line).length <= 1023), isTrue);
     final rows = decodeVideoTrace([
       for (final l in first) '100.000 999 I flutter: $l',
       'system line',
@@ -47,6 +47,12 @@ void main() {
       [...first, ...second, 'PNF_VIDEO_FAILURE Error', end],
       [...first, ...second.take(1), end],
       [...first, ...second.skip(1), end],
+      [
+        first.first.substring(0, first.first.length - 4),
+        ...first.skip(1),
+        ...second,
+        end,
+      ],
       [...second, ...first, end],
       [...first, first.last, ...second, end],
       [...first, 'PNF_VIDEO 2 0 0 x', end],

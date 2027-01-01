@@ -1,6 +1,6 @@
 --- a/tool/full_danmaku_benchmark.dart
 +++ b/tool/full_danmaku_benchmark.dart
-@@ -13,7 +13,7 @@
+@@ -13,6 +13,6 @@
  import 'package:media_kit_video/media_kit_video.dart';
 
 -import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
@@ -9,7 +9,6 @@
 -import 'package:pilinarafuture/models/danmaku/record.dart';
 +import 'package:pilinarafuture/services/danmaku/archive.dart';
  import 'package:pilinarafuture/observability/performance.dart' as perf;
- import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
 @@ -397,5 +397,4 @@
        ].join(),
        'atlasBytes': scene.atlasBytes,

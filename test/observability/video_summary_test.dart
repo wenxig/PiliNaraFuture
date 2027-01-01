@@ -98,6 +98,50 @@ void main() {
     expect(sample['measures']['seekToPaintUs']['p50'], 41000);
   });
 
+  test('software and hardware settings cannot contaminate the other group', () {
+    VideoRow trace(String mode) => {
+      ..._trace(),
+      'system': 'android',
+      'decoding': mode,
+    };
+    expect(
+      summarizeVideo([trace('software')])['conditions']['decoding'],
+      'software',
+    );
+    expect(
+      () => summarizeVideo([trace('software'), trace('auto')]),
+      throwsFormatException,
+    );
+    expect(() => summarizeVideo([trace('unknown')]), throwsFormatException);
+  });
+
+  test('split a single monotonic seek clock without summing percentiles', () {
+    final trace = _trace()
+      ..['seekCommandUs'] = 32002
+      ..['seekPositionUs'] = 37000;
+    final report = summarizeVideo([trace]);
+    final row = report['samples']['real-1000']['measures'] as VideoRow;
+    expect(row['seekCommandUs']['p50'], 32002);
+    expect(row['waitPositionUs']['p50'], 4998);
+    expect(row['waitPaintUs']['p50'], 4000);
+    expect(row['seekToPaintUs']['p50'], 41000);
+    expect(() => summarizeVideo([trace, _trace()]), throwsFormatException);
+    for (final (cmd, position) in <(int?, int?)>[
+      (100, null),
+      (null, 100),
+      (-1, 200),
+      (300, 100),
+      (100, 42000),
+    ]) {
+      expect(
+        () => summarizeVideo([
+          {...trace, 'seekCommandUs': cmd, 'seekPositionUs': position},
+        ]),
+        throwsFormatException,
+      );
+    }
+  });
+
   test(
     'never trust completion when frame, ID or operation totals disagree',
     () {
@@ -136,6 +180,7 @@ void main() {
         {'pauseMs': 1000},
         {'video': 1920},
         {'renderer': 'full'},
+        {'decoding': 'software'},
       ]) {
         expect(
           () => summarizeVideo([

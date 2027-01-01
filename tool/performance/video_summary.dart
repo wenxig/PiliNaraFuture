@@ -53,6 +53,9 @@ VideoRow _condition(VideoRow row) => {
   ])
     field: row[field],
   'leadMs': row['leadMs'] ?? 0,
+  if (row.containsKey('decoding')) 'decoding': row['decoding'],
+  if (row.containsKey('seekCommandUs') || row.containsKey('seekPositionUs'))
+    'seekStages': true,
 };
 
 /// Summaries pool frames only inside one sample under identical conditions.
@@ -70,6 +73,9 @@ final class _Group {
     _require(
       row['complete'] == true &&
           row['profile'] == true &&
+          (!row.containsKey('decoding') ||
+              row['system'] == 'android' &&
+                  const {'auto', 'software'}.contains(row['decoding'])) &&
           row['fixture'] == 2 &&
           row['expected'] == count &&
           count >= 1000 &&
@@ -173,11 +179,30 @@ final class _Group {
       return times['max'] as int;
     }
 
+    final command = row['seekCommandUs'];
+    final position = row['seekPositionUs'];
+    final paint = row['seekToPaintUs'] as int;
+    final seek = duration('seek');
+    if (row.containsKey('seekCommandUs') || row.containsKey('seekPositionUs')) {
+      _require(
+        command is int &&
+            position is int &&
+            command >= 0 &&
+            command <= position &&
+            position <= paint,
+        'seek clock',
+      );
+    }
     _runs.add({
       'pass': row['pass'],
       'mediaOpenUs': duration('mediaOpen'),
       'firstPictureUs': duration('firstPicture'),
-      'seekUs': duration('seek'),
+      'seekUs': seek,
+      if (command is int && position is int) ...{
+        'seekCommandUs': command,
+        'waitPositionUs': position - command,
+        'waitPaintUs': paint - position,
+      },
       for (final k in [
         'seekToPaintUs',
         'seekErrorMs',
@@ -202,6 +227,11 @@ final class _Group {
         'mediaOpenUs',
         'firstPictureUs',
         'seekUs',
+        if (_runs.first.containsKey('seekCommandUs')) ...[
+          'seekCommandUs',
+          'waitPositionUs',
+          'waitPaintUs',
+        ],
         'seekToPaintUs',
         'startRss',
         'afterDisposeRss',

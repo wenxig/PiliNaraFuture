@@ -76,6 +76,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/duration.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/media.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/output.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
@@ -1573,19 +1574,11 @@ class PlPlayerController with AudioNormalizationMixin {
       volumeBoostUnlocked =
           prefs.read(K.enableVolumeBoost) && volume.peek() > 1.0;
     }
-    final opt = {
-      'video-sync': prefs.read(K.videoSync),
-      if (PlatformUtils.isAndroid) 'ao': prefs.audioOutput,
-    };
-    final autosync = prefs.autosync;
-    if (autosync != '0') {
-      opt['autosync'] = autosync;
-    }
-
     final player = await Player.create(
-      configuration: PlayerConfiguration(
-        logLevel: kDebugMode ? .warn : .error,
-        options: opt,
+      configuration: videoPlayerConfiguration(
+        videoSync: prefs.read(K.videoSync),
+        autosync: prefs.autosync,
+        androidAudioOutput: PlatformUtils.isAndroid ? prefs.audioOutput : null,
       ),
     );
 
@@ -1603,19 +1596,7 @@ class PlPlayerController with AudioNormalizationMixin {
 
       if (_playerCount == 0) return null;
       assert(_videoController == null);
-      final output = await VideoController.create(
-        player,
-        configuration: VideoControllerConfiguration(
-          enableHardwareAcceleration: hwdec != null,
-          androidAttachSurfaceAfterVideoParameters: false,
-          hwdec: hwdec,
-        ),
-      );
-
-      if (PlatformUtils.isAndroid) {
-        // Avoid sizing the surface using mpv's idle window between media loads.
-        player.setProperty('force-window', 'no');
-      }
+      final output = await attachVideoOutput(player, decoder: hwdec);
 
       player.setMediaHeader(
         userAgent: BrowserUa.pc,

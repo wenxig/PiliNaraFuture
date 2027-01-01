@@ -5,7 +5,9 @@ import 'dart:io';
 
 Iterable<String> videoTraceLines(int index, String contents) sync* {
   final data = base64.encode(gzip.encode(utf8.encode(contents)));
-  const width = 2700;
+  // The Android Flutter logger truncates messages at 1023 bytes on our
+  // profile engine, before they reach logcat. Leave room for all indices.
+  const width = 920;
   final count = (data.length + width - 1) ~/ width;
   for (var i = 0; i < count; i++) {
     final end = i + 1 == count ? data.length : (i + 1) * width;

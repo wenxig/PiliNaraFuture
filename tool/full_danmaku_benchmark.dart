@@ -16,6 +16,9 @@ import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/observability/performance.dart' as perf;
+import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/hwdec_type.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/output.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show PlaybackCommands;
 
@@ -139,6 +142,7 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
   String get renderer => widget.run.renderer;
   bool get baseline => renderer == 'baseline';
   int get leadMs => widget.run.leadMs;
+  static const _software = bool.fromEnvironment('DM_SOFTWARE_DECODE');
   Directory get directory => widget.run.directory;
   late final Player player;
   VideoController? video;
@@ -152,7 +156,7 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
   late final List<DanmakuElem> items;
   final labels = <int, String>{};
   final _seekPaint = Stopwatch();
-  int? _seekOffset;
+  int? _seekOffset, _seekCommandUs, _seekPositionUs;
 
   final drawn = <String, Set<String>>{};
   final calls = <String, int>{}, paintFrames = <String, Set<int>>{};
@@ -240,8 +244,24 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
           ),
       ];
     }
-    player = await Player.create();
-    video = await VideoController.create(player);
+    if (Platform.isAndroid) {
+      // Match the native player's Android defaults. The emulator's codec
+      // can fail to deliver a frame. Compare both builds in the same mode.
+      player = await Player.create(
+        configuration: videoPlayerConfiguration(
+          videoSync: 'display-resample',
+          autosync: '30',
+          androidAudioOutput: AudioOutput.defaultValue,
+        ),
+      );
+      video = await attachVideoOutput(
+        player,
+        decoder: _software ? null : HwDecType.kHwdec,
+      );
+    } else {
+      player = await Player.create();
+      video = await VideoController.create(player);
+    }
     setState(() {});
     await player.setVolume(0);
     await perf.appPerformance.measure(perf.Operation.firstPicture, () async {
@@ -331,12 +351,14 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     leg = 1;
     _seekPaint.start();
     await player.seekMedia(Duration(milliseconds: start + 1500));
+    _seekCommandUs = _seekPaint.elapsedMicroseconds;
     final landed = await player.stream.position
         .firstWhere((p) => (p.inMilliseconds - start - 1500).abs() < 700)
         .timeout(
           const Duration(seconds: 2),
           onTimeout: () => player.state.position,
         );
+    _seekPositionUs = _seekPaint.elapsedMicroseconds;
     _seekOffset = landed.inMilliseconds - start - 1500;
     ready = true;
   }
@@ -377,9 +399,12 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
 
     final result = <String, Object?>{
       'renderer': renderer,
+      if (Platform.isAndroid) 'decoding': _software ? 'software' : 'auto',
       'complete': complete,
       'profile': true,
       'seekErrorMs': _seekOffset,
+      'seekCommandUs': _seekCommandUs,
+      'seekPositionUs': _seekPositionUs,
       'seekToPaintUs': _seekPaint.isRunning
           ? null
           : _seekPaint.elapsedMicroseconds,
