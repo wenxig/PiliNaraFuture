@@ -33,6 +33,12 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('option'), findsNothing);
     expect(Focus.of(t.element(find.text('choose'))).hasFocus, isTrue);
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(find.text('option'), findsOneWidget);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(find.text('option'), findsNothing);
     await t.tap(find.text('choose'));
     await t.pumpAndSettle();
     await t.tap(find.text('option'));

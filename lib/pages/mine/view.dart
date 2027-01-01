@@ -1,13 +1,13 @@
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -563,7 +563,7 @@ class _MediaPageState extends CommonPageState<MinePage>
           height: 20,
           color: theme.colorScheme.outline.withValues(alpha: 0.1),
         ),
-        ListTile(
+        AppListTile(
           dense: true,
           onTap: onPushDetail,
           title: Padding(

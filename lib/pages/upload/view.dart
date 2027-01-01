@@ -1,13 +1,14 @@
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
+import 'package:file_picker/file_picker.dart' show FilePicker, PlatformFile;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/creative_upload.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:file_picker/file_picker.dart' show FilePicker, PlatformFile;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 /// 投稿到 B 站：选本机影片 → 填信息 → 分片上传并提交创作中心。
 class UploadPage extends StatefulWidget {
@@ -168,7 +169,7 @@ class _UploadPageState extends State<UploadPage> {
             ),
           ),
           const SizedBox(height: 12),
-          ListTile(
+          AppListTile(
             leading: const Icon(Icons.video_file_outlined),
             title: Text(_file?.name ?? tr('pages.upload.view.text_4b616fc9')),
             subtitle: Text(
@@ -276,7 +277,7 @@ class _UploadPageState extends State<UploadPage> {
           ),
           if (_result != null) ...[
             const SizedBox(height: 20),
-            ListTile(
+            AppListTile(
               leading: Icon(
                 _result!.ok ? Icons.check_circle_outline : Icons.error_outline,
                 color: _result!.ok ? Colors.green : theme.colorScheme.error,

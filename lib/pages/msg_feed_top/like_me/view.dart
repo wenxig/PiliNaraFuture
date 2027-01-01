@@ -1,9 +1,8 @@
-import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/press_target.dart';
@@ -264,7 +264,7 @@ class _LikeMePageState extends State<LikeMePage> with ModelOwner {
       },
     );
     final flight = VideoCardFlight(context, item.item?.image);
-    return ListTile(
+    return AppListTile(
       safeArea: true,
       onTap: flight.tap(() {
         String? nativeUri = item.item?.nativeUri;

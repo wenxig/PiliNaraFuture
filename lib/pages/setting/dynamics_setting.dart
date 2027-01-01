@@ -1,9 +1,10 @@
-import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/list_tile.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
-import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/models/dynamics_settings.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
 
 class DynamicsSetting extends StatefulWidget {
   const DynamicsSetting({
@@ -64,7 +65,7 @@ class _DynamicsSettingState extends State<DynamicsSetting> {
         ),
         children: [
           ...list.map((item) => item.widget),
-          ListTile(
+          AppListTile(
             dense: true,
             subtitle: Text(
               tr('pages.setting.dynamics_setting.text_f880dcbd'),

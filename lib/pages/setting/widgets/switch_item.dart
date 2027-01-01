@@ -1,12 +1,13 @@
 import 'dart:async';
 
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
 
 class SetSwitchItem extends StatefulWidget {
   final String title;
@@ -145,7 +146,7 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
       child: Switch(value: selected, onChanged: switchChange),
     );
 
-    Widget child(Widget? trailing) => ListTile(
+    Widget child(Widget? trailing) => AppListTile(
       contentPadding: widget.contentPadding,
       enabled: widget.onTap == null || selected,
       onTap: widget.onTap == null ? switchChange : () => widget.onTap!(context),

@@ -1,10 +1,10 @@
-import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/login_devices/device.dart';
@@ -74,7 +74,7 @@ class LoginDevicesPageState extends State<LoginDevicesPage> with ModelOwner {
 
   Widget _buildItem(ColorScheme colorScheme, LoginDevice item) {
     final style = TextStyle(fontSize: 13, color: colorScheme.outline);
-    return ListTile(
+    return AppListTile(
       dense: true,
       title: Text(item.deviceName ?? '', style: const TextStyle(fontSize: 14)),
       subtitle: Text('${item.latestLoginAt} ${item.source}', style: style),

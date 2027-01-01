@@ -1,11 +1,11 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:material_ui/material_ui.dart';
 import 'package:signals_core/signals_core.dart' show signal;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
@@ -96,7 +96,7 @@ class _SettingPageState extends State<SettingPage> {
       children: [
         _buildSearchItem(theme),
         for (final node in categories)
-          ListTile(
+          AppListTile(
             tileColor: !_isPortrait && node == _type
                 ? theme.colorScheme.onInverseSurface
                 : null,
@@ -109,7 +109,7 @@ class _SettingPageState extends State<SettingPage> {
             ),
             onTap: () => _toPage(node),
           ),
-        ListTile(
+        AppListTile(
           onTap: () => showAccountSwitcher(context),
           leading: const Icon(Icons.switch_account_outlined),
           title: Text(
@@ -120,7 +120,7 @@ class _SettingPageState extends State<SettingPage> {
         SignalBuilder(
           builder: (_) => _noAccount.value
               ? const SizedBox.shrink()
-              : ListTile(
+              : AppListTile(
                   leading: const Icon(Icons.logout_outlined),
                   onTap: () => _logoutDialog(context),
                   title: Text(
@@ -129,7 +129,7 @@ class _SettingPageState extends State<SettingPage> {
                   ),
                 ),
         ),
-        ListTile(
+        AppListTile(
           leading: const Icon(Icons.info_outline),
           title: Text(tr('models.settingType.about')),
           onTap: () => nav.open(RouteId.about),

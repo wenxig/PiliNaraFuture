@@ -1,6 +1,6 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/build_config.dart';
@@ -8,10 +8,10 @@ import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
@@ -123,12 +123,12 @@ class _AboutPageState extends State<AboutPage> {
               Assets.logo,
             ),
           ),
-          ListTile(
+          AppListTile(
             onTap: () => showQuickNav(context),
             leading: const Icon(Icons.apps_outlined),
             title: Text(tr('pages.about.view.text_89f51bb8')),
           ),
-          ListTile(
+          AppListTile(
             title: Text(
               Constants.appName,
               textAlign: TextAlign.center,
@@ -150,7 +150,7 @@ class _AboutPageState extends State<AboutPage> {
               ],
             ),
           ),
-          ListTile(
+          AppListTile(
             onTap: () => Update.checkUpdate(false),
             onLongPress: () => Utils.copyText(currentVersion),
             onSecondaryTap: PlatformUtils.isMobile
@@ -160,7 +160,7 @@ class _AboutPageState extends State<AboutPage> {
             leading: const Icon(Icons.commit_outlined),
             trailing: Text(currentVersion, style: subTitleStyle),
           ),
-          ListTile(
+          AppListTile(
             title: Text(
               tr('pages.about.view.text_f79cca92', [
                 DateFormatUtils.format(
@@ -185,32 +185,32 @@ class _AboutPageState extends State<AboutPage> {
             height: 30,
             color: theme.colorScheme.outlineVariant,
           ),
-          ListTile(
+          AppListTile(
             onTap: () => LinkOpener.open(Constants.sourceCodeUrl),
             leading: const Icon(Icons.code),
             title: Text(tr('pages.about.view.text_bc47da66')),
             subtitle: Text(Constants.sourceCodeUrl, style: subTitleStyle),
           ),
-          ListTile(
+          AppListTile(
             onTap: () => LinkOpener.open(Constants.upstreamCodeUrl),
             leading: const Icon(Icons.code),
             title: Text(tr('pages.about.view.text_c600ca36')),
             subtitle: Text(Constants.upstreamCodeUrl, style: subTitleStyle),
           ),
           if (PlatformUtils.isAndroid)
-            ListTile(
+            AppListTile(
               onTap: PiliAndroidHelper.openLinkVerifySettings,
               leading: const Icon(MdiIcons.linkBoxOutline),
               title: Text(tr('pages.about.view.text_84c6f3b6')),
               trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
             ),
-          ListTile(
+          AppListTile(
             onTap: () => LinkOpener.open('${Constants.sourceCodeUrl}/issues'),
             leading: const Icon(Icons.feedback_outlined),
             title: Text(tr('pages.about.view.text_55a2ce13')),
             trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
           ),
-          ListTile(
+          AppListTile(
             onTap: () => nav.open(RouteId.logs),
             onLongPress: LoggerUtils.clearLogs,
             onSecondaryTap: PlatformUtils.isMobile
@@ -224,7 +224,7 @@ class _AboutPageState extends State<AboutPage> {
             ),
             trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
           ),
-          ListTile(
+          AppListTile(
             onTap: () {
               if (cacheSize.value.isNotEmpty) {
                 showConfirmDialog(
@@ -259,7 +259,7 @@ class _AboutPageState extends State<AboutPage> {
               ),
             ),
           ),
-          ListTile(
+          AppListTile(
             title: Text(tr('pages.about.view.text_cd19645c')),
             leading: const Icon(Icons.import_export_outlined),
             onTap: () => showImportExportDialog<Map<String, dynamic>>(
@@ -271,7 +271,7 @@ class _AboutPageState extends State<AboutPage> {
               onImport: accountActions.importJsonAccount,
             ),
           ),
-          ListTile(
+          AppListTile(
             title: Text(tr('pages.about.view.text_7e901a78')),
             dense: false,
             leading: const Icon(Icons.import_export_outlined),
@@ -283,7 +283,7 @@ class _AboutPageState extends State<AboutPage> {
               onImport: (map) => previewSettingsImport(context, map),
             ),
           ),
-          ListTile(
+          AppListTile(
             title: Text(tr('pages.about.view.text_63f99739')),
             leading: const Icon(Icons.file_download_outlined),
             onTap: () => exportToLocalFile(
@@ -291,13 +291,13 @@ class _AboutPageState extends State<AboutPage> {
               localFileName: () => 'piliplus_settings',
             ),
           ),
-          ListTile(
+          AppListTile(
             title: Text(tr('pages.about.view.text_6152152b')),
             dense: false,
             leading: const Icon(Icons.archive_outlined),
             onTap: () => showDataImportExportDialog(context),
           ),
-          ListTile(
+          AppListTile(
             title: Text(tr('pages.about.view.text_ff69241c')),
             leading: const Icon(Icons.settings_backup_restore_outlined),
             onTap: () => showAppDialog(

@@ -1,11 +1,12 @@
-import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/list_tile.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/models/reply_settings.dart';
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class ReplySetting extends StatefulWidget {
   const ReplySetting({
@@ -67,7 +68,7 @@ class _ReplySettingState extends State<ReplySetting> {
         children: [
           ...list.map((item) => item.widget),
           _buildLevelSlider(theme),
-          ListTile(
+          AppListTile(
             dense: true,
             subtitle: Text(
               tr('pages.setting.reply_setting.text_0a997366'),
@@ -85,7 +86,7 @@ class _ReplySettingState extends State<ReplySetting> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ListTile(
+        AppListTile(
           leading: const Icon(Icons.shield_outlined),
           title: Text(tr('pages.setting.reply_setting.text_7f194cb4')),
           subtitle: Text(

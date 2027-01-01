@@ -1,10 +1,13 @@
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart' as material show PopupMenuItem;
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/list_tile.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/menu/transition.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/platform/environment.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
-import 'package:material_ui/material_ui.dart' as material show PopupMenuItem;
 
 typedef PopupMenuItemSelected<T> = void Function(
   T value,
@@ -54,15 +57,21 @@ class PopupListTile<T> extends StatefulWidget {
 
 class _PopupListTileState<T> extends State<PopupListTile<T>> {
   final _key = GlobalKey();
-  TapUpDetails? _tap;
+  Offset? _release;
+
+  // Allow the native row to recognize the tap. Only borrow the release
+  // position for this pointer dispatch. Scrolling, child actions and
+  // canceled taps must never leave an anchor for keyboard activation.
+  void _released(PointerUpEvent event) {
+    _release = event.position;
+    scheduleMicrotask(() => _release = null);
+  }
+
   void _showButtonMenu(BuildContext menuContext, T value) {
-    final tap = _tap;
-    _tap = null;
+    final tap = _release;
     final box = _key.currentContext!.findRenderObject() as RenderBox;
     final origin = box.localToGlobal(Offset.zero);
-    final dx = PlatformUtils.isDesktop && tap != null
-        ? tap.globalPosition.dx + 1
-        : origin.dx;
+    final dx = PlatformUtils.isDesktop && tap != null ? tap.dx + 1 : origin.dx;
     final thisOffset = (context.findRenderObject() as RenderBox).localToGlobal(
       Offset.zero,
     );
@@ -153,17 +162,19 @@ class _PopupListTileState<T> extends State<PopupListTile<T>> {
       child: Builder(
         builder: (menuContext) => Theme(
           data: theme,
-          child: ListTile(
-            dense: widget.dense,
-            safeArea: widget.safeArea,
-            enabled: widget.enabled,
-            onTapUp: (details) => _tap = details,
-            onTap: () => _showButtonMenu(menuContext, value),
-            leading: widget.leading,
-            title: title,
-            titleTextStyle: widget.titleStyle ?? theme.textTheme.titleMedium,
-            subtitle: subtitle,
-            trailing: trailing,
+          child: Listener(
+            onPointerUp: _released,
+            child: AppListTile(
+              dense: widget.dense,
+              safeArea: widget.safeArea,
+              enabled: widget.enabled,
+              onTap: () => _showButtonMenu(menuContext, value),
+              leading: widget.leading,
+              title: title,
+              titleTextStyle: widget.titleStyle ?? theme.textTheme.titleMedium,
+              subtitle: subtitle,
+              trailing: trailing,
+            ),
           ),
         ),
       ),

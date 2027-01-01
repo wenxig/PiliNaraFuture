@@ -1,8 +1,7 @@
 import 'package:collection/collection.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -10,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
+import 'package:pilinarafuture/design/list_tile.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -106,7 +106,7 @@ class _BubblePageState extends State<BubblePage>
                       contentPadding: const .symmetric(vertical: 12),
                       children: sortInfo.sortItems!.map((e) {
                         final isSelected = item.sortType == e.sortType;
-                        return ListTile(
+                        return AppListTile(
                           dense: true,
                           enabled: !isSelected,
                           onTap: () {
@@ -218,7 +218,7 @@ class _BubblePageState extends State<BubblePage>
               final item = response[index];
               return Material(
                 type: .transparency,
-                child: ListTile(
+                child: AppListTile(
                   safeArea: false,
                   visualDensity: .standard,
                   onTap: () => nav.open(

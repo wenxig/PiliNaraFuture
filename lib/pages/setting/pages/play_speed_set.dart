@@ -2,11 +2,11 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -271,7 +271,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                               final title = (uname != null && uname.isNotEmpty)
                                   ? uname
                                   : 'UID:${mid ?? ''}';
-                              return ListTile(
+                              return AppListTile(
                                 title: Text(title),
                                 subtitle: Text(
                                   tr(
@@ -416,7 +416,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
           children: [
             const SizedBox(height: 10),
             ...sheetMenu.map(
-              (item) => ListTile(
+              (item) => AppListTile(
                 enabled: enableAutoLongPressSpeed && item.id == 2
                     ? false
                     : true,
@@ -498,7 +498,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                 style: TextStyle(color: theme.colorScheme.outline),
               ),
             ),
-            ListTile(
+            AppListTile(
               title: Text(
                 tr('pages.setting.pages.play_speed_set.text_36d80e8e'),
               ),
@@ -528,7 +528,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
               },
             ),
             if (!enableAutoLongPressSpeed)
-              ListTile(
+              AppListTile(
                 title: Text(
                   tr('pages.setting.pages.play_speed_set.text_de112f61'),
                 ),
@@ -607,14 +607,14 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
               ),
             ),
             if (authorPlaySpeeds.isEmpty)
-              ListTile(
+              AppListTile(
                 title: Text(
                   tr('pages.setting.pages.play_speed_set.text_30b625c9'),
                 ),
               )
             else
               ...authorPlaySpeeds.values.map((item) {
-                return ListTile(
+                return AppListTile(
                   title: Text(item.name),
                   subtitle: Text(
                     tr('pages.setting.pages.play_speed_set.text_92942a6d', [
