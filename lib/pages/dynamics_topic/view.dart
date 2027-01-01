@@ -14,6 +14,7 @@ import 'package:pilinarafuture/design/collapsing_app_bar.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/count.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -84,8 +85,9 @@ class _DynTopicPageState extends State<DynTopicPage>
               ),
               SignalBuilder(
                 builder: (_) {
-                  final allSortBy =
-                      _controller.topicSortByConf.value?.allSortBy;
+                  final allSortBy = _controller.topicSortByConf.value?.allSortBy
+                      ?.where((e) => e.sortBy != null && e.sortName != null)
+                      .toList(growable: false);
                   if (allSortBy != null && allSortBy.isNotEmpty) {
                     return SliverPinnedHeader(
                       backgroundColor: colorScheme.surface,
@@ -95,41 +97,41 @@ class _DynTopicPageState extends State<DynTopicPage>
                           top: 6,
                           bottom: 6,
                         ),
-                        child: Builder(
-                          builder: (context) {
-                            return ToggleButtons(
-                              fillColor: colorScheme.secondaryContainer,
-                              selectedColor: colorScheme.onSecondaryContainer,
-                              constraints: const BoxConstraints(
-                                minWidth: 54,
-                                minHeight: 24,
-                              ),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              borderRadius: const .all(.circular(25)),
-                              onPressed: (index) {
-                                _controller.onSort(allSortBy[index].sortBy!);
-                                (context as Element).markNeedsBuild();
-                              },
-                              isSelected: allSortBy
-                                  .map((e) => e.sortBy == _controller.sortBy)
-                                  .toList(),
-                              children: allSortBy.map((e) {
-                                return Text(
-                                  e.sortName!,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    height: 1,
-                                  ),
-                                  strutStyle: const StrutStyle(
-                                    height: 1,
-                                    leading: 0,
-                                    fontSize: 13,
-                                  ),
-                                  textScaler: TextScaler.noScaling,
-                                );
-                              }).toList(),
-                            );
-                          },
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: ToggleButtons(
+                            fillColor: colorScheme.secondaryContainer,
+                            selectedColor: colorScheme.onSecondaryContainer,
+                            constraints: const BoxConstraints(
+                              minWidth: 54,
+                              minHeight: 24,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            borderRadius: const .all(.circular(25)),
+                            onPressed: (index) {
+                              _controller.onSort(allSortBy[index].sortBy!);
+                            },
+                            isSelected: allSortBy
+                                .map(
+                                  (e) => e.sortBy == _controller.sortBy.value,
+                                )
+                                .toList(),
+                            children: allSortBy.map((e) {
+                              return Text(
+                                e.sortName!,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  height: 1,
+                                ),
+                                strutStyle: const StrutStyle(
+                                  height: 1,
+                                  leading: 0,
+                                  fontSize: 13,
+                                ),
+                                textScaler: TextScaler.noScaling,
+                              );
+                            }).toList(),
+                          ),
                         ),
                       ),
                     );
@@ -191,179 +193,190 @@ class _DynTopicPageState extends State<DynTopicPage>
   ) {
     return switch (topState) {
       Loading() => const SliverAppBar(),
-      Success(:final response) when response != null => CollapsingAppBar(
-        onCollapseDistance: (value) => _controller.appbarOffset = value,
-        title: IgnorePointer(child: Text(response.topicItem!.name)),
-        flexibleSpace: Container(
-          decoration: BoxDecoration(
-            image: DecorationImage(
-              image: ResizeImage(
-                width: MediaQuery.widthOf(context).cacheSize(context),
-                const AssetImage(Assets.topicHeader),
-              ),
-              filterQuality: FilterQuality.low,
-              fit: BoxFit.cover,
-            ),
-          ),
-          padding: EdgeInsets.only(
-            top: padding.top,
-            left: 12 + padding.left,
-            right: 12 + padding.right,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                height: kToolbarHeight,
-                alignment: Alignment.centerLeft,
-                margin: const EdgeInsets.only(left: 45, right: 78),
-                child: PressTarget(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => nav.space(response.topicCreator!.uid),
-                  child: Row(
-                    spacing: 10,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      PendantAvatar(
-                        response.topicCreator!.face!,
-                        size: 28,
-                        mid: response.topicCreator!.uid,
-                      ),
-                      Flexible(
-                        child: Text(
-                          response.topicCreator!.name!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Text(
-                        tr('pages.dynamics_topic.view.text_815b9e5c'),
-                        style: TextStyle(color: colorScheme.outline),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Text(
-                response.topicItem!.name,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 6),
-              SelectionText(
-                response.topicItem!.description!,
-                style: TextStyle(color: colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Text(
-                    tr('pages.dynamics_topic.view.text_1dbe7ca9', [
-                      NumUtils.numFormat(response.topicItem!.view),
-                      NumUtils.numFormat(response.topicItem!.discuss),
-                    ]),
-                    style: TextStyle(fontSize: 13, color: colorScheme.outline),
-                  ),
-                  const Spacer(),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(
-                        width: 1,
-                        color: colorScheme.outline.withValues(alpha: 0.2),
-                      ),
-                      foregroundColor: _controller.isLike.value
-                          ? null
-                          : colorScheme.onSurfaceVariant,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      visualDensity: const VisualDensity(
-                        horizontal: -4,
-                        vertical: -4,
-                      ),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: _controller.onLike,
-                    icon: _controller.isLike.value
-                        ? const Icon(FontAwesomeIcons.solidThumbsUp, size: 13)
-                        : const Icon(FontAwesomeIcons.thumbsUp, size: 13),
-                    label: Text(
-                      NumUtils.numFormat(response.topicItem!.like),
-                      style: const TextStyle(fontSize: 13),
-                      textScaler: TextScaler.noScaling,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(
-                        width: 1,
-                        color: colorScheme.outline.withValues(alpha: 0.2),
-                      ),
-                      foregroundColor: _controller.isFav.value
-                          ? null
-                          : colorScheme.onSurfaceVariant,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      visualDensity: const .new(horizontal: -4, vertical: -4),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: _controller.onFav,
-                    icon: _controller.isFav.value
-                        ? const Icon(FontAwesomeIcons.solidStar, size: 13)
-                        : const Icon(FontAwesomeIcons.star, size: 13),
-                    label: Text(
-                      NumUtils.numFormat(response.topicItem!.fav),
-                      style: const TextStyle(fontSize: 13),
-                      textScaler: TextScaler.noScaling,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-            ],
-          ),
+      Success(
+        response: TopDetails(
+          topicItem: final topic?,
+          topicCreator: final creator,
         ),
-        actions: [
-          IconButton(
-            onPressed: () => ShareUtils.shareText(
-              '${_controller.topicName} https://m.bilibili.com/topic-detail?topic_id=${_controller.topicId}',
+      ) =>
+        CollapsingAppBar(
+          onCollapseDistance: (value) => _controller.appbarOffset = value,
+          title: IgnorePointer(child: Text(topic.name)),
+          flexibleSpace: Container(
+            decoration: BoxDecoration(
+              image: DecorationImage(
+                image: ResizeImage(
+                  width: MediaQuery.widthOf(context).cacheSize(context),
+                  const AssetImage(Assets.topicHeader),
+                ),
+                filterQuality: FilterQuality.low,
+                fit: BoxFit.cover,
+              ),
             ),
-            // https://www.bilibili.com/v/topic/detail?topic_id=${_controller.topicId}
-            icon: const Icon(MdiIcons.share),
-          ),
-          StaticPopupMenuButton(
-            itemBuilder: (context) {
-              return [
-                PopupMenuItem(
-                  onTap: _controller.onFav,
-                  child: Text(
-                    tr('pages.dynamics_topic.view.text_3d6a15eb', [
-                      _controller.isFav.value
-                          ? tr('pages.dynamics_topic.view.argument_2cd0f3be')
-                          : '',
-                    ]),
+            padding: EdgeInsets.only(
+              top: padding.top,
+              left: 12 + padding.left,
+              right: 12 + padding.right,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: kToolbarHeight,
+                  alignment: Alignment.centerLeft,
+                  margin: const EdgeInsets.only(left: 45, right: 78),
+                  child: creator?.uid == null
+                      ? null
+                      : PressTarget(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => nav.space(creator.uid),
+                          child: Row(
+                            spacing: 10,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              PendantAvatar(
+                                creator!.face ?? '',
+                                size: 28,
+                                mid: creator.uid,
+                              ),
+                              Flexible(
+                                child: Text(
+                                  creator.name ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Text(
+                                tr('pages.dynamics_topic.view.text_815b9e5c'),
+                                style: TextStyle(color: colorScheme.outline),
+                              ),
+                            ],
+                          ),
+                        ),
+                ),
+                Text(
+                  topic.name,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                PopupMenuItem(
-                  child: Text(tr('pages.dynamics_topic.view.text_d2433b5a')),
-                  onTap: () {
-                    if (!_controller.isLogin) {
-                      SmartDialog.showToast(
-                        tr('pages.dynamics_topic.view.showtoast_14a2c5dc'),
-                      );
-                      return;
-                    }
-                    nav.links.web(
-                      '${HttpString.baseUrl}/h5/topic-active/topic-report?topic_id=${_controller.topicId}&topic_name=${_controller.topicName}&${webThemeQuery(colorScheme.isDark)}',
-                    );
-                  },
+                const SizedBox(height: 6),
+                SelectionText(
+                  topic.description ?? '',
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
                 ),
-              ];
-            },
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Text(
+                      tr('pages.dynamics_topic.view.text_1dbe7ca9', [
+                        NumUtils.numFormat(topic.view),
+                        NumUtils.numFormat(topic.discuss),
+                      ]),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colorScheme.outline,
+                      ),
+                    ),
+                    const Spacer(),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(
+                          width: 1,
+                          color: colorScheme.outline.withValues(alpha: 0.2),
+                        ),
+                        foregroundColor: topic.isLike == true
+                            ? null
+                            : colorScheme.onSurfaceVariant,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        visualDensity: const VisualDensity(
+                          horizontal: -4,
+                          vertical: -4,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: _controller.onLike,
+                      icon: topic.isLike == true
+                          ? const Icon(FontAwesomeIcons.solidThumbsUp, size: 13)
+                          : const Icon(FontAwesomeIcons.thumbsUp, size: 13),
+                      label: CountTransition(
+                        value: topic.like,
+                        label: NumUtils.numFormat(topic.like),
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(
+                          width: 1,
+                          color: colorScheme.outline.withValues(alpha: 0.2),
+                        ),
+                        foregroundColor: topic.isFav == true
+                            ? null
+                            : colorScheme.onSurfaceVariant,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        visualDensity: const .new(horizontal: -4, vertical: -4),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: _controller.onFav,
+                      icon: topic.isFav == true
+                          ? const Icon(FontAwesomeIcons.solidStar, size: 13)
+                          : const Icon(FontAwesomeIcons.star, size: 13),
+                      label: CountTransition(
+                        value: topic.fav,
+                        label: NumUtils.numFormat(topic.fav),
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+              ],
+            ),
           ),
-          const SizedBox(width: 4),
-        ],
-      ),
+          actions: [
+            IconButton(
+              onPressed: () => ShareUtils.shareText(
+                '${_controller.topicName} https://m.bilibili.com/topic-detail?topic_id=${_controller.topicId}',
+              ),
+              // https://www.bilibili.com/v/topic/detail?topic_id=${_controller.topicId}
+              icon: const Icon(MdiIcons.share),
+            ),
+            StaticPopupMenuButton(
+              itemBuilder: (context) {
+                return [
+                  PopupMenuItem(
+                    onTap: _controller.onFav,
+                    child: Text(
+                      tr('pages.dynamics_topic.view.text_3d6a15eb', [
+                        topic.isFav == true
+                            ? tr('pages.dynamics_topic.view.argument_2cd0f3be')
+                            : '',
+                      ]),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    child: Text(tr('pages.dynamics_topic.view.text_d2433b5a')),
+                    onTap: () {
+                      if (!_controller.isLogin) {
+                        SmartDialog.showToast(
+                          tr('pages.dynamics_topic.view.showtoast_14a2c5dc'),
+                        );
+                        return;
+                      }
+                      nav.links.web(
+                        '${HttpString.baseUrl}/h5/topic-active/topic-report?topic_id=${_controller.topicId}&topic_name=${_controller.topicName}&${webThemeQuery(colorScheme.isDark)}',
+                      );
+                    },
+                  ),
+                ];
+              },
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
       _ => SliverAppBar(pinned: true, title: Text(_controller.topicName)),
     };
   }
@@ -400,7 +413,7 @@ class _DynTopicPageState extends State<DynTopicPage>
     }
 
     if (item.foldCardItem case final foldCardItem?) {
-      return _buildFoldItem(foldCardItem);
+      return _buildFoldItem(item, foldCardItem);
     }
 
     return Text(
@@ -408,20 +421,20 @@ class _DynTopicPageState extends State<DynTopicPage>
     );
   }
 
-  Widget _buildFoldItem(FoldCardItem item) {
+  Widget _buildFoldItem(TopicCardItem anchor, FoldCardItem item) {
     return Padding(
       padding: const .only(top: 12),
       child: Material(
         color: colorScheme.outline.withValues(alpha: .05),
         child: InkWell(
-          onTap: _controller.topicFold,
+          onTap: () => _controller.topicFold(anchor),
           child: Padding(
             padding: const .symmetric(vertical: 10),
             child: Row(
               mainAxisSize: .min,
               mainAxisAlignment: .center,
               children: [
-                Text(item.foldDesc!),
+                Flexible(child: Text(item.foldDesc ?? '')),
                 const Icon(Icons.keyboard_arrow_right, size: 22),
               ],
             ),

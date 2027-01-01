@@ -26,6 +26,7 @@ import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/ballot.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
@@ -33,7 +34,6 @@ import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
     show ArticleContentModel, Rich, Style, Word, Node;
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
-import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';

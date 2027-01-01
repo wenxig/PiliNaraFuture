@@ -1,17 +1,22 @@
-import 'package:pilinarafuture/http/transport/response.dart';
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models_new/music/bgm_detail.dart';
-import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
 
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:pilinarafuture/models_new/music/bgm_detail.dart';
+import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
+import 'package:pilinarafuture/utils/wbi_sign.dart';
+
 abstract final class MusicHttp {
-  static Future<LoadingState<MusicDetail>> bgmDetail(String musicId) async {
+  static Future<LoadingState<MusicDetail>> bgmDetail(
+    String musicId, {
+    CancelToken? cancelToken,
+  }) async {
     final res = await biliHttp.get(
       Api.bgmDetail,
+      cancelToken: cancelToken,
       queryParameters: await WbiSign.makSign({
         'music_id': musicId,
         'relation_from': 'bgm_page',
@@ -24,14 +29,18 @@ abstract final class MusicHttp {
     String musicId,
     bool hasLike,
   ) async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.post(
       Api.wishUpdate,
       data: {
         'music_id': musicId,
         'state': hasLike ? 2 : 1,
-        'csrf': activeAccounts.main.csrf,
+        'csrf': actor.csrf,
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
     return res.acknowledge();
   }

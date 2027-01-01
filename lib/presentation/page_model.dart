@@ -184,14 +184,23 @@ mixin ListQuery<R, T> on PageQuery<R, T> {
 
   /// Remove only the original row, even if a different page now contains the
   /// same video. Publish a new list so the outgoing tile can finish its exit.
-  void removeRow(T item, {void Function(int index)? beforeRemove}) {
+  void removeRow(T item, {void Function(int index)? beforeRemove}) =>
+      replaceRow(item, <T>[], beforeRemove: beforeRemove);
+
+  void replaceRow(
+    T item,
+    Iterable<T> replacements, {
+    void Function(int index)? beforeRemove,
+  }) {
     if (disposed) return;
     final rows = loadingState.peek().dataOrNull;
     if (rows == null) return;
     final index = rows.indexWhere((row) => identical(item, row));
     if (index < 0) return;
     beforeRemove?.call(index);
-    loadingState.value = Success(rows.toList()..removeAt(index));
+    loadingState.value = Success(
+      List<T>.of(rows)..replaceRange(index, index + 1, replacements),
+    );
   }
 
   /// Resolve an async acknowledgement against current rows, never against
@@ -230,7 +239,7 @@ mixin ListQuery<R, T> on PageQuery<R, T> {
           isEnd = true;
         }
         if (isRefresh) {
-          loadingState.value = Success(rows?.toList());
+          loadingState.value = Success(rows == null ? null : List<T>.of(rows));
         } else if (hasFooter) {
           loadingState.notifyMutation();
         }
@@ -240,8 +249,9 @@ mixin ListQuery<R, T> on PageQuery<R, T> {
       final current = loadingState.value.dataOrNull;
       if (isRefresh || current == null) {
         checkIsEnd(rows.length);
-        // Keep the list growable without mutating a cached or protobuf source.
-        loadingState.value = Success(rows.toList());
+        // The first page may be a covariant subtype (e.g. only videos).
+        // Later pages must still accept every T, including a different type.
+        loadingState.value = Success(List<T>.of(rows));
       } else {
         current.addAll(rows);
         checkIsEnd(current.length);

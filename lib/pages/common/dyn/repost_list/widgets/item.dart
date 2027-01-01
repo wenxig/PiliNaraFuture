@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/ballot.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show
@@ -17,7 +18,6 @@ import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
         ModuleOpusSummary,
         TextNode;
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 

@@ -6,16 +6,13 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/validate.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models/login/model.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/feed_back.dart';
 
 abstract final class RequestUtils {
   // 1：小视频（已弃用）
@@ -43,46 +40,6 @@ abstract final class RequestUtils {
     }
     result.toast();
     return false;
-  }
-
-  // 动态点赞
-  static Future<void> onLikeDynamic(
-    DynamicItemModel item,
-    bool uiStatus,
-    VoidCallback onSuccess,
-  ) async {
-    feedBack();
-
-    final like = item.modules.moduleStat?.like;
-    final status = like?.status ?? false;
-
-    if (status ^ uiStatus) {
-      SmartDialog.showToast(
-        status
-            ? tr('utils.request_utils.showtoast_1b3f994b')
-            : tr('utils.request_utils.showtoast_341f41d6'),
-      );
-      onSuccess();
-      return;
-    }
-
-    final res = await DynamicsHttp.thumbDynamic(
-      dynamicId: item.idStr!,
-      up: status ? 2 : 1, // 1 已点赞 2 不喜欢 0 未操作
-    );
-    if (res.isSuccess) {
-      SmartDialog.showToast(
-        status
-            ? tr('utils.request_utils.showtoast_341f41d6')
-            : tr('utils.request_utils.showtoast_1b3f994b'),
-      );
-      like
-        ?..count = (like.count ?? 0) + (status ? -1 : 1)
-        ..status = !status;
-      onSuccess();
-    } else {
-      res.toast();
-    }
   }
 
   static Future<void> validate(

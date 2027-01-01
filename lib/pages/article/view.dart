@@ -27,14 +27,15 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/post_actions.dart';
+import 'package:pilinarafuture/features/interactions/presentation/count_button.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
     show Pic;
-import 'package:pilinarafuture/models/dynamics/result.dart'
-    show DynamicStat, Tribee;
+import 'package:pilinarafuture/models/dynamics/result.dart' show Tribee;
 import 'package:pilinarafuture/pages/article/controller.dart';
 import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
 import 'package:pilinarafuture/pages/article/listen/speech_text.dart';
@@ -57,7 +58,6 @@ import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
-import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -620,14 +620,6 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
       return fabButton;
     }
 
-    late final primary = theme.colorScheme.primary;
-    late final outline = theme.colorScheme.outline;
-    late final btnStyle = TextButton.styleFrom(
-      tapTargetSize: .padded,
-      padding: const .symmetric(horizontal: 15),
-      foregroundColor: outline,
-    );
-
     return Padding(
       padding: .only(left: padding.left, right: padding.right),
       child: SignalBuilder(
@@ -648,33 +640,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
             return Align(alignment: .bottomRight, child: fab);
           }
 
-          Widget textIconButton({
-            required IconData icon,
-            required String text,
-            required DynamicStat? stat,
-            required VoidCallback onPressed,
-            IconData? activatedIcon,
-          }) {
-            final bool status;
-            final String count;
-            if (stat != null) {
-              status = stat.status ?? false;
-              count = stat.count != null
-                  ? NumUtils.numFormat(stat.count)
-                  : text;
-            } else {
-              status = false;
-              count = text;
-            }
-            final color = status ? primary : outline;
-            return TextButton.icon(
-              style: btnStyle,
-              onPressed: onPressed,
-              label: Text(count, style: TextStyle(color: color)),
-              icon: Icon(status ? activatedIcon : icon, size: 16, color: color),
-            );
-          }
-
+          final id =
+              controller.opusData?.idStr ?? controller.articleData?.dynIdStr;
+          final summary = controller.summary;
           return Column(
             mainAxisSize: .min,
             crossAxisAlignment: .end,
@@ -693,90 +661,49 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                 child: Row(
                   children: [
                     Expanded(
-                      child: Builder(
-                        builder: (btnContext) {
-                          final forward = stats.forward;
-                          return textIconButton(
-                            text: tr('pages.article.view.text_02107ba3'),
-                            icon: FontAwesomeIcons.shareFromSquare,
-                            stat: forward,
-                            onPressed: () {
-                              if (controller.opusData == null &&
-                                  controller.articleData?.dynIdStr == null) {
-                                SmartDialog.showToast(
-                                  tr('pages.article.view.showtoast_baeb3388', [
-                                    controller.id,
-                                  ]),
-                                );
-                                return;
-                              }
-                              final summary = controller.summary;
-                              showAppSheet(
-                                context: context,
-                                isScrollControlled: true,
-                                useSafeArea: true,
-                                enableDrag: false,
-                                builder: (context) => RepostPanel(
-                                  item: controller.opusData,
-                                  dynIdStr: controller.articleData?.dynIdStr,
-                                  pic: summary.cover,
-                                  title: summary.title,
-                                  uname: summary.author?.name,
-                                  replyInfo: (
-                                    oid: controller.oid,
-                                    replyType: controller.replyType,
-                                  ),
-                                  mentionItem: summary.author?.mentionItem,
-                                  onSuccess: () {
-                                    if (forward != null) {
-                                      int count = forward.count ?? 0;
-                                      forward.count = count + 1;
-                                      if (btnContext.mounted) {
-                                        (btnContext as Element?)
-                                            ?.markNeedsBuild();
-                                      }
-                                    }
-                                  },
-                                ),
-                              );
-                            },
-                          );
-                        },
+                      child: RepostButton(
+                        id: id,
+                        stat: stats.forward,
+                        onMissing: () => SmartDialog.showToast(
+                          tr('pages.article.view.showtoast_baeb3388', [
+                            controller.id,
+                          ]),
+                        ),
+                        editor: (done) => RepostPanel(
+                          item: controller.opusData,
+                          dynIdStr: controller.articleData?.dynIdStr,
+                          pic: summary.cover,
+                          title: summary.title,
+                          uname: summary.author?.name,
+                          replyInfo: (
+                            oid: controller.oid,
+                            replyType: controller.replyType,
+                          ),
+                          mentionItem: summary.author?.mentionItem,
+                          onSuccess: done,
+                        ),
                       ),
                     ),
-                    // Expanded(
-                    //   child: textIconButton(
-                    //     text: '分享',
-                    //     icon: CustomIcons.share_node,
-                    //     stat: null,
-                    //     onPressed: () => ShareUtils.shareText(controller.url),
-                    //   ),
-                    // ),
                     Expanded(
-                      child: textIconButton(
+                      child: CountButton(
                         icon: FontAwesomeIcons.star,
-                        activatedIcon: FontAwesomeIcons.solidStar,
-                        text: tr('pages.article.view.text_60a53514'),
-                        stat: stats.favorite,
+                        activeIcon: FontAwesomeIcons.solidStar,
+                        label: tr('pages.article.view.text_60a53514'),
+                        count: stats.favorite?.count,
+                        active: stats.favorite?.status ?? false,
                         onPressed: controller.onFav,
                       ),
                     ),
                     Expanded(
-                      child: textIconButton(
+                      child: CountButton(
                         icon: FontAwesomeIcons.comment,
-                        text: tr('pages.article.view.text_6849b825'),
-                        stat: stats.comment,
+                        label: tr('pages.article.view.text_6849b825'),
+                        count: stats.comment?.count,
                         onPressed: _jumpToComment,
                       ),
                     ),
                     Expanded(
-                      child: textIconButton(
-                        icon: FontAwesomeIcons.thumbsUp,
-                        activatedIcon: FontAwesomeIcons.solidThumbsUp,
-                        text: tr('pages.article.view.text_aced5d7f'),
-                        stat: stats.like,
-                        onPressed: controller.onLike,
-                      ),
+                      child: PostLikeButton(id: id, stat: stats.like),
                     ),
                   ],
                 ),

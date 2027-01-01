@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/marquee.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
@@ -22,7 +23,9 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/interactions/application/item_actions.dart';
+import 'package:pilinarafuture/features/interactions/presentation/count_button.dart';
+import 'package:pilinarafuture/features/interactions/presentation/item_action_builder.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/http/music.dart';
@@ -42,11 +45,12 @@ import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
+
+final _wishes = ItemActions<String, MusicDetail>();
 
 class MusicDetailPage extends StatefulWidget {
   const MusicDetailPage({super.key, required this.id});
@@ -116,7 +120,13 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
                       height: 36,
                       type: ImageType.avatar,
                     ),
-                    Text(response.musicTitle!),
+                    Flexible(
+                      child: Text(
+                        response.musicTitle ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -149,7 +159,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
                     child: _buildCard(response, maxWidth),
                   ),
                   SliverToBoxAdapter(child: _buildChart(response, maxWidth)),
-                  buildReplyHeader(),
+                  if (controller.hasSubject) buildReplyHeader(),
                   LoadView.sliver(
                     source: controller.loadingState,
                     builder: (_, state) => replyList(state),
@@ -199,7 +209,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
                         child: CustomScrollView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           slivers: [
-                            buildReplyHeader(),
+                            if (controller.hasSubject) buildReplyHeader(),
                             LoadView.sliver(
                               source: controller.loadingState,
                               builder: (_, state) => replyList(state),
@@ -214,45 +224,23 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
             );
           }
           return ScaffoldLayout(body: child, fab: _buildBottom(response));
-        default:
-          return const SizedBox.shrink();
+        case Failure(:final errMsg):
+          return scrollErrorWidget(
+            errMsg: errMsg,
+            onReload: controller.getMusicDetail,
+          );
+        case Loading():
+          return m3eLoading;
       }
     },
   );
 
   Widget _buildBottom(MusicDetail item) {
     if (!controller.showDynActionBar) {
+      if (!controller.hasSubject) return const SizedBox.shrink();
       return Padding(
         padding: const .only(right: kFloatingActionButtonMargin),
         child: SlideTransition(position: fabAnimation, child: fabButton),
-      );
-    }
-
-    final primary = theme.colorScheme.primary;
-    final outline = theme.colorScheme.outline;
-    final style = TextButton.styleFrom(
-      tapTargetSize: .padded,
-      padding: const EdgeInsets.symmetric(horizontal: 15),
-      foregroundColor: outline,
-    );
-
-    Widget textIconButton({
-      required IconData icon,
-      required String text,
-      int? count,
-      bool status = false,
-      required VoidCallback onPressed,
-      IconData? activatedIcon,
-    }) {
-      final color = status ? primary : outline;
-      return TextButton.icon(
-        onPressed: onPressed,
-        icon: Icon(status ? activatedIcon : icon, size: 16, color: color),
-        style: style,
-        label: Text(
-          count != null ? NumUtils.numFormat(count) : text,
-          style: TextStyle(color: color),
-        ),
       );
     }
 
@@ -262,13 +250,14 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(
-              right: kFloatingActionButtonMargin,
-              bottom: kFloatingActionButtonMargin,
+          if (controller.hasSubject)
+            Padding(
+              padding: const EdgeInsets.only(
+                right: kFloatingActionButtonMargin,
+                bottom: kFloatingActionButtonMargin,
+              ),
+              child: replyButton,
             ),
-            child: replyButton,
-          ),
           Container(
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
@@ -282,70 +271,46 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                // TODO
-                // Expanded(
-                //   child: textIconButton(
-                //     icon: FontAwesomeIcons.shareFromSquare,
-                //     text: '转发',
-                //     count: item.musicShares,
-                //     onPressed: () {
-                //       final data = controller.infoState.value.dataOrNull;
-                //       if (data != null) {
-                //         showModalBottomSheet(
-                //           context: context,
-                //           isScrollControlled: true,
-                //           useSafeArea: true,
-                //           builder: (context) => RepostPanel(
-                //             rid: controller.oid,
-                //             dynType: null,
-                //             pic: data.mvCover,
-                //             title: data.musicTitle,
-                //           ),
-                //         );
-                //       }
-                //     },
-                //   ),
-                // ),
                 Expanded(
-                  child: textIconButton(
+                  child: CountButton(
                     icon: CustomIcons.share_node,
-                    text: tr('pages.music.view.text_7e564575'),
+                    label: tr('pages.music.view.text_7e564575'),
                     onPressed: () => ShareUtils.shareText(controller.shareUrl),
                   ),
                 ),
                 Expanded(
-                  child: Builder(
-                    builder: (context) => textIconButton(
+                  child: ItemActionBuilder(
+                    actions: _wishes,
+                    id: controller.musicId,
+                    model: item,
+                    builder: (_, action) => CountButton(
                       icon: FontAwesomeIcons.thumbsUp,
-                      activatedIcon: FontAwesomeIcons.solidThumbsUp,
-                      text: tr('pages.music.view.text_aced5d7f'),
+                      activeIcon: FontAwesomeIcons.solidThumbsUp,
+                      label: tr('pages.music.view.text_aced5d7f'),
                       count: item.wishCount,
-                      status: item.wishListen ?? false,
-                      onPressed: () async {
-                        if (!activeAccounts.main.isLogin) {
+                      active: item.wishListen ?? false,
+                      onPressed: () {
+                        if (!action.loggedIn) {
                           SmartDialog.showToast(
                             tr('pages.music.view.showtoast_48144f96'),
                           );
                           return;
                         }
-                        final hasLike = item.wishListen ?? false;
-                        final res = await MusicHttp.wishUpdate(
-                          controller.musicId,
-                          hasLike,
+                        final next = item.wishListen != true;
+                        action.run<void>(
+                          send: () => MusicHttp.wishUpdate(action.id, !next),
+                          apply: (row, _) {
+                            if ((row.wishListen ?? false) == next) return;
+                            final count =
+                                (row.wishCount ?? 0) + (next ? 1 : -1);
+                            row
+                              ..wishCount = count < 0 ? 0 : count
+                              ..wishListen = next;
+                          },
+                          feedback: (result) {
+                            if (!result.isSuccess) result.toast();
+                          },
                         );
-                        if (res.isSuccess) {
-                          if (hasLike) {
-                            item.wishCount--;
-                          } else {
-                            item.wishCount++;
-                          }
-                          item.wishListen = !hasLike;
-                          if (context.mounted) {
-                            (context as Element).markNeedsBuild();
-                          }
-                        } else {
-                          res.toast();
-                        }
                       },
                     ),
                   ),
@@ -376,7 +341,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
     }
     child = PressTarget(
       onTap: artist.mid == null || artist.mid == 0
-          ? () => Utils.copyText(artist.name!)
+          ? () => Utils.copyText(artist.name ?? '')
           : () => nav.space(artist.mid),
       child: child,
     );
@@ -425,19 +390,20 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
                 spacing: 10,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  PressTarget(
-                    onTap: () => showGallery(
-                      imgList: [SourceModel(url: item.mvCover!)],
-                    ),
-                    child: fromHero(
-                      tag: item.mvCover!,
-                      child: NetworkImgLayer(
-                        src: item.mvCover,
-                        width: 80,
-                        height: 80,
+                  if (item.mvCover case final cover? when cover.isNotEmpty)
+                    PressTarget(
+                      onTap: () => showGallery(
+                        imgList: [SourceModel(url: cover)],
+                      ),
+                      child: fromHero(
+                        tag: cover,
+                        child: NetworkImgLayer(
+                          src: item.mvCover,
+                          width: 80,
+                          height: 80,
+                        ),
                       ),
                     ),
-                  ),
                   Expanded(
                     child: Column(
                       spacing: 2,
@@ -446,10 +412,11 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
                       children: [
                         PressTarget(
                           onTap: () => _searchMusic(item),
-                          onLongPress: () => Utils.copyText(item.musicTitle!),
+                          onLongPress: () =>
+                              Utils.copyText(item.musicTitle ?? ''),
                           behavior: HitTestBehavior.opaque,
                           child: MarqueeText(
-                            item.musicTitle!,
+                            item.musicTitle ?? '',
                             spacing: 30,
                             style: textTheme.titleMedium,
                           ),
@@ -698,13 +665,15 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
   }
 
   void _searchMusic(MusicDetail item) {
+    final title = item.musicTitle;
+    if (title == null || title.isEmpty) return;
     if (!PlatformUtils.isAndroid ||
         !PiliAndroidHelper.openMusic(
-          item.musicTitle!,
+          title,
           item.originArtist ?? item.originArtistList,
           item.album,
         )) {
-      Utils.copyText(item.musicTitle!);
+      Utils.copyText(title);
     }
   }
 }

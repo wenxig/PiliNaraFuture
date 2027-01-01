@@ -164,26 +164,24 @@ abstract final class FavHttp {
     return res.payload(FavTopicData.fromJson);
   }
 
-  static Future<LoadingState<void>> addFavTopic(Object topicId) async {
-    final res = await biliHttp.post(
-      Api.addFavTopic,
-      data: {
-        'topic_id': topicId,
-        'csrf': activeAccounts.main.csrf,
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-    return res.acknowledge();
-  }
+  static Future<LoadingState<void>> addFavTopic(Object topicId) =>
+      _changeTopic(topicId, true);
 
-  static Future<LoadingState<void>> delFavTopic(Object topicId) async {
+  static Future<LoadingState<void>> delFavTopic(Object topicId) =>
+      _changeTopic(topicId, false);
+
+  static Future<LoadingState<void>> _changeTopic(
+    Object topicId,
+    bool add,
+  ) async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.post(
-      Api.delFavTopic,
-      data: {
-        'topic_id': topicId,
-        'csrf': activeAccounts.main.csrf,
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      add ? Api.addFavTopic : Api.delFavTopic,
+      data: {'topic_id': topicId, 'csrf': actor.csrf},
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        extra: {'account': actor},
+      ),
     );
     return res.acknowledge();
   }
@@ -192,16 +190,20 @@ abstract final class FavHttp {
     Object topicId,
     bool isLike,
   ) async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.post(
       Api.likeTopic,
       data: {
         'action': isLike ? 'cancel_like' : 'like',
-        'up_mid': activeAccounts.main.mid,
+        'up_mid': actor.mid,
         'topic_id': topicId,
-        'csrf': activeAccounts.main.csrf,
+        'csrf': actor.csrf,
         'business': 'topic',
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        extra: {'account': actor},
+      ),
     );
     return res.acknowledge();
   }

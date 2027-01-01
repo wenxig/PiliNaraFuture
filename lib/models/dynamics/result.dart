@@ -397,15 +397,10 @@ class Basic {
   bool? isOnlyFans;
 
   ({int oid, int replyType})? get replyInfo {
-    if (commentIdStr != null && commentType != null) {
-      try {
-        return (
-          oid: int.parse(commentIdStr!),
-          replyType: commentType!,
-        );
-      } catch (_) {}
-    }
-    return null;
+    final id = int.tryParse(commentIdStr ?? '');
+    final type = commentType;
+    if (id == null || id <= 0 || type == null || type <= 0) return null;
+    return (oid: id, replyType: type);
   }
 
   Basic.fromJson(Map<String, dynamic> json) {
@@ -688,7 +683,6 @@ class Reserve {
     desc3 = json['desc3'] == null ? null : Desc.fromJson(json['desc3']);
     reserveTotal = safeToInt(json['reserve_total']);
     rid = safeToInt(json['rid']);
-    state = safeToInt(json['state']);
     state = safeToInt(json['state']);
     title = json['title'];
   }

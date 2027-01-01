@@ -597,53 +597,43 @@ class AuthorPanel extends StatelessWidget {
                   ),
                 if (onSetPubSetting != null)
                   ListTile(
-                    onTap: () {
-                      finishRoute(context1);
-
+                    onTap: () async {
+                      if (!finishRoute(context1)) return;
                       final isPrivate = moduleAuthor.badgeText != null;
-                      Future<void> onTap() async {
-                        finishRoute(context1);
-                        if ((await onSetPubSetting!(
-                          isPrivate,
-                          item.idStr,
-                        )).isSuccess) {
-                          if (context.mounted) {
-                            (context as Element).markNeedsBuild();
-                          }
-                        }
-                      }
-
-                      showAppDialog(
+                      final owner = activeAccounts.captureMain();
+                      final id = item.idStr;
+                      if (id == null) return;
+                      final confirmed = await showAppDialog<bool>(
                         context: context,
                         builder: (context) => SimpleDialog(
                           clipBehavior: Clip.hardEdge,
-                          contentPadding: const .symmetric(vertical: 12),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                          ),
                           children: [
-                            ListTile(
-                              dense: true,
-                              enabled: isPrivate,
-                              title: Text(
-                                tr(
-                                  'pages.dynamics.widgets.author_panel.text_4ea27495',
+                            for (final private in [false, true])
+                              ListTile(
+                                dense: true,
+                                enabled: private != isPrivate,
+                                title: Text(
+                                  tr(
+                                    private
+                                        ? 'pages.dynamics.widgets.author_panel.text_33c7823a'
+                                        : 'pages.dynamics.widgets.author_panel.text_4ea27495',
+                                  ),
+                                  style: const TextStyle(fontSize: 14),
                                 ),
-                                style: const TextStyle(fontSize: 14),
+                                onTap: () => finishRoute(context, true),
                               ),
-                              onTap: onTap,
-                            ),
-                            ListTile(
-                              dense: true,
-                              enabled: !isPrivate,
-                              title: Text(
-                                tr(
-                                  'pages.dynamics.widgets.author_panel.text_33c7823a',
-                                ),
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                              onTap: onTap,
-                            ),
                           ],
                         ),
                       );
+                      if (confirmed == true &&
+                          context.mounted &&
+                          owner.current &&
+                          item.idStr == id) {
+                        await onSetPubSetting!(isPrivate, id);
+                      }
                     },
                     minLeadingWidth: 0,
                     leading: const Icon(Icons.visibility, size: 19),

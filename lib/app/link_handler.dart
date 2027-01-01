@@ -3,6 +3,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/features/audio/presentation/navigation.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/ballot.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/features/favorites/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
@@ -13,7 +14,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
-import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/pages/fan/view.dart';
 import 'package:pilinarafuture/pages/follow/view.dart';
 import 'package:pilinarafuture/pages/follow_type/followed/view.dart';

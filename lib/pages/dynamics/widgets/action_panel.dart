@@ -1,14 +1,12 @@
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/design/motion/count.dart';
-import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/post_actions.dart';
+import 'package:pilinarafuture/features/interactions/presentation/count_button.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
-import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 
 class ActionPanel extends StatelessWidget {
   const ActionPanel({super.key, required this.item});
@@ -16,125 +14,32 @@ class ActionPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
-    final outline = theme.colorScheme.outline;
-    final moduleStat = item.modules.moduleStat!;
-    final forward = moduleStat.forward!;
-    final comment = moduleStat.comment!;
-    final like = moduleStat.like!;
-    final btnStyle = TextButton.styleFrom(
-      tapTargetSize: .padded,
-      padding: const EdgeInsets.symmetric(horizontal: 15),
-      foregroundColor: outline,
-    );
+    final stats = item.modules.moduleStat;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: [
         Expanded(
-          child: Builder(
-            builder: (context) {
-              return TextButton.icon(
-                onPressed: () => showAppSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  enableDrag: false,
-                  builder: (_) => RepostPanel(
-                    item: item,
-                    onSuccess: () {
-                      int count = forward.count ?? 0;
-                      forward.count = count + 1;
-                      if (context.mounted) {
-                        (context as Element?)?.markNeedsBuild();
-                      }
-                    },
-                    replyInfo: item.basic?.replyInfo,
-                    mentionItem: item.modules.moduleAuthor?.mentionItem,
-                  ),
-                ),
-                icon: Icon(
-                  FontAwesomeIcons.shareFromSquare,
-                  size: 16,
-                  color: outline,
-                  semanticLabel: tr(
-                    'pages.dynamics.widgets.action_panel.semanticlabel_02107ba3',
-                  ),
-                ),
-                style: btnStyle,
-                label: Text(
-                  forward.count != null
-                      ? NumUtils.numFormat(forward.count)
-                      : tr('pages.dynamics.widgets.action_panel.text_02107ba3'),
-                ),
-              );
-            },
+          child: RepostButton(
+            id: item.idStr,
+            stat: stats?.forward,
+            editor: (done) => RepostPanel(
+              item: item,
+              onSuccess: done,
+              replyInfo: item.basic?.replyInfo,
+              mentionItem: item.modules.moduleAuthor?.mentionItem,
+            ),
           ),
         ),
         Expanded(
-          child: TextButton.icon(
+          child: CountButton(
+            icon: FontAwesomeIcons.comment,
+            label: tr('pages.dynamics.widgets.action_panel.text_6849b825'),
+            count: stats?.comment?.count,
             onPressed: () => openDynamic(item, isPush: true, viewComment: true),
-            icon: Icon(
-              FontAwesomeIcons.comment,
-              size: 16,
-              color: outline,
-              semanticLabel: tr(
-                'pages.dynamics.widgets.action_panel.semanticlabel_6849b825',
-              ),
-            ),
-            style: btnStyle,
-            label: Text(
-              comment.count != null
-                  ? NumUtils.numFormat(comment.count)
-                  : tr('pages.dynamics.widgets.action_panel.text_6849b825'),
-            ),
           ),
         ),
         Expanded(
-          child: Builder(
-            builder: (context) {
-              final IconData icon;
-              final Color color;
-              final String label;
-              if (like.status ?? false) {
-                icon = FontAwesomeIcons.solidThumbsUp;
-                color = primary;
-                label = '已赞';
-              } else {
-                icon = FontAwesomeIcons.thumbsUp;
-                color = outline;
-                label = '点赞';
-              }
-              final likeIcon = Icon(
-                icon,
-                size: 16,
-                color: color,
-                semanticLabel: label,
-              );
-              return TextButton.icon(
-                onPressed: () => RequestUtils.onLikeDynamic(
-                  item,
-                  likeIcon.color == primary,
-                  () {
-                    if (context.mounted) {
-                      (context as Element?)?.markNeedsBuild();
-                    }
-                  },
-                ),
-                icon: likeIcon,
-                style: btnStyle,
-                label: CountTransition(
-                  value: like.count ?? 0,
-                  label: like.count != null
-                      ? NumUtils.numFormat(like.count)
-                      : tr(
-                          'pages.dynamics.widgets.action_panel.text_aced5d7f',
-                        ),
-                  style: TextStyle(color: like.status! ? primary : outline),
-                ),
-              );
-            },
-          ),
+          child: PostLikeButton(id: item.idStr, stat: stats?.like),
         ),
       ],
     );

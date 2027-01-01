@@ -109,7 +109,7 @@ class VoteInfo extends SimpleVoteInfo {
 class Option {
   int? optIdx;
   String? optDesc;
-  late int cnt;
+  int cnt = 0;
   String? imgUrl;
 
   Option({

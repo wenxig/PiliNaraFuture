@@ -14,6 +14,7 @@ import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/features/video/data/parts.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/reply.dart';
@@ -41,6 +42,113 @@ void main() {
     );
   });
   setUp(requests.clear);
+
+  test(
+    'reply targets retain form fields for both reactions and undo',
+    () async {
+      body = {'code': 0};
+      for (final positive in [false, true]) {
+        for (final enabled in [false, true]) {
+          final result = await ReplyHttp.reactToReply(
+            positive: positive,
+            type: 11,
+            oid: 501,
+            rpid: 69,
+            enabled: enabled,
+          );
+          expect(result.isSuccess, true);
+          final req = requests.last;
+          expect(req.method, 'POST');
+          expect(req.path, positive ? Api.likeReply : Api.hateReply);
+          expect(req.extra['account'], same(activeAccounts.main));
+          expect(req.data, {
+            'type': 11,
+            'oid': 501,
+            'rpid': 69,
+            'action': enabled ? 1 : 0,
+            'csrf': activeAccounts.main.csrf,
+          });
+          expect(req.contentType, Headers.formUrlEncodedContentType);
+        }
+      }
+    },
+  );
+
+  test(
+    'like and poll submissions keep the original parameter locations',
+    () async {
+      final actor = activeAccounts.main;
+      body = {'code': 0};
+      for (final up in [1, 2]) {
+        await DynamicsHttp.thumbDynamic(dynamicId: '751', up: up);
+        final req = requests.last;
+        expect(req.path, Api.thumbDynamic);
+        expect(req.queryParameters['csrf'], actor.csrf);
+        expect(req.extra['account'], same(actor));
+        expect(req.data, {
+          'dyn_id_str': '751',
+          'up': up,
+          'spmid': '333.1365.0.0',
+        });
+      }
+      body = {
+        'code': 0,
+        'data': {
+          'vote_info': {
+            'vote_id': 1,
+            'my_votes': [4, 2],
+          },
+        },
+      };
+      final result = await DynamicsHttp.doVote(
+        voteId: 1,
+        votes: [4, 2],
+        anonymous: true,
+        dynamicId: 751,
+      );
+      final req = requests.last;
+      expect(result.data.myVotes, [4, 2]);
+      expect(req.path, Api.doVote);
+      expect(req.queryParameters['csrf'], actor.csrf);
+      expect(req.extra['account'], same(actor));
+      expect(req.data, {
+        'vote_id': 1,
+        'votes': [4, 2],
+        'voter_uid': actor.mid,
+        'status': 1,
+        'op_bit': 0,
+        'dynamic_id': 751,
+        'csrf_token': actor.csrf,
+        'csrf': actor.csrf,
+      });
+    },
+  );
+
+  test(
+    'topic buttons continue using distinct urls and correct actor',
+    () async {
+      body = {'code': 0};
+      await FavHttp.addFavTopic(21);
+      await FavHttp.delFavTopic(21);
+      await FavHttp.likeTopic(21, false);
+      await FavHttp.likeTopic(21, true);
+      expect(requests.map((r) => r.path), [
+        Api.addFavTopic,
+        Api.delFavTopic,
+        Api.likeTopic,
+        Api.likeTopic,
+      ]);
+      for (final r in requests) {
+        expect(r.method, 'POST');
+        expect(r.extra['account'], same(activeAccounts.main));
+        expect(r.data['topic_id'], 21);
+        expect(r.data['csrf'], activeAccounts.main.csrf);
+      }
+      expect(requests[2].data['action'], 'like');
+      expect(requests[3].data['action'], 'cancel_like');
+    },
+  );
+
   tearDownAll(() async {
     await networkSession.close();
     await Hive.close();

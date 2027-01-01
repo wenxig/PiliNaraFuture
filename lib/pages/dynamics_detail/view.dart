@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -19,16 +18,17 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/common/widgets/tap_region_surface.dart';
 import 'package:pilinarafuture/design/icons.dart';
-import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/dynamics/domain/share.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/post_actions.dart';
+import 'package:pilinarafuture/features/interactions/presentation/count_button.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_option_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
@@ -49,7 +49,6 @@ import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 
 class DynamicDetailPage extends StatefulWidget {
@@ -144,7 +143,9 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
               ),
               child: _buildBody(),
             ),
-            fab: SlideTransition(position: fabAnimation, child: _buildBottom()),
+            fab: controller.hasSubject
+                ? SlideTransition(position: fabAnimation, child: _buildBottom())
+                : const SizedBox.shrink(),
           ),
         );
       },
@@ -248,6 +249,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
         replyOption = .close;
       }
     }
+    final owner = activeAccounts.captureMain();
     CreateDynPanel.onCreateDyn(
       context,
       title: opus?.title,
@@ -257,18 +259,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       replyOption: replyOption ?? .allow,
       isPrivate: item.modules.moduleAuthor?.badgeText != null,
       editConfig: (dynId: item.idStr, repostDynId: item.orig?.idStr),
-      onSuccess: () {
-        Timer(const Duration(milliseconds: 500), () async {
-          if (!mounted) return;
-          final res = await DynamicsHttp.dynamicDetail(id: item.idStr);
-          if (res case Success(:final response)) {
-            if (mounted) {
-              controller.dynItem = response;
-              controller.detailVersion.value++;
-            }
-          }
-        });
-      },
+      onSuccess: () => controller.refreshAfterEdit(item, owner),
     );
   }
 
@@ -506,40 +497,6 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       return fabButton;
     }
 
-    final primary = theme.colorScheme.primary;
-    final outline = theme.colorScheme.outline;
-    final btnStyle = TextButton.styleFrom(
-      tapTargetSize: .padded,
-      padding: const EdgeInsets.symmetric(horizontal: 15),
-      foregroundColor: outline,
-    );
-
-    Widget textIconButton({
-      required IconData icon,
-      required String text,
-      required DynamicStat? stat,
-      required ValueChanged<Color> onPressed,
-      IconData? activatedIcon,
-    }) {
-      final bool status;
-      final String count;
-      if (stat != null) {
-        status = stat.status ?? false;
-        count = stat.count != null ? NumUtils.numFormat(stat.count) : text;
-      } else {
-        status = false;
-        count = text;
-      }
-      final color = status ? primary : outline;
-      final child = Icon(status ? activatedIcon : icon, size: 16, color: color);
-      return TextButton.icon(
-        icon: child,
-        style: btnStyle,
-        onPressed: () => onPressed(child.color!),
-        label: Text(count, style: TextStyle(color: color)),
-      );
-    }
-
     final dynItem = controller.dynItem;
     final moduleStat = dynItem.modules.moduleStat;
     return Padding(
@@ -568,78 +525,41 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
             child: Row(
               children: [
                 Expanded(
-                  child: Builder(
-                    builder: (btnContext) {
-                      final forward = moduleStat?.forward;
-                      return textIconButton(
-                        icon: FontAwesomeIcons.shareFromSquare,
-                        text: tr('pages.dynamics_detail.view.text_02107ba3'),
-                        stat: forward,
-                        onPressed: (_) => showAppSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          useSafeArea: true,
-                          enableDrag: false,
-                          builder: (context) => RepostPanel(
-                            item: dynItem,
-                            onSuccess: () {
-                              if (forward != null) {
-                                int count = forward.count ?? 0;
-                                forward.count = count + 1;
-                                if (btnContext.mounted) {
-                                  (btnContext as Element).markNeedsBuild();
-                                }
-                              }
-                            },
-                            replyInfo: (
-                              oid: controller.oid,
-                              replyType: controller.replyType,
-                            ),
-                            mentionItem:
-                                dynItem.modules.moduleAuthor?.mentionItem,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                Expanded(
-                  child: textIconButton(
-                    icon: CustomIcons.share_node,
-                    text: tr('pages.dynamics_detail.view.text_7e564575'),
-                    stat: null,
-                    onPressed: (_) => ShareUtils.shareText(
-                      '${HttpString.opusBaseUrl}/${controller.dynItem.idStr}',
+                  child: RepostButton(
+                    id: dynItem.idStr,
+                    stat: moduleStat?.forward,
+                    editor: (done) => RepostPanel(
+                      item: dynItem,
+                      onSuccess: done,
+                      replyInfo: (
+                        oid: controller.oid,
+                        replyType: controller.replyType,
+                      ),
+                      mentionItem: dynItem.modules.moduleAuthor?.mentionItem,
                     ),
                   ),
                 ),
                 Expanded(
-                  child: textIconButton(
+                  child: CountButton(
+                    icon: CustomIcons.share_node,
+                    label: tr('pages.dynamics_detail.view.text_7e564575'),
+                    onPressed: () => ShareUtils.shareText(
+                      '${HttpString.opusBaseUrl}/${dynItem.idStr}',
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: CountButton(
                     icon: FontAwesomeIcons.comment,
-                    text: tr('pages.dynamics_detail.view.text_6849b825'),
-                    stat: moduleStat?.comment,
+                    label: tr('pages.dynamics_detail.view.text_6849b825'),
+                    count: moduleStat?.comment?.count,
                     onPressed: _jumpToComment,
                   ),
                 ),
                 Expanded(
-                  child: Builder(
-                    builder: (context) {
-                      return textIconButton(
-                        icon: FontAwesomeIcons.thumbsUp,
-                        activatedIcon: FontAwesomeIcons.solidThumbsUp,
-                        text: tr('pages.dynamics_detail.view.text_aced5d7f'),
-                        stat: moduleStat?.like,
-                        onPressed: (iconColor) => RequestUtils.onLikeDynamic(
-                          dynItem,
-                          iconColor == primary,
-                          () {
-                            if (context.mounted) {
-                              (context as Element).markNeedsBuild();
-                            }
-                          },
-                        ),
-                      );
-                    },
+                  child: PostLikeButton(
+                    id: dynItem.idStr,
+                    stat: moduleStat?.like,
                   ),
                 ),
               ],

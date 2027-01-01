@@ -3,6 +3,7 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/radio_widget.dart';
+import 'package:pilinarafuture/design/check_label.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
@@ -163,11 +164,12 @@ Future<void> autoWrapReportDialog(
               if (blockLocally != null)
                 Padding(
                   padding: const EdgeInsets.only(left: 14, top: 6),
-                  child: CheckBoxText(
+                  child: CheckLabel(
                     text:
                         blockLabel ??
                         tr('common.widgets.dialog.report.text_1b4559c0'),
-                    onChanged: (value) => banUid = value,
+                    selected: banUid,
+                    onChanged: (value) => redraw(() => banUid = value),
                   ),
                 ),
             ],
@@ -247,68 +249,6 @@ Future<void> autoWrapReportDialog(
       ),
     ),
   );
-}
-
-class CheckBoxText extends StatefulWidget {
-  final String text;
-  final ValueChanged<bool> onChanged;
-  final bool selected;
-
-  const CheckBoxText({
-    super.key,
-    required this.text,
-    required this.onChanged,
-    this.selected = false,
-  });
-
-  @override
-  State<CheckBoxText> createState() => _CheckBoxTextState();
-}
-
-class _CheckBoxTextState extends State<CheckBoxText> {
-  late bool _selected;
-
-  @override
-  void initState() {
-    super.initState();
-    _selected = widget.selected;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selected = !_selected;
-          widget.onChanged(_selected);
-        });
-      },
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              size: 22,
-              _selected
-                  ? Icons.check_box_outlined
-                  : Icons.check_box_outline_blank,
-              color: _selected
-                  ? colorScheme.primary
-                  : colorScheme.onSurfaceVariant,
-            ),
-            Flexible(
-              child: Text(
-                ' ${widget.text}',
-                style: TextStyle(color: _selected ? colorScheme.primary : null),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 abstract final class ReportOptions {

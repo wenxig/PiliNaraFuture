@@ -16,6 +16,7 @@ import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/ballot.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/features/replies/application/translation.dart';
@@ -33,7 +34,6 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, ReplyControl, Content, ReplyControl_VoteOption;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/avatar_layers.dart';
-import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/pages/video/reply/preview_order.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_action_bar.dart';

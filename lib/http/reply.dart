@@ -75,43 +75,27 @@ abstract final class ReplyHttp {
     return res.payload(ReplyReplyData.fromJson);
   }
 
-  static Future<LoadingState<void>> hateReply({
+  static Future<LoadingState<void>> reactToReply({
+    required bool positive,
     required int type,
-    required int action,
     required int oid,
     required int rpid,
+    required bool enabled,
   }) async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.post(
-      Api.hateReply,
+      positive ? Api.likeReply : Api.hateReply,
       data: {
         'type': type,
         'oid': oid,
         'rpid': rpid,
-        'action': action,
-        'csrf': activeAccounts.main.csrf,
+        'action': enabled ? 1 : 0,
+        'csrf': actor.csrf,
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-    return res.acknowledge();
-  }
-
-  // 评论点赞
-  static Future<LoadingState<void>> likeReply({
-    required int type,
-    required int oid,
-    required int rpid,
-    required int action,
-  }) async {
-    final res = await biliHttp.post(
-      Api.likeReply,
-      data: {
-        'type': type,
-        'oid': oid,
-        'rpid': rpid,
-        'action': action,
-        'csrf': activeAccounts.main.csrf,
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
     return res.acknowledge();
   }

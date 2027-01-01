@@ -25,7 +25,40 @@ final class _Detail extends DetailPageModel<int, int> {
   }
 }
 
+final class _Mixed extends ListPageModel<List<num>, num> {
+  @override
+  Future<LoadingState<List<num>>> customGetData() async =>
+      page == 1 ? const Success(<int>[1, 2]) : const Success(<double>[1.5]);
+}
+
 void main() {
+  test(
+    'first page concrete type cannot constrain later items or expansion',
+    () async {
+      final controller = _Mixed()..start();
+      addTearDown(controller.dispose);
+      await controller.onRefresh();
+      await controller.onLoadMore();
+      expect(controller.loadingState.peek().data, [1, 2, 1.5]);
+      controller.loadingState.value = const Success(<int>[3, 4]);
+      controller.replaceRow(3, [4.5, 5]);
+      expect(controller.loadingState.peek().data, [4.5, 5, 4]);
+    },
+  );
+
+  test('unfold only the requested anchor after later rows arrived', () {
+    final controller = _List()..start();
+    addTearDown(controller.dispose);
+    final rows = [1, 2, 3];
+    controller.loadingState.value = Success(rows);
+    rows.add(4);
+    controller.replaceRow(2, [8, 9]);
+    expect(rows, [1, 2, 3, 4]);
+    expect(controller.loadingState.peek().data, [1, 8, 9, 3, 4]);
+    controller.replaceRow(2, [7]);
+    expect(controller.loadingState.peek().data, [1, 8, 9, 3, 4]);
+  });
+
   test(
     'duplicate pagination joins one request and appends to a copy',
     () async {

@@ -1,9 +1,10 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/features/dynamics/presentation/ballot.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show VoteCard;
-import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 Widget buildVoteCard(
   BuildContext context,

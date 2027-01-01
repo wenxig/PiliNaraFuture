@@ -108,10 +108,11 @@ abstract final class DynamicsHttp {
     required String? dynamicId,
     required int? up,
   }) async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.post(
       Api.thumbDynamic,
       queryParameters: {
-        'csrf': activeAccounts.main.csrf,
+        'csrf': actor.csrf,
       },
       data: {
         'dyn_id_str': dynamicId,
@@ -119,6 +120,7 @@ abstract final class DynamicsHttp {
         'spmid': '333.1365.0.0',
       },
       options: Options(
+        extra: {'account': actor},
         headers: {
           'referer': HttpString.dynamicShareBaseUrl,
         },
@@ -232,6 +234,7 @@ abstract final class DynamicsHttp {
   static Future<LoadingState<VoteInfo>> voteInfo(dynamic voteId) async {
     final res = await biliHttp.get(
       Api.voteInfo,
+      options: Options(extra: {'account': activeAccounts.main}),
       queryParameters: {'vote_id': voteId},
     );
     return res.mapEnvelope((body) {
@@ -247,11 +250,12 @@ abstract final class DynamicsHttp {
     bool anonymous = false,
     int? dynamicId,
   }) async {
-    final csrf = activeAccounts.main.csrf;
+    final actor = activeAccounts.main;
+    final csrf = actor.csrf;
     final data = {
       'vote_id': voteId,
       'votes': votes,
-      'voter_uid': activeAccounts.main.mid,
+      'voter_uid': actor.mid,
       'status': anonymous ? 1 : 0,
       'op_bit': 0,
       'dynamic_id': dynamicId ?? 0,
@@ -262,7 +266,10 @@ abstract final class DynamicsHttp {
       Api.doVote,
       queryParameters: {'csrf': csrf},
       data: data,
-      options: Options(contentType: Headers.jsonContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.jsonContentType,
+      ),
     );
     return res.mapEnvelope(
       (body) => VoteInfo.fromJson(body['data']['vote_info']),
@@ -270,10 +277,12 @@ abstract final class DynamicsHttp {
   }
 
   static Future<LoadingState<TopDetails?>> topicTop({
+    CancelToken? cancelToken,
     required Object topicId,
   }) async {
     final res = await biliHttp.get(
       Api.topicTop,
+      cancelToken: cancelToken,
       queryParameters: {
         'topic_id': topicId,
         'source': 'Web',
@@ -291,12 +300,14 @@ abstract final class DynamicsHttp {
   }
 
   static Future<LoadingState<TopicCardList?>> topicFeed({
+    CancelToken? cancelToken,
     required Object topicId,
     String? offset,
     required int sortBy,
   }) async {
     final res = await biliHttp.get(
       Api.topicFeed,
+      cancelToken: cancelToken,
       queryParameters: {
         'topic_id': topicId,
         'sort_by': sortBy,
@@ -310,11 +321,13 @@ abstract final class DynamicsHttp {
   }
 
   static Future<LoadingState<TopicCardList?>> topicFold({
+    CancelToken? cancelToken,
     required Object topicId,
     required int sortBy,
   }) async {
     final res = await biliHttp.get(
       Api.topicFold,
+      cancelToken: cancelToken,
       queryParameters: {
         'topic_id': topicId,
         'sort_by': sortBy,
@@ -342,10 +355,12 @@ abstract final class DynamicsHttp {
     required Object dynamicIdStr,
     required Object? reserveTotal,
   }) async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.post(
       Api.dynReserve,
+      options: Options(extra: {'account': actor}),
       queryParameters: {
-        'csrf': activeAccounts.main.csrf,
+        'csrf': actor.csrf,
       },
       data: {
         'reserve_id': ?reserveId,
@@ -486,6 +501,7 @@ abstract final class DynamicsHttp {
   }) async {
     final res = await biliHttp.get(
       Api.followeeVotes,
+      options: Options(extra: {'account': activeAccounts.main}),
       queryParameters: {
         'vote_id': voteId,
       },
@@ -502,11 +518,12 @@ abstract final class DynamicsHttp {
     int? dynType,
     required String action,
   }) async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.post(
       Api.dynPrivatePubSetting,
       queryParameters: {
         'platform': 'web',
-        'csrf': activeAccounts.main.csrf,
+        'csrf': actor.csrf,
       },
       data: {
         "object_id": jsonEncode({
@@ -515,7 +532,10 @@ abstract final class DynamicsHttp {
         }),
         "action": action,
       },
-      options: Options(contentType: Headers.jsonContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.jsonContentType,
+      ),
     );
     return res.acknowledge();
   }

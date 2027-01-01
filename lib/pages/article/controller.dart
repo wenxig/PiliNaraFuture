@@ -152,9 +152,9 @@ class ArticleController extends CommonDynController
 
   Future<bool> getArticleInfo([bool isGetCover = false]) async {
     if (disposed) return false;
-    final actor = activeAccounts.main;
+    final actor = activeAccounts.captureMain();
     final res = await DynamicsHttp.articleInfo(cvId: commentId);
-    if (disposed || !identical(actor, activeAccounts.main)) return false;
+    if (disposed || !actor.current) return false;
     if (res case Success(:final response)) {
       summary
         ..cover ??= response.originImageUrls?.firstOrNull
@@ -169,7 +169,8 @@ class ArticleController extends CommonDynController
         forward: DynamicStat(count: response.stats?.share),
         like: DynamicStat(
           count: response.stats?.like,
-          status: response.stats?.like == 1,
+          // A total of one does not identify which viewer liked the post.
+          status: null,
         ),
         favorite: DynamicStat(
           count: response.stats?.favorite,
@@ -184,11 +185,10 @@ class ArticleController extends CommonDynController
     return false;
   }
 
-  // 请求动态内容
   Future<void> onFav() async {
     final favorite = stats.value?.favorite;
     if (disposed || favorite == null) return;
-    final actor = activeAccounts.main;
+    final actor = activeAccounts.captureMain();
     return _statChanges.run(favorite, () async {
       final isFav = favorite.status ?? false;
       final res = type == 'read'
@@ -197,7 +197,7 @@ class ArticleController extends CommonDynController
                 : await FavHttp.addFavArticle(id: commentId)
           : await FavHttp.communityAction(opusId: id, action: isFav ? 4 : 3);
       if (disposed ||
-          !identical(actor, activeAccounts.main) ||
+          !actor.current ||
           !identical(favorite, stats.peek()?.favorite)) {
         return;
       }
@@ -210,37 +210,6 @@ class ArticleController extends CommonDynController
           tr('pages.article.controller.showtoast_d8b6e2a7', [
             isFav ? tr('pages.article.controller.argument_2cd0f3be') : '',
           ]),
-        );
-      } else {
-        res.toast();
-      }
-    });
-  }
-
-  Future<void> onLike() async {
-    final like = stats.value?.like;
-    if (disposed || like == null) return;
-    final actor = activeAccounts.main;
-    return _statChanges.run(like, () async {
-      final isLike = like.status ?? false;
-      final res = await DynamicsHttp.thumbDynamic(
-        dynamicId: opusData?.idStr ?? articleData?.dynIdStr,
-        up: isLike ? 2 : 1,
-      );
-      if (disposed ||
-          !identical(actor, activeAccounts.main) ||
-          !identical(like, stats.peek()?.like)) {
-        return;
-      }
-      if (res.isSuccess) {
-        like
-          ..status = !isLike
-          ..count = max(0, (like.count ?? 0) + (isLike ? -1 : 1));
-        stats.notifyMutation();
-        SmartDialog.showToast(
-          !isLike
-              ? tr('pages.article.controller.showtoast_1b3f994b')
-              : tr('pages.article.controller.showtoast_341f41d6'),
         );
       } else {
         res.toast();
