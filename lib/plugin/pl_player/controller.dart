@@ -4,9 +4,9 @@ import 'dart:math' show max, min;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -54,6 +54,7 @@ import 'package:pilinarafuture/playback/session.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/playback/volume.dart';
+import 'package:pilinarafuture/playback/window.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/auto_audio_only_state.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_type.dart';
@@ -2217,6 +2218,17 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   Future<void> pause({bool notify = true, bool isInterrupt = false}) =>
       _pauseDecoder(_session.command(playing: false), isInterrupt: isInterrupt);
+
+  Future<PausePermission?> pauseForWindow() async {
+    if (_playerCount == 0 ||
+        !playerStatus.isPlaying ||
+        _videoPlayerController == null) {
+      return null;
+    }
+    final current = _session.command(playing: false);
+    await _pauseDecoder(current);
+    return current;
+  }
 
   Future<void> _pauseDecoder(
     bool Function() current, {

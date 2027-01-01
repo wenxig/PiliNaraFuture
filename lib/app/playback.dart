@@ -9,9 +9,11 @@ import 'package:pilinarafuture/playback/audio_focus.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/playback/system_controls.dart';
+import 'package:pilinarafuture/playback/window.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
+import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -24,6 +26,26 @@ final _videoCommands = PlaybackTransport(
   seek: PlPlayerController.seekToIfExists,
   duck: (lower) => PlPlayerController.instance?.handleDuck(lower),
 );
+
+void connectDesktopPlayer(
+  WindowController window, {
+  required Future<void> Function() quit,
+  required bool hasTray,
+}) {
+  window.init(
+    onQuit: quit,
+    hasTray: hasTray,
+    updatePipBounds: (bounds) =>
+        PlPlayerController.instance?.updatePipBounds(bounds) ?? false,
+    playback: WindowPlayback(
+      pause: () => PlPlayerController.instance?.pauseForWindow(),
+      resume: _videoCommands.play,
+      onError: (type) => LoggerUtils.recordDiagnostic('窗口播放操作失败', {
+        'errorType': type.toString(),
+      }, enabled: Pref.enableLog),
+    ),
+  );
+}
 
 void connectPlaybackTimer(Future<void> Function() quit) {
   playbackTimer.connect(

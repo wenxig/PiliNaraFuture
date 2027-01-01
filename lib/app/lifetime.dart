@@ -74,7 +74,11 @@ AppHost hostApplication({
       if (desktop) {
         final window = WindowController.instance;
         final tray = TrayController.instance;
-        window.init(onQuit: lifetime.quit, hasTray: tray.showTrayIcon);
+        connectDesktopPlayer(
+          window,
+          quit: lifetime.quit,
+          hasTray: tray.showTrayIcon,
+        );
         tray.init(
           onQuit: lifetime.quit,
           onShow: window.show,

@@ -467,6 +467,25 @@ void main() {
     await decoder.positions.close();
   });
 
+  test(
+    'a desktop restore cannot revive a manually paused or replaced decoder',
+    () async {
+      final decoder = _Player();
+      final controller = PlPlayerController.forTesting(decoder);
+      expect(await controller.pauseForWindow(), isNull);
+      await controller.play(hideControls: false);
+      final permit = await controller.pauseForWindow();
+      expect(permit!(), isTrue);
+      await controller.pause();
+      expect(permit(), isFalse);
+      await controller.play(hideControls: false);
+      final previous = await controller.pauseForWindow();
+      await open(controller, PlaybackResume());
+      expect(previous!(), isFalse);
+      await decoder.positions.close();
+    },
+  );
+
   test('同一解码器上迟到的播放、暂停和倍速回调不能覆盖较新操作', () async {
     final decoder = _Player()..playGate = Completer<void>();
     final controller = PlPlayerController.forTesting(decoder);

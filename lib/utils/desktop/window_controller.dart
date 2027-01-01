@@ -1,10 +1,10 @@
-import 'package:pilinarafuture/platform/environment.dart';
-
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:nativeapi/nativeapi.dart' as nativeapi;
 import 'package:window_manager/window_manager.dart';
+
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/playback/window.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class WindowController {
   WindowController._();
@@ -23,13 +23,25 @@ class WindowController {
   }
 
   late bool minimizeOnExit = Pref.minimizeOnExit;
-  late bool pauseOnMinimize = Pref.pauseOnMinimize;
-  late bool isPlaying = false;
+  WindowPlayback? _playback;
+  late bool Function(nativeapi.Window window) _updatePipBounds;
+  late bool _pauseOnMinimize = Pref.pauseOnMinimize;
+  set pauseOnMinimize(bool value) {
+    _pauseOnMinimize = value;
+    if (!value) _playback?.cancel();
+  }
 
   late Future<void> Function() _onQuit;
   late bool _hasTray;
 
-  void init({required Future<void> Function() onQuit, required bool hasTray}) {
+  void init({
+    required Future<void> Function() onQuit,
+    required bool hasTray,
+    required WindowPlayback playback,
+    required bool Function(nativeapi.Window) updatePipBounds,
+  }) {
+    _playback = playback;
+    _updatePipBounds = updatePipBounds;
     _onQuit = onQuit;
     _hasTray = hasTray;
     assert(_window == null);
@@ -50,11 +62,12 @@ class WindowController {
       case WindowBlurredEvent():
         break;
       case WindowMinimizedEvent():
-        break;
+        _pauseIfNeeded();
       case WindowMaximizedEvent():
         windowMaximizedPref = _isMaximized = true;
         break;
       case WindowRestoredEvent():
+        _playback?.show();
         if (_isMaximized) {
           windowMaximizedPref = _isMaximized = false;
         }
@@ -99,7 +112,7 @@ class WindowController {
     // 全屏/最大化时窗口几何由合成器决定，写进配置会在下次启动被当成
     // 普通窗口尺寸恢复（phosh 等面板会因此被压住）。
     if (window.isFullScreen || window.isMaximized) return;
-    if (PlPlayerController.instance?.updatePipBounds(window) ?? false) {
+    if (_updatePipBounds(window)) {
       return;
     }
     final position = window.position;
@@ -111,7 +124,7 @@ class WindowController {
     if (window == null) return;
     // 同上：全屏/最大化的尺寸不是用户设定的窗口尺寸。
     if (window.isFullScreen || window.isMaximized) return;
-    if (PlPlayerController.instance?.updatePipBounds(window) ?? false) {
+    if (_updatePipBounds(window)) {
       return;
     }
     final bounds = window.bounds;
@@ -121,22 +134,8 @@ class WindowController {
     ]);
   }
 
-  void _playIfNeeded() {
-    if (pauseOnMinimize && isPlaying) {
-      PlPlayerController.instance?.play();
-    }
-  }
-
   void _pauseIfNeeded() {
-    if (pauseOnMinimize) {
-      if (PlPlayerController.instance case final player?) {
-        if (isPlaying = player.playerStatus.isPlaying) {
-          player.pause();
-        }
-      } else {
-        isPlaying = false;
-      }
-    }
+    if (_pauseOnMinimize) _playback?.hide();
   }
 
   void _setOpacityOnWindows(double opacity) {
@@ -157,7 +156,7 @@ class WindowController {
     _window
       ?..show()
       ..focus();
-    _playIfNeeded();
+    _playback?.show();
   }
 
   void toggleVisibility() {
@@ -167,6 +166,8 @@ class WindowController {
   }
 
   void dispose() {
+    _playback?.cancel();
+    _playback = null;
     _window?.removeListener(_windowId!);
     _window = null;
   }
