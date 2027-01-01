@@ -5,7 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/features/danmaku/rendering/labels.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/packing.dart';
+import 'package:pilinarafuture/features/danmaku/rendering/preloader.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/timeline.dart';
+
+LabelOrder _order(Iterable<LabelStyle> styles) {
+  final order = LabelOrder();
+  for (final style in styles) {
+    order.add(style);
+  }
+  return order;
+}
 
 LabelStyle _style(String text) =>
     (text: text, color: 0xffffff, scale: 1.0, colorful: false);
@@ -21,14 +30,47 @@ void main() {
     bounds: Rect.fromLTWH(0, 0, width, height),
   );
 
+  test('burst budget follows refresh rate, with bounded fallbacks', () {
+    expect(
+      [
+        60.0,
+        90.0,
+        120.0,
+        double.nan,
+        0.0,
+        12.0,
+        1000.0,
+      ].map(TextPreloader.burstBudgetUs),
+      [6000, 4000, 3000, 6000, 6000, 6500, 1200],
+    );
+  });
+
+  test('preparation and layout trials share one ordered list of labels', () {
+    final order = LabelOrder();
+    final a = _style('same'), b = _style('other');
+    expect([a, a, b, b, a].map(order.add).toList(), [
+      true,
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(order.length, 5);
+    expect(order.styles, [a, b]);
+    order.clear();
+    expect(order.length, 0);
+    expect(order.styles, isEmpty);
+    expect(order.add(b), isTrue);
+    expect(order.styles, [b]);
+  });
+
   test('page-local duplicates never evict a distinct style to fit', () {
     final a = _style('a'), b = _style('b'), c = _style('c'), d = _style('d');
     final order = [a, b, b, c, b, b, d];
     final styles = order.toSet();
     LabelPacking fit(int budget) => LabelPacking.fit(
       {for (final style in styles) style: row(style, 1900, 480)},
-      styles: styles,
-      order: order,
+      order: _order(order),
       scale: 1,
       stroke: 0,
       budget: budget,
@@ -56,7 +98,7 @@ void main() {
     };
     final fit = LabelPacking.fit(
       rows,
-      styles: rows.keys.toSet(),
+      order: _order(rows.keys),
       scale: 2,
       stroke: 2,
       budget: 16 << 20,

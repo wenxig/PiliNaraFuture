@@ -12,6 +12,34 @@ typedef LabelCell = ({
   double padding,
 });
 
+/// Index a style once while reading the cues. Sizing trials and page-local
+/// duplicate checks can then use indices instead of hashing text on every pass.
+final class LabelOrder {
+  final _keys = <LabelStyle, int>{};
+  final _indices = <int>[];
+  Iterable<LabelStyle> get styles => _keys.keys;
+  int get length => _indices.length;
+
+  bool add(LabelStyle style) {
+    final count = _keys.length;
+    final id = _keys.putIfAbsent(style, () => count);
+    _indices.add(id);
+    return id == count;
+  }
+
+  void clear() {
+    _keys.clear();
+    _indices.clear();
+  }
+}
+
+final class _Source {
+  _Source(this.style, this.row);
+  final LabelStyle style;
+  final LabelRow row;
+  LabelPage? page;
+}
+
 typedef _Slot = ({int width, int height, double scale, double padding});
 
 /// Places each line on an integer pixel in original cue order. That keeps UV
@@ -91,8 +119,7 @@ final class LabelPacking {
   /// label. Accept the page-local alternative only when it fits in full.
   static LabelPacking fit(
     Map<LabelStyle, LabelRow> rows, {
-    required Set<LabelStyle> styles,
-    List<LabelStyle>? order,
+    required LabelOrder order,
     required double scale,
     required double stroke,
     required int budget,
@@ -102,16 +129,18 @@ final class LabelPacking {
     final height = incremental
         ? LabelPage._maxHeight ~/ 4
         : LabelPage._maxHeight;
+    final sources = [
+      for (final style in order.styles) _Source(style, rows[style]!),
+    ];
     LabelPacking unique(double density) =>
-        _pack(styles, rows, density, stroke, height);
+        _pack(sources, density, stroke, height);
     var packing = unique(scale);
     while (packing.bytes > budget && packing.scale > 1) {
       final ratio = math.sqrt(budget / packing.bytes);
       final next = (packing.scale * ratio * 8).floor() / 8;
       packing = unique(math.max(1, next));
     }
-    if (order == null ||
-        order.length == styles.length ||
+    if (order.length == sources.length ||
         packing.pages.length <= 1 ||
         packing.bytes > budget) {
       return packing;
@@ -122,37 +151,43 @@ final class LabelPacking {
       packing.scale,
       if (packing.scale < scale && packing.scale > 1) packing.scale - .125,
     ]) {
-      final local = _pack(order, rows, density, stroke, height, limit: budget);
+      final local = _pack(
+        sources,
+        density,
+        stroke,
+        height,
+        indices: order._indices,
+        limit: budget,
+      );
       if (local.bytes <= budget) return local;
     }
     return packing;
   }
 
   static LabelPacking _pack(
-    Iterable<LabelStyle> styles,
-    Map<LabelStyle, LabelRow> rows,
+    List<_Source> sources,
     double scale,
     double stroke,
     int height, {
+    List<int>? indices,
     int? limit,
   }) {
     final packing = LabelPacking._(scale);
-    final resident = limit == null ? null : <LabelStyle>{};
     var page = LabelPage._(height);
     var committed = 0;
-    for (final style in styles) {
-      if (resident?.contains(style) == true) continue;
-      final row = rows[style]!;
-      final slot = _slot(row.bounds, scale, stroke);
+    final count = indices?.length ?? sources.length;
+    for (var i = 0; i < count; i++) {
+      final source = sources[indices?[i] ?? i];
+      if (identical(source.page, page)) continue;
+      final slot = _slot(source.row.bounds, scale, stroke);
       if (slot == null) continue;
-      if (!page._insert(style, row, slot)) {
+      if (!page._insert(source.style, source.row, slot)) {
         packing.pages.add(page);
         committed += page.bytes;
         if (limit != null && committed > limit) return packing;
-        resident?.clear();
-        page = LabelPage._(height).._insert(style, row, slot);
+        page = LabelPage._(height).._insert(source.style, source.row, slot);
       }
-      resident?.add(style);
+      source.page = page;
     }
     if (page.cells.isNotEmpty) packing.pages.add(page);
     return packing;

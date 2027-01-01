@@ -86,23 +86,21 @@ final class TextAtlas {
     Map<LabelStyle, LabelRow> prepared,
   ) {
     if (scale <= 0 || budget <= 0) return;
-    final missing = <LabelStyle>{};
-    final order = <LabelStyle>[];
+    final order = LabelOrder();
     final reserved = <Image>{};
     for (final cue in active) {
       if (cue.special != null) continue;
       final sprite = _sprites[cue.style]?.first;
       if (sprite == null) {
-        missing.add(cue.style);
         order.add(cue.style);
       } else {
         reserved.add(sprite.image);
       }
     }
-    if (missing.isEmpty) return;
+    if (order.length == 0) return;
     appPerformance.measureSync(
       Operation.danmakuLayout,
-      () => _populate(missing, reserved, labels, order, prepared),
+      () => _populate(reserved, labels, order, prepared),
     );
   }
 
@@ -117,14 +115,12 @@ final class TextAtlas {
 
   LabelPacking pack(
     Map<LabelStyle, LabelRow> rows,
-    Set<LabelStyle> styles,
-    List<LabelStyle> order, {
+    LabelOrder order, {
     int? available,
   }) => appPerformance.measureSync(
     Operation.danmakuPacking,
     () => LabelPacking.fit(
       rows,
-      styles: styles,
       order: order,
       scale: scale,
       stroke: stroke,
@@ -134,10 +130,9 @@ final class TextAtlas {
   );
 
   void _populate(
-    Set<LabelStyle> missing,
     Set<Image> reserved,
     LabelCache labels,
-    List<LabelStyle> order,
+    LabelOrder order,
     Map<LabelStyle, LabelRow> prepared,
   ) {
     final available =
@@ -148,9 +143,9 @@ final class TextAtlas {
     try {
       final rows = appPerformance.measureSync(
         Operation.danmakuShape,
-        () => labels.shape(missing, temporary, prepared: prepared),
+        () => labels.shape(order.styles, temporary, prepared: prepared),
       );
-      final packing = pack(rows, missing, order, available: available);
+      final packing = pack(rows, order, available: available);
       for (final page in packing.pages) {
         if (page.bytes > budget) break;
         if (_bytes + page.bytes > budget) {

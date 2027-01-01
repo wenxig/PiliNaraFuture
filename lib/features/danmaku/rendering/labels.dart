@@ -113,7 +113,7 @@ final class LabelCache {
   /// Batch native shaping without imposing the paragraph's geometry or order
   /// on the texture packer. Lines in a group share typography, never identity.
   Map<LabelStyle, LabelRow> shape(
-    Set<LabelStyle> missing,
+    Iterable<LabelStyle> missing,
     List<LabelLayout> temporary, {
     Map<LabelStyle, LabelRow>? prepared,
   }) {
