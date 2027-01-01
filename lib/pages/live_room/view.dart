@@ -1779,17 +1779,18 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                                     return const SizedBox.shrink();
                                   }
                                   return CountTransition(
-                                    child: Text(
-                                      key: ValueKey(likeClickTime),
-                                      tr('pages.live_room.view.text_9d58d099', [
+                                    value: likeClickTime,
+                                    label: tr(
+                                      'pages.live_room.view.text_9d58d099',
+                                      [
                                         likeClickTime,
-                                      ]),
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        color: colorScheme.isDark
-                                            ? colorScheme.primary
-                                            : colorScheme.inversePrimary,
-                                      ),
+                                      ],
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: colorScheme.isDark
+                                          ? colorScheme.primary
+                                          : colorScheme.inversePrimary,
                                     ),
                                   );
                                 },

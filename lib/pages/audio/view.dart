@@ -731,7 +731,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
               selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
               selectStatus: _controller.hasLike.value,
               semanticsLabel: tr('pages.audio.view.semanticslabel_aced5d7f'),
-              text: NumUtils.numFormat(audioItem.stat.like),
+              count: audioItem.stat.like,
               onStartTriple: hold.start,
               onCancelTriple: hold.end,
             ),
@@ -744,7 +744,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
               onTap: () => _controller.actionCoinVideo(context),
               selectStatus: _controller.hasCoin,
               semanticsLabel: tr('pages.audio.view.semanticslabel_9e7e005e'),
-              text: NumUtils.numFormat(audioItem.stat.coin),
+              count: audioItem.stat.coin,
             ),
           ),
           SignalBuilder(
@@ -757,21 +757,21 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
                   _controller.showFavBottomSheet(context, isLongPress: true),
               selectStatus: _controller.hasFav.value,
               semanticsLabel: tr('pages.audio.view.semanticslabel_60a53514'),
-              text: NumUtils.numFormat(audioItem.stat.favourite),
+              count: audioItem.stat.favourite,
             ),
           ),
           ActionItem(
             icon: const Icon(FontAwesomeIcons.comment),
             onTap: _controller.showReply,
             semanticsLabel: tr('pages.audio.view.semanticslabel_6849b825'),
-            text: NumUtils.numFormat(audioItem.stat.reply),
+            count: audioItem.stat.reply,
           ),
           ActionItem(
             icon: const Icon(FontAwesomeIcons.shareFromSquare),
             onTap: () => _controller.actionShareVideo(context),
             selectStatus: false,
             semanticsLabel: tr('pages.audio.view.semanticslabel_7e564575'),
-            text: NumUtils.numFormat(audioItem.stat.share),
+            count: audioItem.stat.share,
           ),
           if (audioItem.associatedItem.hasOid() &&
               audioItem.associatedItem.subId.isNotEmpty)

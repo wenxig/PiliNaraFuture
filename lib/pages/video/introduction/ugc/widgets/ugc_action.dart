@@ -42,7 +42,7 @@ class UgcAction extends StatelessWidget {
 
   final UgcActionType type;
   final UgcIntroController intro;
-  final ValueGetter<String?>? count;
+  final ValueGetter<num?>? count;
   final bool overlay;
 
   @override
@@ -62,7 +62,8 @@ class UgcAction extends StatelessWidget {
           .favorite => intro.hasFav.value,
         },
         semanticsLabel: label,
-        text: overlay ? label : count?.call(),
+        text: overlay ? label : null,
+        count: overlay ? null : count?.call(),
         onStartTriple: type == .like ? hold.start : null,
         onCancelTriple: type == .like ? hold.end : null,
         onTap: switch (type) {

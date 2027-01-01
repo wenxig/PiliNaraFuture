@@ -30,7 +30,6 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.
 import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
-import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class PgcIntroPage extends StatefulWidget {
@@ -411,7 +410,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               semanticsLabel: tr(
                 'pages.video.introduction.pgc.view.semanticslabel_aced5d7f',
               ),
-              text: NumUtils.numFormat(stat.like),
+              count: stat.like,
               onStartTriple: hold.start,
               onCancelTriple: hold.end,
             ),
@@ -426,7 +425,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               semanticsLabel: tr(
                 'pages.video.introduction.pgc.view.semanticslabel_9e7e005e',
               ),
-              text: NumUtils.numFormat(stat.coin),
+              count: stat.coin,
             ),
           ),
           SignalBuilder(
@@ -443,7 +442,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               semanticsLabel: tr(
                 'pages.video.introduction.pgc.view.semanticslabel_60a53514',
               ),
-              text: NumUtils.numFormat(stat.favorite),
+              count: stat.favorite,
             ),
           ),
           if (Pref.showCacheBtn)
@@ -475,7 +474,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
             semanticsLabel: tr(
               'pages.video.introduction.pgc.view.semanticslabel_02107ba3',
             ),
-            text: NumUtils.numFormat(stat.share),
+            count: stat.share ?? 0,
           ),
         ],
       ),

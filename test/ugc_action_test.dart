@@ -50,7 +50,7 @@ void main() {
                         type: type,
                         intro: intro,
                         overlay: overlay,
-                        count: () => count.toString(),
+                        count: () => count,
                       ),
                   ],
                 ),

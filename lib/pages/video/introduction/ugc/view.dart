@@ -489,7 +489,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           UgcAction(
             type: .like,
             intro: introController,
-            count: () => !isLoading ? NumUtils.numFormat(stat!.like) : null,
+            count: () => !isLoading ? stat!.like : null,
           ),
           SignalBuilder(
             builder: (_) => ActionItem(
@@ -508,12 +508,12 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           UgcAction(
             type: .coin,
             intro: introController,
-            count: () => !isLoading ? NumUtils.numFormat(stat!.coin) : null,
+            count: () => !isLoading ? stat!.coin : null,
           ),
           UgcAction(
             type: .favorite,
             intro: introController,
-            count: () => !isLoading ? NumUtils.numFormat(stat!.favorite) : null,
+            count: () => !isLoading ? stat!.favorite : null,
           ),
           if (Pref.showCacheBtn)
             ActionItem(
@@ -544,7 +544,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             semanticsLabel: tr(
               'pages.video.introduction.ugc.view.semanticslabel_7e564575',
             ),
-            text: !isLoading ? NumUtils.numFormat(stat!.share!) : null,
+            count: !isLoading ? stat!.share ?? 0 : null,
           ),
           if (Pref.enableAiChat)
             ActionItem(

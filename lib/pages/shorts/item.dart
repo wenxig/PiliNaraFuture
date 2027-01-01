@@ -823,14 +823,14 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
           semanticsLabel: tr(
             'pages.video.introduction.ugc.view.semanticslabel_aced5d7f',
           ),
-          text: NumUtils.numFormat(m.like),
+          count: m.like,
           onTap: _it.toggleLike,
         ),
         ActionItem(
           overlay: true,
           icon: const Icon(Icons.mode_comment_outlined),
           semanticsLabel: tr('dynamic.tab.reply'),
-          text: NumUtils.numFormat(m.reply),
+          count: m.reply,
           onTap: _openComments,
         ),
         SignalBuilder(
@@ -842,7 +842,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
             semanticsLabel: tr(
               'pages.video.introduction.ugc.view.semanticslabel_60a53514',
             ),
-            text: NumUtils.numFormat(m.favorite),
+            count: m.favorite,
             onTap: () => _it.showFavBottomSheet(context),
             onLongPress: () =>
                 _it.showFavBottomSheet(context, isLongPress: true),
@@ -854,7 +854,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
           semanticsLabel: tr(
             'pages.video.introduction.ugc.view.semanticslabel_7e564575',
           ),
-          text: NumUtils.numFormat(m.share),
+          count: m.share,
           onTap: _openShare,
         ),
         ActionItem(

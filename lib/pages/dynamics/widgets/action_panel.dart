@@ -124,15 +124,13 @@ class ActionPanel extends StatelessWidget {
                 icon: likeIcon,
                 style: btnStyle,
                 label: CountTransition(
-                  child: Text(
-                    like.count != null
-                        ? NumUtils.numFormat(like.count)
-                        : tr(
-                            'pages.dynamics.widgets.action_panel.text_aced5d7f',
-                          ),
-                    key: ValueKey<int?>(like.count),
-                    style: TextStyle(color: like.status! ? primary : outline),
-                  ),
+                  value: like.count ?? 0,
+                  label: like.count != null
+                      ? NumUtils.numFormat(like.count)
+                      : tr(
+                          'pages.dynamics.widgets.action_panel.text_aced5d7f',
+                        ),
+                  style: TextStyle(color: like.status! ? primary : outline),
                 ),
               );
             },

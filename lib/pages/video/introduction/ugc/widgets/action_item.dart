@@ -1,8 +1,10 @@
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/custom_arc.dart';
 import 'package:pilinarafuture/design/motion/count.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/platform/environment.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/utils/num_utils.dart';
 
 class ActionItem extends StatelessWidget {
   const ActionItem({
@@ -11,7 +13,8 @@ class ActionItem extends StatelessWidget {
     this.selectIcon,
     this.onTap,
     this.onLongPress,
-    this.text,
+    String? text,
+    this.count,
     this.selectStatus = false,
     required this.semanticsLabel,
     this.expand = true,
@@ -21,13 +24,17 @@ class ActionItem extends StatelessWidget {
     this.onStartTriple,
     this.onCancelTriple,
   }) : assert(!selectStatus || selectIcon != null),
+       assert(text == null || count == null),
+       _text = text,
        _isThumbsUp = onStartTriple != null;
 
   final Icon icon;
   final Icon? selectIcon;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
-  final String? text;
+  final num? count;
+  final String? _text;
+  String? get text => count == null ? _text : NumUtils.numFormat(count);
   final bool selectStatus;
   final String semanticsLabel;
   final bool expand;
@@ -99,24 +106,17 @@ class ActionItem extends StatelessWidget {
   }
 
   Widget _buildText(ThemeData theme) {
-    final hasText = text != null;
-    final child = Text(
-      hasText ? text! : '-',
-      key: hasText ? ValueKey(text!) : null,
-      style: overlay
-          ? const TextStyle(color: Colors.white, fontSize: 11)
-          : TextStyle(
-              color: selectStatus
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outline,
-              fontSize: theme.textTheme.labelSmall!.fontSize,
-            ),
-    );
-    if (hasText) {
-      return CountTransition(
-        child: child,
-      );
+    final style = overlay
+        ? const TextStyle(color: Colors.white, fontSize: 11)
+        : TextStyle(
+            color: selectStatus
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outline,
+            fontSize: theme.textTheme.labelSmall!.fontSize,
+          );
+    if (count case final value?) {
+      return CountTransition(value: value, label: text!, style: style);
     }
-    return child;
+    return Text(text ?? '-', style: style);
   }
 }
