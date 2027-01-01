@@ -9,11 +9,14 @@ import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 abstract final class EpisodeLayout {
   static const top = 7.0;
   static const single = 112.0;
-  static double fixed(int index, ScrollMetrics position) =>
-      (index * single + top).clamp(
-        position.minScrollExtent,
-        position.maxScrollExtent,
-      );
+  static double fixed(
+    int index,
+    ScrollMetrics position, {
+    double extent = single,
+  }) => (index * extent + top).clamp(
+    position.minScrollExtent,
+    position.maxScrollExtent,
+  );
   static const bottom = 100.0;
   static bool hasParts(BaseEpisodeItem episode) =>
       episode is EpisodeItem && (episode.pages?.length ?? 0) > 1;
@@ -61,6 +64,7 @@ double calcPageItemOffset({
 }
 
 mixin ScrollOffsetMixin<T extends StatefulWidget> on State<T> {
+  double get rowExtent => EpisodeLayout.single;
   int get itemIndex;
   int get itemCount;
   ScrollController get scrollController;
@@ -69,7 +73,9 @@ mixin ScrollOffsetMixin<T extends StatefulWidget> on State<T> {
     if (!mounted || itemIndex < 0 || itemIndex >= itemCount) return;
     final position = scrollController.positions.singleOrNull;
     if (position != null && position.hasContentDimensions) {
-      position.jumpTo(EpisodeLayout.fixed(itemIndex, position));
+      position.jumpTo(
+        EpisodeLayout.fixed(itemIndex, position, extent: rowExtent),
+      );
     }
   }
 }
