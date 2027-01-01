@@ -52,8 +52,8 @@ import 'package:pilinarafuture/pages/video/widgets/video_buttons.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/sleep_timer.dart';
+import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show NativePlayer;

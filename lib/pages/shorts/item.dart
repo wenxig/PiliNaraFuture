@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -14,7 +13,6 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
@@ -27,7 +25,9 @@ import 'package:pilinarafuture/pages/shorts/controller.dart';
 import 'package:pilinarafuture/pages/shorts/interaction.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
+import 'package:pilinarafuture/playback/tracks.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/media.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -36,24 +36,6 @@ import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
-
-/// 播放源。dash 时带音频轨，用项目 pl_player 已验证的 edl:// 合并，
-/// 修掉上一版「dash 回退只有视频轨、可能没声音」的问题。
-class _PlaySource {
-  const _PlaySource(this.video, this.audio);
-  final String video;
-  final String? audio;
-
-  String get url {
-    final a = audio;
-    if (a == null || a.isEmpty) return video;
-    return 'edl://'
-        '!no_chapters;'
-        '%${video.length}%$video;'
-        '!new_stream;!no_chapters;'
-        '%${a.length}%$a';
-  }
-}
 
 /// 单条 Shorts：全屏视频播放 + 互动。
 class ShortsItem extends StatefulWidget {
@@ -229,17 +211,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         referer: HttpString.baseUrl,
       );
       if (_muted) await player.setVolume(0);
-      await player.openMedia(
-        kIsWeb
-            ? Media(
-                source.video,
-                extras: {'audio': ?source.audio},
-              )
-            : Media(
-                source.url,
-                extras: NetworkProxy.mediaOptions(source.video),
-              ),
-      );
+      await player.openMedia(playbackMedia(source));
       if (_player != player || !mounted) return;
       try {
         await player.play();
@@ -289,7 +261,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     }
   }
 
-  Future<_PlaySource?> _fetchTvSource(int cid) async {
+  Future<MediaTracks?> _fetchTvSource(int cid) async {
     try {
       final res = await VideoHttp.tvPlayUrl(
         cid: cid,
@@ -306,7 +278,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     }
   }
 
-  Future<_PlaySource?> _fetchDashSource(int cid) async {
+  Future<MediaTracks?> _fetchDashSource(int cid) async {
     try {
       final res = await VideoHttp.videoUrl(
         bvid: widget.video.bvid,
@@ -324,11 +296,13 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     }
   }
 
-  _PlaySource? _pickSource(PlayUrlModel data) {
+  MediaTracks? _pickSource(PlayUrlModel data) {
     final durl = data.durl;
     if (durl != null && durl.isNotEmpty) {
       final urls = durl.first.playUrls;
-      if (urls.isNotEmpty) return _PlaySource(VideoUtils.getCdnUrl(urls), null);
+      if (urls.isNotEmpty) {
+        return (video: VideoUtils.getCdnUrl(urls), audio: null);
+      }
     }
     final videos = data.dash?.video;
     if (videos != null && videos.isNotEmpty) {
@@ -340,7 +314,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         final aUrls = audios.first.playUrls;
         if (aUrls.isNotEmpty) audio = VideoUtils.getCdnUrl(aUrls);
       }
-      return _PlaySource(VideoUtils.getCdnUrl(vUrls), audio);
+      return (video: VideoUtils.getCdnUrl(vUrls), audio: audio);
     }
     return null;
   }

@@ -30,7 +30,6 @@ import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
         ResponseUrl;
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/video/play/url.dart'
     as http_model
@@ -47,6 +46,7 @@ import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/media.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -448,7 +448,7 @@ class AudioController extends ViewModel
       headers: {'Referer': ?referer},
     );
     await activePlayer.openMedia(
-      Media(url, start: _start, extras: NetworkProxy.mediaOptions(url)),
+      playbackMedia((video: url, audio: null), start: _start),
       play: false,
     );
     if (disposed || !identical(activePlayer, player)) return;

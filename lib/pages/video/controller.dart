@@ -88,9 +88,10 @@ import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/playback/status.dart';
+import 'package:pilinarafuture/playback/tracks.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
@@ -1080,7 +1081,7 @@ class VideoDetailController extends ViewModel
     return null;
   }
 
-  List<({String video, String? audio})> _pgcBackupSources() {
+  List<MediaTracks> _pgcBackupSources() {
     if ((_actualVideoType ?? videoType) != VideoType.pgc ||
         data.dash?.video?.isNotEmpty != true) {
       return const [];
@@ -1089,25 +1090,10 @@ class VideoDetailController extends ViewModel
     final audio = data.dash?.audio?.firstWhereOrNull(
       (item) => item.id == currentAudioQa?.code,
     );
-    final audioCandidates = {
-      if (audioUrl case final url? when url.isNotEmpty) url,
-      ...?audio?.playUrls,
-    };
-    final backups = <({String video, String? audio})>{};
-    for (final video in {videoUrl!, ...firstVideo.playUrls}) {
-      final videoHost = Uri.tryParse(video)?.host;
-      final matchedAudio = audioCandidates.firstWhereOrNull(
-        (url) => Uri.tryParse(url)?.host == videoHost,
-      );
-      final candidate = (video: video, audio: matchedAudio ?? audioUrl);
-      if (candidate != (video: videoUrl!, audio: audioUrl)) {
-        backups.add(candidate);
-      }
-    }
-    for (final audio in audioCandidates) {
-      if (audio != audioUrl) backups.add((video: videoUrl!, audio: audio));
-    }
-    return backups.toList();
+    return (
+      video: videoUrl!,
+      audio: audioUrl,
+    ).backups(firstVideo.playUrls, audio?.playUrls ?? const []);
   }
 
   Future<void> playerInit({
@@ -1463,18 +1449,19 @@ class VideoDetailController extends ViewModel
         if (data.durl case final durl?) {
           // it will cause all files to be opened simultaneously
           if (durl.length > 1) {
-            // TODO: refa
-            final sb = StringBuffer('edl://!no_chapters;');
-            for (var i in durl) {
-              final video = VideoUtils.getCdnUrl(
-                i.playUrls,
-                isBangumi: !isUgc,
-                useThreadRipper: true,
-                totalSize: i.size,
-              );
-              sb.write('%${video.length}%$video,length=${i.length! / 1000};');
-            }
-            videoUrl = sb.toString();
+            videoUrl = concatenateParts(
+              durl.map(
+                (part) => (
+                  url: VideoUtils.getCdnUrl(
+                    part.playUrls,
+                    isBangumi: !isUgc,
+                    useThreadRipper: true,
+                    totalSize: part.size,
+                  ),
+                  milliseconds: part.length,
+                ),
+              ),
+            );
           } else {
             videoUrl = VideoUtils.getCdnUrl(
               durl.single.playUrls,

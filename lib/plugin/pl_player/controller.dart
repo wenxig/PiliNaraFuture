@@ -1,12 +1,12 @@
 import 'dart:async' show Completer, StreamSubscription, Timer, unawaited;
-import 'dart:convert' show ascii, utf8;
+import 'dart:convert' show ascii;
 import 'dart:math' show max, min;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -27,7 +27,6 @@ import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/domain/speed_lock_hint.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
@@ -49,9 +48,9 @@ import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/playback/recovery.dart';
 import 'package:pilinarafuture/playback/session.dart';
+import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/auto_audio_only_state.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/duration.dart';
@@ -60,6 +59,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/media.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
@@ -1613,47 +1613,21 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
     if (!load.current) return;
 
-    final Map<String, String> extras = {
-      ...NetworkProxy.mediaOptions(
-        onlyPlayAudio.value
-            ? dataSource.audioSource ?? dataSource.videoSource
-            : dataSource.videoSource,
-      ),
-      if (dataSource is FileSource)
-        'cache': 'no'
-      else if (isLive)
-        ...liveBuffer
-      else
-        ...buffer,
-      // 直播返回的流可能仍包含视频轨，按当前音频模式选择文件级视频轨。
-      'vid': onlyPlayAudio.value ? 'no' : 'auto',
-      'video-rotate': ?rotate?.toString(),
-    };
-
-    String video = dataSource.videoSource;
-    if (dataSource.audioSource case final audio? when (audio.isNotEmpty)) {
-      if (onlyPlayAudio.value) {
-        video = audio;
-      } else if (kIsWeb) {
-        extras['audio'] = audio;
-      } else {
-        // dely_open need provide length
-        video =
-            ('edl://'
-            '!no_chapters;'
-            // '!delay_open,media_type=video;'
-            '%${isFileSource ? utf8.encode(video).length : video.length}%$video;'
-            '!new_stream;!no_chapters;'
-            // '!delay_open,media_type=audio;'
-            '%${isFileSource ? utf8.encode(audio).length : audio.length}%$audio');
-      }
-    }
-
     assert(!isLive || seekTo == null);
-    final media = Media(
-      video,
+    final media = playbackMedia(
+      dataSource.tracks,
+      audioOnly: onlyPlayAudio.value,
       start: _playbackResume?.pendingTarget ?? seekTo,
-      extras: extras.isEmpty ? null : extras,
+      options: {
+        if (dataSource is FileSource)
+          'cache': 'no'
+        else if (isLive)
+          ...liveBuffer
+        else
+          ...buffer,
+        'vid': onlyPlayAudio.value ? 'no' : 'auto',
+        'video-rotate': ?rotate?.toString(),
+      },
     );
     if (dataSource is NetworkSource && dataSource.backups.isNotEmpty) {
       _lastBackupMedia = media;
@@ -1736,28 +1710,15 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     PlaybackDiagnostics.record(
       '切换备用 CDN · $_backupSourceIndex/${failedSource.backups.length}',
     );
-    final audio = source.audio;
-    final video = source.video;
-    final url = audio == null || audio.isEmpty
-        ? video
-        : onlyPlayAudio.value
-        ? audio
-        : kIsWeb
-        ? video
-        : 'edl://!no_chapters;%${video.length}%$video;'
-              '!new_stream;!no_chapters;%${audio.length}%$audio';
     _switchingBackupSource = true;
     try {
-      final nextMedia = Media(
-        url,
-        start: player.current.isEmpty ? media.start : player.state.position,
-        extras: {
-          ...({...?media.extras}..remove('http-proxy')),
-          ...NetworkProxy.mediaOptions(
-            onlyPlayAudio.value && audio != null ? audio : source.video,
-          ),
-          if (kIsWeb && !onlyPlayAudio.value && audio != null) 'audio': audio,
-        },
+      final nextMedia = playbackMedia(
+        source,
+        start:
+            _playbackResume?.pendingTarget ??
+            (player.current.isEmpty ? media.start : player.state.position),
+        audioOnly: onlyPlayAudio.value,
+        options: media.extras,
       );
       _lastBackupMedia = nextMedia;
       await player.openMedia(nextMedia, play: true);

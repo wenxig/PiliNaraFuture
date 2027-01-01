@@ -1,9 +1,12 @@
-import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:path/path.dart' as path;
+
+import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/playback/tracks.dart';
 
 sealed class DataSource {
   final String videoSource;
   final String? audioSource;
+  MediaTracks get tracks => (video: videoSource, audio: audioSource);
 
   DataSource({
     required this.videoSource,
@@ -12,7 +15,7 @@ sealed class DataSource {
 }
 
 class NetworkSource extends DataSource {
-  final List<({String video, String? audio})> backups;
+  final List<MediaTracks> backups;
 
   NetworkSource({
     required super.videoSource,
