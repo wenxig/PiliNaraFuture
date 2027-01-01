@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:get/get.dart';
 
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
@@ -78,8 +77,8 @@ class _Visit {
   final result = Completer<dynamic>();
 }
 
-class _AppPageRoute extends GetPageRoute<dynamic> {
-  _AppPageRoute({super.settings, super.routeName, super.page});
+class _AppPageRoute extends MotionPageRoute<dynamic> {
+  _AppPageRoute({required super.settings, required super.builder});
 
   bool get _fade => settings is _Entry && (settings as _Entry).fade;
 
@@ -95,13 +94,12 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
         _ => false,
       };
 
-  // GetX 不会为相邻的原生 GetPageRoute 连接底页动画。
   @override
   bool canTransitionTo(TransitionRoute<dynamic> nextRoute) =>
-      (nextRoute is _AppPageRoute && !nextRoute._fade && !_fade) ||
+      !_fade &&
+      !(nextRoute is _AppPageRoute && nextRoute._fade) &&
       super.canTransitionTo(nextRoute);
 
-  // 快照会冻结播放器纹理和跟随路由进度的局部动效。
   @override
   bool get allowSnapshotting =>
       _id != RouteId.videoV &&
@@ -121,6 +119,7 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
     Widget child,
   ) {
     if (_fade) {
+      if (!pageMotionEnabled(context)) return child;
       return FadeTransition(opacity: animation, child: child);
     }
     return super.buildTransitions(
@@ -130,10 +129,6 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
       child,
     );
   }
-
-  @override
-  Duration get transitionDuration =>
-      AppMotion.reduced ? Duration.zero : super.transitionDuration;
 }
 
 /// Keep the platform transition and gesture controller in charge of the page.
@@ -253,8 +248,7 @@ class _Entry extends Page<dynamic> implements AppPageSettings {
     visit.installed = true;
     final route = _AppPageRoute(
       settings: this,
-      routeName: name,
-      page: () {
+      builder: (_) {
         if (failure != null) {
           return RouteFailurePage(message: failure!, retry: retry, home: home!);
         }
@@ -294,7 +288,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
   int _revision = 0;
   late final List<NavigatorObserver> observers;
   @override
-  GlobalKey<NavigatorState> get navigatorKey => Get.key;
+  final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   @override
   RouteInformation get currentConfiguration {
     final current = _pages.lastWhere((p) => p.address != null);

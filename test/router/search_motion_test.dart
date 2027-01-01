@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
 import 'package:pilinarafuture/pages/search/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -34,8 +34,7 @@ void main() {
     );
     configureNavigation(router);
     await t.pumpWidget(
-      GetMaterialApp.router(
-        defaultTransition: Transition.native,
+      MaterialApp.router(
         routerDelegate: router,
         routeInformationParser: const AddressParser(),
       ),
@@ -67,7 +66,7 @@ void main() {
     expect(height(), size.height);
     expect(t.widget<TextField>(field).focusNode!.hasFocus, isTrue);
     expect(find.text('test query'), findsOneWidget);
-    Get.back();
+    router.navigatorKey.currentState!.pop();
     await t.pump();
     await t.pump(route.reverseTransitionDuration ~/ 2);
     expect(height(), inExclusiveRange(0, size.height));

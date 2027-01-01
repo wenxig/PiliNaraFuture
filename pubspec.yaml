@@ -124,10 +124,6 @@ dependencies:
     git:
       url: https://github.com/bggRGjQaUbCoE/font_awesome_flutter.git
       ref: v10.9.0
-  get:
-    git:
-      url: https://github.com/Starfallan/getx.git
-      ref: dev
   hashlib: ^3.0.0
   hive_ce: ^2.24.0
   hooks: ^2.2.0

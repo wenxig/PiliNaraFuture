@@ -1,11 +1,11 @@
 import 'package:flutter/services.dart';
-import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
 import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 
 void main() {
   testWidgets('menu opens once by keyboard and again by pointer', (t) async {
@@ -45,7 +45,7 @@ void main() {
     addTearDown(sheet.dispose);
     bool dirty = true;
     await t.pumpWidget(
-      GetMaterialApp(
+      MaterialApp(
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(

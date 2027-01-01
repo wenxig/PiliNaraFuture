@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/app/pages.dart';
@@ -33,8 +32,7 @@ void main() {
     );
     configureNavigation(router);
     await t.pumpWidget(
-      GetMaterialApp.router(
-        defaultTransition: Transition.native,
+      MaterialApp.router(
         routerDelegate: router,
         routeInformationParser: const AddressParser(),
       ),
@@ -47,7 +45,7 @@ void main() {
     await t.pumpAndSettle();
     final member = route('member');
     expect(root.secondaryAnimation!.value, 1);
-    Get.back();
+    router.navigatorKey.currentState!.pop();
     await t.pump();
     await t.pump(const Duration(milliseconds: 80));
     expect(member.animation!.value, inExclusiveRange(0, 1));
@@ -71,7 +69,7 @@ void main() {
       if (home) {
         router.videoToHome();
       } else {
-        Get.back();
+        router.navigatorKey.currentState!.pop();
       }
       await t.pump();
       await t.pump(const Duration(milliseconds: 100));
@@ -95,7 +93,7 @@ void main() {
     );
     configureNavigation(router);
     await t.pumpWidget(
-      GetMaterialApp.router(
+      MaterialApp.router(
         routerDelegate: router,
         routeInformationParser: const AddressParser(),
       ),
@@ -115,7 +113,7 @@ void main() {
     dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
       disableAnimations: true,
     );
-    Get.back();
+    router.navigatorKey.currentState!.pop();
     await t.pump();
     expect(find.text('member', skipOffstage: false), findsNothing);
     await t.pumpAndSettle();
@@ -381,7 +379,7 @@ void main() {
         },
       )..observers = [];
       await tester.pumpWidget(
-        GetMaterialApp.router(
+        MaterialApp.router(
           routerDelegate: router,
           routeInformationParser: const AddressParser(),
         ),
@@ -427,7 +425,7 @@ void main() {
       configureNavigation(router);
       expect(router.onAddressChanged, isNotNull);
       await tester.pumpWidget(
-        GetMaterialApp.router(
+        MaterialApp.router(
           routerDelegate: router,
           routeInformationParser: const AddressParser(),
         ),

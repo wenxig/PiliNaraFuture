@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
@@ -42,8 +41,7 @@ void main() {
         );
         configureNavigation(router);
         await t.pumpWidget(
-          GetMaterialApp.router(
-            defaultTransition: Transition.native,
+          MaterialApp.router(
             theme: ThemeData(
               pageTransitionsTheme: pageTransitions(
                 style: transition,
@@ -127,7 +125,7 @@ void main() {
                 fail('unhandled page');
             }
           }
-          Get.back();
+          router.navigatorKey.currentState!.pop();
           await t.pump();
           expect(rect(), mid);
           await t.pumpAndSettle();

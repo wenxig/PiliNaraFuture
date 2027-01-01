@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
@@ -265,18 +264,16 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: appTheme,
-    builder: (context, _) => GetMaterialApp.router(
+    builder: (context, _) => MaterialApp.router(
       title: Constants.appName,
       theme: appTheme.lightTheme,
       darkTheme: appTheme.darkTheme,
       themeMode: appTheme.mode,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       locale: appLocale,
-      fallbackLocale: chineseLocale,
       supportedLocales: appLocales,
       routerDelegate: nav,
       routeInformationParser: const AddressParser(),
-      defaultTransition: Transition.native,
       builder: FlutterSmartDialog.init(
         toastBuilder: CustomToast.new,
         loadingBuilder: LoadingWidget.new,

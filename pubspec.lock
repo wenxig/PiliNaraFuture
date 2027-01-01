@@ -962,15 +962,6 @@ packages:
       url: "https://github.com/bggRGjQaUbCoE/font_awesome_flutter.git"
     source: git
     version: "10.9.0"
-  get:
-    dependency: "direct main"
-    description:
-      path: "."
-      ref: dev
-      resolved-ref: f727afba20133d0fe6c6b2f724906095fd16cb91
-      url: "https://github.com/Starfallan/getx.git"
-    source: git
-    version: "4.7.2"
   glob:
     dependency: transitive
     description:
