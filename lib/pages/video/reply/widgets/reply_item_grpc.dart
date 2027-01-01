@@ -16,29 +16,31 @@ import 'package:pilinarafuture/common/widgets/text_ellipsis/text_ellipsis.dart';
 import 'package:pilinarafuture/common/widgets/text_more/text_more.dart';
 import 'package:pilinarafuture/common/widgets/translucent_row.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
 import 'package:pilinarafuture/design/motion/press.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
+import 'package:pilinarafuture/features/replies/application/translation.dart';
+import 'package:pilinarafuture/features/replies/application/tree.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/indent.dart';
 import 'package:pilinarafuture/features/replies/presentation/menu.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/features/replies/presentation/poster.dart';
 import 'package:pilinarafuture/features/sharing/presentation/poster.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, ReplyControl, Content, Url, ReplyControl_VoteOption;
-import 'package:pilinarafuture/grpc/reply.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/avatar_layers.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/pages/video/reply/preview_order.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_action_bar.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_threaded_indent_box.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/zan_grpc.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
@@ -100,7 +102,6 @@ Widget _replyItemLayout({
       colors: colorScheme.isLight ? _colorsLight : _colorsDark,
       divColor: colorScheme.outline.withValues(alpha: 0.08),
       onTapLine: onTapLine,
-      // onTapDot: (i) => debugPrint('onTapDot: $i'),
       onScrollLeft: onScrollLeft,
       child: child,
     );
@@ -389,11 +390,12 @@ class ReplyItemGrpc extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
 
+    // A placeholder is not a second copy of the blocked or deleted comment.
+    if (reason != null) return _buildPlaceholder(context, colorScheme);
     return AiReplyFilter(
+      key: ObjectKey(replyItem),
       sample: ReplySample.grpc(replyItem, upMid: upMid?.toInt()),
-      child: reason != null
-          ? _buildPlaceholder(context, colorScheme)
-          : _buildCommon(context, colorScheme),
+      child: _buildCommon(context, colorScheme),
     );
   }
 
@@ -402,14 +404,16 @@ class ReplyItemGrpc extends StatelessWidget {
       context: context,
       depth: depth,
       needDivider: needDivider,
-      onTap: () {}, // 使InkWell能点着玩
       onTapLine: toggleCollapse,
       onScrollLeft: onScrollLeft,
       content: _replyContentLayout(
         noPad: true,
         header: _buildHeader(context, colorScheme),
         message: TextMore(
-          reason!.desc,
+          tr(switch (reason!) {
+            ReasonType.deleted => 'reply.tree.deleted',
+            ReasonType.blocked => 'reply.tree.blocked',
+          }),
           primary: colorScheme.primary,
           style: TextStyle(
             height: 1.75,
@@ -420,7 +424,6 @@ class ReplyItemGrpc extends StatelessWidget {
         actions: replyActionBarLayout(
           noPad: true,
           leftButtons: [
-            const MarkAiReply(),
             _replyTextButton(
               label: collapsed == 0
                   ? tr(
@@ -442,6 +445,17 @@ class ReplyItemGrpc extends StatelessWidget {
   Widget _buildCommon(BuildContext context, ColorScheme colorScheme) {
     final replyControl = replyItem.replyControl;
     final noPad = replyLevel == 0 || depth >= 0;
+    final translation =
+        replyControl.translationSwitch ==
+                .TRANSLATION_SWITCH_SHOW_TRANSLATION ||
+            replyItem.hasTranslatedContent()
+        ? replyTranslations.forRow(replyItem)
+        : null;
+
+    Widget message(Content content) =>
+        _buildMessageWidget(context, colorScheme, replyControl, content);
+    late final original = message(replyItem.content);
+
     return _replyItemLayout(
       context: context,
       depth: depth,
@@ -456,11 +470,31 @@ class ReplyItemGrpc extends StatelessWidget {
         voteOption: replyControl.hasVoteOption()
             ? _buildVoteOption(colorScheme, replyControl.voteOption)
             : null,
-        message: _buildMessageWidget(context, colorScheme, replyControl),
+        message: translation == null
+            ? original
+            : ListenableBuilder(
+                listenable: translation,
+                builder: (_, _) => MotionSize(
+                  alignment: Alignment.topLeft,
+                  child: !translation.changed
+                      ? message(translation.content)
+                      : EntryFade(
+                          key: ValueKey(translation.showing),
+                          duration: AppMotion.feedback,
+                          child: message(translation.content),
+                        ),
+                ),
+              ),
         pictures: _buildPictures(),
         actions: replyLevel == 0
             ? const Align(alignment: Alignment.centerLeft, child: MarkAiReply())
-            : _buttonAction(context, colorScheme, replyControl, noPad),
+            : _buttonAction(
+                context,
+                colorScheme,
+                replyControl,
+                noPad,
+                translation,
+              ),
         subReplies: replyLevel == 1 && replyItem.count > Int64.ZERO
             ? _replyItemRow(context, colorScheme, replyItem.replies)
             : null,
@@ -609,6 +643,7 @@ class ReplyItemGrpc extends StatelessWidget {
     BuildContext context,
     ColorScheme colorScheme,
     ReplyControl replyControl,
+    Content content,
   ) {
     return TextMore.rich(
       primary: colorScheme.primary,
@@ -633,9 +668,7 @@ class ReplyItemGrpc extends StatelessWidget {
           _buildMessage(
             context,
             colorScheme,
-            replyControl.showTranslation
-                ? replyItem.translatedContent
-                : replyItem.content,
+            content,
             replyControl,
           ),
         ],
@@ -663,64 +696,46 @@ class ReplyItemGrpc extends StatelessWidget {
   Widget _buildTranslateBtn(
     BuildContext context,
     ColorScheme colorScheme,
-    ReplyControl replyControl,
+    ReplyTranslation translation,
     TextStyle textStyle,
-  ) {
-    late bool isProcessing = false;
-    final color = replyControl.showTranslation
-        ? colorScheme.primary
-        : colorScheme.onSurfaceVariant;
-    return _replyTextButton(
-      label: replyControl.showTranslation
-          ? tr('pages.video.reply.widgets.reply_item_grpc.label_354b28c8')
-          : tr('pages.video.reply.widgets.reply_item_grpc.label_a52a0833'),
-      icon: Icon(Icons.translate, size: 16, color: color),
-      textStyle: textStyle.copyWith(color: color),
-      onPressed: () async {
-        if (replyControl.showTranslation) {
-          replyControl.showTranslation = false;
-          (context as Element).markNeedsBuild();
-        } else {
-          if (isProcessing) return;
-          if (replyItem.hasTranslatedContent()) {
-            replyControl.showTranslation = true;
-            (context as Element).markNeedsBuild();
-            return;
-          }
-          isProcessing = true;
-          final res = await ReplyGrpc.translateReply(
-            type: replyItem.type,
-            oid: replyItem.oid,
-            rpid: replyItem.id,
-          );
-          if (res case Success(:final response)) {
-            final item = response.translatedReplies[replyItem.id];
-            if (item != null && item.hasTranslatedContent()) {
-              replyControl.showTranslation = true;
-              replyItem.translatedContent = item.translatedContent;
-              if (context.mounted) {
-                (context as Element).markNeedsBuild();
-              }
-            } else {
-              SmartDialog.showToast(
-                tr(
-                  'pages.video.reply.widgets.reply_item_grpc.showtoast_0d88845c',
-                ),
-              );
-            }
-          } else if (res case Failure(:final errMsg)) {
-            SmartDialog.showToast(
-              tr(
-                'pages.video.reply.widgets.reply_item_grpc.showtoast_bb39e88f',
-                [errMsg],
-              ),
-            );
-          }
-          isProcessing = false;
-        }
-      },
-    );
-  }
+  ) => ListenableBuilder(
+    listenable: translation,
+    builder: (context, _) {
+      final color = translation.showing
+          ? colorScheme.primary
+          : colorScheme.onSurfaceVariant;
+      return _replyTextButton(
+        label: translation.showing
+            ? tr('pages.video.reply.widgets.reply_item_grpc.label_354b28c8')
+            : tr('pages.video.reply.widgets.reply_item_grpc.label_a52a0833'),
+        icon: AnimatedSwitcher(
+          duration: AppMotion.duration(context, AppMotion.feedback),
+          child: Icon(
+            translation.busy ? Icons.hourglass_top : Icons.translate,
+            key: ValueKey(translation.busy),
+            size: 16,
+            color: color,
+          ),
+        ),
+        textStyle: textStyle.copyWith(color: color),
+        onPressed: translation.busy
+            ? null
+            : () => translation.toggle((error) {
+                if (!context.mounted) return;
+                SmartDialog.showToast(
+                  error == null
+                      ? tr(
+                          'pages.video.reply.widgets.reply_item_grpc.showtoast_0d88845c',
+                        )
+                      : tr(
+                          'pages.video.reply.widgets.reply_item_grpc.showtoast_bb39e88f',
+                          [error.errMsg ?? tr('http.response.invalid')],
+                        ),
+                );
+              }),
+      );
+    },
+  );
 
   TextStyle _getActionStyle(ColorScheme colorScheme) => TextStyle(
     height: 1,
@@ -734,6 +749,7 @@ class ReplyItemGrpc extends StatelessWidget {
     ColorScheme colorScheme,
     ReplyControl replyControl,
     bool noPad,
+    ReplyTranslation? translation,
   ) {
     final textStyle = _getActionStyle(colorScheme);
 
@@ -784,7 +800,7 @@ class ReplyItemGrpc extends StatelessWidget {
           ),
         if (replyControl.translationSwitch ==
             .TRANSLATION_SWITCH_SHOW_TRANSLATION)
-          _buildTranslateBtn(context, colorScheme, replyControl, textStyle)
+          _buildTranslateBtn(context, colorScheme, translation!, textStyle)
         else if (replyControl.cardLabels.isNotEmpty)
           ReplyActionLabels(
             control: replyControl,
@@ -835,6 +851,7 @@ class ReplyItemGrpc extends StatelessWidget {
 
     void showMore() => _showMore(context, child: childReply);
     return AiReplyFilter(
+      key: ObjectKey(childReply),
       sample: ReplySample.grpc(childReply, upMid: upMid?.toInt()),
       child: Row(
         children: [

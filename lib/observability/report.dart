@@ -51,6 +51,7 @@ enum Operation {
   chatFirstDelta,
   liveConnect,
   liveMessages,
+  commentTree,
   commentFilter,
   commentQueue,
   commentSender,

@@ -19,6 +19,7 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/features/replies/application/rows.dart';
+import 'package:pilinarafuture/features/replies/application/tree.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/features/replies/presentation/reveal.dart';
@@ -30,7 +31,6 @@ import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -84,6 +84,13 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_branch != null &&
+        (MediaQuery.disableAnimationsOf(context) ||
+            !TickerMode.valuesOf(context).enabled)) {
+      _branchMotion.stop();
+      _branch = null;
+      _outgoing = const [];
+    }
     final primary = PrimaryScrollController.maybeOf(context);
     _scroll = primary is ExtendedNestedScrollController
         ? primary
@@ -369,20 +376,23 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
   List<ReplyTreeNode> _outgoing = const [];
 
   void _toggleBranch(ReplyTree tree, int index) {
+    if (index < 0 ||
+        index >= tree.length ||
+        !identical(tree, controller.replyTree.peek())) {
+      return;
+    }
     final parent = tree[index];
+    if (parent.isLeaf) return;
     final open = parent.collapsed != 0;
-    final reduced = MediaQuery.disableAnimationsOf(context);
+    final reduced =
+        MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled;
     if (!identical(_branch, parent) || reduced) {
       _branchMotion.value = open ? 0 : 1;
     }
     _branch = reduced ? null : parent;
     _branchIndex = index;
-    _outgoing = open || reduced
-        ? const []
-        : tree
-              .skip(index + 1)
-              .takeWhile((row) => row.depth > parent.depth)
-              .toList();
+    _outgoing = open || reduced ? const [] : tree.visibleDescendants(index);
     final before = tree.length;
     controller.toggleCollapseTree(index);
     _branchLength = (tree.length - before).abs();
@@ -463,7 +473,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 depth: node.depth,
                 reason: node.reason,
                 onReply: (reply) =>
-                    controller.onReplyByTreeNode(context, index, reply),
+                    controller.onReply(context, reply, index: index),
                 onDelete: controller.onRemove,
                 collapsed: node.collapsed,
                 toggleCollapse: node.isLeaf

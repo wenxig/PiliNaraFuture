@@ -1,5 +1,37 @@
+import 'dart:collection';
+
+import 'package:fixnum/fixnum.dart';
+
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
+
+/// A single pagination generation. Keep accepted IDs even after a confirmed
+/// deletion so an older overlapping page cannot resurrect the row. Zero IDs
+/// represent distinct unsaved rows and have no identity across responses.
+final class ReplyPageIndex {
+  final _ids = HashSet<Int64>();
+  final _offsets = <String>{};
+  String? _next;
+  String? get next => _next;
+
+  bool accept(ReplyInfo row) => row.id.isZero || _ids.add(row.id);
+
+  void filter(List<ReplyInfo> rows, {required bool refresh}) {
+    if (refresh) reset();
+    rows.retainWhere(accept);
+  }
+
+  bool advance(String offset) {
+    _next = offset;
+    return offset.isNotEmpty && _offsets.add(offset);
+  }
+
+  void reset() {
+    _next = null;
+    _offsets.clear();
+    _ids.clear();
+  }
+}
 
 /// Protobuf equality walks the whole message. Match the precise subject and
 /// reply ID, preserving identity-only semantics for local rows without an ID.

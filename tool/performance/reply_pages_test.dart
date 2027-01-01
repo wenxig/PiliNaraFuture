@@ -1,14 +1,13 @@
-import 'dart:collection';
 import 'dart:convert';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/tree.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
 
 void main() {
   test('deduplicate 250 overlapping pages and project a large thread', () {
@@ -58,7 +57,6 @@ void main() {
         data: rows,
         rootId: Int64.ONE,
         removed: {},
-        seen: HashSet<Int64>.of(rows.map((row) => row.id)),
       );
       tree.add(clock.elapsedMicroseconds);
       expect(branch, hasLength(total));

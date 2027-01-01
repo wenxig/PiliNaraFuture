@@ -87,8 +87,8 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
   final _drafts = ReplyDrafts<RichTextItem>();
 
   Int64? upMid;
-  String? nextOffset;
-  final _seenOffsets = <String>{};
+  final _index = ReplyPageIndex();
+  String? get nextOffset => _index.next;
   final paginationError = signal<Failure?>(null);
 
   @override
@@ -159,20 +159,21 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
     return false;
   }
 
-  void deduplicateReplies(List<ReplyInfo> replies, {required bool isRefresh}) {
-    final seen = <Int64>{
-      if (!isRefresh)
-        for (final row in loadingState.value.dataOrNull ?? const <ReplyInfo>[])
-          row.id,
-    };
-    replies.removeWhere((row) => row.id != Int64.ZERO && !seen.add(row.id));
+  void deduplicateReplies(List<ReplyInfo> replies, {required bool isRefresh}) =>
+      _index.filter(replies, refresh: isRefresh);
+
+  bool acceptPosted(ReplyInfo row) {
+    if (!_index.accept(row)) return false;
+    _incrementCount();
+    return true;
+  }
+
+  void _incrementCount() {
+    if (count.peek() >= 0) count.value++;
   }
 
   void handlePagination({required CursorReply cursor, required String offset}) {
-    if (cursor.isEnd || offset.isEmpty || !_seenOffsets.add(offset)) {
-      isEnd = true;
-    }
-    nextOffset = offset;
+    if (!_index.advance(offset) || cursor.isEnd) isEnd = true;
   }
 
   void handleSubjectControl(SubjectControl control) {
@@ -183,8 +184,7 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
   @override
   Future<void> onRefresh() {
     paginationError.value = null;
-    _seenOffsets.clear();
-    nextOffset = null;
+    _index.reset();
     subjectControl = null;
     return super.onRefresh();
   }
@@ -267,7 +267,6 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
     if (posted == null) return null;
     draft.discard();
     if (disposed || (origin != null && !origin.active())) return null;
-    count.value += 1;
     if (enableCommAntifraud && navigator.mounted) {
       onCheckReply(navigator, posted, isManual: false);
     }
@@ -291,14 +290,16 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
     if (posted == null || disposed) return;
     final rows = loadingState.peek().dataOrNull;
     if (rows == null) {
-      loadingState.value = Success([posted]);
+      if (acceptPosted(posted)) loadingState.value = Success([posted]);
       return;
     }
     if (oid != null) {
+      if (!acceptPosted(posted)) return;
       rows.insert(hasUpTop && rows.isNotEmpty ? 1 : 0, posted);
     } else {
       final current = rows.firstWhereOrNull((row) => row.id == replyItem!.id);
-      if (current == null) return;
+      if (current == null || replyIndex(current.replies, posted) >= 0) return;
+      _incrementCount();
       current
         ..count += 1
         ..replies.add(posted);

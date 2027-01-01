@@ -6,15 +6,17 @@ import 'package:flutter/widgets.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/replies/application/lists.dart';
+import 'package:pilinarafuture/features/replies/application/rows.dart';
 import 'package:pilinarafuture/features/replies/application/traversal.dart';
+import 'package:pilinarafuture/features/replies/application/tree.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -153,11 +155,15 @@ class VideoReplyReplyController extends ReplyController<ThreadPage>
         case final replyInfo?) {
       final rows = loadingState.peek().dataOrNull;
       if (rows == null || disposed) return;
-      final current = index == -1
-          ? -1
-          : rows.indexWhere((row) => row.id == replyItem.id);
+      final current = index == -1 ? -1 : replyIndex(rows, replyItem);
       if (index != -1 && current < 0) return;
+      if (!acceptPosted(replyInfo)) return;
+      final parent = current < 0 ? null : rows[current];
       rows.insert(current + 1, replyInfo);
+      if (replyTree.peek() case final tree?) {
+        tree.insert(replyInfo, parent: parent);
+        replyTree.notifyMutation();
+      }
       loadingState.notifyMutation();
     }
   }
@@ -217,15 +223,15 @@ class VideoReplyReplyController extends ReplyController<ThreadPage>
   void buildTree() {
     final data = loadingState.peek().dataOrNull;
     if (disposed || data == null || data.isEmpty) return;
-    final seen = HashSet<Int64>();
-    data.retainWhere((i) => seen.add(i.id));
     showReplyTree = true;
-    replyTree.value = ReplyTree.build(
-      data: data,
-      seen: seen,
-      rootId: firstFloor.peek()?.id ?? data.first.root,
-      removed: removedReply,
-      foldDepth: Pref.foldDepth,
+    replyTree.value = appPerformance.measureSync(
+      .commentTree,
+      () => ReplyTree.build(
+        data: data,
+        rootId: firstFloor.peek()?.id ?? rpid,
+        removed: removedReply,
+        foldDepth: Pref.foldDepth,
+      ),
     );
   }
 
@@ -233,28 +239,6 @@ class VideoReplyReplyController extends ReplyController<ThreadPage>
     replyTree
       ..peek()!.toggleCollapse(index)
       ..notifyMutation();
-  }
-
-  Future<void> onReplyByTreeNode(
-    BuildContext context,
-    int index,
-    ReplyInfo replyItem,
-  ) async {
-    final tree = replyTree.peek();
-    if (tree == null || index < 0 || index >= tree.length) return;
-    final node = tree[index];
-    if (!identical(node.reply, replyItem)) return;
-    if (await composeReply(context, replyItem, replyType: replyType)
-        case final replyInfo?) {
-      if (disposed || !identical(tree, replyTree.peek())) return;
-      final data = loadingState.peek().dataOrNull;
-      final sourceIndex = data?.reverseIdentityIndexOf(replyItem) ?? -1;
-      final current = tree.reverseIdentityIndexOf(node);
-      if (sourceIndex < 0 || current < 0) return;
-      tree.appendLeaf(replyInfo, current);
-      data!.insert(sourceIndex + 1, replyInfo);
-      replyTree.notifyMutation();
-    }
   }
 
   @override

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
+import 'package:pilinarafuture/features/replies/application/tree.dart';
 import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo;
@@ -15,7 +15,6 @@ import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 
 class _Controller extends MainReplyController {
@@ -186,7 +185,7 @@ void main() {
     final rows = [row(2, 1), row(3, 2), row(4, 3), row(5, 2)];
     final tree = ReplyTree.build(
       data: rows,
-      seen: HashSet<Int64>.of(rows.map((r) => r.id)),
+
       rootId: Int64.ONE,
       removed: {},
     );
@@ -297,6 +296,38 @@ void main() {
     await controller.onLoadMore();
     expect(controller.paginationError.peek(), isNull);
     expect(controller.nextOffset, 'third');
+  });
+  test('新发评论与翻页回执去重，已删除项直到刷新前不重新出现，本地零 ID 保留', () async {
+    final controller = _Controller();
+    ReplyInfo row(int id) => ReplyInfo(id: Int64(id));
+    final first = row(5);
+    controller.result = MainListReply(replies: [first])
+      ..ensureSubjectControl().count = Int64(8)
+      ..ensurePaginationReply().nextOffset = 'second';
+    await controller.queryData();
+    final posted = row(7);
+    expect(controller.acceptPosted(posted), isTrue);
+    controller.loadingState.peek().data!.add(posted);
+    expect(controller.acceptPosted(row(7)), isFalse);
+    expect(controller.count.peek(), 9);
+    controller
+      ..onRemove(first, null)
+      ..result =
+          (MainListReply(
+              replies: [row(0), row(5), row(0), row(7), row(8)],
+            )
+            ..ensureSubjectControl().count = Int64(8)
+            ..ensurePaginationReply().nextOffset = 'third');
+    await controller.onLoadMore();
+    expect(controller.loadingState.peek().data!.map((i) => i.id.toInt()), [
+      7,
+      0,
+      0,
+      8,
+    ]);
+    controller.result = MainListReply(replies: [row(5)]);
+    await controller.onRefresh();
+    expect(controller.loadingState.peek().data!.single.id, Int64(5));
   });
   test('置顶、页内和跨页重复保留首次出现的评论，重复页后可以继续加载和刷新', () async {
     final controller = _Controller();

@@ -14,6 +14,7 @@ class HandleDrag extends StatefulWidget {
     required this.onCancel,
     required this.child,
     this.touchSlop,
+    this.trackpad = false,
   });
   final Axis axis;
   final bool Function(Offset position) accept;
@@ -22,6 +23,7 @@ class HandleDrag extends StatefulWidget {
   final ValueChanged<double> onEnd;
   final VoidCallback onCancel;
   final double? touchSlop;
+  final bool trackpad;
   final Widget child;
 
   @override
@@ -64,21 +66,25 @@ class _HandleDragState extends State<HandleDrag> {
     }
   }
 
-  void _down(PointerDownEvent event) {
+  void _down(PointerEvent event) {
     if (_pointer != null) {
       _cancel();
       return;
     }
-    if (event.buttons != kPrimaryButton ||
+    if (event is PointerDownEvent && event.buttons != kPrimaryButton ||
         !widget.accept(event.localPosition)) {
       return;
     }
     _pointer = event.pointer;
-    (_recognizer ??= _create())
+    final recognizer = (_recognizer ??= _create())
       ..gestureSettings = widget.touchSlop == null
           ? MediaQuery.gestureSettingsOf(context)
-          : DeviceGestureSettings(touchSlop: widget.touchSlop)
-      ..addPointer(event);
+          : DeviceGestureSettings(touchSlop: widget.touchSlop);
+    if (event is PointerPanZoomStartEvent) {
+      recognizer.addPointerPanZoom(event);
+    } else if (event is PointerDownEvent) {
+      recognizer.addPointer(event);
+    }
   }
 
   void _cancel() {
@@ -100,6 +106,7 @@ class _HandleDragState extends State<HandleDrag> {
   Widget build(BuildContext context) => Listener(
     behavior: HitTestBehavior.translucent,
     onPointerDown: _down,
+    onPointerPanZoomStart: widget.trackpad ? _down : null,
     onPointerCancel: (event) {
       if (event.pointer == _pointer) _cancel();
     },
