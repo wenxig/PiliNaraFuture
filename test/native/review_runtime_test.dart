@@ -4,13 +4,110 @@ import 'package:anti_deepseek/anti_deepseek.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/features/replies/application/model_library.dart';
+import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/data/worker.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 
+import '../support/model_source.dart';
 import '../support/review_models.dart';
 
 void main() {
+  if (Platform.environment['PILI_MODEL_CANDIDATES'] case final input?) {
+    test('real compact updates retain username handling and survive incompatible updates and restart', () async {
+      final root = await Directory.systemTemp.createTemp('pili_candidate');
+      addTearDown(() => root.delete(recursive: true));
+      final installed = await installReviewFixtures(root);
+      final source = FakeModelSource();
+      final store = ModelStore(
+        Directory.fromUri(root.uri.resolve('anti-deepseek/')),
+      );
+      final worker = ReplyInferenceWorker();
+      addTearDown(worker.close);
+      Future<ModelLibrary> open() async {
+        final library = ModelLibrary(
+          store: store,
+          source: source,
+          validate: ReplyInferenceWorker.validate,
+          onChange: (_) => worker.reset(),
+        );
+        addTearDown(library.close);
+        await library.open();
+        return library;
+      }
+
+      var library = await open();
+      final original = library.installed(.text)!;
+      expect(original.package.tag, 'v1.3.0');
+      Future<num> score(String name) async {
+        final result = await worker.predict(
+          models: library.snapshot(),
+          sender: name,
+          username: name,
+          text: '这段镜头的光影很漂亮。期待下次更新！',
+        );
+        expect(result['username']?['label'], isA<String>());
+        final text = result['text']!;
+        expect(text['threshold'], isA<num>());
+        expect(text['likeDeepSeek'], isA<bool>());
+        return text['score'] as num;
+      }
+
+      const first = '蓝色小鱼';
+      const second = '路过的观众';
+      expect(await score(first), await score(second));
+      var previous = original;
+      for (final (index, asset) in [
+        ModelAsset.compact,
+        ModelAsset.named,
+      ].indexed) {
+        final candidate = File.fromUri(
+          Directory(input).uri.resolve(asset.filename),
+        );
+        source
+          ..tag = 'v2.0.$index'
+          ..files = {asset: await candidate.readAsBytes()};
+        await library.refresh();
+        expect(library.updateAvailable(.text), isTrue);
+        await library.install(.text);
+        expect(library.issue(.text), isNull);
+        final current = library.installed(.text)!;
+        expect(current.package.graph.asset, asset);
+        expect(current.package.tag, source.tag);
+        expect(
+          library.installed(.username)?.graph,
+          installed[ReviewStage.username]?.graph,
+        );
+        expect(File(previous.graph).existsSync(), isFalse);
+        final a = await score(first);
+        final b = await score(second);
+        expect(a.isFinite && b.isFinite, isTrue);
+        expect(a == b, asset == .compact);
+        previous = current;
+      }
+      final good = await score(first);
+      // A valid checksum and a valid ONNX graph do not guarantee that the
+      // graph implements the classifier indicated by its release filename.
+      source
+        ..tag = 'v2.0.2'
+        ..files = {
+          .named: await File(installed[ReviewStage.username]!.graph)
+              .readAsBytes(),
+        };
+      await library.refresh();
+      await library.install(.text);
+      expect(library.issue(.text), ModelIssue.incompatible);
+      expect(library.installed(.text)!.graph, previous.graph);
+      expect(await score(first), good);
+      await library.close();
+      await worker.reset();
+      library = await open();
+      expect(library.installed(.text)!.graph, previous.graph);
+      expect(await score(first), good);
+    }, timeout: const Timeout(Duration(minutes: 4)));
+  }
+
   test(
     'the application asset manifest does not contain review weights',
     () async {

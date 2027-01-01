@@ -30,6 +30,8 @@
 
 指定环境变量 `PILI_MODEL_TEST_DIR` 为已准备好的目录即可只使用本地权重，缺失或损坏时直接失败。启用 `PILI_MODEL_TEST_AVATAR=1` 还要准备 `image-clip-encoder.onnx` 和 [classifier.npz](https://github.com/wenxig/anti-deepseek/blob/f91a463a9d8325f9560ae48da23bfb87a872b398/inference/image/classifier.npz)。未指定目录时，同一测试辅助程序会额外下载约 85 MiB。应用启动时不会使用测试缓存。
 
+如果在本地另有未发布的 `compact.onnx` 和 `compact-username.onnx`，可将 `PILI_MODEL_CANDIDATES` 指向这两份文件所在的目录，再运行 `./tool/test.sh --no-pub test/native/review_runtime_test.dart`。它会在临时目录模拟从 v1.3.0 到两份新权重的连续更新，使用真实 Rust 运行时验证昵称输入，最后送入一份散列正确但用途错误的文件，检查拒绝激活和重新打开后的结果。测试版本号仅在进程内生成，不查询线上版本，也不修改真实应用目录。
+
 ## 本机实测
 
 2027-01-01，Intel Mac，4 个物理核心，8 GB 内存。使用项目固定的 Flutter 3.50.2，本地依赖和原生构建缓存已预热。模拟器处于空闲状态，未清数据。时间从启动入口到进程退出，包含编译和测试文件加载。
