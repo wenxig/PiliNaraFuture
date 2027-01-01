@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:pilinarafuture/domain/in_flight.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/video/domain/episode_path.dart';
 import 'package:pilinarafuture/http/transport/request_slot.dart';
 import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/models_new/media_list/media_list.dart';
@@ -65,6 +66,7 @@ final class MediaQueue {
   bool _end = false;
   bool _start = false;
   bool _closed = false;
+  int _revision = 0;
   bool _anchored = true;
   MediaRows _items = const [];
   late final _window = signal(_snapshot());
@@ -93,6 +95,36 @@ final class MediaQueue {
 
   Future<void> next() => _load(earlier: false);
   Future<void> previous() => _load(earlier: true);
+
+  /// Join a prefetch, then re-evaluate against the published window.
+  /// Only committed page advances can lead to another read. A failed
+  /// request, stalled cursor or superseded selection must never spin.
+  Future<EpisodeMove> atEdge({
+    required bool forward,
+    required bool Function() active,
+    required EpisodeMove Function() select,
+  }) async {
+    final revision = _revision;
+    final session = account();
+    bool valid() =>
+        !_closed &&
+        revision == _revision &&
+        identical(session, account()) &&
+        active();
+    while (valid() && !_reload.busy) {
+      final page = _page;
+      final edge = forward ? _items.lastOrNull : _items.firstOrNull;
+      await _load(earlier: !forward);
+      if (!valid()) break;
+      final move = select();
+      if (move != EpisodeEdge.readPage) return move;
+      if (page == _page &&
+          identical(edge, forward ? _items.lastOrNull : _items.firstOrNull)) {
+        break;
+      }
+    }
+    return EpisodeEdge.stop;
+  }
 
   Future<void> _load({required bool earlier}) {
     if (_closed || _reload.busy || !(earlier ? _hasPrevious : _hasNext)) {
@@ -129,7 +161,7 @@ final class MediaQueue {
         // Shuffle numbers can refer to an empty/deleted page; keep
         // known later pages reachable. A stalled cursor cannot advance.
         if (!_known && (fresh.isEmpty || page.length < pageSize)) _end = true;
-      } else if (fresh.isEmpty && _items.isNotEmpty) {
+      } else if (fresh.isEmpty) {
         if (earlier) {
           _start = true;
         } else {
@@ -187,6 +219,7 @@ final class MediaQueue {
   }) {
     if (_closed) return Future.value();
     final owner = account();
+    _revision++;
     final order = (_pending ?? _order).next;
     final numbers = order.isShuffle ? _numbers() : <int>[];
     _before.invalidate();
@@ -223,7 +256,7 @@ final class MediaQueue {
         _order = order;
         _pending = null;
         _publish();
-        final first = _items.where((item) => item.cid != null).firstOrNull;
+        final first = _items.where((item) => item.playable).firstOrNull;
         if (first != null && attempt.current && active()) play(first);
       } finally {
         if (attempt.current && _pending != null) {

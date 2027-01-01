@@ -138,7 +138,7 @@ final class EpisodePath {
   bool _playable(BaseEpisodeItem item) =>
       item.cid != null &&
       item.cid != cid &&
-      (item is! MediaListItemModel || item.type == null || item.type == 2);
+      (item is! MediaListItemModel || item.playable);
 
   T? _from<T extends BaseEpisodeItem>(List<T> items, int start, int step) {
     for (var i = start; i >= 0 && i < items.length; i += step) {

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/video/application/media_queue.dart';
+import 'package:pilinarafuture/features/video/domain/episode_path.dart';
 import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/models_new/media_list/media_list.dart';
 import 'package:pilinarafuture/models_new/media_list/page.dart';
@@ -114,6 +115,66 @@ void main() {
   }
 
   bool active() => true;
+
+  EpisodeMove select() {
+    final view = queue.window.peek();
+    final index = view.items.indexWhere((e) => e.bvid == 'v4');
+    if (index >= 0) {
+      for (final item in view.items.skip(index + 1)) {
+        if (item.playable) return PlayEpisode(item);
+      }
+    }
+    return view.hasNext ? EpisodeEdge.readPage : EpisodeEdge.stop;
+  }
+
+  test('selection joins prefetch and crosses a page containing only non-video rows', () async {
+    await start();
+    final reading = queue.next();
+    final pending = queue.atEdge(forward: true, active: active, select: select);
+    expect(calls, hasLength(2));
+    calls[1].$2.complete(Success([item(5)..type = 24]));
+    await reading;
+    expect(calls, hasLength(3));
+    expect(calls[2].$1.anchor, 5);
+    calls[2].$2.complete(Success([item(5)..type = 24, ...rows(6, 2)]));
+    final move = await pending;
+    expect((move as PlayEpisode).item.aid, 6);
+    expect(calls, hasLength(3));
+  });
+  test(
+    'failed pagination never wraps, retries, or plays on an abandoned intent',
+    () async {
+      await start();
+      final pending = queue.atEdge(
+        forward: true,
+        active: active,
+        select: select,
+      );
+      calls.last.$2.complete(const Failure('offline'));
+      expect(await pending, EpisodeEdge.stop);
+      expect(calls, hasLength(2));
+      expect(failures, hasLength(1));
+      var current = true;
+      final retry = queue.atEdge(
+        forward: true,
+        active: () => current,
+        select: select,
+      );
+      current = false;
+      page(4, 4);
+      expect(await retry, EpisodeEdge.stop);
+      expect(select(), isA<PlayEpisode>());
+    },
+  );
+  test('a cursor that returns only its old anchor is exhausted once', () async {
+    await start();
+    final pending = queue.atEdge(forward: true, active: active, select: select);
+    page(4, 1);
+    expect(await pending, EpisodeEdge.stop);
+    expect(calls, hasLength(2));
+    expect(queue.window.peek().hasNext, isFalse);
+  });
+
   void play(MediaListItemModel first) => plays.add(first.aid!);
   Future<void> rotate() => queue.rotate(active: active, play: play);
   test('both cursors stay attached to their own edges and repeated boundary items do not duplicate', () async {

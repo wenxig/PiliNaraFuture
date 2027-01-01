@@ -11,6 +11,7 @@ class MediaListItemModel extends BaseEpisodeItem {
   int? duration;
   List<Page>? pages;
   int? type;
+  bool get playable => cid != null && (type == null || type == 2);
   Owner? upper;
   @override
   int? get cid => pages?.firstOrNull?.id;
