@@ -1,21 +1,17 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/skeleton/msg_feed_sys_msg_.dart';
-import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/list_tile.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/messages/data/notices.dart';
+import 'package:pilinarafuture/features/messages/presentation/notice_list.dart';
+import 'package:pilinarafuture/features/messages/presentation/notices.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msg_sys/data.dart';
-import 'package:pilinarafuture/pages/msg_feed_top/sys_msg/controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
-import 'package:pilinarafuture/presentation/load_view.dart';
-import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
@@ -28,7 +24,7 @@ class SysMsgPage extends StatefulWidget {
 }
 
 class _SysMsgPageState extends State<SysMsgPage> with ModelOwner {
-  late final _sysMsgController = own(SysMsgController());
+  late final _controller = own(NoticeController(Notifications.system()));
 
   static final RegExp _urlRegExp = RegExp(
     r'#\{([^}]*)\}\{([^}]*)\}|https?:\/\/[^\s/\$.?#].[^\s]*|www\.[^\s/\$.?#].[^\s]*|【(.*?)】|（(\d+)）',
@@ -41,113 +37,65 @@ class _SysMsgPageState extends State<SysMsgPage> with ModelOwner {
       appBar: AppBar(
         title: Text(tr('pages.msg_feed_top.sys_msg.view.text_94b7513e')),
       ),
-      body: AppRefresh(
-        onRefresh: _sysMsgController.onRefresh,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverPadding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
-              ),
-              sliver: LoadView.sliver(
-                source: _sysMsgController.loadingState,
-                builder: (_, state) => _buildBody(theme, state),
-              ),
-            ),
-          ],
-        ),
+      body: NoticeList(
+        controller: _controller,
+        itemBuilder: (context, item) => _buildItem(context, theme, item),
+        system: true,
       ),
     );
   }
 
-  Widget _buildBody(
-    ThemeData theme,
-    LoadingState<List<MsgSysItem>?> loadingState,
-  ) {
-    switch (loadingState) {
-      case Loading():
-        return const SliverSafeArea(
-          top: false,
-          bottom: false,
-          sliver: SliverPrototypeExtentList(
-            prototypeItem: MsgFeedSysMsgSkeleton(),
-            delegate: SliverSingleChildDelegate(
-              count: 12,
-              child: MsgFeedSysMsgSkeleton(),
+  Widget _buildItem(BuildContext context, ThemeData theme, MsgSysItem item) {
+    void onLongPress() => showConfirmDialog(
+      context: context,
+      title: Text(
+        tr('pages.msg_feed_top.sys_msg.view.text_a05abc4a'),
+      ),
+      onConfirm: () => _controller.onRemove(item.id),
+    );
+    return AppListTile(
+      safeArea: true,
+      onLongPress: onLongPress,
+      onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
+      title: Text(
+        "${item.title}",
+        style: theme.textTheme.titleMedium,
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 4),
+          LinkBuilder(
+            linkOwner: item,
+            builder: (context, links) => Text.rich(
+              _buildContent(theme, item.content ?? '', links),
+              style: TextStyle(
+                fontSize: 14,
+                color: theme.colorScheme.onSurface.withValues(
+                  alpha: 0.85,
+                ),
+              ),
             ),
           ),
-        );
-      case Success(:final response):
-        if (response != null && response.isNotEmpty) {
-          final divider = Divider(
-            indent: 72,
-            endIndent: 20,
-            height: 6,
-            color: Colors.grey.withValues(alpha: 0.1),
-          );
-          return SliverList.separated(
-            itemCount: response.length,
-            itemBuilder: (context, int index) {
-              if (index == response.length - 1) {
-                _sysMsgController.onLoadMore();
-              }
-              final item = response[index];
-              void onLongPress() => showConfirmDialog(
-                context: context,
-                title: Text(
-                  tr('pages.msg_feed_top.sys_msg.view.text_a05abc4a'),
-                ),
-                onConfirm: () => _sysMsgController.onRemove(item.id, index),
-              );
-              return AppListTile(
-                safeArea: true,
-                onLongPress: onLongPress,
-                onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-                title: Text(
-                  "${item.title}",
-                  style: theme.textTheme.titleMedium,
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 4),
-                    Text.rich(
-                      _buildContent(theme, item.content ?? ''),
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.85,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        "${item.timeAt}",
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium!.copyWith(
-                          fontSize: 13,
-                          color: theme.colorScheme.outline,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-            separatorBuilder: (context, index) => divider,
-          );
-        }
-        return HttpError(onReload: _sysMsgController.onReload);
-      case Failure(:final errMsg):
-        return HttpError(errMsg: errMsg, onReload: _sysMsgController.onReload);
-    }
+          const SizedBox(height: 5),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              "${item.timeAt}",
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium!.copyWith(
+                fontSize: 13,
+                color: theme.colorScheme.outline,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
-  InlineSpan _buildContent(ThemeData theme, String content) {
+  InlineSpan _buildContent(ThemeData theme, String content, TextLinks links) {
     final List<InlineSpan> spanChildren = <InlineSpan>[];
     content.splitMapJoin(
       _urlRegExp,
@@ -160,7 +108,7 @@ class _SysMsgPageState extends State<SysMsgPage> with ModelOwner {
               TextSpan(
                 text: match[1],
                 style: TextStyle(color: theme.colorScheme.primary),
-                recognizer: NoDeadlineTapGestureRecognizer()
+                recognizer: links.tap()
                   ..onTap = () {
                     try {
                       nav.links.routeUrl(url);
@@ -191,7 +139,7 @@ class _SysMsgPageState extends State<SysMsgPage> with ModelOwner {
                 TextSpan(
                   text: match[3],
                   style: TextStyle(color: theme.colorScheme.primary),
-                  recognizer: NoDeadlineTapGestureRecognizer()
+                  recognizer: links.tap()
                     ..onTap = () {
                       nav.links.video(validAv, validBv);
                     },
@@ -210,7 +158,7 @@ class _SysMsgPageState extends State<SysMsgPage> with ModelOwner {
                 TextSpan(
                   text: tr('pages.msg_feed_top.sys_msg.view.text_04296063'),
                   style: TextStyle(color: theme.colorScheme.primary),
-                  recognizer: NoDeadlineTapGestureRecognizer()
+                  recognizer: links.tap()
                     ..onTap = () {
                       openDynamicById(id: dynId).catchError(
                         (err) => SmartDialog.showToast(err.toString()),
@@ -227,7 +175,7 @@ class _SysMsgPageState extends State<SysMsgPage> with ModelOwner {
             TextSpan(
               text: tr('pages.msg_feed_top.sys_msg.view.text_d66bdac3'),
               style: TextStyle(color: theme.colorScheme.primary),
-              recognizer: NoDeadlineTapGestureRecognizer()
+              recognizer: links.tap()
                 ..onTap = () {
                   nav.links.routeUrl(matchStr);
                 },

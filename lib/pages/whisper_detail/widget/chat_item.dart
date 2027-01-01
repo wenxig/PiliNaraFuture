@@ -4,10 +4,9 @@ import 'dart:math' as math;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
@@ -18,10 +17,9 @@ import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/messages/application/history.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
-import 'package:pilinarafuture/grpc/bilibili/im/interfaces/v1.pb.dart'
-    show EmotionInfo;
 import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg, MsgType;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
@@ -31,7 +29,7 @@ import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 
-class ChatItem extends StatelessWidget {
+class ChatItem extends LinkedContent {
   static MsgType msgTypeFromValue(int value) {
     return MsgType.valueOf(value) ?? MsgType.EN_INVALID_MSG_TYPE;
   }
@@ -39,14 +37,14 @@ class ChatItem extends StatelessWidget {
   const ChatItem({
     super.key,
     required this.item,
-    required this.eInfos,
+    required this.history,
     required this.onLongPress,
     required this.onSecondaryTapUp,
     required this.isOwner,
   });
 
   final Msg item;
-  final List<EmotionInfo>? eInfos;
+  final MessageHistory history;
   final VoidCallback onLongPress;
   final GestureTapUpCallback? onSecondaryTapUp;
   final bool isOwner;
@@ -59,23 +57,19 @@ class ChatItem extends StatelessWidget {
   //     EN_MSG_SOURCE_AUTOREPLY_BY_VOYAGE      = 11; //
   // };
   @override
-  Widget build(BuildContext context) {
+  Object get linkOwner => item;
+  @override
+  Widget buildContent(BuildContext context, TextLinks links) {
     final msgType = item.msgType;
-    // final isRevoke = msgType == MsgType.EN_MSG_TYPE_DRAW_BACK.value; // 撤回消息
-    // if (isRevoke) {
-    //   return const SizedBox.shrink();
-    // }
-
     late final ThemeData theme = Theme.of(context);
     late final Color textColor = isOwner
         ? theme.colorScheme.onSecondaryContainer
         : theme.colorScheme.onSurface;
-    late final dynamic content = jsonDecode(item.content);
 
     Widget child = messageContent(
       context: context,
       theme: theme,
-      content: content,
+      links: links,
       textColor: textColor,
     );
 
@@ -119,7 +113,7 @@ class ChatItem extends StatelessWidget {
               children: [
                 child,
                 isPic ? const SizedBox(height: 7) : const SizedBox(height: 2),
-                if (item.msgStatus == 1)
+                if (history.recalled(item))
                   Text(
                     tr('pages.whisper_detail.widget.chat_item.text_a72b1a24'),
                     style: theme.textTheme.labelSmall!.copyWith(
@@ -169,10 +163,11 @@ class ChatItem extends StatelessWidget {
   Widget messageContent({
     required BuildContext context,
     required ThemeData theme,
-    required dynamic content,
+    required TextLinks links,
     required Color textColor,
   }) {
     try {
+      final content = jsonDecode(item.content);
       switch (msgTypeFromValue(item.msgType)) {
         case MsgType.EN_MSG_TYPE_NOTIFY_MSG:
           return msgTypeNotifyMsg_10(theme, content);
@@ -181,13 +176,18 @@ class ChatItem extends StatelessWidget {
         case MsgType.EN_MSG_TYPE_TIP_MESSAGE:
           return msgTypeTipMessage_18(theme, content);
         case MsgType.EN_MSG_TYPE_TEXT:
-          return msgTypeText_1(theme, content: content, textColor: textColor);
+          return msgTypeText_1(
+            theme,
+            text: content['content'] as String,
+            textColor: textColor,
+            links: links,
+          );
         case MsgType.EN_MSG_TYPE_PIC || MsgType.EN_MSG_TYPE_CUSTOM_FACE:
           return msgTypePic_2(content);
         case MsgType.EN_MSG_TYPE_SHARE_V2:
           return msgTypeShareV2_7(context, content, textColor);
         case MsgType.EN_MSG_TYPE_VIDEO_CARD:
-          return msgTypeVideoCard_11(context, theme, content, textColor);
+          return msgTypeVideoCard_11(context, theme, content, textColor, links);
         case MsgType.EN_MSG_TYPE_ARTICLE_CARD:
           return msgTypeArticleCard_12(content, textColor);
         case MsgType.EN_MSG_TYPE_COMMON_SHARE_CARD:
@@ -420,13 +420,18 @@ class ChatItem extends StatelessWidget {
     ThemeData theme,
     content,
     Color textColor,
+    TextLinks links,
   ) {
     final flight = VideoCardFlight(context, content['cover']);
-    String? attachMsg;
-    try {
-      attachMsg = content['attach_msg']?['content'];
-    } catch (_) {}
-
+    final attachment = switch (content['attach_msg']) {
+      {'content': final String text} when text.isNotEmpty => msgTypeText_1(
+        theme,
+        text: text,
+        textColor: textColor,
+        links: links,
+      ),
+      _ => null,
+    };
     return Center(
       child: Container(
         constraints: const BoxConstraints(maxWidth: 400.0),
@@ -502,7 +507,7 @@ class ChatItem extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (attachMsg?.isNotEmpty ?? false)
+                  if (attachment != null)
                     Container(
                       margin: const .fromLTRB(12, 0, 12, 8),
                       padding: const .symmetric(horizontal: 11, vertical: 3.5),
@@ -510,11 +515,7 @@ class ChatItem extends StatelessWidget {
                         color: theme.colorScheme.surface,
                         borderRadius: const .all(.circular(6)),
                       ),
-                      child: msgTypeText_1(
-                        theme,
-                        content: content['attach_msg'],
-                        textColor: textColor,
-                      ),
+                      child: attachment,
                     ),
                 ],
               ),
@@ -685,58 +686,42 @@ class ChatItem extends StatelessWidget {
 
   Widget msgTypeText_1(
     ThemeData theme, {
-    required dynamic content,
+    required TextLinks links,
+    required String text,
     required Color textColor,
   }) {
     final style = TextStyle(color: textColor, letterSpacing: 0.6, height: 1.5);
     final List<InlineSpan> children = [];
-    late final Map<String, Map> emojiMap = {};
-    final List<String> patterns = [Constants.urlRegex.pattern];
-    if (eInfos != null) {
-      for (final e in eInfos!) {
-        emojiMap[e.text] ??= {
-          'url': e.hasGifUrl() ? e.gifUrl : e.url,
-          'size': e.size * 22.0,
-        };
-      }
-      patterns.addAll(emojiMap.keys.map(RegExp.escape));
-    }
-    final regex = RegExp(patterns.join('|'));
-    content['content'].splitMapJoin(
-      regex,
+    text.splitMapJoin(
+      history.pattern,
       onMatch: (Match match) {
         final matchStr = match[0]!;
-        if (matchStr.startsWith('[')) {
-          final emoji = emojiMap[matchStr];
-          if (emoji != null) {
-            final size = emoji['size'];
-            final url = emoji['url'];
-            children.add(
-              WidgetSpan(
-                rawText: matchStr,
-                child: emoteTooltipBuilder(
-                  url: url,
-                  emote: matchStr,
-                  triggerMode: .tap,
-                  colorScheme: theme.colorScheme,
-                  child: NetworkImgLayer(
-                    width: size,
-                    height: size,
-                    src: url,
-                    type: .emote,
-                  ),
+        if (history.emote(matchStr) case final emoji?) {
+          final size = emoji.size * 22.0;
+          final url = emoji.hasGifUrl() ? emoji.gifUrl : emoji.url;
+          children.add(
+            WidgetSpan(
+              rawText: matchStr,
+              child: emoteTooltipBuilder(
+                url: url,
+                emote: matchStr,
+                triggerMode: .tap,
+                colorScheme: theme.colorScheme,
+                child: NetworkImgLayer(
+                  width: size,
+                  height: size,
+                  src: url,
+                  type: .emote,
                 ),
               ),
-            );
-          } else {
-            children.add(TextSpan(text: matchStr, style: style));
-          }
+            ),
+          );
         } else {
           children.add(
             TextSpan(
               text: matchStr,
               style: style.copyWith(color: theme.colorScheme.primary),
-              recognizer: NoDeadlineTapGestureRecognizer()
+              recognizer: links.tap()
                 ..onTap = () => nav.links.routeUrl(matchStr),
             ),
           );

@@ -13,12 +13,12 @@ final class PrivateShare implements ShareSource {
           ? MsgType.EN_MSG_TYPE_COMMON_SHARE_CARD
           : MsgType.EN_MSG_TYPE_SHARE_V2;
 
-  final _main = activeAccounts.main;
+  final _session = activeAccounts.captureMain();
   final String _card;
   final MsgType _type;
 
   @override
-  bool get current => identical(_main, activeAccounts.main);
+  bool get current => _session.current;
 
   @override
   Future<List<Contact>> recent() async {
@@ -45,7 +45,7 @@ final class PrivateShare implements ShareSource {
   Future<bool> _send(int mid, MsgType type, String body) async {
     if (!current) return false;
     final res = await ImGrpc.sendMsg(
-      senderUid: _main.mid,
+      senderUid: _session.account.mid,
       receiverId: mid,
       msgType: type,
       content: body,

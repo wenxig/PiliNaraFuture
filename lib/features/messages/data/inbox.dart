@@ -28,9 +28,9 @@ abstract interface class InboxSource {
 }
 
 final class InboxRequests implements InboxSource {
-  final _owner = activeAccounts.main;
+  final _session = activeAccounts.captureMain();
   @override
-  bool get current => identical(activeAccounts.main, _owner);
+  bool get current => _session.current;
   @override
   Future<LoadingState<InboxPage>> load(
     SessionPageType type,
@@ -79,7 +79,7 @@ final class InboxRequests implements InboxSource {
     if (action == InboxAction.remove) return MsgHttp.removeMsg(uid.toInt());
     if (action == InboxAction.mute || action == InboxAction.unmute) {
       return MsgHttp.setMsgDnd(
-        uid: _owner.mid,
+        uid: _session.account.mid,
         setting: action == InboxAction.mute ? 1 : 0,
         dndUid: uid,
       );

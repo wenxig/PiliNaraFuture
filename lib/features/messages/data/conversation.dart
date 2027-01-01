@@ -12,11 +12,11 @@ import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
 final class ConversationRequests implements ConversationSource {
   ConversationRequests(this.talkerUid);
   final int talkerUid;
-  final _main = activeAccounts.main;
+  final _session = activeAccounts.captureMain();
   late final _id = SessionId(privateId: PrivateId(talkerUid: Int64(talkerUid)));
 
   @override
-  bool get current => identical(activeAccounts.main, _main);
+  bool get current => _session.current;
   @override
   Future<LoadingState<List<ImUserInfosData>?>> user() =>
       MsgHttp.imUserInfos(uids: talkerUid.toString());
@@ -62,7 +62,7 @@ final class ConversationRequests implements ConversationSource {
           ? ImGrpc.pinSession(sessionId: _id)
           : ImGrpc.unpinSession(sessionId: _id),
     .mute => MsgHttp.setMsgDnd(
-      uid: _main.mid,
+      uid: _session.account.mid,
       setting: enabled ? 1 : 0,
       dndUid: talkerUid,
     ),

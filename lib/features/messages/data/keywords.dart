@@ -16,9 +16,9 @@ abstract interface class KeywordSource {
 }
 
 final class MessageKeywords implements KeywordSource {
-  final _owner = activeAccounts.main;
+  final _session = activeAccounts.captureMain();
   @override
-  bool get current => identical(activeAccounts.main, _owner);
+  bool get current => _session.current;
 
   @override
   Future<LoadingState<BlockedKeywords>> load() async {

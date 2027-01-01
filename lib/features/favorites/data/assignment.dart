@@ -8,18 +8,15 @@ final class ResourceFolders implements AssignmentSource {
   ResourceFolders(this.rid, this.type);
   final Object rid;
   final int type;
-  final _owner = activeAccounts.main;
-  final _revision = activeAccounts.mainRevision.value;
+  final _session = activeAccounts.captureMain();
 
   @override
-  bool get current =>
-      _revision == activeAccounts.mainRevision.value &&
-      identical(activeAccounts.main, _owner);
+  bool get current => _session.current;
 
   @override
   Future<LoadingState<List<FavFolderInfo>>> folders() async {
     final result = await FavHttp.videoInFolder(
-      mid: _owner.mid,
+      mid: _session.account.mid,
       rid: rid,
       type: type,
     );

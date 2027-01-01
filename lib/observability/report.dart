@@ -71,6 +71,7 @@ enum Operation {
   commentImageModel,
   searchFilter,
   imageUpload,
+  messageSend,
   replyArchive,
   replyVisibility,
   frameCapture,

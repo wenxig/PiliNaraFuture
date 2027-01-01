@@ -61,6 +61,8 @@ final class AccountSelection {
 
   Account get(AccountType role) => _roles[role.index];
   Account get main => get(.main);
+  MainSession captureMain() => MainSession._(this);
+
   Account get video => get(.video);
   Account get heartbeat => get(.heartbeat);
   Account get history => heartbeat is AnonymousAccount ? main : heartbeat;
@@ -103,4 +105,20 @@ final class AccountSelection {
       _versions[type]!.value++;
     }
   }
+}
+
+/// Bind an editor or private read to one continuous sign-in. Identity guards
+/// synchronous role updates. The revision also rejects A → B → A.
+final class MainSession {
+  MainSession._(this._accounts)
+    : account = _accounts.main,
+      _revision = _accounts.mainRevision.value;
+
+  final AccountSelection _accounts;
+  final Account account;
+  final int _revision;
+
+  bool get current =>
+      _revision == _accounts.mainRevision.value &&
+      identical(account, _accounts.main);
 }

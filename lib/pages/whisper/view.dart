@@ -12,6 +12,7 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/presentation/private_page.dart';
 import 'package:pilinarafuture/features/messages/data/inbox.dart';
 import 'package:pilinarafuture/features/messages/presentation/inbox.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
@@ -190,8 +191,10 @@ class _WhisperPageState extends State<WhisperPage> with ModelOwner {
                 onOpen: () => _controller.opened(item),
                 openFolder: (type) => openPage<void>(
                   context,
-                  (_) => WhisperPage._folder(
-                    (name: item.sessionInfo.sessionName, type: type),
+                  (_) => PrivatePage(
+                    child: WhisperPage._folder(
+                      (name: item.sessionInfo.sessionName, type: type),
+                    ),
                   ),
                 ),
               );
