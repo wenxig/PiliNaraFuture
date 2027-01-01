@@ -34,6 +34,7 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
+import 'package:pilinarafuture/features/video/presentation/header_motion.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -115,7 +116,61 @@ class VideoDetailPageV extends StatefulWidget {
 }
 
 class _VideoDetailPageVState extends State<VideoDetailPageV>
-    with RouteAware, RouteAwareMixin, WidgetsBindingObserver {
+    with
+        RouteAware,
+        RouteAwareMixin,
+        WidgetsBindingObserver,
+        TickerProviderStateMixin {
+  late final _header = VideoHeaderMotion(
+    vsync: this,
+    toolbar: kToolbarHeight,
+    onFrame: () {
+      if (mounted && _isPageOwner) videoDetailController.refreshPage();
+    },
+    onExpanded: () {
+      if (mounted && _isPageOwner) videoDetailController.scrollRatio.value = 0;
+    },
+  );
+  late final EffectCleanup _unwatchOrientation;
+  late TabController _tabs;
+  bool _reduceMotion = false;
+
+  void _layoutVideo() {
+    final size = Size(maxWidth, maxHeight);
+    _header.layout(
+      normal: size.shortestSide / Style.aspectRatio16x9,
+      tall: max(size.longestSide * 0.65, size.shortestSide),
+      vertical: videoDetailController.isVertical.peek(),
+      reduced: _reduceMotion,
+    );
+  }
+
+  void _revealVideo(bool vertical) {
+    if (!mounted || !_isPageOwner) return;
+    final scroll = videoDetailController.scrollCtr;
+    final animate =
+        isShowing &&
+        !isFullScreen &&
+        isPortrait &&
+        scroll.positions.length == 1;
+    _header.reveal(vertical: vertical, offset: animate ? scroll.offset : null);
+  }
+
+  TabController _makeTabs(int length) {
+    final tabs = TabController(
+      vsync: this,
+      length: length,
+      initialIndex: length == 0
+          ? 0
+          : videoDetailController.selectedTab.clamp(0, length - 1),
+      animationDuration: _reduceMotion ? Duration.zero : null,
+    );
+    tabs.addListener(() {
+      if (_isPageOwner) videoDetailController.selectedTab = tabs.index;
+    });
+    return tabs;
+  }
+
   late final String heroTag;
 
   late final VideoDetailController videoDetailController;
@@ -545,6 +600,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     // 认领 controller 级 GlobalKey 的挂载权。复用路径下旧页仍驻栈，
     // 其后的重建不再挂这些 key（见 _ownedKey / plPlayer）
     videoDetailController.pageOwner = this;
+    _unwatchOrientation = videoDetailController.isVertical.listenChanges(
+      _revealVideo,
+    );
+    _tabs = _makeTabs(videoDetailController.showReply ? 2 : 1);
 
     if (restoringFromPip) {
       plPlayerController = restoredFromPop
@@ -553,26 +612,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       videoDetailController.bindNeedsPlayerInit();
       introController.startTimer();
       final wasPlaying = plPlayerController!.playerStatus.isPlaying;
-
-      // 仅在旧 TabController 已释放或 tab 数量变化时重建；Pop 收起时释放旧实例避免 Ticker 泄漏，
-      // Push 收起时原页仍在栈内，不提前 dispose 旧实例以免原页卸载时访问失效对象
-      final List<String> initialTabs = [
-        videoDetailController.isFileSource ? '离线视频' : '简介',
-        if (videoDetailController.showReply) '评论',
-      ];
-      final oldTabCtr = videoDetailController.tabCtr;
-      if (oldTabCtr.animation == null ||
-          oldTabCtr.length != initialTabs.length) {
-        final initialIndex = oldTabCtr.index.clamp(0, initialTabs.length - 1);
-        if (restoredFromPop && oldTabCtr.animation != null) {
-          oldTabCtr.dispose();
-        }
-        videoDetailController.tabCtr = TabController(
-          vsync: videoDetailController,
-          length: initialTabs.length,
-          initialIndex: initialIndex,
-        );
-      }
 
       plPlayerController!
         ..addStatusLister(playerListener)
@@ -736,28 +775,15 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   Future<void> playerListener(PlayerStatus status) async {
     final isPlaying = status.isPlaying;
     if (isPlaying) videoDetailController.endScreen.reset();
-    try {
-      if (videoDetailController.scrollCtr.hasClients) {
-        if (isPlaying) {
-          if (!videoDetailController.isExpanding &&
-              videoDetailController.scrollCtr.offset != 0 &&
-              !videoDetailController.animationController.isAnimating) {
-            videoDetailController.isExpanding = true;
-            videoDetailController.animationController.forward(
-              from:
-                  1 -
-                  videoDetailController.scrollCtr.offset /
-                      videoDetailController.videoHeight,
-            );
-          } else {
-            videoDetailController.refreshPage();
-          }
-        } else {
-          videoDetailController.refreshPage();
-        }
+    if (mounted && _isPageOwner && videoDetailController.scrollCtr.hasClients) {
+      if (isPlaying &&
+          !_header.pinned &&
+          videoDetailController.scrollCtr.positions.length == 1 &&
+          videoDetailController.scrollCtr.offset != 0) {
+        _revealVideo(videoDetailController.isVertical.peek());
+      } else {
+        videoDetailController.refreshPage();
       }
-    } catch (e) {
-      if (kDebugMode) debugPrint('handle player status: $e');
     }
 
     if (status.isCompleted) {
@@ -883,6 +909,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   @override
   void dispose() {
     // 仍是 owner 才释放；被下层页面在 didPopNext 收回后这里不能再清
+    _unwatchOrientation();
+    _header.dispose();
+    _tabs.dispose();
     final wasPageOwner = identical(videoDetailController.pageOwner, this);
     if (wasPageOwner) {
       videoDetailController.pageOwner = null;
@@ -1060,6 +1089,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     // 视频页正在离开，本页随后的 setState 会重新挂 key 把 element 接回来。
     // 放在 isCloseAll 早返回之前：认领只是改一个字段，任何路径都不该跳过
     videoDetailController.pageOwner = this;
+    _layoutVideo();
 
     if (videoDetailController.plPlayerController.isCloseAll) {
       return;
@@ -1284,16 +1314,15 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     );
     videoDetailController.plPlayerController.screenRatio = maxHeight / maxWidth;
 
-    final shortestSide = size.shortestSide;
-    final minVideoHeight = shortestSide / Style.aspectRatio16x9;
-    final maxVideoHeight = max(size.longestSide * 0.65, shortestSide);
-    videoDetailController
-      ..isPortrait = isPortrait = maxHeight >= maxWidth
-      ..minVideoHeight = minVideoHeight
-      ..maxVideoHeight = maxVideoHeight
-      ..videoHeight = videoDetailController.isVertical.value
-          ? maxVideoHeight
-          : minVideoHeight;
+    videoDetailController.isPortrait = isPortrait = maxHeight >= maxWidth;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (_reduceMotion != reduced) {
+      _reduceMotion = reduced;
+      final count = _tabs.length;
+      _tabs.dispose();
+      _tabs = _makeTabs(count);
+    }
+    _layoutVideo();
 
     theme = videoDetailController.plPlayerController.darkVideoPage
         ? appTheme.darkTheme
@@ -1349,43 +1378,24 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             controller: _isPageOwner ? videoDetailController.scrollCtr : null,
             scrollBehavior: const NoOverscrollIndicator(),
             pinnedHeaderSliverHeightBuilder: (_) {
-              double pinnedHeight = this.isFullScreen || !isPortrait
-                  ? maxHeight - (isWindowMode && !isPortrait ? 0 : padding.top)
-                  : videoDetailController.isExpanding ||
-                        videoDetailController.isCollapsing
-                  ? videoDetailController.animHeight
-                  : videoDetailController.isCollapsing ||
-                        (plPlayerController?.playerStatus.isPlaying ?? false)
-                  ? videoDetailController.minVideoHeight
-                  : kToolbarHeight;
-              if (videoDetailController.isExpanding &&
-                  videoDetailController.animationController.value == 1) {
-                videoDetailController.isExpanding = false;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  videoDetailController.scrollRatio.value = 0;
-                  videoDetailController.refreshPage();
-                });
-              } else if (videoDetailController.isCollapsing &&
-                  videoDetailController.animationController.value == 1) {
-                videoDetailController.isCollapsing = false;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  videoDetailController.refreshPage();
-                });
+              if (this.isFullScreen || !isPortrait) {
+                return maxHeight -
+                    (isWindowMode && !isPortrait ? 0 : padding.top);
               }
-              return pinnedHeight;
+              if (_header.pinned) return _header.extent;
+              return (plPlayerController?.playerStatus.isPlaying ?? false)
+                  ? _header.minimum
+                  : kToolbarHeight;
             },
             headerSliverBuilder: (context, innerBoxIsScrolled) {
               final height = isFullScreen || !isPortrait
                   ? maxHeight - (isWindowMode && !isPortrait ? 0 : padding.top)
-                  : videoDetailController.isExpanding ||
-                        videoDetailController.isCollapsing
-                  ? videoDetailController.animHeight
-                  : videoDetailController.videoHeight;
+                  : _header.extent;
               return [
                 VideoHeader(
                   minExtent: kToolbarHeight,
                   maxExtent: height,
-                  minVideoHeight: videoDetailController.minVideoHeight,
+                  minVideoHeight: _header.minimum,
                   onScrollRatioChanged: videoDetailController.scrollRatio.set,
                   child: Stack(
                     clipBehavior: .none,
@@ -1423,7 +1433,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                     child: wrapTabContent(
                       tabBarView(
                         hitTestBehavior: .translucent,
-                        controller: videoDetailController.tabCtr,
+                        controller: _tabs,
                         children: [
                           videoIntro(isHorizontal: false, needCtr: false),
                           if (videoDetailController.showReply)
@@ -1433,7 +1443,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                       ),
                       // 竖屏：简介/评论滚整页，播放列表滚自身列表
                       resolveCtr: () {
-                        final idx = videoDetailController.tabCtr.index;
+                        final idx = _tabs.index;
                         return _shouldShowSeasonPanel &&
                                 idx == (videoDetailController.showReply ? 2 : 1)
                             ? _seasonScrollCtr()
@@ -1640,7 +1650,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                   Expanded(
                     child: wrapTabContent(
                       tabBarView(
-                        controller: videoDetailController.tabCtr,
+                        controller: _tabs,
                         children: [
                           videoIntro(width: introWidth, height: maxHeight),
                           if (videoDetailController.showReply)
@@ -1699,7 +1709,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                           Expanded(
                             child: wrapTabContent(
                               tabBarView(
-                                controller: videoDetailController.tabCtr,
+                                controller: _tabs,
                                 children: [
                                   if (videoDetailController.showReply)
                                     videoReplyPanel(),
@@ -1707,7 +1717,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                                 ],
                               ),
                               resolveCtr: () {
-                                final idx = videoDetailController.tabCtr.index;
+                                final idx = _tabs.index;
                                 if (videoDetailController.showReply &&
                                     idx == 0) {
                                   return _videoReplyController.scrollController;
@@ -1842,7 +1852,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                     Expanded(
                       child: wrapTabContent(
                         tabBarView(
-                          controller: videoDetailController.tabCtr,
+                          controller: _tabs,
                           children: [
                             if (videoDetailController.isFileSource)
                               localIntroPanel()
@@ -2241,7 +2251,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     return KeyboardScrollable(
       controller: resolveCtr,
       position: () {
-        final index = videoDetailController.tabCtr.index;
+        final index = _tabs.index;
         if (_shouldShowSeasonPanel &&
             index == (videoDetailController.showReply ? 2 : 1)) {
           return seasonEpisodeKey.currentState?.activeScrollPosition;
@@ -2258,7 +2268,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   /// 横屏 tab 滚动目标：简介/相关视频 → 简介滚动，评论 → 评论滚动
   ScrollController? _landscapeTabScrollCtr() {
-    final idx = videoDetailController.tabCtr.index;
+    final idx = _tabs.index;
     if (idx == 0) {
       return videoDetailController.effectiveIntroScrollCtr;
     }
@@ -2295,20 +2305,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       if (_shouldShowSeasonPanel)
         (isReply: false, isIntro: false, label: tr('video.tab.playlist')),
     ];
-    final oldTabCtr = videoDetailController.tabCtr;
-    final oldTabCtrDisposed = oldTabCtr.animation == null;
-    if (oldTabCtr.length != tabs.length || oldTabCtrDisposed) {
-      final initialIndex = tabs.isEmpty
-          ? 0
-          : oldTabCtr.index.clamp(0, tabs.length - 1);
-      if (!oldTabCtrDisposed) {
-        oldTabCtr.dispose();
-      }
-      videoDetailController.tabCtr = TabController(
-        vsync: videoDetailController,
-        length: tabs.length,
-        initialIndex: initialIndex,
-      );
+    if (_tabs.length != tabs.length) {
+      _tabs.dispose();
+      _tabs = _makeTabs(tabs.length);
     }
 
     Widget tabBar() {
@@ -2318,7 +2317,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         dividerHeight: 0,
         labelPadding: .zero,
         dividerColor: Colors.transparent,
-        controller: videoDetailController.tabCtr,
+        controller: _tabs,
         indicator: flag ? const BoxDecoration() : null,
         labelColor: flag ? colorScheme.onSurface : null,
         labelStyle:
@@ -2326,7 +2325,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             const TextStyle(fontSize: 13),
         onTap: (value) {
           // 切 tab 后免点击直接支持方向键滚动：焦点交给 tab 内容区
-          if (value != videoDetailController.tabCtr.index) {
+          if (value != _tabs.index) {
             tabContentFocusNode.requestFocus();
           }
           void animToTop() {
@@ -2344,7 +2343,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
           if (flag) {
             animToTop();
-          } else if (!videoDetailController.tabCtr.indexIsChanging) {
+          } else if (!_tabs.indexIsChanging) {
             animToTop();
           }
         },

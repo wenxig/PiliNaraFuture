@@ -614,8 +614,7 @@ void main() {
             ..entry = entry
             ..isVertical = signal(false)
             ..playedTime = const Duration(seconds: 10)
-            ..plPlayerController = offlinePlayer
-            ..tabCtr = TabController(length: 1, vsync: const TestVSync());
+            ..plPlayerController = offlinePlayer;
 
       await offlinePlayer.setDataSource(
         FileSource(
@@ -677,8 +676,7 @@ void main() {
         ..videoType = VideoType.ugc
         ..isFileSource = false
         ..isVertical = signal(false)
-        ..plPlayerController = sharedPlayer
-        ..tabCtr = TabController(length: 2, vsync: const TestVSync());
+        ..plPlayerController = sharedPlayer;
 
       await sharedPlayer.setDataSource(
         NetworkSource(videoSource: 'test://video', audioSource: null),
@@ -746,8 +744,7 @@ void main() {
             ..videoType = VideoType.ugc
             ..isFileSource = false
             ..isVertical = signal(false)
-            ..plPlayerController = sharedPlayer
-            ..tabCtr = TabController(length: 2, vsync: const TestVSync());
+            ..plPlayerController = sharedPlayer;
 
       final ctrlA = makeController('video-a', 3001)..bindNeedsPlayerInit();
       final callbackA = sharedPlayer.onNeedsPlayerInit;
@@ -968,8 +965,7 @@ void main() {
         ..videoType = VideoType.ugc
         ..isFileSource = false
         ..isVertical = signal(false)
-        ..plPlayerController = multiRefPlayer
-        ..tabCtr = TabController(length: 2, vsync: const TestVSync());
+        ..plPlayerController = multiRefPlayer;
 
       // 1. Pop 收起 + _playerCount == 2 时被非自动播放视频 B 抢占：
       // dispose() 仅将计数从 2 扣到 1 不销毁底层播放器，必须显式 pause() 避免后台继续发声

@@ -346,9 +346,7 @@ void main() {
       ..heroTag = 'history-test'
       ..videoType = type
       ..isFileSource = false
-      ..isVertical = signal(false)
-      ..minVideoHeight = 360
-      ..maxVideoHeight = 720;
+      ..isVertical = signal(false);
     PlPlayerController.setPlayCallBack(
       () => null,
       playOwner: page.bindPlaylist((

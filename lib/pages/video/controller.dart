@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert' show jsonDecode;
 import 'dart:io';
 import 'dart:math' show Random, min;
-import 'dart:ui';
 
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show Options;
@@ -105,15 +104,13 @@ import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_density_trend.dart';
 import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
-class VideoDetailController extends GetxController
-    with GetTickerProviderStateMixin, BlockMixin {
+class VideoDetailController extends GetxController with BlockMixin {
   /// 路由传参
   VideoDetailController(
     this.args, {
@@ -190,7 +187,7 @@ class VideoDetailController extends GetxController
       (horizontalScreen || isPortrait);
 
   /// tabs相关配置
-  late TabController tabCtr;
+  late int selectedTab;
 
   // 请求返回的视频信息
   PlayUrlModel data = PlayUrlModel();
@@ -326,61 +323,12 @@ class VideoDetailController extends GetxController
   ScrollController? _scrollCtr;
   ScrollController get scrollCtr => _scrollCtr ??= ScrollController();
 
-  late bool isExpanding = false;
-  late bool isCollapsing = false;
-
-  late double minVideoHeight;
-  late double maxVideoHeight;
-  late double videoHeight;
-  late double animHeight;
-
-  AnimationController? animController;
-  AnimationController get animationController =>
-      animController ??= (AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 200),
-      )..addListener(_animListener));
-
   void refreshPage() {
     scrollKey.currentState?.refresh();
   }
 
-  void _animListener() {
-    if (animationController.isForwardOrCompleted) {
-      _calcAnimHeight();
-      refreshPage();
-    }
-  }
-
-  void _calcAnimHeight() {
-    if (isExpanding) {
-      animHeight = clampDouble(
-        videoHeight * animationController.value,
-        kToolbarHeight,
-        videoHeight,
-      );
-    } else if (isCollapsing) {
-      animHeight = clampDouble(
-        maxVideoHeight -
-            (maxVideoHeight - minVideoHeight) * animationController.value,
-        minVideoHeight,
-        maxVideoHeight,
-      );
-    }
-  }
-
   void animToTop() {
     scrollKey.currentState?.animToTop();
-  }
-
-  bool _needAnimOnDimensionChanged(bool isVertical) {
-    if (isFullScreen) {
-      if (PlatformUtils.isMobile) {
-        plPlayerController.changeOrientation(isVertical: isVertical);
-      }
-      return false;
-    }
-    return true;
   }
 
   @pragma('vm:notify-debugger-on-exception')
@@ -405,67 +353,15 @@ class VideoDetailController extends GetxController
           return;
         }
       }
-      final isVertical = height > width;
-      if (_scrollCtr?.hasClients != true) {
-        videoHeight = isVertical ? maxVideoHeight : minVideoHeight;
-        if (this.isVertical.value != isVertical) {
-          this.isVertical.value = isVertical;
-          _needAnimOnDimensionChanged(isVertical);
-        }
-        return;
+      final vertical = height > width;
+      final changed = isVertical.peek() != vertical;
+      isVertical.set(vertical, force: true);
+      if (changed && isFullScreen && PlatformUtils.isMobile) {
+        plPlayerController.changeOrientation(isVertical: vertical);
       }
-      if (this.isVertical.value != isVertical) {
-        this.isVertical.value = isVertical;
-        double videoHeight = isVertical ? maxVideoHeight : minVideoHeight;
-        if (this.videoHeight != videoHeight) {
-          if (videoHeight > this.videoHeight) {
-            // current minVideoHeight
-            if (_needAnimOnDimensionChanged(isVertical)) {
-              isExpanding = true;
-              animationController.forward(
-                from: (minVideoHeight - scrollCtr.offset) / maxVideoHeight,
-              );
-            }
-            this.videoHeight = maxVideoHeight;
-          } else {
-            // current maxVideoHeight
-            final currentHeight = (maxVideoHeight - scrollCtr.offset)
-                .toPrecision(2);
-            double minVideoHeightPrecise = minVideoHeight.toPrecision(2);
-            if (currentHeight == minVideoHeightPrecise) {
-              this.videoHeight = minVideoHeight;
-              if (_needAnimOnDimensionChanged(isVertical)) {
-                isExpanding = true;
-                animationController.forward(from: 1);
-              }
-            } else if (currentHeight < minVideoHeightPrecise) {
-              // expand
-              if (_needAnimOnDimensionChanged(isVertical)) {
-                isExpanding = true;
-                animationController.forward(
-                  from: currentHeight / minVideoHeight,
-                );
-              }
-              this.videoHeight = minVideoHeight;
-            } else {
-              // collapse
-              if (_needAnimOnDimensionChanged(isVertical)) {
-                isCollapsing = true;
-                animationController.forward(
-                  from: scrollCtr.offset / (maxVideoHeight - minVideoHeight),
-                );
-              }
-              this.videoHeight = minVideoHeight;
-            }
-          }
-        }
-      } else {
-        if (scrollCtr.offset != 0) {
-          isExpanding = true;
-          animationController.forward(from: 1 - scrollCtr.offset / videoHeight);
-        }
-      }
-    } catch (_) {}
+    } catch (error, stack) {
+      if (kDebugMode) Utils.reportError(error, stack);
+    }
   }
 
   final isLoginVideo = activeAccounts.get(AccountType.video).isLogin;
@@ -678,13 +574,8 @@ class VideoDetailController extends GetxController
       getMediaList();
     }
 
-    tabCtr = TabController(
-      length: 2,
-      vsync: this,
-      initialIndex: Pref.defaultShowComment || _openComment ? 1 : 0,
-    );
+    selectedTab = Pref.defaultShowComment || _openComment ? 1 : 0;
 
-    // 进入全屏时切换到全屏默认画质
     if (PlatformUtils.isMobile) {
       setupFullScreenQualitySwitch();
     }
@@ -2251,15 +2142,8 @@ class VideoDetailController extends GetxController
     ThreadRipperManager.I.endVideo();
     introScrollCtr?.dispose();
     introScrollCtr = null;
-    if (tabCtr.animation != null) {
-      tabCtr.dispose();
-    }
     _scrollCtr?.dispose();
     _scrollCtr = null;
-    animController
-      ?..removeListener(_animListener)
-      ..dispose();
-    animController = null;
     subtitles.clear();
     subtitleLibrary.clear();
     _audioOrigin = null;

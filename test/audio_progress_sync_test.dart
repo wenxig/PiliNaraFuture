@@ -156,8 +156,6 @@ void main() {
       ..isPlayAll = false
       ..isFileSource = false
       ..isVertical = signal(false)
-      ..minVideoHeight = 360
-      ..maxVideoHeight = 720
       ..plPlayerController = plPlayerController
       ..autoPlay = autoPlay
       ..videoUrl = 'https://test.invalid/video'
