@@ -1,11 +1,20 @@
 import 'dart:async';
 
+import 'package:pilinarafuture/observability/activity.dart';
 import 'package:pilinarafuture/observability/report.dart';
 
 /// Nested work inherits only a recording token and event number. Long lived
 /// futures must not retain frame buffers or be able to change a later capture.
 final class TraceSpan {
-  TraceSpan._(this._now, this._sample);
+  TraceSpan._(this._now, this._token, this._sample);
+  final Object _token;
+
+  /// Carry a parent across awaited work without retaining the recording.
+  /// Calling this after completion is safe and does not reopen the span.
+  T run<T>(T Function() work) {
+    if (_closed) return work();
+    return runZoned(work, zoneValues: {_token: _sample.id});
+  }
 
   final int Function() _now;
   SpanSample _sample;
@@ -51,6 +60,8 @@ final class Recording {
   final int maxFrames;
   final int maxSpans;
   final _token = Object();
+  final _resourceWindow = ResourceWindow();
+  late final Map<ResourceKind, ResourceActivity> _activity;
   final _spans = <TraceSpan>[];
   final _pending = <int, _FrameLabel>{};
   final _frames = <FrameSample>[];
@@ -75,8 +86,13 @@ final class Recording {
       _omittedSpans++;
       return null;
     }
-    final parent = Zone.current[_token] as int?;
-    final span = TraceSpan._(_now, (
+    final inherited = Zone.current[_token] as int?;
+    // A long-lived timer or stream may still be in the initiating zone.
+    // Once that operation ends, its later ticks are independent work.
+    final parent = inherited != null && !_spans[inherited]._closed
+        ? inherited
+        : null;
+    final span = TraceSpan._(_now, _token, (
       id: _spans.length,
       parent: parent,
       operation: operation,
@@ -98,10 +114,7 @@ final class Recording {
     final span = begin(operation, scene);
     if (span == null) return task();
     try {
-      final result = await runZoned(
-        task,
-        zoneValues: {_token: span._sample.id},
-      );
+      final result = await span.run(task);
       span.end(classify?.call(result) ?? Outcome.success);
       return result;
     } catch (_) {
@@ -150,6 +163,7 @@ final class Recording {
   void stop() {
     if (_endUs != null) return;
     _endUs = _now();
+    _activity = _resourceWindow.delta();
     for (final span in _spans) {
       span._finish(Outcome.incomplete, _endUs!);
     }
@@ -162,6 +176,7 @@ final class Recording {
       frames: _frames,
       caches: _caches.map((k, v) => MapEntry(k, CacheStats(v))),
       resources: _resources,
+      activity: _activity,
       spans: [for (final span in _spans) span._sample],
       omittedFrames: _omittedFrames,
       omittedSpans: _omittedSpans,

@@ -23,6 +23,10 @@ void main() {
         for (final key in [
           for (final s in Scene.values) 'performance.scene.${s.name}',
           for (final kind in CacheKind.values) 'performance.cache.${kind.name}',
+          for (final resource in ResourceKind.values)
+            'performance.resource.${resource.name}',
+          for (final outcome in Outcome.values)
+            'performance.outcome.${outcome.name}',
           for (final op in Operation.values) 'performance.op.${op.name}',
         ]) {
           expect(tr(key), isNot(key));

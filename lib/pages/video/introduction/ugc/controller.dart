@@ -24,6 +24,7 @@ import 'package:pilinarafuture/features/video/presentation/summary.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/member.dart';
+import 'package:pilinarafuture/http/observe_load.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
@@ -35,6 +36,7 @@ import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/staff.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
+import 'package:pilinarafuture/observability/report.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
@@ -133,7 +135,10 @@ class UgcIntroController extends CommonIntroController
     final session = activeAccounts.revision;
     final video = bvid;
     queryVideoTags();
-    final res = await VideoHttp.videoIntro(bvid: video);
+    final res = await observeLoad(
+      Operation.videoDetails,
+      () => VideoHttp.videoIntro(bvid: video),
+    );
     if (disposed ||
         !active() ||
         bvid != video ||

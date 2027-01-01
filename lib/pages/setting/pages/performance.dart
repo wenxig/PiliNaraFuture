@@ -9,6 +9,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/observability/export.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/setting/pages/performance_summary.dart';
+import 'package:pilinarafuture/pages/setting/pages/performance_timeline.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
 
 enum PerformanceFormat { json, txt }
@@ -249,6 +250,9 @@ class _PerformancePageState extends State<PerformancePage> {
     if (report.resources.isNotEmpty) {
       yield details('performance.resources', report.resourceLines);
     }
+    if (report.activity.isNotEmpty) {
+      yield details('performance.activity', report.activityLines);
+    }
     if (report.caches.isNotEmpty) {
       yield details('performance.caches', report.cacheLines);
     }
@@ -267,6 +271,13 @@ class _PerformancePageState extends State<PerformancePage> {
       }
     }
     if (report.operations.isEmpty) return;
+    yield ListTile(
+      leading: const Icon(Icons.timeline),
+      title: Text(tr('performance.timeline')),
+      subtitle: Text(tr('performance.timelineCount', [report.spans.length])),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => showOperationTimeline(context, report),
+    );
     yield title('performance.operations');
     yield Text(
       tr('performance.operationHelp'),
@@ -291,6 +302,12 @@ class _PerformancePageState extends State<PerformancePage> {
         children: [
           _DistributionLine(tr('performance.success'), stats.duration),
           Text(stats.counts),
+          TextButton.icon(
+            onPressed: () =>
+                showOperationTimeline(context, report, operation: entry.key),
+            icon: const Icon(Icons.timeline),
+            label: Text(tr('performance.timeline')),
+          ),
         ],
       );
     }

@@ -5,9 +5,11 @@ import 'dart:typed_data';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'packet.dart';
-
 import 'package:pilinarafuture/features/live/data/socket.dart';
+import 'package:pilinarafuture/observability/recording.dart';
+import 'package:pilinarafuture/observability/report.dart';
+
+import 'packet.dart';
 
 final class _Channel {
   final ready = Completer<void>();
@@ -60,6 +62,7 @@ void main() {
   testWidgets(
     'a timeout fails over, only an acknowledged connection may emit or send heartbeats',
     (tester) async {
+      final capture = Recording();
       start();
       final first = channels.single;
       first.ready.complete();
@@ -88,6 +91,11 @@ void main() {
       expect(next.sent, hasLength(3));
       socket.close();
       expect(next.closes, 1);
+      final lifetime = capture.report().activity[ResourceKind.liveChat]!;
+      expect(
+        (lifetime.opened, lifetime.released, lifetime.remaining),
+        (2, 2, 0),
+      );
     },
   );
 

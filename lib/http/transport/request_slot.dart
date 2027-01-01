@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 
+import 'package:pilinarafuture/observability/activity.dart';
+
 /// Owns one visible read. Pagination joins pending work, while a changed
 /// query replaces it. The identity guard also covers non-cancellable loads
 /// and an A → B → A sequence where a string comparison would be insufficient.
@@ -20,9 +22,11 @@ final class RequestSlot {
     final pending = _active;
     if (pending != null && !replace) return pending._done.future;
     final attempt = _active = ReadAttempt._();
+    ResourceWindow.opened(ResourceKind.read);
     pending?._cancel();
     attempt._done.complete(
       Future<void>.sync(() => task(attempt)).whenComplete(() {
+        ResourceWindow.released(ResourceKind.read);
         attempt._current = false;
         if (identical(attempt, _active)) _active = null;
       }),

@@ -42,6 +42,7 @@ enum Operation {
   requestQueue,
   sharedRead,
   grpc,
+  videoDetails,
   playUrl,
   mediaSource,
   mediaWait,
@@ -125,6 +126,26 @@ typedef SpanSample = ({
   int durationUs,
   Outcome outcome,
 });
+
+/// Counts track explicit lifetimes, not OS handles, native bytes or object GC.
+enum ResourceKind { playback, liveChat, read }
+
+final class ResourceActivity {
+  const ResourceActivity({
+    required this.initial,
+    required this.opened,
+    required this.released,
+  });
+  final int initial, opened, released;
+  int get remaining => initial + opened - released;
+  bool get empty => initial == 0 && opened == 0 && released == 0;
+  Map<String, int> toJson() => {
+    'initial': initial,
+    'opened': opened,
+    'released': released,
+    'remaining': remaining,
+  };
+}
 
 final class ResourceSample {
   const ResourceSample({
@@ -263,6 +284,7 @@ final class PerformanceReport {
     required List<SpanSample> spans,
     Map<CacheKind, CacheStats> caches = const {},
     List<ResourceSample> resources = const [],
+    Map<ResourceKind, ResourceActivity> activity = const {},
     required this.omittedFrames,
     required this.omittedSpans,
     required this.unreportedFrames,
@@ -270,6 +292,7 @@ final class PerformanceReport {
   }) : frames = List.unmodifiable(frames),
        caches = Map.unmodifiable(caches),
        resources = List.unmodifiable(resources),
+       activity = Map.unmodifiable(activity),
        spans = List.unmodifiable(spans);
 
   final int durationUs;
@@ -277,6 +300,7 @@ final class PerformanceReport {
   final List<SpanSample> spans;
   final Map<CacheKind, CacheStats> caches;
   final List<ResourceSample> resources;
+  final Map<ResourceKind, ResourceActivity> activity;
   final int omittedFrames;
   final int omittedSpans;
   final int unreportedFrames;
@@ -334,6 +358,8 @@ final class PerformanceReport {
     'scenes': scenes.map((k, v) => MapEntry(k.name, v)),
     'operations': operations.map((k, v) => MapEntry(k.name, v)),
     if (caches.isNotEmpty) 'caches': caches.map((k, v) => MapEntry(k.name, v)),
+    if (activity.isNotEmpty)
+      'activity': activity.map((k, v) => MapEntry(k.name, v)),
     'resources': resources,
     'frames': frames,
     'spans': [

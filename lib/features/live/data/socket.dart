@@ -9,6 +9,7 @@ import 'package:pilinarafuture/features/live/application/messages.dart';
 import 'package:pilinarafuture/features/live/data/packets.dart';
 import 'package:pilinarafuture/features/live/domain/event.dart';
 import 'package:pilinarafuture/http/live.dart';
+import 'package:pilinarafuture/observability/activity.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 
 Future<RoomTransport?> roomSocket(int room, CancelToken token) async {
@@ -107,7 +108,9 @@ final class LiveSocket implements RoomTransport {
 }
 
 final class _Session {
-  _Session(this.channel, this.receive, this.disconnected, this.heartbeat);
+  _Session(this.channel, this.receive, this.disconnected, this.heartbeat) {
+    ResourceWindow.opened(ResourceKind.liveChat);
+  }
   final RoomChannel channel;
   final void Function(RoomPacket) receive;
   final void Function() disconnected;
@@ -203,6 +206,7 @@ final class _Session {
   void close() {
     if (_closed) return;
     _closed = true;
+    ResourceWindow.released(ResourceKind.liveChat);
     active = false;
     if (!_handshake.isCompleted) _handshake.complete(false);
     _timer?.cancel();

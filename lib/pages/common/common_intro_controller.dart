@@ -139,7 +139,7 @@ abstract class CommonIntroController extends ViewModel
       args['viewLater'] ?? args['sourceType'] == SourceType.watchLater,
     );
 
-    queryVideoIntro();
+    videoDetailCtr.firstFrame.loading(queryVideoIntro);
     startTimer();
   }
 

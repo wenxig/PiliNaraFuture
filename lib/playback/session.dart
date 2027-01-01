@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:pilinarafuture/domain/latest_intent.dart';
+import 'package:pilinarafuture/observability/activity.dart';
 import 'package:pilinarafuture/observability/recording.dart';
 import 'package:pilinarafuture/observability/report.dart';
 import 'package:pilinarafuture/playback/status.dart';
@@ -34,7 +35,9 @@ final class _Pending {
 /// Serialize decoder initialization, source selection and recovery. While a
 /// native call is in flight, keep only the latest unstarted selection.
 final class PlaybackSession {
-  PlaybackSession({this._observe});
+  PlaybackSession({this._observe}) {
+    ResourceWindow.opened(ResourceKind.playback);
+  }
 
   final TraceSpan? Function(Operation)? _observe;
   final status = signal(DataStatus.none);
@@ -60,14 +63,15 @@ final class PlaybackSession {
     if (_closed) return Future.value();
     _invalidate();
     final selected = _selected = SourceLoad._(autoplay);
+    final span = _observe?.call(Operation.mediaSource);
     final task = _pending = _Pending(
       selected,
       (load) async {
         await prepare(load);
         return load.current;
       },
-      _observe?.call(Operation.mediaSource),
-      _wait(),
+      span,
+      _wait(span),
     );
     status.value = DataStatus.loading;
     if (!_running) unawaited(_drain());
@@ -89,6 +93,7 @@ final class PlaybackSession {
     if (!selected.autoplay && !allowPaused) return false;
     selected._reopening = true;
     try {
+      final span = _observe?.call(Operation.mediaReopen);
       final task = _pending = _Pending(
         selected,
         (load) async {
@@ -96,8 +101,8 @@ final class PlaybackSession {
           seek.cancel();
           return run(load);
         },
-        _observe?.call(Operation.mediaReopen),
-        _wait(),
+        span,
+        _wait(span),
       );
       if (!_running) unawaited(_drain());
       final result = await task.done.future;
@@ -107,7 +112,10 @@ final class PlaybackSession {
     }
   }
 
-  TraceSpan? _wait() => _running ? _observe?.call(Operation.mediaWait) : null;
+  TraceSpan? _wait(TraceSpan? parent) {
+    if (!_running || parent == null) return null;
+    return parent.run(() => _observe?.call(Operation.mediaWait));
+  }
 
   Future<void> _drain() async {
     _running = true;
@@ -118,7 +126,11 @@ final class PlaybackSession {
         final load = task.load;
         try {
           task.wait?.end();
-          final applied = await task.prepare(load);
+          // The loop can still be in a previous source's zone when a queued
+          // selection starts. Use this task's own parent, including on retry.
+          final applied =
+              await (task.span?.run(() => task.prepare(load)) ??
+                  task.prepare(load));
           if (applied && load.current) status.value = DataStatus.loaded;
           task.finish(applied && load.current);
         } catch (error, trace) {
@@ -159,7 +171,9 @@ final class PlaybackSession {
   }
 
   void close() {
+    if (_closed) return;
     _closed = true;
+    ResourceWindow.released(ResourceKind.playback);
     _invalidate();
     status.value = DataStatus.none;
   }

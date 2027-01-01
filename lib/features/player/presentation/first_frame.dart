@@ -33,9 +33,17 @@ class FirstFrameCover extends StatelessWidget {
 /// One gate per detail page. The shared player can already have completed its
 /// first-frame future for another video, or still expose a 1x1 idle texture.
 class FirstFrame extends ValueNotifier<bool> {
-  FirstFrame() : super(false);
+  FirstFrame({PerformanceMonitor? monitor})
+    : _picture = (monitor ?? appPerformance).begin(Operation.firstPicture),
+      super(false);
 
-  final _picture = appPerformance.begin(Operation.firstPicture);
+  final TraceSpan? _picture;
+
+  /// Only work launched before the first complete picture belongs here.
+  T loading<T>(T Function() start) {
+    final picture = _picture;
+    return picture == null ? start() : picture.run(start);
+  }
 
   VoidCallback? _detach;
   int _revision = 0;

@@ -65,7 +65,7 @@ final class PerformanceMonitor extends ChangeNotifier {
     final span = begin(operation);
     if (span == null) return task();
     try {
-      final result = task();
+      final result = span.run(task);
       span.end();
       return result;
     } catch (_) {
