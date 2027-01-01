@@ -1,20 +1,19 @@
-import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/model.dart';
 import 'package:pilinarafuture/services/ai_reply/prediction_queue.dart';
 import 'package:pilinarafuture/services/ai_reply/rules.dart';
 import 'package:pilinarafuture/services/ai_reply/text_input.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 
 export 'rules.dart' show ReplySample, Json;
@@ -26,9 +25,11 @@ class FilteredReply {
   final Json decision;
 }
 
+typedef _ReviewKey = (ReplySample sample, String? intro);
+
 class ReplyReview {
   ReplyReview._(this._key);
-  final String _key;
+  final _ReviewKey _key;
   final _viewers = <bool Function()>{};
   final progress = ValueNotifier<Json>({});
   late Future<Json> decision;
@@ -79,7 +80,7 @@ class ReplyFilter extends ChangeNotifier {
   final _avatarWorker = ReplyInferenceWorker();
   final _fast = PredictionQueue();
   final _avatars = PredictionQueue();
-  final _cache = <String, ReplyReview>{};
+  final _cache = <_ReviewKey, ReplyReview>{};
   final logs = ValueNotifier<List<Json>>([]);
   // Includes pagination-time rules as well as AI decisions; independent of
   // whether the user opted into the AI processing log.
@@ -396,7 +397,7 @@ class ReplyFilter extends ChangeNotifier {
     String? intro, {
     bool manual = false,
   }) {
-    final key = jsonEncode([sample, intro]);
+    final key = (sample, intro);
     final cached = _cache[key];
     if (!manual && cached != null) return cached;
     final revision = _revision;

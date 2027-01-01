@@ -1,10 +1,10 @@
 abstract final class Constants {
   static const appName = 'PiliNaraFuture';
   static const repository = 'wenxig/PiliNaraFuture';
-  static const releasesApi = 'https://api.github.com/repos/$repository/releases';
+  static const releasesApi =
+      'https://api.github.com/repos/$repository/releases';
   static const sourceCodeUrl = 'https://github.com/$repository';
   static const upstreamCodeUrl = 'https://github.com/Starfallan/PiliNara';
-    
 
   // 27eb53fc9058f8c3  移动端 Android
   // 4409e2ce8ffd12b8  HD版
@@ -42,8 +42,6 @@ abstract final class Constants {
   static final urlRegex = RegExp(
     r'https?://[-A-Za-z0-9+&@#/%?=~_|!:,.;]+[-A-Za-z0-9+&@#/%=~_|]',
   );
-
-  static const goodsUrlPrefix = "https://gaoneng.bilibili.com/tetris";
 
   // static const dynFeatures = 'itemOpusStyle,listOnlyfans,onlyfansQaCard';
   static const dynFeatures =

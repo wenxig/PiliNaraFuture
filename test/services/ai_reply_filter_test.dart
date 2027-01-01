@@ -5,21 +5,22 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart'
     show DefaultCacheManager;
-import 'package:pilinarafuture/utils/cache_manager.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     as pb;
-import 'package:hive_ce/hive.dart';
-import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
+import 'package:pilinarafuture/models_new/reply/reply.dart';
 import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/cache_manager.dart';
+import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/models_new/reply/reply.dart';
 
 void main() {
   late Directory directory;
@@ -90,7 +91,9 @@ void main() {
           'extra': {'is_word_search': true},
         }),
       ];
-      addTearDown(() => localBoxes.setting.delete(SettingBoxKey.antiGoodsReply));
+      addTearDown(
+        () => localBoxes.setting.delete(SettingBoxKey.antiGoodsReply),
+      );
       for (final enabled in [true, false]) {
         await localBoxes.setting.put(SettingBoxKey.antiGoodsReply, enabled);
         final filter = ReplyFilter();
@@ -255,6 +258,50 @@ void main() {
         LocalCacheKey.whitelistMids,
         LocalCacheKey.replyBlockedMids,
       ]);
+    },
+  );
+
+  test(
+    'review reuse accounts for all sample fields and the description',
+    () async {
+      final filter = ReplyFilter();
+      addTearDown(filter.dispose);
+      await filter.update({'enabled': false});
+      bool visible() => true;
+      ReplySample row([String? diff]) => ReplySample(
+        diff == 'rpid' ? '11' : '1',
+        diff == 'oid' ? '22' : '2',
+        diff == 'mid' ? '33' : '3',
+        diff == 'username' ? 'another' : 'name',
+        diff == 'avatar' ? 'another' : 'face',
+        diff == 'text' ? 'edited' : 'body',
+        [if (diff == 'pictures') 'img'],
+        ctime: diff == 'ctime' ? 10 : 20,
+        level: diff == 'level' ? 3 : 4,
+        replyType: diff == 'replyType' ? 2 : 1,
+        rootId: diff == 'rootId' ? '10' : null,
+        owner: diff == 'owner',
+        pinned: diff == 'pinned',
+        upLiked: diff == 'upLiked',
+        upReplied: diff == 'upReplied',
+        goods: diff == 'goods',
+        nested: diff == 'nested',
+        hasEmotes: diff == 'hasEmotes',
+        mentions: diff == 'mentions' ? {'a'} : {'a', 'b'},
+      );
+      final sample = row();
+      final initial = filter.watch(sample, visible, intro: 'abc');
+      expect(filter.watch(row(), visible, intro: 'abc'), same(initial));
+      final changed = [
+        filter.watch(row(), visible),
+        for (final field in sample.toJson().keys)
+          filter.watch(row(field), visible, intro: 'abc'),
+      ];
+      expect({initial, ...changed}, hasLength(changed.length + 1));
+      for (final review in [initial, ...changed]) {
+        await review.decision;
+        filter.release(review, visible);
+      }
     },
   );
 

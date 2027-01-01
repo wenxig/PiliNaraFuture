@@ -6,7 +6,7 @@ import 'package:archive/archive.dart';
 import 'package:hive_ce/hive.dart';
 
 import 'package:pilinarafuture/features/replies/data/feedback_marks.dart';
-import 'package:pilinarafuture/services/ai_reply/rules.dart';
+import 'package:pilinarafuture/models_new/reply/sample.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
 

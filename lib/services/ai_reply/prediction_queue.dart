@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:pilinarafuture/services/ai_reply/rules.dart';
+import 'package:pilinarafuture/models_new/reply/sample.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
 
 typedef AvatarKey = (String oid, String url);
