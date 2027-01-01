@@ -6,13 +6,13 @@ import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/multi_select_dialog.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dm_chart_source.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/pages/danmaku_merge_setting.dart';
-import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';

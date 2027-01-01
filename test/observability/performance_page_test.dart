@@ -7,9 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/observability/export.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/pages/setting/pages/performance.dart';
 import 'package:pilinarafuture/pages/setting/pages/performance_summary.dart';
+import 'package:pilinarafuture/settings/catalog_index.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 void main() {

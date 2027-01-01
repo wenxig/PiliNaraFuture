@@ -433,9 +433,12 @@ final class Settings {
 
   /// Observe just the selected leaves, including stored keys without defaults.
   /// A parent map write is not a change to every sibling. No eager callback.
+  /// [includePresence] also reports saving an explicit boolean equal to the
+  /// value it inherited, so reset controls can follow the stored override.
   void Function() observe(
-    Map<PreferenceKey<Object?>, void Function()> handlers,
-  ) {
+    Map<PreferenceKey<Object?>, void Function()> handlers, {
+    bool includePresence = false,
+  }) {
     final bindings = <Box<dynamic>, Map<String, List<void Function()>>>{};
     void bind(_Location field, void Function() run) {
       final box = bindings.putIfAbsent(field.box, () => {});
@@ -447,10 +450,13 @@ final class Settings {
       final field = _locate(key.address);
       if (key is BoolKey && key._source != null) {
         var last = read(key);
+        var saved = includePresence && contains(key);
         void sync() {
           final next = read(key);
-          if (next == last) return;
+          final present = includePresence && contains(key);
+          if (next == last && present == saved) return;
           last = next;
+          saved = present;
           entry.value();
         }
 

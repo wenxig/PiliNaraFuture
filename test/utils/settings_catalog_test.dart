@@ -5,9 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
 import 'package:pilinarafuture/router/location.dart';
+import 'package:pilinarafuture/settings/catalog_index.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 
@@ -215,6 +217,161 @@ void main() {
     );
     expect(() => K.articleFontSize.to(42), throwsArgumentError);
   });
+  test('a query matches multiple labels in either order and refreshes only dynamic hints', () {
+    var current = 'download folder';
+    var calls = 0;
+    final index = SettingsIndex<int>()
+      ..add(1, '完整 弹幕', 'Video Settings')
+      ..add(
+        2,
+        '缓存',
+        '本机',
+        extra: () {
+          calls++;
+          return current;
+        },
+      );
+    expect(index.matching('  VIDEO  弹幕  '), [1]);
+    expect(index.matching('  缓存  本机'), [2]);
+    expect(calls, 1);
+    expect(index.matching('  Folder  本机'), [2]);
+    current = 'saved videos';
+    expect(index.matching('folder'), isEmpty);
+    expect(index.matching('本机   SAVED'), [2]);
+  });
+
+  testWidgets(
+    'saving an inherited value controls membership and reset even when the value is unchanged',
+    (tester) async {
+      const group = Node(
+        'parent',
+        'section',
+        children: [
+          Node('child', 'row', field: K.dynamicsWaterfallFlow),
+        ],
+      );
+      await tester.pumpWidget(
+        const MaterialApp(home: CatalogPage(group: group)),
+      );
+      const field = K.dynamicsWaterfallFlow;
+      final initial = prefs.read(field);
+      await tester.tap(find.byType(FilterChip));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('settings.empty')), findsOneWidget);
+      await prefs.write(field.to(initial));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.restore), findsOneWidget);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, initial);
+      await tester.tap(find.byIcon(Icons.restore));
+      await tester.pumpAndSettle();
+      expect(prefs.contains(field), isFalse);
+      expect(find.text(tr('settings.empty')), findsOneWidget);
+      await tester.tap(find.byType(FilterChip));
+      await tester.pumpAndSettle();
+      await prefs.write(field.to(initial));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.restore), findsOneWidget);
+      await prefs.reset(field);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.restore), findsNothing);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, initial);
+    },
+  );
+
+  testWidgets(
+    'an unrelated write leaves the group and matching controls intact',
+    (tester) async {
+      const group = Node(
+        'test',
+        'parent',
+        children: [
+          Node(
+            'child',
+            'Custom toggle',
+            field: K.autoShortsMode,
+            description: 'video description',
+          ),
+          Node(
+            'second',
+            'video mode',
+            field: K.blockTrack,
+            enabledBy: K.blockToast,
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        const MaterialApp(home: CatalogPage(group: group)),
+      );
+      await tester.enterText(find.byType(TextField), 'Video   CUSTOM');
+      await tester.pumpAndSettle();
+      final before = tester.widget<Switch>(find.byType(Switch));
+      await prefs.write(K.blockTrack.to(true));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(find.byType(Switch)), same(before));
+      await tester.tap(find.byIcon(Icons.clear));
+      await tester.pumpAndSettle();
+      expect(find.byType(Switch), findsNWidgets(2));
+      final dependent = find.byKey(const ValueKey('second'));
+      final transition = find.descendant(
+        of: dependent,
+        matching: find.byType(AnimatedOpacity),
+      );
+      double opacity() =>
+          tester.widget<AnimatedOpacity>(transition.first).opacity;
+      expect(opacity(), 1);
+      await prefs.write(K.blockToast.to(false));
+      await tester.pumpAndSettle();
+      expect(opacity(), .45);
+      await tester.tap(
+        find.descendant(of: dependent, matching: find.byType(Switch)),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(prefs.read(K.blockTrack), isTrue);
+      await prefs.reset(K.blockToast);
+      await tester.pumpAndSettle();
+      expect(opacity(), 1);
+    },
+  );
+
+  testWidgets(
+    'compact catalog keeps action, reset, title and switch reachable at 200 percent',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(272, 760));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await prefs.write(K.autoShortsMode.to(true));
+      const group = Node(
+        'small',
+        'group',
+        children: [
+          Node(
+            'field',
+            'title',
+            description: 'description',
+            icon: Icons.sunny,
+            field: K.autoShortsMode,
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: CatalogPage(group: group),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(FilterChip), findsOneWidget);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(prefs.read(K.autoShortsMode), isFalse);
+      await tester.tap(find.byIcon(Icons.restore));
+      await tester.pumpAndSettle();
+      expect(prefs.contains(K.autoShortsMode), isFalse);
+    },
+  );
+
   testWidgets('search, toggle and reset', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: CatalogPage()));
     await tester.enterText(find.byType(TextField), '视频自动进入 Shorts');

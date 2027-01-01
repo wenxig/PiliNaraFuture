@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
+import 'package:pilinarafuture/design/multi_select_dialog.dart';
 
 void main() {
   const values = {1: '甲', 2: '乙', 3: '丙'};

@@ -4885,6 +4885,8 @@
   "settings.cancel": "取消",
   "settings.error": "操作失败，请重试",
   "settings.done": "操作完成",
+  "settings.queryHelp": "输入设置名称或功能，多个关键词用空格分开",
+  "settings.clearSearch": "清除搜索或返回",
   "settings.empty": "没有匹配的设置",
   "settings.subtitleFontScale.range": "可调范围 0.5 – 2.5，默认 1.0。",
   "settings.subtitleFontScaleFS.range": "可调范围 0.5 – 2.5，默认 1.5。",

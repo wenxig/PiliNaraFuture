@@ -4885,6 +4885,8 @@
   "settings.cancel": "Cancel",
   "settings.error": "Couldn’t complete the action. Try again.",
   "settings.done": "Done",
+  "settings.queryHelp": "Search by setting or feature. Separate keywords with spaces.",
+  "settings.clearSearch": "Clear search or go back",
   "settings.empty": "No matching settings",
   "settings.subtitleFontScale.range": "Range 0.5–2.5. Default 1.0.",
   "settings.subtitleFontScaleFS.range": "Range 0.5–2.5. Default 1.5.",

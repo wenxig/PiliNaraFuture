@@ -3,10 +3,16 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
+import 'package:pilinarafuture/features/accounts/application/logout.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
+import 'package:pilinarafuture/features/accounts/presentation/logout.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -152,6 +158,127 @@ void main() {
     expect(a.type, isEmpty);
     expect(b.type, {AccountType.main});
   });
+  test('logout ignores a replacement while revocation is pending and retries only failures', () async {
+    final old = login('58'), replacement = login('58'), failure = login('67');
+    await store.saveLogin(old);
+    await store.saveLogin(failure);
+    final gate = Completer<LoadingState<void>>();
+    final attempts = <LoginAccount>[];
+    final plan = LogoutSelection(
+      [old, failure],
+      owns: store.owns,
+      remove: actions.deleteAll,
+      logout: (account) async {
+        attempts.add(account);
+        if (identical(account, old)) return gate.future;
+        if (attempts.length == 2) throw StateError('offline');
+        return const Success(null);
+      },
+    );
+    final pending = plan.submit(remote: true);
+    expect(plan.submit(remote: true), same(pending));
+    await store.saveLogin(replacement);
+    gate.complete(const Success(null));
+    await pending;
+    expect(store.lookup('58'), same(replacement));
+    expect(plan.remaining, [failure]);
+    await plan.submit(remote: true);
+    expect(attempts, [old, failure, failure]);
+    expect(plan.remaining, isEmpty);
+    expect(store.lookup('67'), isNull);
+    expect(store.lookup('58'), same(replacement));
+  });
+
+  test(
+    'the exit control follows actual store presence across role changes',
+    () async {
+      final changes = StreamIterator(store.watchPresence());
+      addTearDown(changes.cancel);
+      expect(await changes.moveNext(), isTrue);
+      expect(changes.current, isFalse);
+      await store.saveLogin(login('88'));
+      await changes.moveNext();
+      expect(changes.current, isTrue);
+      await store.saveLogin(login('99'));
+      await store.clear();
+      await changes.moveNext();
+      expect(changes.current, isFalse);
+    },
+  );
+
+  test('a failed local write does not repeat server logout and a local-only action never revokes', () async {
+    var writes = 0, requests = 0;
+    final account = login('100');
+    LogoutSelection make() => LogoutSelection(
+      [account],
+      owns: (_) => true,
+      logout: (_) async {
+        requests++;
+        return const Success(null);
+      },
+      remove: (_) async {
+        if (++writes == 1) throw StateError('disk');
+      },
+    );
+    final plan = make();
+    await expectLater(plan.submit(remote: true), throwsStateError);
+    await plan.submit(remote: true);
+    expect(plan.remaining, isEmpty);
+    await make().submit(remote: false);
+    expect((requests, writes), (1, 3));
+  });
+
+  testWidgets(
+    'a partial logout stays open for retry, then only its own dialog closes',
+    (tester) async {
+      final first = login('1001'), second = login('2002');
+      final gate = Completer<LoadingState<void>>();
+      final calls = <int>[];
+      final plan = LogoutSelection(
+        [first, second],
+        owns: (_) => true,
+        remove: (_) async {},
+        logout: (account) async {
+          calls.add(account.mid);
+          if (identical(account, second) && calls.length == 2) {
+            return gate.future;
+          }
+          return const Success(null);
+        },
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showAppDialog<void>(
+                  context: context,
+                  builder: (_) => LogoutConfirmation(selection: plan),
+                ),
+                child: const Text('choose'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('choose'));
+      await tester.pumpAndSettle();
+      final confirm = find.text(tr('pages.setting.view.text_36f33ada'));
+      await tester.tap(confirm);
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      gate.complete(const Failure('network'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('1001'), findsNothing);
+      expect(find.textContaining('2002'), findsWidgets);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      expect(calls, [1001, 2002, 2002]);
+      expect(find.byType(LogoutConfirmation), findsNothing);
+      expect(find.text('choose'), findsOneWidget);
+    },
+  );
+
   test('backup replaces existing role owners in one batch and preserves other roles', () async {
     final a = login('1', {AccountType.main, AccountType.video});
     await store.saveLogin(a);

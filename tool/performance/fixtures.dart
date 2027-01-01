@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/features/live/domain/event.dart';
+import 'package:pilinarafuture/settings/catalog_index.dart';
 
 // Offline deterministic inputs for profile runs and widget contract checks.
 import 'dart:io';

@@ -3,10 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_core/signals_core.dart' show signal;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/debounced_input.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/setting_type.dart';
@@ -15,7 +16,7 @@ import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/sections.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
-import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/catalog_index.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
 class SettingsSearchPage extends StatefulWidget {
@@ -28,33 +29,50 @@ class SettingsSearchPage extends StatefulWidget {
 class _SettingsSearchPageState
     extends DebouncedInputState<SettingsSearchPage, String> {
   final _textEditingController = TextEditingController();
-  final _results = signal<List<SettingsModel>>(const []);
+  final _results = signal<List<SettingsModel>?>(null);
   late final _settings = _buildIndex();
 
-  List<SettingsModel> _buildIndex() {
+  SettingsIndex<SettingsModel> _buildIndex() {
     final generated = catalogEntries().toList();
     final ids = {for (final (n, _) in generated) n.id};
-    final models = <SettingsModel>[];
+    final models = SettingsIndex<SettingsModel>();
     for (final type in SettingType.values) {
       for (final item in type.settings) {
         if (item is SwitchModel && ids.contains(item.field.address)) continue;
         if (item is PopupModel<ShortsBackgroundMode>) continue;
         if (item is NormalModel && ids.contains(item.id)) continue;
-        models.add(item);
+        final row = switch (item) {
+          NormalModel() => item,
+          SplitModel() => item.normalModel,
+          _ => null,
+        };
+        if (row != null && (row.getSubtitle != null || row.getTitle != null)) {
+          models.add(
+            item,
+            type.title,
+            null,
+            extra: () =>
+                [item.effectiveTitle, ?item.effectiveSubtitle].join(' '),
+          );
+        } else {
+          models.add(
+            item,
+            item.effectiveTitle,
+            [type.title, ?item.effectiveSubtitle].join(' '),
+          );
+        }
       }
     }
-    for (final (node, path) in generated) {
+    for (final entry in generated) {
+      final (node, path) = entry;
       models.add(
         WidgetModel(
           child: CatalogTile(key: ValueKey(node.id), node: node, path: path),
-          searchTitle: tr(node.title),
-          searchSubtitle: [
-            path,
-            if (node.description != null) tr(node.description!),
-            if (node.field is BackgroundKey)
-              ...ShortsBackgroundMode.values.map((e) => e.label),
-          ].join(' '),
+          searchTitle: entry.title,
+          searchSubtitle: entry.hints,
         ),
+        entry.title,
+        entry.hints,
       );
     }
     return models;
@@ -62,18 +80,7 @@ class _SettingsSearchPageState
 
   @override
   void onValueChanged(String value) {
-    if (value.isEmpty) {
-      _results.value = const [];
-    } else {
-      value = value.toLowerCase();
-      _results.value = _settings
-          .where(
-            (item) =>
-                item.effectiveTitle.toLowerCase().contains(value) ||
-                item.effectiveSubtitle?.toLowerCase().contains(value) == true,
-          )
-          .toList();
-    }
+    _results.value = value.trim().isEmpty ? null : _settings.matching(value);
   }
 
   @override
@@ -94,9 +101,10 @@ class _SettingsSearchPageState
                 _textEditingController.clear();
                 replaceInput('');
               } else {
-                Navigator.of(context).pop();
+                finishRoute(context);
               }
             },
+            tooltip: tr('settings.clearSearch'),
             icon: const Icon(Icons.clear),
           ),
           const SizedBox(width: 10),
@@ -121,11 +129,37 @@ class _SettingsSearchPageState
               sliver: SignalBuilder(
                 builder: (_) {
                   final rows = _results.value;
-                  if (rows.isEmpty) return const HttpError();
+                  if (rows == null || rows.isEmpty) {
+                    return SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: EntryFade(
+                          key: ValueKey(rows == null),
+                          child: Padding(
+                            padding: const .all(24),
+                            child: Text(
+                              rows == null
+                                  ? tr('settings.queryHelp')
+                                  : tr('settings.empty'),
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(
+                                    color: ColorScheme.of(context)
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }
                   return SliverMasonryGrid(
                     gridDelegate: gridDelegate,
                     delegate: SliverChildBuilderDelegate(
-                      (context, index) => rows[index].widget,
+                      (context, index) => KeyedSubtree(
+                        key: ObjectKey(rows[index]),
+                        child: rows[index].widget,
+                      ),
                       childCount: rows.length,
                     ),
                   );

@@ -1,5 +1,6 @@
-import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 
 final accountRecords = AccountRecords();
@@ -21,6 +22,17 @@ final class AccountRecords {
 
   bool get isEmpty => _box.isEmpty;
   bool get isNotEmpty => _box.isNotEmpty;
+
+  Stream<bool> watchPresence() => Stream<bool>.multi((events) {
+    final changes = _box.watch().listen(
+      (_) => events.add(isNotEmpty),
+      onDone: events.close,
+      onError: events.addError,
+    );
+    events
+      ..onCancel = changes.cancel
+      ..add(isNotEmpty);
+  }).distinct();
   Iterable<LoginAccount> get values => _box.values;
   LoginAccount? lookup(String key) => _box.get(key);
   Map<String, LoginAccount> snapshot() =>
