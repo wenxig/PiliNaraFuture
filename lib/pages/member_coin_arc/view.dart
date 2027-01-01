@@ -3,7 +3,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/style.dart';
@@ -14,6 +13,7 @@ import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/controller.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/widgets/item.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
@@ -57,7 +57,7 @@ class _MemberArcPageState extends State<MemberArcPage> with ModelOwner {
           ]),
         ),
       ),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _ctr.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

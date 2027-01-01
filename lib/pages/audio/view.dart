@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
@@ -44,6 +43,7 @@ import 'package:pilinarafuture/pages/video/widgets/header_control.dart'
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
@@ -398,7 +398,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
             ],
           );
           if (!_controller.reachStart) {
-            child = refreshIndicator(
+            child = AppRefresh(
               onRefresh: () => _controller.loadPrev(context),
               isClampingScrollPhysics: true,
               child: child,

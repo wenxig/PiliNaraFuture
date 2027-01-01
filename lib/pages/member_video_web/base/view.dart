@@ -3,7 +3,6 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadScrollPhysics;
@@ -20,6 +19,7 @@ import 'package:pilinarafuture/models/horizontal_video_model.dart';
 import 'package:pilinarafuture/pages/member_video_web/base/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 
 abstract class BaseVideoWebState<
@@ -61,7 +61,7 @@ abstract class BaseVideoWebState<
           const SizedBox(width: 6),
         ],
       ),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: controller.onRefresh,
         child: CustomScrollView(
           physics: ReloadScrollPhysics(controller: controller),

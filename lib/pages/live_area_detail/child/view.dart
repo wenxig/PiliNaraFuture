@@ -3,7 +3,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/design/caption_grid.dart';
@@ -15,6 +14,7 @@ import 'package:pilinarafuture/pages/live_area_detail/child/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
@@ -67,7 +67,7 @@ class _LiveAreaChildPageState extends State<LiveAreaChildPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return refreshIndicator(
+    return AppRefresh(
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(
         controller: _controller.scrollController,

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -12,6 +11,7 @@ import 'package:pilinarafuture/models_new/msg/msg_like_detail/card.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like_detail/item.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/like_detail/controller.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/msg-like-detail/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -38,7 +38,7 @@ class _LikeDetailPageState extends State<LikeDetailPage> with ModelOwner {
       appBar: AppBar(
         title: Text(tr('pages.msg_feed_top.like_detail.view.text_1a11d442')),
       ),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

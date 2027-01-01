@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/style.dart';
@@ -14,6 +13,7 @@ import 'package:pilinarafuture/pages/live_search/widgets/live_search_room.dart';
 import 'package:pilinarafuture/pages/live_search/widgets/live_search_user.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 
 class LiveSearchChildPage extends StatefulWidget {
   const LiveSearchChildPage({
@@ -35,7 +35,7 @@ class _LiveSearchChildPageState extends State<LiveSearchChildPage>
   Widget build(BuildContext context) {
     super.build(context);
     double padding = _controller.searchType == LiveSearchType.room ? 12 : 0;
-    return refreshIndicator(
+    return AppRefresh(
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(
         controller: _controller.scrollController,

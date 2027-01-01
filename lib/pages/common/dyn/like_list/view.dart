@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart' hide ListTile;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/common/dyn/like_list/controller.dart';
 import 'package:pilinarafuture/pages/common/dyn/like_list/widgets/item.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 
 class DynLikePage extends StatelessWidget {
@@ -66,6 +66,6 @@ class DynLikePage extends StatelessWidget {
       ],
     );
     if (isPortrait) return child;
-    return refreshIndicator(onRefresh: controller.onRefresh, child: child);
+    return AppRefresh(onRefresh: controller.onRefresh, child: child);
   }
 }

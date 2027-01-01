@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
@@ -28,6 +27,7 @@ import 'package:pilinarafuture/pages/mine/widgets/history_item.dart';
 import 'package:pilinarafuture/pages/mine/widgets/later_item.dart';
 import 'package:pilinarafuture/pages/mine/widgets/sub_item.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -95,7 +95,7 @@ class _MediaPageState extends CommonPageState<MinePage>
         Expanded(
           child: Material(
             type: .transparency,
-            child: refreshIndicator(
+            child: AppRefresh(
               key: controller.refreshKey,
               onRefresh: controller.onRefresh,
               child: onBuild(

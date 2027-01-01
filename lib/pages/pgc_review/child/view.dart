@@ -6,7 +6,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
@@ -30,6 +29,7 @@ import 'package:pilinarafuture/pages/pgc_review/child/controller.dart';
 import 'package:pilinarafuture/pages/pgc_review/post/view.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -72,7 +72,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
   Widget build(BuildContext context) {
     super.build(context);
     final theme = Theme.of(context);
-    return refreshIndicator(
+    return AppRefresh(
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(
         controller: _controller.scrollController,

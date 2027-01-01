@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+
+import 'package:pilinarafuture/presentation/refresh.dart';
 
 void main() {
   testWidgets('刷新只接受从内容区开始的拖动，松手或取消后重置', (tester) async {

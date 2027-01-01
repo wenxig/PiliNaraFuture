@@ -2,7 +2,6 @@ import 'package:flutter/rendering.dart' show SliverConstraints;
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
@@ -20,6 +19,7 @@ import 'package:pilinarafuture/pages/member_video/widgets/member_video_filter_di
 import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
 class MemberVideo extends StatefulWidget {
@@ -191,7 +191,7 @@ class _MemberVideoState extends State<MemberVideo>
         ),
       );
     }
-    return refreshIndicator(
+    return AppRefresh(
       key: _controller.refreshKey,
       isClampingScrollPhysics: true,
       onRefresh: _onRefresh,

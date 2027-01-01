@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
@@ -12,6 +11,7 @@ import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/pages/subscription/controller.dart';
 import 'package:pilinarafuture/pages/subscription/widgets/item.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
@@ -29,7 +29,7 @@ class _SubPageState extends State<SubPage> with GridMixin, ModelOwner {
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(title: Text(tr('pages.subscription.view.text_79aad303'))),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _subController.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/widgets.dart' show GlobalKey, ScrollController;
 
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
-    show RefreshIndicatorState;
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/observe_load.dart';
 import 'package:pilinarafuture/http/transport/request_slot.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/presentation/refresh.dart' show AppRefreshState;
 import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -17,7 +16,7 @@ import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
 mixin RefreshImplMixin on ScrollOrRefreshMixin {
   @override
-  final GlobalKey<RefreshIndicatorState> refreshKey = .new();
+  final GlobalKey<AppRefreshState> refreshKey = .new();
 
   @override
   Future<void> showRefresh() => refreshKey.currentState?.show() ?? onRefresh();
@@ -26,7 +25,7 @@ mixin RefreshImplMixin on ScrollOrRefreshMixin {
 mixin ScrollOrRefreshMixin implements RefreshTarget {
   ScrollController get scrollController;
 
-  GlobalKey<RefreshIndicatorState>? get refreshKey => null;
+  GlobalKey<AppRefreshState>? get refreshKey => null;
 
   String get topOrRefreshThrottleKey =>
       'topOrRefresh_${identityHashCode(this)}';

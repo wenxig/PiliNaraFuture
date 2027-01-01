@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
@@ -14,6 +13,7 @@ import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.da
 import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart';
 import 'package:pilinarafuture/pages/live_room/contribution_rank/controller.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
@@ -137,7 +137,7 @@ class _ContributionRankTypeState extends State<_ContributionRankType>
     final showScore = widget.type == .online_rank;
     return Material(
       type: .transparency,
-      child: refreshIndicator(
+      child: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           controller: _controller.scrollController,

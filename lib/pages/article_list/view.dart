@@ -2,7 +2,6 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
@@ -16,6 +15,7 @@ import 'package:pilinarafuture/models_new/article/article_list/list.dart';
 import 'package:pilinarafuture/pages/article_list/controller.dart';
 import 'package:pilinarafuture/pages/article_list/widgets/item.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -49,7 +49,7 @@ class _ArticleListPageState extends State<ArticleListPage>
   Widget build(BuildContext context) {
     return Material(
       color: colorScheme.surface,
-      child: refreshIndicator(
+      child: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

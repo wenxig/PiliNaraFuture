@@ -8,7 +8,6 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/simple_colored_box.dart';
@@ -32,6 +31,7 @@ import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart'
 import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -193,7 +193,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
 
   @override
   Widget buildList() {
-    return refreshIndicator(
+    return AppRefresh(
       onRefresh: controller.onRefresh,
       isClampingScrollPhysics: widget.isNested,
       child: CustomScrollView(

@@ -26,6 +26,7 @@ final class MotionAudit extends RecursiveAstVisitor<void> {
     'MotionPanel',
     'AppTabController',
     'AppTabs',
+    'AppRefresh',
     'ReflowGrid',
     'LoadTransition',
     'LoadView',

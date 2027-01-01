@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
 import 'package:pilinarafuture/pages/music/video/controller.dart';
 import 'package:pilinarafuture/pages/music/widget/music_video_card_h.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
@@ -32,7 +32,7 @@ class _MusicRecommendPageState extends State<MusicRecommendPage>
     final padding = MediaQuery.viewPaddingOf(context);
     return Material(
       color: theme.colorScheme.surface,
-      child: refreshIndicator(
+      child: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

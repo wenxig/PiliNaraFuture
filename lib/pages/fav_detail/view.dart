@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
@@ -33,6 +32,7 @@ import 'package:pilinarafuture/pages/fav_detail/controller.dart';
 import 'package:pilinarafuture/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/order_page.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
@@ -159,7 +159,7 @@ class _FavDetailPageState extends State<FavDetailPage>
                     : const SizedBox.shrink(),
               ),
             ),
-            body: refreshIndicator(
+            body: AppRefresh(
               onRefresh: controller.onRefresh,
               child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),

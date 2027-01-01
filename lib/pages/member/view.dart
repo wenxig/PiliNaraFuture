@@ -6,8 +6,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
-    show RefreshGestureRegion;
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
     show NoOverscrollIndicator;
@@ -46,6 +44,8 @@ import 'package:pilinarafuture/pages/member_shop/view.dart';
 import 'package:pilinarafuture/pages/member_video_web/archive/view.dart';
 import 'package:pilinarafuture/pages/member_video_web/season_series/view.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/refresh.dart'
+    show RefreshGestureRegion;
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';

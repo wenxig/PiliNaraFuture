@@ -3,7 +3,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
 import 'package:pilinarafuture/pages/follow_type/controller.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 
 abstract class FollowTypePageState<T extends StatefulWidget> extends State<T> {
@@ -23,7 +23,7 @@ abstract class FollowTypePageState<T extends StatefulWidget> extends State<T> {
     final theme = Theme.of(context).colorScheme;
     return SimpleScaffold(
       appBar: appBar,
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: controller.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

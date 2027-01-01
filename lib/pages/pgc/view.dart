@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/design/caption_grid.dart';
 import 'package:pilinarafuture/design/motion/tabs.dart';
@@ -25,6 +24,7 @@ import 'package:pilinarafuture/pages/pgc/widgets/pgc_card_v_timeline.dart';
 import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
@@ -59,7 +59,7 @@ class _PgcPageState extends State<PgcPage>
   Widget build(BuildContext context) {
     super.build(context);
     final ThemeData theme = Theme.of(context);
-    return refreshIndicator(
+    return AppRefresh(
       key: HomePreviewScope.of(context) ? null : controller.refreshKey,
       onRefresh: controller.onRefresh,
       child: CustomScrollView(

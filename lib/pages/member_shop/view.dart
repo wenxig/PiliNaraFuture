@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/skeleton/space_opus.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -12,6 +11,7 @@ import 'package:pilinarafuture/pages/member_shop/controller.dart';
 import 'package:pilinarafuture/pages/member_shop/widgets/item.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
@@ -42,7 +42,7 @@ class _MemberShopState extends State<MemberShop>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return refreshIndicator(
+    return AppRefresh(
       isClampingScrollPhysics: true,
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(

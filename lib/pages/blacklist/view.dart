@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -24,6 +23,7 @@ import 'package:pilinarafuture/models_new/blacklist/list.dart';
 import 'package:pilinarafuture/pages/blacklist/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -104,7 +104,7 @@ class _BlackListPageState extends State<BlackListPage>
   }
 
   Widget get _online {
-    return refreshIndicator(
+    return AppRefresh(
       onRefresh: _blackListController.onRefresh,
       child: CustomScrollView(
         key: const PageStorageKey(_BlockType.online),

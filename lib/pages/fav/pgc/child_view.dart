@@ -3,7 +3,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/fav_pgc_item.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
@@ -15,6 +14,7 @@ import 'package:pilinarafuture/pages/fav/pgc/controller.dart';
 import 'package:pilinarafuture/pages/fav/pgc/pgc_layout.dart';
 import 'package:pilinarafuture/pages/fav/pgc/widget/item.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 
 class FavPgcChildPage extends StatefulWidget {
@@ -35,7 +35,7 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
     final theme = Theme.of(context);
     final padding = MediaQuery.viewPaddingOf(context);
     return PgcLayout(
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _favPgcController.onRefresh,
         child: CustomScrollView(
           controller: _favPgcController.scrollController,

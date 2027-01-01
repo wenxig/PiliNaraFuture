@@ -2,13 +2,13 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/member_dynamics/controller.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -63,7 +63,7 @@ class _MemberDynamicsPageState extends State<MemberDynamicsPage>
         : _buildBody(padding);
   }
 
-  Widget _buildBody(EdgeInsets padding) => refreshIndicator(
+  Widget _buildBody(EdgeInsets padding) => AppRefresh(
     isClampingScrollPhysics: widget.embedded,
     onRefresh: _memberDynamicController.onRefresh,
     child: CustomScrollView(

@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_sys_msg_.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -16,6 +15,7 @@ import 'package:pilinarafuture/models_new/msg/msg_sys/data.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/sys_msg/controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
@@ -41,7 +41,7 @@ class _SysMsgPageState extends State<SysMsgPage> with ModelOwner {
       appBar: AppBar(
         title: Text(tr('pages.msg_feed_top.sys_msg.view.text_94b7513e')),
       ),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _sysMsgController.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

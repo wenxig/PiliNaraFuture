@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
@@ -13,6 +12,7 @@ import 'package:pilinarafuture/pages/fav/note/controller.dart';
 import 'package:pilinarafuture/pages/fav/note/widget/item.dart';
 import 'package:pilinarafuture/pages/fav/pgc/pgc_layout.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -53,7 +53,7 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
     final theme = Theme.of(context);
     final padding = MediaQuery.viewPaddingOf(context);
     return PgcLayout(
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _favNoteController.onRefresh,
         child: CustomScrollView(
           controller: _favNoteController.scrollController,

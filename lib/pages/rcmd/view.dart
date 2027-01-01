@@ -4,7 +4,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/skeleton/skeleton.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
@@ -18,6 +17,7 @@ import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/rcmd/controller.dart';
 import 'package:pilinarafuture/pages/rcmd/grid_layout.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -58,7 +58,7 @@ class _RcmdPageState extends State<RcmdPage>
       clipBehavior: .hardEdge,
       margin: RcmdGridLayout.margin,
       decoration: const BoxDecoration(borderRadius: Style.mdRadius),
-      child: refreshIndicator(
+      child: AppRefresh(
         key: HomePreviewScope.of(context) ? null : controller.refreshKey,
         onRefresh: controller.onRefresh,
         child: CustomScrollView(

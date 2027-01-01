@@ -6,7 +6,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/messages/application/sharing.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -16,6 +15,7 @@ import 'package:pilinarafuture/pages/follow/controller.dart';
 import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
 import 'package:pilinarafuture/pages/follow_type/follow_same/view.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -75,7 +75,7 @@ class _FollowChildPageState extends State<FollowChildPage>
     final padding = MediaQuery.viewPaddingOf(context);
     return Padding(
       padding: EdgeInsets.only(left: padding.left, right: padding.right),
-      child: refreshIndicator(
+      child: AppRefresh(
         onRefresh: _followController.onRefresh,
         child: CustomScrollView(
           controller: _followController.scrollController,

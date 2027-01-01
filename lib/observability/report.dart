@@ -25,6 +25,7 @@ enum Operation {
   pointerToFrame,
   page,
   pagination,
+  pullRefresh,
   api,
   decode,
   resource,

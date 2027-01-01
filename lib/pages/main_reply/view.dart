@@ -5,7 +5,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
@@ -20,6 +19,7 @@ import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/main-reply/input.dart';
 import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
@@ -71,7 +71,7 @@ class _MainReplyPageState extends State<MainReplyPage>
     return SimpleScaffold(
       appBar: AppBar(title: Text(tr('pages.main_reply.view.text_07f73642'))),
       body: fabAnimWrapper(
-        child: refreshIndicator(
+        child: AppRefresh(
           onRefresh: controller.onRefresh,
           child: Padding(
             padding: EdgeInsets.only(left: padding.left, right: padding.right),

@@ -4,7 +4,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -24,6 +23,7 @@ import 'package:pilinarafuture/pages/history/controller.dart';
 import 'package:pilinarafuture/pages/history/widgets/item.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/page_tabs.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -127,7 +127,7 @@ class _HistoryPageState extends State<HistoryPage>
   }
 
   Widget _list(HistoryController model, EdgeInsets padding) {
-    return refreshIndicator(
+    return AppRefresh(
       onRefresh: model.onRefresh,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),

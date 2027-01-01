@@ -7,10 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/dyn_tab_bar.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
-import 'package:pilinarafuture/common/widgets/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
@@ -46,6 +44,7 @@ import 'package:pilinarafuture/pages/dynamics_detail/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -70,14 +69,19 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
 
   late final Signal<bool> _isRefreshing = signal(false);
 
-  void _stopRefresh() {
-    if (!mounted) return;
-    _isRefreshing.value = false;
-  }
+  Future<void>? _currentRefresh;
 
-  void _onRefresh(Future<void> future) {
+  Future<void> _onRefresh(Future<void> future) async {
+    _currentRefresh = future;
     _isRefreshing.value = true;
-    future.whenComplete(_stopRefresh);
+    try {
+      await future;
+    } finally {
+      if (mounted && identical(_currentRefresh, future)) {
+        _currentRefresh = null;
+        _isRefreshing.value = false;
+      }
+    }
   }
 
   @override
@@ -369,7 +373,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       ],
     );
     if (!isPortrait) {
-      reply = refreshIndicator(onRefresh: controller.onRefresh, child: reply);
+      reply = AppRefresh(onRefresh: controller.onRefresh, child: reply);
     }
 
     final child = TabBarView(
@@ -401,12 +405,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
         clipBehavior: .none,
         children: [
           child,
-          Positioned(
-            left: 0,
-            right: 0,
-            top: displacement,
-            child: RefreshIndicator_(isRefreshing: _isRefreshing),
-          ),
+          RefreshOverlay(refreshing: _isRefreshing),
         ],
       );
     }

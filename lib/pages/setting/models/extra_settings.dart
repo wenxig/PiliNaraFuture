@@ -4,11 +4,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
-    show RefreshIndicator, displacement, refreshDragExtent;
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
@@ -26,6 +24,8 @@ import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/refresh.dart'
+    show refreshDragExtent;
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/settings/layout_defaults.dart';
@@ -460,21 +460,8 @@ Future<void> _showRefreshDialog(
     ),
   );
   if (res != null) {
-    displacement = res;
     await prefs.write(K.refreshDisplacement.to(res));
-    if (WidgetsBinding.instance.rootElement case final context?) {
-      context.visitChildElements(_visitor);
-    }
     setState();
-  }
-}
-
-void _visitor(Element context) {
-  if (!context.mounted) return;
-  if (context.widget is RefreshIndicator) {
-    context.markNeedsBuild();
-  } else {
-    context.visitChildren(_visitor);
   }
 }
 

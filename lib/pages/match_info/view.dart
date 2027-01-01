@@ -1,7 +1,6 @@
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -14,6 +13,7 @@ import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/match_info/controller.dart';
 import 'package:pilinarafuture/pages/match_info/widgets/match_info_item.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -43,7 +43,7 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage>
       child: SimpleScaffold(
         appBar: AppBar(title: Text(tr('pages.match_info.view.text_43ae9953'))),
         body: ViewSafeArea(
-          child: refreshIndicator(
+          child: AppRefresh(
             onRefresh: controller.onRefresh,
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
