@@ -42,6 +42,7 @@ void main() {
         ..rendered(14, 2000, 11112, 14000);
       final report = r.report();
       expect(report.frameStats.overBudget, 2);
+      expect(report.frameStats.misses, (ui: 1, raster: 1, both: 0));
       expect(report.frameStats.count, 3);
       expect(report.frameStats.build.percentile(50), 8334);
       expect(report.scenes[Scene.home]!.overBudget, 0);
@@ -52,6 +53,22 @@ void main() {
       expect(() => Distribution([1]).percentile(0), throwsRangeError);
     },
   );
+
+  test('simultaneous overruns count once, budget equality is on time', () {
+    final report =
+        (Recording()
+              ..submitted(1, Scene.comments, 100)
+              ..submitted(2, Scene.comments, 100)
+              ..submitted(3, Scene.comments, 60)
+              ..rendered(1, 10000, 10000, 21000)
+              ..rendered(2, 10001, 10001, 23000)
+              ..rendered(3, 10001, 10001, 23000))
+            .report();
+    final frames = report.scenes[Scene.comments]!;
+    expect(frames.misses, (ui: 0, raster: 0, both: 1));
+    expect(frames.overBudget, 1);
+    expect(FrameStats([]).misses, (ui: 0, raster: 0, both: 0));
+  });
 
   test('cache counts stay bounded and independent of span capacity', () {
     final capture = Recording(maxSpans: 0);

@@ -112,6 +112,10 @@ void main() {
         expect(saved!['operations']['api']['outcomes']['failed'], 1);
         if (number >= 0) {
           expect(saved!['summary']['overBudget'], 1);
+          expect(saved!['summary']['uiOnly'], 0);
+          expect(saved!['summary']['rasterOnly'], 1);
+          expect(saved!['summary']['both'], 0);
+          expect(summary, contains(tr('performance.frameCauses', [0, 1, 0])));
           expect(find.text('P95 28.25 ms'), findsOneWidget);
         }
         final seek = find.byKey(const ValueKey(Operation.seek));

@@ -326,6 +326,10 @@ class _Frames extends StatelessWidget {
         Text(stats.description),
         const SizedBox(height: 6),
         LinearProgressIndicator(value: stats.overBudget / stats.count),
+        if (stats.overBudget > 0) ...[
+          const SizedBox(height: 8),
+          Text(stats.breakdown, style: Theme.of(context).textTheme.bodySmall),
+        ],
         const SizedBox(height: 8),
         for (final (label, data) in stats.stages)
           _DistributionLine(label, data),

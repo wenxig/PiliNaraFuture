@@ -1,6 +1,7 @@
 import 'package:pilinarafuture/features/live/domain/event.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/settings/catalog_index.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 // Offline deterministic inputs for profile runs and widget contract checks.
 import 'dart:io';
@@ -46,6 +47,9 @@ Future<void> openFixtureStorage({
   localBoxes.setting = await memory('setting');
   localBoxes.video = await memory('video');
   localBoxes.localCache = await memory('cache');
+  // Positive synthetic member IDs otherwise request decorations over HTTP.
+  // Set the preference before the first avatar reads it.
+  await prefs.write(K.showDecorate.to(false));
   // Finish filesystem work on the real clock, before the first widget
   // creates a review in the test binding's simulated frame loop.
   await prepare?.call(_sandbox);
@@ -71,16 +75,20 @@ RcmdVideoItemModel _video(int i) => RcmdVideoItemModel.fromJson({
   'stat': <String, dynamic>{'view': i * 1317, 'like': i * 4, 'danmaku': i * 7},
 });
 
-ReplyInfo _comment(int i) => ReplyInfo(
-  id: Int64(i + 1),
-  mid: Int64(i + 2),
-  oid: Int64(1),
-  like: Int64(i * 105),
-  ctime: Int64(1740000000 + i),
-  content: Content(message: _messages[i % _messages.length]),
-  member: Member(name: '观众 ${i % 23}', mid: Int64(i + 2), level: Int64(4)),
-  replies: i % 3 == 0 ? [_comment(i + 1)] : null,
-);
+ReplyInfo _comment(int i, {bool previews = false}) {
+  final child = previews && i % 3 == 0 ? _comment(240 + i) : null;
+  return ReplyInfo(
+    id: Int64(i + 1),
+    mid: Int64(i + 2),
+    oid: Int64(1),
+    like: Int64(i * 105),
+    ctime: Int64(1740000000 + i),
+    content: Content(message: _messages[i % _messages.length]),
+    member: Member(name: '观众 ${i % 23}', mid: Int64(i + 2), level: Int64(4)),
+    count: child == null ? Int64.ZERO : Int64.ONE,
+    replies: [?child],
+  );
+}
 
 DanmakuMsg _message(int i) => DanmakuMsg(
   name: '观众 ${i % 19}',
@@ -91,7 +99,10 @@ DanmakuMsg _message(int i) => DanmakuMsg(
 /// Keep inputs and controllers outside the timed interval. No login, network
 /// transport, production cache or persisted preferences are initialized.
 class ScrollFixture with DynMixin {
-  ScrollFixture(this.scene, {this.homeCard});
+  ScrollFixture(this.scene, {this.homeCard, this.previews = false})
+    : assert(!previews || scene == Scene.comments);
+  final bool previews;
+  String get label => previews ? 'commentThreads' : scene.name;
   final Widget Function(RcmdVideoItemModel)? homeCard;
   final Scene scene;
   final controller = ScrollController();
@@ -126,7 +137,10 @@ class ScrollFixture with DynMixin {
               homeCard?.call(videos[i]) ?? VideoCardV(videoItem: videos[i]),
         );
       case Scene.comments:
-        final replies = List.generate(240, _comment);
+        final replies = List.generate(
+          240,
+          (i) => _comment(i, previews: previews),
+        );
         return ListView.builder(
           controller: controller,
           itemCount: replies.length,

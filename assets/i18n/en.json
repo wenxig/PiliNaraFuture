@@ -5044,6 +5044,7 @@
   "performance.exportFailed": "Export failed. Your report is still on this device.",
   "performance.frames": "Frame timings",
   "performance.noFrames": "No complete frame timings were received. Smoothness is unknown.",
+  "performance.frameCauses": "UI only · {0}   Raster only · {1}   Both · {2}",
   "performance.missed": "{0} of {1} frames over budget ({2}) · {3}",
   "performance.ui": "UI",
   "performance.raster": "Raster",

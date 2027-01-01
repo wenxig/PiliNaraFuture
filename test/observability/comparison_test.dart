@@ -25,7 +25,7 @@ bench.Row _run(int round, {int over = 1, double hz = 60.0}) {
     'durationUs': 3200000,
     'afterDisposeRss': 10,
     'lost': 0,
-    'frames': {
+    'frames': <String, dynamic>{
       'count': round * 100,
       'overBudget': over,
       'hz': [hz],
@@ -73,6 +73,79 @@ void main() {
     expect(() => bench.compare(before, runs), throwsFormatException);
     after['reviewModels'] = 'v1.3.0';
     expect(bench.compare(before, runs), hasLength(1));
+  });
+
+  test('the original fixture cannot be compared to isolated avatars', () {
+    for (final scene in ['comments', 'commentThreads']) {
+      final original = _run(1)..['scene'] = scene;
+      final local = {
+        ...original,
+        'fixture': 2,
+        'frames': {
+          ...original['frames'] as bench.Row,
+          'uiOnly': 0,
+          'rasterOnly': 1,
+          'both': 0,
+        },
+      };
+      final key = (scene, true);
+      expect(
+        () => bench.compare(
+          {
+            key: [original],
+          },
+          {
+            key: [local],
+          },
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => bench.compare(
+          {
+            key: [local],
+          },
+          {
+            key: [
+              {...local, 'reviewModels': 'absent'},
+            ],
+          },
+        ),
+        throwsFormatException,
+      );
+      expect(
+        bench.compare(
+          {
+            key: [local],
+          },
+          {
+            key: [local],
+          },
+        ),
+        hasLength(1),
+      );
+    }
+  });
+
+  test('rejects truncated logs and invalid per-stage totals', () {
+    final row = _run(1)..['fixture'] = 2;
+    final frames = (row['frames'] as bench.Row)
+      ..addAll({'uiOnly': 0, 'rasterOnly': 1, 'both': 0});
+    void write(String end) => result.writeAsStringSync(
+      'I/flutter: PNF_SCROLL ${jsonEncode(row)}\n$end',
+    );
+    for (final end in ['', 'PNF_DONE 2', 'PNF_FAILURE x\nPNF_DONE 1']) {
+      write(end);
+      expect(() => bench.readResults(result.path), throwsFormatException);
+    }
+    write('PNF_DONE 1');
+    final parsed = bench.readResults(result.path);
+    expect(bench.compare(parsed, parsed).single['after']['rasterOnly'], 1);
+    for (final v in [-1, 1, null]) {
+      frames['both'] = v;
+      write('PNF_DONE 1');
+      expect(() => bench.readResults(result.path), throwsFormatException);
+    }
   });
 
   test('missing, lost, duplicate or unmatched samples cannot pass', () {

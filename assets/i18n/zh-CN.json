@@ -5044,6 +5044,7 @@
   "performance.exportFailed": "导出失败，报告仍保留在本机。",
   "performance.frames": "帧耗时",
   "performance.noFrames": "未收到完整的帧数据，无法判断流畅度。",
+  "performance.frameCauses": "仅界面构建超时 {0} 帧 · 仅光栅化超时 {1} 帧 · 同时超时 {2} 帧",
   "performance.missed": "{0} / {1} 帧超预算（{2}） · {3}",
   "performance.ui": "界面构建",
   "performance.raster": "光栅化",

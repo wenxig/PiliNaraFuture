@@ -209,7 +209,9 @@ final class FrameSample {
   // UI and raster run in a pipeline. Total latency alone doesn't imply a miss.
   double get budgetRatio =>
       (buildUs > rasterUs ? buildUs : rasterUs) * hz / 1000000;
-  bool get overBudget => budgetRatio > 1;
+  bool get buildOverBudget => buildUs * hz > Duration.microsecondsPerSecond;
+  bool get rasterOverBudget => rasterUs * hz > Duration.microsecondsPerSecond;
+  bool get overBudget => buildOverBudget || rasterOverBudget;
 
   Map<String, Object> toJson() => {
     'scene': scene.name,
@@ -249,18 +251,41 @@ final class FrameStats {
     : build = Distribution(samples.map((f) => f.buildUs)),
       raster = Distribution(samples.map((f) => f.rasterUs)),
       total = Distribution(samples.map((f) => f.totalUs)),
-      overBudget = samples.where((f) => f.overBudget).length,
+      misses = _misses(samples),
       refreshRates = (samples.map((f) => f.hz).toSet().toList()..sort());
+
+  // Three exclusive buckets. Compute once at export/view time, with each
+  // frame's own refresh rate, without recording another stream of events.
+  static ({int ui, int raster, int both}) _misses(List<FrameSample> samples) {
+    var ui = 0, raster = 0, both = 0;
+    for (final sample in samples) {
+      switch ((sample.buildOverBudget, sample.rasterOverBudget)) {
+        case (true, false):
+          ui++;
+        case (false, true):
+          raster++;
+        case (true, true):
+          both++;
+        case (false, false):
+          break;
+      }
+    }
+    return (ui: ui, raster: raster, both: both);
+  }
 
   final Distribution build;
   final Distribution raster;
   final Distribution total;
-  final int overBudget;
+  final ({int ui, int raster, int both}) misses;
+  int get overBudget => misses.ui + misses.raster + misses.both;
   final List<double> refreshRates;
   int get count => build.count;
   Map<String, Object> toJson() => {
     'count': count,
     'overBudget': overBudget,
+    'uiOnly': misses.ui,
+    'rasterOnly': misses.raster,
+    'both': misses.both,
     'hz': refreshRates,
     'buildUs': build,
     'rasterUs': raster,

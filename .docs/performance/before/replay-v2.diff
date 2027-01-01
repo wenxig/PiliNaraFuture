@@ -1,0 +1,293 @@
+--- a/tool/performance/scroll.dart
++++ b/tool/performance/scroll.dart
+@@ -11,7 +11,10 @@
+ import 'package:pilinarafuture/observability/performance.dart';
+
+ import 'fixtures.dart';
+-
++import 'window.dart';
++
++const _scene = String.fromEnvironment('BENCH_SCENE');
++const _threads = bool.fromEnvironment('BENCH_THREADS');
+ const _runs = int.fromEnvironment('BENCH_RUNS', defaultValue: 3);
+ const _duration = Duration(milliseconds: 1600);
+ const _distance = 6000.0;
+@@ -20,9 +23,22 @@
+ final _body = ValueNotifier<Widget>(const SizedBox.shrink());
+ int _errors = 0;
+
+-Future<void> main() async {
++int _networkAttempts = 0;
++
++// The old scroll fixture could silently look up avatar decorations.
++// A swallowed transport exception must invalidate the run, too.
++Future<void> main() => HttpOverrides.runZoned(
++  _run,
++  createHttpClient: (_) {
++    _networkAttempts++;
++    throw StateError('Network access from an offline profile');
++  },
++);
++
++Future<void> _run() async {
+   if (!kProfileMode) throw StateError('Use a profile build for measurements.');
+   final binding = WidgetsFlutterBinding.ensureInitialized();
++  await prepareBenchmarkWindow();
+   final handler = FlutterError.onError;
+   FlutterError.onError = (details) {
+     _errors++;
+@@ -57,16 +73,22 @@
+   try {
+     // One excluded warm-up for each widget tree. Reverse case order in even
+     // passes so a consistently warm device does not favor the same last case.
++    final workloads = [
++      for (final scene in ScrollFixture.cases)
++        if (_scene.isEmpty || scene.name == _scene) ...[
++          (scene, false),
++          if (_threads && scene == Scene.comments) (scene, true),
++        ],
++    ];
++    if (_runs <= 0 || workloads.isEmpty) throw ArgumentError('Empty profile');
+     for (var run = 0; run <= _runs; run++) {
+-      final cases = run.isEven
+-          ? ScrollFixture.cases.reversed
+-          : ScrollFixture.cases;
+-      for (final scene in cases) {
++      final cases = run.isEven ? workloads.reversed : workloads;
++      for (final (scene, previews) in cases) {
+         final modes = scene == Scene.home && run > 0
+             ? [run.isOdd, run.isEven]
+             : [true];
+         for (final enabled in modes) {
+-          final row = await _measure(run, scene, enabled);
++          final row = await _measure(run, scene, enabled, previews);
+           if (run == 0) continue;
+           rows.add(row);
+           // Keep this aggregate line within Android logcat's record limit.
+@@ -75,6 +97,7 @@
+       }
+     }
+     await closeFixtureStorage();
++    if (_networkAttempts != 0) throw StateError('Network access in profile');
+     if (_errors != 0) throw StateError('Unexpected Flutter errors: $_errors');
+     final out = Platform.environment['PNF_BENCH_OUTPUT'];
+     if (out != null) File(out).writeAsStringSync(jsonEncode(rows));
+@@ -91,8 +114,9 @@
+   int run,
+   Scene scene,
+   bool enabled,
++  bool previews,
+ ) async {
+-  final fixture = ScrollFixture(scene);
++  final fixture = ScrollFixture(scene, previews: previews);
+   final binding = WidgetsBinding.instance;
+   final view = binding.platformDispatcher.views.first;
+   final hz = displayRefreshRate(binding.platformDispatcher);
+@@ -133,6 +157,14 @@
+     await appPerformance.stop();
+     report = appPerformance.report!;
+     stats = report.frameStats;
++    if (report.operations.keys.any(
++      (op) => op == Operation.api || op == Operation.resource || op == Operation.grpc,
++    )) {
++      throw StateError('Transport activity during ${fixture.label}');
++    }
++    if (report.omittedFrames + report.unreportedFrames != 0) {
++      throw StateError('Incomplete frame timings during ${fixture.label}');
++    }
+   } else {
+     await reference.finish(last);
+     binding.removeTimingsCallback(reference.receive);
+@@ -142,12 +174,13 @@
+   _body.value = const SizedBox.shrink();
+   await binding.endOfFrame;
+   fixture.dispose();
+-  if (_errors > 0 || stats.count == 0) {
++  if (_errors > 0 || stats.count == 0 || _networkAttempts != 0) {
+     throw StateError('No valid samples for ${scene.name}');
+   }
+   final row = <String, Object?>{
+     'pass': run,
+-    'scene': scene.name,
++    'scene': fixture.label,
++    'fixture': 2,
+     'capture': enabled,
+     'profile': kProfileMode,
+     'system': Platform.operatingSystem,
+@@ -170,7 +203,7 @@
+     final out = Platform.environment['PNF_BENCH_OUTPUT'];
+     if (out != null && run > 0) {
+       final dir = Directory('$out.traces')..createSync(recursive: true);
+-      File('${dir.path}/${scene.name}-$run.json')
++      File('${dir.path}/${fixture.label}-$run.json')
+           .writeAsStringSync(jsonEncode(report));
+     }
+     appPerformance.clear();
+@@ -197,17 +230,13 @@
+   Future<void> finish(int last) async {
+     _last = last;
+     if (frames.isNotEmpty && frames.last.frameNumber >= last) return;
+-    await done.future.timeout(
+-      const Duration(milliseconds: 1250),
+-      onTimeout: () {},
+-    );
++    await done.future.timeout(const Duration(milliseconds: 1250));
+   }
+
+   FrameStats stats(int first, int last, Scene scene, double hz) => FrameStats([
+     for (final t in frames)
+       if (t.frameNumber > first && t.frameNumber <= last)
+         FrameSample(
+-          number: t.frameNumber,
+           scene: scene,
+           atUs: 0,
+           buildUs: t.buildDuration.inMicroseconds,
+--- a/tool/performance/fixtures.dart
++++ b/tool/performance/fixtures.dart
+@@ -1,3 +1,4 @@
++import 'package:pilinarafuture/settings/settings.dart';
+ // Offline deterministic inputs for profile runs and widget contract checks.
+ import 'dart:io';
+ import 'dart:typed_data';
+@@ -37,6 +38,9 @@
+   GStorage.setting = await memory('setting');
+   GStorage.video = await memory('video');
+   GStorage.localCache = await memory('cache');
++  // Positive synthetic member IDs otherwise request decorations over HTTP.
++  // Set the preference before the first avatar reads it.
++  await prefs.write(K.showDecorate.to(false));
+ }
+
+ const _messages = [
+@@ -58,7 +62,9 @@
+   'stat': <String, dynamic>{'view': i * 1317, 'like': i * 4, 'danmaku': i * 7},
+ });
+
+-ReplyInfo _comment(int i) => ReplyInfo(
++ReplyInfo _comment(int i, {bool previews = false}) {
++  final child = previews && i % 3 == 0 ? _comment(240 + i) : null;
++  return ReplyInfo(
+   id: Int64(i + 1),
+   mid: Int64(i + 2),
+   oid: Int64(1),
+@@ -66,8 +72,10 @@
+   ctime: Int64(1740000000 + i),
+   content: Content(message: _messages[i % _messages.length]),
+   member: Member(name: '观众 ${i % 23}', mid: Int64(i + 2), level: Int64(4)),
+-  replies: i % 3 == 0 ? [_comment(i + 1)] : null,
++  count: child == null ? Int64.ZERO : Int64.ONE,
++  replies: [?child],
+ );
++}
+
+ DanmakuMsg _message(int i) => DanmakuMsg(
+   name: '观众 ${i % 19}',
+@@ -78,7 +86,10 @@
+ /// Keep inputs and controllers outside the timed interval. No login, network
+ /// transport, production cache or persisted preferences are initialized.
+ class ScrollFixture with DynMixin {
+-  ScrollFixture(this.scene);
++  ScrollFixture(this.scene, {this.previews = false})
++    : assert(!previews || scene == Scene.comments);
++  final bool previews;
++  String get label => previews ? 'commentThreads' : scene.name;
+   final Scene scene;
+   final controller = ScrollController();
+   static const cases = [
+@@ -110,7 +121,7 @@
+           itemBuilder: (_, i) => VideoCardV(videoItem: videos[i]),
+         );
+       case Scene.comments:
+-        final replies = List.generate(240, _comment);
++        final replies = List.generate(240, (i) => _comment(i, previews: previews));
+         return ListView.builder(
+           controller: controller,
+           itemCount: replies.length,
+--- /dev/null
++++ b/tool/performance/window.dart
+@@ -0,0 +1,28 @@
++import 'dart:io';
++
++import 'package:flutter/widgets.dart';
++import 'package:nativeapi/nativeapi.dart' show Rectangle;
++import 'package:window_manager/window_manager.dart';
++
++/// The desktop runner starts hidden. Mirror the normal app's window setup
++/// without opening its saved preferences or changing its saved bounds.
++Future<void> prepareBenchmarkWindow() async {
++  if (!Platform.isMacOS && !Platform.isWindows && !Platform.isLinux) return;
++  final binding = WidgetsBinding.instance;
++  final window = WindowManager.instance.getCurrent();
++  if (window == null) throw StateError('No native benchmark window');
++  window
++    ..titleBarStyle = .normal
++    ..bounds = const Rectangle(x: 48, y: 48, width: 1024, height: 704)
++    ..show()
++    ..focus();
++  runApp(const SizedBox.shrink());
++  final view = binding.platformDispatcher.views.first;
++  const timeout = Duration(seconds: 5);
++  final watch = Stopwatch()..start();
++  do {
++    await binding.endOfFrame.timeout(timeout);
++    if (watch.elapsed > timeout) throw StateError('No drawable benchmark view');
++  } while (view.physicalSize.isEmpty);
++  await binding.endOfFrame.timeout(timeout);
++}
+--- a/lib/observability/report.dart
++++ b/lib/observability/report.dart
+@@ -96,7 +96,9 @@
+   // UI and raster run in a pipeline. Total latency alone doesn't imply a miss.
+   double get budgetRatio =>
+       (buildUs > rasterUs ? buildUs : rasterUs) * hz / 1000000;
+-  bool get overBudget => budgetRatio > 1;
++  bool get buildOverBudget => buildUs * hz > Duration.microsecondsPerSecond;
++  bool get rasterOverBudget => rasterUs * hz > Duration.microsecondsPerSecond;
++  bool get overBudget => buildOverBudget || rasterOverBudget;
+
+   Map<String, Object> toJson() => {
+     'scene': scene.name,
+@@ -136,18 +138,41 @@
+     : build = Distribution(samples.map((f) => f.buildUs)),
+       raster = Distribution(samples.map((f) => f.rasterUs)),
+       total = Distribution(samples.map((f) => f.totalUs)),
+-      overBudget = samples.where((f) => f.overBudget).length,
++      misses = _misses(samples),
+       refreshRates = (samples.map((f) => f.hz).toSet().toList()..sort());
++
++  // Three exclusive buckets. Compute once at export/view time, with each
++  // frame's own refresh rate, without recording another stream of events.
++  static ({int ui, int raster, int both}) _misses(List<FrameSample> samples) {
++    var ui = 0, raster = 0, both = 0;
++    for (final sample in samples) {
++      switch ((sample.buildOverBudget, sample.rasterOverBudget)) {
++        case (true, false):
++          ui++;
++        case (false, true):
++          raster++;
++        case (true, true):
++          both++;
++        case (false, false):
++          break;
++      }
++    }
++    return (ui: ui, raster: raster, both: both);
++  }
+
+   final Distribution build;
+   final Distribution raster;
+   final Distribution total;
+-  final int overBudget;
++  final ({int ui, int raster, int both}) misses;
++  int get overBudget => misses.ui + misses.raster + misses.both;
+   final List<double> refreshRates;
+   int get count => build.count;
+   Map<String, Object> toJson() => {
+     'count': count,
+     'overBudget': overBudget,
++    'uiOnly': misses.ui,
++    'rasterOnly': misses.raster,
++    'both': misses.both,
+     'hz': refreshRates,
+     'buildUs': build,
+     'rasterUs': raster,

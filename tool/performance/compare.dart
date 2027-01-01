@@ -15,6 +15,14 @@ Map<Key, List<Row>> readResults(String path) {
             if (line.contains('PNF_SCROLL '))
               jsonDecode(line.split('PNF_SCROLL ').last) as Row,
         ];
+  if (!text.startsWith('[')) {
+    final ends = RegExp(r'PNF_DONE ([0-9]+)').allMatches(text);
+    if (ends.length != 1 ||
+        int.parse(ends.single[1]!) != rows.length ||
+        text.contains('PNF_FAILURE')) {
+      throw const FormatException('Incomplete profile log');
+    }
+  }
   if (rows.isEmpty) throw const FormatException('No profile samples');
   final grouped = <Key, List<Row>>{};
   for (final row in rows) {
@@ -25,6 +33,20 @@ Map<Key, List<Row>> readResults(String path) {
         (frames['count'] as int) <= 0 ||
         (row['lost'] ?? 0) != 0) {
       throw FormatException('Invalid or incomplete profile for $key');
+    }
+    final count = frames['count'] as int;
+    final over = frames['overBudget'] as int;
+    if (over < 0 || over > count) {
+      throw FormatException('Invalid misses for $key');
+    }
+    if ((row['fixture'] ?? 1) == 2) {
+      final breakdown = [
+        for (final k in ['uiOnly', 'rasterOnly', 'both']) frames[k],
+      ];
+      if (breakdown.any((v) => v is! int || v < 0) ||
+          breakdown.cast<int>().reduce((a, b) => a + b) != over) {
+        throw FormatException('Invalid frame breakdown for $key');
+      }
     }
     final group = grouped.putIfAbsent(key, () => []);
     if (group.any((r) => r['pass'] == row['pass'])) {
@@ -42,9 +64,11 @@ String _condition(Row r) => jsonEncode([
   r['distance'],
   r['frames']['hz'],
   r['estimatedHz'],
-  // The original baseline shipped these models, so even its offline
-  // fixture displayed the AI action and badge on retained comments.
-  if (r['scene'] == 'comments') r['reviewModels'] ?? 'v1.3.0',
+  r['fixture'] ?? 1,
+  // The original baseline shipped these models and displayed the AI
+  // action and badge on retained comments.
+  if (r['scene'] == 'comments' || r['scene'] == 'commentThreads')
+    r['reviewModels'] ?? 'v1.3.0',
 ]);
 
 num _median(Iterable<num> values) {
@@ -63,6 +87,8 @@ Row summarize(List<Row> rows) {
     'count': count,
     'overBudget': over,
     'overPercent': 100 * over / count,
+    if (rows.first['fixture'] == 2)
+      for (final k in ['uiOnly', 'rasterOnly', 'both']) k: sum(k),
     'medianPassUs': _median(rows.map((r) => r['durationUs'] as int)),
     for (final stage in ['buildUs', 'rasterUs', 'totalUs'])
       stage: {

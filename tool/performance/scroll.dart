@@ -15,6 +15,8 @@ import 'fixtures.dart';
 import 'reviews.dart';
 import 'window.dart';
 
+const _scene = String.fromEnvironment('BENCH_SCENE');
+const _threads = bool.fromEnvironment('BENCH_THREADS');
 const _runs = int.fromEnvironment('BENCH_RUNS', defaultValue: 3);
 const _duration = Duration(milliseconds: 1600);
 const _distance = 6000.0;
@@ -23,7 +25,19 @@ const _height = 600.0;
 final _body = ValueNotifier<Widget>(const SizedBox.shrink());
 int _errors = 0;
 
-Future<void> main() async {
+int _networkAttempts = 0;
+
+// The old scroll fixture could silently look up avatar decorations.
+// A swallowed transport exception must invalidate the run, too.
+Future<void> main() => HttpOverrides.runZoned(
+  _run,
+  createHttpClient: (_) {
+    _networkAttempts++;
+    throw StateError('Network access from an offline profile');
+  },
+);
+
+Future<void> _run() async {
   if (!kProfileMode) throw StateError('Use a profile build for measurements.');
   final binding = WidgetsFlutterBinding.ensureInitialized();
   await prepareBenchmarkWindow();
@@ -69,16 +83,22 @@ Future<void> main() async {
   try {
     // One excluded warm-up for each widget tree. Reverse case order in even
     // passes so a consistently warm device does not favor the same last case.
+    final workloads = [
+      for (final scene in ScrollFixture.cases)
+        if (_scene.isEmpty || scene.name == _scene) ...[
+          (scene, false),
+          if (_threads && scene == Scene.comments) (scene, true),
+        ],
+    ];
+    if (_runs <= 0 || workloads.isEmpty) throw ArgumentError('Empty profile');
     for (var run = 0; run <= _runs; run++) {
-      final cases = run.isEven
-          ? ScrollFixture.cases.reversed
-          : ScrollFixture.cases;
-      for (final scene in cases) {
+      final cases = run.isEven ? workloads.reversed : workloads;
+      for (final (scene, previews) in cases) {
         final modes = scene == Scene.home && run > 0
             ? [run.isOdd, run.isEven]
             : [true];
         for (final enabled in modes) {
-          final row = await _measure(run, scene, enabled);
+          final row = await _measure(run, scene, enabled, previews);
           if (run == 0) continue;
           rows.add(row);
           // Keep this aggregate line within Android logcat's record limit.
@@ -88,6 +108,7 @@ Future<void> main() async {
     }
     if (withReviewModels) await profileReviewBatches();
     await closeFixtureStorage();
+    if (_networkAttempts != 0) throw StateError('Network access in profile');
     if (_errors != 0) throw StateError('Unexpected Flutter errors: $_errors');
     final out = Platform.environment['PNF_BENCH_OUTPUT'];
     if (out != null) File(out).writeAsStringSync(jsonEncode(rows));
@@ -104,8 +125,9 @@ Future<Map<String, Object?>> _measure(
   int run,
   Scene scene,
   bool enabled,
+  bool previews,
 ) async {
-  final fixture = ScrollFixture(scene);
+  final fixture = ScrollFixture(scene, previews: previews);
   final binding = WidgetsBinding.instance;
   final view = binding.platformDispatcher.views.first;
   final hz = displayRefreshRate(binding.platformDispatcher);
@@ -146,6 +168,17 @@ Future<Map<String, Object?>> _measure(
     await appPerformance.stop();
     report = appPerformance.report!;
     stats = report.frameStats;
+    if (report.operations.keys.any(
+      (op) =>
+          op == Operation.api ||
+          op == Operation.resource ||
+          op == Operation.grpc,
+    )) {
+      throw StateError('Transport activity during ${fixture.label}');
+    }
+    if (report.omittedFrames + report.unreportedFrames != 0) {
+      throw StateError('Incomplete frame timings during ${fixture.label}');
+    }
   } else {
     await reference.finish(last);
     binding.removeTimingsCallback(reference.receive);
@@ -155,12 +188,13 @@ Future<Map<String, Object?>> _measure(
   _body.value = const SizedBox.shrink();
   await binding.endOfFrame;
   fixture.dispose();
-  if (_errors > 0 || stats.count == 0) {
+  if (_errors > 0 || stats.count == 0 || _networkAttempts != 0) {
     throw StateError('No valid samples for ${scene.name}');
   }
   final row = <String, Object?>{
     'pass': run,
-    'scene': scene.name,
+    'scene': fixture.label,
+    'fixture': 2,
     'capture': enabled,
     if (scene == Scene.comments) 'reviewModels': fixtureVersion,
     'profile': kProfileMode,
@@ -184,7 +218,7 @@ Future<Map<String, Object?>> _measure(
     final out = Platform.environment['PNF_BENCH_OUTPUT'];
     if (out != null && run > 0) {
       final dir = Directory('$out.traces')..createSync(recursive: true);
-      File('${dir.path}/${scene.name}-$run.json')
+      File('${dir.path}/${fixture.label}-$run.json')
           .writeAsStringSync(jsonEncode(report));
     }
     appPerformance.clear();
@@ -211,10 +245,7 @@ class _Reference {
   Future<void> finish(int last) async {
     _last = last;
     if (frames.isNotEmpty && frames.last.frameNumber >= last) return;
-    await done.future.timeout(
-      const Duration(milliseconds: 1250),
-      onTimeout: () {},
-    );
+    await done.future.timeout(const Duration(milliseconds: 1250));
   }
 
   FrameStats stats(int first, int last, Scene scene, double hz) => FrameStats([

@@ -9,6 +9,11 @@ String _mb(int bytes) => '${(bytes / 1048576).toStringAsFixed(1)} MiB';
 
 extension FrameSummary on FrameStats {
   String get ratio => '${(overBudget * 100 / count).toStringAsFixed(1)}%';
+  String get breakdown => tr('performance.frameCauses', [
+    misses.ui,
+    misses.raster,
+    misses.both,
+  ]);
   String get description {
     if (count == 0) return tr('performance.noFrames');
     String hz(double value) => '${value.toStringAsFixed(1)} Hz';
@@ -113,6 +118,7 @@ extension PerformanceSummary on PerformanceReport {
     Iterable<String> explain(FrameStats data) sync* {
       yield data.description;
       if (data.count == 0) return;
+      if (data.overBudget > 0) yield data.breakdown;
       for (final (label, values) in data.stages) {
         yield '$label   ${distribution(values)}';
       }
