@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
+import 'package:pilinarafuture/models/common/video/play_repeat.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 // 只消费本次播放的完成事件，切换全屏不会重新消费。

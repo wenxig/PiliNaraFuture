@@ -4,9 +4,9 @@ import 'dart:math' show max, min;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -34,6 +34,7 @@ import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/models/common/dm_chart_source.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
+import 'package:pilinarafuture/models/common/video/play_repeat.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
@@ -57,7 +58,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.da
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/duration.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/media.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';

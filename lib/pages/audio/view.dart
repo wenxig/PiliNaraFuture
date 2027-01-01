@@ -30,6 +30,7 @@ import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
+import 'package:pilinarafuture/models/common/video/play_repeat.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart';
 import 'package:pilinarafuture/pages/audio/volume_button.dart';
 import 'package:pilinarafuture/pages/audio/widgets/transport_controls.dart';
@@ -40,7 +41,6 @@ import 'package:pilinarafuture/pages/video/widgets/header_control.dart'
     show HeaderControlState;
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';

@@ -3,6 +3,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 
 import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
+import 'package:pilinarafuture/models/common/video/play_repeat.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
@@ -11,7 +12,6 @@ import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/metadata.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 

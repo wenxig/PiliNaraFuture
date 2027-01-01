@@ -38,6 +38,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
+import 'package:pilinarafuture/models/common/video/play_repeat.dart';
 import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
@@ -55,7 +56,6 @@ import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/sleep_timer.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show NativePlayer;
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';

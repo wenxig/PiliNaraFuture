@@ -133,6 +133,7 @@ final class EpisodeDirectory {
   }
 
   final VideoDetailData _video;
+  String? get video => _video.bvid;
   final EpisodeSeries<Part> parts;
   final List<EpisodeSeries<EpisodeItem>> sections;
   final int cid;

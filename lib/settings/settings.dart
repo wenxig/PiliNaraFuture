@@ -36,6 +36,7 @@ import 'package:pilinarafuture/models/common/theme/theme_type.dart'
     show ThemeType;
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:pilinarafuture/models/common/video/cdn_type.dart' as cdn;
+import 'package:pilinarafuture/models/common/video/play_repeat.dart';
 import 'package:pilinarafuture/models/common/video/subtitle_pref_type.dart'
     show SubtitlePrefType;
 import 'package:pilinarafuture/models/common/video/video_decode_type.dart'
@@ -46,7 +47,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.
     show BtmProgressBehavior;
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart'
     show FullScreenMode;
-import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 
 part 'catalog.g.dart';
