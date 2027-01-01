@@ -14,6 +14,7 @@ import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show IMSettingType, Setting;
 import 'package:pilinarafuture/pages/whisper_settings/controller.dart';
 import 'package:pilinarafuture/pages/whisper_settings/widgets/item.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -50,8 +51,9 @@ class _WhisperSettingsPageState extends State<WhisperSettingsPage>
       appBar: AppBar(
         title: SignalBuilder(builder: (_) => Text(_controller.title.value)),
       ),
-      body: SignalBuilder(
-        builder: (_) => _buildBody(theme, _controller.loadingState.value),
+      body: LoadView(
+        source: _controller.loadingState,
+        builder: (_, state) => _buildBody(theme, state),
       ),
     );
   }

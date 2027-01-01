@@ -21,6 +21,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/whisper/controller.dart';
 import 'package:pilinarafuture/pages/whisper/widgets/item.dart';
 import 'package:pilinarafuture/pages/whisper/widgets/menu.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
@@ -147,8 +148,9 @@ class _WhisperPageState extends State<WhisperPage> with ModelOwner {
               _buildTopItems(theme, padding, home),
             SliverPadding(
               padding: EdgeInsets.only(bottom: padding.bottom + 100),
-              sliver: SignalBuilder(
-                builder: (_) => _buildBody(_controller.loadingState.value),
+              sliver: LoadView.sliver(
+                source: _controller.loadingState,
+                builder: (_, state) => _buildBody(state),
               ),
             ),
           ],

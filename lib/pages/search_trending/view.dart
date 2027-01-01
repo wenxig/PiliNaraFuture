@@ -16,6 +16,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/list.dart';
 import 'package:pilinarafuture/pages/search_trending/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
@@ -73,9 +74,9 @@ class _SearchTrendingPageState extends State<SearchTrendingPage>
                       ),
                       SliverPadding(
                         padding: .only(bottom: padding.bottom + 100),
-                        sliver: SignalBuilder(
-                          builder: (_) =>
-                              _buildBody(theme, _controller.loadingState.value),
+                        sliver: LoadView.sliver(
+                          source: _controller.loadingState,
+                          builder: (_, state) => _buildBody(theme, state),
                         ),
                       ),
                     ],

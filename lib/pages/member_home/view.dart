@@ -33,6 +33,7 @@ import 'package:pilinarafuture/pages/member_home/widgets/fav_item.dart';
 import 'package:pilinarafuture/pages/member_home/widgets/video_card_v_member_home.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/opus_grid.dart';
 import 'package:pilinarafuture/pages/member_pgc/widgets/pgc_card_v_member_pgc.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
@@ -69,7 +70,10 @@ class _MemberHomeState extends State<MemberHome>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return _buildBody(_ctr.loadingState.value);
+    return LoadView(
+      source: _ctr.loadingState,
+      builder: (_, state) => _buildBody(state),
+    );
   }
 
   late final gridDelegateV = OpusGridDelegate(

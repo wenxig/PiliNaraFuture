@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart' hide ListTile;
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -25,6 +24,7 @@ import 'package:pilinarafuture/models_new/msg/msg_like/item.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/like_me/controller.dart';
 import 'package:pilinarafuture/pages/whisper_settings/view.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/msg-like-detail/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -72,9 +72,9 @@ class _LikeMePageState extends State<LikeMePage> with ModelOwner {
               padding: EdgeInsets.only(
                 bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
               ),
-              sliver: SignalBuilder(
-                builder: (_) =>
-                    _buildBody(theme, _likeMeController.loadingState.value),
+              sliver: LoadView.sliver(
+                source: _likeMeController.loadingState,
+                builder: (_, state) => _buildBody(theme, state),
               ),
             ),
           ],

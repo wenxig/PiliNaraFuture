@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -12,6 +11,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/popular_precious/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
@@ -38,8 +38,9 @@ class _PopularPreciousPageState extends State<PopularPreciousPage>
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             ViewSliverSafeArea(
-              sliver: SignalBuilder(
-                builder: (_) => _buildBody(_controller.loadingState.value),
+              sliver: LoadView.sliver(
+                source: _controller.loadingState,
+                builder: (_, state) => _buildBody(state),
               ),
             ),
           ],

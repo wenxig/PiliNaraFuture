@@ -1,6 +1,5 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_sys_msg_.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -16,6 +15,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msg_sys/data.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/sys_msg/controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
@@ -50,9 +50,9 @@ class _SysMsgPageState extends State<SysMsgPage> with ModelOwner {
               padding: EdgeInsets.only(
                 bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
               ),
-              sliver: SignalBuilder(
-                builder: (_) =>
-                    _buildBody(theme, _sysMsgController.loadingState.value),
+              sliver: LoadView.sliver(
+                source: _sysMsgController.loadingState,
+                builder: (_, state) => _buildBody(theme, state),
               ),
             ),
           ],

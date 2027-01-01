@@ -16,6 +16,7 @@ import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/pages/search/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/hot_keyword.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/em.dart' show Em;
@@ -281,13 +282,11 @@ class _SearchPageState extends State<SearchPage> with ModelOwner {
               ),
             ),
           ),
-          SignalBuilder(
-            builder: (_) => _buildHotKey(
-              isTrending
-                  ? _searchController.trendingState.value
-                  : _searchController.recommendData.value,
-              isTrending,
-            ),
+          LoadView.sliver(
+            source: isTrending
+                ? _searchController.trendingState
+                : _searchController.recommendData,
+            builder: (_, state) => _buildHotKey(state, isTrending),
           ),
         ],
       ),

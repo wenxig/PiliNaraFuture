@@ -9,6 +9,7 @@ import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
 import 'package:pilinarafuture/pages/search_result/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/history_scroll.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
@@ -74,8 +75,9 @@ abstract class CommonSearchPanelState<
             padding: EdgeInsets.only(
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: SignalBuilder(
-              builder: (_) => _buildBody(controller.loadingState.value),
+            sliver: LoadView.sliver(
+              source: controller.loadingState,
+              builder: (_, state) => _buildBody(state),
             ),
           ),
         ],

@@ -13,6 +13,7 @@ import 'package:pilinarafuture/features/messages/application/conversation.dart';
 import 'package:pilinarafuture/features/messages/data/conversation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
@@ -54,9 +55,9 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage>
         ),
         children: [
           divider,
-          SignalBuilder(
-            builder: (_) =>
-                _buildUserInfo(theme, divider, _controller.userState.value),
+          LoadView(
+            source: _controller.userState,
+            builder: (_, state) => _buildUserInfo(theme, divider, state),
           ),
           _switch(
             .push,

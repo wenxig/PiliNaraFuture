@@ -35,6 +35,7 @@ import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/music/controller.dart';
 import 'package:pilinarafuture/pages/music/video/view.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
@@ -149,8 +150,9 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
                   ),
                   SliverToBoxAdapter(child: _buildChart(response, maxWidth)),
                   buildReplyHeader(),
-                  SignalBuilder(
-                    builder: (_) => replyList(controller.loadingState.value),
+                  LoadView.sliver(
+                    source: controller.loadingState,
+                    builder: (_, state) => replyList(state),
                   ),
                 ],
               ),
@@ -198,9 +200,9 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
                           physics: const AlwaysScrollableScrollPhysics(),
                           slivers: [
                             buildReplyHeader(),
-                            SignalBuilder(
-                              builder: (_) =>
-                                  replyList(controller.loadingState.value),
+                            LoadView.sliver(
+                              source: controller.loadingState,
+                              builder: (_, state) => replyList(state),
                             ),
                           ],
                         ),

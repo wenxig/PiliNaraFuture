@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/design/route_result.dart';
@@ -9,6 +8,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/widgets/item.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
 class SelectTopicPanel extends StatefulWidget {
@@ -48,8 +48,9 @@ class _SelectTopicPanelState extends State<SelectTopicPanel> with ModelOwner {
       hint: tr('pages.dynamics_select_topic.view.hinttext_eccc2373'),
       scrollController: widget.scrollController,
       onCachePos: widget.onCachePos,
-      child: SignalBuilder(
-        builder: (_) => _buildBody(theme, _controller.loadingState.value),
+      child: LoadView(
+        source: _controller.loadingState,
+        builder: (_, state) => _buildBody(theme, state),
       ),
     );
   }

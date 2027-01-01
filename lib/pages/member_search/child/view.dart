@@ -1,6 +1,5 @@
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -9,6 +8,7 @@ import 'package:pilinarafuture/models/common/member/search_type.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/member_search/child/controller.dart';
 import 'package:pilinarafuture/pages/member_search/child/widgets/search_archive_grpc.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
@@ -44,12 +44,14 @@ class _MemberSearchChildPageState extends State<MemberSearchChildPage>
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
             sliver: switch (_controller.searchType) {
-              MemberSearchType.archive => SignalBuilder(
-                builder: (_) => _buildBody(_controller.loadingState.value),
+              MemberSearchType.archive => LoadView.sliver(
+                source: _controller.loadingState,
+                builder: (_, state) => _buildBody(state),
               ),
               MemberSearchType.dynamic => buildPage(
-                SignalBuilder(
-                  builder: (_) => _buildBody(_controller.loadingState.value),
+                LoadView.sliver(
+                  source: _controller.loadingState,
+                  builder: (_, state) => _buildBody(state),
                 ),
               ),
             },

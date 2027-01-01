@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart' hide ListTile;
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
@@ -14,6 +13,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/member_guard/guard_top_list.dart';
 import 'package:pilinarafuture/pages/member_guard/controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/member-guard/input.dart';
 import 'package:pilinarafuture/routes/_session/members.dart';
@@ -65,8 +65,9 @@ class _MemberGuardState extends State<MemberGuard> with ModelOwner {
         child: CustomScrollView(
           slivers: [
             ViewSliverSafeArea(
-              sliver: SignalBuilder(
-                builder: (_) => _buildBody(_controller.loadingState.value),
+              sliver: LoadView.sliver(
+                source: _controller.loadingState,
+                builder: (_, state) => _buildBody(state),
               ),
             ),
           ],

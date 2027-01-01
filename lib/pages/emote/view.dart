@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -15,6 +14,7 @@ import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/emote/emote.dart';
 import 'package:pilinarafuture/models_new/emote/package.dart';
 import 'package:pilinarafuture/pages/emote/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
@@ -40,9 +40,9 @@ class _EmotePanelState extends State<EmotePanel>
   Widget build(BuildContext context) {
     super.build(context);
     final ThemeData theme = Theme.of(context);
-    return SignalBuilder(
-      builder: (_) =>
-          _buildBody(theme, _emotePanelController.loadingState.value),
+    return LoadView(
+      source: _emotePanelController.loadingState,
+      builder: (_, state) => _buildBody(theme, state),
     );
   }
 

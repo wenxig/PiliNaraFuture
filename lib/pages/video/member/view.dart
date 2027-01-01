@@ -28,6 +28,7 @@ import 'package:pilinarafuture/pages/fan/view.dart';
 import 'package:pilinarafuture/pages/follow/view.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
 import 'package:pilinarafuture/pages/video/member/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -88,8 +89,9 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
   @override
   Widget build(BuildContext context) {
     return Material(
-      child: SignalBuilder(
-        builder: (_) => _buildUserPage(_controller.userState.value),
+      child: LoadView(
+        source: _controller.userState,
+        builder: (_, state) => _buildUserPage(state),
       ),
     );
   }

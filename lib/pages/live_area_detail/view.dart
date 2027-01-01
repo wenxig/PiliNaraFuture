@@ -1,6 +1,5 @@
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -16,6 +15,7 @@ import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
 import 'package:pilinarafuture/pages/live_area_detail/child/view.dart';
 import 'package:pilinarafuture/pages/live_area_detail/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -71,9 +71,9 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage>
       ),
       body: Padding(
         padding: EdgeInsets.only(left: padding.left, right: padding.right),
-        child: SignalBuilder(
-          builder: (_) =>
-              _buildBody(theme, padding.bottom, _controller.loadingState.value),
+        child: LoadView(
+          source: _controller.loadingState,
+          builder: (_, state) => _buildBody(theme, padding.bottom, state),
         ),
       ),
     );

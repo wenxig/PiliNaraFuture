@@ -18,6 +18,7 @@ import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_list.dart';
 import 'package:pilinarafuture/pages/live_area/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -78,17 +79,14 @@ class _LiveAreaPageState extends State<LiveAreaPage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (_controller.isLogin)
-              SignalBuilder(
-                builder: (_) =>
-                    _buildFavWidget(theme, _controller.favState.value),
+              LoadView(
+                source: _controller.favState,
+                builder: (_, state) => _buildFavWidget(theme, state),
               ),
             Expanded(
-              child: SignalBuilder(
-                builder: (_) => _buildBody(
-                  theme,
-                  padding.bottom,
-                  _controller.loadingState.value,
-                ),
+              child: LoadView(
+                source: _controller.loadingState,
+                builder: (_, state) => _buildBody(theme, padding.bottom, state),
               ),
             ),
           ],

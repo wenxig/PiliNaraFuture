@@ -1,6 +1,5 @@
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -14,6 +13,7 @@ import 'package:pilinarafuture/models_new/match/match_info/contest.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/match_info/controller.dart';
 import 'package:pilinarafuture/pages/match_info/widgets/match_info_item.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -48,12 +48,14 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage>
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                SignalBuilder(
-                  builder: (_) => _buildInfo(controller.infoState.value),
+                LoadView.sliver(
+                  source: controller.infoState,
+                  builder: (_, state) => _buildInfo(state),
                 ),
                 buildReplyHeader(),
-                SignalBuilder(
-                  builder: (_) => replyList(controller.loadingState.value),
+                LoadView.sliver(
+                  source: controller.loadingState,
+                  builder: (_, state) => replyList(state),
                 ),
               ],
             ),

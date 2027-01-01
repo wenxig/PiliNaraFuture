@@ -29,6 +29,7 @@ import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_create/view.dart';
 import 'package:pilinarafuture/pages/dynamics_topic/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -76,12 +77,10 @@ class _DynTopicPageState extends State<DynTopicPage>
             controller: _controller.scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              SignalBuilder(
-                builder: (_) => _buildAppBar(
-                  colorScheme,
-                  padding,
-                  _controller.topState.value,
-                ),
+              LoadView.sliver(
+                source: _controller.topState,
+                builder: (_, state) =>
+                    _buildAppBar(colorScheme, padding, state),
               ),
               SignalBuilder(
                 builder: (_) {

@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -14,6 +13,7 @@ import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_emote/datum.dart';
 import 'package:pilinarafuture/models_new/live/live_emote/emoticon.dart';
 import 'package:pilinarafuture/pages/live_emote/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
 class LiveEmotePanel extends StatefulWidget {
@@ -43,8 +43,9 @@ class _LiveEmotePanelState extends State<LiveEmotePanel>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return SignalBuilder(
-      builder: (_) => _buildBody(_emotePanelController.loadingState.value),
+    return LoadView(
+      source: _emotePanelController.loadingState,
+      builder: (_, state) => _buildBody(state),
     );
   }
 

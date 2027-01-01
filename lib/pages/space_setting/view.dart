@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -9,6 +8,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space_setting/privacy.dart';
 import 'package:pilinarafuture/pages/space_setting/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
 class SpaceSettingPage extends StatefulWidget {
@@ -26,8 +26,9 @@ class _SpaceSettingPageState extends State<SpaceSettingPage> with ModelOwner {
     final theme = Theme.of(context);
     return SimpleScaffold(
       appBar: AppBar(title: Text(tr('pages.space_setting.view.text_731c8e5a'))),
-      body: SignalBuilder(
-        builder: (_) => _buildBody(theme, _controller.loadingState.value),
+      body: LoadView(
+        source: _controller.loadingState,
+        builder: (_, state) => _buildBody(theme, state),
       ),
     );
   }

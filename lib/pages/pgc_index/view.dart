@@ -16,6 +16,7 @@ import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/pages/pgc_index/controller.dart';
 import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -115,12 +116,14 @@ class _PgcIndexPageState extends State<PgcIndexPage>
             appBar: AppBar(
               title: Text(tr('pages.pgc_index.view.text_9ac22d24')),
             ),
-            body: SignalBuilder(
-              builder: (_) => _buildBody(theme, _ctr.conditionState.value),
+            body: LoadView(
+              source: _ctr.conditionState,
+              builder: (_, state) => _buildBody(theme, state),
             ),
           )
-        : SignalBuilder(
-            builder: (_) => _buildBody(theme, _ctr.conditionState.value),
+        : LoadView(
+            source: _ctr.conditionState,
+            builder: (_, state) => _buildBody(theme, state),
           );
   }
 

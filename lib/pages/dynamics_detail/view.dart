@@ -44,6 +44,7 @@ import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_create/view.dart';
 import 'package:pilinarafuture/pages/dynamics_detail/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
@@ -361,7 +362,10 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       ),
       slivers: [
         buildReplyHeader(isPortrait),
-        SignalBuilder(builder: (_) => replyList(controller.loadingState.value)),
+        LoadView.sliver(
+          source: controller.loadingState,
+          builder: (_, state) => replyList(state),
+        ),
       ],
     );
     if (!isPortrait) {

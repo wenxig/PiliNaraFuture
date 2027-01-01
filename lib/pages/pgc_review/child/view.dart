@@ -29,6 +29,7 @@ import 'package:pilinarafuture/models_new/pgc/pgc_review/list.dart';
 import 'package:pilinarafuture/pages/pgc_review/child/controller.dart';
 import 'package:pilinarafuture/pages/pgc_review/post/view.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -82,8 +83,9 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
             padding: EdgeInsets.only(
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: SignalBuilder(
-              builder: (_) => _buildBody(theme, _controller.loadingState.value),
+            sliver: LoadView.sliver(
+              source: _controller.loadingState,
+              builder: (_, state) => _buildBody(theme, state),
             ),
           ),
         ],

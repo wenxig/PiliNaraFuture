@@ -17,6 +17,7 @@ import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/member_video/controller.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/member_video_filter_dialog.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
@@ -143,8 +144,9 @@ class _MemberVideoState extends State<MemberVideo>
       slivers: [
         SliverPadding(
           padding: EdgeInsets.only(bottom: padding.bottom + 100),
-          sliver: SignalBuilder(
-            builder: (_) => _buildBody(theme, _controller.loadingState.value),
+          sliver: LoadView.sliver(
+            source: _controller.loadingState,
+            builder: (_, state) => _buildBody(theme, state),
           ),
         ),
       ],

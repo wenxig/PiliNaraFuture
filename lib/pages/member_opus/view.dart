@@ -18,6 +18,7 @@ import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/member_opus/controller.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/collection_item.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/space_opus_item_grpc.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
@@ -85,8 +86,9 @@ class _MemberOpusState extends State<MemberOpus>
                   right: Style.safeSpace,
                   bottom: bottom + 100,
                 ),
-                sliver: SignalBuilder(
-                  builder: (_) => _buildBody(_controller.loadingState.value),
+                sliver: LoadView.sliver(
+                  source: _controller.loadingState,
+                  builder: (_, state) => _buildBody(state),
                 ),
               ),
             ],

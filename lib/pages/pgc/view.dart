@@ -21,6 +21,7 @@ import 'package:pilinarafuture/pages/pgc/controller.dart';
 import 'package:pilinarafuture/pages/pgc/widgets/pgc_card_v.dart';
 import 'package:pilinarafuture/pages/pgc/widgets/pgc_card_v_timeline.dart';
 import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
@@ -70,9 +71,9 @@ class _PgcPageState extends State<PgcPage>
                 height:
                     Grid.smallCardWidth / 2 / 0.75 +
                     MediaQuery.textScalerOf(context).scale(96),
-                child: SignalBuilder(
-                  builder: (_) =>
-                      _buildTimeline(theme, controller.timelineState.value),
+                child: LoadView(
+                  source: controller.timelineState,
+                  builder: (_, state) => _buildTimeline(theme, state),
                 ),
               ),
             ),
@@ -271,9 +272,9 @@ class _PgcPageState extends State<PgcPage>
                   height:
                       Grid.smallCardWidth / 2 / 0.75 +
                       MediaQuery.textScalerOf(context).scale(50),
-                  child: SignalBuilder(
-                    builder: (_) =>
-                        _buildFollowBody(controller.followState.value),
+                  child: LoadView(
+                    source: controller.followState,
+                    builder: (_, state) => _buildFollowBody(state),
                   ),
                 ),
               ],

@@ -31,6 +31,7 @@ import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -216,9 +217,9 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
               ),
             _sortWidget(theme.colorScheme),
           ],
-          SignalBuilder(
-            builder: (context) =>
-                _buildBody(context, controller.loadingState.value),
+          LoadView.sliver(
+            source: controller.loadingState,
+            builder: _buildBody,
           ),
         ],
       ),

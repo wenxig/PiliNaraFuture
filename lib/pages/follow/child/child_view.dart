@@ -15,6 +15,7 @@ import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
 import 'package:pilinarafuture/pages/follow/controller.dart';
 import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
 import 'package:pilinarafuture/pages/follow_type/follow_same/view.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -81,11 +82,9 @@ class _FollowChildPageState extends State<FollowChildPage>
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             if (_followController.loadSameFollow)
-              SignalBuilder(
-                builder: (_) => _buildSameFollowing(
-                  colorScheme,
-                  _followController.sameState.value,
-                ),
+              LoadView.sliver(
+                source: _followController.sameState,
+                builder: (_, state) => _buildSameFollowing(colorScheme, state),
               ),
             SliverPadding(
               padding: EdgeInsets.only(bottom: padding.bottom + 100),

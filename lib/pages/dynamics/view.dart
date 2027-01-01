@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
@@ -14,6 +13,7 @@ import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/up_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_create/view.dart';
 import 'package:pilinarafuture/pages/dynamics_tab/view.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -76,9 +76,9 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
             }
             return false;
           },
-          child: SignalBuilder(
-            builder: (_) =>
-                _buildUpPanel(_dynamicsController.loadingState.value),
+          child: LoadView(
+            source: _dynamicsController.loadingState,
+            builder: (_, state) => _buildUpPanel(state),
           ),
         ),
       ),

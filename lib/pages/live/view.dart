@@ -26,6 +26,7 @@ import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
 import 'package:pilinarafuture/pages/live/widgets/sliver_pinned_header.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -78,8 +79,9 @@ class _LivePageState extends State<LivePage>
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SignalBuilder(builder: (_) => _buildTop(controller.topState.value)),
-            SignalBuilder(
-              builder: (_) => _buildBody(controller.loadingState.value),
+            LoadView.sliver(
+              source: controller.loadingState,
+              builder: (_, state) => _buildBody(state),
             ),
             const SliverPadding(padding: .only(bottom: 100)),
           ],

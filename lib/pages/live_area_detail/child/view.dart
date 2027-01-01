@@ -12,6 +12,7 @@ import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_it
 import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
 import 'package:pilinarafuture/pages/live_area_detail/child/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
@@ -77,8 +78,9 @@ class _LiveAreaChildPageState extends State<LiveAreaChildPage>
               right: Style.safeSpace,
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: SignalBuilder(
-              builder: (_) => _buildBody(_controller.loadingState.value),
+            sliver: LoadView.sliver(
+              source: _controller.loadingState,
+              builder: (_, state) => _buildBody(state),
             ),
           ),
         ],

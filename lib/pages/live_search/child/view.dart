@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
@@ -13,6 +12,7 @@ import 'package:pilinarafuture/models/common/live/live_search_type.dart';
 import 'package:pilinarafuture/pages/live_search/child/controller.dart';
 import 'package:pilinarafuture/pages/live_search/widgets/live_search_room.dart';
 import 'package:pilinarafuture/pages/live_search/widgets/live_search_user.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class LiveSearchChildPage extends StatefulWidget {
@@ -48,8 +48,9 @@ class _LiveSearchChildPageState extends State<LiveSearchChildPage>
               right: padding,
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: SignalBuilder(
-              builder: (_) => _buildBody(_controller.loadingState.value),
+            sliver: LoadView.sliver(
+              source: _controller.loadingState,
+              builder: (_, state) => _buildBody(state),
             ),
           ),
         ],

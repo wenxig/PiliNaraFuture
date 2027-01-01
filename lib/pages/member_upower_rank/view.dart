@@ -14,6 +14,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/upower_rank/rank_info.dart';
 import 'package:pilinarafuture/pages/member_upower_rank/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/members.dart';
 import 'package:pilinarafuture/routes/_session/upower-rank/input.dart';
@@ -81,8 +82,9 @@ class _UpowerRankPageState extends State<UpowerRankPage>
         slivers: [
           SliverPadding(
             padding: EdgeInsets.only(bottom: padding.bottom + 100),
-            sliver: SignalBuilder(
-              builder: (_) => _buildBody(theme, _controller.loadingState.value),
+            sliver: LoadView.sliver(
+              source: _controller.loadingState,
+              builder: (_, state) => _buildBody(theme, state),
             ),
           ),
         ],

@@ -21,6 +21,7 @@ import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_one/config.dart';
 import 'package:pilinarafuture/pages/popular_series/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
@@ -55,8 +56,9 @@ class _PopularSeriesPageState extends State<PopularSeriesPage>
           physics: ReloadScrollPhysics(controller: _controller),
           slivers: [
             ViewSliverSafeArea(
-              sliver: SignalBuilder(
-                builder: (_) => _buildBody(_controller.loadingState.value),
+              sliver: LoadView.sliver(
+                source: _controller.loadingState,
+                builder: (_, state) => _buildBody(state),
               ),
             ),
           ],

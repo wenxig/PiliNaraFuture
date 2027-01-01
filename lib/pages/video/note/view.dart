@@ -17,6 +17,7 @@ import 'package:pilinarafuture/models_new/video/video_note_list/list.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/note/controller.dart';
 import 'package:pilinarafuture/pages/webview/view.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
@@ -108,8 +109,9 @@ class _NoteListPageState extends State<NoteListPage>
         slivers: [
           SliverPadding(
             padding: const .only(bottom: 100),
-            sliver: SignalBuilder(
-              builder: (_) => _buildBody(_controller.loadingState.value),
+            sliver: LoadView.sliver(
+              source: _controller.loadingState,
+              builder: (_, state) => _buildBody(state),
             ),
           ),
         ],

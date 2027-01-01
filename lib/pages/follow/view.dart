@@ -23,6 +23,7 @@ import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
 import 'package:pilinarafuture/pages/follow/child/child_view.dart';
 import 'package:pilinarafuture/pages/follow/controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/order_page.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/tab_children.dart';
@@ -110,8 +111,9 @@ class _FollowPageState extends State<FollowPage>
       appBar: _buildAppBar,
       body: _followController.isOwner
           ? fabAnimWrapper(
-              child: SignalBuilder(
-                builder: (_) => _buildBody(_followController.followState.value),
+              child: LoadView(
+                source: _followController.followState,
+                builder: (_, state) => _buildBody(state),
               ),
             )
           : _childPage(),

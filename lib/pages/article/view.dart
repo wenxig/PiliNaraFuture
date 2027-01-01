@@ -48,6 +48,7 @@ import 'package:pilinarafuture/pages/article/widgets/sliver_to_box_adapter.dart'
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -217,8 +218,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                 child: buildReplyHeader(),
               ),
               SelectionContainer.disabled(
-                child: SignalBuilder(
-                  builder: (_) => replyList(controller.loadingState.value),
+                child: LoadView.sliver(
+                  source: controller.loadingState,
+                  builder: (_, state) => replyList(state),
                 ),
               ),
             ],
@@ -277,8 +279,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     buildReplyHeader(),
-                    SignalBuilder(
-                      builder: (_) => replyList(controller.loadingState.value),
+                    LoadView.sliver(
+                      source: controller.loadingState,
+                      builder: (_, state) => replyList(state),
                     ),
                   ],
                 ),

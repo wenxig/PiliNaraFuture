@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart' hide ListTile;
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
@@ -10,6 +9,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/login_devices/device.dart';
 import 'package:pilinarafuture/pages/login_devices/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 
@@ -34,9 +34,9 @@ class LoginDevicesPageState extends State<LoginDevicesPage> with ModelOwner {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             ViewSliverSafeArea(
-              sliver: SignalBuilder(
-                builder: (_) =>
-                    _buildBody(colorScheme, _controller.loadingState.value),
+              sliver: LoadView.sliver(
+                source: _controller.loadingState,
+                builder: (_, state) => _buildBody(colorScheme, state),
               ),
             ),
           ],

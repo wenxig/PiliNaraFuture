@@ -17,6 +17,7 @@ import 'package:pilinarafuture/features/messages/data/keywords.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/whisper_block/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
 class WhisperBlockPage extends StatefulWidget {
@@ -34,8 +35,9 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> with ModelOwner {
     final ThemeData theme = Theme.of(context);
     return SimpleScaffold(
       appBar: AppBar(title: Text(tr('pages.whisper_block.view.text_2d447418'))),
-      body: SignalBuilder(
-        builder: (_) => _buildBody(theme, _controller.loadingState.value),
+      body: LoadView(
+        source: _controller.loadingState,
+        builder: (_, state) => _buildBody(theme, state),
       ),
     );
   }

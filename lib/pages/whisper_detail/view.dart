@@ -35,6 +35,7 @@ import 'package:pilinarafuture/pages/whisper_detail/controller.dart';
 import 'package:pilinarafuture/pages/whisper_detail/widget/chat_item.dart';
 import 'package:pilinarafuture/pages/whisper_link_setting/view.dart';
 import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
@@ -149,9 +150,9 @@ class _WhisperDetailPageState
               child: Listener(
                 onPointerDown: hidePanel,
                 behavior: .opaque,
-                child: SignalBuilder(
-                  builder: (_) =>
-                      _buildBody(_whisperDetailController.loadingState.value),
+                child: LoadView(
+                  source: _whisperDetailController.loadingState,
+                  builder: (_, state) => _buildBody(state),
                 ),
               ),
             ),

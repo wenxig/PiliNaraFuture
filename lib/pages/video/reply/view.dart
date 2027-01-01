@@ -19,6 +19,7 @@ import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_item.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 
@@ -114,9 +115,9 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                   ),
                 ),
               ),
-              SignalBuilder(
-                builder: (context) =>
-                    _buildBody(context, controller.loadingState.value),
+              LoadView.sliver(
+                source: controller.loadingState,
+                builder: _buildBody,
               ),
             ],
           ),

@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/video/presentation/related.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 const _kBaseMainAxisExtent = 110.0;
@@ -146,11 +146,9 @@ class RelatedVideoPanel extends StatelessWidget {
         );
         return SliverPadding(
           padding: const EdgeInsets.only(top: 7, bottom: 100),
-          sliver: SignalBuilder(
-            builder: (_) => _buildBody(
-              related.loadingState.value,
-              gridDelegate,
-            ),
+          sliver: LoadView.sliver(
+            source: related.loadingState,
+            builder: (_, state) => _buildBody(state, gridDelegate),
           ),
         );
       },

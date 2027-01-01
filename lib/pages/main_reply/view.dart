@@ -19,6 +19,7 @@ import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/main-reply/input.dart';
 import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
@@ -78,8 +79,9 @@ class _MainReplyPageState extends State<MainReplyPage>
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 buildReplyHeader(),
-                SignalBuilder(
-                  builder: (_) => _buildBody(controller.loadingState.value),
+                LoadView.sliver(
+                  source: controller.loadingState,
+                  builder: (_, state) => _buildBody(state),
                 ),
               ],
             ),

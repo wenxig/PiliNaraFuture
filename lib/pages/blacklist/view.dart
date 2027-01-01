@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -23,6 +22,7 @@ import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/models_new/blacklist/list.dart';
 import 'package:pilinarafuture/pages/blacklist/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -110,9 +110,9 @@ class _BlackListPageState extends State<BlackListPage>
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           ViewSliverSafeArea(
-            sliver: SignalBuilder(
-              builder: (_) =>
-                  _buildBody(_blackListController.loadingState.value),
+            sliver: LoadView.sliver(
+              source: _blackListController.loadingState,
+              builder: (_, state) => _buildBody(state),
             ),
           ),
         ],
