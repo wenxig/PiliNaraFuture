@@ -13,55 +13,6 @@ import 'package:pilinarafuture/services/thread_ripper/media_transport.dart';
 import 'package:pilinarafuture/services/thread_ripper/outcome.dart';
 import 'package:pilinarafuture/services/thread_ripper/scheduler.dart';
 
-class FakeClock {
-  int now = 0;
-}
-
-String urlFor(String host) => 'https://$host/upgcxcode/v/f.m4s?e=1&upsig=s';
-
-MediaDescriptor descriptor({
-  List<String> hosts = const [hA],
-  int total = 1000,
-  bool isAudio = false,
-}) {
-  final listed = hosts.isEmpty ? const [hA] : hosts;
-  return MediaDescriptor(
-    originalUrl: urlFor(listed.first),
-    candidates: [
-      for (final h in listed) MediaCandidate(url: urlFor(h), host: h),
-    ],
-    isAudio: isAudio,
-    totalSize: total,
-  );
-}
-
-/// Drives microtasks so launched attempts progress.
-Future<void> settle([int rounds = 8]) async {
-  for (var i = 0; i < rounds; i++) {
-    await Future<void>.delayed(Duration.zero);
-  }
-}
-
-(ThreadRipperSession, FakeClock) sessionWith(
-  MockMediaTransport transport, {
-  double? bandwidth,
-  int? indexEnd,
-  void Function(void Function() tick)? onTick,
-}) {
-  final clock = FakeClock();
-  final session = ThreadRipperSession(
-    transport: transport,
-    nowMs: () => clock.now,
-    wallMs: () => 1000000000000, // signatures never expired
-    requiredRateOf: bandwidth == null ? null : ((d) => bandwidth),
-    indexEndOf: indexEnd == null ? null : ((d) => indexEnd),
-    onTickRegistered: onTick,
-    delay: (ms) async {},
-    random: math.Random(1),
-  );
-  return (session, clock);
-}
-
 String hostOf(MockMediaRequest r) => Uri.parse(r.request.url).host;
 
 MockMediaRequest requestFor(
@@ -72,10 +23,6 @@ MockMediaRequest requestFor(
 ) => t.requests.firstWhere(
   (r) => hostOf(r) == host && r.request.start == start && r.request.end == end,
 );
-
-List<int> patternBytes(int from, int count) => [
-  for (var i = 0; i < count; i++) (from + i) % 251,
-];
 
 Future<(List<List<int>>, List<Object>, bool)> drain(
   Stream<List<int>> stream,
@@ -88,16 +35,10 @@ Future<(List<List<int>>, List<Object>, bool)> drain(
     onError: errors.add,
     onDone: () => done = true,
   );
-  for (var i = 0; i < 200 && !done && errors.isEmpty; i++) {
-    await Future<void>.delayed(Duration.zero);
-  }
+  await settle();
   await sub.cancel();
   return (data, errors, done);
 }
-
-const hA = 'upos-sz-mirror0a.bilivideo.com';
-const hB = 'upos-sz-mirror0b.bilivideo.com';
-const hC = 'upos-sz-mirror0c.bilivideo.com';
 
 /// The unmeasured-host priors of the host model, bytes per ms.
 const double priorRate = HostEstimateModel.priorRate; // 768 KiB/s
@@ -301,86 +242,42 @@ void main() {
   });
 
   group('open-ended range takeover', () {
-    test('oversized open-ended requests are clamped to 8MiB legs and chained by consumption (A6)', () async {
-      final transport = MockMediaTransport();
-      final (session, _) = sessionWith(transport);
-      const leg = 8 * 1024 * 1024;
-      const total = leg + 1024 * 1024;
-      final desc = descriptor(hosts: const [hA], total: total);
-      final response = session.serve(desc, const RangeRequest(first: 0))!;
+    scheduleTest(
+      'oversized open-ended requests are clamped to 8MiB legs and chained by consumption (A6)',
+      (time, session, transport) {
+        const leg = 8 * 1024 * 1024;
+        const total = leg + 1024 * 1024;
+        final desc = descriptor(hosts: const [hA], total: total);
+        final response = session.serve(desc, const RangeRequest(first: 0))!;
 
-      // Content-Range 报告完整请求区间
-      expect(response.first, 0);
-      expect(response.last, total - 1);
-      expect(response.total, total);
+        // Content-Range 报告完整请求区间
+        expect(response.first, 0);
+        expect(response.last, total - 1);
+        expect(response.total, total);
 
-      final collected = <List<int>>[];
-      final errors = <Object>[];
-      var done = false;
-      response.stream.listen(
-        collected.add,
-        onError: errors.add,
-        onDone: () => done = true,
-      );
-      await settle();
-
-      // 片级消费门控（渐进启动）：水位 0 + 2MiB margin，只放行起点
-      // ≤ 2MiB 的片（片 0 与片 1），其余片排队等消费推进
-      final launched = transport.requests
-          .map((r) => '${r.request.start}-${r.request.end}')
-          .toSet();
-      expect(launched, {
-        '0-${2 * 1024 * 1024 - 1}',
-        '${2 * 1024 * 1024}-${4 * 1024 * 1024 - 1}',
-      });
-
-      // 补完已放行的片并上报水位 4MiB：水位 + 2MiB margin 达到片 2 起点
-      for (final r in transport.requests.toList()) {
-        if (r.headersResponded) continue;
-        r.respond(
-          status: 206,
-          contentRange: 'bytes ${r.request.start}-${r.request.end}/$total',
+        final collected = <List<int>>[];
+        final errors = <Object>[];
+        var done = false;
+        response.stream.listen(
+          collected.add,
+          onError: errors.add,
+          onDone: () => done = true,
         );
-        for (
-          var off = r.request.start;
-          off <= r.request.end;
-          off += 1024 * 1024
-        ) {
-          final size = math.min(1024 * 1024, r.request.end - off + 1);
-          r.emit(Uint8List(size));
-        }
-        r.close();
-        await settle();
-      }
-      session.noteConsumed(desc.originalUrl, 4 * 1024 * 1024);
-      for (
-        var i = 0;
-        i < 200 &&
-            transport.requests
-                .where((r) => r.request.start >= 4 * 1024 * 1024)
-                .isEmpty;
-        i++
-      ) {
-        await Future<void>.delayed(Duration.zero);
-      }
-      expect(
-        transport.requests
-            .where((r) => r.request.start >= 4 * 1024 * 1024)
-            .length,
-        greaterThan(0),
-        reason: '消费推进后其余片放行',
-      );
+        time.flushMicrotasks();
 
-      // 完成第一棒全部片（4 片，按实际范围响应/发射/关闭）；片 2/3 刚放行，
-      // 需边交付边推水位，否则门控再次挡下
-      for (var round = 0; round < 8; round++) {
-        final pending = transport.requests
-            .where((r) => r.request.start < leg && !r.headersResponded)
-            .toList();
-        if (pending.isEmpty) {
-          break;
-        }
-        for (final r in pending) {
+        // 片级消费门控（渐进启动）：水位 0 + 2MiB margin，只放行起点
+        // ≤ 2MiB 的片（片 0 与片 1），其余片排队等消费推进
+        final launched = transport.requests
+            .map((r) => '${r.request.start}-${r.request.end}')
+            .toSet();
+        expect(launched, {
+          '0-${2 * 1024 * 1024 - 1}',
+          '${2 * 1024 * 1024}-${4 * 1024 * 1024 - 1}',
+        });
+
+        // 补完已放行的片并上报水位 4MiB：水位 + 2MiB margin 达到片 2 起点
+        for (final r in transport.requests.toList()) {
+          if (r.headersResponded) continue;
           r.respond(
             status: 206,
             contentRange: 'bytes ${r.request.start}-${r.request.end}/$total',
@@ -394,47 +291,81 @@ void main() {
             r.emit(Uint8List(size));
           }
           r.close();
-          await settle();
-          session.noteConsumed(desc.originalUrl, r.request.end + 1);
+          time.flushMicrotasks();
         }
-      }
-
-      // 第一棒完成；水位已达 8MiB → 续棒（消费驱动预取）
-      expect(
-        transport.requests.where((r) => r.request.start >= leg).length,
-        greaterThan(0),
-        reason: '水位达到第二棒起点时续棒',
-      );
-
-      // 完成第二棒（1MiB，消费不再推进 → 无第三棒可续，流正常收口）
-      final leg2Pieces = transport.requests
-          .where((r) => r.request.start >= leg && !r.headersResponded)
-          .toList();
-      for (final r in leg2Pieces) {
-        r.respond(
-          status: 206,
-          contentRange: 'bytes ${r.request.start}-${r.request.end}/$total',
+        session.noteConsumed(desc.originalUrl, 4 * 1024 * 1024);
+        time.flushMicrotasks();
+        expect(
+          transport.requests
+              .where((r) => r.request.start >= 4 * 1024 * 1024)
+              .length,
+          greaterThan(0),
+          reason: '消费推进后其余片放行',
         );
-        for (
-          var off = r.request.start;
-          off <= r.request.end;
-          off += 1024 * 1024
-        ) {
-          final size = math.min(1024 * 1024, r.request.end - off + 1);
-          r.emit(Uint8List(size));
-        }
-        r.close();
-        await settle();
-      }
-      for (var i = 0; i < 100; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
 
-      expect(errors, isEmpty, reason: 'errors=$errors');
-      expect(done, isTrue, reason: '请求区间已全部交付，流正常收口');
-      final length = collected.fold<int>(0, (sum, c) => sum + c.length);
-      expect(length, total, reason: '两棒字节连续覆盖整个请求区间');
-    });
+        // 完成第一棒全部片（4 片，按实际范围响应/发射/关闭）；片 2/3 刚放行，
+        // 需边交付边推水位，否则门控再次挡下
+        for (var round = 0; round < 8; round++) {
+          final pending = transport.requests
+              .where((r) => r.request.start < leg && !r.headersResponded)
+              .toList();
+          if (pending.isEmpty) {
+            break;
+          }
+          for (final r in pending) {
+            r.respond(
+              status: 206,
+              contentRange: 'bytes ${r.request.start}-${r.request.end}/$total',
+            );
+            for (
+              var off = r.request.start;
+              off <= r.request.end;
+              off += 1024 * 1024
+            ) {
+              final size = math.min(1024 * 1024, r.request.end - off + 1);
+              r.emit(Uint8List(size));
+            }
+            r.close();
+            time.flushMicrotasks();
+            session.noteConsumed(desc.originalUrl, r.request.end + 1);
+          }
+        }
+
+        // 第一棒完成；水位已达 8MiB → 续棒（消费驱动预取）
+        expect(
+          transport.requests.where((r) => r.request.start >= leg).length,
+          greaterThan(0),
+          reason: '水位达到第二棒起点时续棒',
+        );
+
+        // 完成第二棒（1MiB，消费不再推进 → 无第三棒可续，流正常收口）
+        final leg2Pieces = transport.requests
+            .where((r) => r.request.start >= leg && !r.headersResponded)
+            .toList();
+        for (final r in leg2Pieces) {
+          r.respond(
+            status: 206,
+            contentRange: 'bytes ${r.request.start}-${r.request.end}/$total',
+          );
+          for (
+            var off = r.request.start;
+            off <= r.request.end;
+            off += 1024 * 1024
+          ) {
+            final size = math.min(1024 * 1024, r.request.end - off + 1);
+            r.emit(Uint8List(size));
+          }
+          r.close();
+          time.flushMicrotasks();
+        }
+        time.flushMicrotasks();
+
+        expect(errors, isEmpty, reason: 'errors=$errors');
+        expect(done, isTrue, reason: '请求区间已全部交付，流正常收口');
+        final length = collected.fold<int>(0, (sum, c) => sum + c.length);
+        expect(length, total, reason: '两棒字节连续覆盖整个请求区间');
+      },
+    );
 
     test('draining an invalid response is capped (A7)', () async {
       var cancelled = false;
@@ -496,8 +427,11 @@ void main() {
   });
 
   group('concurrency caps', () {
-    test('global cap 32 and per-host cap 6 are never exceeded', () async {
-      final transport = MockMediaTransport();
+    scheduleTest('global cap 32 and per-host cap 6 are never exceeded', (
+      time,
+      session,
+      transport,
+    ) {
       final hosts = [
         hA,
         hB,
@@ -508,7 +442,6 @@ void main() {
         'upos-sz-mirror0g.bilivideo.com',
         'upos-sz-mirror0h.bilivideo.com',
       ];
-      final (session, _) = sessionWith(transport);
 
       final desc = descriptor(hosts: hosts, total: 16 * 1000);
 
@@ -519,7 +452,7 @@ void main() {
           desc,
           RangeRequest(first: i * 1000, last: i * 1000 + 999),
         )!;
-        await settle();
+        time.flushMicrotasks();
       }
 
       expect(transport.openCalls, 32); // GLOBAL_CAP
@@ -533,21 +466,20 @@ void main() {
   });
 
   group('retries', () {
-    test(
+    scheduleTest(
       'a piece fails at most MAX_TRIES times, then the job gives up',
-      () async {
-        final transport = MockMediaTransport();
-        final (session, _) = sessionWith(transport);
+      (time, session, transport) {
         final desc = descriptor(total: 2000);
 
         final response = session.serve(
           desc,
           const RangeRequest(first: 0, last: 999),
         )!;
-        await settle();
-        while (transport.openCalls < maxTries) {
+        time.flushMicrotasks();
+        for (var attempt = 1; attempt < maxTries; attempt++) {
+          expect(transport.openCalls, attempt);
           transport.requests.last.failHeaders();
-          await settle();
+          time.flushMicrotasks();
         }
         expect(transport.openCalls, maxTries);
 
@@ -560,7 +492,7 @@ void main() {
           onDone: () => done = true,
         );
         transport.requests.last.failHeaders();
-        await settle();
+        time.flushMicrotasks();
 
         expect(done, isTrue);
         expect(errors, isNotEmpty);
@@ -578,11 +510,9 @@ void main() {
       },
     );
 
-    test(
+    scheduleTest(
       'three failed jobs within a minute turn the session off for 30 s',
-      () async {
-        final transport = MockMediaTransport();
-        final (session, clock) = sessionWith(transport);
+      (time, session, transport) {
         final desc = descriptor(total: 4000);
 
         for (var job = 0; job < 3; job++) {
@@ -590,16 +520,17 @@ void main() {
             desc,
             RangeRequest(first: job * 1000, last: job * 1000 + 999),
           )!;
-          await settle();
-          while (transport.openCalls < maxTries * (job + 1)) {
+          time.flushMicrotasks();
+          for (var attempt = 1; attempt < maxTries; attempt++) {
+            expect(transport.openCalls, maxTries * job + attempt);
             transport.requests.last.failHeaders();
-            await settle();
+            time.flushMicrotasks();
           }
           transport.requests.last.failHeaders();
-          await settle();
+          time.flushMicrotasks();
           final errors = <Object>[];
           response.stream.listen((_) {}, onError: errors.add);
-          await settle();
+          time.flushMicrotasks();
           expect(errors, isNotEmpty, reason: 'job $job failed');
         }
 
@@ -608,7 +539,12 @@ void main() {
           session.serve(desc, const RangeRequest(first: 3000, last: 3999)),
           isNull,
         );
-        clock.now += 30 * 1000;
+        time.elapse(const Duration(milliseconds: 29999));
+        expect(
+          session.serve(desc, const RangeRequest(first: 3000, last: 3999)),
+          isNull,
+        );
+        time.elapse(const Duration(milliseconds: 1));
         expect(
           session.serve(desc, const RangeRequest(first: 3000, last: 3999)),
           isNotNull,

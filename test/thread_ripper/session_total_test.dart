@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'scheduler_test.dart';
+import 'support/schedule.dart';
 import 'support/transport.dart';
 
 import 'package:pilinarafuture/services/thread_ripper/contracts.dart';

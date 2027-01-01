@@ -11,16 +11,8 @@ import 'support/transport.dart';
 import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 import 'package:pilinarafuture/services/thread_ripper/scheduler.dart';
 
-String urlFor(String host) => 'https://$host/upgcxcode/v/f.m4s?e=1&upsig=s';
+MediaDescriptor bigDescriptor() => descriptor(total: 200 * 1024 * 1024);
 
-MediaDescriptor bigDescriptor() => MediaDescriptor(
-  originalUrl: urlFor(hA),
-  candidates: [MediaCandidate(url: urlFor(hA), host: hA)],
-  isAudio: false,
-  totalSize: 200 * 1024 * 1024,
-);
-
-const hA = 'upos-sz-mirror0a.bilivideo.com';
 const legBytes = 8 * 1024 * 1024;
 const pieceBytes = legBytes ~/ 4;
 
