@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/http/network_proxy.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/utils/rules/rule_model.dart';

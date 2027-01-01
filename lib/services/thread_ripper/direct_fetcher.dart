@@ -45,7 +45,7 @@ class MediaHttpResponse {
 /// 媒体下载专用 HTTP/1.1 客户端。
 class MediaHttpClient {
   MediaHttpClient({HttpClient? client})
-      : _client = client ?? _createDefaultClient();
+    : _client = client ?? _createDefaultClient();
 
   final HttpClient _client;
 

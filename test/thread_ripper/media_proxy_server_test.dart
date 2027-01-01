@@ -59,13 +59,12 @@ void main() {
     return proxy;
   }
 
-  MediaDescriptor descriptorOf(String url, {int? totalSize}) =>
-      MediaDescriptor(
-        originalUrl: url,
-        candidates: const [],
-        isAudio: false,
-        totalSize: totalSize,
-      );
+  MediaDescriptor descriptorOf(String url, {int? totalSize}) => MediaDescriptor(
+    originalUrl: url,
+    candidates: const [],
+    isAudio: false,
+    totalSize: totalSize,
+  );
 
   /// 向代理发请求并排空响应体。
   Future<({int status, String? contentRange, List<int> body})> request(
@@ -274,7 +273,10 @@ void main() {
     });
 
     test('起播短暂传输后静默，取消卡住的分片并按水位续传', () async {
-      expect(ThreadRipperProxy.instance.stallTimeout, const Duration(seconds: 5));
+      expect(
+        ThreadRipperProxy.instance.stallTimeout,
+        const Duration(seconds: 5),
+      );
       final stalled = StreamController<List<int>>()..add([1, 2]);
       addTearDown(stalled.close);
       final proxy = await startProxy(
@@ -455,8 +457,7 @@ void main() {
       final req = await testClient.openUrl('GET', Uri.parse(url));
       final resp = await req.close().timeout(const Duration(seconds: 10));
       var received = 0;
-      await for (final chunk
-          in resp.timeout(const Duration(seconds: 5))) {
+      await for (final chunk in resp.timeout(const Duration(seconds: 5))) {
         received += chunk.length;
         if (!firstChunkReceived.isCompleted) {
           expect(secondChunkWritten.isCompleted, isFalse);
@@ -502,7 +503,10 @@ void main() {
       });
       final proxy = await startProxy(accelerator);
       addTearDown(proxy.close);
-      final descriptor = descriptorOf('$originBase/video.m4s', totalSize: total);
+      final descriptor = descriptorOf(
+        '$originBase/video.m4s',
+        totalSize: total,
+      );
       final token = proxy.registry.register(descriptor);
       final url = buildProxyUrl(proxy.port!, descriptor, token);
 
@@ -510,11 +514,13 @@ void main() {
       req.headers.set('range', 'bytes=0-${total - 1}');
 
       // 首块必须与 close() 并发入队：代理的首块要等 chunk 到达才写响应头
-      unawaited(Future<void>.delayed(const Duration(milliseconds: 5)).then((_) {
-        if (!controller.isClosed) {
-          controller.add(List.filled(1024, 1));
-        }
-      }));
+      unawaited(
+        Future<void>.delayed(const Duration(milliseconds: 5)).then((_) {
+          if (!controller.isClosed) {
+            controller.add(List.filled(1024, 1));
+          }
+        }),
+      );
       final resp = await req.close().timeout(const Duration(seconds: 10));
       expect(resp.statusCode, HttpStatus.partialContent);
 
@@ -540,8 +546,11 @@ void main() {
       // 期间约每 16ms flush 一次 → 上报次数远大于 1。若只有 256KB 字节
       // 阈值（总 64KB 永远攒不满），流式过程中一次 flush 都不会有，
       // 只有收尾的无条件 flush → 上报次数恰好 1
-      expect(consumedReports.length, greaterThan(1),
-          reason: '流式过程中有多次 flush 上报（实测 ${consumedReports.length} 次）');
+      expect(
+        consumedReports.length,
+        greaterThan(1),
+        reason: '流式过程中有多次 flush 上报（实测 ${consumedReports.length} 次）',
+      );
       expect(consumed, total, reason: '最终水位 = 全部交付量');
     });
   });

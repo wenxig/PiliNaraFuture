@@ -16,8 +16,8 @@
  */
 
 import 'dart:ui' as ui;
-import 'package:pilinarafuture/models_new/video/video_play_info/view_point.dart';
 
+import 'package:pilinarafuture/models_new/video/video_play_info/view_point.dart';
 
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:collection/collection.dart';

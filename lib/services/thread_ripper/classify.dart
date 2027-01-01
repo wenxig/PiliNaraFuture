@@ -47,7 +47,8 @@ ResponseVerdict classifyResponse({
   required ContentRange? contentRange,
   required ({int start, int end, int? total, bool addressExpired}) expected,
 }) {
-  ResponseVerdict invalid(MediaOutcome outcome) => ResponseVerdict(outcome: outcome);
+  ResponseVerdict invalid(MediaOutcome outcome) =>
+      ResponseVerdict(outcome: outcome);
 
   if (redirected && isP2PCdnDomain(hostnameOf(finalUrl))) {
     return invalid(MediaOutcome.redirect);
@@ -70,19 +71,28 @@ ResponseVerdict classifyResponse({
             : MediaOutcome.badRange,
       );
     }
-    if (expected.total != null && contentRange.total != null && contentRange.total != expected.total) {
+    if (expected.total != null &&
+        contentRange.total != null &&
+        contentRange.total != expected.total) {
       return invalid(MediaOutcome.staleObject);
     }
-    return ResponseVerdict(outcome: MediaOutcome.ok, total: contentRange.total ?? expected.total);
+    return ResponseVerdict(
+      outcome: MediaOutcome.ok,
+      total: contentRange.total ?? expected.total,
+    );
   }
 
   if (status == 200) return invalid(MediaOutcome.noRange);
   if (status == 401 || status == 403) {
-    return invalid(expected.addressExpired ? MediaOutcome.expired : MediaOutcome.refused);
+    return invalid(
+      expected.addressExpired ? MediaOutcome.expired : MediaOutcome.refused,
+    );
   }
   if (status == 404 || status == 410) return invalid(MediaOutcome.missing);
   if (status == 416) return invalid(MediaOutcome.eofClamp);
-  if (status == 412 || status == 429 || status == 503) return invalid(MediaOutcome.throttled);
+  if (status == 412 || status == 429 || status == 503) {
+    return invalid(MediaOutcome.throttled);
+  }
   return invalid(MediaOutcome.serverError);
 }
 
@@ -166,7 +176,8 @@ final RegExp _mCdnTfRegex = RegExp(
 
 /// A host `mirrorRegex` accepts: an upgcxcode path on it is a mirror URL
 /// (unless P2P).
-bool isMirrorHost(String hostname) => _mirrorRegex.hasMatch('https://$hostname/upgcxcode/');
+bool isMirrorHost(String hostname) =>
+    _mirrorRegex.hasMatch('https://$hostname/upgcxcode/');
 
 bool isAkamaiHost(String hostname) => hostname.endsWith('.akamaized.net');
 
@@ -181,7 +192,9 @@ CdnUrlClass classifyCdnUrl(Uri url) {
           ? CdnUrlClass.mirror
           : CdnUrlClass.mcdnUpgcxcode;
     }
-    return isP2PCdnDomain(url.host) ? CdnUrlClass.mcdnUpgcxcode : CdnUrlClass.bcache;
+    return isP2PCdnDomain(url.host)
+        ? CdnUrlClass.mcdnUpgcxcode
+        : CdnUrlClass.bcache;
   }
   if (_mCdnTfRegex.hasMatch(href)) {
     return CdnUrlClass.mcdnTf;
@@ -196,12 +209,15 @@ CdnUrlClass classifyCdnUrl(Uri url) {
 /// token tells them apart, `upsig` does not.
 SignatureFamily signatureFamilyOf(Uri url) {
   final params = url.queryParameters;
-  return params.containsKey('hdnts') || (!params.containsKey('upsig') && isAkamaiHost(url.host))
+  return params.containsKey('hdnts') ||
+          (!params.containsKey('upsig') && isAkamaiHost(url.host))
       ? SignatureFamily.akam
       : SignatureFamily.upos;
 }
 
-final RegExp _v1ResourceWrapperPrefix = RegExp(r'^\/v\d\/resource(?=\/upgcxcode\/)');
+final RegExp _v1ResourceWrapperPrefix = RegExp(
+  r'^\/v\d\/resource(?=\/upgcxcode\/)',
+);
 
 /// 边缘节点也可能是 IP 或尚未收录的域名。镜像上的 os=mcdn 只是签名参数。
 bool isPcdnEdge(Uri url) =>
@@ -234,7 +250,9 @@ int signatureDeadlineOf(Uri url) {
 
   final deadline = unixSeconds(url.queryParameters['deadline']);
   final token = url.queryParameters['hdnts'];
-  final tokenExpiry = token == null ? 0 : unixSeconds(_akamaiTokenExpiryRe.firstMatch(token)?.group(1));
+  final tokenExpiry = token == null
+      ? 0
+      : unixSeconds(_akamaiTokenExpiryRe.firstMatch(token)?.group(1));
   if (deadline == 0 || tokenExpiry == 0) {
     return deadline | tokenExpiry;
   }

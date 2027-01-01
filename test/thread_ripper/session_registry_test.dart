@@ -4,10 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   MediaDescriptor descriptor(String url) => MediaDescriptor(
-        originalUrl: url,
-        candidates: const [],
-        isAudio: false,
-      );
+    originalUrl: url,
+    candidates: const [],
+    isAudio: false,
+  );
 
   group('SessionRegistry', () {
     test('register 返回 token，lookup 取回同一 descriptor', () {

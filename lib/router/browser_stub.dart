@@ -1,4 +1,4 @@
 void back() {}
 void consumeSource() {}
 
-void newTab(Uri uri){}
+void newTab(Uri uri) {}

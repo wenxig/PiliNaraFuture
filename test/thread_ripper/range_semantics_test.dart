@@ -76,7 +76,10 @@ void main() {
     });
 
     test('开放右端截断到 total-1', () {
-      expect(const RangeRequest(first: 100).resolve(1000), (first: 100, last: 999));
+      expect(const RangeRequest(first: 100).resolve(1000), (
+        first: 100,
+        last: 999,
+      ));
     });
 
     test('last 越界截断到 total-1', () {
@@ -87,8 +90,14 @@ void main() {
     });
 
     test('后缀形式换算起点', () {
-      expect(const RangeRequest(suffixLength: 500).resolve(1000), (first: 500, last: 999));
-      expect(const RangeRequest(suffixLength: 5000).resolve(1000), (first: 0, last: 999));
+      expect(const RangeRequest(suffixLength: 500).resolve(1000), (
+        first: 500,
+        last: 999,
+      ));
+      expect(const RangeRequest(suffixLength: 5000).resolve(1000), (
+        first: 0,
+        last: 999,
+      ));
     });
 
     test('不可满足返回 null（调用方回 416）', () {

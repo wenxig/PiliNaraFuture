@@ -129,7 +129,9 @@ class DanmakuPinyinEncoder {
       }
 
       // Advance to inner '{' before primary.
-      while (i < len && content.codeUnitAt(i) != 0x7B && content.codeUnitAt(i) != 0x0A) {
+      while (i < len &&
+          content.codeUnitAt(i) != 0x7B &&
+          content.codeUnitAt(i) != 0x0A) {
         i++;
       }
       if (i >= len || content.codeUnitAt(i) != 0x7B) {

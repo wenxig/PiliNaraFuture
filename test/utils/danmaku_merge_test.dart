@@ -223,7 +223,12 @@ void main() {
 
     for (final entry in configs) {
       test('matches naive reference implementation (${entry.label})', () {
-        final current = _genMixedDataset(800, baseProgress: 0, spanMs: 360000, seed: 42);
+        final current = _genMixedDataset(
+          800,
+          baseProgress: 0,
+          spanMs: 360000,
+          seed: 42,
+        );
         final nextPrefix = _genMixedDataset(
           120,
           baseProgress: 360000,
@@ -251,8 +256,16 @@ void main() {
 
         expect(actual.length, equals(expected.length));
         for (var i = 0; i < expected.length; i++) {
-          expect(actual[i].progress, equals(expected[i].progress), reason: 'idx=$i');
-          expect(actual[i].content, equals(expected[i].content), reason: 'idx=$i');
+          expect(
+            actual[i].progress,
+            equals(expected[i].progress),
+            reason: 'idx=$i',
+          );
+          expect(
+            actual[i].content,
+            equals(expected[i].content),
+            reason: 'idx=$i',
+          );
           expect(actual[i].count, equals(expected[i].count), reason: 'idx=$i');
           expect(actual[i].mode, equals(expected[i].mode), reason: 'idx=$i');
           expect(actual[i].id, equals(expected[i].id), reason: 'idx=$i');
@@ -273,7 +286,12 @@ void main() {
         skipAdvanced: true,
         skipBottom: false,
       );
-      final current = _genMixedDataset(1200, baseProgress: 0, spanMs: 360000, seed: 7);
+      final current = _genMixedDataset(
+        1200,
+        baseProgress: 0,
+        spanMs: 360000,
+        seed: 7,
+      );
       final nextPrefix = _genMixedDataset(
         180,
         baseProgress: 360000,
@@ -326,9 +344,21 @@ void main() {
 
       expect(combined.length, equals(sortedSingle.length));
       for (var i = 0; i < sortedSingle.length; i++) {
-        expect(combined[i].progress, equals(sortedSingle[i].progress), reason: 'i=$i');
-        expect(combined[i].content, equals(sortedSingle[i].content), reason: 'i=$i');
-        expect(combined[i].count, equals(sortedSingle[i].count), reason: 'i=$i');
+        expect(
+          combined[i].progress,
+          equals(sortedSingle[i].progress),
+          reason: 'i=$i',
+        );
+        expect(
+          combined[i].content,
+          equals(sortedSingle[i].content),
+          reason: 'i=$i',
+        );
+        expect(
+          combined[i].count,
+          equals(sortedSingle[i].count),
+          reason: 'i=$i',
+        );
         expect(combined[i].id, equals(sortedSingle[i].id), reason: 'i=$i');
       }
     });
@@ -345,7 +375,12 @@ void main() {
       );
       addTearDown(client.dispose);
 
-      final elems = _genMixedDataset(400, baseProgress: 0, spanMs: 360000, seed: 11);
+      final elems = _genMixedDataset(
+        400,
+        baseProgress: 0,
+        spanMs: 360000,
+        seed: 11,
+      );
 
       // 1. Start without pinyin: dictionary should not be loaded yet.
       const noPinyinConfig = DanmakuMergeConfig(
@@ -369,20 +404,25 @@ void main() {
         ownerId: 1,
       );
       expect(dictLoadCount, equals(0));
-      final syncNoPinyin = DanmakuClusterer(
-        config: noPinyinConfig,
-        pinyinEncoder: DanmakuPinyinEncoder.empty(),
-      ).mergeSegment(
-        segmentIndex: 0,
-        currentSegment: elems,
-        nextSegmentPrefix: const [],
-      );
+      final syncNoPinyin =
+          DanmakuClusterer(
+            config: noPinyinConfig,
+            pinyinEncoder: DanmakuPinyinEncoder.empty(),
+          ).mergeSegment(
+            segmentIndex: 0,
+            currentSegment: elems,
+            nextSegmentPrefix: const [],
+          );
       expect(outNoPinyin.length, equals(syncNoPinyin.length));
       for (var i = 0; i < syncNoPinyin.length; i++) {
         expect(outNoPinyin[i].content, equals(syncNoPinyin[i].content));
         expect(outNoPinyin[i].progress, equals(syncNoPinyin[i].progress));
-        final expectedCount = syncNoPinyin[i].count <= 1 ? 0 : syncNoPinyin[i].count;
-        final actualCount = outNoPinyin[i].count <= 1 ? 0 : outNoPinyin[i].count;
+        final expectedCount = syncNoPinyin[i].count <= 1
+            ? 0
+            : syncNoPinyin[i].count;
+        final actualCount = outNoPinyin[i].count <= 1
+            ? 0
+            : outNoPinyin[i].count;
         expect(actualCount, equals(expectedCount));
       }
 
@@ -511,7 +551,20 @@ List<DanmakuElem> _genMixedDataset(
     '确实确实',
     '泪目了家人们',
   ];
-  const words = ['真的', '太', '好笑', '震撼', '离谱', 'nb', '绝了', '可以', '不错', '厉害', '卧槽', '感觉'];
+  const words = [
+    '真的',
+    '太',
+    '好笑',
+    '震撼',
+    '离谱',
+    'nb',
+    '绝了',
+    '可以',
+    '不错',
+    '厉害',
+    '卧槽',
+    '感觉',
+  ];
   return List.generate(count, (i) {
     final progress = baseProgress + rng.nextInt(spanMs);
     String content;
@@ -520,7 +573,10 @@ List<DanmakuElem> _genMixedDataset(
       if (rng.nextDouble() < 0.3) content += '!' * (1 + rng.nextInt(2));
     } else {
       final len = 3 + rng.nextInt(4);
-      content = List.generate(len, (_) => words[rng.nextInt(words.length)]).join();
+      content = List.generate(
+        len,
+        (_) => words[rng.nextInt(words.length)],
+      ).join();
     }
     final r = rng.nextDouble();
     final mode = r < 0.72
@@ -546,26 +602,125 @@ List<DanmakuElem> _genMixedDataset(
 /// Legacy reference normalizer for exact regression verification.
 String _legacyNormalize(String input) {
   const endingChars = {
-    '.', '。', ',', '，', '/', '?', '？', '!', '！', '…', '~', '～',
-    '@', '^', '、', '+', '=', '-', '_', '♂', '♀', ' ',
+    '.',
+    '。',
+    ',',
+    '，',
+    '/',
+    '?',
+    '？',
+    '!',
+    '！',
+    '…',
+    '~',
+    '～',
+    '@',
+    '^',
+    '、',
+    '+',
+    '=',
+    '-',
+    '_',
+    '♂',
+    '♀',
+    ' ',
   };
   const widthTable = <String, String>{
-    '　': ' ', '１': '1', '２': '2', '３': '3', '４': '4', '５': '5',
-    '６': '6', '７': '7', '８': '8', '９': '9', '０': '0', '!': '！',
-    '＠': '@', '＃': '#', '＄': r'$', '％': '%', '＾': '^', '＆': '&',
-    '＊': '*', '（': '(', '）': ')', '－': '-', '＝': '=', '＿': '_',
-    '＋': '+', '［': '[', '］': ']', '｛': '{', '｝': '}', ';': '；',
-    '＇': "'", ':': '：', '＂': '"', ',': '，', '．': '.', '／': '/',
-    '＜': '<', '＞': '>', '?': '？', '＼': r'\', '｜': '|', '｀': '`',
-    '～': '~', 'ｑ': 'q', 'ｗ': 'w', 'ｅ': 'e', 'ｒ': 'r', 'ｔ': 't',
-    'ｙ': 'y', 'ｕ': 'u', 'ｉ': 'i', 'ｏ': 'o', 'ｐ': 'p', 'ａ': 'a',
-    'ｓ': 's', 'ｄ': 'd', 'ｆ': 'f', 'ｇ': 'g', 'ｈ': 'h', 'ｊ': 'j',
-    'ｋ': 'k', 'ｌ': 'l', 'ｚ': 'z', 'ｘ': 'x', 'ｃ': 'c', 'ｖ': 'v',
-    'ｂ': 'b', 'ｎ': 'n', 'ｍ': 'm', 'Ｑ': 'Q', 'Ｗ': 'W', 'Ｅ': 'E',
-    'Ｒ': 'R', 'Ｔ': 'T', 'Ｙ': 'Y', 'Ｕ': 'U', 'Ｉ': 'I', 'Ｏ': 'O',
-    'Ｐ': 'P', 'Ａ': 'A', 'Ｓ': 'S', 'Ｄ': 'D', 'Ｆ': 'F', 'Ｇ': 'G',
-    'Ｈ': 'H', 'Ｊ': 'J', 'Ｋ': 'K', 'Ｌ': 'L', 'Ｚ': 'Z', 'Ｘ': 'X',
-    'Ｃ': 'C', 'Ｖ': 'V', 'Ｂ': 'B', 'Ｎ': 'N', 'Ｍ': 'M',
+    '　': ' ',
+    '１': '1',
+    '２': '2',
+    '３': '3',
+    '４': '4',
+    '５': '5',
+    '６': '6',
+    '７': '7',
+    '８': '8',
+    '９': '9',
+    '０': '0',
+    '!': '！',
+    '＠': '@',
+    '＃': '#',
+    '＄': r'$',
+    '％': '%',
+    '＾': '^',
+    '＆': '&',
+    '＊': '*',
+    '（': '(',
+    '）': ')',
+    '－': '-',
+    '＝': '=',
+    '＿': '_',
+    '＋': '+',
+    '［': '[',
+    '］': ']',
+    '｛': '{',
+    '｝': '}',
+    ';': '；',
+    '＇': "'",
+    ':': '：',
+    '＂': '"',
+    ',': '，',
+    '．': '.',
+    '／': '/',
+    '＜': '<',
+    '＞': '>',
+    '?': '？',
+    '＼': r'\',
+    '｜': '|',
+    '｀': '`',
+    '～': '~',
+    'ｑ': 'q',
+    'ｗ': 'w',
+    'ｅ': 'e',
+    'ｒ': 'r',
+    'ｔ': 't',
+    'ｙ': 'y',
+    'ｕ': 'u',
+    'ｉ': 'i',
+    'ｏ': 'o',
+    'ｐ': 'p',
+    'ａ': 'a',
+    'ｓ': 's',
+    'ｄ': 'd',
+    'ｆ': 'f',
+    'ｇ': 'g',
+    'ｈ': 'h',
+    'ｊ': 'j',
+    'ｋ': 'k',
+    'ｌ': 'l',
+    'ｚ': 'z',
+    'ｘ': 'x',
+    'ｃ': 'c',
+    'ｖ': 'v',
+    'ｂ': 'b',
+    'ｎ': 'n',
+    'ｍ': 'm',
+    'Ｑ': 'Q',
+    'Ｗ': 'W',
+    'Ｅ': 'E',
+    'Ｒ': 'R',
+    'Ｔ': 'T',
+    'Ｙ': 'Y',
+    'Ｕ': 'U',
+    'Ｉ': 'I',
+    'Ｏ': 'O',
+    'Ｐ': 'P',
+    'Ａ': 'A',
+    'Ｓ': 'S',
+    'Ｄ': 'D',
+    'Ｆ': 'F',
+    'Ｇ': 'G',
+    'Ｈ': 'H',
+    'Ｊ': 'J',
+    'Ｋ': 'K',
+    'Ｌ': 'L',
+    'Ｚ': 'Z',
+    'Ｘ': 'X',
+    'Ｃ': 'C',
+    'Ｖ': 'V',
+    'Ｂ': 'B',
+    'Ｎ': 'N',
+    'Ｍ': 'M',
   };
   final extraSpaceRe = RegExp(r'[ \u3000]+');
   final cjkSpaceRe = RegExp(
@@ -605,7 +760,9 @@ List<DanmakuElem> _naiveMergeSegment({
   final matcher = DanmakuSimilarityMatcher(config: config);
   final indexedCurrent = List<int>.generate(currentSegment.length, (i) => i)
     ..sort((a, b) {
-      final c = currentSegment[a].progress.compareTo(currentSegment[b].progress);
+      final c = currentSegment[a].progress.compareTo(
+        currentSegment[b].progress,
+      );
       return c != 0 ? c : a.compareTo(b);
     });
   final indexedNext = List<int>.generate(nextSegmentPrefix.length, (i) => i)
@@ -625,8 +782,12 @@ List<DanmakuElem> _naiveMergeSegment({
   }
 
   final output = <DanmakuElem>[];
-  final activeFlat = config.crossMode ? ListQueue<List<DanmakuMergeCandidate>>() : null;
-  final activeByMode = config.crossMode ? null : <int, ListQueue<List<DanmakuMergeCandidate>>>{};
+  final activeFlat = config.crossMode
+      ? ListQueue<List<DanmakuMergeCandidate>>()
+      : null;
+  final activeByMode = config.crossMode
+      ? null
+      : <int, ListQueue<List<DanmakuMergeCandidate>>>{};
   final exactMap = <String, List<DanmakuMergeCandidate>>{};
 
   String exactKey(DanmakuMergeCandidate c) =>

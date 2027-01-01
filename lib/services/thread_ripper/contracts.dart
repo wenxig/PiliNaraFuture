@@ -10,7 +10,11 @@ import 'dart:async';
 
 /// One CDN host offering the same media file.
 class MediaCandidate {
-  const MediaCandidate({required this.url, required this.host, this.fromPlayInfo = true});
+  const MediaCandidate({
+    required this.url,
+    required this.host,
+    this.fromPlayInfo = true,
+  });
 
   /// Full https URL of the media file on this host.
   final String url;
@@ -79,7 +83,9 @@ class RangeRequest {
 
   bool get isSatisfiableForm =>
       (suffixLength != null && suffixLength! > 0) ||
-      ((suffixLength == null) && (first == null || (first! >= 0 && (last == null || last! >= first!))));
+      ((suffixLength == null) &&
+          (first == null ||
+              (first! >= 0 && (last == null || last! >= first!))));
 
   /// Resolve against a file size into concrete inclusive bounds.
   /// Returns null when the request is unsatisfiable (caller answers 416).

@@ -113,6 +113,24 @@ final class Architecture {
   final graph = <String, Set<String>>{};
   final modules = <String, Map<String, int>>{};
 
+  /// Traverse every import, export, part and conditional branch. Keep the
+  /// original view RPC as a separately callable protocol binding, without
+  /// invoking it at startup or silently dropping it from the API contract.
+  static const supplemental = {'grpc/view.dart'};
+  late final Set<String> reachable = _closure(const ['main.dart']);
+  late final List<String> detached =
+      graph.keys.where((path) => !reachable.contains(path)).toList()..sort();
+  Set<String> _closure(Iterable<String> roots) {
+    final work = roots.toList();
+    final seen = <String>{};
+    while (work.isNotEmpty) {
+      final item = work.removeLast();
+      final next = graph[item];
+      if (next != null && seen.add(item)) work.addAll(next);
+    }
+    return seen;
+  }
+
   late final cycles =
       stronglyConnectedComponents(graph)
           .where((c) => c.length > 1 || graph[c.single]!.contains(c.single))
@@ -199,6 +217,14 @@ final class Architecture {
 
   Iterable<String> get violations sync* {
     yield* _modelViolations();
+    if (graph.containsKey('main.dart') && detached.isNotEmpty) {
+      final supported = _closure(supplemental);
+      for (final path in detached) {
+        if (!supported.contains(path)) {
+          yield 'No application entry point reaches: $path';
+        }
+      }
+    }
     for (final MapEntry(key: file, value: src) in sources.entries) {
       final module = moduleOf(file);
       final layer = _featureLayer(file);
@@ -279,6 +305,8 @@ final class Architecture {
 
   Map<String, Object> report() => {
     'files': sources.length,
+    'reachable': reachable.length,
+    'detached': detached,
     'modules': {
       for (final MapEntry(key: name, value: counts) in modules.entries)
         name: {

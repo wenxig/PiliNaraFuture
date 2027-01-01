@@ -11,7 +11,10 @@ import 'package:hive_ce/hive.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
-    localBoxes.setting = await Hive.openBox('qwen-prefetch', bytes: Uint8List(0));
+    localBoxes.setting = await Hive.openBox(
+      'qwen-prefetch',
+      bytes: Uint8List(0),
+    );
   });
   setUp(() async {
     await localBoxes.setting.clear();

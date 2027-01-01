@@ -65,8 +65,7 @@ class TopImage {
 
   static List<TopImage> parseList(Object? entries) => [
     if (entries is List)
-      for (final entry in entries.whereType<Map>())
-        ?_parse(entry),
+      for (final entry in entries.whereType<Map>()) ?_parse(entry),
   ];
 
   static TopImage? _parse(Map json) {

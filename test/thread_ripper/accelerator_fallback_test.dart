@@ -22,8 +22,9 @@ void main() {
       final range = req.headers.value(HttpHeaders.rangeHeader) ?? '';
       final m = RegExp(r'bytes=(\d+)-(\d*)').firstMatch(range);
       final first = m == null ? 0 : int.parse(m.group(1)!);
-      final last =
-          m == null || m.group(2)!.isEmpty ? total - 1 : int.parse(m.group(2)!);
+      final last = m == null || m.group(2)!.isEmpty
+          ? total - 1
+          : int.parse(m.group(2)!);
       req.response
         ..statusCode = 206
         ..headers.set(

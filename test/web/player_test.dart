@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
-import 'media_tracks_stub.dart' if (dart.library.js_interop) 'media_tracks.dart';
+
+import 'media_tracks_stub.dart'
+    if (dart.library.js_interop) 'media_tracks.dart';
 
 void main() {
   registerMediaTests();

@@ -25,10 +25,10 @@ class DanmakuClusterer {
            (prepareText != null
                ? ((normalized, _) => prepareText(normalized))
                : ((normalized, mask) => DanmakuClusterer.prepareNormalizedText(
-                     normalized,
-                     pinyinEncoder,
-                     featureMask: mask,
-                   )));
+                   normalized,
+                   pinyinEncoder,
+                   featureMask: mask,
+                 )));
 
   static const int _noMatch = 0x7FFFFFFF;
 
@@ -296,8 +296,9 @@ class DanmakuClusterer {
     final tailIndices = <int>[];
 
     final _ModeBucket? flatBucket = config.crossMode ? _ModeBucket() : null;
-    final HashMap<int, _ModeBucket>? bucketsByMode =
-        config.crossMode ? null : HashMap<int, _ModeBucket>();
+    final HashMap<int, _ModeBucket>? bucketsByMode = config.crossMode
+        ? null
+        : HashMap<int, _ModeBucket>();
 
     // Slot table: monotonically increasing cluster IDs (0, 1, ...) serve as
     // both FIFO tie-breakers and O(1) liveness flags.

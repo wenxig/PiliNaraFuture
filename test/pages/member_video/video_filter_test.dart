@@ -122,7 +122,10 @@ void main() {
       expect(filter.hasActiveFilter, isTrue);
       filter.reset();
       expect(filter.hasActiveFilter, isFalse);
-      expect(filter.shouldHide(_item(play: 1, progress: 1, duration: 2)), isFalse);
+      expect(
+        filter.shouldHide(_item(play: 1, progress: 1, duration: 2)),
+        isFalse,
+      );
     });
   });
 
@@ -146,20 +149,21 @@ void main() {
       expect(values.end, 1000000.0);
     });
 
-    test('disabled min uses slider start 0, disabled max uses slider max (A1)',
-        () {
-      final filter = MemberVideoFilter()
-        ..enableMinPlay = false
-        ..minPlay = 100000
-        ..enableMaxPlay = false
-        ..maxPlay = 1000000;
-      final values = filter.toSliderValues();
-      expect(values.start, 0.0);
-      expect(values.end, MemberVideoFilter.playSliderMax.toDouble());
-    });
+    test(
+      'disabled min uses slider start 0, disabled max uses slider max (A1)',
+      () {
+        final filter = MemberVideoFilter()
+          ..enableMinPlay = false
+          ..minPlay = 100000
+          ..enableMaxPlay = false
+          ..maxPlay = 1000000;
+        final values = filter.toSliderValues();
+        expect(values.start, 0.0);
+        expect(values.end, MemberVideoFilter.playSliderMax.toDouble());
+      },
+    );
 
-    test('applySliderValues: start 0 disables min, end max disables max (A1/A45/A47)',
-        () {
+    test('applySliderValues: start 0 disables min, end max disables max (A1/A45/A47)', () {
       final filter = MemberVideoFilter()
         ..applySliderValues(
           RangeValues(0.0, MemberVideoFilter.playSliderMax.toDouble()),
@@ -208,13 +212,15 @@ void main() {
   });
 
   group('interval clamping', () {
-    test('slider onChanged keeps start <= end via RangeSlider contract (A5)',
-        () {
-      final filter = MemberVideoFilter()
-        ..applySliderValues(const RangeValues(100000.0, 1000000.0));
-      // RangeSlider 保证 thumb 不交叉；这里验证应用合法区间后语义正确
-      expect(filter.minPlay, lessThanOrEqualTo(filter.maxPlay));
-    });
+    test(
+      'slider onChanged keeps start <= end via RangeSlider contract (A5)',
+      () {
+        final filter = MemberVideoFilter()
+          ..applySliderValues(const RangeValues(100000.0, 1000000.0));
+        // RangeSlider 保证 thumb 不交叉；这里验证应用合法区间后语义正确
+        expect(filter.minPlay, lessThanOrEqualTo(filter.maxPlay));
+      },
+    );
 
     test('end clamped to playSliderMax when input exceeds it (A5/A53)', () {
       final filter = MemberVideoFilter()
@@ -230,4 +236,3 @@ void main() {
     });
   });
 }
-

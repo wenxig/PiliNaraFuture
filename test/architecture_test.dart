@@ -4,6 +4,42 @@ import '../tool/check_architecture.dart';
 import '../tool/contracts/motion.dart';
 
 void main() {
+  test('entry point closure follows exports, conditional imports and parts, excluding test-only code', () {
+    final graph = Architecture({
+      'main.dart': Source(
+        'main.dart',
+        "import 'platform.dart' if (dart.library.js_interop) 'web.dart';",
+      ),
+      'platform.dart': Source('platform.dart', "export 'api.dart';"),
+      'web.dart': Source('web.dart', ''),
+      'api.dart': Source('api.dart', "part 'api_impl.dart';"),
+      'api_impl.dart': Source('api_impl.dart', "part of 'api.dart';"),
+      'unused.dart': Source('unused.dart', "import 'old.dart';"),
+      'old.dart': Source('old.dart', ''),
+      'grpc/view.dart': Source('grpc/view.dart', "import 'protocol.dart';"),
+      'grpc/protocol.dart': Source('grpc/protocol.dart', ''),
+    });
+    expect(
+      graph.reachable,
+      unorderedEquals([
+        'main.dart',
+        'platform.dart',
+        'web.dart',
+        'api.dart',
+        'api_impl.dart',
+      ]),
+    );
+    expect(graph.detached, [
+      'grpc/protocol.dart',
+      'grpc/view.dart',
+      'old.dart',
+      'unused.dart',
+    ]);
+    expect(graph.violations, [
+      'No application entry point reaches: old.dart',
+      'No application entry point reaches: unused.dart',
+    ]);
+  });
   test('non-route UI and helpers cannot pull in a concrete page', () {
     const target = 'pages/detail/view.dart';
     final files = [
@@ -263,7 +299,13 @@ void main() {
       'main.dart': Source('main.dart', 'void main() {}'),
       'pages/login.dart': Source('pages/login.dart', "import '../main.dart';"),
     });
-    expect(graph.violations.single, contains('pages/login.dart -> main.dart'));
+    expect(
+      graph.violations,
+      unorderedEquals([
+        contains('pages/login.dart -> main.dart'),
+        'No application entry point reaches: pages/login.dart',
+      ]),
+    );
   });
 
   test('feature data and application logic cannot present UI', () {

@@ -69,7 +69,10 @@ void main() {
         defaultCDNService: CDNService.ali,
         bypassCdnPreference: true,
       );
-      expect(result.startsWith('https://proxy-tf-all-ws.bilivideo.com?url='), isTrue);
+      expect(
+        result.startsWith('https://proxy-tf-all-ws.bilivideo.com?url='),
+        isTrue,
+      );
     });
 
     test('szbdyd 按 xy_usource 改写', () {
@@ -97,7 +100,10 @@ void main() {
         [mirror],
         defaultCDNService: CDNService.ali,
       );
-      expect(result, startsWith('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/'));
+      expect(
+        result,
+        startsWith('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/'),
+      );
     });
 
     test('自定义节点优先于默认节点', () {
@@ -114,7 +120,10 @@ void main() {
         [wrapped],
         defaultCDNService: CDNService.ali,
       );
-      expect(result, startsWith('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/'));
+      expect(
+        result,
+        startsWith('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/'),
+      );
       expect(result.contains('/v1/resource/'), isFalse);
       expect(result.contains(':8082'), isFalse);
     });

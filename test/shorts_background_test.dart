@@ -14,7 +14,10 @@ void main() {
   setUpAll(() async {
     localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
     localBoxes.video = await Hive.openBox('video', bytes: Uint8List(0));
-    localBoxes.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
+    localBoxes.localCache = await Hive.openBox(
+      'localCache',
+      bytes: Uint8List(0),
+    );
   });
   tearDownAll(Hive.close);
 

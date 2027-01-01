@@ -38,8 +38,8 @@ class ThreadRipperProxy {
     SessionRegistry? registry,
     this.bindPort = 0,
     this.stallTimeout = const Duration(seconds: 5),
-  })  : httpClient = httpClient ?? MediaHttpClient(),
-        registry = registry ?? SessionRegistry();
+  }) : httpClient = httpClient ?? MediaHttpClient(),
+       registry = registry ?? SessionRegistry();
 
   /// 应用级单例：懒启动；绑定失败后 [disabled] 为 true，本次运行内
   /// 不再重试，URL 保持直连。
@@ -308,7 +308,8 @@ class ThreadRipperProxy {
         // 未写出任何数据时保留上游的合法 HTTP 语义。续传时绝不能追加 200 整文件。
         if (!disconnected &&
             next == null &&
-            ((status == HttpStatus.requestedRangeNotSatisfiable && total == null) ||
+            ((status == HttpStatus.requestedRangeNotSatisfiable &&
+                    total == null) ||
                 (status == HttpStatus.ok &&
                     range.first == 0 &&
                     range.last == null))) {
@@ -328,7 +329,10 @@ class ThreadRipperProxy {
           total: part.total!,
           stream: upstream.stream,
         );
-        if (await relay(source, upstream.header(HttpHeaders.contentTypeHeader))) {
+        if (await relay(
+          source,
+          upstream.header(HttpHeaders.contentTypeHeader),
+        )) {
           return;
         }
       }
