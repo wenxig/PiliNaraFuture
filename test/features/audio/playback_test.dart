@@ -8,6 +8,7 @@ import 'package:pilinarafuture/features/audio/application/playback.dart';
 import 'package:pilinarafuture/features/audio/application/queue.dart';
 import 'package:pilinarafuture/features/audio/application/source.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
+import 'package:pilinarafuture/grpc/bilibili/pagination.pb.dart';
 import 'package:pilinarafuture/playback/session.dart';
 
 void main() {
@@ -24,6 +25,8 @@ void main() {
   final broken = <String>{};
   final gates = <String, Completer<void>>{};
   late AudioQueue queue;
+  late Completer<void> firstLookup;
+  late ReadPlaylist read;
   late AudioPlayback audio;
   late bool playing;
   late int plays;
@@ -33,14 +36,16 @@ void main() {
     playing = false;
     inFlight = plays = 0;
     lookups.clear();
+    firstLookup = Completer();
     opens.clear();
     ready.clear();
     failures.clear();
     broken.clear();
     gates.clear();
+    read = (_) async => Success(PlaylistResp(list: rows));
     queue = AudioQueue(
       initial: AudioTrack(oid: Int64.ONE, subId: [Int64.ONE], itemType: 1),
-      read: (_) async => Success(PlaylistResp(list: rows)),
+      read: (query) => read(query),
       present: (_) {},
       failed: failures.add,
     );
@@ -51,6 +56,7 @@ void main() {
       resolve: (track) {
         final lookup = Completer<LoadingState<ListenSource>>();
         lookups.add((track.oid, lookup));
+        if (!firstLookup.isCompleted) firstLookup.complete();
         return lookup.future;
       },
       position: () => position,
@@ -80,10 +86,77 @@ void main() {
     audio.close();
   });
 
-  Future<void> start() => audio.start(source: initial);
   Future<void> next(int index) => audio.select(queue.choose(rows[index])!);
   void resolve(String url) =>
       lookups.last.$2.complete(Success(ListenSource(url)));
+
+  Future<void> start() => audio.start(source: initial);
+
+  Future<Completer<LoadingState<PlaylistResp>>> boundary() async {
+    await start();
+    final page = Completer<LoadingState<PlaylistResp>>();
+    var requests = 0;
+    read = (query) async {
+      if (query.cursor == null) {
+        return Success(
+          PlaylistResp(
+            list: rows.take(1),
+            paginationReply: PaginationReply(next: 'n'),
+          ),
+        );
+      }
+      expect(++requests, 1);
+      return page.future;
+    };
+    await queue.reload();
+    return page;
+  }
+
+  test(
+    'a pause before the next page arrives prevents automatic resume',
+    () async {
+      final page = await boundary();
+      final playing = audio.advance(forward: true, loop: true);
+      audio.command(false);
+      page.complete(Success(PlaylistResp(list: rows.skip(1))));
+      await playing;
+      expect(lookups, isEmpty);
+      expect(queue.window.peek().items, hasLength(3));
+      expect(plays, 1);
+    },
+  );
+  test(
+    'repeated next at the end requests one page and one new track',
+    () async {
+      final page = await boundary();
+      final earlier = audio.advance(forward: true);
+      final last = audio.advance(forward: true);
+      page.complete(Success(PlaylistResp(list: rows.skip(1))));
+      await earlier;
+      await firstLookup.future;
+      expect(lookups.single.$1, Int64(2));
+      expect(audio.pendingPlay.peek(), isTrue);
+      audio.command(false);
+      expect(audio.pendingPlay.peek(), isFalse);
+      resolve('second');
+      await last;
+      expect(audio.pendingPlay.peek(), isNull);
+      expect(plays, 1);
+      expect(queue.current.oid.toInt(), 2);
+    },
+  );
+  test('list repeat returns to the first track only at the end', () async {
+    await start();
+    final third = next(2);
+    resolve('third');
+    await third;
+    await audio.advance(forward: true);
+    expect(lookups, hasLength(1));
+    final loop = audio.advance(forward: true, loop: true);
+    resolve('first');
+    await loop;
+    expect(queue.current.oid.toInt(), 1);
+  });
   test(
     'latest request wins; a late URL cannot open or change the current track',
     () async {

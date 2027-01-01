@@ -102,6 +102,7 @@ final class AudioQueue {
   AudioTrack _current;
   AudioTrack? _pending;
   AudioTrack get current => _current;
+  AudioTrack get target => _pending ?? _current;
   bool get changing => _pending != null;
 
   late final _window = signal(_snapshot());
@@ -208,7 +209,6 @@ final class AudioQueue {
     final index = _items.indexWhere((e) => identical(e, row));
     if (index < 0) return null;
     final view = _window.peek();
-    final target = _pending ?? _current;
     if (index == (view.pending ?? view.current) &&
         (part == null || target.part == part)) {
       return null;
@@ -224,7 +224,7 @@ final class AudioQueue {
     if (_closed || index == null) return null;
     final entry = _items[index];
     if (forward && entry.parts.length > 1) {
-      final part = (_pending ?? _current).part;
+      final part = target.part;
       final at = entry.parts.indexWhere((e) => e.subId == part);
       if (at >= 0 && at + 1 < entry.parts.length) {
         return choose(entry, part: entry.parts[at + 1].subId);

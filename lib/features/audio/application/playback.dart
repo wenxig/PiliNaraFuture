@@ -3,6 +3,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/audio/application/queue.dart';
 import 'package:pilinarafuture/features/audio/application/source.dart';
 import 'package:pilinarafuture/playback/session.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 typedef _Checkpoint = ({ListenSource file, Duration position, bool playing});
 
@@ -32,8 +33,10 @@ final class AudioPlayback {
 
   final _requests = LatestIntent();
   bool _closed = false;
-  bool _waiting = false;
-  bool get waiting => _waiting;
+  final _edge = LatestIntent();
+  final _pendingPlay = signal<bool?>(null);
+  ReadonlySignal<bool?> get pendingPlay => _pendingPlay;
+  bool get waiting => _pendingPlay.peek() != null;
   bool? _manual;
   bool get wantsPlay => _manual ?? true;
   ListenSource? _active;
@@ -45,7 +48,8 @@ final class AudioPlayback {
   Duration? _start;
 
   bool Function() command(bool playing) {
-    if (_waiting) _manual = playing;
+    if (!playing) _edge.cancel();
+    if (waiting) _pendingPlay.value = _manual = playing;
     return session.command(playing: playing);
   }
 
@@ -55,19 +59,53 @@ final class AudioPlayback {
   }
 
   Future<void> retry() =>
-      _retry && !_waiting ? _load(null, null) : Future.value();
+      _retry && !waiting ? _load(null, null) : Future.value();
 
   Future<void> select(AudioTrack selection) {
     if (!queue.isPending(selection)) return Future.value();
     return _load(selection, null);
   }
 
+  /// Keep moving relative to the pending choice on rapid button presses.
+  /// At a page boundary repeated presses share the read, and a pause or
+  /// manual selection invalidates the jump before it can start playing.
+  Future<void> advance({required bool forward, bool loop = false}) async {
+    if (_closed) return;
+    final active = _edge.begin();
+    var next = queue.step(forward: forward);
+    if (next == null) {
+      final snapshot = queue.window.peek();
+      if (forward ? snapshot.hasNext : snapshot.hasPrevious) {
+        final anchor = queue.target;
+        await (forward ? queue.loadNext() : queue.loadPrevious());
+        if (!active() || !identical(anchor, queue.target)) return;
+        next = queue.step(forward: forward);
+        final loaded = queue.window.peek();
+        if (next == null && (forward ? loaded.hasNext : loaded.hasPrevious)) {
+          return;
+        }
+      }
+    }
+    if (next == null && loop) {
+      final first = queue.window.peek().items.firstOrNull;
+      if (first != null) {
+        next = queue.choose(first, part: first.parts.firstOrNull?.subId);
+      }
+      if (next == null) {
+        if (!waiting) await _resume(active);
+        return;
+      }
+    }
+    if (next != null) await select(next);
+  }
+
   Future<void> _load(AudioTrack? selection, ListenSource? direct) async {
     if (_closed) return;
     final current = _requests.begin();
     if (session.processing) session.handoff();
-    _waiting = true;
+    _edge.cancel();
     _manual = null;
+    _pendingPlay.value = true;
 
     final ListenSource source;
     final SourceLoad? opened;
@@ -103,7 +141,8 @@ final class AudioPlayback {
     _restore = null;
     _active = source;
     _start = null;
-    _waiting = _replacing = _retry = false;
+    _replacing = _retry = false;
+    _pendingPlay.value = null;
     if (selection != null && !queue.commit(selection)) return;
     if (!current()) return;
     ready(source, changed: selection != null);
@@ -144,7 +183,8 @@ final class AudioPlayback {
     }
     if (!current()) return;
     _restore = null;
-    _waiting = _replacing = false;
+    _replacing = false;
+    _pendingPlay.value = null;
     _retry = _active == null;
     failed(cause);
     if (resume && current()) await _resume(current);
@@ -154,9 +194,11 @@ final class AudioPlayback {
     if (_closed) return;
     _closed = true;
     _requests.cancel();
+    _edge.cancel();
     _active = null;
     _restore = null;
-    _waiting = _replacing = false;
+    _replacing = false;
+    _pendingPlay.value = null;
     queue.close();
     session.close();
   }
