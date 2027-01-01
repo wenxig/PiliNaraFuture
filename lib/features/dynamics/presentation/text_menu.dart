@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/domain/keyword_patterns.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -73,7 +74,7 @@ void _addDynFilterItem(
             ),
             onConfirm: () async {
               final currentStored = Pref.banWordForDyn;
-              final existingKeywords = Pref.parseBanWordItems(currentStored);
+              final existingKeywords = KeywordPatterns.parse(currentStored);
               if (existingKeywords.contains(escapedText)) {
                 SmartDialog.showToast(
                   tr(

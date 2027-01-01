@@ -6,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/domain/keyword_patterns.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show Emote;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -77,7 +78,7 @@ void showReplyCopyDialog(
                         ),
                         onConfirm: () async {
                           final currentStored = Pref.banWordForReply;
-                          final existingKeywords = Pref.parseBanWordItems(
+                          final existingKeywords = KeywordPatterns.parse(
                             currentStored,
                           );
                           if (existingKeywords.contains(escapedText)) {

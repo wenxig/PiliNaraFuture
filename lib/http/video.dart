@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/keyword_patterns.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
@@ -53,7 +54,7 @@ class HotVideoListData {
 
 /// view层根据 status 判断渲染逻辑
 abstract final class VideoHttp {
-  static List<RegExp> zoneRegExp = Pref.compileBanWord(Pref.banWordForZone);
+  static List<RegExp> zoneRegExp = KeywordPatterns.compile(Pref.banWordForZone);
   static bool enableFilter = zoneRegExp.isNotEmpty;
 
   // 首页推荐视频

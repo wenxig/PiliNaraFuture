@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/keyword_patterns.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/models_new/reply/sample.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -29,8 +30,8 @@ class ReplyRules {
   final blocked = people.hiddenReplies;
   final whitelist = people.allowed;
   final blacklist = people.blocked;
-  final names = Pref.compileBanWord(Pref.banWordForReplyUpName);
-  final keywords = Pref.compileBanWord(Pref.banWordForReply);
+  final names = KeywordPatterns.compile(Pref.banWordForReplyUpName);
+  final keywords = KeywordPatterns.compile(Pref.banWordForReply);
   final minLevel = Pref.replyMinLevel;
   final keepOwner = Pref.keepUpOwnerReply,
       keepPinned = Pref.keepUpTopReply,

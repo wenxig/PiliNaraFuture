@@ -1,5 +1,6 @@
-import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/domain/keyword_patterns.dart';
 import 'package:pilinarafuture/features/dynamics/domain/visibility.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// A settings write has one destination. Recompile only when the stored text
@@ -14,7 +15,7 @@ final class DynamicPreferences {
   }) {
     final source = Pref.banWordForDyn;
     if (_source != source) {
-      _patterns = Pref.compileBanWord(source);
+      _patterns = KeywordPatterns.compile(source);
       _source = source;
     }
     return DynamicVisibility(

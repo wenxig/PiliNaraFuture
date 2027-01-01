@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart' hide PopupMenuItemSelected;
 import 'package:pilinarafuture/design/list_editor_dialog.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/keyword_patterns.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/pages/setting/widgets/normal_item.dart';
@@ -13,7 +14,6 @@ import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 @immutable
 sealed class SettingsModel {
@@ -248,7 +248,7 @@ class SwitchModel extends SettingsModel {
 
 /// 使用 getListBanWordModel 替代了上游的 getBanWordModel
 ///
-/// 列表项逐个编译为独立正则（见 `Pref.compileBanWord`），不再拼接成一条
+/// 列表项逐个编译为独立正则（见 `KeywordPatterns.compile`），不再拼接成一条
 /// pattern，避免 `\N` 反向引用、具名组与非法项在列表项之间相互影响。
 SettingsModel getListBanWordModel({
   required String title,
@@ -266,7 +266,7 @@ SettingsModel getListBanWordModel({
       if (banWord.isEmpty) {
         return tr('pages.setting.models.model.getsubtitle_934984ed');
       }
-      final items = Pref.parseBanWordItems(banWord);
+      final items = KeywordPatterns.parse(banWord);
       final subtitle = items.isEmpty
           ? tr('pages.setting.models.model.subtitle_934984ed')
           : tr('pages.setting.models.model.subtitle_d30f4d4d', [items.length]);
@@ -283,15 +283,15 @@ SettingsModel getListBanWordModel({
         builder: (context) {
           return ListEditorDialog(
             title: title,
-            initialItems: Pref.parseBanWordItems(banWord),
+            initialItems: KeywordPatterns.parse(banWord),
             hintText: tr('pages.setting.models.model.hinttext_1d288988'),
             itemLabel: tr('pages.setting.models.model.itemlabel_1f7f0db9'),
             // 每项都是独立正则，非法项在编译时会被跳过，在源头拦下
-            validator: (value) => Pref.isBanWordPatternValid(value)
+            validator: (value) => KeywordPatterns.isValid(value)
                 ? null
                 : tr('pages.setting.models.model.validator_4c888103'),
             // 已存的历史项不经过 validator，打开时逐项标记
-            patternValidator: Pref.isBanWordPatternValid,
+            patternValidator: KeywordPatterns.isValid,
           );
         },
       );
@@ -299,7 +299,7 @@ SettingsModel getListBanWordModel({
       if (result != null) {
         banWord = result.join('\n');
         setState();
-        onChanged?.call(Pref.compileBanWord(banWord));
+        onChanged?.call(KeywordPatterns.compile(banWord));
         SmartDialog.showToast(
           tr('pages.setting.models.model.showtoast_1bd91a7d'),
         );

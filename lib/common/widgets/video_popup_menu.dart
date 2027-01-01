@@ -7,6 +7,7 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/keyword_patterns.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/presentation/anonymity.dart';
@@ -107,12 +108,12 @@ class VideoPopupMenu extends StatelessWidget {
     }
     final escapedKeyword = RegExp.escape(keyword);
     final stored = prefs.read(key);
-    final items = Pref.parseBanWordItems(stored);
+    final items = KeywordPatterns.parse(stored);
     if (!items.contains(escapedKeyword)) {
       items.add(escapedKeyword);
       final joined = items.join('\n');
       prefs.write(key.to(joined));
-      applyRegex(Pref.compileBanWord(joined));
+      applyRegex(KeywordPatterns.compile(joined));
       SmartDialog.showToast(successMsg);
       onRemove?.call();
       return;

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/keyword_patterns.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/models/model_video.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -12,11 +13,11 @@ abstract final class RecommendFilter {
   static bool applyFilterToRankVideos = Pref.applyFilterToRankVideos;
   static bool applyFilterToSearch = Pref.applyFilterToSearch;
 
-  static List<RegExp> rcmdRegExp = Pref.compileBanWord(
+  static List<RegExp> rcmdRegExp = KeywordPatterns.compile(
     Pref.banWordForRecommend,
   );
   static bool enableFilter = rcmdRegExp.isNotEmpty;
-  static List<RegExp> rcmdUpNameRegExp = Pref.compileBanWord(
+  static List<RegExp> rcmdUpNameRegExp = KeywordPatterns.compile(
     Pref.banWordForRecommendUpName,
   );
   static bool enableUpNameFilter = rcmdUpNameRegExp.isNotEmpty;
