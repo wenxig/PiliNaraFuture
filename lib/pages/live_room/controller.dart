@@ -146,7 +146,6 @@ class LiveRoomController extends ViewModel
   void _yieldPlayback() {
     _tuning.cancel();
     _stopSizeSub();
-    _unbindNeedsPlayerInitIfOwned();
     PlPlayerController.releaseOwner(mediaOwner);
     stopService();
   }
@@ -160,11 +159,6 @@ class LiveRoomController extends ViewModel
     if (stopDM) stopLiveMsgStream();
   }
 
-  late final PlayerInitCallback _needsPlayerInitCallback =
-      _handleNeedsPlayerInit;
-
-  Future<void> _handleNeedsPlayerInit() => queryLiveUrl();
-
   @override
   bool get ownsPlayback =>
       !disposed && identical(PlPlayerController.playOwner, mediaOwner);
@@ -175,17 +169,7 @@ class LiveRoomController extends ViewModel
       plPlayerController.play,
       playOwner: mediaOwner,
     );
-    plPlayerController.onNeedsPlayerInit = _needsPlayerInitCallback;
     if (_needsRoomRefresh) _refreshAccount();
-  }
-
-  void _unbindNeedsPlayerInitIfOwned() {
-    if (identical(
-      plPlayerController.onNeedsPlayerInit,
-      _needsPlayerInitCallback,
-    )) {
-      plPlayerController.onNeedsPlayerInit = null;
-    }
   }
 
   @override
@@ -290,7 +274,7 @@ class LiveRoomController extends ViewModel
     load: (quality) => LiveHttp.liveRoomInfo(
       roomId: roomId,
       qn: quality,
-      onlyAudio: plPlayerController.onlyPlayAudio.peek(),
+      onlyAudio: plPlayerController.backgroundAudio.audioOnly.peek(),
     ),
   );
 

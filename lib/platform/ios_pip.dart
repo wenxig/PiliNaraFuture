@@ -20,6 +20,7 @@ abstract final class IOSPipHelper {
   static Future<void> init({
     required bool Function() resumed,
     required void Function() onFailure,
+    required void Function(bool) onActive,
     required void Function() onBackgroundClose,
     required void Function(bool) onPlayback,
     required void Function(Duration) onSkip,
@@ -28,9 +29,11 @@ abstract final class IOSPipHelper {
       if (!_attached) return;
       switch ((call.method, call.arguments)) {
         case ('onStateChanged', {'active': bool active}):
+          final changed = isActive != active;
           isActive = active;
           if (!active && !_autoEnter) _attached = false;
           final args = call.arguments as Map;
+          if (changed) onActive(active);
           if (args['error'] != null && resumed()) onFailure();
           if (args['closed'] == true && !resumed()) onBackgroundClose();
         case ('setPlaying', bool playing):

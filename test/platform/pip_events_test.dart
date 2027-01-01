@@ -37,11 +37,13 @@ void main() {
 
   group('iOS PiP', () {
     final events = <Object>[];
+    final activity = <bool>[];
     final requests = <String>[];
     var resumed = true;
     setUp(() async {
       resumed = true;
       events.clear();
+      activity.clear();
       requests.clear();
       messenger.setMockMethodCallHandler(ios, (call) async {
         requests.add(call.method);
@@ -49,6 +51,7 @@ void main() {
       });
       await IOSPipHelper.init(
         resumed: () => resumed,
+        onActive: activity.add,
         onFailure: () => events.add('error'),
         onBackgroundClose: () => events.add('stop'),
         onPlayback: events.add,
@@ -74,6 +77,7 @@ void main() {
         enter();
         await send(ios, 'onStateChanged', {'active': true});
         expect(IOSPipHelper.isActive, isTrue);
+        await send(ios, 'onStateChanged', {'active': true});
         await send(ios, 'setPlaying', false);
         await send(ios, 'skip', -1500);
         await send(ios, 'skip', 'not a number');
@@ -84,6 +88,7 @@ void main() {
         expect(IOSPipHelper.isActive, isFalse);
         expect(IOSPipHelper.needsUpdate, isFalse);
         expect(requests, ['isAvailable', 'enter', 'dispose']);
+        expect(activity, [true]);
       },
     );
     test('an armed session survives a background close until auto-enter is disabled', () async {
@@ -103,6 +108,7 @@ void main() {
       await send(ios, 'setPlaying', true);
       expect(IOSPipHelper.needsUpdate, isFalse);
       expect(events, ['stop', 'error']);
+      expect(activity, [true, false, true, false]);
     });
   });
 }

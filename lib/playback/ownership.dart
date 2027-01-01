@@ -36,10 +36,13 @@ typedef RoomControls = ({
 /// One handle per playback session, including the time spent in a mini-player.
 /// The tag is for display and deep links. It is never a lookup key.
 final class MediaOwner {
-  MediaOwner.video(this.tag, {this.playlist}) : room = null, audio = null;
+  MediaOwner.video(this.tag, {this.playlist, this.reload})
+    : room = null,
+      audio = null;
 
   MediaOwner.live(this.tag, {required RoomControls controls})
     : room = controls,
+      reload = controls.refresh,
       playlist = null,
       audio = null;
 
@@ -48,10 +51,15 @@ final class MediaOwner {
     required PlaybackTransport transport,
     required PlaylistControls controls,
   }) : room = null,
+       reload = null,
        audio = transport,
        playlist = controls;
 
   final String tag;
+
+  /// Restoring from background audio uses the current owner. Returning to a
+  /// retained page also restores its callback without a second registration.
+  final Future<void> Function()? reload;
   final PlaylistControls? playlist;
   final RoomControls? room;
   final PlaybackTransport? audio;

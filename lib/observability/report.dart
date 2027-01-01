@@ -61,6 +61,7 @@ enum Operation {
   mediaSource,
   mediaWait,
   mediaReopen,
+  mediaRestoreVideo,
   fullscreen,
   displayMode,
   cdnProbe,

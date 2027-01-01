@@ -405,7 +405,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     if (restoringFromPip) {
       final player = _attachPlayer();
-      videoDetailController.bindNeedsPlayerInit();
+      videoDetailController.resumePresentation();
       introController.startTimer();
       if (player.isFullScreen.value) player.triggerFullScreen(status: false);
       player.controls = false;
@@ -883,7 +883,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     _syncCurrentMediaSessionOnResume();
 
-    videoDetailController.bindNeedsPlayerInit();
+    videoDetailController.resumePresentation();
     // 重注册全屏画质切换回调。
     // PlPlayerController 是单例，新视频页面 push 时会覆盖回调为其 controller 的闭包，
     // 返回本页后必须重新注册，否则进入全屏时会使用错误 controller 的数据。

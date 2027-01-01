@@ -533,9 +533,10 @@ List<SettingsModel> get playSettings => [
       leading: const Icon(Icons.motion_photos_pause_outlined),
       field: K.continuePlayInBackground,
       onChanged: (value) {
-        if (!value) {
-          PlPlayerController.instance?.onAutoAudioOnlySettingChanged();
-        }
+        final player = PlPlayerController.instance;
+        if (player == null) return;
+        player.continuePlayInBackground.value = value;
+        player.backgroundAudio.settingsChanged();
       },
     ),
   if (PlatformUtils.isMobile)
@@ -545,7 +546,7 @@ List<SettingsModel> get playSettings => [
       leading: const Icon(Icons.headphones_outlined),
       field: K.autoAudioOnlyInBackground,
       onChanged: (value) {
-        PlPlayerController.instance?.onAutoAudioOnlySettingChanged();
+        PlPlayerController.instance?.backgroundAudio.settingsChanged();
       },
     ),
   SwitchModel(

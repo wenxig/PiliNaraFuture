@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/runtime/app_host.dart';
 import 'package:pilinarafuture/runtime/lifetime.dart';
 
@@ -59,7 +60,9 @@ void main() {
       exit: () => events.add('exit'),
       onFailure: (step, type) => events.add('error'),
     );
+    final states = <AppLifecycleState>[];
     AppHost host(Widget child) => AppHost(
+      onLifecycle: states.add,
       lifetime: lifetime,
       onAttach: () => events.add('attach'),
       child: child,
@@ -78,8 +81,20 @@ void main() {
       ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(events, ['attach', 'flush', 'flush', 'resume']);
+    expect(states, <AppLifecycleState>[
+      .inactive,
+      .hidden,
+      .paused,
+      .hidden,
+      .inactive,
+      .resumed,
+    ]);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
+    binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(states, hasLength(6));
     expect(events.last, 'close');
     expect(events, isNot(contains('exit')));
   });

@@ -25,7 +25,6 @@ import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/ios_pip.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 
 class LiveHeaderControl extends StatefulWidget {
@@ -35,7 +34,6 @@ class LiveHeaderControl extends StatefulWidget {
     required this.upName,
     required this.plPlayerController,
     required this.onSendDanmaku,
-    required this.onPlayAudio,
     required this.isPortrait,
     required this.liveController,
     required this.onlineWidget,
@@ -45,7 +43,6 @@ class LiveHeaderControl extends StatefulWidget {
   final String? upName;
   final PlPlayerController plPlayerController;
   final VoidCallback onSendDanmaku;
-  final VoidCallback onPlayAudio;
   final bool isPortrait;
   final LiveRoomController liveController;
   final Widget onlineWidget;
@@ -209,14 +206,8 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               tooltip: tr(
                 'pages.live_room.widgets.header_control.tooltip_466c1c53',
               ),
-              onTap: () {
-                plPlayerController.onlyPlayAudio.invert();
-                plPlayerController.markManualOnlyPlayAudio(
-                  plPlayerController.onlyPlayAudio.value,
-                );
-                widget.onPlayAudio();
-              },
-              icon: plPlayerController.onlyPlayAudio.value
+              onTap: plPlayerController.backgroundAudio.toggleManual,
+              icon: plPlayerController.backgroundAudio.audioOnly.value
                   ? const Icon(
                       size: 18,
                       MdiIcons.musicCircle,
@@ -370,7 +361,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                       ],
                     ),
                   ),
-                  if (!plPlayerController.onlyPlayAudio.value)
+                  if (!plPlayerController.backgroundAudio.audioOnly.value)
                     PopupMenuItem<void>(
                       height: 42,
                       onTap: showVideoPictureParameters,

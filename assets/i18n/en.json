@@ -5158,6 +5158,7 @@
   "performance.op.displayMode": "Display mode",
   "performance.op.fullscreen": "Fullscreen transition",
   "performance.op.mediaReopen": "Reopen media",
+  "performance.op.mediaRestoreVideo": "Restore video after background audio",
   "performance.op.mediaOpen": "Open media command",
   "performance.op.firstPicture": "Video details to picture ready",
   "performance.op.buffering": "Video buffering",

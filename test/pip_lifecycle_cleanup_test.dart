@@ -653,27 +653,37 @@ void main() {
         _FakePlayer(),
         playerCount: 3,
       );
+      void claim(VideoDetailController video) {
+        PlPlayerController.setPlayCallBack(
+          player.play,
+          playOwner: introOf(video).mediaOwner,
+        );
+      }
+
       final a = makeVideo(player: player);
+      claim(a);
       final close1 = a.retain();
-      final callback = player.onNeedsPlayerInit;
+      final callback = PlPlayerController.playOwner?.reload;
       expect(callback, isNotNull);
       final overlay = a.retain();
       close1();
-      expect(player.onNeedsPlayerInit, same(callback));
+      expect(PlPlayerController.playOwner?.reload, same(callback));
       final close2 = a.retain();
       overlay();
       final b = makeVideo(player: player, cid: 2);
-      expect(player.onNeedsPlayerInit, isNot(same(callback)));
-      a.bindNeedsPlayerInit();
+      claim(b);
+      expect(PlPlayerController.playOwner?.reload, isNot(same(callback)));
+      claim(a);
       b.dispose();
-      expect(player.onNeedsPlayerInit, same(callback));
+      expect(PlPlayerController.playOwner?.reload, same(callback));
       final c = makeVideo(player: player, cid: 3);
+      claim(c);
       final delayed = c.retain();
-      a.bindNeedsPlayerInit();
+      claim(a);
       delayed();
-      expect(player.onNeedsPlayerInit, same(callback));
+      expect(PlPlayerController.playOwner?.reload, same(callback));
       close2();
-      expect(player.onNeedsPlayerInit, isNull);
+      expect(PlPlayerController.playOwner?.reload, isNull);
     },
   );
 

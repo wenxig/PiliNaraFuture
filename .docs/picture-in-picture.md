@@ -18,10 +18,18 @@
 
 [平台交接](../lib/plugin/pl_player/controller.dart) 使用当前解码器状态。Android 31 及以上按自动进入设置、当前路由和应用内小窗到系统画中画的偏好更新策略。较低版本通过离开应用的系统回调判断当前视频和小窗。iOS 在能力可用且纹理就绪时传入纹理、画面尺寸与播放状态。应用内浮层用例无法验证系统是否实际接管视频。
 
+## 后台只听与恢复
+
+[应用根组件](../lib/runtime/app_host.dart) 只转发一次生命周期。页面和浮层即便在转场中同时存在，也共享同一份暂停与恢复权限。用户暂停、换片或切换所有者后，之前的恢复权限失效。Android 和 iOS 的系统画中画事件都接入[移动端播放控制](../lib/app/playback.dart)，iOS 仍单独呈现原生视频纹理。
+
+[BackgroundAudio](../lib/playback/background_audio.dart) 在进入后台时只启动一次 10 秒倒计时，到期重新核对播放状态、偏好、内容类型、音轨和系统画中画。播放页和直播间的手动只听也由当前会话处理，切回视频时优先复用已有视频轨。缺少视频轨或直播切换时重新请求当前内容。手动选择只听后，生命周期变化不会替用户切回视频。自动只听时回到前台或进入系统画中画，点播先监听解码器的新画面参数，再请求切回视频轨。已缓存的尺寸不足以确认恢复。4 秒内无有效事件且仍在播放或缓冲时，按待定位的目标或实际播放位置重新打开媒体。最后才会调用当前 [MediaOwner](../lib/playback/ownership.dart) 的重新加载动作。直播和在只听状态下换过源的视频直接交给当前所有者重新加载。
+
+当前会话拥有倒计时、恢复请求和画面订阅。换片、退出及手动切换会使旧请求失效。性能录制中的「从后台只听恢复画面」记录恢复命令流程，重新打开媒体的阶段可在其子事件中查看。此耗时不包含屏幕最终显示延迟。
+
 ## 复测
 
 执行下方命令，检查重入、恢复超时、抢占与卸载顺序，以及横竖屏、边界、缩放和减弱动态效果。
 
-    ./tool/test.sh --no-pub test/pip_lifecycle_cleanup_test.dart test/pip_window_scale_test.dart test/common/widgets/pip_window_test.dart test/features/player/window_geometry_test.dart
+    ./tool/test.sh --no-pub test/playback/background_audio_test.dart test/platform/pip_events_test.dart test/runtime/lifetime_test.dart test/pip_lifecycle_cleanup_test.dart test/pip_window_scale_test.dart test/common/widgets/pip_window_test.dart test/features/player/window_geometry_test.dart
 
 设备验证时分别从播放页和应用内小窗退到后台。检查原生窗口能否进入、恢复后是否仍保持进度，以及关闭后是否还残留音频或媒体通知。

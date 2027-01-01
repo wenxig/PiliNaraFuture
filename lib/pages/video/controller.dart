@@ -145,8 +145,8 @@ class VideoDetailController extends ViewModel
   late final String heroTag;
 
   MediaOwner? _mediaOwner;
-  MediaOwner bindPlaylist(PlaylistControls controls) =>
-      _mediaOwner ??= MediaOwner.video(heroTag, playlist: controls);
+  MediaOwner bindPlaylist(PlaylistControls controls) => _mediaOwner ??=
+      MediaOwner.video(heroTag, playlist: controls, reload: _reloadVideo);
 
   void releaseMedia() {
     if (_mediaOwner case final owner?) PlPlayerController.releaseOwner(owner);
@@ -595,10 +595,7 @@ class VideoDetailController extends ViewModel
     await prefs.write(key.to(quality));
   }
 
-  late final PlayerInitCallback _needsPlayerInitCallback =
-      _handleNeedsPlayerInit;
-
-  Future<void> _handleNeedsPlayerInit() async {
+  Future<void> _reloadVideo() async {
     if (!ownsPlayback) return;
     if (plPlayerController.isCurrentVideoSource(bvid: bvid, cid: cid.value)) {
       playedTime = plPlayerController.videoPlayerController?.state.position;
@@ -606,26 +603,11 @@ class VideoDetailController extends ViewModel
     await playerInit();
   }
 
-  /// 绑定或恢复播放器单例的重初始化兜底回调（供自动只听第三层恢复使用）。
-  /// PlPlayerController 为全局单例，需在 初始化、从小窗恢复及 didPopNext 时重绑。
-  void bindNeedsPlayerInit() {
-    _savedOnExit = false;
-    plPlayerController.onNeedsPlayerInit = _needsPlayerInitCallback;
-  }
-
-  void _unbindNeedsPlayerInitIfOwned() {
-    if (identical(
-      plPlayerController.onNeedsPlayerInit,
-      _needsPlayerInitCallback,
-    )) {
-      plPlayerController.onNeedsPlayerInit = null;
-    }
-  }
+  void resumePresentation() => _savedOnExit = false;
 
   @override
   void initialize() {
     super.initialize();
-    bindNeedsPlayerInit();
 
     videoType = launch.type;
     if (videoType == VideoType.pgc) {
@@ -2023,7 +2005,6 @@ class VideoDetailController extends ViewModel
 
   @override
   void release() {
-    _unbindNeedsPlayerInitIfOwned();
     try {
       if (_controlsPlayer && !plPlayerController.isCloseAll) {
         saveBeforeLeaving();

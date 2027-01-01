@@ -76,6 +76,7 @@ AppHost hostApplication({
   return AppHost(
     key: ObjectKey(lifetime),
     lifetime: lifetime,
+    onLifecycle: PlatformUtils.isMobile ? mobilePlaybackLifecycle : null,
     onAttach: () {
       // Include ESC from hardware keyboards on phones and tablets.
       FocusManager.instance.addEarlyKeyEventHandler(keyHandler);

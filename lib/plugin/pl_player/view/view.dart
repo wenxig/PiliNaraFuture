@@ -39,7 +39,6 @@ import 'package:pilinarafuture/features/player/presentation/surface.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
-import 'package:pilinarafuture/platform/ios_pip.dart';
 import 'package:pilinarafuture/playback/danmaku_clock.dart';
 import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -61,7 +60,6 @@ import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/mobile_observer.dart';
 
 class PLVideoPlayer extends StatefulWidget {
   const PLVideoPlayer({
@@ -99,7 +97,7 @@ class PLVideoPlayer extends StatefulWidget {
 }
 
 class _PLVideoPlayerState extends State<PLVideoPlayer>
-    with WidgetsBindingObserver, TickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _animationController = AnimationController(vsync: this);
   // 锁屏后只允许侧边控件出现。
   late final _sideController = AnimationController(vsync: this);
@@ -144,8 +142,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   final Set<int> _twoFingerTouchPointers = <int>{};
   DateTime? _ignoreTapUpBefore;
   Offset? _initialFocalPoint;
-
-  bool _pauseDueToPauseUponEnteringBackgroundMode = false;
 
   StreamSubscription<double>? _brightnessListener;
   int _brightnessRequest = 0;
@@ -246,7 +242,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   @override
   void initState() {
     super.initState();
-    addObserverMobile(this);
 
     _controlsListener = plPlayerController.showControls.listenChanges(
       _onControlChanged,
@@ -321,30 +316,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     );
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Keep playing in the PiP window.
-    if (PlatformUtils.isIOS && IOSPipHelper.isActive) return;
-    if (!plPlayerController.continuePlayInBackground.value) {
-      if (const <AppLifecycleState>[.paused, .detached].contains(state)) {
-        final player = plPlayerController.videoPlayerController;
-        if (player != null && player.state.playing) {
-          _pauseDueToPauseUponEnteringBackgroundMode = true;
-          plPlayerController.pause();
-        }
-      } else {
-        if (_pauseDueToPauseUponEnteringBackgroundMode) {
-          _pauseDueToPauseUponEnteringBackgroundMode = false;
-          plPlayerController.play();
-        }
-      }
-      // 后台播放关了，本功能不运行，转发生命周期以取消定时器
-      plPlayerController.handleAutoAudioOnlyLifecycle(state);
-      return;
-    }
-    plPlayerController.handleAutoAudioOnlyLifecycle(state);
-  }
-
   Future<void> setBrightness(double value) async {
     final request = ++_brightnessRequest;
     final previous = _brightnessValue.value;
@@ -375,7 +346,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _pendingMouseDoubleTapFullScreen = null;
     _pendingTouchFullScreenToggle = null;
     _activeTouchPointers.clear();
-    removeObserverMobile(this);
     plPlayerController.danmakuClock.removeListener(_onDanmakuTime);
     _danmakuListener?.call();
     _tapGestureRecognizer.dispose();
@@ -1567,11 +1537,14 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
         SignalBuilder(
           builder: (_) {
-            if ((!plPlayerController.suppressBufferingIndicator.value &&
+            if ((!plPlayerController.backgroundAudio.suppressBuffering.value &&
                     plPlayerController.dataStatus.loading) ||
                 (plPlayerController.isBuffering.value &&
                     plPlayerController.playerStatus.isPlaying &&
-                    !plPlayerController.suppressBufferingIndicator.value)) {
+                    !plPlayerController
+                        .backgroundAudio
+                        .suppressBuffering
+                        .value)) {
               return Center(
                 child: PressTarget(
                   onTap: plPlayerController.refreshPlayer,

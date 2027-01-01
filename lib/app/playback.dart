@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_mpris/audio_service_mpris.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -33,17 +35,51 @@ final _videoCommands = PlaybackTransport(
   duck: (lower) => PlPlayerController.instance?.handleDuck(lower),
 );
 
+WindowPlayback _playbackWindow() => WindowPlayback(
+  pause: () => PlPlayerController.instance?.pauseTemporarily(),
+  resume: _videoCommands.play,
+  onError: (type) => LoggerUtils.recordDiagnostic('窗口播放操作失败', {
+    'errorType': type.toString(),
+  }, enabled: prefs.read(K.enableLog)),
+);
+
+final _mobileWindow = _playbackWindow();
+
+/// One observer above the navigator. The old page and its mini-player may
+/// coexist during a transition and must never pause the decoder twice.
+void mobilePlaybackLifecycle(AppLifecycleState state) {
+  final player = PlPlayerController.instance;
+  if (player == null) {
+    _mobileWindow.cancel();
+    return;
+  }
+  if (state == .resumed) {
+    unawaited(_mobileWindow.show());
+  } else if ((state == .paused || state == .detached) &&
+      !player.continuePlayInBackground.peek() &&
+      !player.inSystemPip) {
+    _mobileWindow.hide();
+  }
+  player.backgroundAudio.lifecycle(state);
+}
+
+void _pipChanged(bool active) {
+  final player = PlPlayerController.instance;
+  if (player == null) return;
+  // Android uses the Flutter surface for system PiP. iOS presents the
+  // native texture separately and leaves the Flutter layout alone.
+  if (PlatformUtils.isAndroid) player.isNativePip.value = active;
+  if (active) unawaited(_mobileWindow.show());
+  player.backgroundAudio.pipChanged(active);
+}
+
 Future<void> connectMobilePlayer() async {
   if (PlatformUtils.isAndroid) {
-    listenForAndroidPip(Utils.channel, (active) {
-      final player = PlPlayerController.instance;
-      if (player == null) return;
-      player.isNativePip.value = active;
-      player.handleAutoAudioOnlyPipChanged(active);
-    });
+    listenForAndroidPip(Utils.channel, _pipChanged);
     await configureAndroidPlayback(prefs);
   } else if (PlatformUtils.isIOS) {
     await IOSPipHelper.init(
+      onActive: _pipChanged,
       resumed: () =>
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
       onFailure: () =>
@@ -87,6 +123,7 @@ Future<void> configureAndroidPlayback(
 }
 
 void disconnectMobilePlayer() {
+  _mobileWindow.cancel();
   if (PlatformUtils.isAndroid) listenForAndroidPip(Utils.channel, null);
   if (PlatformUtils.isIOS) IOSPipHelper.disconnect();
 }
@@ -101,13 +138,7 @@ void connectDesktopPlayer(
     hasTray: hasTray,
     updatePipBounds: (bounds) =>
         PlPlayerController.instance?.updatePipBounds(bounds) ?? false,
-    playback: WindowPlayback(
-      pause: () => PlPlayerController.instance?.pauseTemporarily(),
-      resume: _videoCommands.play,
-      onError: (type) => LoggerUtils.recordDiagnostic('窗口播放操作失败', {
-        'errorType': type.toString(),
-      }, enabled: prefs.read(K.enableLog)),
-    ),
+    playback: _playbackWindow(),
   );
 }
 

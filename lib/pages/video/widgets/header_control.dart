@@ -251,28 +251,14 @@ class HeaderControlState extends State<HeaderControl>
                             videoDetailCtr.audioUrl?.isNotEmpty == true))
                       SignalBuilder(
                         builder: (_) {
-                          final onlyPlayAudio =
-                              plPlayerController.onlyPlayAudio.value;
+                          final onlyPlayAudio = plPlayerController
+                              .backgroundAudio
+                              .audioOnly
+                              .value;
                           return ActionRowLineItem(
                             iconData: Icons.headphones,
-                            onTap: () {
-                              plPlayerController.onlyPlayAudio.value =
-                                  !onlyPlayAudio;
-                              plPlayerController.markManualOnlyPlayAudio(
-                                !onlyPlayAudio,
-                              );
-                              final player =
-                                  plPlayerController.videoPlayerController!;
-                              if (onlyPlayAudio &&
-                                  player.state.tracks.video.length <= 2) {
-                                videoDetailCtr.playerInit();
-                              } else {
-                                player.setProperty(
-                                  'file-local-options/vid',
-                                  onlyPlayAudio ? 'auto' : 'no',
-                                );
-                              }
-                            },
+                            onTap:
+                                plPlayerController.backgroundAudio.toggleManual,
                             text: tr(
                               'pages.video.widgets.header_control.text_cd46a0d6',
                             ),
@@ -768,7 +754,7 @@ class HeaderControlState extends State<HeaderControl>
                   ),
                 ),
               if (plPlayerController.videoPlayerController != null &&
-                  !plPlayerController.onlyPlayAudio.value)
+                  !plPlayerController.backgroundAudio.audioOnly.value)
                 ListTile(
                   dense: true,
                   title: Text(
