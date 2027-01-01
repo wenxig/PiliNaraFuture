@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flex_seed_scheme/flex_seed_scheme.dart' show FlexSchemeVariant;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:hive_ce/hive.dart' show Box;
 import 'package:material_ui/material_ui.dart' show Icons, IconData;
 

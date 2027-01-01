@@ -9,6 +9,7 @@ import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
+import 'package:pilinarafuture/settings/segments.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -83,7 +84,7 @@ void main() {
         RcmdSource.web,
         RcmdSource.desktop,
       ]);
-      expect(Pref.blockSettings.map((rule) => rule.second.index), [
+      expect(prefs.segmentRules.map((rule) => rule.skip.index), [
         1,
         1,
         2,
@@ -126,7 +127,7 @@ void main() {
       expect(Pref.horizontalScreen, isFalse);
       expect(Pref.dmChartSource.index, 0);
       expect(Pref.fullScreenMode, FullScreenMode.vertical);
-      expect(Pref.blockSettings.take(2).map((rule) => rule.second.index), [
+      expect(prefs.segmentRules.take(2).map((rule) => rule.skip.index), [
         4,
         1,
       ]);

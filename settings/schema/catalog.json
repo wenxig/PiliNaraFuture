@@ -1645,6 +1645,7 @@
             "backup": "standard",
             "type": "double",
             "key": "blockLimit",
+            "minimum": 0,
             "default": 0.0,
             "legacy": true
           },
@@ -1684,7 +1685,9 @@
           },
           {
             "address": "blockTrack",
-            "storageType": "bool",
+            "key": "blockTrack",
+            "type": "bool",
+            "default": "nonDebug",
             "backup": "standard",
             "legacy": true
           }

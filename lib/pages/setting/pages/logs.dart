@@ -7,22 +7,28 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
-import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
-import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/features/diagnostics/presentation/disclosure_card.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/services/error_reporting.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 const _snackBarDisplayDuration = Duration(seconds: 1);
 
 class LogsPage extends StatefulWidget {
-  const LogsPage({super.key});
+  const LogsPage({
+    super.key,
+    this.read = LoggerUtils.readLogs,
+    this.clear = LoggerUtils.clearLogs,
+  });
+
+  final Future<List<Report>> Function() read;
+  final Future<bool> Function() clear;
 
   @override
   State<LogsPage> createState() => _LogsPageState();
@@ -31,13 +37,56 @@ class LogsPage extends StatefulWidget {
 class _LogsPageState extends State<LogsPage> {
   List<_ExpandedItem<Report>> logsContent = [];
   _ExpandedItem<_DeviceInfo>? _deviceInfo;
-  late bool enableLog = Pref.enableLog;
+  Timer? _manual;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _manual?.cancel();
+    super.dispose();
+  }
+
+  void _testLog() {
+    _manual?.cancel();
+    _manual = Timer.periodic(const Duration(milliseconds: 3500), (timer) {
+      Utils.reportError('Manual', StackTrace.current);
+      if (timer.tick == 4) {
+        timer.cancel();
+        getLog();
+      }
+    });
+  }
+
+  Future<void> _toggleLog() async {
+    if (_saving) return;
+    _saving = true;
+    final next = !prefs.read(K.enableLog);
+    try {
+      await prefs.write(K.enableLog.to(next));
+      if (mounted) {
+        _toast(
+          context,
+          tr('pages.setting.pages.logs.text_12b672e0', [
+            _label(next),
+          ]),
+        );
+      }
+    } catch (_) {
+      if (mounted) _toast(context, tr('settings.error'));
+    } finally {
+      _saving = false;
+    }
+  }
+
+  String _label(bool enabled) => enabled
+      ? tr('pages.setting.pages.logs.argument_8da97ddd')
+      : tr('pages.setting.pages.logs.argument_3fd47edc');
 
   @override
   void initState() {
+    super.initState();
     _initDeviceInfo();
     getLog();
-    super.initState();
   }
 
   void _initDeviceInfo() {
@@ -53,39 +102,33 @@ class _LogsPageState extends State<LogsPage> {
   int _revision = 0;
   Future<void> getLog() async {
     final revision = ++_revision;
-    final reports = await LoggerUtils.readLogs();
+    final reports = await widget.read();
     if (!mounted || revision != _revision) return;
     setState(() {
       logsContent = reports.map(_ExpandedItem<Report>.new).toList();
     });
   }
 
-  void copyLogs() {
-    Utils.copyText('```\n${logsContent.join('\n\n')}```', needToast: false);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(tr('pages.setting.pages.logs.text_324408ed')),
-          duration: _snackBarDisplayDuration,
-        ),
-      );
-    }
-  }
+  Future<void> copyLogs() => _copy(
+    context,
+    logsContent.join('\n\n'),
+    tr('pages.setting.pages.logs.text_324408ed'),
+  );
 
   Future<void> clearLogs() async {
-    if (await LoggerUtils.clearLogs()) {
+    _manual?.cancel();
+    final cleared = await widget.clear();
+    if (!mounted) return;
+    if (cleared) {
       _revision++;
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(tr('pages.setting.pages.logs.text_9790c6e7')),
-            duration: _snackBarDisplayDuration,
-          ),
-        );
-        logsContent.clear();
-        setState(() {});
-      }
+      setState(() => logsContent = []);
     }
+    _toast(
+      context,
+      cleared
+          ? tr('pages.setting.pages.logs.text_9790c6e7')
+          : tr('settings.error'),
+    );
   }
 
   @override
@@ -99,42 +142,14 @@ class _LogsPageState extends State<LogsPage> {
             itemBuilder: (_) => [
               if (kDebugMode)
                 PopupMenuItem(
-                  onTap: () => Timer.periodic(
-                    const Duration(milliseconds: 3500),
-                    (timer) {
-                      Utils.reportError('Manual', StackTrace.current);
-                      if (timer.tick > 3) {
-                        timer.cancel();
-                        if (mounted) getLog();
-                      }
-                    },
-                  ),
+                  onTap: _testLog,
                   child: Text(tr('pages.setting.pages.logs.text_a1b68096')),
                 ),
               PopupMenuItem(
-                onTap: () {
-                  enableLog = !enableLog;
-                  prefs.write(K.enableLog.to(enableLog));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        tr('pages.setting.pages.logs.text_12b672e0', [
-                          enableLog
-                              ? tr('pages.setting.pages.logs.argument_8da97ddd')
-                              : tr(
-                                  'pages.setting.pages.logs.argument_3fd47edc',
-                                ),
-                        ]),
-                      ),
-                      duration: _snackBarDisplayDuration,
-                    ),
-                  );
-                },
+                onTap: _toggleLog,
                 child: Text(
                   tr('pages.setting.pages.logs.text_8cd85397', [
-                    enableLog
-                        ? tr('pages.setting.pages.logs.argument_3fd47edc')
-                        : tr('pages.setting.pages.logs.argument_8da97ddd'),
+                    _label(!prefs.read(K.enableLog)),
                   ]),
                 ),
               ),
@@ -233,8 +248,9 @@ class _InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
-    return _card([
-      Row(
+    return DisclosureCard(
+      expanded: info.expanded,
+      header: Row(
         children: [
           Icon(Icons.info_outline, size: 22, color: colorScheme.primary),
           const SizedBox(width: 8),
@@ -246,71 +262,44 @@ class _InfoCard extends StatelessWidget {
               overflow: .ellipsis,
             ),
           ),
-          iconButton(
-            size: 34,
-            iconSize: 22,
-            tooltip: tr('pages.setting.pages.logs.tooltip_63d90d97'),
-            onPressed: () {
-              final report = Report(
-                '',
-                null,
-                DateTime(1970),
-                info.item.$1,
-                info.item.$2,
-                info.item.$3,
-                null,
-              ).formatInfo();
-              Utils.copyText('```\n$report```', needToast: false);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(tr('pages.setting.pages.logs.text_ab398cbb')),
-                  duration: _snackBarDisplayDuration,
-                ),
-              );
-            },
-            icon: const Icon(Icons.copy_outlined, size: 16),
-          ),
-          iconButton(
-            size: 34,
-            iconSize: 22,
-            tooltip: info.isExpanded
-                ? tr('pages.setting.pages.logs.tooltip_afd4b783')
-                : tr('pages.setting.pages.logs.tooltip_00bd3960'),
-            icon: Icon(info.isExpanded ? Icons.expand_less : Icons.expand_more),
-            onPressed: () {
-              info.isExpanded = !info.isExpanded;
-              (context as Element).markNeedsBuild();
-            },
-          ),
         ],
       ),
-      ListMorph(
-        open: info.isExpanded,
-        origin: Alignment.topRight,
-        child: Builder(
-          builder: (_) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildMapSection(
-                colorScheme.primary,
-                tr('pages.setting.pages.logs.buildmapsection_6c07bb6f'),
-                info.item.$1,
-              ),
-              _buildMapSection(
-                colorScheme.primary,
-                tr('pages.setting.pages.logs.buildmapsection_31d713a6'),
-                info.item.$2,
-              ),
-              _buildMapSection(
-                colorScheme.primary,
-                tr('pages.setting.pages.logs.buildmapsection_ad528e04'),
-                info.item.$3,
-              ),
-            ],
-          ),
+      copy: () => _copy(
+        context,
+        Report(
+          '',
+          null,
+          DateTime(1970),
+          info.item.$1,
+          info.item.$2,
+          info.item.$3,
+          null,
+        ).formatInfo(),
+        tr('pages.setting.pages.logs.text_ab398cbb'),
+      ),
+      child: Builder(
+        builder: (_) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildMapSection(
+              colorScheme.primary,
+              tr('pages.setting.pages.logs.buildmapsection_6c07bb6f'),
+              info.item.$1,
+            ),
+            _buildMapSection(
+              colorScheme.primary,
+              tr('pages.setting.pages.logs.buildmapsection_31d713a6'),
+              info.item.$2,
+            ),
+            _buildMapSection(
+              colorScheme.primary,
+              tr('pages.setting.pages.logs.buildmapsection_ad528e04'),
+              info.item.$3,
+            ),
+          ],
         ),
       ),
-    ]);
+    );
   }
 }
 
@@ -327,8 +316,9 @@ class _ReportCard extends StatelessWidget {
       -1,
     );
     final dateTime = DateFormatUtils.longFormatDs.format(report.item.dateTime);
-    return _card([
-      Row(
+    return DisclosureCard(
+      expanded: report.expanded,
+      header: Row(
         crossAxisAlignment: .start,
         children: [
           Expanded(
@@ -353,49 +343,49 @@ class _ReportCard extends StatelessWidget {
               ],
             ),
           ),
-          iconButton(
-            size: 34,
-            iconSize: 22,
-            tooltip: tr('pages.setting.pages.logs.tooltip_63d90d97'),
-            onPressed: () {
-              Utils.copyText('```\n$report```', needToast: false);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    tr('pages.setting.pages.logs.text_831e8f6d', [dateTime]),
-                  ),
-                  duration: _snackBarDisplayDuration,
-                ),
-              );
-            },
-            icon: const Icon(Icons.copy_outlined, size: 16),
-          ),
-          iconButton(
-            size: 34,
-            iconSize: 22,
-            tooltip: report.isExpanded
-                ? tr('pages.setting.pages.logs.tooltip_afd4b783')
-                : tr('pages.setting.pages.logs.tooltip_00bd3960'),
-            icon: Icon(
-              report.isExpanded ? Icons.expand_less : Icons.expand_more,
-            ),
-            onPressed: () {
-              report.isExpanded = !report.isExpanded;
-              (context as Element).markNeedsBuild();
-            },
-          ),
         ],
       ),
-      ListMorph(
-        open: report.isExpanded,
-        origin: Alignment.topRight,
-        child: Builder(
-          builder: (_) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+      copy: () => _copy(
+        context,
+        report.toString(),
+        tr('pages.setting.pages.logs.text_831e8f6d', [dateTime]),
+      ),
+      child: Builder(
+        builder: (_) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 16),
+            Text(
+              tr('pages.setting.pages.logs.text_4e4e753b'),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: colorScheme.error,
+                fontSize: 15,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const .all(12),
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                borderRadius: const .all(.circular(8)),
+                border: .all(
+                  color: colorScheme.outline.withValues(alpha: 0.5),
+                ),
+              ),
+              child: SelectionText(
+                report.item.error.toString(),
+                style: TextStyle(
+                  fontFamily: 'Monospace',
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            // stackTrace may be null or String("null") or blank
+            if (stackTrace != null && stackTrace.isNotEmpty) ...[
               const SizedBox(height: 16),
               Text(
-                tr('pages.setting.pages.logs.text_4e4e753b'),
+                tr('pages.setting.pages.logs.text_44892798'),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: colorScheme.error,
@@ -412,79 +402,59 @@ class _ReportCard extends StatelessWidget {
                     color: colorScheme.outline.withValues(alpha: 0.5),
                   ),
                 ),
-                child: SelectionText(
-                  report.item.error.toString(),
-                  style: TextStyle(
+                child: SelectionText.rich(
+                  TextSpan(
+                    children: stackTrace
+                        .map(
+                          (i) => TextSpan(
+                            text: '$i\n',
+                            style: i.contains('(package:pilinarafuture/')
+                                ? TextStyle(
+                                    color: colorScheme.onSurface,
+                                    fontWeight: .w600,
+                                  )
+                                : TextStyle(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  style: const TextStyle(
                     fontFamily: 'Monospace',
-                    color: colorScheme.onSurfaceVariant,
+                    fontSize: 13,
                   ),
                 ),
               ),
-              // stackTrace may be null or String("null") or blank
-              if (stackTrace != null && stackTrace.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Text(
-                  tr('pages.setting.pages.logs.text_44892798'),
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.error,
-                    fontSize: 15,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const .all(12),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surface,
-                    borderRadius: const .all(.circular(8)),
-                    border: .all(
-                      color: colorScheme.outline.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  child: SelectionText.rich(
-                    TextSpan(
-                      children: stackTrace
-                          .map(
-                            (i) => TextSpan(
-                              text: '$i\n',
-                              style: i.contains('(package:pilinarafuture/')
-                                  ? TextStyle(
-                                      color: colorScheme.onSurface,
-                                      fontWeight: .w600,
-                                    )
-                                  : TextStyle(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                    style: const TextStyle(
-                      fontFamily: 'Monospace',
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
-    ]);
+    );
   }
 }
 
-Widget _card(List<Widget> contents) {
-  return Card(
-    child: Padding(
-      padding: const .all(12),
-      child: Column(crossAxisAlignment: .stretch, children: contents),
+void _toast(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(message),
+      duration: _snackBarDisplayDuration,
     ),
   );
 }
 
+Future<void> _copy(BuildContext context, String value, String success) async {
+  try {
+    await Utils.copyText('```\n$value```', needToast: false);
+  } catch (_) {
+    if (context.mounted) _toast(context, tr('upload.copyFailed'));
+    return;
+  }
+  if (context.mounted) _toast(context, success);
+}
+
 class _ExpandedItem<T> {
-  bool isExpanded = false;
+  final expanded = signal(false);
   final T item;
 
   _ExpandedItem(this.item);

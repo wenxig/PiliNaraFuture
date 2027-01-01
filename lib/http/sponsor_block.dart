@@ -11,13 +11,14 @@ import 'package:pilinarafuture/http/sponsor_block_api.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/user_info.dart';
+import 'package:pilinarafuture/settings/segments.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// https://github.com/hanydd/BilibiliSponsorBlock/wiki/API
 abstract final class SponsorBlock {
-  static String get blockServer => Pref.blockServer;
+  static String get blockServer => prefs.blockServer;
   static Options get options => Options(
     followRedirects: true,
     // https://github.com/hanydd/BilibiliSponsorBlock/wiki/API#1-%E5%85%AC%E7%94%A8%E5%8F%82%E6%95%B0
@@ -55,7 +56,8 @@ abstract final class SponsorBlock {
     return Failure(statusMessage, code: res.statusCode);
   }
 
-  static String _api(String url) => '$blockServer/api/$url';
+  static String _api(String url, {String? server}) =>
+      '${server ?? blockServer}/api/$url';
 
   static Future<LoadingState<List<SegmentItemModel>>> getSkipSegments({
     CancelToken? cancelToken,
@@ -92,7 +94,7 @@ abstract final class SponsorBlock {
         'UUID': uuid,
         'type': ?type,
         'category': ?category,
-        'userID': Pref.blockUserID,
+        'userID': await prefs.ensureBlockUserId(),
       },
       options: options,
     );
@@ -108,9 +110,13 @@ abstract final class SponsorBlock {
     return res.statusCode == 200 ? const Success(null) : getErrMsg(res);
   }
 
-  static Future<LoadingState<void>> uptimeStatus() async {
+  static Future<LoadingState<void>> uptimeStatus({
+    required String server,
+    required CancelToken token,
+  }) async {
     final readyRes = await biliHttp.get(
-      _api(SponsorBlockApi.ready),
+      _api(SponsorBlockApi.ready, server: server),
+      cancelToken: token,
       options: options,
     );
     final readyCode = readyRes.statusCode;
@@ -119,7 +125,8 @@ abstract final class SponsorBlock {
     }
     if (readyCode == 404) {
       final res = await biliHttp.get(
-        _api(SponsorBlockApi.uptimeStatus),
+        _api(SponsorBlockApi.uptimeStatus, server: server),
+        cancelToken: token,
         options: options,
       );
       if (res.statusCode == 200 &&
@@ -133,22 +140,29 @@ abstract final class SponsorBlock {
     return getErrMsg(readyRes);
   }
 
-  static Future<LoadingState<UserInfo>> userInfo(
-    List<String> query, {
-    String? userId,
+  static Future<LoadingState<UserInfo>> userInfo({
+    required String server,
+    required String userId,
+    required CancelToken token,
   }) async {
     final res = await biliHttp.get(
-      _api(SponsorBlockApi.userInfo),
+      _api(SponsorBlockApi.userInfo, server: server),
+      cancelToken: token,
       queryParameters: {
-        'userID': userId ?? Pref.blockUserID,
-        'values': jsonEncode(query),
+        'userID': userId,
+        'values': jsonEncode(const [
+          'viewCount',
+          'minutesSaved',
+          'segmentCount',
+        ]),
       },
       options: options,
     );
-    if (res.statusCode == 200) {
-      return Success(UserInfo.fromJson(res.data));
-    }
-    return getErrMsg(res);
+    if (res.statusCode != 200) return getErrMsg(res);
+    final info = UserInfo.tryParse(res.data);
+    return info == null
+        ? const Failure(null, kind: FailureKind.malformed)
+        : Success(info);
   }
 
   static Future<LoadingState<List<SegmentItemModel>>> postSkipSegments({
@@ -162,7 +176,7 @@ abstract final class SponsorBlock {
       data: {
         'videoID': bvid,
         'cid': cid.toString(),
-        'userID': Pref.blockUserID,
+        'userID': await prefs.ensureBlockUserId(),
         'userAgent': kDebugMode
             ? Constants.userAgent
             : '${Constants.appName}/${BuildConfig.versionName}',
@@ -232,7 +246,7 @@ abstract final class SponsorBlock {
         'bvID': bvid,
         'cid': cid.toString(),
         'ytbID': ytbId,
-        'userID': Pref.blockUserID,
+        'userID': await prefs.ensureBlockUserId(),
         'biliDuration': videoDuration,
       },
       options: options,

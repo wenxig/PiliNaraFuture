@@ -19,6 +19,8 @@ class SetSwitchItem extends StatefulWidget {
   final EdgeInsetsGeometry? contentPadding;
   final TextStyle? titleStyle;
   final bool isSplit;
+  final bool? dense;
+  final TextStyle? subtitleStyle;
 
   /// Only invert the UI. Storage and onChanged keep the original value.
   final bool inverted;
@@ -35,6 +37,8 @@ class SetSwitchItem extends StatefulWidget {
     this.contentPadding,
     this.titleStyle,
     this.isSplit = false,
+    this.dense,
+    this.subtitleStyle,
     this.inverted = false,
   });
 
@@ -118,9 +122,11 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
               ? theme.colorScheme.outline
               : null,
         );
-    final subTitleStyle = theme.textTheme.labelMedium!.copyWith(
-      color: theme.colorScheme.outline,
-    );
+    final subTitleStyle =
+        widget.subtitleStyle ??
+        theme.textTheme.labelMedium!.copyWith(
+          color: theme.colorScheme.outline,
+        );
 
     final switchBtn = Transform.scale(
       scale: 0.8,
@@ -129,6 +135,7 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
     );
 
     Widget child(Widget? trailing) => AppListTile(
+      dense: widget.dense,
       contentPadding: widget.contentPadding,
       enabled: widget.onTap == null || selected,
       onTap: widget.onTap == null ? switchChange : () => widget.onTap!(context),

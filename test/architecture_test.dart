@@ -4,6 +4,20 @@ import '../tool/check_architecture.dart';
 import '../tool/contracts/motion.dart';
 
 void main() {
+  test('elements cannot be invalidated manually by calls or callbacks', () {
+    final audit = MotionAudit();
+    Source('pages/example.dart', '''
+    void show() {
+      (context as Element).markNeedsBuild();
+      register(element.markNeedsBuild);
+      // A reference to markNeedsBuild in documentation is fine.
+      print('markNeedsBuild');
+    }
+    ''', motion: audit);
+    expect(audit.violations, hasLength(2));
+    expect(audit.violations, everyElement(contains('markNeedsBuild')));
+  });
+
   test(
     'check shared motion entry points and inventory custom gesture regions',
     () {

@@ -41,7 +41,7 @@ await prefs.reset(K.exampleCount);
 
 ## 开关与平台默认值
 
-在内置设置页和搜索结果中直接传入生成的布尔键，例如 `SwitchModel(field: K.fullDanmaku, ...)`。声明里的 `default` 支持布尔值，也支持 `"mobile"` 和 `"ios"` 两种设备条件。跟随其他开关时改用 `"defaultFrom": "horizontalScreen"`。生成器检查来源类型、互斥和循环。已写入的 true 或 false 始终优先，重置后才恢复跟随。观察者只接收生效值的变化。
+在内置设置页和搜索结果中直接传入生成的布尔键，例如 `SwitchModel(field: K.fullDanmaku, ...)`。声明里的 `default` 支持布尔值，也支持 `"mobile"` 和 `"ios"` 两种设备条件，以及仅在非调试构建默认开启的 `"nonDebug"`。跟随其他开关时改用 `"defaultFrom": "horizontalScreen"`。生成器检查来源类型、互斥和循环。已写入的 true 或 false 始终优先，重置后才恢复跟随。观察者只接收生效值的变化。
 
 原来的 `hideTabBar` 与 `hideSearchBar` 存储地址保持不变，分别对应 `K.hideBottomBar` 和 `K.hideTopBar`。移动端音量百分数与桌面音量上限继续允许旧备份中的整数，读取结果统一为双精度数。
 

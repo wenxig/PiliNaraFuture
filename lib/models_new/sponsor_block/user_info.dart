@@ -1,7 +1,4 @@
-import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/num_utils.dart';
-
-class UserInfo {
+final class UserInfo {
   final int viewCount;
   final double minutesSaved;
   final int segmentCount;
@@ -12,22 +9,20 @@ class UserInfo {
     required this.segmentCount,
   });
 
-  factory UserInfo.fromJson(Map<String, dynamic> json) => UserInfo(
-    viewCount: json['viewCount'],
-    minutesSaved: (json['minutesSaved'] as num).toDouble(),
-    segmentCount: json['segmentCount'],
-  );
-
-  @override
-  String toString() {
-    String minutes = DurationUtils.formatTimeDuration(
-      Duration(minutes: minutesSaved.round()),
-    );
-    if (minutes.isEmpty) {
-      minutes = '0分钟';
+  static UserInfo? tryParse(Object? data) {
+    if (data
+        case {
+          'viewCount': final int views,
+          'minutesSaved': final num minutes,
+          'segmentCount': final int segments,
+        }
+        when views >= 0 && segments >= 0 && minutes.isFinite && minutes >= 0) {
+      return UserInfo(
+        viewCount: views,
+        minutesSaved: minutes.toDouble(),
+        segmentCount: segments,
+      );
     }
-    return ('您提交了 ${NumUtils.formatPositiveDecimal(segmentCount)} 片段\n'
-        '您为大家节省了 ${NumUtils.formatPositiveDecimal(viewCount)} 片段\n'
-        '($minutes 的生命)');
+    return null;
   }
 }

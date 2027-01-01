@@ -221,6 +221,7 @@ void main(List<String> args) {
             'TextKey._($address, ${jsonEncode(value).replaceAll(r"$", r"\$")})',
           'bool' when defaults.containsKey(key) =>
             'BoolKey._inherit($address, K.${defaults[key]})',
+          'bool' when value == 'nonDebug' => 'BoolKey._($address, !kDebugMode)',
           'bool' when value == 'mobile' || value == 'ios' =>
             'BoolKey._forDevice($address, _DeviceDefault.$value)',
           'bool' when value is bool => 'BoolKey._($address, $value)',

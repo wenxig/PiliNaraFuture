@@ -58,6 +58,17 @@ final class MotionAudit extends RecursiveAstVisitor<void> {
 
   Map<String, Object> report() => {'calls': counts, 'manualTaps': manualTaps};
 
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    if (node.name == 'markNeedsBuild') {
+      final line = _unit.lineInfo.getLocation(node.offset).lineNumber;
+      violations.add(
+        '$_file:$line bind state to a widget instead of markNeedsBuild',
+      );
+    }
+    super.visitSimpleIdentifier(node);
+  }
+
   void _check(String name, ArgumentList args) {
     if (_standard[name] case (final source, final alternative)) {
       if (_file != source) {

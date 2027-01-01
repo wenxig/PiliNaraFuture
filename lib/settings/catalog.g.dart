@@ -159,9 +159,10 @@ abstract final class K {
   static const autoAudioOnlyInBackground = BoolKey._('autoAudioOnlyInBackground', false);
   static const pauseOnMinimize = BoolKey._('pauseOnMinimize', false);
   static const enableSponsorBlock = BoolKey._('enableSponsorBlock', true);
-  static const blockLimit = DoubleKey._('blockLimit', 0.0, null, null);
+  static const blockLimit = DoubleKey._('blockLimit', 0.0, 0, null);
   static const blockToast = BoolKey._('blockToast', true);
   static const blockSkipWhenSeekIntoSegment = BoolKey._('blockSkipWhenSeekIntoSegment', false);
+  static const blockTrack = BoolKey._('blockTrack', !kDebugMode);
   static const p1080 = BoolKey._('p1080', true);
   static const enableHA = BoolKey._('enableHA', true);
   static const videoSync = TextKey._('videoSync', "display-resample");
@@ -369,7 +370,6 @@ abstract final class K {
   static const blockColor = StoredKey<List<String>>._('blockColor', _stringList);
   static const blockUserID = StoredKey<String>._('blockUserID', _scalar<String>);
   static const blockServer = StoredKey<String>._('blockServer', _scalar<String>);
-  static const blockTrack = StoredKey<bool>._('blockTrack', _scalar<bool>);
   static const defaultVideoQa = StoredKey<int>._('defaultVideoQa', _scalar<int>);
   static const defaultVideoQaCellular = StoredKey<int>._('defaultVideoQaCellular', _scalar<int>);
   static const defaultVideoQaHalfScreen = StoredKey<int>._('defaultVideoQaHalfScreen', _scalar<int>);
@@ -510,7 +510,6 @@ const storedFields = <String, StoredKey<Object>>{
   'blockColor': K.blockColor,
   'blockUserID': K.blockUserID,
   'blockServer': K.blockServer,
-  'blockTrack': K.blockTrack,
   'defaultVideoQa': K.defaultVideoQa,
   'defaultVideoQaCellular': K.defaultVideoQaCellular,
   'defaultVideoQaHalfScreen': K.defaultVideoQaHalfScreen,
@@ -735,6 +734,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'blockLimit': K.blockLimit,
   'blockToast': K.blockToast,
   'blockSkipWhenSeekIntoSegment': K.blockSkipWhenSeekIntoSegment,
+  'blockTrack': K.blockTrack,
   'p1080': K.p1080,
   'enableHA': K.enableHA,
   'videoSync': K.videoSync,

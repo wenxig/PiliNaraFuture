@@ -17,6 +17,8 @@ import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/settings/segments.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -25,19 +27,17 @@ mixin BlockConfigMixin {
   late final enablePgcSkip = pgcSkipType != SkipType.disable;
   late final enableSponsorBlock = Pref.enableSponsorBlock;
   late final enableBlock = enableSponsorBlock || enablePgcSkip;
-  late final blockColor = Pref.blockColor;
-  late final blockLimit = Pref.blockLimit * 1000;
-  late final blockSettings = Pref.blockSettings;
-  late final blockSkipWhenSeekIntoSegment = Pref.blockSkipWhenSeekIntoSegment;
-  late final enableList = blockSettings
-      .where((item) => item.second != SkipType.disable)
-      .map((item) => item.first.name)
-      .toSet();
+  late final _rules = prefs.segmentRules;
+  late final blockLimit = prefs.read(K.blockLimit) * 1000;
+  late final blockSkipWhenSeekIntoSegment = prefs.read(
+    K.blockSkipWhenSeekIntoSegment,
+  );
+  SkipType? _policy(SegmentType type) {
+    final policy = _rules[type.index].skip;
+    return policy == SkipType.disable ? null : policy;
+  }
 
-  SkipType? _policy(SegmentType type) =>
-      enableList.contains(type.name) ? blockSettings[type.index].second : null;
-
-  Color _getColor(SegmentType segment) => blockColor[segment.index];
+  Color _getColor(SegmentType segment) => _rules[segment.index].color;
 }
 
 mixin BlockMixin {
@@ -387,14 +387,14 @@ mixin BlockMixin {
     SegmentModel item, {
     List<SegmentModel>? extraTracked,
   }) {
-    if (autoPlay && Pref.blockToast) {
+    if (autoPlay && prefs.read(K.blockToast)) {
       _showBlockToast(
         tr('pages.sponsor_block.block_mixin.showblocktoast_878e3757', [
           item.shortTitle,
         ]),
       );
     }
-    if (_segmentSourceIsBlock && Pref.blockTrack) {
+    if (_segmentSourceIsBlock && prefs.read(K.blockTrack)) {
       if (extraTracked != null && extraTracked.isNotEmpty) {
         for (final seg in extraTracked) {
           if (seg.uuid.isNotEmpty) {

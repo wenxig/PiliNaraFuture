@@ -1,16 +1,13 @@
 import 'dart:convert';
 
 import 'package:flex_seed_scheme/flex_seed_scheme.dart' show FlexSchemeVariant;
-import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/theme_option.dart';
 import 'package:pilinarafuture/domain/page_motion.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/http/client_ids.dart';
-import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/models/common/bar_hide_type.dart';
 import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart';
 import 'package:pilinarafuture/models/common/dm_chart_source.dart';
@@ -25,7 +22,6 @@ import 'package:pilinarafuture/models/common/msg/msg_unread_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
 import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
 import 'package:pilinarafuture/models/common/super_chat_type.dart';
@@ -85,62 +81,6 @@ abstract final class Pref {
   static ThemeMode get themeMode => themeType.toThemeMode;
 
   static List<double> get speedList => List.of(prefs.read(K.speedsList));
-
-  static const _defaultBlockSettings = {
-    SegmentType.sponsor: SkipType.skipOnce,
-    SegmentType.selfpromo: SkipType.skipOnce,
-    SegmentType.exclusive_access: SkipType.skipManually,
-    SegmentType.interaction: SkipType.showOnly,
-    SegmentType.poi_highlight: SkipType.showOnly,
-    SegmentType.intro: SkipType.skipManually,
-    SegmentType.outro: SkipType.skipManually,
-    SegmentType.preview: SkipType.showOnly,
-    SegmentType.padding: SkipType.alwaysSkip,
-    SegmentType.filler: SkipType.showOnly,
-    SegmentType.music_offtopic: SkipType.skipManually,
-    SegmentType.jumpscare: SkipType.showOnly,
-  };
-
-  static List<Pair<SegmentType, SkipType>> get blockSettings {
-    final list = prefs.stored(K.blockSettings) as List?;
-    if (list == null) {
-      return [
-        for (final item in SegmentType.values)
-          Pair(
-            first: item,
-            second: _defaultBlockSettings[item] ?? item.defaultSkipType,
-          ),
-      ];
-    }
-    if (list.length > SegmentType.values.length) {
-      return SegmentType.values
-          .map((i) => Pair(first: i, second: SkipType.skipOnce))
-          .toList();
-    }
-    return SegmentType.values
-        .map(
-          (item) => Pair<SegmentType, SkipType>(
-            first: item,
-            second: item.index < list.length
-                ? item.normalizeSkipType(SkipType.values[list[item.index]])
-                : item.defaultSkipType,
-          ),
-        )
-        .toList();
-  }
-
-  static List<Color> get blockColor {
-    final list = prefs.stored(K.blockColor) as List?;
-    if (list == null) {
-      return SegmentType.values.map((i) => i.color).toList();
-    }
-    return SegmentType.values.map((item) {
-      if (item.index >= list.length) return item.color;
-      final String e = list[item.index];
-      final color = e.isNotEmpty ? int.tryParse('FF$e', radix: 16) : null;
-      return color != null ? Color(color) : item.color;
-    }).toList();
-  }
 
   static bool get feedBackEnable => prefs.read(K.feedBackEnable);
 
@@ -354,40 +294,9 @@ abstract final class Pref {
 
   static bool get showDynInteraction => prefs.read(K.showDynInteraction);
 
-  static double get blockLimit => prefs.read(K.blockLimit);
-
   static double get refreshDisplacement =>
       (prefs.stored(K.refreshDisplacement)?.toDouble() ??
       (PlatformUtils.isMobile ? 20.0 : 40.0));
-
-  static String get blockUserID {
-    String? blockUserID = prefs.stored(K.blockUserID);
-    if (blockUserID == null || blockUserID.isEmpty) {
-      blockUserID = ClientIds.blockUserId();
-      prefs.write(K.blockUserID.to(blockUserID));
-    }
-    return blockUserID;
-  }
-
-  static bool get blockToast => prefs.read(K.blockToast);
-
-  static bool get blockSkipWhenSeekIntoSegment =>
-      prefs.read(K.blockSkipWhenSeekIntoSegment);
-
-  static String get blockServer {
-    final stored = prefs.stored(K.blockServer);
-    final server = stored?.trim().replaceFirst(RegExp(r'/+$'), '');
-    // 旧版本的“重置”会把当时的默认地址写入设置。
-    return switch (server) {
-      null ||
-      '' ||
-      'https://www.bsbsb.top' ||
-      'https://bsbsb.top' => HttpString.sponsorBlockBaseUrl,
-      _ => server,
-    };
-  }
-
-  static bool get blockTrack => prefs.stored(K.blockTrack) ?? !kDebugMode;
 
   static bool get checkDynamic => prefs.read(K.checkDynamic);
 

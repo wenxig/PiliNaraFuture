@@ -12,6 +12,23 @@ final class SettingsProjection<T extends Object> extends StatefulWidget {
     required this.child,
     super.key,
   });
+
+  /// A single consumer can read the projection without declaring a widget
+  /// type of its own. Subtrees can continue to share the default constructor.
+  factory SettingsProjection.builder({
+    required List<PreferenceKey<Object?>> keys,
+    required T Function(Settings) read,
+    required Widget Function(BuildContext, T) builder,
+    Key? key,
+  }) => SettingsProjection<T>(
+    key: key,
+    keys: keys,
+    read: read,
+    child: Builder(
+      builder: (context) => builder(context, context.watchFeature<T>()),
+    ),
+  );
+
   final List<PreferenceKey<Object?>> keys;
   final T Function(Settings) read;
   final Widget child;
