@@ -20,6 +20,17 @@ enum Scene {
 
 enum Operation {
   startup,
+  startupStrings,
+  startupMedia,
+  startupDirectory,
+  startupNetwork,
+  startupResources,
+  startupPlatform,
+  startupAccounts,
+  startupArchive,
+  startupTheme,
+  startupRoutes,
+  startupMount,
   storage,
   fontLoad,
   accountChange,
