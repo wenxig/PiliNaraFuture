@@ -4,6 +4,7 @@ import 'dart:ui' show Display, PlatformDispatcher;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/observability/recording.dart';
 
@@ -52,6 +53,27 @@ void main() {
     },
   );
 
+  test('cache counts stay bounded and independent of span capacity', () {
+    final capture = Recording(maxSpans: 0);
+    for (var i = 0; i < 10000; i++) {
+      capture.recordCache(.replyAvatar, .hit);
+    }
+    capture
+      ..recordCache(.replyAvatar, .shared)
+      ..recordCache(.danmakuSegment, .miss)
+      ..stop()
+      ..recordCache(.replyAvatar, .hit);
+    final report = capture.report();
+    expect(report.spans, isEmpty);
+    expect(report.omittedSpans, 0);
+    expect(report.caches[CacheKind.replyAvatar]!.total, 10001);
+    expect(jsonDecode(jsonEncode(report))['caches'], {
+      'replyAvatar': {'hits': 10000, 'shared': 1, 'misses': 0},
+      'danmakuSegment': {'hits': 0, 'shared': 0, 'misses': 1},
+    });
+    expect(report.caches.clear, throwsUnsupportedError);
+    expect(Recording().report().toJson().containsKey('caches'), isFalse);
+  });
   test('ending a recording drains only previously submitted frames', () {
     var now = 0;
     final r = Recording(nowUs: () => now, maxFrames: 2, maxSpans: 1);

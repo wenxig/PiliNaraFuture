@@ -399,7 +399,13 @@ class ReplyFilter extends ChangeNotifier {
   }) {
     final key = (sample, intro);
     final cached = _cache[key];
-    if (!manual && cached != null) return cached;
+    if (!manual) {
+      if (cached != null) {
+        appPerformance.recordCache(.replyReview, cached._done ? .hit : .shared);
+        return cached;
+      }
+      appPerformance.recordCache(.replyReview, .miss);
+    }
     final revision = _revision;
     final snapshot = {
       ...config,

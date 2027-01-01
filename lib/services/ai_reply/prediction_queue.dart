@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:pilinarafuture/models_new/reply/sample.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
 
 typedef AvatarKey = (String oid, String url);
@@ -45,12 +46,17 @@ class PredictionQueue {
     if (visible() == null) return Future.value({'skipped': '评论已离开'});
     if (avatar != null) {
       final hit = _cache[avatar];
-      if (hit != null) return Future.value(Map.of(hit));
+      if (hit != null) {
+        appPerformance.recordCache(.replyAvatar, .hit);
+        return Future.value(Map.of(hit));
+      }
       final shared = _shared[avatar];
       if (shared != null) {
+        appPerformance.recordCache(.replyAvatar, .shared);
         shared.owners.add(visible);
         return shared.result.future.then(Map<String, dynamic>.of);
       }
+      appPerformance.recordCache(.replyAvatar, .miss);
     }
     final job = _Job(stage, run, avatar)..owners.add(visible);
     if (avatar != null) _shared[avatar] = job;

@@ -6,6 +6,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/danmaku/application/segments.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/models/danmaku/segment.dart';
+import 'package:pilinarafuture/observability/report.dart';
 import 'package:pilinarafuture/utils/danmaku_density_trend.dart';
 
 void main() {
@@ -40,7 +41,9 @@ void main() {
       final calls = <int>[];
       final recorded = <String>[];
       final gate = Completer<SegmentResult>();
+      final results = <CacheAccess>[];
       final cache = DanmakuSegments(
+        onLookup: results.add,
         capacity: 1,
         revision: () => 1,
         fetch: (cid, index) {
@@ -61,6 +64,9 @@ void main() {
       expect(all!.map((e) => e.idStr), unorderedEquals(['0', '1', '2']));
       expect(await cache.read(8, 0), same(await visible));
       expect(calls, [0, 1, 2]);
+      expect(results.last, CacheAccess.hit);
+      expect(results.where((v) => v == CacheAccess.shared), hasLength(1));
+      expect(results.where((v) => v == CacheAccess.miss), hasLength(3));
       expect(recorded, unorderedEquals(['0', '1', '2']));
       cache
         ..collectCached(9)

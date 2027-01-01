@@ -9,6 +9,7 @@ import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/danmaku/application/segments.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/grpc/dm.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
 
@@ -17,6 +18,7 @@ Future<SegmentResult> fetchDanmakuSegment(int cid, int index) =>
 
 DanmakuSegments playbackSegments() => DanmakuSegments(
   fetch: fetchDanmakuSegment,
+  onLookup: (access) => appPerformance.recordCache(.danmakuSegment, access),
   revision: () => activeAccounts.revision,
   collect: (cid, elems) => unawaited(_archive(cid, elems)),
 );

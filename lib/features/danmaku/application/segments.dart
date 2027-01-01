@@ -1,6 +1,7 @@
 import 'package:pilinarafuture/domain/in_flight.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/observability/report.dart';
 
 typedef SegmentResult = LoadingState<DmSegMobileReply>;
 typedef SegmentRead = Future<SegmentResult> Function(int cid, int index);
@@ -15,12 +16,14 @@ final class DanmakuSegments {
     required this.revision,
     required this.collect,
     this.capacity = 6,
+    this.onLookup,
   }) : assert(capacity > 0);
 
   final SegmentRead fetch;
   final int Function() revision;
   final void Function(int cid, List<DanmakuElem> records) collect;
   final int capacity;
+  final void Function(CacheAccess)? onLookup;
   final _pending = InFlight<_Key, SegmentResult>();
   final _recent = <_Key, SegmentResult>{};
   final _retain = <_Key>{};
@@ -43,9 +46,11 @@ final class DanmakuSegments {
     final key = (cid, index);
     final cached = _recent.remove(key);
     if (cached != null) {
+      onLookup?.call(.hit);
       _recent[key] = cached;
       return Future.value(cached);
     }
+    onLookup?.call(_pending.contains(key) ? .shared : .miss);
     if (retain) _retain.add(key);
     return _pending.run(key, () async {
       SegmentResult result;

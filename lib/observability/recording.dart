@@ -54,12 +54,20 @@ final class Recording {
   final _spans = <TraceSpan>[];
   final _pending = <int, _FrameLabel>{};
   final _frames = <FrameSample>[];
+  final _caches = <CacheKind, Map<CacheAccess, int>>{};
   final _resources = <ResourceSample>[];
   int _omittedSpans = 0, _omittedFrames = 0, _estimatedRates = 0;
   int? _endUs;
 
   int get elapsedUs => _endUs ?? _now();
   bool get awaitingFrames => _pending.isNotEmpty;
+
+  // Bounded by two small enums; lookups never consume the timeline budget.
+  void recordCache(CacheKind cache, CacheAccess access) {
+    if (_endUs != null) return;
+    final tally = _caches[cache] ??= {};
+    tally[access] = (tally[access] ?? 0) + 1;
+  }
 
   TraceSpan? begin(Operation operation, Scene scene) {
     if (_endUs != null) return null;
@@ -152,6 +160,7 @@ final class Recording {
     return PerformanceReport(
       durationUs: elapsedUs,
       frames: _frames,
+      caches: _caches.map((k, v) => MapEntry(k, CacheStats(v))),
       resources: _resources,
       spans: [for (final span in _spans) span._sample],
       omittedFrames: _omittedFrames,

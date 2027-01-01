@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
+
 import 'package:pilinarafuture/observability/recording.dart';
 import 'package:pilinarafuture/observability/report.dart';
 import 'package:pilinarafuture/observability/resources.dart';
@@ -52,6 +53,10 @@ final class PerformanceMonitor extends ChangeNotifier {
   PerformanceReport? get report => _report;
   bool get recording => _recording != null && !finishing;
   bool get finishing => _draining != null;
+
+  void recordCache(CacheKind cache, CacheAccess access) {
+    if (recording) _recording!.recordCache(cache, access);
+  }
 
   TraceSpan? begin(Operation operation) =>
       recording ? _recording!.begin(operation, scene) : null;

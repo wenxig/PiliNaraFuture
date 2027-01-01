@@ -28,6 +28,8 @@ final class InFlight<K, V> {
     return result.future;
   }
 
+  bool contains(K key) => _pending.containsKey(key);
+
   void forget(K key) {
     _pending.remove(key);
   }

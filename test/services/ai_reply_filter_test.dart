@@ -15,6 +15,7 @@ import 'package:pilinarafuture/features/replies/data/feedback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     as pb;
 import 'package:pilinarafuture/models_new/reply/reply.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
@@ -290,8 +291,15 @@ void main() {
         mentions: diff == 'mentions' ? {'a'} : {'a', 'b'},
       );
       final sample = row();
+      appPerformance.start();
+      addTearDown(appPerformance.clear);
       final initial = filter.watch(sample, visible, intro: 'abc');
       expect(filter.watch(row(), visible, intro: 'abc'), same(initial));
+      await initial.decision;
+      expect(filter.watch(row(), visible, intro: 'abc'), same(initial));
+      await appPerformance.stop();
+      final stats = appPerformance.report!.caches[CacheKind.replyReview]!;
+      expect((stats.hits, stats.shared, stats.misses), (1, 1, 1));
       final changed = [
         filter.watch(row(), visible),
         for (final field in sample.toJson().keys)

@@ -3,6 +3,7 @@ import 'dart:ui' show FrameTiming;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/observability/export.dart';
 import 'package:pilinarafuture/observability/performance.dart';
@@ -21,6 +22,7 @@ void main() {
         await loadAppStrings([locale]);
         for (final key in [
           for (final s in Scene.values) 'performance.scene.${s.name}',
+          for (final kind in CacheKind.values) 'performance.cache.${kind.name}',
           for (final op in Operation.values) 'performance.op.${op.name}',
         ]) {
           expect(tr(key), isNot(key));
@@ -61,6 +63,10 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         expect(monitor.recording, isTrue);
         monitor.begin(Operation.seek)?.end();
+        monitor
+          ..recordCache(.replyReview, .hit)
+          ..recordCache(.replyReview, .shared)
+          ..recordCache(.replyReview, .miss);
         monitor.begin(Operation.api)?.end(Outcome.failed);
         await tester.pumpWidget(app());
         final number = tester.platformDispatcher.frameData.frameNumber;
@@ -87,6 +93,13 @@ void main() {
         expect(summary, contains(tr('performance.imageCache')));
         expect(summary, contains(tr('performance.op.seek')));
         expect(summary, contains('P95'));
+        expect(summary, contains('33.3%'));
+        expect(summary, contains(tr('performance.cache.replyReview')));
+        expect(saved!['caches']['replyReview'], {
+          'hits': 1,
+          'shared': 1,
+          'misses': 1,
+        });
         expect(saved!['schema'], 1);
         expect(saved!['build'], 'debug');
         expect(saved!['platform'], isA<String>());

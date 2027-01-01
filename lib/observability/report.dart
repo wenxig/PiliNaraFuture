@@ -66,6 +66,28 @@ enum Operation {
   danmakuMerge,
 }
 
+enum CacheKind { replyReview, replyAvatar, danmakuSegment }
+
+enum CacheAccess { hit, shared, miss }
+
+/// Counts are per logical lookup, not per request attempt. A shared lookup waits
+/// for work in progress. Only a hit has a completed value ready immediately.
+final class CacheStats {
+  CacheStats(Map<CacheAccess, int> counts)
+    : hits = counts[CacheAccess.hit] ?? 0,
+      shared = counts[CacheAccess.shared] ?? 0,
+      misses = counts[CacheAccess.miss] ?? 0;
+
+  final int hits, shared, misses;
+  int get total => hits + shared + misses;
+
+  Map<String, int> toJson() => {
+    'hits': hits,
+    'shared': shared,
+    'misses': misses,
+  };
+}
+
 enum Outcome { success, failed, cancelled, incomplete }
 
 typedef SpanSample = ({
@@ -213,18 +235,21 @@ final class PerformanceReport {
     required this.durationUs,
     required List<FrameSample> frames,
     required List<SpanSample> spans,
+    Map<CacheKind, CacheStats> caches = const {},
     List<ResourceSample> resources = const [],
     required this.omittedFrames,
     required this.omittedSpans,
     required this.unreportedFrames,
     required this.estimatedRefreshRates,
   }) : frames = List.unmodifiable(frames),
+       caches = Map.unmodifiable(caches),
        resources = List.unmodifiable(resources),
        spans = List.unmodifiable(spans);
 
   final int durationUs;
   final List<FrameSample> frames;
   final List<SpanSample> spans;
+  final Map<CacheKind, CacheStats> caches;
   final List<ResourceSample> resources;
   final int omittedFrames;
   final int omittedSpans;
@@ -282,6 +307,7 @@ final class PerformanceReport {
     'summary': frameStats,
     'scenes': scenes.map((k, v) => MapEntry(k.name, v)),
     'operations': operations.map((k, v) => MapEntry(k.name, v)),
+    if (caches.isNotEmpty) 'caches': caches.map((k, v) => MapEntry(k.name, v)),
     'resources': resources,
     'frames': frames,
     'spans': [

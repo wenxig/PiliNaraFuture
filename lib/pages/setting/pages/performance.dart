@@ -249,6 +249,9 @@ class _PerformancePageState extends State<PerformancePage> {
     if (report.resources.isNotEmpty) {
       yield details('performance.resources', report.resourceLines);
     }
+    if (report.caches.isNotEmpty) {
+      yield details('performance.caches', report.cacheLines);
+    }
     if (report.scenes.isNotEmpty) {
       yield title('performance.scenes');
       final scenes = report.scenes.entries.toList()

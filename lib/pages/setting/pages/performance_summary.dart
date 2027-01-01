@@ -46,6 +46,21 @@ extension PerformanceSummary on PerformanceReport {
     ]);
   }
 
+  Iterable<String> get cacheLines sync* {
+    for (final MapEntry(key: kind, value: stats) in caches.entries) {
+      final ratio = stats.total == 0
+          ? '—'
+          : '${(stats.hits * 100 / stats.total).toStringAsFixed(1)}%';
+      yield tr('performance.cacheLine', [
+        tr('performance.cache.${kind.name}'),
+        ratio,
+        stats.hits,
+        stats.shared,
+        stats.misses,
+      ]);
+    }
+  }
+
   Iterable<String> get resourceLines sync* {
     if (resources.isEmpty) return;
     final resident = resources.map((s) => s.residentBytes).whereType<int>();
@@ -98,6 +113,11 @@ extension PerformanceSummary on PerformanceReport {
       tr('performance.budgetHelp'),
       ?lossNote,
       ...resourceLines,
+      if (caches.isNotEmpty) ...[
+        '',
+        tr('performance.caches'),
+        ...cacheLines,
+      ],
       for (final entry in scenes.entries) ...[
         '',
         tr('performance.scene.${entry.key.name}'),

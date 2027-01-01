@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/services/ai_reply/prediction_queue.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('visible rows overtake prefetch, abandoned work never starts', () async {
     final queue = PredictionQueue();
     final gate = Completer<Decisions>();
@@ -41,6 +44,8 @@ void main() {
     }
 
     const key = ('video', 'face');
+    appPerformance.start();
+    addTearDown(appPerformance.clear);
     final a = queue.predict('image', () => first, run, avatar: key);
     final b = queue.predict('image', () => true, run, avatar: key);
     first = null;
@@ -52,6 +57,9 @@ void main() {
     final hit = await queue.predict('image', () => true, run, avatar: key);
     expect(hit.containsKey('confidence'), isFalse);
     expect(calls, 1);
+    await appPerformance.stop();
+    final stats = appPerformance.report!.caches[CacheKind.replyAvatar]!;
+    expect((stats.hits, stats.shared, stats.misses), (1, 1, 1));
     await queue.predict('image', () => true, run, avatar: ('other', 'face'));
     await queue.predict('image', () => true, run, avatar: ('video', 'new'));
     expect(calls, 3);
