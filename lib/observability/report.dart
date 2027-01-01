@@ -60,6 +60,7 @@ enum Operation {
   imageEncode,
   archiveRead,
   archiveWrite,
+  archiveExport,
   danmakuIndex,
   danmakuLayout,
   danmakuMerge,

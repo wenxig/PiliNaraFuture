@@ -1,22 +1,18 @@
-import 'dart:io';
-import 'dart:typed_data';
-
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
-import 'package:share_plus/share_plus.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/danmaku/domain/catalog.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/archive_export.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/share_utils.dart';
 
 enum _ArchiveAction {
   resume('pages.danmaku.archive_page.actions_7c969119'),
@@ -99,119 +95,71 @@ class _ArchiveState extends State<_ArchiveContent> {
   Future<void> export(List<int> ids) async {
     if (exporting) return;
     setState(() => exporting = true);
-    final results = <String>[];
     try {
-      for (final cid in ids) {
-        Directory? directory;
-        try {
-          final name = 'danmaku-$cid.xml';
-          if (kIsWeb) {
-            final (count, bytes) = queue.archive.xmlBytes(cid);
-            await FilePicker.saveFile(
-              fileName: name,
-              bytes: Uint8List.fromList(bytes),
-              mimeType: 'application/xml',
-            );
-            results.add('$cid · $count 条 · 已交给浏览器');
-            continue;
-          }
-          directory = await Directory.systemTemp.createTemp('danmaku-');
-          final file = File(p.join(directory.path, name));
-          final count = await queue.archive.exportXml(cid, file.path);
-          String outcome;
-          if (PlatformUtils.isAndroid ||
-              PlatformUtils.isIOS ||
-              PlatformUtils.isMacOS) {
-            final result = await SharePlus.instance.share(
-              ShareParams(
-                files: [XFile(file.path, mimeType: 'application/xml')],
-                sharePositionOrigin: await ShareUtils.sharePositionOrigin,
-              ),
-            );
-            outcome = switch (result.status) {
-              ShareResultStatus.dismissed => tr('archive.canceled'),
-              ShareResultStatus.success => tr('archive.shared'),
-              _ => tr('archive.system'),
-            };
-          } else {
-            final folder = await FilePicker.pickDirectory(
-              dialogTitle: tr('archive.directory'),
-            );
-            outcome = tr('archive.canceled');
-            if (folder != null) {
-              final dest = File(p.join(folder.toFilePath(), name));
-              await dest.create(exclusive: true);
-              try {
-                await file.openRead().pipe(dest.openWrite());
-              } catch (_) {
-                await dest.delete();
-                rethrow;
-              }
-              outcome = tr('archive.saved');
-            }
-          }
-          results.add('$cid · $count 条 · $outcome');
-        } catch (e) {
-          results.add('$cid · 导出失败 · $e');
-        } finally {
-          await directory?.delete(recursive: true);
-        }
+      final receipts = await exportArchives(
+        archive: queue.archive,
+        ids: ids,
+        active: () => mounted && identical(archiveSession.current, queue),
+      );
+      if (!mounted ||
+          receipts.isEmpty ||
+          ModalRoute.isCurrentOf(context) != true) {
+        return;
       }
-    } finally {
-      if (mounted) {
-        setState(() => exporting = false);
-        await showAppDialog<void>(
-          context: context,
-          builder: (c) => AlertDialog(
-            title: Text(tr('pages.danmaku.archive_page.text_1a418b92')),
-            content: SingleChildScrollView(child: Text(results.join('\n'))),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c),
-                child: Text(tr('pages.danmaku.archive_page.text_3fd47edc')),
-              ),
-            ],
+      await showAppDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(tr('pages.danmaku.archive_page.text_1a418b92')),
+          content: SizedBox(
+            width: 360,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: receipts.length,
+              itemBuilder: (_, index) => Text(describeXml(receipts[index])),
+            ),
           ),
-        );
-      }
+          actions: [
+            TextButton(
+              onPressed: () => finishRoute(c),
+              child: Text(tr('pages.danmaku.archive_page.text_3fd47edc')),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) SmartDialog.showToast(tr('archive.failed'));
+    } finally {
+      if (mounted) setState(() => exporting = false);
     }
   }
 
   Future<void> action(_ArchiveAction action, int cid) async {
-    switch (action) {
-      case _ArchiveAction.export:
-        await export([cid]);
-      case _ArchiveAction.refresh:
-        await queue.update(cid);
-      case _ArchiveAction.pause:
-        await queue.change(cid, .paused);
-      case _ArchiveAction.cancel:
-        await queue.change(cid, .cancelled);
-      case _ArchiveAction.delete:
-        final confirmed = await showAppDialog<bool>(
-          context: context,
-          builder: (c) => AlertDialog(
+    try {
+      switch (action) {
+        case _ArchiveAction.export:
+          await export([cid]);
+        case _ArchiveAction.refresh:
+          await queue.update(cid);
+        case _ArchiveAction.pause:
+          await queue.change(cid, .paused);
+        case _ArchiveAction.cancel:
+          await queue.change(cid, .cancelled);
+        case _ArchiveAction.delete:
+          final confirmed = await showConfirmDialog(
+            context: context,
             title: Text(tr('pages.danmaku.archive_page.text_00019153')),
             content: Text(
               tr('pages.danmaku.archive_page.text_c96434a4', [cid]),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c, false),
-                child: Text(tr('pages.danmaku.archive_page.text_572cf45b')),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(c, true),
-                child: Text(tr('pages.danmaku.archive_page.text_2f9daa82')),
-              ),
-            ],
-          ),
-        );
-        if (confirmed == true) {
-          await queue.remove(cid);
-        }
-      case _ArchiveAction.resume:
-        await queue.change(cid, .queued);
+            cancelLabel: tr('pages.danmaku.archive_page.text_572cf45b'),
+            confirmLabel: tr('pages.danmaku.archive_page.text_2f9daa82'),
+          );
+          if (confirmed && mounted) await queue.remove(cid);
+        case _ArchiveAction.resume:
+          await queue.change(cid, .queued);
+      }
+    } catch (_) {
+      if (mounted) SmartDialog.showToast(tr('archive.actionFailed'));
     }
   }
 
@@ -336,7 +284,19 @@ class _ArchiveState extends State<_ArchiveContent> {
           ],
         ),
       ),
-      body: TabBarView(children: [list(false), list(true)]),
+      body: Column(
+        children: [
+          MotionSize(
+            alignment: Alignment.topCenter,
+            child: exporting
+                ? LinearProgressIndicator(
+                    semanticsLabel: tr('archive.exporting'),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+          Expanded(child: TabBarView(children: [list(false), list(true)])),
+        ],
+      ),
     ),
   );
 }
