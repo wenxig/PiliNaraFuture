@@ -30,6 +30,22 @@ void main() {
     });
   }
 
+  test('browser dispatch is distinct from native cancellation and confirmed storage', () async {
+    final files = FileExports(
+      browserDownload: true,
+      save: (_, _, _) async => null,
+    );
+    expect(await files.deliver('report.txt', data), FileDelivery.browser);
+    expect(await files.bytes('a.zip', data), true);
+    final cancelled = FileExports(save: (_, _, _) async => null);
+    expect(await cancelled.deliver('report.txt', data), FileDelivery.canceled);
+    final failed = FileExports(
+      browserDownload: true,
+      save: (_, _, _) => throw StateError('failed'),
+    );
+    await expectLater(failed.deliver('report.txt', data), throwsStateError);
+  });
+
   test('a picker failure is not reported as a successful save', () async {
     final files = FileExports(save: (_, _, _) => throw StateError('failed'));
     await expectLater(files.bytes('a.png', data), throwsStateError);

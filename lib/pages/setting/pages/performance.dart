@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -20,6 +21,9 @@ Future<void> _export(PerformanceReport report, PerformanceFormat format) async {
   await StorageUtils.saveBytes2File(
     name: 'PiliNara-performance.${format.name}',
     bytes: bytes,
+    mimeType: format == PerformanceFormat.json
+        ? 'application/json'
+        : 'text/plain;charset=utf-8',
   );
 }
 

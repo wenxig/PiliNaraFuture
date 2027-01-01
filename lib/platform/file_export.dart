@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/storage/replace_file.dart';
@@ -14,9 +15,12 @@ typedef SaveBytes = Future<Uri?> Function(
 );
 typedef SaveLocation = Future<String?> Function(String name);
 
+enum FileDelivery { saved, browser, canceled }
+
 /// Byte pickers perform the write. Their result can be a content URI or a
 /// browser blob, so it must never be treated as a second output file.
 final fileExports = FileExports(
+  browserDownload: kIsWeb,
   save: (name, data, mime) => FilePicker.saveFile(
     fileName: name,
     bytes: data,
@@ -28,16 +32,34 @@ final fileExports = FileExports(
 );
 
 final class FileExports {
-  const FileExports({required this._save, this._select});
+  const FileExports({
+    required this._save,
+    this._select,
+    this.browserDownload = false,
+  });
+  final bool browserDownload;
 
   final SaveBytes _save;
   final SaveLocation? _select;
+
+  /// The default web picker triggers an anchor download and returns null.
+  /// Only a confirmed native save may be used to clear the original data.
+  Future<FileDelivery> deliver(
+    String name,
+    Uint8List data, {
+    String mimeType = 'application/octet-stream',
+  }) async {
+    final result = await _save(name, data, mimeType);
+    if (browserDownload) return FileDelivery.browser;
+    return result == null ? FileDelivery.canceled : FileDelivery.saved;
+  }
 
   Future<bool> bytes(
     String name,
     Uint8List data, {
     String mimeType = 'application/octet-stream',
-  }) async => await _save(name, data, mimeType) != null;
+  }) async =>
+      await deliver(name, data, mimeType: mimeType) != FileDelivery.canceled;
 
   Future<bool> copy(String name, File source) => generate(
     name,

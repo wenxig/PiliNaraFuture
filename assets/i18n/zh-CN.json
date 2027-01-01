@@ -5028,6 +5028,7 @@
   "settings.import.replace": "替换",
   "settings.import.reset": "替换时恢复默认",
   "ai.defaultEffort": "默认",
+  "files.browser": "已交给浏览器下载",
   "archive.canceled": "已取消",
   "archive.directory": "选择导出目录",
   "archive.saved": "已保存",

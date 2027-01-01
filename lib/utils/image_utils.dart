@@ -376,7 +376,11 @@ abstract final class ImageUtils {
         SmartDialog.showToast(tr('utils.image_utils.showtoast_fa316ddb'));
         return false;
       }
-      SmartDialog.showToast(tr('utils.image_utils.showtoast_653fc33f'));
+      SmartDialog.showToast(
+        fileExports.browserDownload
+            ? tr('files.browser')
+            : tr('utils.image_utils.showtoast_653fc33f'),
+      );
       return true;
     } catch (_) {
       SmartDialog.showToast(tr('utils.image_utils.showtoast_6309a3bb'));

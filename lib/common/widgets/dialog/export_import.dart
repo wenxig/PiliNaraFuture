@@ -19,6 +19,7 @@ import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/import_cancelled.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/import_preview.dart';
+import 'package:pilinarafuture/platform/file_export.dart';
 import 'package:pilinarafuture/utils/config_archive.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
@@ -243,6 +244,8 @@ Future<void> _exportAllDataToArchive() async {
       SmartDialog.showToast(
         tr('common.widgets.dialog.export_import.showtoast_fa316ddb'),
       );
+    } else if (fileExports.browserDownload) {
+      SmartDialog.showToast(tr('files.browser'));
     }
   } catch (_) {
     SmartDialog.showToast(tr('people.saveFailed'));

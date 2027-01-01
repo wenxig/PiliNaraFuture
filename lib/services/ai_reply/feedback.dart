@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/services/ai_reply/rules.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
@@ -108,6 +109,7 @@ abstract final class ReplyFeedback {
 
   static Future<bool> exportToFile() => export(
     save: (bytes) => StorageUtils.saveBytes2File(
+      mimeType: 'application/zip',
       name: 'ai-reply-${DateTime.now().millisecondsSinceEpoch}.zip',
       bytes: bytes,
     ),

@@ -5028,6 +5028,7 @@
   "settings.import.replace": "Replace",
   "settings.import.reset": "Reset on replacement",
   "ai.defaultEffort": "Default",
+  "files.browser": "Download requested in your browser",
   "archive.canceled": "Canceled",
   "archive.directory": "Choose export folder",
   "archive.saved": "Saved",
