@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -13,15 +12,15 @@ import 'package:pilinarafuture/common/widgets/emote_tooltip.dart'
     show enableEmoteTooltip;
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
-    show kSpringDescription;
 import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/slider_dialog.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/design/theme/seeds.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/domain/page_motion.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -38,18 +37,16 @@ import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
-import 'package:pilinarafuture/pages/setting/widgets/dual_slider_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
+import 'package:pilinarafuture/pages/setting/widgets/tab_spring_dialog.dart';
+import 'package:pilinarafuture/pages/setting/widgets/window_decoration.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/bar_order.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -449,7 +446,7 @@ List<SettingsModel> get styleSettings => [
   NormalModel(
     title: tr('pages.setting.models.style_settings.title_17e1b274'),
     leading: const Icon(Icons.chrome_reader_mode_outlined),
-    onTap: _showSpringDialog,
+    onTap: (context, _) => showSpringDialog(context),
   ),
   NormalModel(
     onTap: (context, setState) => nav.open(
@@ -616,168 +613,6 @@ Future<void> _showUiScaleDialog(
   }
 }
 
-void _showSpringDialog(BuildContext context, _) {
-  final List<String> springDescription = Pref.springDescription
-      .map((i) => i.toString())
-      .toList(growable: false);
-  bool physicalMode = true;
-
-  void physical2Duration() {
-    final mass = double.parse(springDescription[0]);
-    final stiffness = double.parse(springDescription[1]);
-    final damping = double.parse(springDescription[2]);
-
-    final duration = math.sqrt(4 * math.pi * math.pi * mass / stiffness);
-    final dampingRatio = damping / (2.0 * math.sqrt(mass * stiffness));
-    final bounce = dampingRatio < 1.0
-        ? 1.0 - dampingRatio
-        : 1.0 / dampingRatio - 1;
-
-    springDescription[0] = duration.toString();
-    springDescription[1] = bounce.toString();
-  }
-
-  /// from [SpringDescription.withDurationAndBounce] but with higher precision
-  void duration2Physical() {
-    final duration = double.parse(springDescription[0]);
-    final bounce = double.parse(springDescription[1]).clamp(-1.0, 1.0);
-
-    final stiffness = 4 * math.pi * math.pi / math.pow(duration, 2);
-    final dampingRatio = bounce > 0 ? 1.0 - bounce : 1.0 / (bounce + 1);
-    final damping = 2 * math.sqrt(stiffness) * dampingRatio;
-
-    springDescription[0] = '1';
-    springDescription[1] = stiffness.toString();
-    springDescription[2] = damping.toString();
-  }
-
-  showAppDialog(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Row(
-        mainAxisAlignment: .spaceBetween,
-        children: [
-          Text(tr('pages.setting.models.style_settings.text_2a2a466d')),
-          TextButton(
-            style: TextButton.styleFrom(
-              visualDensity: .compact,
-              tapTargetSize: .shrinkWrap,
-            ),
-            onPressed: () {
-              try {
-                if (physicalMode) {
-                  physical2Duration();
-                } else {
-                  duration2Physical();
-                }
-                physicalMode = !physicalMode;
-                (context as Element).markNeedsBuild();
-              } catch (e) {
-                SmartDialog.showToast(e.toString());
-              }
-            },
-            child: Text(
-              physicalMode
-                  ? tr('pages.setting.models.style_settings.text_3230df7f')
-                  : tr('pages.setting.models.style_settings.text_ea1c89e4'),
-            ),
-          ),
-        ],
-      ),
-      content: Column(
-        key: ValueKey(physicalMode),
-        mainAxisSize: .min,
-        children: List.generate(
-          physicalMode ? 3 : 2,
-          (index) => TextFormField(
-            autofocus: index == 0,
-            initialValue: springDescription[index],
-            keyboardType: .numberWithOptions(
-              signed: !physicalMode && index == 1,
-              decimal: true,
-            ),
-            onChanged: (value) => springDescription[index] = value,
-            inputFormatters: [
-              !physicalMode && index == 1
-                  ? FilteringTextInputFormatter.allow(RegExp(r'[-\d\.]+'))
-                  : FilteringTextInputFormatter.allow(RegExp(r'[\d\.]+')),
-            ],
-            decoration: InputDecoration(
-              labelText: (physicalMode
-                  ? [
-                      tr(
-                        'pages.setting.models.style_settings.labeltext_4084a32b',
-                      ),
-                      tr(
-                        'pages.setting.models.style_settings.labeltext_019deb15',
-                      ),
-                      tr(
-                        'pages.setting.models.style_settings.labeltext_fc738e51',
-                      ),
-                    ]
-                  : [
-                      tr(
-                        'pages.setting.models.style_settings.labeltext_caa79af4',
-                      ),
-                      tr(
-                        'pages.setting.models.style_settings.labeltext_4d6723e5',
-                      ),
-                    ])[index],
-              suffixText: !physicalMode && index == 0
-                  ? tr(
-                      'pages.setting.models.style_settings.suffixtext_043a7187',
-                    )
-                  : null,
-            ),
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () {
-            finishRoute(context);
-            prefs.remove(K.springDescription);
-            SmartDialog.showToast(
-              tr('pages.setting.models.style_settings.showtoast_245040c5'),
-            );
-          },
-          child: Text(tr('pages.setting.models.style_settings.text_cb5d682b')),
-        ),
-        TextButton(
-          onPressed: () => finishRoute(context),
-          child: Text(
-            tr('pages.setting.models.style_settings.text_2cd0f3be'),
-            style: TextStyle(color: ColorScheme.of(context).outline),
-          ),
-        ),
-        TextButton(
-          onPressed: () {
-            try {
-              if (!physicalMode) {
-                duration2Physical();
-              }
-              final res = springDescription.map(double.parse).toList();
-              finishRoute(context);
-              prefs.write(K.springDescription.to(res));
-              kSpringDescription = SpringDescription(
-                mass: res[0],
-                stiffness: res[1],
-                damping: res[2],
-              );
-              SmartDialog.showToast(
-                tr('pages.setting.models.style_settings.showtoast_c48405ac'),
-              );
-            } catch (e) {
-              SmartDialog.showToast(e.toString());
-            }
-          },
-          child: Text(tr('pages.setting.models.style_settings.text_fac2a67a')),
-        ),
-      ],
-    ),
-  );
-}
-
 /// 侧滑开关改完立即重建主题，新打开的二级页面即时生效，不用重启。
 void _onSwipeBackChanged(bool enabled) {
   appTheme.refresh();
@@ -821,6 +656,7 @@ Future<void> _showCardWidthDialog(
       min: 150.0,
       max: 500.0,
       divisions: 35,
+      precise: 0,
       suffix: 'dp',
     ),
   );
@@ -1002,26 +838,13 @@ void _setThemeType(ThemeType value, VoidCallback setState) {
   setState();
 }
 
-NormalModel _useSSDModel() {
-  final file = File(path.join(appSupportDirPath, 'use_ssd'));
-  void onChanged(BuildContext context, VoidCallback setState) {
-    (file.existsSync() ? file.tryDel() : file.create()).whenComplete(setState);
-  }
-
-  return NormalModel(
-    title: tr('pages.setting.models.style_settings.title_36d154f3'),
-    leading: const Icon(Icons.web_asset),
-    onTap: onChanged,
-    getTrailing: (theme) => Builder(
-      builder: (context) => Transform.scale(
-        scale: 0.8,
-        alignment: .centerRight,
-        child: Switch(
-          value: file.existsSync(),
-          onChanged: (_) =>
-              onChanged(context, (context as Element).markNeedsBuild),
-        ),
-      ),
+WidgetModel _useSSDModel() {
+  final title = tr('pages.setting.models.style_settings.title_36d154f3');
+  return WidgetModel(
+    searchTitle: title,
+    child: WindowDecorationSwitch(
+      title: title,
+      marker: File(path.join(appSupportDirPath, 'use_ssd')),
     ),
   );
 }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dm_chart_source.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
@@ -17,7 +18,6 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 

@@ -12,6 +12,7 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/features/accounts/application/coins.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/audio/application/playback.dart';
@@ -54,7 +55,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/sound.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -385,7 +385,7 @@ class AudioController extends ViewModel
         created,
         PlatformUtils.isDesktop
             ? desktopVolume.peek()
-            : (Pref.enableAppVolume ? 1.0 : Pref.playerVolume / 100),
+            : (Pref.enableAppVolume ? 1.0 : prefs.playerVolume / 100),
         reapplyFilters: applyAudioNormalization,
       );
       if (disposed) return;

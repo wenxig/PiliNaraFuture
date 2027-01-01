@@ -32,6 +32,20 @@ extension SoundSettings on Settings {
       );
   bool get showPlayerLoudnessBtn => read(K.showPlayerLoudnessBtn);
   double get desktopVolume => read(K.desktopVolume);
+  double get playerVolume => read(K.playerVolume);
+  double get maxVolume => read(K.maxVolume);
+
+  /// Both values are ratios. Commit the cap and any clamp to the current
+  /// desktop volume in a single box operation, also during live playback.
+  Future<void> setVolumeLimit(double limit) {
+    if (!limit.isFinite || limit < 1 || limit > 3) {
+      throw ArgumentError.value(limit);
+    }
+    return writeAll([
+      if (desktopVolume > limit) K.desktopVolume.to(limit),
+      K.maxVolume.to(limit),
+    ]);
+  }
 
   SoundFilters get filters => (
     config: audioNormalization,

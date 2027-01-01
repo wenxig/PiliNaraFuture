@@ -11,7 +11,9 @@ import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/slider_dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/http/browser_relay.dart';
@@ -22,7 +24,6 @@ import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/presentation/refresh.dart'
@@ -32,7 +33,6 @@ import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/settings/layout_defaults.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
@@ -428,6 +428,7 @@ Future<void> _showRefreshDialog(
       min: 10.0,
       max: 100.0,
       divisions: 9,
+      precise: 0,
       value: Pref.refreshDisplacement,
     ),
   );

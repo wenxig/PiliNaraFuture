@@ -1,8 +1,46 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/features/video/presentation/header_motion.dart';
 
 void main() {
+  testWidgets('header ticks update layout without rebuilding the tab subtree', (
+    tester,
+  ) async {
+    var builds = 0;
+    var layouts = 0;
+    final header = VideoHeaderMotion(
+      vsync: tester,
+      toolbar: 56,
+      onExpanded: () {},
+    )..layout(normal: 240, tall: 500, vertical: false, reduced: false);
+    addTearDown(header.dispose);
+    await tester.pumpWidget(
+      ListenableBuilder(
+        listenable: header,
+        child: Builder(
+          builder: (_) {
+            builds++;
+            return const SizedBox();
+          },
+        ),
+        builder: (_, body) {
+          layouts++;
+          return SizedBox(height: header.extent, child: body);
+        },
+      ),
+    );
+    header.reveal(vertical: true, offset: 60);
+    await tester.pumpAndSettle();
+    final before = layouts;
+    expect(layouts, greaterThan(3));
+    header.playbackChanged();
+    await tester.pump();
+    expect(layouts, before + 1);
+    expect(builds, 1);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
     'a tall clip can reverse in flight and release the pin on the final layout',
     (tester) async {
@@ -11,9 +49,8 @@ void main() {
       final header = VideoHeaderMotion(
         vsync: tester,
         toolbar: 56,
-        onFrame: () => frames++,
         onExpanded: () => expanded++,
-      );
+      )..addListener(() => frames++);
       addTearDown(header.dispose);
       header
         ..layout(normal: 240, tall: 600, reduced: false, vertical: false)
@@ -45,9 +82,9 @@ void main() {
           VideoHeaderMotion(
               vsync: tester,
               toolbar: 56,
-              onFrame: () => frames++,
               onExpanded: () {},
             )
+            ..addListener(() => frames++)
             ..layout(normal: 200, tall: 500, reduced: false, vertical: false)
             ..reveal(vertical: true, offset: 0);
       await tester.pump();

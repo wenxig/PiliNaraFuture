@@ -18,8 +18,6 @@ import 'package:pilinarafuture/design/motion/tokens.dart';
 
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/widgets/gesture/image_horizontal_drag_gesture_recognizer.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/gestures.dart'
     show
@@ -33,6 +31,9 @@ import 'package:flutter/physics.dart' show FrictionSimulation;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/gesture/image_horizontal_drag_gesture_recognizer.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 
 ///
 /// created by dom on 2026/02/14

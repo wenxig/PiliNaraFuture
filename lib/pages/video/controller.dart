@@ -396,10 +396,6 @@ class VideoDetailController extends ViewModel
   ScrollController? _scrollCtr;
   ScrollController get scrollCtr => _scrollCtr ??= ScrollController();
 
-  void refreshPage() {
-    scrollKey.currentState?.refresh();
-  }
-
   void animToTop() {
     scrollKey.currentState?.animToTop();
   }

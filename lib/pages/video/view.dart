@@ -124,9 +124,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   late final _header = VideoHeaderMotion(
     vsync: this,
     toolbar: kToolbarHeight,
-    onFrame: () {
-      if (mounted && _isPageOwner) videoDetailController.refreshPage();
-    },
     onExpanded: () {
       if (mounted && _isPageOwner) videoDetailController.scrollRatio.value = 0;
     },
@@ -503,7 +500,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           videoDetailController.scrollCtr.offset != 0) {
         _revealVideo(videoDetailController.isVertical.peek());
       } else {
-        videoDetailController.refreshPage();
+        _header.playbackChanged();
       }
     }
 
@@ -971,61 +968,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                     );
                   },
                 ),
-          body: ExtendedNestedScrollView(
-            onlyOneScrollInBody: true,
-            physics: platformClampingPhysics,
-            key: _ownedKey(videoDetailController.scrollKey),
-            // 共享 ScrollController 同时挂两个滚动视图会触发单 position 断言，非 owner 不接
-            controller: _isPageOwner ? videoDetailController.scrollCtr : null,
-            scrollBehavior: const NoOverscrollIndicator(),
-            pinnedHeaderSliverHeightBuilder: (_) {
-              if (this.isFullScreen || !isPortrait) {
-                return maxHeight -
-                    (isWindowMode && !isPortrait ? 0 : padding.top);
-              }
-              if (_header.pinned) return _header.extent;
-              return (plPlayerController?.playerStatus.isPlaying ?? false)
-                  ? _header.minimum
-                  : kToolbarHeight;
-            },
-            headerSliverBuilder: (context, innerBoxIsScrolled) {
-              final height = isFullScreen || !isPortrait
-                  ? maxHeight - (isWindowMode && !isPortrait ? 0 : padding.top)
-                  : _header.extent;
-              return [
-                VideoHeader(
-                  minExtent: kToolbarHeight,
-                  maxExtent: height,
-                  minVideoHeight: _header.minimum,
-                  onScrollRatioChanged: videoDetailController.scrollRatio.set,
-                  child: Stack(
-                    clipBehavior: .none,
-                    children: [
-                      // 溢出垫层，解决预测性返回缩放动画时的亚像素白缝
-                      const Positioned(
-                        top: -1,
-                        left: 0,
-                        right: 0,
-                        height: 2,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(color: Colors.black),
-                        ),
-                      ),
-                      SizedBox(
-                        width: maxWidth,
-                        height: height,
-                        child: DecoratedBox(
-                          decoration: const BoxDecoration(color: Colors.black),
-                          child: videoPlayer(width: maxWidth, height: height),
-                        ),
-                      ),
-                      _buildHeaderOverlay(),
-                    ],
-                  ),
-                ),
-              ];
-            },
-            body: MiniScaffold(
+          body: ListenableBuilder(
+            listenable: _header,
+            child: MiniScaffold(
               key: _ownedKey(videoDetailController.childKey),
               body: Column(
                 children: [
@@ -1054,6 +999,65 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                   ),
                 ],
               ),
+            ),
+            builder: (context, body) => ExtendedNestedScrollView(
+              onlyOneScrollInBody: true,
+              physics: platformClampingPhysics,
+              key: _ownedKey(videoDetailController.scrollKey),
+              // 共享 ScrollController 同时挂两个滚动视图会触发单 position 断言，非 owner 不接
+              controller: _isPageOwner ? videoDetailController.scrollCtr : null,
+              scrollBehavior: const NoOverscrollIndicator(),
+              pinnedHeaderSliverHeightBuilder: (_) {
+                if (this.isFullScreen || !isPortrait) {
+                  return maxHeight -
+                      (isWindowMode && !isPortrait ? 0 : padding.top);
+                }
+                if (_header.pinned) return _header.extent;
+                return (plPlayerController?.playerStatus.isPlaying ?? false)
+                    ? _header.minimum
+                    : kToolbarHeight;
+              },
+              headerSliverBuilder: (context, innerBoxIsScrolled) {
+                final height = isFullScreen || !isPortrait
+                    ? maxHeight -
+                          (isWindowMode && !isPortrait ? 0 : padding.top)
+                    : _header.extent;
+                return [
+                  VideoHeader(
+                    minExtent: kToolbarHeight,
+                    maxExtent: height,
+                    minVideoHeight: _header.minimum,
+                    onScrollRatioChanged: videoDetailController.scrollRatio.set,
+                    child: Stack(
+                      clipBehavior: .none,
+                      children: [
+                        // 溢出垫层，解决预测性返回缩放动画时的亚像素白缝
+                        const Positioned(
+                          top: -1,
+                          left: 0,
+                          right: 0,
+                          height: 2,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(color: Colors.black),
+                          ),
+                        ),
+                        SizedBox(
+                          width: maxWidth,
+                          height: height,
+                          child: DecoratedBox(
+                            decoration: const BoxDecoration(
+                              color: Colors.black,
+                            ),
+                            child: videoPlayer(width: maxWidth, height: height),
+                          ),
+                        ),
+                        _buildHeaderOverlay(),
+                      ],
+                    ),
+                  ),
+                ];
+              },
+              body: body!,
             ),
           ),
         );

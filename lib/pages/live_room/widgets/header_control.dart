@@ -18,17 +18,15 @@ import 'package:pilinarafuture/features/player/presentation/control_button.dart'
 import 'package:pilinarafuture/features/player/presentation/header_status.dart';
 import 'package:pilinarafuture/features/player/presentation/player_info.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
+import 'package:pilinarafuture/features/player/presentation/volume_setting.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
-import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
-    show showPlayerVolumeDialog;
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/ios_pip.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class LiveHeaderControl extends StatefulWidget {
   const LiveHeaderControl({
@@ -392,26 +390,15 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                   if (PlatformUtils.isMobile)
                     PopupMenuItem(
                       height: 42,
-                      child: Row(
+                      child: const Row(
                         spacing: 8,
                         children: [
-                          const Icon(Icons.volume_up, size: 20),
-                          Text(
-                            Pref.enableAppVolume
-                                ? tr(
-                                    'pages.live_room.widgets.header_control.text_38a1a702',
-                                  )
-                                : tr(
-                                    'pages.live_room.widgets.header_control.text_82739fb1',
-                                    [Pref.playerVolume.toStringAsFixed(0)],
-                                  ),
-                            style: const TextStyle(fontSize: 14),
-                          ),
+                          Icon(Icons.volume_up, size: 20),
+                          Flexible(child: PlayerVolumeLabel()),
                         ],
                       ),
                       onTap: () => showPlayerVolumeDialog(
                         context,
-                        () {},
                         onChanged: (v) => plPlayerController.setVolumeCapped(
                           player,
                           v / 100,

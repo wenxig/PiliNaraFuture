@@ -6,6 +6,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
@@ -18,7 +19,6 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 mixin HeaderMixin<T extends StatefulWidget> on State<T> {

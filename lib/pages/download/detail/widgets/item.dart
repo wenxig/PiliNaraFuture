@@ -14,6 +14,7 @@ import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/features/downloads/presentation/progress_badge.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
@@ -33,7 +34,6 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 
 class DetailItem extends StatelessWidget {
   const DetailItem({

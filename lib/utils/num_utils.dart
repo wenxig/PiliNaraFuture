@@ -1,5 +1,6 @@
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
+
+import 'package:pilinarafuture/domain/numbers.dart';
 
 abstract final class NumUtils {
   static final _numRegExp = RegExp(r'([\d\.]+)([千万亿])?');

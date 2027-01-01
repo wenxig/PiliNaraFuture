@@ -22,11 +22,13 @@ import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/sheet_grip.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/features/audio/presentation/queue_sheet.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/features/player/presentation/overlay.dart';
 import 'package:pilinarafuture/features/player/presentation/player_info.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
+import 'package:pilinarafuture/features/player/presentation/volume_setting.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
@@ -36,8 +38,6 @@ import 'package:pilinarafuture/models/common/video/play_repeat.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart';
 import 'package:pilinarafuture/pages/audio/volume_button.dart';
 import 'package:pilinarafuture/pages/audio/widgets/transport_controls.dart';
-import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
-    show showPlayerVolumeDialog;
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
@@ -48,11 +48,11 @@ import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
+
+enum _AudioAction { report, info, loudness, volume }
 
 class AudioPage extends StatefulWidget {
   final AudioRequest input;
@@ -320,8 +320,8 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
     );
   }
 
-  void _showMore() {
-    showAppSheet(
+  Future<void> _showMore() async {
+    final choice = await showAppSheet<_AudioAction>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -344,12 +344,9 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
                   tr('pages.audio.view.text_d2433b5a'),
                   style: const TextStyle(fontSize: 14),
                 ),
-                onTap: () {
-                  finishRoute(context);
-                  reportVideo(_controller.oid.toInt());
-                },
+                onTap: () => finishRoute(context, _AudioAction.report),
               ),
-              if (_controller.player case final player?) ...[
+              if (_controller.player != null) ...[
                 ListTile(
                   dense: true,
                   leading: const Icon(Icons.info_outline, size: 20),
@@ -357,10 +354,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
                     tr('pages.audio.view.text_e3c4de28'),
                     style: const TextStyle(fontSize: 14),
                   ),
-                  onTap: () {
-                    finishRoute(context);
-                    showPlayerInfo(context, player: player);
-                  },
+                  onTap: () => finishRoute(context, _AudioAction.info),
                 ),
                 ListTile(
                   dense: true,
@@ -369,32 +363,14 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
                     tr('pages.audio.view.text_5431dc7b'),
                     style: const TextStyle(fontSize: 14),
                   ),
-                  onTap: () {
-                    finishRoute(context);
-                    nav.open(RouteId.loudnessSetting);
-                  },
+                  onTap: () => finishRoute(context, _AudioAction.loudness),
                 ),
                 if (PlatformUtils.isMobile)
                   ListTile(
                     dense: true,
                     leading: const Icon(Icons.volume_up, size: 20),
-                    title: Text(
-                      Pref.enableAppVolume
-                          ? tr('pages.audio.view.text_38a1a702')
-                          : tr('pages.audio.view.text_82739fb1', [
-                              Pref.playerVolume.toStringAsFixed(0),
-                            ]),
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                    onTap: () {
-                      finishRoute(context);
-                      showPlayerVolumeDialog(
-                        context,
-                        () {},
-                        onChanged: (v) =>
-                            _controller.applyVolumeCapped(v / 100),
-                      );
-                    },
+                    title: const PlayerVolumeLabel(),
+                    onTap: () => finishRoute(context, _AudioAction.volume),
                   ),
               ],
             ],
@@ -402,6 +378,26 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
         );
       },
     );
+    if (!mounted ||
+        choice == null ||
+        ModalRoute.isCurrentOf(context) == false) {
+      return;
+    }
+    switch (choice) {
+      case .report:
+        reportVideo(_controller.oid.toInt());
+      case .info:
+        if (_controller.player case final player?) {
+          showPlayerInfo(context, player: player);
+        }
+      case .loudness:
+        nav.open(RouteId.loudnessSetting);
+      case .volume:
+        await showPlayerVolumeDialog(
+          context,
+          onChanged: (v) => _controller.applyVolumeCapped(v / 100),
+        );
+    }
   }
 
   Widget _buildActions(DetailItem audioItem) => TriplePress(

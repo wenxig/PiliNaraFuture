@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/slider_dialog.dart';
+import 'package:pilinarafuture/features/player/presentation/volume_setting.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
@@ -15,7 +17,6 @@ import 'package:pilinarafuture/models/common/video/subtitle_pref_type.dart';
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/ios_pip.dart';
@@ -28,7 +29,6 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/settings/sound.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -414,23 +414,24 @@ List<SettingsModel> get playSettings => [
   ),
   if (PlatformUtils.isMobile)
     NormalModel(
-      title: tr('pages.setting.models.play_settings.title_c82f4236'),
+      title: tr('volume.title'),
       leading: const Icon(Icons.volume_up),
       getSubtitle: () => tr(
         'pages.setting.models.play_settings.getsubtitle_20c4aaa1',
-        [Pref.playerVolume.toStringAsFixed(0)],
+        [prefs.playerVolume.toStringAsFixed(0)],
       ),
-      onTap: showPlayerVolumeDialog,
+      onTap: (context, refresh) =>
+          showPlayerVolumeDialog(context, onChanged: (_) => refresh()),
     )
   else
     NormalModel(
-      title: tr('pages.setting.models.play_settings.title_218d9069'),
+      title: tr('volume.limit'),
       leading: const Icon(Icons.volume_up),
       getSubtitle: () => tr(
         'pages.setting.models.play_settings.getsubtitle_9c00f7a7',
-        [(Pref.maxVolume * 100).toStringAsFixed(0)],
+        [(prefs.maxVolume * 100).toStringAsFixed(0)],
       ),
-      onTap: _showMaxVolumeDialog,
+      onTap: showVolumeLimitDialog,
     ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_1f99ec1a'),
@@ -724,7 +725,7 @@ Future<void> _showAngleDegreesDialog(
       title: Text(tr('pages.setting.models.play_settings.text_e4103971')),
       min: 10.0,
       max: 90.0,
-      divisions: 90,
+      divisions: 80,
       precise: 0,
       value: Pref.angleDegrees.toDouble(),
       suffix: '°',
@@ -733,70 +734,6 @@ Future<void> _showAngleDegreesDialog(
   if (res != null) {
     await prefs.write(K.angleDegrees.to(res.toInt()));
     setState();
-  }
-}
-
-Future<void> showPlayerVolumeDialog(
-  BuildContext context,
-  VoidCallback setState, {
-  ValueChanged<double>? onChanged,
-}) {
-  if (Pref.enableAppVolume) {
-    SmartDialog.showToast(
-      tr('pages.setting.models.play_settings.showtoast_13ce8d5b'),
-    );
-    return Future.value();
-  }
-  return showVolumeDialog(
-    context,
-    title: Text(tr('pages.setting.models.play_settings.text_c82f4236')),
-    value: Pref.playerVolume,
-    onChanged: (value) =>
-        prefs.write(K.playerVolume.to(value)).whenComplete(() {
-          setState();
-          onChanged?.call(value);
-        }),
-  );
-}
-
-Future<void> _showMaxVolumeDialog(BuildContext context, VoidCallback setState) {
-  return showVolumeDialog(
-    context,
-    title: Text(tr('pages.setting.models.play_settings.text_218d9069')),
-    value: Pref.maxVolume * 100,
-    onChanged: (rawValue) {
-      final maxVolume = (rawValue / 100).toPrecision(2);
-      if (prefs.desktopVolume > maxVolume) {
-        prefs.write(K.desktopVolume.to(maxVolume));
-      }
-      prefs.write(K.maxVolume.to(maxVolume)).whenComplete(setState);
-    },
-  );
-}
-
-const kMinVolume = 100.0;
-const kMaxVolume = 300.0;
-
-Future<void> showVolumeDialog(
-  BuildContext context, {
-  required Widget title,
-  required double value,
-  required ValueChanged<double> onChanged,
-}) async {
-  final res = await showAppDialog<double>(
-    context: context,
-    builder: (context) => SliderDialog(
-      title: title,
-      min: kMinVolume,
-      max: kMaxVolume,
-      divisions: 40,
-      precise: 0,
-      value: value,
-      suffix: '%',
-    ),
-  );
-  if (res != null) {
-    onChanged(res);
   }
 }
 

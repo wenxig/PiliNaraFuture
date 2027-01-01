@@ -21,6 +21,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/design/danmaku_badge.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/danmaku/application/segments.dart';
 import 'package:pilinarafuture/features/danmaku/data/rules.dart';
@@ -84,7 +85,6 @@ import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/asset_utils.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/native_geometry_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -1569,7 +1569,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       await setVolumeCapped(
         player,
         PlatformUtils.isMobile && !Pref.enableAppVolume
-            ? Pref.playerVolume / 100
+            ? prefs.playerVolume / 100
             : volume.value,
         reapplyFilters: () => applyAudioNormalization(player),
       );
@@ -2330,7 +2330,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   double get maxVolume => kIsWeb
       ? 1.0
       : PlatformUtils.isDesktop
-      ? Pref.maxVolume
+      ? prefs.maxVolume
       : (Pref.enableAppVolume && Pref.enableVolumeBoost ? 2.0 : 1.0);
 
   // 音量增强二次确认：是否已解锁突破 100%（松手后重置）
@@ -2394,7 +2394,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     final app = Pref.enableAppVolume;
     final active = _volume.switchMode();
     bool current() => active() && app == Pref.enableAppVolume;
-    final gain = Pref.playerVolume / 100;
+    final gain = prefs.playerVolume / 100;
     if (app) {
       final level = gain.clamp(0.0, maxVolume).toDouble();
       _volume.level.value = level;

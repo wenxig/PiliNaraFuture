@@ -17,6 +17,7 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/danmaku/presentation/list.dart';
@@ -24,6 +25,7 @@ import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/presentation/header_status.dart';
 import 'package:pilinarafuture/features/player/presentation/player_info.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
+import 'package:pilinarafuture/features/player/presentation/volume_setting.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
@@ -34,8 +36,6 @@ import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
-import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
-    show showPlayerVolumeDialog;
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
@@ -54,7 +54,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
@@ -518,21 +517,11 @@ class HeaderControlState extends State<HeaderControl>
                       dense: true,
                       leading: const Icon(Icons.volume_up, size: 20),
                       title: Text(
-                        tr('pages.video.widgets.header_control.text_c82f4236'),
+                        tr('volume.title'),
                       ),
-                      subtitle: Text(
-                        Pref.enableAppVolume
-                            ? tr(
-                                'pages.video.widgets.header_control.text_38a1a702',
-                              )
-                            : tr(
-                                'pages.video.widgets.header_control.text_e5295eef',
-                                [Pref.playerVolume.toStringAsFixed(0)],
-                              ),
-                      ),
+                      subtitle: const PlayerVolumeLabel(subtitle: true),
                       onTap: () => showPlayerVolumeDialog(
                         context,
-                        () => (context as Element).markNeedsBuild(),
                         onChanged: (v) => plPlayerController.setVolumeCapped(
                           player,
                           v / 100,

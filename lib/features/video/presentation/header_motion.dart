@@ -4,16 +4,17 @@ import 'package:flutter/widgets.dart';
 
 /// The player header is owned by a page, even when two pages temporarily
 /// share the same playback session during a mini-player handoff.
-final class VideoHeaderMotion {
+final class VideoHeaderMotion extends ChangeNotifier {
   VideoHeaderMotion({
     required TickerProvider vsync,
-    required this.onFrame,
     required this.onExpanded,
     required this.toolbar,
-  }) : _height = AnimationController.unbounded(vsync: vsync)
-         ..addListener(onFrame);
+  }) : _height = AnimationController.unbounded(vsync: vsync) {
+    _height.addListener(notifyListeners);
+  }
 
-  final VoidCallback onFrame;
+  /// Playback state also changes the pinned height without starting a spring.
+  void playbackChanged() => notifyListeners();
   final VoidCallback onExpanded;
   final double toolbar;
   final AnimationController _height;
@@ -65,7 +66,7 @@ final class VideoHeaderMotion {
     if (offset == null || _normal == 0) return;
     if (_reduced || (to - from).abs() < 0.01) {
       if (to >= from) onExpanded();
-      onFrame();
+      notifyListeners();
       return;
     }
     final revision = _revision;
@@ -87,7 +88,7 @@ final class VideoHeaderMotion {
         if (_revision != revision) return;
         _pinned = false;
         if (to > from) onExpanded();
-        onFrame();
+        notifyListeners();
       });
     });
   }
@@ -98,8 +99,10 @@ final class VideoHeaderMotion {
     _pinned = false;
   }
 
+  @override
   void dispose() {
     _reset();
     _height.dispose();
+    super.dispose();
   }
 }

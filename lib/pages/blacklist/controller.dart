@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
@@ -12,7 +13,6 @@ import 'package:pilinarafuture/models_new/blacklist/data.dart';
 import 'package:pilinarafuture/models_new/blacklist/list.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 
 class BlackListController extends ListPageModel<BlackListData, BlackListItem> {
   int? _total;

@@ -9,7 +9,8 @@ import 'package:pilinarafuture/common/widgets/flutter/vertical_slider.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/sound.dart';
 
 class VolumeButton extends StatefulWidget {
   const VolumeButton({
@@ -89,7 +90,7 @@ class _VolumeButtonState extends State<VolumeButton> {
                       : Icons.volume_up,
                   color: theme.onSurfaceVariant,
                   semanticLabel: tr(
-                    'pages.setting.models.play_settings.title_c82f4236',
+                    'volume.title',
                   ),
                   size: 22.0,
                 ),
@@ -149,7 +150,7 @@ class _VolumeButtonState extends State<VolumeButton> {
                     ),
                     Expanded(
                       child: VerticalSlider(
-                        max: Pref.maxVolume,
+                        max: prefs.maxVolume,
                         value: volume,
                         onChanged: widget.controller.setVolume,
                         onChangeEnd: widget.controller.syncVolume,

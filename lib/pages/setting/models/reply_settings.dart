@@ -8,13 +8,13 @@ import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/slider_dialog.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/replies/presentation/appearance.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
-import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -313,7 +313,7 @@ Future<void> _showReplyDepthDialog(
       title: Text(tr('pages.setting.models.reply_settings.text_a39ad4f2')),
       min: 0,
       max: 18,
-      divisions: 19,
+      divisions: 18,
       precise: 0,
       value: Pref.foldDepth.toDouble(),
     ),

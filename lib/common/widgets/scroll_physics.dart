@@ -1,7 +1,9 @@
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/platform/environment.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/tab_spring.dart';
 
 Widget tabBarView({
   required List<Widget> children,
@@ -15,17 +17,6 @@ Widget tabBarView({
   children: children,
 );
 
-SpringDescription kSpringDescription = _customSpringDescription();
-
-SpringDescription _customSpringDescription() {
-  final List<double> springDescription = Pref.springDescription;
-  return SpringDescription(
-    mass: springDescription[0],
-    stiffness: springDescription[1],
-    damping: springDescription[2],
-  );
-}
-
 const tabBarScrollPhysics = _TabBarViewScrollPhysics();
 
 class _TabBarViewScrollPhysics extends ClampingScrollPhysics {
@@ -37,7 +28,7 @@ class _TabBarViewScrollPhysics extends ClampingScrollPhysics {
   }
 
   @override
-  SpringDescription get spring => kSpringDescription;
+  SpringDescription get spring => prefs.tabSpring;
 }
 
 mixin ReloadMixin {

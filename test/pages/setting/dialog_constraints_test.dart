@@ -2,9 +2,59 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/list_editor_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/dual_slider_dialog.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/slider_dialog.dart';
 
 void main() {
+  testWidgets('a sanitized pair saves the values displayed after editing', (
+    tester,
+  ) async {
+    (double, double)? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => FilledButton(
+              onPressed: () async {
+                result = await showAppDialog<(double, double)>(
+                  context: context,
+                  builder: (_) => const DualSliderDialog(
+                    title: Text('width'),
+                    description1: Text('home'),
+                    description2: Text('other'),
+                    min: 150,
+                    max: 500,
+                    divisions: 35,
+                    suffix: 'dp',
+                    precise: 0,
+                    value1: double.infinity,
+                    value2: 701,
+                  ),
+                );
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final sliders = find.byType(Slider);
+    expect(find.text('150dp'), findsOneWidget);
+    expect(find.text('500dp'), findsOneWidget);
+    tester.widget<Slider>(sliders.first).onChanged!(179.99999);
+    await tester.pump();
+    expect(find.text('180dp'), findsOneWidget);
+    expect(
+      tester.widget<Slider>(sliders.first).semanticFormatterCallback!(180),
+      '180dp',
+    );
+    await tester.tap(find.byType(TextButton).last);
+    await tester.pumpAndSettle();
+    expect(result, (180, 500));
+  });
+
   testWidgets('千条列表滚动和删除前一项后仍保留编辑草稿', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

@@ -1,7 +1,8 @@
-import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_dynamic_header.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_dynamic_header.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 
 class VideoHeader extends SliverPinnedDynamicHeader {
   const VideoHeader({
