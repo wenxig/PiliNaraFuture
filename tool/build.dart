@@ -173,6 +173,7 @@ Future<void> build(String target, List<String> options) async {
     'tool/performance',
     'tool/full_danmaku_benchmark.dart',
     'tool/test.sh',
+    'tool/testing',
     'tool/grpc',
     'tool/media_kit_audio_filters.rb',
     'tool/prefetch_android.sh',

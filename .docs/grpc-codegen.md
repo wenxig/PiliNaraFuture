@@ -10,7 +10,7 @@ dart --packages=.dart_tool/package_config.json tool/grpc/generate.dart
 这一步只依赖已安装的 Dart 包，无需另装 protoc，也不从 B 站下载协议。生成器会检查输入和全部输出的 SHA-256。生成文件缺失或内容变化时，重新生成并只写入有差异的文件。
 
 - `vp run dev`、`vp run build:web`、发布工作流和本地 iOS 补丁脚本会预先生成绑定。
-- `flutter test` 可在编译测试前通过构建钩子生成绑定。
+- `./tool/test.sh --no-pub` 可在编译测试前通过构建钩子生成绑定。
 - 直接调用 `flutter analyze`、`flutter run` 或 `flutter build` 前，先完成上述生成步骤。Flutter 的构建钩子可能与应用编译并行执行。
 
 ## 更新协议
@@ -25,4 +25,4 @@ dart --packages=.dart_tool/package_config.json tool/grpc/generate.dart --json
 
 更新描述集时需保留未修改的定义、所有依赖和原有文件路径。若使用完整的上游 proto 源码，可用 protoc 的 `--descriptor_set_out`、`--include_imports` 和 `--include_source_info` 选项生成描述集。当前生成器只接受消息和枚举绑定，加入服务定义时须先处理额外的客户端和服务端输出。
 
-更新后重新生成并运行 `flutter analyze` 和 `flutter test`。不要直接编辑或提交 `lib/grpc/bilibili/` 下的生成文件。
+更新后重新生成并运行 `flutter analyze` 和 `./tool/test.sh --no-pub`。不要直接编辑或提交 `lib/grpc/bilibili/` 下的生成文件。
