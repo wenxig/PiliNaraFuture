@@ -1127,5 +1127,23 @@
         31217
       ]
     }
+  },
+  "android": {
+    "date": "2027-01-02",
+    "platform": "Pixel 6 AVD, Android 16, API 36, x86_64, SwiftShader, Profile",
+    "app": "ce647663b",
+    "apkSha256": "6a773a4677c76c1561863b64afe9a0e3568aa5b76c9bbff1d96bb41a4856d493",
+    "weightsInApk": false,
+    "version": "v1.3.0",
+    "installed": [
+      "text",
+      "username",
+      "image"
+    ],
+    "imageBytes": 89131515,
+    "imageResumeBytes": 14514,
+    "updateCheck": "current",
+    "recording": "paired/model-android.json",
+    "textReport": "paired/model-android.txt"
   }
 }
