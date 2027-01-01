@@ -1,5 +1,7 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_mpris/audio_service_mpris.dart';
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
@@ -39,6 +41,7 @@ Future<void> connectMobilePlayer() async {
       player.isNativePip.value = active;
       player.handleAutoAudioOnlyPipChanged(active);
     });
+    await configureAndroidPlayback(prefs);
   } else if (PlatformUtils.isIOS) {
     await IOSPipHelper.init(
       resumed: () =>
@@ -61,6 +64,25 @@ Future<void> connectMobilePlayer() async {
         }
       },
     );
+  }
+}
+
+/// The virtual Android video codec can accept a track and never produce a
+/// picture. Leave physical devices and explicit decoder choices unchanged.
+Future<void> configureAndroidPlayback(
+  Settings settings, {
+  Future<bool> Function()? isPhysical,
+}) async {
+  if (!settings.isAndroid) return;
+  try {
+    final actual = isPhysical == null
+        ? (await DeviceInfoPlugin().androidInfo).isPhysicalDevice
+        : await isPhysical();
+    settings.configureAndroid(physicalDevice: actual);
+  } on PlatformException {
+    // The host did not report device capabilities. Keep its existing default.
+  } on MissingPluginException {
+    // Hosts without the optional probe also retain their default.
   }
 }
 

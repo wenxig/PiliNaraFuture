@@ -164,7 +164,7 @@ abstract final class K {
   static const blockSkipWhenSeekIntoSegment = BoolKey._('blockSkipWhenSeekIntoSegment', false);
   static const blockTrack = BoolKey._('blockTrack', !kDebugMode);
   static const p1080 = BoolKey._('p1080', true);
-  static const enableHA = BoolKey._('enableHA', true);
+  static const enableHA = BoolKey._forDevice('enableHA', _DeviceDefault.videoHardware);
   static const videoSync = TextKey._('videoSync', "display-resample");
   static const bufferSize = DoubleKey._('bufferSize', 4.0, null, null);
   static const bufferSec = DoubleKey._('bufferSec', 16.0, null, null);

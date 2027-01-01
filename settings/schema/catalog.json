@@ -1775,7 +1775,7 @@
           {
             "key": "enableHA",
             "type": "bool",
-            "default": true,
+            "default": "videoHardware",
             "title": "pages.setting.models.video_settings.title_f80c7980",
             "icon": "flash_on_outlined",
             "description": "pages.setting.models.video_settings.subtitle_26a059d6",

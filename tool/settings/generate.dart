@@ -224,7 +224,8 @@ void main(List<String> args) {
           'bool' when defaults.containsKey(key) =>
             'BoolKey._inherit($address, K.${defaults[key]})',
           'bool' when value == 'nonDebug' => 'BoolKey._($address, !kDebugMode)',
-          'bool' when value == 'mobile' || value == 'ios' =>
+          'bool'
+              when const {'mobile', 'ios', 'videoHardware'}.contains(value) =>
             'BoolKey._forDevice($address, _DeviceDefault.$value)',
           'bool' when value is bool => 'BoolKey._($address, $value)',
           'ShortsBackgroundMode'

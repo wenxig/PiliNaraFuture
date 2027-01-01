@@ -158,7 +158,7 @@ final class Change {
   final Object? value;
 }
 
-enum _DeviceDefault { mobile, ios }
+enum _DeviceDefault { mobile, ios, videoHardware }
 
 final class BoolKey extends ReadKey<bool> {
   const BoolKey._(super.address, bool value)
@@ -178,6 +178,20 @@ final class BoolKey extends ReadKey<bool> {
   final _DeviceDefault? _device;
   final BoolKey? _source;
 
+  bool get _derived =>
+      _source != null || _device == _DeviceDefault.videoHardware;
+
+  /// Include the installed decoder preference and every inherited switch.
+  /// The generator rejects cycles between switches.
+  Iterable<String> get _watchAddresses sync* {
+    for (BoolKey? link = this; link != null; link = link._source) {
+      yield link.address;
+      if (link._device == _DeviceDefault.videoHardware) {
+        yield K.hardwareDecoding.address;
+      }
+    }
+  }
+
   /// An explicit false is a choice. Only an absent or invalid value reads
   /// from the platform or another setting. No default is written to storage.
   @override
@@ -187,6 +201,9 @@ final class BoolKey extends ReadKey<bool> {
     return switch (_device) {
       .mobile => settings._device.mobile,
       .ios => settings._device.ios,
+      .videoHardware =>
+        !settings._virtualAndroid ||
+            (settings.stored(K.hardwareDecoding)?.isNotEmpty ?? false),
       null => _value!,
     };
   }
@@ -354,6 +371,14 @@ final class Settings {
           device ?? (mobile: PlatformUtils.isMobile, ios: PlatformUtils.isIOS);
   final ({bool mobile, bool ios}) _device;
   final bool isAndroid;
+  bool _virtualAndroid = false;
+
+  /// Set once before mounting the app. A failed capability check keeps the
+  /// original platform default and never modifies a saved user preference.
+  void configureAndroid({required bool physicalDevice}) {
+    _virtualAndroid = isAndroid && !physicalDevice;
+  }
+
   bool get isMobile => _device.mobile;
   bool get isIOS => _device.ios;
 
@@ -476,7 +501,7 @@ final class Settings {
     for (final entry in handlers.entries) {
       final key = entry.key;
       final field = _locate(key.address);
-      if (key is BoolKey && key._source != null) {
+      if (key is BoolKey && key._derived) {
         var last = read(key);
         var saved = includePresence && contains(key);
         void sync() {
@@ -488,9 +513,8 @@ final class Settings {
           entry.value();
         }
 
-        // Aliases may nest. The generator rejects cycles and non-boolean sources.
-        for (BoolKey? link = key; link != null; link = link._source) {
-          bind(_locate(link.address), sync);
+        for (final address in key._watchAddresses) {
+          bind(_locate(address), sync);
         }
       } else {
         var last = field.read();
@@ -524,7 +548,7 @@ final class Settings {
   }
 
   Stream<T> watch<T>(ReadKey<T> key) => Stream<T>.multi((sink) {
-    if (key case BoolKey(_source: != null)) {
+    if (key case BoolKey(_derived: true)) {
       final stop = observe({key: () => sink.add(read(key))});
       sink
         ..onCancel = stop

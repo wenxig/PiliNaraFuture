@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:flutter/services.dart'
+    show MissingPluginException, PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
+import 'package:pilinarafuture/app/playback.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/design/theme_option.dart';
 import 'package:pilinarafuture/models/common/dm_chart_source.dart';
@@ -40,6 +43,64 @@ void main() {
   setUp(() async {
     await localBoxes.setting.clear();
   });
+
+  test(
+    'virtual Android uses software unless the switch or decoder is explicit',
+    () async {
+      final android = Settings(localBoxes, android: true);
+      final desktop = Settings(localBoxes, android: false);
+      final hardware = Settings(localBoxes, android: true);
+      await configureAndroidPlayback(android, isPhysical: () async => false);
+      await configureAndroidPlayback(hardware, isPhysical: () async => true);
+      await configureAndroidPlayback(
+        desktop,
+        isPhysical: () async => throw StateError('unexpected probe'),
+      );
+      expect(hardware.read(K.enableHA), isTrue);
+      expect(desktop.read(K.enableHA), isTrue);
+      expect(android.videoDecoder, isNull);
+      expect(android.secondaryVideoDecoder, isNull);
+      expect(localBoxes.setting.isEmpty, isTrue);
+
+      final received = <bool>[];
+      final watch = android.watch(K.enableHA).listen(received.add);
+      addTearDown(watch.cancel);
+      await Future<void>.delayed(Duration.zero);
+      await android.write(K.hardwareDecoding.to('mediacodec-copy'));
+      expect(android.videoDecoder, 'mediacodec-copy');
+      expect(android.secondaryVideoDecoder, 'mediacodec-copy');
+      await android.write(K.enableHA.to(false));
+      await android.write(K.hardwareDecoding.to('auto-safe'));
+      expect(android.videoDecoder, isNull);
+      await android.write(K.enableHA.clear);
+      expect(android.videoDecoder, 'auto-safe');
+      await android.write(K.hardwareDecoding.clear);
+      expect(android.videoDecoder, isNull);
+      await android.write(K.enableHA.to(true));
+      expect(android.secondaryVideoDecoder, 'auto-safe');
+      await Future<void>.delayed(Duration.zero);
+      expect(received, [false, true, false, true, false, true]);
+    },
+  );
+
+  test(
+    'unavailable device information preserves the original default',
+    () async {
+      for (final error in [
+        MissingPluginException(),
+        PlatformException(code: 'not_ready'),
+      ]) {
+        final settings = Settings(localBoxes, android: true);
+        await configureAndroidPlayback(
+          settings,
+          isPhysical: () async => throw error,
+        );
+        expect(settings.read(K.enableHA), isTrue);
+        expect(settings.secondaryVideoDecoder, 'auto-safe');
+      }
+      expect(localBoxes.setting.isEmpty, isTrue);
+    },
+  );
 
   test(
     'auxiliary video respects decoder opt-out and an explicit choice',
