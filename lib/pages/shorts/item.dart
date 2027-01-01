@@ -9,33 +9,31 @@ import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/domain/latest_intent.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/features/player/presentation/first_frame.dart';
+import 'package:pilinarafuture/features/shorts/application/playback.dart';
+import 'package:pilinarafuture/features/shorts/data/streams.dart';
+import 'package:pilinarafuture/features/shorts/presentation/feedback.dart';
+import 'package:pilinarafuture/features/shorts/presentation/interaction.dart';
+import 'package:pilinarafuture/features/shorts/presentation/output.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
-import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/pages/danmaku/view.dart';
 import 'package:pilinarafuture/pages/shorts/comments.dart';
 import 'package:pilinarafuture/pages/shorts/controller.dart';
-import 'package:pilinarafuture/pages/shorts/interaction.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
-import 'package:pilinarafuture/playback/tracks.dart';
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/media.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
-import 'package:pilinarafuture/utils/video_utils.dart';
 
 /// 单条 Shorts：全屏视频播放 + 互动。
 class ShortsItem extends StatefulWidget {
@@ -56,11 +54,12 @@ class ShortsItem extends StatefulWidget {
   State<ShortsItem> createState() => _ShortsItemState();
 }
 
-class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
-  Player? _player;
-  PlPlayerController? _danmaku;
-  VideoController? _videoController;
-  final List<StreamSubscription> _subs = <StreamSubscription>[];
+class _ShortsItemState extends State<ShortsItem> {
+  late ClipPlayback<ClipOutput> _session;
+  ClipOutput? get _output => _session.output;
+  final _navigation = LatestIntent();
+  FirstFrame? _frame;
+  final _videoAccount = activeAccounts.roleRevision(.video);
   late final StreamSubscription _backgroundModeSub;
   ShortsInteraction? _interaction;
 
@@ -69,27 +68,17 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   final ValueNotifier<Duration> _position = ValueNotifier(Duration.zero);
   final ValueNotifier<Duration> _total = ValueNotifier(Duration.zero);
 
-  late final AnimationController _heartCtrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 620),
-  );
-
-  bool _preparing = false;
-  bool _failed = false;
-  String _status = tr('shorts.preparing');
+  final _hints = ClipHints();
+  ClipStage? _stage;
   bool _rejected = false;
-  bool _showHeart = false;
-  Offset _heartAt = Offset.zero;
-  bool _showPlayIcon = false;
-  bool _isPlaying = true;
   bool _muted = false;
-  bool _fast = false;
-  int _lastLoopAt = 0;
-  Timer? _iconTimer, _heartTimer;
+  Offset _heartAt = Offset.zero;
 
   @override
   void initState() {
     super.initState();
+    _videoAccount.addListener(_restart);
+    _session = _makeSession();
     _backgroundModeSub = prefs.watch(K.shortsBackgroundMode).listen((_) {
       if (mounted) setState(() {});
     });
@@ -99,12 +88,14 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(covariant ShortsItem old) {
     super.didUpdateWidget(old);
-    if (widget.video.bvid != old.video.bvid) {
+
+    if (!identical(widget.video, old.video)) {
       _teardown();
+      _session.dispose();
+      _interaction?.dispose();
       _interaction = null;
       _rejected = false;
-      _position.value = Duration.zero;
-      _total.value = Duration.zero;
+      _session = _makeSession();
       if (widget.isActive) _prepare();
     } else if (widget.isActive != old.isActive) {
       if (widget.isActive) {
@@ -117,11 +108,12 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    _iconTimer?.cancel();
+    _videoAccount.removeListener(_restart);
     _backgroundModeSub.cancel();
-    _heartTimer?.cancel();
-    _heartCtrl.dispose();
     _teardown();
+    _session.dispose();
+    _interaction?.dispose();
+    _hints.dispose();
     _position.dispose();
     _total.dispose();
     super.dispose();
@@ -129,268 +121,121 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
 
   bool _scrubbing = false;
   void _teardown() {
+    _navigation.cancel();
     _scrubbing = false;
-    for (final s in _subs) {
-      try {
-        s.cancel();
-      } catch (_) {}
-    }
-    _subs.clear();
-    _danmaku?.detachShorts();
-    _danmaku = null;
-    _videoController = null;
-    final p = _player;
-    _player = null;
-    try {
-      p?.dispose();
-    } catch (_) {}
-    _isPlaying = true;
-    _fast = false;
+    _frame?.dispose();
+    _frame = null;
+    _session.pause();
+    _interaction?.pause();
+    _hints.reset();
+    _stage = null;
+    _position.value = Duration.zero;
+    _total.value = Duration.zero;
   }
 
-  void _reject(String reason) {
-    if (_rejected) return;
-    _rejected = true;
+  void _restart() {
+    if (!mounted || !widget.isActive || _rejected) return;
     _teardown();
-    widget.onReject(widget.video.bvid, reason: reason);
+    _prepare();
   }
 
-  // ───────────────────────── 播放 ─────────────────────────
+  void _prepare() {
+    if (!widget.isActive || _rejected) return;
+    _frame ??= FirstFrame();
+    _session.activate();
+  }
 
-  Future<void> _prepare() async {
-    if (_preparing || _player != null || _rejected) return;
-    _preparing = true;
-    _failed = false;
-    if (mounted) setState(() => _status = tr('shorts.details'));
-
-    try {
-      // 读取视频信息补齐互动数据，尺寸信息不参与 Shorts 筛选。
-      final intro = await VideoHttp.videoIntro(bvid: widget.video.bvid);
-      if (!mounted || !widget.isActive) return;
-      final detail = switch (intro) {
-        Success(:final response) => response,
-        _ => null,
-      };
+  ClipPlayback<ClipOutput> _makeSession() => ClipPlayback(
+    video: widget.video,
+    intro: ClipStreams.intro,
+    tv: ClipStreams.tv,
+    dash: ClipStreams.dash,
+    open: (media, load) => ClipOutput.open(
+      media,
+      load,
+      muted: () => _muted,
+      position: (value) {
+        if (!_scrubbing && mounted && load.current) _position.value = value;
+      },
+    ),
+    release: (output) => output.close(),
+    onStage: _onStage,
+    onDetail: (detail) {
       if (detail != null) _it.applyDetail(detail);
-      // 互动状态与播放并行，不阻塞起播
       _it.loadRelation();
-
-      final cid = detail?.cid ?? widget.video.cid;
-      if (cid == null) {
-        _reject(tr('pages.shorts.item.reject_1e9b568a'));
-        return;
-      }
-      final secs = detail?.duration ?? widget.video.duration;
-      if (secs > 0) _total.value = Duration(seconds: secs);
-
-      if (!mounted) return;
-      setState(() => _status = tr('shorts.stream'));
-
-      // ② 优先 /x/tv/playurl（durl 带音频 mp4 直链），
-      //    回退 wbi/playurl 的 dash（用 edl:// 合并音视频轨）
-      final source = await _fetchTvSource(cid) ?? await _fetchDashSource(cid);
-      if (!mounted || !widget.isActive) return;
-      if (source == null) {
-        _reject(tr('pages.shorts.item.reject_83a74e23'));
-        return;
-      }
-
-      // ③ 真播放
-      final player = await Player.create();
-      final controller = await VideoController.create(player);
-      if (!mounted || !widget.isActive || _rejected) {
-        try {
-          player.dispose();
-        } catch (_) {}
-        return;
-      }
-      _player = player;
-      _videoController = controller;
-      player.setMediaHeader(
-        userAgent: BrowserUa.pc,
-        referer: HttpString.baseUrl,
+    },
+    onReject: (why) {
+      if (_rejected) return;
+      _rejected = true;
+      _teardown();
+      widget.onReject(
+        widget.video.bvid,
+        reason: switch (why) {
+          ClipRejection.missingPart => tr('pages.shorts.item.reject_1e9b568a'),
+          ClipRejection.missingStream => tr(
+            'pages.shorts.item.reject_83a74e23',
+          ),
+        },
       );
-      if (_muted) await player.setVolume(0);
-      await player.openMedia(playbackMedia(source));
-      if (_player != player || !mounted) return;
-      try {
-        await player.play();
-      } catch (_) {}
-      if (_player != player || !mounted) return;
-      _isPlaying = true;
+    },
+  );
 
-      final dm = _danmaku = PlPlayerController.forShorts(
-        player,
-        cid,
-        _total.value > Duration.zero ? _total.value : player.state.duration,
-      );
-      _subs.add(player.stream.playing.listen(dm.syncShortsPlaying));
-      _subs.add(
-        player.stream.position.listen((d) {
-          if (!_scrubbing) _position.value = d;
-          dm.syncShortsPosition(d);
-        }),
-      );
-      _subs.add(
-        player.stream.completed.listen((done) {
-          if (!done || _rejected || !widget.isActive) return;
-          final now = DateTime.now().millisecondsSinceEpoch;
-          if (now - _lastLoopAt < 1000) return;
-          _lastLoopAt = now;
-          try {
-            dm.resetDanmakuClock();
-            player
-              ..seekMedia(Duration.zero)
-              ..play();
-          } catch (_) {}
-        }),
-      );
-      if (_total.value.inMilliseconds <= 0 &&
-          player.state.duration.inMilliseconds > 0) {
-        _total.value = player.state.duration;
-      }
-      if (mounted) setState(() => _status = '');
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _failed = true;
-          _status = tr('shorts.failed', [e]);
-        });
-      }
-    } finally {
-      _preparing = false;
+  void _onStage(ClipStage stage) {
+    if (!mounted) return;
+    if (stage == ClipStage.playing) {
+      final output = _output!;
+      _total.value = output.duration;
+      _frame?.attach(output.screen, () => identical(_output, output));
+    } else if (stage == ClipStage.failed) {
+      _frame?.fail();
+      _frame?.dispose();
+      _frame = null;
     }
-  }
-
-  Future<MediaTracks?> _fetchTvSource(int cid) async {
-    try {
-      final res = await VideoHttp.tvPlayUrl(
-        cid: cid,
-        objectId: widget.video.aid,
-        playurlType: 1,
-        qn: 64,
-      );
-      return switch (res) {
-        Success(:final response) => _pickSource(response),
-        _ => null,
-      };
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<MediaTracks?> _fetchDashSource(int cid) async {
-    try {
-      final res = await VideoHttp.videoUrl(
-        bvid: widget.video.bvid,
-        cid: cid,
-        qn: 64,
-        tryLook: false,
-        videoType: VideoType.ugc,
-      );
-      return switch (res) {
-        Success(:final response) => _pickSource(response),
-        _ => null,
-      };
-    } catch (_) {
-      return null;
-    }
-  }
-
-  MediaTracks? _pickSource(PlayUrlModel data) {
-    final durl = data.durl;
-    if (durl != null && durl.isNotEmpty) {
-      final urls = durl.first.playUrls;
-      if (urls.isNotEmpty) {
-        return (video: VideoUtils.getCdnUrl(urls), audio: null);
-      }
-    }
-    final videos = data.dash?.video;
-    if (videos != null && videos.isNotEmpty) {
-      final vUrls = videos.first.playUrls;
-      if (vUrls.isEmpty) return null;
-      String? audio;
-      final audios = data.dash?.audio;
-      if (audios != null && audios.isNotEmpty) {
-        final aUrls = audios.first.playUrls;
-        if (aUrls.isNotEmpty) audio = VideoUtils.getCdnUrl(aUrls);
-      }
-      return (video: VideoUtils.getCdnUrl(vUrls), audio: audio);
-    }
-    return null;
+    setState(() => _stage = stage);
   }
 
   // ───────────────────────── 手势 ─────────────────────────
 
   void _togglePlay() {
-    final player = _player;
-    if (player == null) return;
-    _isPlaying = !_isPlaying;
-    try {
-      if (_isPlaying) {
-        player.play();
-      } else {
-        player.pause();
-      }
-    } catch (_) {}
-    setState(() => _showPlayIcon = true);
-    _iconTimer?.cancel();
-    _iconTimer = Timer(const Duration(milliseconds: 650), () {
-      if (mounted) setState(() => _showPlayIcon = false);
-    });
+    final output = _output;
+    if (output == null) return;
+    output.setPlaying(_hints.toggle());
   }
 
   void _onDoubleTapDown(TapDownDetails d) => _heartAt = d.localPosition;
 
   void _onDoubleTap() {
     _it.likeIfNeeded();
-    setState(() => _showHeart = true);
-    _heartTimer?.cancel();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _heartCtrl.value = 1;
-    } else {
-      _heartCtrl.forward(from: 0);
-    }
-    _heartTimer = Timer(const Duration(milliseconds: 780), () {
-      if (mounted) setState(() => _showHeart = false);
-    });
+    _hints.like(_heartAt);
   }
 
-  void _setFast(bool v) {
-    if (_fast == v) return;
-    _fast = v;
-    try {
-      _player?.setRate(v ? 2.0 : 1.0);
-      _danmaku?.syncDanmakuSpeed(v ? 2.0 : 1.0);
-    } catch (_) {}
-    if (mounted) setState(() {});
+  void _setFast(bool value) {
+    if (_output == null || _hints.fast == value) return;
+    _hints.speed(value);
+    _output!.setFast(value);
   }
 
   void _toggleMute() {
     _muted = !_muted;
-    try {
-      _player?.setVolume(_muted ? 0 : 100);
-    } catch (_) {}
+    _output?.setMuted(_muted);
     if (mounted) setState(() {});
   }
 
   void _seekTo(double factor, double width) {
-    final player = _player;
-    if (player == null || width <= 0) return;
+    final output = _output;
+    if (output == null || width <= 0) return;
     final total = _total.value;
     if (total.inMilliseconds <= 0) return;
     final ms = (total.inMilliseconds * factor.clamp(0.0, 1.0)).toInt();
     _position.value = Duration(milliseconds: ms);
     if (_scrubbing) return;
-    try {
-      _danmaku?.resetDanmakuClock();
-      player.seekMedia(Duration(milliseconds: ms));
-    } catch (_) {}
+    output.seek(_position.value);
   }
 
   // ───────────────────────── 面板 / 跳转 ─────────────────────────
 
   Future<void> _openDetail() async {
+    final current = _navigation.begin();
     var cid = widget.video.cid ?? _it.meta.cid;
     if (cid == null) {
       final res = await VideoHttp.videoIntro(bvid: widget.video.bvid);
@@ -399,7 +244,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         _ => null,
       };
     }
-    if (!mounted) return;
+    if (!mounted || !current() || !widget.controller.owns(widget.video)) return;
     if (cid == null) {
       SmartDialog.showToast(tr('pages.shorts.item.showtoast_ffecb428'));
       return;
@@ -463,7 +308,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final vc = _videoController;
+    final vc = _output?.screen;
     final cover = widget.video.cover.isNotEmpty
         ? widget.video.cover
         : _interaction?.meta.detail?.pic ?? '';
@@ -504,7 +349,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                 child: SimpleVideo(controller: vc, fill: Colors.black),
               ),
             ),
-          if (_danmaku case final dm?)
+          if (_output?.comments case final dm?)
             IgnorePointer(
               child: LayoutBuilder(
                 builder: (_, constraints) => PlDanmaku(
@@ -549,107 +394,10 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
             ),
           ),
           // 双击爱心
-          if (_showHeart)
-            Positioned(
-              left: _heartAt.dx - 55,
-              top: _heartAt.dy - 55,
-              child: IgnorePointer(
-                child: MediaQuery.disableAnimationsOf(context)
-                    ? const Icon(
-                        Icons.favorite,
-                        size: 110,
-                        color: Colors.redAccent,
-                      )
-                    : ScaleTransition(
-                        scale: Tween<double>(begin: 0.2, end: 1.25).animate(
-                          CurvedAnimation(
-                            parent: _heartCtrl,
-                            curve: Curves.elasticOut,
-                          ),
-                        ),
-                        child: FadeTransition(
-                          opacity: CurvedAnimation(
-                            parent: _heartCtrl,
-                            curve: Curves.easeOut,
-                          ),
-                          child: const Icon(
-                            Icons.favorite,
-                            size: 110,
-                            color: Colors.redAccent,
-                          ),
-                        ),
-                      ),
-              ),
-            ),
-          // 暂停 / 播放 图标反馈
-          if (_showPlayIcon)
-            Center(
-              child: IgnorePointer(
-                child: Icon(
-                  _isPlaying ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                  size: 72,
-                  color: Colors.white70,
-                ),
-              ),
-            ),
-          // 2x 提示
-          if (_fast)
-            Positioned(
-              top: 76,
-              left: 0,
-              right: 0,
-              child: IgnorePointer(
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black54,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      tr('pages.shorts.item.text_1ed4ce50'),
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          // 状态 / 错误
-          if (_status.isNotEmpty)
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (!_failed)
-                    const SizedBox(
-                      width: 28,
-                      height: 28,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  const SizedBox(height: 10),
-                  Text(
-                    _status,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                    textAlign: TextAlign.center,
-                  ),
-                  if (_failed)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: TextButton(
-                        onPressed: () {
-                          _teardown();
-                          _failed = false;
-                          _prepare();
-                        },
-                        child: Text(tr('pages.shorts.item.text_b8784c8d')),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+          if (widget.isActive) ...[
+            ClipFeedback(hints: _hints),
+            ClipStatus(stage: _stage, retry: _restart),
+          ],
           // 顶部：静音
           Positioned(
             top: 0,
@@ -890,7 +638,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   void _cancelScrub() {
     if (!_scrubbing) return;
     _scrubbing = false;
-    _position.value = _player?.state.position ?? Duration.zero;
+    _position.value = _output?.player.state.position ?? Duration.zero;
   }
 
   Widget _progressBar() {
@@ -903,7 +651,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
             excludeFromSemantics: true,
             behavior: HitTestBehavior.opaque,
             onHorizontalDragStart: (d) {
-              if (_player == null || _total.value <= Duration.zero) return;
+              if (_output == null || _total.value <= Duration.zero) return;
               _scrubbing = true;
               _seekTo(d.localPosition.dx / width, width);
             },
@@ -911,8 +659,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
             onHorizontalDragEnd: (_) {
               if (!_scrubbing) return;
               _scrubbing = false;
-              _danmaku?.resetDanmakuClock();
-              _player?.seekMedia(_position.value);
+              _output?.seek(_position.value);
             },
             onHorizontalDragUpdate: (d) {
               if (_scrubbing) _seekTo(d.localPosition.dx / width, width);

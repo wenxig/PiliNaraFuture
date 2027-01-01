@@ -5138,7 +5138,7 @@
   "share.view": "view",
   "share.watch": "watch",
   "shorts.details": "Loading video details…",
-  "shorts.failed": "Playback failed: {0}",
+  "shorts.failed": "Playback failed. Try again.",
   "shorts.preparing": "Getting ready…",
   "shorts.stream": "Connecting to stream…",
   "speech.catalogFailed": "Couldn’t load voices. Retry or enter one manually.",

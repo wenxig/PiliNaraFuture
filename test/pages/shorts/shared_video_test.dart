@@ -7,10 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/presentation/video.dart';
+import 'package:pilinarafuture/features/shorts/presentation/interaction.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
-import 'package:pilinarafuture/pages/shorts/interaction.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
@@ -178,6 +178,7 @@ void main() {
     expect(replies.sourceId, video.bvid);
     expect(replies.mentionItem, isNull);
     final actions = ShortsInteraction(video);
+    addTearDown(actions.dispose);
     expect(actions.getFavRidType, (video.aid, 2));
     actions
       ..setReplyCount(5)

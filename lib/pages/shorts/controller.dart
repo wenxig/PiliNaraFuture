@@ -151,6 +151,14 @@ class ShortsController extends ViewModel {
     }
   }
 
+  bool owns(ShortsVideo video) {
+    final index = activeIndex.peek();
+    return !disposed &&
+        index >= 0 &&
+        index < items.length &&
+        identical(items[index], video);
+  }
+
   bool reject(ShortsVideo video) {
     if (disposed) return false;
     final idx = items.indexWhere((item) => identical(item, video));

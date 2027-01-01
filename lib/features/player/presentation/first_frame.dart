@@ -1,8 +1,11 @@
-import 'package:pilinarafuture/observability/performance.dart';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 
 class FirstFrameCover extends StatelessWidget {
   const FirstFrameCover({super.key, required this.frame, required this.child});
@@ -37,6 +40,26 @@ class FirstFrame extends ValueNotifier<bool> {
   VoidCallback? _detach;
   int _revision = 0;
 
+  void attach(VideoController output, bool Function() current) {
+    watch(
+      rendered: output.waitUntilFirstFrameRendered,
+      output: Listenable.merge([output.id, output.rect]),
+      sizes: output.player.stream.size,
+      hasPicture: () {
+        if (!current()) return false;
+        if (kIsWeb) return true;
+        final rect = output.rect.value;
+        final state = output.player.state;
+        return output.id.value != null &&
+            rect != null &&
+            rect.width > 1 &&
+            rect.height > 1 &&
+            state.width > 0 &&
+            state.height > 0;
+      },
+    );
+  }
+
   void watch({
     required Future<void> rendered,
     required Listenable output,
@@ -46,22 +69,27 @@ class FirstFrame extends ValueNotifier<bool> {
     if (value) return;
     _stop();
     final revision = _revision;
-    rendered.then((_) {
-      if (_revision != revision) return;
-      void check() {
-        if (_revision == revision && hasPicture()) {
-          _finish(Outcome.success);
+    rendered.then(
+      (_) {
+        if (_revision != revision) return;
+        void check() {
+          if (_revision == revision && hasPicture()) {
+            _finish(Outcome.success);
+          }
         }
-      }
 
-      output.addListener(check);
-      final subscription = sizes.listen((_) => check());
-      _detach = () {
-        output.removeListener(check);
-        subscription.cancel();
-      };
-      check();
-    });
+        output.addListener(check);
+        final subscription = sizes.listen((_) => check());
+        _detach = () {
+          output.removeListener(check);
+          subscription.cancel();
+        };
+        check();
+      },
+      onError: (Object error, StackTrace stack) {
+        if (_revision == revision) _finish(Outcome.failed);
+      },
+    );
   }
 
   void _stop() {
@@ -70,6 +98,7 @@ class FirstFrame extends ValueNotifier<bool> {
     _detach = null;
   }
 
+  void fail() => _finish(Outcome.failed);
   void finish() => _finish(Outcome.cancelled);
 
   void _finish(Outcome outcome) {

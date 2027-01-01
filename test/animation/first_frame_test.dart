@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/pages/video/first_frame.dart';
+
+import 'package:pilinarafuture/features/player/presentation/first_frame.dart';
 
 void main() {
   for (final reduced in [false, true]) {

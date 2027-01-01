@@ -36,6 +36,7 @@ abstract final class VideoHttp {
   // 视频流
   @pragma('vm:notify-debugger-on-exception')
   static Future<LoadingState<PlayUrlModel>> videoUrl({
+    CancelToken? cancelToken,
     int? avid,
     String? bvid,
     required int cid,
@@ -107,6 +108,7 @@ abstract final class VideoHttp {
     try {
       final res = await biliHttp.get(
         fallback ? videoType.fallbackApi : videoType.api,
+        cancelToken: cancelToken,
         queryParameters: params,
       );
 
@@ -135,6 +137,7 @@ abstract final class VideoHttp {
               return await playbackError(6002003, '当前地区无法播放该番剧');
             } else if (result['arc']?['is_drm'] == true) {
               return await videoUrl(
+                cancelToken: cancelToken,
                 avid: avid,
                 bvid: bvid,
                 cid: cid,
@@ -171,6 +174,7 @@ abstract final class VideoHttp {
         return Success(data);
       } else if (epid != null && videoType == .ugc) {
         return await videoUrl(
+          cancelToken: cancelToken,
           avid: avid,
           bvid: bvid,
           cid: cid,
@@ -203,20 +207,24 @@ abstract final class VideoHttp {
 
   // 视频信息 标题、简介
   static Future<LoadingState<VideoDetailData>> videoIntro({
+    CancelToken? cancelToken,
     required String bvid,
   }) async {
     final res = await biliHttp.get(
       Api.videoIntro,
+      cancelToken: cancelToken,
       queryParameters: await WbiSign.makSign({'bvid': bvid}),
     );
     return res.payload(VideoDetailData.fromJson);
   }
 
   static Future<LoadingState<VideoRelation>> videoRelation({
+    CancelToken? cancelToken,
     required String bvid,
   }) async {
     final res = await biliHttp.get(
       Api.videoRelation,
+      cancelToken: cancelToken,
       queryParameters: {'aid': IdUtils.bv2av(bvid), 'bvid': bvid},
     );
     return res.payload(VideoRelation.fromJson);
@@ -656,6 +664,7 @@ abstract final class VideoHttp {
   }
 
   static Future<LoadingState<PlayUrlModel>> tvPlayUrl({
+    CancelToken? cancelToken,
     required int cid,
     required int objectId, // aid, epid
     required int playurlType, // ugc 1, pgc 2
@@ -677,7 +686,11 @@ abstract final class VideoHttp {
       'qn': qn ?? 80,
     };
     AppSign.appSign(params);
-    final res = await biliHttp.get(Api.tvPlayUrl, queryParameters: params);
+    final res = await biliHttp.get(
+      Api.tvPlayUrl,
+      queryParameters: params,
+      cancelToken: cancelToken,
+    );
     return res.payload(PlayUrlModel.fromJson);
   }
 

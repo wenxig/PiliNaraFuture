@@ -5138,7 +5138,7 @@
   "share.view": "查看",
   "share.watch": "观看",
   "shorts.details": "加载视频信息…",
-  "shorts.failed": "播放失败：{0}",
+  "shorts.failed": "播放失败，请重试。",
   "shorts.preparing": "准备中…",
   "shorts.stream": "取流中…",
   "speech.catalogFailed": "音色目录获取失败，可重试或手动填写",

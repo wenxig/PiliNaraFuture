@@ -6,7 +6,7 @@ import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show Options;
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
     show ExtendedNestedScrollViewState;
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +23,7 @@ import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/audio/presentation/navigation.dart';
 import 'package:pilinarafuture/features/chat/application/playback.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/first_frame.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/features/segments/application/drafts.dart';
@@ -72,7 +73,6 @@ import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/end_screen_state.dart';
-import 'package:pilinarafuture/pages/video/first_frame.dart';
 import 'package:pilinarafuture/pages/video/medialist/view.dart';
 import 'package:pilinarafuture/pages/video/note/view.dart';
 import 'package:pilinarafuture/pages/video/post_panel/view.dart';
@@ -1016,23 +1016,7 @@ class VideoDetailController extends ViewModel
         videoState.value = true;
         final output = plPlayerController.videoController;
         if (output != null && !firstFrame.value) {
-          firstFrame.watch(
-            rendered: output.waitUntilFirstFrameRendered,
-            output: Listenable.merge([output.id, output.rect]),
-            sizes: output.player.stream.size,
-            hasPicture: () {
-              if (!current()) return false;
-              if (kIsWeb) return true;
-              final rect = output.rect.value;
-              final state = output.player.state;
-              return output.id.value != null &&
-                  rect != null &&
-                  rect.width > 1 &&
-                  rect.height > 1 &&
-                  state.width > 0 &&
-                  state.height > 0;
-            },
-          );
+          firstFrame.attach(output, current);
         }
         unawaited(_subtitleSession.restore());
       },

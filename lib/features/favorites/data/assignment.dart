@@ -9,9 +9,12 @@ final class ResourceFolders implements AssignmentSource {
   final Object rid;
   final int type;
   final _owner = activeAccounts.main;
+  final _revision = activeAccounts.mainRevision.value;
 
   @override
-  bool get current => identical(activeAccounts.main, _owner);
+  bool get current =>
+      _revision == activeAccounts.mainRevision.value &&
+      identical(activeAccounts.main, _owner);
 
   @override
   Future<LoadingState<List<FavFolderInfo>>> folders() async {
