@@ -19,6 +19,57 @@ import 'package:pilinarafuture/services/danmaku/archive.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 
 void main() {
+  test('删除含多个弹幕包的任务会等待事务并保留同 ID 的其他分 P', () async {
+    final temp = Directory.systemTemp.createTempSync();
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final store = DanmakuArchive('${temp.path}/packs.sqlite');
+    final queue = DanmakuDownloadQueue(
+      store,
+      isLoggedIn: () => true,
+      fetch: (_) => fail('no fetch'),
+    );
+    for (final cid in [1, 2]) {
+      store.enqueue(cid, 'title', 'part', queue.today);
+      for (final url in ['a', 'b']) {
+        store.db.execute('INSERT INTO packs(cid,url) VALUES(?,?)', [cid, url]);
+        store.ingest(cid, [
+          DanmakuElem(idStr: 's', mode: 7, content: '[0,0,1,65,"text"]'),
+        ], pack: url);
+      }
+    }
+    await Future.wait([queue.remove(1), queue.close()]);
+    final check = DanmakuArchive(store.path);
+    addTearDown(check.db.close);
+    for (final table in [
+      'tasks',
+      'items',
+      'pack_items',
+      'packs',
+      'long_cues',
+    ]) {
+      final rows = check.db.select('SELECT cid FROM $table');
+      expect(rows, hasLength(table.contains('pack') ? 2 : 1));
+      expect(rows.every((row) => row['cid'] == 2), true);
+    }
+    expect(check.db.select('PRAGMA foreign_key_check'), isEmpty);
+  });
+
+  test('归档删除异常会回滚包关系和原始弹幕', () async {
+    final store = DanmakuArchive(':memory:');
+    addTearDown(store.db.close);
+    store
+      ..enqueue(7, 'a', 'b', '2026-03-01')
+      ..ingest(7, [DanmakuElem(idStr: 'd')], pack: 'p')
+      ..db.execute(
+        "CREATE TRIGGER test_stop BEFORE DELETE ON tasks BEGIN SELECT RAISE(ABORT,'stop'); END",
+      );
+    await expectLater(store.remove(7), throwsA(anything));
+    expect(store.db.select('SELECT id FROM pack_items').single['id'], 'd');
+    expect(store.window(7, 0, 1).single.idStr, 'd');
+    store.db.execute('DROP TRIGGER test_stop');
+    await store.remove(7);
+    expect(store.window(7, 0, 1), isEmpty);
+  });
   test('退出会唤醒限流等待并保留服务端要求的恢复时间', () async {
     final temp = Directory.systemTemp.createTempSync();
     addTearDown(() => temp.deleteSync(recursive: true));

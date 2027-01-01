@@ -99,6 +99,27 @@ class DanmakuArchive {
   // the foreground connection. Only the queue may dispatch writes.
   bool get _sharedFile => !kIsWeb && path.isNotEmpty && path != ':memory:';
 
+  Future<void> remove(int cid) {
+    final source = path;
+    return appPerformance.measure(Operation.archiveWrite, () async {
+      if (!_sharedFile) {
+        _remove(cid);
+        return;
+      }
+      await _removeArchive(source, cid);
+    });
+  }
+
+  void _remove(int cid) {
+    transaction(() {
+      // The composite key is (cid,url,id). A cascade from every single item
+      // would scan all remaining URLs for that cid for each deleted id.
+      db
+        ..execute('DELETE FROM pack_items WHERE cid=?', [cid])
+        ..execute('DELETE FROM tasks WHERE cid=?', [cid]);
+    });
+  }
+
   Future<int> saveSnapshot(
     int cid,
     List<int> bytes, {
@@ -294,6 +315,15 @@ class DanmakuArchive {
 }
 
 // Separate entry points keep Isolate.run's closure context small and sendable.
+Future<void> _removeArchive(String source, int cid) => Isolate.run(() {
+  final worker = DanmakuArchive._worker(source);
+  try {
+    worker._remove(cid);
+  } finally {
+    worker.db.close();
+  }
+}, debugName: 'danmaku-remove');
+
 Future<List<DanmakuElem>> _readWindow(
   String source,
   int cid,

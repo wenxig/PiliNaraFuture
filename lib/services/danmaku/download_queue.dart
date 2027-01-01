@@ -46,7 +46,10 @@ class DanmakuDownloadQueue extends ChangeNotifier {
       archive.db.select('SELECT * FROM tasks ORDER BY title,part,cid');
   String get today => beijingDate(now());
 
-  Future<void> _edit(void Function() change, {bool run = true}) async {
+  Future<void> _edit(
+    FutureOr<void> Function() change, {
+    bool run = true,
+  }) async {
     if (_closing != null) return;
     await _writes.synchronized(change);
     if (_closing != null) return;
@@ -94,11 +97,18 @@ class DanmakuDownloadQueue extends ChangeNotifier {
 
   Future<void> update(int cid) => _edit(() => archive.update(cid, today));
 
+  int? _removing;
   Future<void> remove(int cid) {
     if (activeCid == cid) _epoch++;
-    return _edit(() {
-      archive.db.execute('DELETE FROM tasks WHERE cid=?', [cid]);
-      if (_closing == null) _refreshArchive(cid);
+    return _edit(() async {
+      if (activeCid == cid) _epoch++;
+      _removing = cid;
+      try {
+        await archive.remove(cid);
+        if (_closing == null) _refreshArchive(cid);
+      } finally {
+        _removing = null;
+      }
     }, run: false);
   }
 
@@ -158,6 +168,11 @@ class DanmakuDownloadQueue extends ChangeNotifier {
         }
         final task = tasks.first;
         final cid = task['cid'] as int;
+        // A WAL reader can still see the task during the delete transaction.
+        if (cid == _removing) {
+          await _writes.synchronized(() {});
+          continue;
+        }
         final epoch = _epoch;
         final owner = accountRevision?.call();
         bool current() => epoch == _epoch && owner == accountRevision?.call();
