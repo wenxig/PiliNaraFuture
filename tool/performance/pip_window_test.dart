@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/pip_window.dart';
+import 'package:pilinarafuture/features/player/presentation/window_geometry.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
@@ -122,6 +123,13 @@ void main() {
       await runFrames();
       expect(attached, isTrue);
       counts.record('restore');
+      for (final phase in ['enter', 'resize', 'drag', 'restore']) {
+        final expected = phase == 'enter' || phase == 'resize' ? 1 : 0;
+        expect(counts.phases[phase], {
+          'builds': expected,
+          'layouts': expected,
+        }, reason: phase);
+      }
       debugPrint(
         'PNF_PIP ${jsonEncode({'intervalUs': interval, 'framesPerPhase': steps, 'counts': counts.phases})}',
       );

@@ -94,3 +94,9 @@ dart tool/performance/compare.dart build/measure/before.json build/measure/after
 | 16,384 | 34.4000 | 26.5890 |
 
 每条消息按包头长度定位，递归深度不再随消息条数增长。压缩数据另有 zlib、Brotli、扩展包头和损坏同批消息的功能测试。极端大包仍可能超出单帧预算。
+
+## 应用内小窗的布局开销
+
+执行 `./tool/test.sh --no-pub tool/performance/pip_window_test.dart -r expanded`。以 412 × 915 逻辑像素、DPR 1 运行真实小窗，视频构建函数和探针渲染对象分别计数。收起、24 次拖动增量、双击放大和恢复，每个阶段额外推进约 500 ms 的模拟帧。对相同手势分别使用 16,667 和 8,333 微秒的帧间隔。
+
+[原始次数](performance/pip-window.json)记录基线 `84f22f2b2` 和重构后的结果。两组中收起各需一次构建与布局，双击缩放结束时各一次，拖动和恢复均未再次构建或布局视频子树。外层控件和几何变换仍需更新。测试不解码视频或播放声音，不能据此推算设备帧率或 GPU 耗时。

@@ -1,0 +1,103 @@
+{
+  "benchmark": "tool/performance/pip_window_test.dart",
+  "baseline": "84f22f2b2",
+  "mode": "flutter widget test",
+  "flutter": "3.50.2",
+  "screen": [
+    412,
+    915
+  ],
+  "unit": "count",
+  "before": [
+    {
+      "intervalUs": 16667,
+      "framesPerPhase": 30,
+      "counts": {
+        "enter": {
+          "builds": 19,
+          "layouts": 30
+        },
+        "drag": {
+          "builds": 25,
+          "layouts": 3
+        },
+        "resize": {
+          "builds": 1,
+          "layouts": 15
+        },
+        "restore": {
+          "builds": 19,
+          "layouts": 29
+        }
+      }
+    },
+    {
+      "intervalUs": 8333,
+      "framesPerPhase": 60,
+      "counts": {
+        "enter": {
+          "builds": 38,
+          "layouts": 60
+        },
+        "drag": {
+          "builds": 25,
+          "layouts": 8
+        },
+        "resize": {
+          "builds": 1,
+          "layouts": 31
+        },
+        "restore": {
+          "builds": 38,
+          "layouts": 59
+        }
+      }
+    }
+  ],
+  "after": [
+    {
+      "intervalUs": 16667,
+      "framesPerPhase": 30,
+      "counts": {
+        "enter": {
+          "builds": 1,
+          "layouts": 1
+        },
+        "drag": {
+          "builds": 0,
+          "layouts": 0
+        },
+        "resize": {
+          "builds": 1,
+          "layouts": 1
+        },
+        "restore": {
+          "builds": 0,
+          "layouts": 0
+        }
+      }
+    },
+    {
+      "intervalUs": 8333,
+      "framesPerPhase": 60,
+      "counts": {
+        "enter": {
+          "builds": 1,
+          "layouts": 1
+        },
+        "drag": {
+          "builds": 0,
+          "layouts": 0
+        },
+        "resize": {
+          "builds": 1,
+          "layouts": 1
+        },
+        "restore": {
+          "builds": 0,
+          "layouts": 0
+        }
+      }
+    }
+  ]
+}
