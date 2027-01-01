@@ -24,7 +24,7 @@ import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
-import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/sheet_grip.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
@@ -406,23 +406,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
             alignment: Alignment.bottomCenter,
             child: Column(
               children: [
-                InkWell(
-                  onTap: () => finishRoute(context),
-                  borderRadius: Style.bottomSheetRadius,
-                  child: SizedBox(
-                    height: 35,
-                    child: Center(
-                      child: Container(
-                        width: 32,
-                        height: 3,
-                        decoration: BoxDecoration(
-                          color: colorScheme.outline,
-                          borderRadius: const .all(.circular(3)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                const SheetGrip(),
                 Expanded(
                   child: Material(type: .transparency, child: child),
                 ),
@@ -469,23 +453,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            InkWell(
-              onTap: () => finishRoute(context),
-              borderRadius: Style.bottomSheetRadius,
-              child: SizedBox(
-                height: 35,
-                child: Center(
-                  child: Container(
-                    width: 32,
-                    height: 3,
-                    decoration: BoxDecoration(
-                      color: colorScheme.outline,
-                      borderRadius: const BorderRadius.all(Radius.circular(3)),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            const SheetGrip(),
             Padding(
               padding: EdgeInsets.only(
                 top: 12,
@@ -619,25 +587,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              InkWell(
-                onTap: () => finishRoute(context),
-                borderRadius: Style.bottomSheetRadius,
-                child: SizedBox(
-                  height: 35,
-                  child: Center(
-                    child: Container(
-                      width: 32,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: colorScheme.outline,
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(3),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              const SheetGrip(),
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.warning_amber_rounded, size: 20),

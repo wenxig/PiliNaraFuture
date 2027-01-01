@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/sheet_grip.dart';
 
 /// Describe the visible actions, then let the originating page handle the
 /// result. No action runs in the context of an outgoing bottom sheet.
@@ -30,26 +31,7 @@ Future<T?> chooseAction<T extends Object>(
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        InkWell(
-          onTap: () => finishRoute(sheet),
-          child: Semantics(
-            label: MaterialLocalizations.of(sheet).closeButtonLabel,
-            button: true,
-            child: SizedBox(
-              height: 35,
-              width: double.infinity,
-              child: Center(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.outline,
-                    borderRadius: const .all(.circular(3)),
-                  ),
-                  child: const SizedBox(width: 32, height: 3),
-                ),
-              ),
-            ),
-          ),
-        ),
+        const SheetGrip(),
         Flexible(
           child: SingleChildScrollView(
             padding: EdgeInsets.only(

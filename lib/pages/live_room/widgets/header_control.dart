@@ -13,7 +13,7 @@ import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
-import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/sheet_grip.dart';
 import 'package:pilinarafuture/features/player/presentation/control_button.dart';
 import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -464,23 +464,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
             final currStyle = TextStyle(fontSize: 14, color: secondary);
             return Column(
               children: [
-                InkWell(
-                  onTap: () => finishRoute(context),
-                  borderRadius: Style.bottomSheetRadius,
-                  child: SizedBox(
-                    height: 35,
-                    child: Center(
-                      child: Container(
-                        width: 32,
-                        height: 3,
-                        decoration: BoxDecoration(
-                          color: colorScheme.outline,
-                          borderRadius: const .all(.circular(1.5)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                const SheetGrip(),
                 Expanded(
                   child: ListView(
                     controller: scrollController,

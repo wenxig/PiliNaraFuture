@@ -16,7 +16,7 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
-import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/sheet_grip.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -296,23 +296,7 @@ class AuthorPanel extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              InkWell(
-                onTap: () => finishRoute(context1),
-                borderRadius: Style.bottomSheetRadius,
-                child: SizedBox(
-                  height: 35,
-                  child: Center(
-                    child: Container(
-                      width: 32,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.outline,
-                        borderRadius: const .all(.circular(1.5)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              const SheetGrip(),
               if (bvid != null)
                 ListTile(
                   onTap: () {
