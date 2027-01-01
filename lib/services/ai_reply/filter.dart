@@ -5,19 +5,18 @@ import 'package:flutter/foundation.dart';
 
 import 'package:pilinarafuture/features/replies/data/avatar_model.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
+import 'package:pilinarafuture/features/replies/data/review_preferences.dart';
 import 'package:pilinarafuture/features/replies/data/worker.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
+import 'package:pilinarafuture/features/replies/domain/rules.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/services/ai_reply/prediction_queue.dart';
-import 'package:pilinarafuture/services/ai_reply/rules.dart';
 import 'package:pilinarafuture/services/ai_reply/text_input.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 
-export 'rules.dart' show ReplySample, Json;
+export 'package:pilinarafuture/models_new/reply/sample.dart'
+    show ReplySample, Json;
 
 class FilteredReply {
   const FilteredReply(this.sample, this.decision);
@@ -148,50 +147,20 @@ class ReplyFilter extends ChangeNotifier {
     });
   }
 
-  late ReviewPolicy _policy = ReviewPolicy.read(prefs.stored(K.aiReplyFilter));
+  late ReviewPolicy _policy = reviewPreferences.policy;
   ReviewPolicy get policy => _policy;
   Json get config => policy.values;
 
-  late ReplyRules _rules = ReplyRules();
-  final _subscriptions = <StreamSubscription<dynamic>>[];
-  static const _ruleSettings = {
-    SettingBoxKey.banWordForReply,
-    SettingBoxKey.banWordForReplyUpName,
-    SettingBoxKey.replyMinLevel,
-    SettingBoxKey.keepUpOwnerReply,
-    SettingBoxKey.keepUpTopReply,
-    SettingBoxKey.keepUpLikeReply,
-    SettingBoxKey.keepUpReplyReply,
-    SettingBoxKey.antiGoodsReply,
-    SettingBoxKey.blockAtOnlyReply,
-    SettingBoxKey.blockReplyAtCount,
-    SettingBoxKey.filterIntro,
-  };
+  ReplyRules? _currentRules;
+  ReplyRules get _rules => _currentRules ??= reviewPreferences.rules();
+  late final void Function() _stopWatching;
   ReplyFilter() {
-    void refreshRules(dynamic event) {
-      _rules = ReplyRules();
-      _invalidate();
-    }
-
-    _subscriptions.add(
-      prefs.changes.where(_ruleSettings.contains).listen(refreshRules),
-    );
-    _subscriptions.add(
-      localBoxes.localCache
-          .watch()
-          .where(
-            (e) => const {
-              LocalCacheKey.replyBlockedMids,
-              LocalCacheKey.whitelistMids,
-              LocalCacheKey.blackMids,
-            }.contains(e.key),
-          )
-          .listen(refreshRules),
-    );
-    _subscriptions.add(
-      prefs.watchStored(K.aiReplyFilter).listen((value) {
-        _apply(ReviewPolicy.read(value));
-      }),
+    _stopWatching = reviewPreferences.watch(
+      rulesChanged: () {
+        _currentRules = null;
+        _invalidate();
+      },
+      policyChanged: () => _apply(reviewPreferences.policy),
     );
     model.installed.addListener(_modelChanged);
   }
@@ -205,9 +174,7 @@ class ReplyFilter extends ChangeNotifier {
     unawaited(_avatarWorker.close());
     filteredChanges.dispose();
     logs.dispose();
-    for (final subscription in _subscriptions) {
-      unawaited(subscription.cancel());
-    }
+    _stopWatching();
     model.installed.removeListener(_modelChanged);
     model.dispose();
     super.dispose();
@@ -232,12 +199,12 @@ class ReplyFilter extends ChangeNotifier {
   }
 
   Future<void> _save(ReviewPolicy next) async {
-    final save = prefs.write(K.aiReplyFilter.to(next.values));
+    final save = reviewPreferences.write(next);
     _apply(next);
     try {
       await save;
     } catch (_) {
-      _apply(ReviewPolicy.read(prefs.stored(K.aiReplyFilter)));
+      _apply(reviewPreferences.policy);
       rethrow;
     }
   }

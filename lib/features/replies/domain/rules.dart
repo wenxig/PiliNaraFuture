@@ -1,7 +1,5 @@
 import 'package:pilinarafuture/domain/keyword_patterns.dart';
-import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/models_new/reply/sample.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 export 'package:pilinarafuture/models_new/reply/sample.dart';
 
@@ -26,21 +24,31 @@ enum ReplyRule {
 }
 
 /// 同一份设置供分页预筛与可见评论的最终判定使用。
-class ReplyRules {
-  final blocked = people.hiddenReplies;
-  final whitelist = people.allowed;
-  final blacklist = people.blocked;
-  final names = KeywordPatterns.compile(Pref.banWordForReplyUpName);
-  final keywords = KeywordPatterns.compile(Pref.banWordForReply);
-  final minLevel = Pref.replyMinLevel;
-  final keepOwner = Pref.keepUpOwnerReply,
-      keepPinned = Pref.keepUpTopReply,
-      keepLiked = Pref.keepUpLikeReply,
-      keepReplied = Pref.keepUpReplyReply;
-  final blockGoods = Pref.antiGoodsReply,
-      blockOnlyMentions = Pref.blockAtOnlyReply,
-      blockIntro = Pref.filterIntro;
-  final mentionLimit = Pref.blockReplyAtCount;
+final class ReplyRules {
+  const ReplyRules({
+    required this.blocked,
+    required this.whitelist,
+    required this.blacklist,
+    required this.names,
+    required this.keywords,
+    required this.minLevel,
+    required this.keepOwner,
+    required this.keepPinned,
+    required this.keepLiked,
+    required this.keepReplied,
+    required this.blockGoods,
+    required this.blockOnlyMentions,
+    required this.blockIntro,
+    required this.mentionLimit,
+  });
+
+  final Map<int, String> blocked, whitelist;
+  final Set<int> blacklist;
+  final List<RegExp> names, keywords;
+  final int minLevel;
+  final int? mentionLimit;
+  final bool keepOwner, keepPinned, keepLiked, keepReplied;
+  final bool blockGoods, blockOnlyMentions, blockIntro;
 
   ReplyRule? match(ReplySample r, {String? intro}) {
     final mid = int.tryParse(r.uid);
