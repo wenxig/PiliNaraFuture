@@ -6,6 +6,8 @@ final _safePath = RegExp(r'^[a-zA-Z0-9._/-]+$');
 /// The pinned Flutter runner starts a separate engine per suite but does not
 /// pass native asset mappings to those engines. Run real FFI suites with the
 /// regular runner first. This also runs build hooks on a fresh checkout.
+/// Disk-heavy storage tests can await hundreds of ordered native I/O events.
+/// Keep them off the shared lightweight runner's queue.
 List<List<String>> batches(List<String> paths) {
   final native = <String>[];
   final light = <String>[];
@@ -17,10 +19,11 @@ List<List<String>> batches(List<String> paths) {
     if (!_safePath.hasMatch(path) || !names.add(path.replaceAll(other, '_'))) {
       return [paths];
     }
-    final ffi =
+    final useStandard =
+        path.startsWith('test/storage/') ||
         path.startsWith('test/native/') ||
         path.startsWith('test/services/danmaku/');
-    (ffi ? native : light).add(path);
+    (useStandard ? native : light).add(path);
   }
   if (native.isEmpty || light.length < 2) return [paths];
   return [native, light];
@@ -95,7 +98,7 @@ Future<void> main(List<String> args) async {
   var skipped = 0;
   try {
     for (final (index, group) in plan.indexed) {
-      final label = index == 0 ? '原生依赖' : '轻量引擎';
+      final label = index == 0 ? '原生依赖与存储' : '轻量引擎';
       stdout.writeln('[$label] ${group.length} 个测试文件');
       final watch = Stopwatch()..start();
       final file = File('${out.path}/$index.jsonl');

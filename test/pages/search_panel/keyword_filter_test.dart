@@ -193,8 +193,6 @@ void main() {
     PendantAvatar.showDecorate = false;
   });
 
-  tearDown(() => people.setRemark(100, ''));
-
   tearDownAll(() async {
     PendantAvatar.showDecorate = previousShowDecorate;
     await Hive.close();
@@ -557,6 +555,7 @@ void main() {
   testWidgets('UP 匹配原昵称，不过滤卡片内附带视频', (tester) async {
     final nested = _video('排除视频');
     final user = _user('原昵称', videos: [nested]);
+    addTearDown(() => people.setRemark(100, ''));
     await tester.runAsync(() => people.setRemark(100, '本地备注'));
     final controller = _SearchController()
       ..seed(SearchVideoData()..searchUser = [user]);
