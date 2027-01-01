@@ -45,6 +45,7 @@ import 'package:pilinarafuture/design/time_range_editor.dart';
 import 'package:pilinarafuture/design/value_menu.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/control_button.dart';
 import 'package:pilinarafuture/features/player/presentation/control_transition.dart';
 import 'package:pilinarafuture/features/player/presentation/floating_controls.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -83,7 +84,6 @@ import 'package:pilinarafuture/plugin/pl_player/utils/drag_level.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/screenshot.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/backward_seek.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/bottom_control.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/forward_seek.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/mpv_convert_webp.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/play_pause_btn.dart';
@@ -541,14 +541,12 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       BottomControlType bottomControl,
     ) => switch (bottomControl) {
       /// 播放暂停
-      BottomControlType.playOrPause => PlayOrPauseButton(
-        plPlayerController: plPlayerController,
-      ),
+      BottomControlType.playOrPause => plPlayerController.playPauseButton(),
 
       /// 上一集
-      BottomControlType.pre => ComBtn(
-        width: ComBtn.bottomTarget,
-        height: ComBtn.bottomTarget,
+      BottomControlType.pre => PlayerControlButton(
+        width: PlayerControlButton.bottomTarget,
+        height: PlayerControlButton.bottomTarget,
         tooltip: tr('plugin.pl_player.view.view.tooltip_9af8d848'),
         icon: const Icon(Icons.skip_previous, size: 22, color: Colors.white),
         onTap: () {
@@ -561,9 +559,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       ),
 
       /// 下一集
-      BottomControlType.next => ComBtn(
-        width: ComBtn.bottomTarget,
-        height: ComBtn.bottomTarget,
+      BottomControlType.next => PlayerControlButton(
+        width: PlayerControlButton.bottomTarget,
+        height: PlayerControlButton.bottomTarget,
         tooltip: tr('plugin.pl_player.view.view.tooltip_5598ae0e'),
         icon: const Icon(Icons.skip_next, size: 22, color: Colors.white),
         onTap: () {
@@ -593,7 +591,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           final list = videoDetailController.dmTrend.value?.dataOrNull;
           if (list != null && list.isNotEmpty) {
             final show = videoDetailController.showDmTrendChart.value;
-            return ComBtn(
+            return PlayerControlButton(
               width: widgetWidth,
               height: 30,
               tooltip: tr('plugin.pl_player.view.view.tooltip_16d3d3be'),
@@ -726,7 +724,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
               );
             }
             // Fallback: show icon if no segment matched
-            return ComBtn(
+            return PlayerControlButton(
               width: widgetWidth,
               height: 30,
               tooltip: tr('plugin.pl_player.view.view.tooltip_dbb3bdfd'),
@@ -746,7 +744,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       ),
 
       /// 选集
-      BottomControlType.episode => ComBtn(
+      BottomControlType.episode => PlayerControlButton(
         width: widgetWidth,
         height: 30,
         tooltip: tr('plugin.pl_player.view.view.tooltip_3df9d174'),
@@ -1058,9 +1056,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       ),
 
       /// 全屏
-      BottomControlType.fullscreen => ComBtn(
-        width: ComBtn.bottomTarget,
-        height: ComBtn.bottomTarget,
+      BottomControlType.fullscreen => PlayerControlButton(
+        width: PlayerControlButton.bottomTarget,
+        height: PlayerControlButton.bottomTarget,
         tooltip: isFullScreen
             ? tr('plugin.pl_player.view.view.tooltip_0f1505b6')
             : tr('plugin.pl_player.view.view.tooltip_22ea3f47'),
@@ -1973,7 +1971,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       child: SignalBuilder(
         builder: (_) {
           final controlsLock = plPlayerController.controlsLock.value;
-          return ComBtn(
+          return PlayerControlButton(
             tooltip: controlsLock
                 ? tr('plugin.pl_player.view.view.tooltip_70fba17f')
                 : tr('plugin.pl_player.view.view.tooltip_ff9872a0'),
@@ -2001,7 +1999,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         color: Color(0x45000000),
         borderRadius: BorderRadius.all(Radius.circular(8)),
       ),
-      child: ComBtn(
+      child: PlayerControlButton(
         tooltip: tr('plugin.pl_player.view.view.tooltip_c95dc99a'),
         icon: const Icon(Icons.photo_camera, size: 20, color: Colors.white),
         onLongPress:

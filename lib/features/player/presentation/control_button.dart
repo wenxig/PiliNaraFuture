@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/press_target.dart';
 
-class ComBtn extends StatelessWidget {
+class PlayerControlButton extends StatelessWidget {
   static const bottomTarget = 44.0;
   static const defaultSize = 34.0;
 
@@ -14,7 +14,7 @@ class ComBtn extends StatelessWidget {
   final double height;
   final String? tooltip;
 
-  const ComBtn({
+  const PlayerControlButton({
     super.key,
     required this.icon,
     this.onTap,

@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/control_button.dart';
 import 'package:pilinarafuture/features/player/presentation/control_labels.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 
 /// 不附带业务动作的播放器控件外观，供布局编辑器展示完整控件集合。
 class PlayerControlFace extends StatelessWidget {
@@ -53,7 +53,7 @@ class PlayerControlFace extends StatelessWidget {
     ),
   );
 
-  Widget _bottom(IconData icon, [double size = 22]) => ComBtn(
+  Widget _bottom(IconData icon, [double size = 22]) => PlayerControlButton(
     width: bottomWidth,
     height: 30,
     icon: Icon(icon, size: size, color: Colors.white),
@@ -80,7 +80,7 @@ class PlayerControlFace extends StatelessWidget {
       color: Color(0x45000000),
       borderRadius: BorderRadius.all(Radius.circular(8)),
     ),
-    child: ComBtn(
+    child: PlayerControlButton(
       icon: Icon(icon, size: size, color: Colors.white),
     ),
   );

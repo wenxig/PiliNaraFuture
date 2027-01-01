@@ -14,6 +14,7 @@ import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/player/presentation/control_button.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
@@ -22,7 +23,6 @@ import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart'
     show shutdownTimerService;
 import 'package:pilinarafuture/settings/settings.dart';
@@ -122,7 +122,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
       child: Row(
         children: [
           if (isFullScreen || plPlayerController.isDesktopPip)
-            ComBtn(
+            PlayerControlButton(
               height: btnHeight,
               tooltip: tr(
                 'pages.live_room.widgets.header_control.tooltip_572cf45b',
@@ -143,7 +143,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
             SignalBuilder(
               builder: (_) {
                 final isAlwaysOnTop = plPlayerController.isAlwaysOnTop.value;
-                return ComBtn(
+                return PlayerControlButton(
                   height: btnHeight,
                   tooltip: isAlwaysOnTop
                       ? tr('action.unpin')
@@ -165,7 +165,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               },
             ),
           if (isFullScreen || PlatformUtils.isDesktop)
-            ComBtn(
+            PlayerControlButton(
               height: btnHeight,
               tooltip: tr(
                 'pages.live_room.widgets.header_control.tooltip_cc6c505f',
@@ -180,7 +180,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
           if ((PlatformUtils.isAndroid && PiliAndroidHelper.isPipAvailable) ||
               (PlatformUtils.isIOS && IOSPipHelper.isAvailable) ||
               (PlatformUtils.isDesktop && !isFullScreen))
-            ComBtn(
+            PlayerControlButton(
               height: btnHeight,
               tooltip: tr(
                 'pages.live_room.widgets.header_control.tooltip_850875a7',
@@ -199,7 +199,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               ),
             ),
           if (showCastButton)
-            ComBtn(
+            PlayerControlButton(
               height: 30,
               tooltip: tr(
                 'pages.live_room.widgets.header_control.tooltip_f842e7a3',
@@ -208,7 +208,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               icon: const Icon(size: 18, Icons.cast, color: Colors.white),
             ),
           SignalBuilder(
-            builder: (_) => ComBtn(
+            builder: (_) => PlayerControlButton(
               height: btnHeight,
               tooltip: tr(
                 'pages.live_room.widgets.header_control.tooltip_466c1c53',
@@ -238,7 +238,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               builder: (_) {
                 final continuePlayInBackground =
                     plPlayerController.continuePlayInBackground.value;
-                return ComBtn(
+                return PlayerControlButton(
                   height: btnHeight,
                   tooltip: tr(
                     'pages.live_room.widgets.header_control.tooltip_0d873e55',
@@ -265,7 +265,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                 );
               },
             ),
-          ComBtn(
+          PlayerControlButton(
             height: btnHeight,
             tooltip: tr(
               'pages.live_room.widgets.header_control.tooltip_8e4a4f2e',

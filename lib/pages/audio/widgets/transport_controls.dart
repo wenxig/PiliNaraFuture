@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/design/motion/spring.dart';
+import 'package:pilinarafuture/features/player/presentation/play_pause.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 class AudioTransportControls extends StatelessWidget {
@@ -52,14 +52,7 @@ class AudioTransportControls extends StatelessWidget {
               'pages.audio.widgets.transport_controls.tooltip_f03e2b53',
             ),
             onPressed: onPlayPause,
-            icon: SpringProgress(
-              open: playing,
-              builder: (_, progress) => AnimatedIcon(
-                size: 40,
-                icon: AnimatedIcons.play_pause,
-                progress: progress,
-              ),
-            ),
+            icon: PlayPauseIcon(playing: playing, size: 40),
           ),
         ),
       ),

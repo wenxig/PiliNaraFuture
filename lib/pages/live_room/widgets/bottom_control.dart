@@ -5,13 +5,13 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/features/player/presentation/control_button.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/play_pause_btn.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
@@ -54,8 +54,8 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
         type: .transparency,
         child: Row(
           children: [
-            PlayOrPauseButton(plPlayerController: plPlayerController),
-            ComBtn(
+            plPlayerController.playPauseButton(),
+            PlayerControlButton(
               height: 30,
               tooltip: tr(
                 'pages.live_room.widgets.bottom_control.tooltip_aee88743',
@@ -64,7 +64,7 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
               onTap: widget.onRefresh,
             ),
             const Spacer(),
-            ComBtn(
+            PlayerControlButton(
               height: 30,
               tooltip: tr(
                 'pages.live_room.widgets.bottom_control.tooltip_5e2a9472',
@@ -91,7 +91,7 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
               builder: (_) {
                 final enableShowLiveDanmaku =
                     plPlayerController.enableShowLiveDanmaku.value;
-                return ComBtn(
+                return PlayerControlButton(
                   height: 30,
                   tooltip: tr(
                     'pages.live_room.widgets.bottom_control.tooltip_4d376ef0',
@@ -126,7 +126,7 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
                 );
               },
             ),
-            ComBtn(
+            PlayerControlButton(
               height: 30,
               tooltip: tr(
                 'pages.live_room.widgets.bottom_control.tooltip_316cf8c1',
@@ -223,7 +223,7 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
               },
             ),
             if (!plPlayerController.isDesktopPip)
-              ComBtn(
+              PlayerControlButton(
                 height: 30,
                 tooltip: isFullScreen
                     ? tr(

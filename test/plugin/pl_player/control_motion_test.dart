@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/features/player/presentation/control_button.dart';
 import 'package:pilinarafuture/features/player/presentation/control_transition.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 
 void main() {
   testWidgets('相邻底栏按钮的边缘各自响应，图标大小不变', (tester) async {
@@ -13,9 +13,9 @@ void main() {
         child: Row(
           children: [
             for (final index in [0, 1])
-              ComBtn(
-                width: ComBtn.bottomTarget,
-                height: ComBtn.bottomTarget,
+              PlayerControlButton(
+                width: PlayerControlButton.bottomTarget,
+                height: PlayerControlButton.bottomTarget,
                 icon: Center(
                   child: SizedBox.square(key: ValueKey(index), dimension: 22),
                 ),
