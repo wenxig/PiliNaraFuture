@@ -1,0 +1,150 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pilinarafuture/observability/report.dart';
+
+import '../../tool/performance/video_summary.dart';
+
+VideoRow _trace({int frames = 1, bool slow = false, bool legacy = false}) {
+  final records = <FrameSample>[];
+  VideoRow phase(int count) {
+    final rows = [
+      for (var i = 0; i < count; i++)
+        FrameSample(
+          number: records.length + i,
+          scene: Scene.video,
+          atUs: 20000 * (records.length + i + 1),
+          buildUs: slow ? 20000 : 1000,
+          rasterUs: 2000,
+          totalUs: 24000,
+          hz: 60,
+        ),
+    ];
+    records.addAll(rows);
+    final timing = FrameStats(rows);
+    final stats = timing.toJson();
+    if (legacy) {
+      stats.removeWhere(
+        (k, _) => const {'uiOnly', 'rasterOnly', 'both'}.contains(k),
+      );
+    }
+    return {
+      'frames': count,
+      'expectedTimings': count,
+      'over': timing.overBudget,
+      'ids': 1000,
+      'minPerPaint': 1000,
+      'maxPerPaint': 1000,
+      'draws': count * 1000,
+      'paintFrames': count,
+      'timings': stats,
+      'rssMiB': 120,
+    };
+  }
+
+  final data = {
+    'system': 'android',
+    'view': [800.0, 1600.0],
+    'dpr': 2.0,
+    'renderer': 'atlas',
+    'hz': 60.0,
+    'startMs': 30000,
+    'pauseMs': 250,
+    'video': 480,
+    'pass': 1,
+    'complete': true,
+    'profile': true,
+    'fixture': 2,
+    'sample': 'real-1000',
+    'expected': 1000,
+    'startRss': 12,
+    'afterDisposeRss': 14,
+    'atlasBytes': 4096,
+    'seekErrorMs': 100,
+    'seekToPaintUs': 41000,
+    'phaseOrder': 'c${'s' * frames}r',
+    'phases': {'cold': phase(1), 'steady': phase(frames), 'seek': phase(1)},
+    'report': {
+      'frames': records,
+      'omittedFrames': 0,
+      'unreportedFrames': 0,
+      'omittedSpans': 0,
+      'operations': {
+        for (final name in ['mediaOpen', 'firstPicture', 'seek'])
+          name: {
+            'durationUs': {'count': 1, 'max': 32000},
+            'outcomes': {'success': 1},
+          },
+      },
+    },
+  };
+  return jsonDecode(jsonEncode(data)) as VideoRow;
+}
+
+void main() {
+  test('pool actual frames across clips and preserve each peak', () {
+    final rows = summarizeVideo([
+      _trace(legacy: true),
+      _trace(frames: 3, slow: true),
+    ]);
+    final sample = rows['samples']['real-1000'] as VideoRow;
+    final steady = sample['phases']['steady'] as VideoRow;
+    expect(steady['count'], 4);
+    expect(steady['overBudget'], 3);
+    expect(steady['uiOnly'], 3);
+    expect((steady['buildUs'] as Distribution).mean, 15250);
+    expect(sample['perRun'], hasLength(2));
+    expect(sample['measures']['seekToPaintUs']['p50'], 41000);
+  });
+
+  test(
+    'never trust completion when frame, ID or operation totals disagree',
+    () {
+      for (final mutate in <void Function(VideoRow)>[
+        (r) => r['complete'] = false,
+        (r) => r['seekErrorMs'] = -700,
+        (r) => r['phaseOrder'] = 'cs',
+        (r) => r['phaseOrder'] = 'cs-',
+        (r) => r['phaseOrder'] = 'csr?',
+        (r) => r['report']['frames'][1]['buildUs'] = 40000,
+        (r) => r['report']['frames'][0]['hz'] = 120,
+        (r) => r['report']['operations']['seek']['outcomes']['success'] = 0,
+        (r) => r['report']['unreportedFrames'] = 1,
+        (r) => r['phases']['steady']['minPerPaint'] = 999,
+        (r) => r['phases']['cold']['expectedTimings'] = 2,
+        (r) => r['phases']['seek']['timings']['uiOnly'] = 1,
+      ]) {
+        final trace = _trace();
+        mutate(trace);
+        expect(() => summarizeVideo([trace]), throwsFormatException);
+      }
+    },
+  );
+
+  test(
+    'never pool starts, input intervals or displays under different conditions',
+    () {
+      expect(() => summarizeVideo([]), throwsFormatException);
+      for (final changes in [
+        {
+          'view': [1024, 1536],
+        },
+        {'system': 'macos'},
+        {'leadMs': 3500},
+        {'hz': 90},
+        {'pauseMs': 1000},
+        {'video': 1920},
+        {'renderer': 'full'},
+      ]) {
+        expect(
+          () => summarizeVideo([
+            _trace(),
+            {..._trace(), ...changes},
+          ]),
+          throwsFormatException,
+        );
+      }
+    },
+  );
+}

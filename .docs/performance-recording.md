@@ -111,6 +111,12 @@ dart tool/performance/stage_video.dart android build/measure/fixtures
 
 `fixture` 为 2 的每条结果附带 `phaseOrder`，与报告中的帧逐项对应。`p` 为数据预热，`c` 为入场，`s` 为持续播放，`r` 为回退后恢复，`-` 为其他阶段。缺少任一测量阶段、跳转偏离目标达到 700 毫秒、时序或操作记录被截断、每次绘制的 ID 数不完整时，保留诊断数据并标出 `complete: false`。移动端还原程序会返回非零退出码。统计前必须确认样本数、硬件与刷新率一致，并逐条检查 `complete`。
 
+可以传入多个桌面 JSON、还原的 JSON 数组、单进程的移动端测试日志，或对应的 gzip 压缩文件。每批只汇总同一个版本、渲染后端、设备和输入目录，换条件后换新命令。文件名不得重复。平台、测试入口、显示倍率、窗口、刷新率、视频宽度、提前量和换片间隔必须一致。工具不从报告推断系统负载、素材内容、应用版本或实际渲染后端，需另行核对。以下命令使用应用内的帧预算规则与分位数算法，逐段检查报告，按样本类型合并原始帧重算均值、P50、P95、P99 和最大值。`perRun` 保留输入顺序和每段峰值，内存趋势应按真实运行顺序查看。
+
+```sh
+dart tool/performance/video_summary.dart build/measure/videos/atlas-*.json > build/measure/summary.json
+```
+
 复测重构前的全弹幕时，在独立的 `9f8673444` 源码副本中覆盖这版 `tool/full_danmaku_benchmark.dart`，复制 `tool/performance/` 中的 `video_corpus.dart`、`video_workload.dart`、`video_log.dart` 和 `stage_video.dart`。在该副本执行 `git apply /绝对路径/replay-video.diff`。这份[适配差异](performance/before/replay-video.diff)只调整原版两个导入路径并移除旧实现不提供的绘制细分计数。按对应版本准备平台工程，确认它包含这些工具脚本再编译。
 
 ### 弹幕入屏与预热
