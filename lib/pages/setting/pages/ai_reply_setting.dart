@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
+import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/features/replies/presentation/feedback_export.dart';
 import 'package:pilinarafuture/i18n/reply_strings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -112,7 +113,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
         child: ListenableBuilder(
           listenable: filter,
           builder: (context, _) {
-            final config = filter.config;
+            final config = filter.policy;
             return ListView(
               children: [
                 ListTile(
@@ -122,22 +123,22 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   subtitle: Text(
                     tr('pages.setting.pages.ai_reply_setting.text_129b0f5c'),
                   ),
-                  trailing: MorphDropdown<String>(
-                    value: config['preset'] as String,
-                    items: ReplyFilter.presets.keys
+                  trailing: MorphDropdown<ReviewPreset>(
+                    value: config.preset,
+                    items: ReviewPreset.values
                         .map(
                           (name) => DropdownMenuItem(
                             value: name,
-                            child: Text(replyPresetLabel(name)),
+                            child: Text(replyPresetLabel(name.key)),
                           ),
                         )
                         .toList(),
                     onChanged: (value) {
-                      if (value != null) filter.selectPreset(value);
+                      if (value != null) filter.selectPreset(value.key);
                     },
                   ),
                 ),
-                if (config['preset'] == '自定义') ...[
+                if (config.preset == ReviewPreset.custom) ...[
                   ListTile(
                     title: Text(
                       tr('pages.setting.pages.ai_reply_setting.text_93cf64b0'),
@@ -148,24 +149,21 @@ class _AiReplySettingState extends State<AiReplySetting> {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     onReorderItem: (oldIndex, newIndex) {
-                      final rules = (config['customRules'] as List)
-                          .cast<String>()
-                          .toList();
+                      final rules = config.custom.toList();
                       final rule = rules.removeAt(oldIndex);
                       rules.insert(newIndex, rule);
                       filter.reorderCustomRules(rules);
                     },
                     children: [
-                      for (final key
-                          in (config['customRules'] as List).cast<String>())
+                      for (final key in config.custom)
                         ListTile(
                           key: ValueKey(key),
                           title: Text(
-                            {
-                              'text': tr('reply.checkText'),
-                              'username': tr('reply.checkUsername'),
-                              'image': tr('reply.checkAvatar'),
-                            }[key]!,
+                            switch (key) {
+                              ReviewStage.text => tr('reply.checkText'),
+                              ReviewStage.username => tr('reply.checkUsername'),
+                              ReviewStage.image => tr('reply.checkAvatar'),
+                            },
                           ),
                           trailing: const Icon(Icons.drag_handle),
                         ),
@@ -197,7 +195,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   subtitle: Text(
                     tr('pages.setting.pages.ai_reply_setting.text_9ebb2a69'),
                   ),
-                  value: config['baselineEnabled'] as bool,
+                  value: config.baselineEnabled,
                   onChanged: (value) =>
                       filter.update({'baselineEnabled': value}),
                 ),
@@ -205,9 +203,9 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   title: Text(
                     tr('pages.setting.pages.ai_reply_setting.text_a674adec'),
                   ),
-                  trailing: Text(config['baselineDate'] as String),
-                  enabled: config['baselineEnabled'] as bool,
-                  onTap: () => _pickBaseline(config['baselineDate'] as String),
+                  trailing: Text(config.baselineDate),
+                  enabled: config.baselineEnabled,
+                  onTap: () => _pickBaseline(config.baselineDate),
                 ),
                 SwitchListTile(
                   title: Text(
@@ -216,7 +214,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   subtitle: Text(
                     tr('pages.setting.pages.ai_reply_setting.text_7b42daa5'),
                   ),
-                  value: config['followRetention'] as bool,
+                  value: config.followRetention,
                   onChanged: (value) =>
                       filter.update({'followRetention': value}),
                 ),
@@ -227,7 +225,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   subtitle: Text(
                     tr('pages.setting.pages.ai_reply_setting.text_2201426d'),
                   ),
-                  trailing: Text('${config['textLowThreshold']}%'),
+                  trailing: Text('${config.low}%'),
                   onTap: () => _editThreshold(
                     'textLowThreshold',
                     tr(
@@ -242,7 +240,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   subtitle: Text(
                     tr('pages.setting.pages.ai_reply_setting.text_c9d54670'),
                   ),
-                  trailing: Text('${config['textHighThreshold']}%'),
+                  trailing: Text('${config.high}%'),
                   onTap: () => _editThreshold(
                     'textHighThreshold',
                     tr(
@@ -257,7 +255,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   subtitle: Text(
                     tr('pages.setting.pages.ai_reply_setting.text_4f91b8ec'),
                   ),
-                  trailing: Text('${config['imageThreshold']}%'),
+                  trailing: Text('${config.image}%'),
                   onTap: () => _editThreshold(
                     'imageThreshold',
                     tr(
@@ -349,7 +347,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   subtitle: Text(
                     tr('pages.setting.pages.ai_reply_setting.text_04080d13'),
                   ),
-                  value: config['logging'] as bool,
+                  value: config.logging,
                   onChanged: (value) => filter.update({'logging': value}),
                 ),
                 ListTile(

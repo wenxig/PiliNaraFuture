@@ -263,6 +263,30 @@ void main() {
   );
 
   test(
+    'restoring and clearing saved AI settings invalidates existing reviews',
+    () async {
+      final filter = ReplyFilter();
+      addTearDown(filter.dispose);
+      await filter.update({'enabled': false, 'logging': false});
+      bool visible() => true;
+      final original = filter.watch(sample, visible);
+      await original.decision;
+      await localBoxes.setting.put('aiReplyFilter', {
+        'enabled': false,
+        'customRules': [1, 'image', 'text'],
+      });
+      expect(filter.config['logging'], isTrue);
+      final replacement = filter.watch(sample, visible);
+      expect(replacement, isNot(same(original)));
+      await replacement.decision;
+      filter
+        ..release(original, visible)
+        ..release(replacement, visible);
+      await localBoxes.setting.delete('aiReplyFilter');
+      expect(filter.config, ReplyFilter.defaults);
+    },
+  );
+  test(
     'review reuse accounts for all sample fields and the description',
     () async {
       final filter = ReplyFilter();

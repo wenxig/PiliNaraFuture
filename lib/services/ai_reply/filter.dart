@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
+import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/services/ai_reply/model.dart';
 import 'package:pilinarafuture/services/ai_reply/prediction_queue.dart';
@@ -51,29 +52,10 @@ class ReplyReview {
 
 class ReplyFilter extends ChangeNotifier {
   static final instance = ReplyFilter();
-  static const defaults = {
-    'enabled': true,
-    'baselineEnabled': true,
-    'baselineDate': '2026-09-01',
-    'followRetention': true,
-    'textLowThreshold': 50,
-    'textHighThreshold': 75,
-    'imageThreshold': 50,
-    'preset': '发送者先行',
-    'customRules': ['username', 'image', 'text'],
-    'logging': true,
-  };
+  static const defaults = ReviewPolicy.defaults;
   static final supported = ReplyInferenceWorker.supported;
-  bool get enabled => supported && config['enabled'] == true;
-  bool get textEnabled => enabled && _stages(config).contains('text');
-
-  static List<String> _stages(Json cfg) {
-    final preset = cfg['preset'] as String? ?? defaults['preset'] as String;
-    final rules = preset == '自定义'
-        ? cfg['customRules'] as List
-        : presets[preset]!['rules'] as List;
-    return rules.cast<String>();
-  }
+  bool get enabled => supported && policy.enabled;
+  bool get textEnabled => enabled && policy.stages.contains(ReviewStage.text);
 
   final model = ReplyAvatarModel();
   final _worker = ReplyInferenceWorker();
@@ -165,7 +147,9 @@ class ReplyFilter extends ChangeNotifier {
     });
   }
 
-  late Json config = _readConfig();
+  late ReviewPolicy _policy = ReviewPolicy.read(prefs.stored(K.aiReplyFilter));
+  ReviewPolicy get policy => _policy;
+  Json get config => policy.values;
 
   late ReplyRules _rules = ReplyRules();
   final _subscriptions = <StreamSubscription<dynamic>>[];
@@ -203,6 +187,11 @@ class ReplyFilter extends ChangeNotifier {
           )
           .listen(refreshRules),
     );
+    _subscriptions.add(
+      prefs.watchStored(K.aiReplyFilter).listen((value) {
+        _apply(ReviewPolicy.read(value));
+      }),
+    );
     model.installed.addListener(_modelChanged);
   }
 
@@ -218,93 +207,33 @@ class ReplyFilter extends ChangeNotifier {
     super.dispose();
   }
 
-  static bool validDate(Object? value) {
-    if (value is! String || value.length != 10) return false;
-    final date = DateTime.tryParse(value);
-    return date != null &&
-        date.year >= 1900 &&
-        date.year <= 9999 &&
-        date.toIso8601String().split('T').first == value;
+  Future<void> selectPreset(String key) async {
+    final preset = ReviewPreset.fromKey(key);
+    if (preset != null) await _save(policy.select(preset));
   }
 
-  Json _readConfig() {
-    final saved = prefs.stored(K.aiReplyFilter);
-    final cfg = Map<String, dynamic>.of(defaults);
-    if (saved != null) {
-      for (final key in defaults.keys) {
-        final v = saved[key];
-        if (defaults[key] is int && v is int && v >= 0 && v <= 100 ||
-            defaults[key] is bool && v is bool ||
-            key == 'baselineDate' && validDate(v)) {
-          cfg[key] = v;
-        }
-      }
-      if (saved['preset'] is String && presets.containsKey(saved['preset'])) {
-        cfg['preset'] = saved['preset'];
-      }
-      if (saved['customRules'] is List) {
-        final rules = (saved['customRules'] as List).cast<String>();
-        if (rules.length == 3 &&
-            rules.toSet().length == 3 &&
-            rules.every(const {'text', 'username', 'image'}.contains)) {
-          cfg['customRules'] = rules;
-        }
-      }
-    }
-    if (cfg['textLowThreshold'] >= cfg['textHighThreshold']) {
-      cfg['textLowThreshold'] = defaults['textLowThreshold'];
-      cfg['textHighThreshold'] = defaults['textHighThreshold'];
-    }
-    return cfg;
-  }
+  Future<void> reorderCustomRules(List<ReviewStage> rules) => update({
+    'preset': ReviewPreset.custom.key,
+    'customRules': rules.map((e) => e.name).toList(),
+  });
 
-  static const presets = <String, Json>{
-    '正文先行': {
-      'rules': ['text', 'username', 'image'],
-    },
-    '激进': {
-      'rules': ['username', 'text', 'image'],
-    },
-    '发送者先行': {
-      'rules': ['username', 'image', 'text'],
-    },
-    '纯正文': {
-      'rules': ['text'],
-    },
-    '自定义': {'rules': []},
-  };
+  Future<void> update(Json changes) => _save(policy.change(changes));
 
-  Future<void> selectPreset(String preset) async {
-    final changes = <String, dynamic>{'preset': preset};
-    if (preset == '正文先行') {
-      changes.addAll({
-        'textLowThreshold': 50,
-        'textHighThreshold': 73,
-        'imageThreshold': 50,
-      });
-    } else if (preset == '激进') {
-      changes.addAll({'textHighThreshold': 65, 'imageThreshold': 65});
-    } else if (preset == '发送者先行') {
-      changes.addAll({'textHighThreshold': 75, 'imageThreshold': 50});
-    } else if (preset == '纯正文') {
-      changes.addAll({'textHighThreshold': 73});
-    }
-    await update(changes);
-  }
-
-  Future<void> reorderCustomRules(List<String> rules) =>
-      update({'preset': '自定义', 'customRules': rules});
-
-  Future<void> update(Json changes) async {
-    final next = {...config, ...changes};
-    if (next['textLowThreshold'] >= next['textHighThreshold']) {
-      next['textLowThreshold'] = defaults['textLowThreshold'];
-      next['textHighThreshold'] = defaults['textHighThreshold'];
-    }
-    final save = prefs.write(K.aiReplyFilter.to(next));
-    config = next;
+  void _apply(ReviewPolicy next) {
+    if (_disposed || policy.sameSettings(next)) return;
+    _policy = next;
     _invalidate();
-    await save;
+  }
+
+  Future<void> _save(ReviewPolicy next) async {
+    final save = prefs.write(K.aiReplyFilter.to(next.values));
+    _apply(next);
+    try {
+      await save;
+    } catch (_) {
+      _apply(ReviewPolicy.read(prefs.stored(K.aiReplyFilter)));
+      rethrow;
+    }
   }
 
   void _modelChanged() {
@@ -320,12 +249,6 @@ class ReplyFilter extends ChangeNotifier {
     if (_hidden.length != oldSize) filteredChanges.value++;
     notifyListeners();
   }
-
-  int? get _baseline => enabled && config['baselineEnabled'] == true
-      ? DateTime.parse(config['baselineDate'] as String)
-                .millisecondsSinceEpoch ~/
-            1000
-      : null;
 
   Future<void> prune<T>(
     List<T> rows,
@@ -407,12 +330,13 @@ class ReplyFilter extends ChangeNotifier {
       appPerformance.recordCache(.replyReview, .miss);
     }
     final revision = _revision;
+    final policy = this.policy;
     final snapshot = {
-      ...config,
+      ...policy.values,
       'modelVersion': ReplyAvatarModel.version,
       'avatarInstalled': model.installed.value,
     };
-    final baseline = _baseline;
+    final baseline = supported ? policy.baseline : null;
     final rules = _rules;
     final review = ReplyReview._(key);
     if (!manual) {
@@ -434,7 +358,7 @@ class ReplyFilter extends ChangeNotifier {
         }
         final verdict = await appPerformance.measure(
           Operation.commentFilter,
-          () => _infer(sample, snapshot, review, rule, manual),
+          () => _infer(sample, policy, snapshot, review, rule, manual),
         );
         final sampleKey = _key(sample);
         if (verdict['origin'] == 'ai' && !isAcquitted(sampleKey)) {
@@ -452,8 +376,8 @@ class ReplyFilter extends ChangeNotifier {
         if (!_disposed && !review._abandoned) {
           if (!manual && revision == _revision) _remember(sample, result);
           if (verdict['origin'] == 'ai' &&
-              snapshot['logging'] == true &&
-              config['logging'] == true) {
+              policy.logging &&
+              this.policy.logging) {
             logs.value = [
               {'rpid': sample.id, 'comment': sample.toJson(), ...verdict},
               ...logs.value.take(99),
@@ -476,6 +400,7 @@ class ReplyFilter extends ChangeNotifier {
 
   Future<Json> _infer(
     ReplySample sample,
+    ReviewPolicy policy,
     Json cfg,
     ReplyReview review,
     ReplyRule? rule,
@@ -484,8 +409,8 @@ class ReplyFilter extends ChangeNotifier {
     final decisions = <String, Json>{};
     double? confidence;
     final visible = review._visibility;
-    final enabled = supported && (cfg['enabled'] == true || manual);
-    final plan = _stages(cfg);
+    final enabled = supported && (policy.enabled || manual);
+    final plan = policy.stages;
     late final textInput = prepareAiReplyText(sample.text, sample.mentions);
 
     void publish(String stage, Json decision) {
@@ -535,14 +460,14 @@ class ReplyFilter extends ChangeNotifier {
     if (rule != null &&
         (rule.filtered ||
             rule == ReplyRule.baseline ||
-            cfg['followRetention'] == true)) {
+            policy.followRetention)) {
       for (final stage in stages) {
         decisions[stage] = {'skipped': rule.reason};
       }
       if (!rule.filtered &&
           rule != ReplyRule.baseline &&
           enabled &&
-          plan.contains('text') &&
+          plan.contains(ReviewStage.text) &&
           textInput.trim().isNotEmpty) {
         await checkText();
       }
@@ -568,7 +493,7 @@ class ReplyFilter extends ChangeNotifier {
       };
     }
 
-    final preset = cfg['preset'];
+    final preset = policy.preset;
     var filtered = false;
     var reason = '评论正文为空';
     if (textInput.trim().isEmpty) {
@@ -578,7 +503,7 @@ class ReplyFilter extends ChangeNotifier {
       // label, but only apply its threshold at the configured position.
       Future<void>? text;
       Future<void> startText() => text ??= checkText();
-      final senderFirst = preset == '发送者先行';
+      final senderFirst = preset == ReviewPreset.senderFirst;
       if (senderFirst) {
         final name = checkUsername();
         final image = checkImage();
@@ -590,30 +515,30 @@ class ReplyFilter extends ChangeNotifier {
       }
       for (final stage in plan) {
         if (filtered || review._abandoned) break;
-        if (senderFirst && stage != 'text') continue;
-        if (stage == 'text') {
+        if (senderFirst && stage != ReviewStage.text) continue;
+        if (stage == ReviewStage.text) {
           await startText();
           final score = confidence;
-          filtered = score != null && score > (cfg['textHighThreshold'] as int);
+          filtered = score != null && score > policy.high;
           reason = filtered ? '正文置信度超过过滤阈值' : '正文置信度未超过过滤阈值';
           if (filtered) {
             for (final key in ['username', 'image']) {
               decisions.putIfAbsent(key, () => {'skipped': '正文置信度已超过直接过滤阈值'});
             }
           }
-          if (preset == '正文先行' &&
+          if (preset == ReviewPreset.textFirst &&
               score != null &&
-              score <= (cfg['textLowThreshold'] as int)) {
+              score <= policy.low) {
             break;
           }
-        } else if (stage == 'username') {
+        } else if (stage == ReviewStage.username) {
           filtered = await checkUsername();
           reason = filtered ? '用户名模型判定匹配' : '用户名模型未判定匹配';
         } else {
-          if (plan.contains('text')) unawaited(startText());
+          if (plan.contains(ReviewStage.text)) unawaited(startText());
           final score = await checkImage();
           if (score != null) {
-            filtered = score > (cfg['imageThreshold'] as int);
+            filtered = score > policy.image;
             reason = filtered ? '头像置信度超过过滤阈值' : '头像置信度未超过过滤阈值';
           }
         }
@@ -630,7 +555,7 @@ class ReplyFilter extends ChangeNotifier {
       'decisions': decisions,
       'confidence': confidence,
       'reason': reason,
-      'filtered': cfg['enabled'] == true && filtered,
+      'filtered': policy.enabled && filtered,
     };
   }
 
