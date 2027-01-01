@@ -3,6 +3,7 @@ import 'dart:async' show StreamSubscription;
 import 'package:material_ui/material_ui.dart';
 import 'package:web/web.dart' as web;
 
+import 'package:pilinarafuture/design/motion/handle_drag.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player_web.dart';
 
@@ -16,9 +17,14 @@ class VideoControllerConfiguration {
 
 class VideoController {
   VideoController._(this.player) {
-    final subscription = player.stream.size.listen((size) {
-      rect.value = Rect.fromLTWH(0, 0, size.$1.toDouble(), size.$2.toDouble());
-    });
+    void resize((int, int) size) {
+      rect.value = size.$1 > 0 && size.$2 > 0
+          ? Rect.fromLTWH(0, 0, size.$1.toDouble(), size.$2.toDouble())
+          : null;
+    }
+
+    resize((player.state.width, player.state.height));
+    final subscription = player.stream.size.listen(resize);
     player.release.add(() async {
       await subscription.cancel();
       rect.dispose();
@@ -82,22 +88,47 @@ class SubtitleView extends StatefulWidget {
 }
 
 class _SubtitleViewState extends State<SubtitleView> {
-  late Subtitle _subtitle = widget.controller.player.state.subtitle;
+  late Subtitle _subtitle;
+  EdgeInsets? _dragStart;
   late EdgeInsets _padding = widget.configuration.padding;
   StreamSubscription<Subtitle>? _subscription;
 
   @override
   void initState() {
     super.initState();
-    _subscription = widget.controller.player.stream.subtitle.listen((value) {
-      if (mounted) setState(() => _subtitle = value);
+    _listen();
+  }
+
+  void _listen() {
+    _subscription?.cancel();
+    _subscription = null;
+    final player = widget.controller.player;
+    _subtitle = player.state.subtitle;
+    if (!widget.configuration.visible) return;
+    _subscription = player.stream.subtitle.listen((value) {
+      if (mounted && identical(player, widget.controller.player)) {
+        setState(() {
+          if (value.isEmpty && _dragStart != null) {
+            _padding = _dragStart!;
+            _dragStart = null;
+          }
+          _subtitle = value;
+        });
+      }
     });
   }
 
   @override
   void didUpdateWidget(SubtitleView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.configuration.padding != widget.configuration.padding) {
+    final changed =
+        oldWidget.controller != widget.controller ||
+        oldWidget.configuration.visible != widget.configuration.visible;
+    if (changed) _listen();
+    if (changed ||
+        oldWidget.enableDragSubtitle != widget.enableDragSubtitle ||
+        oldWidget.configuration.padding != widget.configuration.padding) {
+      _dragStart = null;
       _padding = widget.configuration.padding;
     }
   }
@@ -124,55 +155,65 @@ class _SubtitleViewState extends State<SubtitleView> {
   @override
   Widget build(BuildContext context) {
     final configuration = widget.configuration;
-    if (!configuration.visible) return const SizedBox.shrink();
+    if (!configuration.visible || _subtitle.isEmpty) {
+      return const SizedBox.shrink();
+    }
     final secondaryStyle = configuration.secondaryStyle ?? configuration.style;
-    final content = _subtitle.first.isEmpty
-        ? _line(
-            _subtitle.second,
-            secondaryStyle,
-            configuration.secondaryStyle == null
-                ? configuration.secondaryStrokeStyle ??
-                      configuration.strokeStyle
-                : configuration.secondaryStrokeStyle,
-          )
-        : _subtitle.second.isEmpty
-        ? _line(_subtitle.first, configuration.style, configuration.strokeStyle)
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _line(
-                _subtitle.first,
-                configuration.style,
-                configuration.strokeStyle,
-              ),
-              SizedBox(height: configuration.spacing),
-              _line(
-                _subtitle.second,
-                secondaryStyle,
-                configuration.secondaryStyle == null
-                    ? configuration.secondaryStrokeStyle ??
-                          configuration.strokeStyle
-                    : configuration.secondaryStrokeStyle,
-              ),
-            ],
-          );
+    final secondStroke = configuration.secondaryStyle == null
+        ? configuration.secondaryStrokeStyle ?? configuration.strokeStyle
+        : configuration.secondaryStrokeStyle;
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: configuration.spacing,
+      children: [
+        if (_subtitle.first.isNotEmpty)
+          _line(
+            _subtitle.first,
+            configuration.style,
+            configuration.strokeStyle,
+          ),
+        if (_subtitle.second.isNotEmpty)
+          _line(_subtitle.second, secondaryStyle, secondStroke),
+      ],
+    );
     return AnimatedContainer(
       curve: AppMotion.out,
       margin: _padding,
-      duration: AppMotion.duration(context, AppMotion.instant),
+      duration: _dragStart == null
+          ? AppMotion.duration(context, AppMotion.instant)
+          : Duration.zero,
       alignment: Alignment.bottomCenter,
       child: widget.enableDragSubtitle
-          ? GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onVerticalDragUpdate: (details) => setState(() {
-                _padding = _padding.copyWith(
-                  bottom: (_padding.bottom - details.delta.dy).clamp(
-                    0.0,
-                    200.0,
-                  ),
-                );
-              }),
-              onVerticalDragEnd: (_) => widget.onUpdatePadding?.call(_padding),
+          ? HandleDrag(
+              key: ObjectKey(widget.controller),
+              axis: Axis.vertical,
+              accept: (_) => true,
+              trackpad: true,
+              onStart: () => _dragStart = _padding,
+              onUpdate: (delta) {
+                if (_dragStart == null) return;
+                setState(() {
+                  _padding = _padding.copyWith(
+                    bottom: (_padding.bottom - delta).clamp(
+                      0.0,
+                      200.0,
+                    ),
+                  );
+                });
+              },
+              onCancel: () {
+                final start = _dragStart;
+                if (start == null) return;
+                setState(() {
+                  _dragStart = null;
+                  _padding = start;
+                });
+              },
+              onEnd: (_) {
+                if (_dragStart == null) return;
+                setState(() => _dragStart = null);
+                widget.onUpdatePadding?.call(_padding);
+              },
               child: content,
             )
           : content,
