@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:collection/collection.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart'
@@ -48,6 +47,7 @@ import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/presentation/control_button.dart';
 import 'package:pilinarafuture/features/player/presentation/control_transition.dart';
 import 'package:pilinarafuture/features/player/presentation/floating_controls.dart';
+import 'package:pilinarafuture/features/player/presentation/progress_chart.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
@@ -2672,7 +2672,15 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           videoDetailController.showDmTrendChart.value)
                         if (videoDetailController.dmTrend.value?.dataOrNull
                             case final list?)
-                          buildDmChart(primary, list, videoDetailController),
+                          ProgressChart(
+                            color: primary,
+                            trend: list,
+                            hasChapters:
+                                videoDetailController
+                                    .viewPointList
+                                    .isNotEmpty &&
+                                videoDetailController.showVP.value,
+                          ),
                     ],
                   ),
                 );
