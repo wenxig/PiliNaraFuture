@@ -17,6 +17,11 @@ final class LabelLayout {
   final double width, height;
   final int bytes;
 
+  LabelRow get row => (
+    layout: this,
+    bounds: ui.Rect.fromLTWH(0, 0, width, height),
+  );
+
   void draw(ui.Canvas canvas, ui.Offset at) {
     if (_stroke case final outline?) canvas.drawParagraph(outline, at);
     canvas.drawParagraph(_fill, at);
@@ -39,7 +44,7 @@ final class LabelCache {
   final _colors = <int, ui.TextStyle>{};
   late final _outline = _stroke();
   int _bytes = 0;
-  static const _budget = 8 * 1024 * 1024;
+  static const budget = 8 * 1024 * 1024;
 
   bool contains(LabelStyle style) => _layouts.containsKey(style);
 
@@ -115,11 +120,7 @@ final class LabelCache {
     final byScale = <double, List<LabelStyle>>{};
     final gap = (options.strokeWidth + 3).ceilToDouble();
     void single(LabelStyle style) {
-      final label = resolve(style);
-      results[style] = (
-        layout: label,
-        bounds: ui.Rect.fromLTWH(0, 0, label.width, label.height),
-      );
+      results[style] = resolve(style).row;
     }
 
     void flush(List<LabelStyle> group) {
@@ -210,10 +211,14 @@ final class LabelCache {
     );
   }
 
-  void trim(Set<LabelLayout> pinned) {
-    if (_bytes <= _budget) return;
+  void trim(Set<LabelLayout> pinned, Set<LabelLayout> warming) {
+    if (_bytes <= budget) return;
     _layouts.removeWhere((_, layout) {
-      if (_bytes <= _budget || pinned.contains(layout)) return false;
+      if (_bytes <= budget ||
+          pinned.contains(layout) ||
+          warming.contains(layout)) {
+        return false;
+      }
       _bytes -= layout.bytes;
       layout.dispose();
       return true;

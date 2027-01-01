@@ -242,6 +242,78 @@ void main() {
     },
   );
 
+  List<DanmakuElem> futureBurst() => [
+    for (var i = 0; i < 320; i++)
+      DanmakuElem(
+        idStr: i.toString().padLeft(3, '0'),
+        content: i.isOdd ? 'hello' : 'queued text at index $i',
+        progress: 3500,
+        mode: 1,
+        fontsize: 25,
+        color: 0xffffff,
+      ),
+  ];
+
+  List<String> paintFrame(FullDanmakuScene scene, int ms) {
+    final recorder = PictureRecorder();
+    final ids = <String>[];
+    scene.paint(Canvas(recorder), const Size(300, 150), ms, onDraw: ids.add);
+    recorder.endRecording().dispose();
+    return ids;
+  }
+
+  test('prepares an ordered burst one page at a time without early draws', () {
+    final items = futureBurst();
+    final scene = FullDanmakuScene(options, atlasScale: 2)..replace(items);
+    addTearDown(scene.dispose);
+    expect(paintFrame(scene, 0), isEmpty);
+    expect(scene.renderingStats['pending'], greaterThan(0));
+    var pages = 0;
+    for (var i = 1; i < 400; i++) {
+      expect(paintFrame(scene, i), isEmpty);
+      final stats = scene.renderingStats;
+      expect(stats['pages'], inInclusiveRange(pages, pages + 1));
+      pages = stats['pages']!.toInt();
+      if (stats['pending'] == 0) break;
+    }
+    expect(scene.renderingStats['pending'], 0);
+    expect(pages, greaterThan(1));
+    expect(scene.renderingStats['replicas'], greaterThan(0));
+    final bytes = scene.atlasBytes;
+    expect(paintFrame(scene, 3500), items.map((e) => e.idStr));
+    expect(scene.atlasBytes, bytes);
+    expect(scene.renderingStats['batches'], lessThan(pages * 3));
+    expect(scene.renderingStats['paragraphs'], 0);
+  });
+
+  test('seek, interruption and source change discard unfinished plans', () {
+    final items = futureBurst();
+    final scene = FullDanmakuScene(options, atlasScale: 2)..replace(items);
+    addTearDown(scene.dispose);
+    expect(paintFrame(scene, 0), isEmpty);
+    expect(scene.renderingStats['pending'], greaterThan(0));
+    expect(paintFrame(scene, -100), isEmpty);
+    expect(scene.renderingStats['pending'], 0);
+    for (var i = 0; i < 350 && scene.atlasBytes == 0; i++) {
+      expect(paintFrame(scene, i), isEmpty);
+    }
+    expect(scene.atlasBytes, greaterThan(0));
+    expect(scene.renderingStats['pending'], greaterThan(0));
+    expect(paintFrame(scene, 3600), items.map((e) => e.idStr));
+    expect(scene.renderingStats['pending'], 0);
+    final fresh = futureBurst();
+    for (final item in fresh) {
+      item.content = 'new ${item.idStr}';
+    }
+    scene.replace(fresh);
+    expect(paintFrame(scene, 0), isEmpty);
+    expect(scene.renderingStats['pending'], greaterThan(0));
+    scene.replace([]);
+    expect(scene.renderingStats['pending'], 0);
+    expect(paintFrame(scene, 3600), isEmpty);
+    expect(scene.atlasBytes, 0);
+  });
+
   test('lookahead respects visible textures, is incremental and never paints early', () async {
     final active = DanmakuElem(
       idStr: 'a',
@@ -266,10 +338,11 @@ void main() {
     final frame = await pixels(scene, 0, []);
     final first = scene.atlasBytes;
     final seen = <String>[];
-    for (final ms in [650, 666, 682, 698]) {
-      expect(await pixels(scene, ms, seen), frame);
+    for (var i = 0; i < 53 && scene.atlasBytes == first; i++) {
+      expect(await pixels(scene, 650 + i * 16, seen), frame);
     }
-    expect(seen, ['a', 'a', 'a', 'a']);
+    expect(seen, isNotEmpty);
+    expect(seen, everyElement('a'));
     expect(scene.atlasBytes, greaterThan(first));
     expect(scene.renderingStats['pages'], lessThanOrEqualTo(5));
     seen.clear();

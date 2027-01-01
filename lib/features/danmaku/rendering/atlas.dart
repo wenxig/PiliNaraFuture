@@ -25,7 +25,6 @@ final class TextAtlas {
   final double scale, stroke;
   final _pages = <Image, List<LabelStyle>>{};
   final _sprites = <LabelStyle, List<LabelSprite>>{};
-  final _warming = <LabelStyle>{};
   int get copies =>
       _sprites.values.fold(0, (n, variants) => n + variants.length - 1);
   int _bytes = 0;
@@ -38,8 +37,7 @@ final class TextAtlas {
         (current, row) => current < row.scale ? current : row.scale,
       );
 
-  bool prepared(LabelStyle style) =>
-      _sprites.containsKey(style) || _warming.contains(style);
+  bool contains(LabelStyle style) => _sprites.containsKey(style);
 
   /// Stay on the current page when a repeated label is available there.
   LabelSprite? lookup(LabelStyle style, Image? preferred) {
@@ -63,7 +61,6 @@ final class TextAtlas {
   }
 
   void retain(Iterable<LabelStyle> styles) {
-    _warming.clear();
     if (_pages.isEmpty) return;
     final keep = {
       for (final style in styles)
@@ -80,7 +77,6 @@ final class TextAtlas {
     }
     _pages.clear();
     _sprites.clear();
-    _warming.clear();
     _bytes = 0;
   }
 
@@ -93,7 +89,6 @@ final class TextAtlas {
       if (cue.special != null) continue;
       final sprite = _sprites[cue.style]?.first;
       if (sprite == null) {
-        _warming.remove(cue.style);
         missing.add(cue.style);
         order.add(cue.style);
       } else {
@@ -103,54 +98,54 @@ final class TextAtlas {
     if (missing.isEmpty) return;
     appPerformance.measureSync(
       Operation.danmakuLayout,
-      () => _populate(missing, reserved, labels, order: order),
+      () => _populate(missing, reserved, labels, order),
     );
   }
 
-  /// Use idle space only. Never invalidate the current plan in order to
-  /// prepare future text. Keep room for seek targets and newly arrived data.
+  /// Use spare space only. The visible draw plan must stay valid even if an
+  /// unrelated page is added or an incoming batch suddenly becomes due.
   bool get canPrefetch => scale > 0 && _bytes < budget ~/ 2 && pageCount < 192;
-
-  /// Shape a little each frame, then upload one page for several groups.
-  /// Only styles survive across frames. The cache may discard the underlying
-  /// paragraphs at any time and prepare() always prioritizes visible cues.
-  void prefetch(
-    Set<LabelStyle> styles,
-    LabelCache labels, {
-    required bool flush,
-  }) {
-    if (!canPrefetch || (styles.isEmpty && _warming.isEmpty)) return;
-    appPerformance.measureSync(Operation.danmakuLayout, () {
-      for (final style in styles) {
-        if (_warming.add(style)) labels.resolve(style);
-      }
-      if (_warming.length < 24 && !flush) return;
-      _populate(_warming, _pages.keys.toSet(), labels);
-      _warming.clear();
-    });
+  bool prime(LabelPage page) {
+    if (_bytes + page.bytes > budget || pageCount >= 192) return false;
+    _render(page);
+    return true;
   }
+
+  LabelPacking pack(
+    Map<LabelStyle, LabelRow> rows,
+    Set<LabelStyle> styles,
+    List<LabelStyle> order, {
+    int? available,
+  }) => appPerformance.measureSync(
+    Operation.danmakuPacking,
+    () => LabelPacking.fit(
+      rows,
+      styles: styles,
+      order: order,
+      scale: scale,
+      stroke: stroke,
+      budget: available ?? budget - _bytes,
+      incremental: available == null,
+    ),
+  );
 
   void _populate(
     Set<LabelStyle> missing,
     Set<Image> reserved,
-    LabelCache labels, {
-    List<LabelStyle>? order,
-  }) {
+    LabelCache labels,
+    List<LabelStyle> order,
+  ) {
     final available =
         budget -
         reserved.fold<int>(0, (sum, p) => sum + p.width * p.height * 4);
     if (available <= 0) return;
     final temporary = <LabelLayout>[];
     try {
-      final rows = labels.shape(missing, temporary);
-      final packing = LabelPacking.fit(
-        rows,
-        styles: missing,
-        order: order,
-        scale: scale,
-        stroke: stroke,
-        budget: available,
+      final rows = appPerformance.measureSync(
+        Operation.danmakuShape,
+        () => labels.shape(missing, temporary),
       );
+      final packing = pack(rows, missing, order, available: available);
       for (final page in packing.pages) {
         if (page.bytes > budget) break;
         if (_bytes + page.bytes > budget) {
@@ -169,7 +164,12 @@ final class TextAtlas {
     }
   }
 
-  Image _render(LabelPage page) {
+  Image _render(LabelPage page) => appPerformance.measureSync(
+    Operation.danmakuTexture,
+    () => _submit(page),
+  );
+
+  Image _submit(LabelPage page) {
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
     for (final cell in page.cells) {

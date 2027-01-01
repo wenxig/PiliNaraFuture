@@ -34,6 +34,7 @@ final class CueTimeline {
   List<DanmakuCue> _items = [];
   int _cursor = 0, _ahead = 0, _longest = 0;
   int? _last, _expiry;
+  bool discontinuity = false;
 
   Iterable<LabelStyle> get styles => _items.map((e) => e.style);
 
@@ -98,7 +99,8 @@ final class CueTimeline {
   bool advance(int ms) {
     final last = _last;
     var changed = false;
-    if (last == null || ms < last || ms - last > 1000) {
+    discontinuity = last == null || ms < last || ms - last > 1000;
+    if (discontinuity) {
       _cursor = _ahead = _lowerBound(ms - _longest);
       _expiry = null;
       active.clear();
@@ -131,6 +133,11 @@ final class CueTimeline {
 
   bool hasUpcoming(int horizon) =>
       _ahead < _items.length && _items[_ahead].progress <= horizon;
+
+  /// A dense window merits a larger share of the frame. Only inspect the
+  /// endpoints, including for large windows with thousands of simultaneous IDs.
+  bool hasBurst(int horizon) =>
+      _ahead + 127 < _items.length && _items[_ahead + 127].progress <= horizon;
 
   /// Consume each look-ahead entry once, including when many share a timestamp.
   DanmakuCue? nextBefore(int horizon) =>

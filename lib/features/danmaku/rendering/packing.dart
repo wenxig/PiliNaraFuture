@@ -17,6 +17,9 @@ typedef _Slot = ({int width, int height, double scale, double padding});
 /// Places each line on an integer pixel in original cue order. That keeps UV
 /// sampling stable on fractional displays and consecutive sprites in one batch.
 final class LabelPage {
+  LabelPage._(this._heightLimit);
+
+  final int _heightLimit;
   final cells = <LabelCell>[];
   static const _maxWidth = 2048, _maxHeight = 1024;
   int _x = 0, _y = 0, _rowHeight = 0, width = 0;
@@ -27,7 +30,11 @@ final class LabelPage {
     final w = slot.width;
     final h = slot.height;
     final wrap = _x + w > _maxWidth;
-    if ((wrap ? height : _y) + h > _maxHeight) return false;
+    // A tall label can have a page of its own. The per-upload target is
+    // softer than the device texture limit enforced by _slot.
+    if (cells.isNotEmpty && (wrap ? height : _y) + h > _heightLimit) {
+      return false;
+    }
     if (wrap) {
       _y = height;
       _rowHeight = _x = 0;
@@ -89,8 +96,14 @@ final class LabelPacking {
     required double scale,
     required double stroke,
     required int budget,
+    bool incremental = false,
   }) {
-    LabelPacking unique(double density) => _pack(styles, rows, density, stroke);
+    // Smaller uploads keep look-ahead work spread across display frames.
+    final height = incremental
+        ? LabelPage._maxHeight ~/ 4
+        : LabelPage._maxHeight;
+    LabelPacking unique(double density) =>
+        _pack(styles, rows, density, stroke, height);
     var packing = unique(scale);
     while (packing.bytes > budget && packing.scale > 1) {
       final ratio = math.sqrt(budget / packing.bytes);
@@ -109,7 +122,7 @@ final class LabelPacking {
       packing.scale,
       if (packing.scale < scale && packing.scale > 1) packing.scale - .125,
     ]) {
-      final local = _pack(order, rows, density, stroke, limit: budget);
+      final local = _pack(order, rows, density, stroke, height, limit: budget);
       if (local.bytes <= budget) return local;
     }
     return packing;
@@ -119,12 +132,13 @@ final class LabelPacking {
     Iterable<LabelStyle> styles,
     Map<LabelStyle, LabelRow> rows,
     double scale,
-    double stroke, {
+    double stroke,
+    int height, {
     int? limit,
   }) {
     final packing = LabelPacking._(scale);
     final resident = limit == null ? null : <LabelStyle>{};
-    var page = LabelPage();
+    var page = LabelPage._(height);
     var committed = 0;
     for (final style in styles) {
       if (resident?.contains(style) == true) continue;
@@ -136,7 +150,7 @@ final class LabelPacking {
         committed += page.bytes;
         if (limit != null && committed > limit) return packing;
         resident?.clear();
-        page = LabelPage().._insert(style, row, slot);
+        page = LabelPage._(height).._insert(style, row, slot);
       }
       resident?.add(style);
     }

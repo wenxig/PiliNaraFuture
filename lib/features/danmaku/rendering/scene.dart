@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/atlas.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/draw_plan.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/labels.dart';
+import 'package:pilinarafuture/features/danmaku/rendering/preloader.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/timeline.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/observability/performance.dart';
@@ -23,7 +24,7 @@ final class FullDanmakuScene {
   final TextAtlas _atlas;
   final LabelCache _labels;
   final _plan = DrawPlan();
-  final _timer = Stopwatch();
+  final _preloader = TextPreloader();
   Size? _size;
   int _revision = 0;
 
@@ -31,6 +32,7 @@ final class FullDanmakuScene {
   int get atlasBytes => _atlas.bytes;
   Map<String, num> get renderingStats => {
     'pages': _atlas.pageCount,
+    'pending': _preloader.pending,
     'replicas': _atlas.copies,
     'minimumScale': _atlas.minimumScale,
     'batches': _plan.batchCount,
@@ -39,6 +41,7 @@ final class FullDanmakuScene {
 
   void replace(Iterable<DanmakuElem> records) {
     appPerformance.measureSync(Operation.danmakuIndex, () {
+      _preloader.reset();
       _timeline.replace(records);
       _plan.clear();
       _atlas.retain(_timeline.styles);
@@ -53,7 +56,10 @@ final class FullDanmakuScene {
     void Function(String)? onDraw,
   }) {
     final changed = _timeline.advance(ms);
-    if (changed) _atlas.prepare(_timeline.active, _labels);
+    if (changed) {
+      if (_timeline.discontinuity || _preloader.due(ms)) _preloader.reset();
+      _atlas.prepare(_timeline.active, _labels);
+    }
     if (changed || size != _size) {
       _size = size;
       _plan.rebuild(_timeline.active, _atlas, _labels, options, size);
@@ -63,54 +69,12 @@ final class FullDanmakuScene {
       ..clipRect(Offset.zero & size);
     _plan.paint(canvas, ms, onDraw);
     canvas.restore();
-    final warmed = _preschedule(ms);
-    if (changed || warmed) _labels.trim(_plan.pinned);
-  }
-
-  int _batchSize = 8;
-
-  bool _preschedule(int ms) {
-    final horizon = ms + 3500;
-    if (!_timeline.hasUpcoming(horizon)) return false;
-    final preload = _atlas.canPrefetch;
-    // At most one small group per display frame. If the preceding group was
-    // expensive (font fallback, a cold GPU), decrease the following one.
-    final batch = <LabelStyle>{};
-    var shaped = 0;
-    _timer
-      ..reset()
-      ..start();
-    for (var i = 0; i < 32 && batch.length + shaped < _batchSize; i++) {
-      final next = _timeline.nextBefore(horizon);
-      if (next == null) break;
-      final style = next.style;
-      if (next.special == null) {
-        if (_atlas.prepared(style)) continue;
-        if (preload) {
-          batch.add(style);
-          continue;
-        }
-        // Under pressure, group the visible labels together when due.
-        if (_atlas.scale > 0) continue;
-      }
-      if (!_labels.contains(style)) {
-        _labels.resolve(style);
-        shaped++;
-        if (_timer.elapsedMicroseconds >= 1200) break;
-      }
-    }
-    _atlas.prefetch(batch, _labels, flush: !_timeline.hasUpcoming(horizon));
-    _timer.stop();
-    if (batch.isEmpty && shaped == 0) return false;
-    if (_timer.elapsedMicroseconds > 2000) {
-      _batchSize = (_batchSize ~/ 2).clamp(1, 8);
-    } else if (_timer.elapsedMicroseconds < 1400 && _batchSize < 8) {
-      _batchSize++;
-    }
-    return true;
+    final warmed = _preloader.tick(ms, _timeline, _atlas, _labels);
+    if (changed || warmed) _labels.trim(_plan.pinned, _preloader.pinned);
   }
 
   void dispose() {
+    _preloader.reset();
     _plan.clear();
     _labels.dispose();
     _atlas.dispose();
