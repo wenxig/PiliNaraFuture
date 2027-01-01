@@ -1,7 +1,4 @@
 import 'dart:convert';
-
-import 'package:pilinarafuture/http/socks_bridge.dart';
-
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -11,6 +8,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart'
     show ProxyController, ProxyRule, ProxySettings, WebUri, WebViewFeature;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'package:pilinarafuture/http/socks_bridge.dart';
+import 'package:pilinarafuture/platform/browser_startup.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 enum ProxyMode { direct, system, custom }
@@ -281,7 +281,10 @@ abstract final class NetworkProxy {
     if (previous != bridge) previous?.close();
     current = policy;
     if (Platform.isAndroid) {
-      await _applyAndroidWebView(policy);
+      final endpoint = policy.all ? _webViewProxy : null;
+      await browserStartup.configureProxy(
+        () => _applyAndroidWebView(policy, endpoint),
+      );
     } else if (Platform.isIOS || Platform.isMacOS || Platform.isLinux) {
       final proxy = policy.mode == .custom && all ? _webViewProxy : null;
       final auth = proxy?.userInfo.split(':');
@@ -308,7 +311,10 @@ abstract final class NetworkProxy {
     }
   }
 
-  static Future<void> _applyAndroidWebView(ProxyPolicy policy) async {
+  static Future<void> _applyAndroidWebView(
+    ProxyPolicy policy,
+    Uri? proxy,
+  ) async {
     try {
       if (!await WebViewFeature.isFeatureSupported(
         WebViewFeature.PROXY_OVERRIDE,
@@ -319,7 +325,6 @@ abstract final class NetworkProxy {
       if (policy.all && policy.mode == .system) {
         await controller.clearProxyOverride();
       } else {
-        final proxy = policy.all ? _webViewProxy : null;
         await controller.setProxyOverride(
           settings: ProxySettings(
             proxyRules: [

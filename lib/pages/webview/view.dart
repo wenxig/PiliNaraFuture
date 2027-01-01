@@ -14,6 +14,7 @@ import 'package:webview_platform_interface/webview_platform_interface.dart'
 import 'package:window_manager/window_manager.dart'
     show WindowEnteredFullScreenEvent, WindowExitedFullScreenEvent;
 
+import 'package:pilinarafuture/common/widgets/browser_ready.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart'
     show routeObserver;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
@@ -130,7 +131,6 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     );
   }
 
-  bool _ready = false;
   Future<void>? _checking;
 
   Future<void> _ensureLogin(Uri? uri) async {
@@ -193,9 +193,6 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     }
     _currentUrl = widget.url.http2https;
     _title = signal(_currentUrl);
-    _ensureLogin(Uri.tryParse(_currentUrl)).then((_) {
-      if (mounted) setState(() => _ready = true);
-    });
     _appEnvironment = widget.uaType != 'pc';
     userAgent = browserUserAgent(
       Uri.tryParse(_currentUrl),
@@ -385,284 +382,280 @@ document.addEventListener('click', function(e) {
   }
 
   Widget _buildLinuxView(BuildContext context) {
-    return _withControls(
-      context,
-      !_ready
-          ? const SizedBox.shrink()
-          : LinuxWebview(
-              initialUrl: _currentUrl,
-              userAgent: userAgent,
-              userScripts: _getLinuxUserScripts(),
-              onWebViewCreated: (ctr) {
-                _linuxController = ctr;
-              },
-              onUrlChanged: (u) {
-                final previousUrl = _currentUrl;
-                _currentUrl = u;
-                unawaited(_ensureLogin(Uri.tryParse(u)));
-                if (_title.value.isEmpty || _title.value == previousUrl) {
-                  _title.value = u;
-                }
-              },
-              onTitleChanged: (t) {
-                _title.value = t;
-              },
-              onProgress: (p) {
-                _progress.value = p;
-                if (p == 1) unawaited(_ensureLogin(Uri.tryParse(_currentUrl)));
-              },
-              onWebMessageReceived: (msg) {
-                final msgStr = msg.toString();
-                if (msgStr == 'finishButtonClicked') {
-                  if (mounted) dismissRoute(context);
-                } else if (msgStr == 'infoBarClicked') {
-                  final uri = Uri.tryParse(_currentUrl);
-                  final targetOid =
-                      uri?.queryParameters['oid'] ?? widget.oid?.toString();
-                  if (targetOid != null) {
-                    nav.links.video(int.parse(targetOid), null);
-                  }
-                }
-              },
-              onNavigationRequest: (request) async {
-                final url = request.url;
-                final uri = Uri.tryParse(url);
-                if (request.isMainFrame) await _ensureLogin(uri);
-                if (!request.isMainFrame ||
-                    uri == null ||
-                    const {
-                      'http',
-                      'https',
-                      'about',
-                      'data',
-                      'blob',
-                    }.contains(uri.scheme)) {
-                  return NavigationDecision.navigate;
-                }
-                if (!widget.inApp) {
-                  final handled = await nav.links.routeUri(
-                    uri,
-                    selfHandle: true,
-                    off: widget.off,
-                  );
-                  if (handled) return NavigationDecision.prevent;
-                }
-                if (mounted) LinkOpener.open(url);
-                return NavigationDecision.prevent;
-              },
-            ),
+    return LinuxWebview(
+      initialUrl: _currentUrl,
+      userAgent: userAgent,
+      userScripts: _getLinuxUserScripts(),
+      onWebViewCreated: (ctr) {
+        _linuxController = ctr;
+      },
+      onUrlChanged: (u) {
+        final previousUrl = _currentUrl;
+        _currentUrl = u;
+        unawaited(_ensureLogin(Uri.tryParse(u)));
+        if (_title.value.isEmpty || _title.value == previousUrl) {
+          _title.value = u;
+        }
+      },
+      onTitleChanged: (t) {
+        _title.value = t;
+      },
+      onProgress: (p) {
+        _progress.value = p;
+        if (p == 1) unawaited(_ensureLogin(Uri.tryParse(_currentUrl)));
+      },
+      onWebMessageReceived: (msg) {
+        final msgStr = msg.toString();
+        if (msgStr == 'finishButtonClicked') {
+          if (mounted) dismissRoute(context);
+        } else if (msgStr == 'infoBarClicked') {
+          final uri = Uri.tryParse(_currentUrl);
+          final targetOid =
+              uri?.queryParameters['oid'] ?? widget.oid?.toString();
+          if (targetOid != null) {
+            nav.links.video(int.parse(targetOid), null);
+          }
+        }
+      },
+      onNavigationRequest: (request) async {
+        final url = request.url;
+        final uri = Uri.tryParse(url);
+        if (request.isMainFrame) await _ensureLogin(uri);
+        if (!request.isMainFrame ||
+            uri == null ||
+            const {
+              'http',
+              'https',
+              'about',
+              'data',
+              'blob',
+            }.contains(uri.scheme)) {
+          return NavigationDecision.navigate;
+        }
+        if (!widget.inApp) {
+          final handled = await nav.links.routeUri(
+            uri,
+            selfHandle: true,
+            off: widget.off,
+          );
+          if (handled) return NavigationDecision.prevent;
+        }
+        if (mounted) LinkOpener.open(url);
+        return NavigationDecision.prevent;
+      },
     );
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (PlatformUtils.isLinux) {
-      return _buildLinuxView(context);
-    }
-    final page = !_ready || _isPop
+  Widget build(BuildContext context) => _withControls(
+    context,
+    _isPop && !PlatformUtils.isLinux
         ? const SizedBox.shrink()
-        : InAppWebView(
-            webViewEnvironment: webViewEnvironment,
-            initialUserScripts: _appEnvironment
-                ? UnmodifiableListView([
-                    UserScript(
-                      source: biliAppEnvironment,
-                      injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
-                      contentWorld: ContentWorld.PAGE,
-                      forMainFrameOnly: true,
-                    ),
-                  ])
-                : null,
-            initialSettings: InAppWebViewSettings(
-              clearCache: true,
-              javaScriptEnabled: true,
-              forceDark: ForceDark.AUTO,
-              useHybridComposition: true,
-              algorithmicDarkeningAllowed: true,
-              useShouldOverrideUrlLoading: true,
-              userAgent: userAgent,
-              mixedContentMode: MixedContentMode.MIXED_CONTENT_ALWAYS_ALLOW,
+        : BrowserReady(
+            onReady: () => _ensureLogin(Uri.tryParse(_currentUrl)),
+            builder: PlatformUtils.isLinux ? _buildLinuxView : _buildWebView,
+          ),
+  );
+
+  Widget _buildWebView(BuildContext context) => InAppWebView(
+    webViewEnvironment: webViewEnvironment,
+    initialUserScripts: _appEnvironment
+        ? UnmodifiableListView([
+            UserScript(
+              source: biliAppEnvironment,
+              injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+              contentWorld: ContentWorld.PAGE,
+              forMainFrameOnly: true,
             ),
-            initialUrlRequest: URLRequest(
-              url: WebUri.uri(Uri.tryParse(_currentUrl) ?? Uri()),
-            ),
-            onWebViewCreated: (InAppWebViewController controller) {
-              _webViewController = controller
-                ..addJavaScriptHandler(
-                  handlerName: 'finishButtonClicked',
-                  callback: (args) {
-                    dismissRoute(context);
-                  },
-                )
-                ..addJavaScriptHandler(
-                  handlerName: 'infoBarClicked',
-                  callback: (args) async {
-                    WebUri? uri = await controller.getUrl();
-                    if (uri != null) {
-                      String? oid = uri.queryParameters['oid'];
-                      if (oid != null) {
-                        nav.links.video(int.parse(oid), null);
-                      }
-                    }
-                  },
-                );
-            },
-            onProgressChanged: (controller, progress) {
-              _progress.value = progress / 100;
-            },
-            onTitleChanged: (controller, title) {
-              _title.value = title ?? '';
-            },
-            onCloseWindow: (controller) => dismissRoute(context),
-            onUpdateVisitedHistory: (_, uri, _) => _ensureLogin(uri?.uriValue),
-            onLoadStop: (controller, uri) {
-              unawaited(_ensureLogin(uri?.uriValue));
-              final url = uri.toString();
-              if (url.startsWith('https://www.bilibili.com/h5/note-app')) {
-                controller
-                  ..evaluateJavascript(
-                    source: """
+          ])
+        : null,
+    initialSettings: InAppWebViewSettings(
+      clearCache: true,
+      javaScriptEnabled: true,
+      forceDark: ForceDark.AUTO,
+      useHybridComposition: true,
+      algorithmicDarkeningAllowed: true,
+      useShouldOverrideUrlLoading: true,
+      userAgent: userAgent,
+      mixedContentMode: MixedContentMode.MIXED_CONTENT_ALWAYS_ALLOW,
+    ),
+    initialUrlRequest: URLRequest(
+      url: WebUri.uri(Uri.tryParse(_currentUrl) ?? Uri()),
+    ),
+    onWebViewCreated: (InAppWebViewController controller) {
+      _webViewController = controller
+        ..addJavaScriptHandler(
+          handlerName: 'finishButtonClicked',
+          callback: (args) {
+            dismissRoute(context);
+          },
+        )
+        ..addJavaScriptHandler(
+          handlerName: 'infoBarClicked',
+          callback: (args) async {
+            WebUri? uri = await controller.getUrl();
+            if (uri != null) {
+              String? oid = uri.queryParameters['oid'];
+              if (oid != null) {
+                nav.links.video(int.parse(oid), null);
+              }
+            }
+          },
+        );
+    },
+    onProgressChanged: (controller, progress) {
+      _progress.value = progress / 100;
+    },
+    onTitleChanged: (controller, title) {
+      _title.value = title ?? '';
+    },
+    onCloseWindow: (controller) => dismissRoute(context),
+    onUpdateVisitedHistory: (_, uri, _) => _ensureLogin(uri?.uriValue),
+    onLoadStop: (controller, uri) {
+      unawaited(_ensureLogin(uri?.uriValue));
+      final url = uri.toString();
+      if (url.startsWith('https://www.bilibili.com/h5/note-app')) {
+        controller
+          ..evaluateJavascript(
+            source: """
 document.querySelector('.finish-btn').addEventListener('click', function() {
     window.flutter_inappwebview.callHandler('finishButtonClicked');
 });
 """,
-                  )
-                  ..evaluateJavascript(
-                    source: """
+          )
+          ..evaluateJavascript(
+            source: """
 document.querySelector('.info-bar').addEventListener('click', function() {
     window.flutter_inappwebview.callHandler('infoBarClicked');
 });
 """,
-                  );
-              } else if (url.startsWith('https://live.bilibili.com')) {
-                controller.evaluateJavascript(
-                  source: '''
+          );
+      } else if (url.startsWith('https://live.bilibili.com')) {
+        controller.evaluateJavascript(
+          source: '''
 document.styleSheets[0].insertRule('div.open-app-btn.bili-btn-warp {display:none;}', 0);
 document.styleSheets[0].insertRule('#app__display-area > div.control-panel {display:none;}', 0);
                   ''',
-                );
-              }
-              // _webViewController?.evaluateJavascript(
-              //   source: '''
-              //     document.querySelector('#internationalHeader').remove();
-              //     document.querySelector('#message-navbar').remove();
-              //   ''',
-              // );
-            },
-            onDownloadStartRequest: PlatformUtils.isAndroid
-                ? (controller, request) {
-                    showAppDialog<void>(
-                      context: context,
-                      builder: (context) {
-                        String suggestedFilename = request.suggestedFilename
-                            .toString();
-                        final fileSize = request.contentLength.formatSize;
-                        try {
-                          suggestedFilename = Uri.decodeComponent(
-                            suggestedFilename,
-                          );
-                        } catch (e) {
-                          if (kDebugMode) debugPrint(e.toString());
-                        }
-                        final url = request.url.toString();
-                        return AlertDialog(
-                          title: Text(
-                            tr('pages.webview.view.text_a61ea0db', [
-                              suggestedFilename,
-                            ]),
-                            style: const TextStyle(fontSize: 18),
-                          ),
-                          content: SelectionText(url),
-                          actions: [
-                            TextButton(
-                              onPressed: () => dismissRoute(context),
-                              child: Text(
-                                tr('pages.webview.view.text_2cd0f3be'),
-                                style: TextStyle(
-                                  color: Theme.of(context).colorScheme.outline,
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                if (dismissRoute(context)) {
-                                  LinkOpener.open(url);
-                                }
-                              },
-                              child: Text(
-                                tr('pages.webview.view.text_cabd8dc7', [
-                                  fileSize,
-                                ]),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    );
-                    _progress.value = 1;
-                  }
-                : null,
-            shouldInterceptAjaxRequest: (controller, ajaxRequest) async {
-              String url = ajaxRequest.url.toString();
-              if (url.startsWith('//api.bilibili.com/x/note/add') &&
-                  widget.title != null) {
-                return ajaxRequest
-                  ..data = ajaxRequest.data.toString().replaceFirst(
-                    '&title=--&',
-                    '&title=${widget.title}&',
+        );
+      }
+      // _webViewController?.evaluateJavascript(
+      //   source: '''
+      //     document.querySelector('#internationalHeader').remove();
+      //     document.querySelector('#message-navbar').remove();
+      //   ''',
+      // );
+    },
+    onDownloadStartRequest: PlatformUtils.isAndroid
+        ? (controller, request) {
+            showAppDialog<void>(
+              context: context,
+              builder: (context) {
+                String suggestedFilename = request.suggestedFilename.toString();
+                final fileSize = request.contentLength.formatSize;
+                try {
+                  suggestedFilename = Uri.decodeComponent(
+                    suggestedFilename,
                   );
-              }
-              return null;
-            },
-            shouldInterceptRequest: (controller, request) async {
-              String url = request.url.toString();
-              if (url.startsWith(
-                'https://passport.bilibili.com/x/passport-login/web',
-              )) {
-                _progress.value = 1;
-                return WebResourceResponse();
-              }
-              return null;
-            },
-            shouldOverrideUrlLoading: (controller, navigationAction) async {
-              if (!widget.inApp) {
-                final hasMatch = await nav.links.routeUri(
-                  navigationAction.request.url?.uriValue ?? Uri(),
-                  selfHandle: true,
-                  off: widget.off,
-                );
-                // if (kDebugMode) debugPrint('webview: [$url], [$hasMatch]');
-                if (hasMatch) {
-                  _progress.value = 1;
-                  return .CANCEL;
+                } catch (e) {
+                  if (kDebugMode) debugPrint(e.toString());
                 }
-              }
-              final url = navigationAction.request.url.toString();
-              if (_prefixRegex.hasMatch(url)) {
-                if (context.mounted) {
-                  final snackBar = SnackBar(
-                    persist: false,
-                    showCloseIcon: true,
-                    content: Text(tr('pages.webview.view.text_87f41334')),
-                    action: SnackBarAction(
-                      label: tr('pages.webview.view.label_c771248e'),
-                      onPressed: () => LinkOpener.open(url),
+                final url = request.url.toString();
+                return AlertDialog(
+                  title: Text(
+                    tr('pages.webview.view.text_a61ea0db', [
+                      suggestedFilename,
+                    ]),
+                    style: const TextStyle(fontSize: 18),
+                  ),
+                  content: SelectionText(url),
+                  actions: [
+                    TextButton(
+                      onPressed: () => dismissRoute(context),
+                      child: Text(
+                        tr('pages.webview.view.text_2cd0f3be'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                      ),
                     ),
-                  );
-                  ScaffoldMessenger.of(context).showSnackBar(snackBar);
-                }
-                _progress.value = 1;
-                return .CANCEL;
-              }
-
-              if (navigationAction.isForMainFrame) {
-                await _ensureLogin(navigationAction.request.url?.uriValue);
-              }
-              return .ALLOW;
-            },
+                    TextButton(
+                      onPressed: () {
+                        if (dismissRoute(context)) {
+                          LinkOpener.open(url);
+                        }
+                      },
+                      child: Text(
+                        tr('pages.webview.view.text_cabd8dc7', [
+                          fileSize,
+                        ]),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            );
+            _progress.value = 1;
+          }
+        : null,
+    shouldInterceptAjaxRequest: (controller, ajaxRequest) async {
+      String url = ajaxRequest.url.toString();
+      if (url.startsWith('//api.bilibili.com/x/note/add') &&
+          widget.title != null) {
+        return ajaxRequest
+          ..data = ajaxRequest.data.toString().replaceFirst(
+            '&title=--&',
+            '&title=${widget.title}&',
           );
-    return _withControls(context, page);
-  }
+      }
+      return null;
+    },
+    shouldInterceptRequest: (controller, request) async {
+      String url = request.url.toString();
+      if (url.startsWith(
+        'https://passport.bilibili.com/x/passport-login/web',
+      )) {
+        _progress.value = 1;
+        return WebResourceResponse();
+      }
+      return null;
+    },
+    shouldOverrideUrlLoading: (controller, navigationAction) async {
+      if (!widget.inApp) {
+        final hasMatch = await nav.links.routeUri(
+          navigationAction.request.url?.uriValue ?? Uri(),
+          selfHandle: true,
+          off: widget.off,
+        );
+        // if (kDebugMode) debugPrint('webview: [$url], [$hasMatch]');
+        if (hasMatch) {
+          _progress.value = 1;
+          return .CANCEL;
+        }
+      }
+      final url = navigationAction.request.url.toString();
+      if (_prefixRegex.hasMatch(url)) {
+        if (context.mounted) {
+          final snackBar = SnackBar(
+            persist: false,
+            showCloseIcon: true,
+            content: Text(tr('pages.webview.view.text_87f41334')),
+            action: SnackBarAction(
+              label: tr('pages.webview.view.label_c771248e'),
+              onPressed: () => LinkOpener.open(url),
+            ),
+          );
+          ScaffoldMessenger.of(context).showSnackBar(snackBar);
+        }
+        _progress.value = 1;
+        return .CANCEL;
+      }
+
+      if (navigationAction.isForMainFrame) {
+        await _ensureLogin(navigationAction.request.url?.uriValue);
+      }
+      return .ALLOW;
+    },
+  );
 
   Widget _withControls(BuildContext context, Widget page) {
     if (widget.standalone && !_isPop) {

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:pilinarafuture/common/widgets/browser_ready.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -180,57 +181,62 @@ class _WebLoginViewState extends State<WebLoginView>
         Expanded(
           child: Stack(
             children: [
-              InAppWebView(
-                webViewEnvironment: webViewEnvironment,
-                initialUserScripts: _desktopUserScripts,
-                initialSettings: InAppWebViewSettings(
-                  javaScriptEnabled: true,
-                  domStorageEnabled: true,
-                  databaseEnabled: true,
-                  thirdPartyCookiesEnabled: true,
-                  supportMultipleWindows: true,
-                  javaScriptCanOpenWindowsAutomatically: true,
-                  useShouldOverrideUrlLoading: true,
-                  forceDark: ForceDark.AUTO,
-                  algorithmicDarkeningAllowed: true,
-                  mixedContentMode: MixedContentMode.MIXED_CONTENT_ALWAYS_ALLOW,
-                  userAgent: _desktopUserAgent,
-                  useWideViewPort: true,
-                  loadWithOverviewMode: true,
-                  supportZoom: true,
-                  builtInZoomControls: true,
-                  displayZoomControls: false,
-                  textZoom: 100,
-                ),
-                initialUrlRequest: URLRequest(url: _loginUri),
-                onProgressChanged: (_, progress) {
-                  _progress.value = progress / 100;
-                },
-                onLoadStop: (_, _) {
-                  _progress.value = 1;
-                  _detectLoginStatus();
-                },
-                onUpdateVisitedHistory: (_, _, _) {
-                  _detectLoginStatus();
-                },
-                onCreateWindow: (controller, createWindowAction) async {
-                  final url = createWindowAction.request.url;
-                  if (url != null) {
-                    await controller.loadUrl(urlRequest: URLRequest(url: url));
-                  }
-                  return true;
-                },
-                shouldOverrideUrlLoading: (_, navigationAction) async {
-                  final uri = navigationAction.request.url;
-                  if (uri == null) {
+              BrowserReady(
+                builder: (context) => InAppWebView(
+                  webViewEnvironment: webViewEnvironment,
+                  initialUserScripts: _desktopUserScripts,
+                  initialSettings: InAppWebViewSettings(
+                    javaScriptEnabled: true,
+                    domStorageEnabled: true,
+                    databaseEnabled: true,
+                    thirdPartyCookiesEnabled: true,
+                    supportMultipleWindows: true,
+                    javaScriptCanOpenWindowsAutomatically: true,
+                    useShouldOverrideUrlLoading: true,
+                    forceDark: ForceDark.AUTO,
+                    algorithmicDarkeningAllowed: true,
+                    mixedContentMode:
+                        MixedContentMode.MIXED_CONTENT_ALWAYS_ALLOW,
+                    userAgent: _desktopUserAgent,
+                    useWideViewPort: true,
+                    loadWithOverviewMode: true,
+                    supportZoom: true,
+                    builtInZoomControls: true,
+                    displayZoomControls: false,
+                    textZoom: 100,
+                  ),
+                  initialUrlRequest: URLRequest(url: _loginUri),
+                  onProgressChanged: (_, progress) {
+                    _progress.value = progress / 100;
+                  },
+                  onLoadStop: (_, _) {
+                    _progress.value = 1;
+                    _detectLoginStatus();
+                  },
+                  onUpdateVisitedHistory: (_, _, _) {
+                    _detectLoginStatus();
+                  },
+                  onCreateWindow: (controller, createWindowAction) async {
+                    final url = createWindowAction.request.url;
+                    if (url != null) {
+                      await controller.loadUrl(
+                        urlRequest: URLRequest(url: url),
+                      );
+                    }
+                    return true;
+                  },
+                  shouldOverrideUrlLoading: (_, navigationAction) async {
+                    final uri = navigationAction.request.url;
+                    if (uri == null) {
+                      return NavigationActionPolicy.ALLOW;
+                    }
+                    if (_externalSchemes.contains(uri.scheme.toLowerCase())) {
+                      await _openExternalUri(uri);
+                      return NavigationActionPolicy.CANCEL;
+                    }
                     return NavigationActionPolicy.ALLOW;
-                  }
-                  if (_externalSchemes.contains(uri.scheme.toLowerCase())) {
-                    await _openExternalUri(uri);
-                    return NavigationActionPolicy.CANCEL;
-                  }
-                  return NavigationActionPolicy.ALLOW;
-                },
+                  },
+                ),
               ),
               SignalBuilder(
                 builder: (_) => _progress.value < 1

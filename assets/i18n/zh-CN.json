@@ -5081,6 +5081,7 @@
   "performance.op.startupTheme": "载入系统配色",
   "performance.op.startupRoutes": "读取上次打开的页面",
   "performance.op.startupMount": "挂载界面到首帧提交",
+  "performance.op.browserSetup": "准备网页代理与登录状态",
   "performance.op.storage": "存储初始化",
   "performance.op.accountChange": "账号切换与更新",
   "performance.op.fontLoad": "自定义字体装载",

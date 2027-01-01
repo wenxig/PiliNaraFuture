@@ -5081,6 +5081,7 @@
   "performance.op.startupTheme": "Load system palette",
   "performance.op.startupRoutes": "Read saved navigation",
   "performance.op.startupMount": "UI setup through first frame submission",
+  "performance.op.browserSetup": "Prepare browser proxy and sign-in",
   "performance.op.storage": "Storage initialization",
   "performance.op.accountChange": "Account changes",
   "performance.op.fontLoad": "Custom font loading",

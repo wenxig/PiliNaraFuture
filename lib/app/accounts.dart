@@ -100,7 +100,7 @@ Future<void> _restoreCoins(Account account) async {
 Future<void> _syncBrowser(Account account, {bool startup = false}) async {
   try {
     await (account.isLogin || startup
-        ? WebCookies.sync(account)
+        ? WebCookies.sync(account, startup: startup)
         : WebCookies.clear());
   } catch (error) {
     await LoggerUtils.recordDiagnostic('浏览器登录状态同步失败', {

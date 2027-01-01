@@ -3,6 +3,7 @@ import 'dart:convert' show jsonDecode;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/common/widgets/browser_ready.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/accounts/presentation/native_geetest.dart';
@@ -102,66 +103,68 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
 
     return Stack(
       children: [
-        InAppWebView(
-          webViewEnvironment: webViewEnvironment,
-          initialSettings: InAppWebViewSettings(
-            clearCache: true,
-            javaScriptEnabled: true,
-            forceDark: ForceDark.AUTO,
-            useHybridComposition: true,
-            algorithmicDarkeningAllowed: true,
-            useShouldOverrideUrlLoading: true,
-            userAgent: BrowserUa.mob,
-            mixedContentMode: .MIXED_CONTENT_ALWAYS_ALLOW,
+        BrowserReady(
+          builder: (context) => InAppWebView(
+            webViewEnvironment: webViewEnvironment,
+            initialSettings: InAppWebViewSettings(
+              clearCache: true,
+              javaScriptEnabled: true,
+              forceDark: ForceDark.AUTO,
+              useHybridComposition: true,
+              algorithmicDarkeningAllowed: true,
+              useShouldOverrideUrlLoading: true,
+              userAgent: BrowserUa.mob,
+              mixedContentMode: .MIXED_CONTENT_ALWAYS_ALLOW,
 
-            incognito: true,
-            allowFileAccess: false,
-            allowsLinkPreview: false,
-            allowContentAccess: false,
-            useOnDownloadStart: false,
-            geolocationEnabled: false,
-            thirdPartyCookiesEnabled: false,
-            enterpriseAuthenticationAppLinkPolicyEnabled: false,
-            saveFormData: false,
-            safeBrowsingEnabled: false,
-            isFraudulentWebsiteWarningEnabled: false,
-            domStorageEnabled: false,
-            databaseEnabled: false,
-            cacheEnabled: false,
-            cacheMode: .LOAD_NO_CACHE,
+              incognito: true,
+              allowFileAccess: false,
+              allowsLinkPreview: false,
+              allowContentAccess: false,
+              useOnDownloadStart: false,
+              geolocationEnabled: false,
+              thirdPartyCookiesEnabled: false,
+              enterpriseAuthenticationAppLinkPolicyEnabled: false,
+              saveFormData: false,
+              safeBrowsingEnabled: false,
+              isFraudulentWebsiteWarningEnabled: false,
+              domStorageEnabled: false,
+              databaseEnabled: false,
+              cacheEnabled: false,
+              cacheMode: .LOAD_NO_CACHE,
 
-            horizontalScrollBarEnabled: false,
-            verticalScrollBarEnabled: false,
-            overScrollMode: .NEVER,
+              horizontalScrollBarEnabled: false,
+              verticalScrollBarEnabled: false,
+              overScrollMode: .NEVER,
 
-            pageZoom: PlatformUtils.isIOS ? 3 : 1,
-          ),
-          initialData: InAppWebViewInitialData(data: html),
-          onWebViewCreated: (ctr) {
-            ctr
-              ..addJavaScriptHandler(
-                handlerName: 'success',
-                callback: (args) {
-                  if (args.isNotEmpty) {
-                    if (args[0] case Map<String, dynamic> data) {
-                      finishRoute(context, data);
-                      return;
+              pageZoom: PlatformUtils.isIOS ? 3 : 1,
+            ),
+            initialData: InAppWebViewInitialData(data: html),
+            onWebViewCreated: (ctr) {
+              ctr
+                ..addJavaScriptHandler(
+                  handlerName: 'success',
+                  callback: (args) {
+                    if (args.isNotEmpty) {
+                      if (args[0] case Map<String, dynamic> data) {
+                        finishRoute(context, data);
+                        return;
+                      }
                     }
-                  }
-                  debugPrint('geetest invalid result');
-                },
-              )
-              ..addJavaScriptHandler(
-                handlerName: 'error',
-                callback: (args) {
-                  debugPrint('geetest error');
-                },
-              )
-              ..addJavaScriptHandler(
-                handlerName: 'close',
-                callback: (args) => dismissRoute(context),
-              );
-          },
+                    debugPrint('geetest invalid result');
+                  },
+                )
+                ..addJavaScriptHandler(
+                  handlerName: 'error',
+                  callback: (args) {
+                    debugPrint('geetest error');
+                  },
+                )
+                ..addJavaScriptHandler(
+                  handlerName: 'close',
+                  callback: (args) => dismissRoute(context),
+                );
+            },
+          ),
         ),
         Positioned(
           left: 8,

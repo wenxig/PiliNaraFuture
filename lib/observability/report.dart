@@ -31,6 +31,7 @@ enum Operation {
   startupTheme,
   startupRoutes,
   startupMount,
+  browserSetup,
   storage,
   fontLoad,
   accountChange,
