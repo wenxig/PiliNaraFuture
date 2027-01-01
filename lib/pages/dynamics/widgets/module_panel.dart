@@ -13,9 +13,7 @@ import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/pages/dynamics/widgets/forward_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/live_panel.dart';
-import 'package:pilinarafuture/pages/dynamics/widgets/live_panel_sub.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/live_rcmd_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/video_panel.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -25,9 +23,11 @@ Widget noneWidget(ThemeData theme, String? tips) => Row(
   spacing: 5,
   children: [
     Icon(Icons.error, size: 18, color: theme.colorScheme.outline),
-    Text(
-      tips ?? tr('pages.dynamics.widgets.module_panel.text_2fe5a8d0'),
-      style: TextStyle(color: theme.colorScheme.outline),
+    Flexible(
+      child: Text(
+        tips ?? tr('pages.dynamics.widgets.module_panel.text_2fe5a8d0'),
+        style: TextStyle(color: theme.colorScheme.outline),
+      ),
     ),
   ],
 );
@@ -37,7 +37,6 @@ Widget module(
   required int floor,
   required ThemeData theme,
   required DynamicItemModel item,
-  required bool isSave,
   required bool isDetail,
 }) {
   final moduleDynamic = item.modules.moduleDynamic;
@@ -53,7 +52,12 @@ Widget module(
         spacing: 4,
         children: [
           const Icon(FontAwesomeIcons.ghost, size: 14),
-          Text(major!.none!.tips!),
+          Flexible(
+            child: Text(
+              major?.none?.tips ??
+                  tr('pages.dynamics.widgets.module_panel.text_2fe5a8d0'),
+            ),
+          ),
         ],
       );
     // 图文
@@ -73,20 +77,11 @@ Widget module(
         theme: theme,
         item: item,
         floor: floor,
-        isSave: isSave,
         isDetail: isDetail,
-      );
-    // 转发
-    case 'DYNAMIC_TYPE_FORWARD':
-      return forwardPanel(
-        context,
-        theme: theme,
-        isSave: isSave,
-        orig: item.orig!,
-        isDetail: isDetail,
-        floor: floor + 1,
       );
     // 直播
+    case 'DYNAMIC_TYPE_SUBSCRIPTION_NEW'
+        when major?.type == 'MAJOR_TYPE_SUBSCRIPTION_NEW':
     case 'DYNAMIC_TYPE_LIVE_RCMD':
       return liveRcmdPanel(
         context,
@@ -109,6 +104,7 @@ Widget module(
       final common = major?.common ?? major?.upowerCommon;
       if (common == null) return const SizedBox.shrink();
       final flight = VideoCardFlight(context, common.cover);
+      final url = common.jumpUrl;
       return Material(
         color: floor == 1
             ? theme.dividerColor.withValues(alpha: 0.08)
@@ -118,15 +114,16 @@ Widget module(
             : const RoundedRectangleBorder(borderRadius: Style.mdRadius),
         child: InkWell(
           borderRadius: floor == 1 ? null : Style.mdRadius,
-          onTap: flight.tap(() {
-            try {
-              String url = common.jumpUrl!;
-              if (url.contains('bangumi/play') && openSeriesLink(url)) {
-                return;
-              }
-              openLink(url, inApp: true);
-            } catch (_) {}
-          }),
+          onTap: flight.tap(
+            url == null || url.isEmpty
+                ? null
+                : () {
+                    if (url.contains('bangumi/play') && openSeriesLink(url)) {
+                      return;
+                    }
+                    openLink(url, inApp: true);
+                  },
+          ),
           child: Padding(
             padding: const EdgeInsets.only(
               left: 12,
@@ -180,7 +177,8 @@ Widget module(
         ),
       );
     case 'DYNAMIC_TYPE_MUSIC':
-      final music = major!.music!;
+      final music = major?.music;
+      if (music == null) return noneWidget(theme, null);
       final borderRadius = floor == 1 ? null : Style.mdRadius;
       final Color bgColor = floor == 1
           ? theme.dividerColor.withValues(alpha: 0.08)
@@ -190,11 +188,13 @@ Widget module(
         borderRadius: borderRadius,
         child: InkWell(
           borderRadius: borderRadius,
-          onTap: () => openAudio(
-            oid: music.id!,
-            itemType: 3,
-            from: PlaylistSource.AUDIO_CARD,
-          ),
+          onTap: music.id == null
+              ? null
+              : () => openAudio(
+                  oid: music.id!,
+                  itemType: 3,
+                  from: PlaylistSource.AUDIO_CARD,
+                ),
           child: Padding(
             padding: const EdgeInsets.only(
               left: 12,
@@ -216,14 +216,14 @@ Widget module(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        music.title!,
+                        music.title ?? '',
                         style: TextStyle(color: theme.colorScheme.primary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        music.label!,
+                        music.label ?? '',
                         style: TextStyle(
                           color: theme.colorScheme.outline,
                           fontSize: theme.textTheme.labelMedium!.fontSize,
@@ -240,23 +240,25 @@ Widget module(
         ),
       );
     case 'DYNAMIC_TYPE_MEDIALIST':
+      final list = major?.medialist;
+      if (list == null) return noneWidget(theme, null);
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (floor == 1) const SizedBox(width: 12),
-          if (major?.medialist?.cover?.isNotEmpty == true) ...[
+          if (list.cover?.isNotEmpty == true) ...[
             Stack(
               clipBehavior: Clip.none,
               children: [
                 Hero(
-                  tag: major!.medialist!.cover!,
+                  tag: list.cover!,
                   child: NetworkImgLayer(
                     width: 180,
                     height: 110,
-                    src: major.medialist!.cover,
+                    src: list.cover,
                   ),
                 ),
-                PBadge(right: 6, top: 6, text: major.medialist!.badge?.text),
+                PBadge(right: 6, top: 6, text: list.badge?.text),
               ],
             ),
             const SizedBox(width: 14),
@@ -270,16 +272,18 @@ Widget module(
                 children: [
                   const SizedBox(height: 4),
                   Text(
-                    major!.medialist!.title!,
+                    list.title ?? '',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: theme.textTheme.titleMedium!.fontSize,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  if (major.medialist?.subTitle != null) ...[
+                  if (list.subTitle != null) ...[
                     const Spacer(),
                     Text(
-                      major.medialist!.subTitle!,
+                      list.subTitle!,
                       style: TextStyle(
                         fontSize: theme.textTheme.labelLarge!.fontSize,
                         color: theme.colorScheme.outline,
@@ -292,16 +296,6 @@ Widget module(
           ),
           if (floor == 1) const SizedBox(width: 12),
         ],
-      );
-
-    case 'DYNAMIC_TYPE_SUBSCRIPTION_NEW'
-        when major?.type == 'MAJOR_TYPE_SUBSCRIPTION_NEW':
-      return livePanelSub(
-        context,
-        theme: theme,
-        isDetail: isDetail,
-        item: item,
-        floor: floor,
       );
 
     default:

@@ -21,6 +21,7 @@ import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/dynamics/data/feed_session.dart';
+import 'package:pilinarafuture/features/dynamics/domain/media.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/visibility.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
@@ -71,7 +72,8 @@ class AuthorPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final moduleAuthor = item.modules.moduleAuthor!;
+    final moduleAuthor = item.modules.moduleAuthor;
+    if (moduleAuthor == null) return const SizedBox.shrink();
     final pubTime = moduleAuthor.pubTs != null
         ? isSave
               ? DateFormatUtils.format(
@@ -123,7 +125,10 @@ class AuthorPanel extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: remarkedName(moduleAuthor.mid, moduleAuthor.name!),
+                    text: remarkedName(
+                      moduleAuthor.mid,
+                      moduleAuthor.name ?? '',
+                    ),
                     style: TextStyle(
                       color:
                           moduleAuthor.vip != null &&
@@ -262,22 +267,10 @@ class AuthorPanel extends StatelessWidget {
   }
 
   void morePanel(BuildContext context) {
-    String? bvid;
-    try {
-      String? getBvid(String? type, DynamicMajorModel? major) => switch (type) {
-        'DYNAMIC_TYPE_AV' => major?.archive?.bvid,
-        'DYNAMIC_TYPE_UGC_SEASON' => major?.ugcSeason?.bvid,
-        _ => null,
-      };
-      bvid = getBvid(item.type, item.modules.moduleDynamic?.major);
-      if (bvid == null && item.orig != null) {
-        bvid = getBvid(
-          item.orig!.type,
-          item.orig!.modules.moduleDynamic?.major,
-        );
-      }
-    } catch (_) {}
-    final commentType = item.basic!.commentType;
+    final moduleAuthor = item.modules.moduleAuthor;
+    if (moduleAuthor == null) return;
+    final bvid = item.queueVideoId ?? item.orig?.queueVideoId;
+    final commentType = item.basic?.commentType;
 
     showAppSheet(
       context: context,
@@ -288,7 +281,6 @@ class AuthorPanel extends StatelessWidget {
       ),
       builder: (context1) {
         final theme = Theme.of(context);
-        final moduleAuthor = item.modules.moduleAuthor!;
         return Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.viewPaddingOf(context1).bottom,
@@ -511,13 +503,15 @@ class AuthorPanel extends StatelessWidget {
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),
-                if (onSetReplySubject != null)
+                if (onSetReplySubject != null &&
+                    item.basic?.commentIdStr != null &&
+                    commentType != null)
                   ListTile(
                     onTap: () async {
                       finishRoute(context1);
                       final res = await ReplyHttp.replyInteraction(
                         oid: item.basic!.commentIdStr!,
-                        type: commentType!,
+                        type: commentType,
                       );
                       if (res case Success(:final response)) {
                         if (context.mounted) {

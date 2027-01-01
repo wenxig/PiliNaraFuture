@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/text_more/text_more.dart';
@@ -13,6 +14,7 @@ import 'package:pilinarafuture/router/navigation.dart';
 
 Widget content(
   BuildContext context, {
+  required TextLinks links,
   required int floor,
   required ThemeData theme,
   required DynamicItemModel item,
@@ -21,6 +23,7 @@ Widget content(
 }) {
   TextSpan? richNodes = richNode(
     context,
+    links: links,
     theme: theme,
     floor: floor,
     isDetail: isDetail,

@@ -1,5 +1,9 @@
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/features/dynamics/domain/media.dart';
+
 // 视频or合集
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/svg/play_icon.dart';
@@ -8,29 +12,15 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 Widget videoSeasonWidget(
   BuildContext context, {
   required int floor,
   required ThemeData theme,
   required DynamicItemModel item,
-  required bool isSave,
   required bool isDetail,
 }) {
-  // type archive  ugcSeason
-  // archive 视频/显示发布人
-  // ugcSeason 合集/不显示发布人
-
-  DynamicArchiveModel? video = switch (item.type) {
-    'DYNAMIC_TYPE_AV' => item.modules.moduleDynamic?.major?.archive,
-    'DYNAMIC_TYPE_UGC_SEASON' => item.modules.moduleDynamic?.major?.ugcSeason,
-    'DYNAMIC_TYPE_PGC' ||
-    'DYNAMIC_TYPE_PGC_UNION' => item.modules.moduleDynamic?.major?.pgc,
-    'DYNAMIC_TYPE_COURSES_SEASON' => item.modules.moduleDynamic?.major?.courses,
-    _ => null,
-  };
-
+  final video = item.attachedVideo;
   if (video == null) {
     return const SizedBox.shrink();
   }

@@ -13,7 +13,7 @@ import 'package:re_highlight/styles/github.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
 import 'package:pilinarafuture/common/widgets/image/cached_network_svg_image.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
@@ -60,6 +60,7 @@ class OpusContent extends StatelessWidget {
   InlineSpan _node2Widget(
     BuildContext context, {
     required Node item,
+    required TextLinks links,
     bool isQuote = false,
     required String opusId,
     required ColorScheme colorScheme,
@@ -176,7 +177,7 @@ class OpusContent extends StatelessWidget {
                 if (isRich) const TextSpan(text: ' '),
                 TextSpan(
                   text: '${rich.text}',
-                  recognizer: NoDeadlineTapGestureRecognizer()
+                  recognizer: links.tap()
                     ..onTap = () {
                       switch (rich.type) {
                         case 'RICH_TEXT_NODE_TYPE_AT':
@@ -229,7 +230,7 @@ class OpusContent extends StatelessWidget {
               color: colorScheme.primary,
               fontSize: link.effectiveFontSize,
             ),
-            recognizer: NoDeadlineTapGestureRecognizer()
+            recognizer: links.tap()
               ..onTap = () => nav.links.routeUrl(link.link!),
           );
         }
@@ -307,8 +308,7 @@ class OpusContent extends StatelessWidget {
     return SliverListReverse.separated(
       reverse: reverse,
       itemCount: opus.length,
-      itemBuilder: (context, index) {
-        final element = opus[index];
+      itemBuilder: LinkBuilder.forItems(opus, (context, element, links) {
         try {
           switch (element.paraType) {
             case 1 || 4:
@@ -319,6 +319,7 @@ class OpusContent extends StatelessWidget {
                     .map(
                       (item) => _node2Widget(
                         context,
+                        links: links,
                         item: item,
                         opusId: opusId,
                         colorScheme: colorScheme,
@@ -332,6 +333,7 @@ class OpusContent extends StatelessWidget {
                     ...?child.text?.nodes?.map(
                       (item) => _node2Widget(
                         context,
+                        links: links,
                         item: item,
                         opusId: opusId,
                         colorScheme: colorScheme,
@@ -443,6 +445,7 @@ class OpusContent extends StatelessWidget {
                                 ?.map(
                                   (item) => _node2Widget(
                                     context,
+                                    links: links,
                                     item: item,
                                     opusId: opusId,
                                     colorScheme: colorScheme,
@@ -486,7 +489,7 @@ class OpusContent extends StatelessWidget {
                             return TextSpan(
                               text: '${hasUrl ? '\u{1F517}' : ''}$text',
                               recognizer: hasUrl
-                                  ? (NoDeadlineTapGestureRecognizer()
+                                  ? (links.tap()
                                       ..onTap = () =>
                                           nav.links.routeUrl(jumpUrl))
                                   : null,
@@ -1015,7 +1018,11 @@ class OpusContent extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: .start,
                           children: [
-                            Text(user.name!, maxLines: 1, overflow: .ellipsis),
+                            Text(
+                              user.name!,
+                              maxLines: 1,
+                              overflow: .ellipsis,
+                            ),
                             Text.rich(
                               TextSpan(
                                 children: [
@@ -1112,7 +1119,11 @@ class OpusContent extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: .start,
                           children: [
-                            Text(info.title!, maxLines: 1, overflow: .ellipsis),
+                            Text(
+                              info.title!,
+                              maxLines: 1,
+                              overflow: .ellipsis,
+                            ),
                             Text(
                               tr(
                                 'pages.article.widgets.opus_content.text_9d9ec405',
@@ -1231,6 +1242,7 @@ class OpusContent extends StatelessWidget {
                       .map(
                         (e) => _node2Widget(
                           context,
+                          links: links,
                           item: e,
                           opusId: opusId,
                           colorScheme: colorScheme,
@@ -1275,7 +1287,7 @@ class OpusContent extends StatelessWidget {
             style: const TextStyle(fontWeight: .bold, color: Colors.red),
           );
         }
-      },
+      }),
       separatorBuilder: (context, index) =>
           SizedBox(height: readingSettings.paragraphSpacing),
     );

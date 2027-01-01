@@ -92,6 +92,7 @@ Future<void> showGallery({
   int? quality,
   ValueChanged<int>? onPageChanged,
   String tag = '',
+  List<Object>? imageTags,
 }) {
   return nav.navigatorKey.currentState!.push<void>(
     HeroDialogRoute(
@@ -101,6 +102,7 @@ Future<void> showGallery({
         quality: quality ?? Pref.picQuality,
         onPageChanged: onPageChanged,
         tag: tag,
+        imageTags: imageTags,
       ),
     ),
   );
@@ -116,7 +118,8 @@ class GalleryViewer extends StatefulWidget {
     this.initIndex = 0,
     this.onPageChanged,
     this.tag = '',
-  });
+    this.imageTags,
+  }) : assert(imageTags == null || imageTags.length == sources.length);
 
   final double minScale;
   final double maxScale;
@@ -125,6 +128,9 @@ class GalleryViewer extends StatefulWidget {
   final int initIndex;
   final ValueChanged<int>? onPageChanged;
   final String tag;
+
+  /// Optional per-image identities for duplicate URLs in the same post.
+  final List<Object>? imageTags;
 
   @override
   State<GalleryViewer> createState() => _GalleryViewerState();
@@ -587,7 +593,10 @@ class _GalleryViewerState extends State<GalleryViewer>
               : const SizedBox.shrink(),
         );
     }
-    return Hero(tag: '${item.url}${widget.tag}', child: child);
+    return Hero(
+      tag: widget.imageTags?[index] ?? '${item.url}${widget.tag}',
+      child: child,
+    );
   }
 
   static const Duration _kTapDiff = Duration(milliseconds: 300);

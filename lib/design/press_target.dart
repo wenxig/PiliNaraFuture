@@ -10,6 +10,9 @@ class PressTarget extends StatelessWidget {
     required this.child,
     required this.onTap,
     this.onLongPress,
+    this.onLongPressStart,
+    this.onSecondaryTapUp,
+    this.label,
     this.onSecondaryTap,
     this.behavior = HitTestBehavior.deferToChild,
   });
@@ -17,17 +20,25 @@ class PressTarget extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+  final GestureLongPressStartCallback? onLongPressStart;
+  final GestureTapUpCallback? onSecondaryTapUp;
+  final String? label;
   final VoidCallback? onSecondaryTap;
   final HitTestBehavior behavior;
 
   @override
   Widget build(BuildContext context) {
     final tap = onTap;
-    final enabled = tap != null || onLongPress != null;
+    final enabled =
+        tap != null || onLongPress != null || onLongPressStart != null;
+    final interactive =
+        enabled || onSecondaryTap != null || onSecondaryTapUp != null;
     final target = GestureDetector(
       behavior: behavior,
       onTap: tap,
       onLongPress: onLongPress,
+      onLongPressStart: onLongPressStart,
+      onSecondaryTapUp: onSecondaryTapUp,
       onSecondaryTap: onSecondaryTap,
       child: PressFeedback(
         enabled: enabled,
@@ -38,9 +49,10 @@ class PressTarget extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      enabled: enabled || onSecondaryTap != null,
+      label: label,
+      enabled: interactive,
       child: MouseRegion(
-        cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
+        cursor: interactive ? SystemMouseCursors.click : MouseCursor.defer,
         hitTestBehavior: behavior,
         child: Actions(
           actions: {

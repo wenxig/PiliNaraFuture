@@ -1638,7 +1638,6 @@
   "pages.dynamics.widgets.author_panel.tooltip_38844b13": "More",
   "pages.dynamics.widgets.dynamic_panel.text_00bd3960": "Show more",
   "pages.dynamics.widgets.interaction.text_4b401dae": "Interaction failed: {0}",
-  "pages.dynamics.widgets.live_panel_sub.text_39d0ce20": "Stream ended",
   "pages.dynamics.widgets.live_rcmd_panel.text_39d0ce20": "Stream ended",
   "pages.dynamics.widgets.module_panel.text_2fe5a8d0": "Unavailable",
   "pages.dynamics.widgets.module_panel.text_86f2ee67": "Unsupported type:\n{0}\n{1}",

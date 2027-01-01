@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/avatars.dart';
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/dynamics/domain/media.dart';
 import 'package:pilinarafuture/features/dynamics/domain/share.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/features/sharing/presentation/poster.dart';
@@ -19,7 +21,7 @@ import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-class DynamicPanel extends StatelessWidget {
+class DynamicPanel extends LinkedContent {
   final DynamicItemModel item;
   final bool isDetail;
   final ValueChanged<Object>? onRemove;
@@ -61,7 +63,10 @@ class DynamicPanel extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Object get linkOwner => item;
+
+  @override
+  Widget buildContent(BuildContext context, TextLinks links) {
     if (item.visible == false) {
       return const SizedBox.shrink();
     }
@@ -115,6 +120,7 @@ class DynamicPanel extends StatelessWidget {
               _buildDispute(theme, moduleDispute),
             ...dynContent(
               context,
+              links: links,
               theme: theme,
               isSave: isSave,
               isDetail: isDetail,
@@ -130,6 +136,7 @@ class DynamicPanel extends StatelessWidget {
                   when Pref.showDynInteraction)
                 if (items != null && items.isNotEmpty)
                   dynInteraction(
+                    links: links,
                     theme: theme,
                     items: items,
                     aid: item.type == 'DYNAMIC_TYPE_AV'
@@ -169,63 +176,19 @@ class DynamicPanel extends StatelessWidget {
 
   void _imageSaveDialog(
     BuildContext context,
-    Function(BuildContext) morePanel,
+    ValueChanged<BuildContext> morePanel,
   ) {
-    String? title;
-    String? cover;
-    String? bvid;
-    late final major = item.modules.moduleDynamic?.major;
-    switch (item.type) {
-      case 'DYNAMIC_TYPE_AV':
-        if (major?.archive case final archive?) {
-          title = archive.title;
-          cover = archive.cover;
-          bvid = archive.bvid;
-        }
-        break;
-      case 'DYNAMIC_TYPE_UGC_SEASON':
-        if (major?.ugcSeason case final ugcSeason?) {
-          title = ugcSeason.title;
-          cover = ugcSeason.cover;
-          bvid = ugcSeason.bvid;
-        }
-        break;
-      case 'DYNAMIC_TYPE_PGC' || 'DYNAMIC_TYPE_PGC_UNION':
-        if (major?.pgc case final pgc?) {
-          title = pgc.title;
-          cover = pgc.cover;
-        }
-        break;
-      case 'DYNAMIC_TYPE_LIVE_RCMD':
-        if (major?.liveRcmd case final liveRcmd?) {
-          title = liveRcmd.title;
-          cover = liveRcmd.cover;
-        }
-        break;
-      case 'DYNAMIC_TYPE_LIVE':
-        if (major?.live case final live?) {
-          title = live.title;
-          cover = live.cover;
-        }
-        break;
-      case 'DYNAMIC_TYPE_COURSES_SEASON':
-        if (major?.courses case final courses?) {
-          title = courses.title;
-          cover = courses.cover;
-        }
-        break;
-      case 'DYNAMIC_TYPE_SUBSCRIPTION_NEW':
-        if (major?.subscriptionNew?.liveRcmd?.content?.livePlayInfo
-            case final livePlayInfo?) {
-          title = livePlayInfo.title;
-          cover = livePlayInfo.cover;
-        }
-        break;
-      default:
-        morePanel(context);
-        return;
+    final cover = item.postCover;
+    if (cover == null) {
+      morePanel(context);
+      return;
     }
-    imageSaveDialog(context, title: title, cover: cover, bvid: bvid);
+    imageSaveDialog(
+      context,
+      title: cover.title,
+      cover: cover.url,
+      bvid: cover.bvid,
+    );
   }
 
   Widget _buildFoldItem(ThemeData theme, ModuleFold moduleFold) {

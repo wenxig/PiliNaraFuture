@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
@@ -22,7 +23,7 @@ import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 
-final class ReplyBody extends StatefulWidget {
+final class ReplyBody extends LinkedContent {
   const ReplyBody({
     required this.content,
     required this.control,
@@ -41,41 +42,13 @@ final class ReplyBody extends StatefulWidget {
   final Int64? upMid;
   final void Function(BuildContext, int) vote;
   @override
-  State<ReplyBody> createState() => _ReplyBodyState();
-}
-
-class _ReplyBodyState extends State<ReplyBody> {
-  List<NoDeadlineTapGestureRecognizer>? _links;
-
-  NoDeadlineTapGestureRecognizer _tap() {
-    final recognizer = NoDeadlineTapGestureRecognizer(debugOwner: this);
-    (_links ??= []).add(recognizer);
-    return recognizer;
-  }
-
-  void _releaseLinks() {
-    final links = _links;
-    if (links == null) return;
-    for (final link in links) {
-      link.dispose();
-    }
-    links.clear();
-  }
+  Object get linkOwner => preview ?? content;
 
   @override
-  void dispose() {
-    _releaseLinks();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    _releaseLinks();
+  Widget buildContent(BuildContext context, TextLinks links) {
     final colorScheme = ColorScheme.of(context);
-    final content = widget.content;
-    final replyControl = widget.control;
-    final upMid = widget.upMid;
-    if (widget.preview case final childReply?) {
+    final replyControl = control;
+    if (preview case final childReply?) {
       return TextEllipsis.rich(
         style: TextStyle(
           height: 1.6,
@@ -92,7 +65,7 @@ class _ReplyBodyState extends State<ReplyBody> {
                 childReply.member.name,
               ),
               style: TextStyle(color: colorScheme.primary),
-              recognizer: _tap()
+              recognizer: links.tap()
                 ..onTap = () {
                   feedBack();
                   nav.space(childReply.member.mid);
@@ -117,6 +90,7 @@ class _ReplyBodyState extends State<ReplyBody> {
             else if (childReply.mid != upMid)
               const TextSpan(text: ' '),
             _buildMessage(
+              links,
               context,
               colorScheme,
               childReply.content,
@@ -129,7 +103,7 @@ class _ReplyBodyState extends State<ReplyBody> {
     return TextMore.rich(
       primary: colorScheme.primary,
       style: const TextStyle(height: 1.75, fontSize: 14),
-      maxLines: widget.topLevel ? ReplyDisplay.of(context).lines : null,
+      maxLines: topLevel ? ReplyDisplay.of(context).lines : null,
       TextSpan(
         children: [
           if (replyControl.isUpTop) ...[
@@ -147,6 +121,7 @@ class _ReplyBodyState extends State<ReplyBody> {
             const TextSpan(text: ' '),
           ],
           _buildMessage(
+            links,
             context,
             colorScheme,
             content,
@@ -158,6 +133,7 @@ class _ReplyBodyState extends State<ReplyBody> {
   }
 
   InlineSpan _buildMessage(
+    TextLinks links,
     BuildContext context,
     ColorScheme colorScheme,
     Content content,
@@ -197,7 +173,7 @@ class _ReplyBodyState extends State<ReplyBody> {
               ? tr('pages.video.reply.widgets.reply_item_grpc.text_c69f1570')
               : url.title,
           style: TextStyle(color: colorScheme.primary),
-          recognizer: _tap()
+          recognizer: links.tap()
             ..onTap = () {
               if (url.appUrlSchema.isEmpty) {
                 if (RegExp(
@@ -282,7 +258,7 @@ class _ReplyBodyState extends State<ReplyBody> {
             TextSpan(
               text: matchStr,
               style: TextStyle(color: colorScheme.primary),
-              recognizer: _tap()
+              recognizer: links.tap()
                 ..onTap = () => nav.space(content.atNameToMid[name]),
             ),
           );
@@ -294,13 +270,13 @@ class _ReplyBodyState extends State<ReplyBody> {
                 [content.vote.title],
               ),
               style: TextStyle(color: colorScheme.primary),
-              recognizer: _tap()
-                ..onTap = () => widget.vote(context, content.vote.id.toInt()),
+              recognizer: links.tap()
+                ..onTap = () => vote(context, content.vote.id.toInt()),
             ),
           );
         case ReplyPart.timestamp:
           final seconds = ReplyMessage.seconds(matchStr);
-          final player = widget.playback;
+          final player = playback;
           final isValid =
               player != null && seconds != null && player.accepts(seconds);
           spanChildren.add(
@@ -308,7 +284,7 @@ class _ReplyBodyState extends State<ReplyBody> {
               text: isValid ? ' $matchStr ' : matchStr,
               style: isValid ? TextStyle(color: colorScheme.primary) : null,
               recognizer: isValid
-                  ? (_tap()
+                  ? (links.tap()
                       ..onTap = () {
                         try {
                           if (!player.jump(seconds)) return;
@@ -338,7 +314,7 @@ class _ReplyBodyState extends State<ReplyBody> {
             TextSpan(
               text: matchStr,
               style: TextStyle(color: colorScheme.primary),
-              recognizer: _tap()
+              recognizer: links.tap()
                 ..onTap = () {
                   nav.results(topic);
                 },
@@ -349,7 +325,7 @@ class _ReplyBodyState extends State<ReplyBody> {
             TextSpan(
               text: matchStr,
               style: TextStyle(color: colorScheme.primary),
-              recognizer: _tap()..onTap = () => openLink(matchStr),
+              recognizer: links.tap()..onTap = () => openLink(matchStr),
             ),
           );
       }
@@ -362,7 +338,7 @@ class _ReplyBodyState extends State<ReplyBody> {
       final hasClickUrl = content.richText.note.hasClickUrl();
       if (hasClickUrl || content.richText.opus.hasOpusId()) {
         color = colorScheme.primary;
-        recognizer = _tap()
+        recognizer = links.tap()
           ..onTap = () => hasClickUrl
               ? nav.links.routeUrl(content.richText.note.clickUrl)
               : nav.open(

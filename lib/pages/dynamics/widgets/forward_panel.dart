@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/features/dynamics/domain/media.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/pages/dynamics/widgets/dyn_content.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/module_panel.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -13,39 +13,29 @@ import 'package:pilinarafuture/utils/date_utils.dart';
 
 Widget forwardPanel(
   BuildContext context, {
-  required int floor,
   required ThemeData theme,
-  required DynamicItemModel orig,
+  required DynamicItemModel? orig,
   required bool isSave,
-  required bool isDetail,
+  required List<Widget> Function(DynamicItemModel) body,
 }) {
-  final moduleDynamic = orig.modules.moduleDynamic;
-  final major = moduleDynamic?.major;
-  final isNoneMajor = major?.type == 'MAJOR_TYPE_NONE';
-
+  final major = orig?.modules.moduleDynamic?.major;
+  final unavailable =
+      orig == null ||
+      major?.type == 'MAJOR_TYPE_NONE' ||
+      orig.type == 'DYNAMIC_TYPE_NONE';
   Widget child;
-
-  if (isNoneMajor) {
+  if (unavailable) {
     child = noneWidget(theme, major?.none?.tips);
   } else {
     child = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _forwardAuthor(
-          theme: theme,
-          moduleAuthor: orig.modules.moduleAuthor!,
-          isSave: isSave,
-        ),
-        const SizedBox(height: 5),
-        ...dynContent(
-          context,
-          theme: theme,
-          isSave: isSave,
-          isDetail: isDetail,
-          item: orig,
-          floor: floor + 1,
-        ),
+        if (orig.modules.moduleAuthor case final author?) ...[
+          _forwardAuthor(theme: theme, moduleAuthor: author, isSave: isSave),
+          const SizedBox(height: 5),
+        ],
+        ...body(orig),
       ],
     );
   }
@@ -56,47 +46,16 @@ Widget forwardPanel(
     child: child,
   );
 
-  if (isNoneMajor) {
-    return child;
-  }
-
-  void showMore() {
-    String? title, cover, bvid;
-    switch (orig.type) {
-      case 'DYNAMIC_TYPE_AV':
-        title = major?.archive?.title;
-        cover = major?.archive?.cover;
-        bvid = major?.archive?.bvid;
-        break;
-      case 'DYNAMIC_TYPE_UGC_SEASON':
-        title = major?.ugcSeason?.title;
-        cover = major?.ugcSeason?.cover;
-        bvid = major?.ugcSeason?.bvid;
-        break;
-      case 'DYNAMIC_TYPE_PGC' || 'DYNAMIC_TYPE_PGC_UNION':
-        title = major?.pgc?.title;
-        cover = major?.pgc?.cover;
-        break;
-      case 'DYNAMIC_TYPE_LIVE_RCMD':
-        title = major?.liveRcmd?.title;
-        cover = major?.liveRcmd?.cover;
-        break;
-      case 'DYNAMIC_TYPE_LIVE':
-        title = major?.live?.title;
-        cover = major?.live?.cover;
-        break;
-      default:
-        return;
-    }
-    if (cover != null) {
-      imageSaveDialog(
-        context,
-        title: title,
-        cover: cover,
-        bvid: bvid,
-      );
-    }
-  }
+  if (unavailable) return child;
+  final cover = orig.postCover;
+  final showMore = cover == null
+      ? null
+      : () => imageSaveDialog(
+          context,
+          title: cover.title,
+          cover: cover.url,
+          bvid: cover.bvid,
+        );
 
   final flight = VideoCardFlight(context, 'dynamic/${orig.idStr}');
   return InkWell(
@@ -113,28 +72,44 @@ Widget _forwardAuthor({
   required bool isSave,
 }) {
   final isNormalAuth = moduleAuthor.type == 'AUTHOR_TYPE_NORMAL';
+  final when = moduleAuthor.pubTs == null
+      ? moduleAuthor.pubTime
+      : isSave
+      ? DateFormatUtils.format(
+          moduleAuthor.pubTs,
+          format: DateFormatUtils.longFormatDs,
+        )
+      : DateFormatUtils.dateFormat(moduleAuthor.pubTs);
   return Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
-      PressTarget(
-        onTap: isNormalAuth ? () => nav.space(moduleAuthor.mid) : null,
-        child: Text(
-          '${isNormalAuth ? '@' : ''}${moduleAuthor.name}',
-          style: TextStyle(color: theme.colorScheme.primary),
+      Flexible(
+        child: PressTarget(
+          onTap: isNormalAuth && moduleAuthor.mid != null
+              ? () => nav.space(moduleAuthor.mid)
+              : null,
+          child: Text(
+            (isNormalAuth ? '@' : '') + (moduleAuthor.name ?? ''),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: theme.colorScheme.primary),
+          ),
         ),
       ),
-      const SizedBox(width: 6),
-      Text(
-        isSave
-            ? DateFormatUtils.format(
-                moduleAuthor.pubTs,
-                format: DateFormatUtils.longFormatDs,
-              )
-            : DateFormatUtils.dateFormat(moduleAuthor.pubTs),
-        style: TextStyle(
-          color: theme.colorScheme.outline,
-          fontSize: theme.textTheme.labelSmall!.fontSize,
+      if (when != null && when.isNotEmpty) ...[
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            when,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: theme.colorScheme.outline,
+              fontSize: theme.textTheme.labelSmall!.fontSize,
+            ),
+          ),
         ),
-      ),
+      ],
     ],
   );
 }

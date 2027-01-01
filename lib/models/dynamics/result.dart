@@ -812,7 +812,7 @@ class DynamicMajorModel {
   DynamicArchiveModel? ugcSeason;
   DynamicOpusModel? opus;
   DynamicArchiveModel? pgc;
-  DynamicLiveModel? liveRcmd;
+  LivePlayInfo? liveRcmd;
   DynamicLive2Model? live;
   DynamicNoneModel? none;
   String? type;
@@ -823,7 +823,7 @@ class DynamicMajorModel {
   ModuleBlocked? blocked;
   Medialist? medialist;
 
-  SubscriptionNew? subscriptionNew;
+  LivePlayInfo? liveSubscription;
 
   DynamicMajorModel.fromJson(Map<String, dynamic> json) {
     archive = json['archive'] != null
@@ -838,9 +838,7 @@ class DynamicMajorModel {
     pgc = json['pgc'] != null
         ? DynamicArchiveModel.fromJson(json['pgc'])
         : null;
-    liveRcmd = json['live_rcmd'] != null
-        ? DynamicLiveModel.fromJson(json['live_rcmd'])
-        : null;
+    liveRcmd = LivePlayInfo.fromCard(json['live_rcmd']);
     live = json['live'] != null
         ? DynamicLive2Model.fromJson(json['live'])
         : null;
@@ -862,9 +860,9 @@ class DynamicMajorModel {
     medialist = json['medialist'] == null
         ? null
         : Medialist.fromJson(json['medialist']);
-    subscriptionNew = json['subscription_new'] == null
-        ? null
-        : SubscriptionNew.fromJson(json['subscription_new']);
+    if (json['subscription_new'] case final Map subscription) {
+      liveSubscription = LivePlayInfo.fromCard(subscription['live_rcmd']);
+    }
   }
 }
 
@@ -900,34 +898,22 @@ class Medialist {
   }
 }
 
-class SubscriptionNew {
-  LiveRcmd? liveRcmd;
-
-  SubscriptionNew.fromJson(Map<String, dynamic> json)
-    : liveRcmd = json["live_rcmd"] == null
-          ? null
-          : LiveRcmd.fromJson(json["live_rcmd"]);
-}
-
-class LiveRcmd {
-  LiveRcmdContent? content;
-
-  LiveRcmd.fromJson(Map<String, dynamic> json)
-    : content = json["content"] == null
-          ? null
-          : LiveRcmdContent.fromJson(jsonDecode(json["content"]));
-}
-
-class LiveRcmdContent {
-  LivePlayInfo? livePlayInfo;
-
-  LiveRcmdContent.fromJson(Map<String, dynamic> json)
-    : livePlayInfo = json["live_play_info"] == null
-          ? null
-          : LivePlayInfo.fromJson(json["live_play_info"]);
-}
-
 class LivePlayInfo {
+  // Both card types carry the same serialized live_play_info. A stale
+  // broadcast may be absent without invalidating the rest of the feed.
+  static LivePlayInfo? fromCard(Object? card) {
+    if (card is! Map || card['content'] is! String) return null;
+    try {
+      final content = jsonDecode(card['content'] as String);
+      if (content case {'live_play_info': final Map<String, dynamic> info}) {
+        return LivePlayInfo.fromJson(info);
+      }
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
   int? roomId;
   int? liveStatus;
   String? title;
@@ -1151,31 +1137,6 @@ class OpusPicModel extends PicModel {
     'img_size': size,
     'img_src': url,
   };
-}
-
-class DynamicLiveModel {
-  int? roomId;
-  int? liveStatus;
-  String? cover;
-  String? areaName;
-  String? title;
-  WatchedShow? watchedShow;
-
-  DynamicLiveModel.fromJson(Map<String, dynamic> json) {
-    if (json['content'] != null) {
-      Map<String, dynamic> data = jsonDecode(json['content']);
-      Map livePlayInfo = data['live_play_info'];
-
-      roomId = safeToInt(livePlayInfo['room_id']);
-      liveStatus = safeToInt(livePlayInfo['live_status']);
-      cover = livePlayInfo['cover'];
-      areaName = livePlayInfo['area_name'];
-      title = livePlayInfo['title'];
-      watchedShow = livePlayInfo['watched_show'] == null
-          ? null
-          : WatchedShow.fromJson(livePlayInfo['watched_show']);
-    }
-  }
 }
 
 class DynamicLive2Model {

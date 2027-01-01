@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
@@ -16,6 +16,7 @@ import 'package:pilinarafuture/utils/num_utils.dart';
 
 Widget? addWidget(
   BuildContext context, {
+  required TextLinks links,
   required int floor,
   required ThemeData theme,
   required Object idStr,
@@ -119,7 +120,7 @@ Widget? addWidget(
                                   ),
                                   recognizer: reserve.desc3!.jumpUrl == null
                                       ? null
-                                      : (NoDeadlineTapGestureRecognizer()
+                                      : (links.tap()
                                           ..onTap = () {
                                             nav.open(
                                               RouteId.webview,
@@ -252,7 +253,7 @@ Widget? addWidget(
                                 ),
                                 recognizer: content.desc!.jumpUrl == null
                                     ? null
-                                    : (NoDeadlineTapGestureRecognizer()
+                                    : (links.tap()
                                         ..onTap = () {
                                           nav.open(
                                             RouteId.webview,

@@ -160,7 +160,7 @@ Future<void> openDynamic(
       final id = switch (item.type) {
         'DYNAMIC_TYPE_LIVE' => major?.live?.id,
         'DYNAMIC_TYPE_LIVE_RCMD' => major?.liveRcmd?.roomId,
-        _ => major?.subscriptionNew?.liveRcmd?.content?.livePlayInfo?.roomId,
+        _ => major?.liveSubscription?.roomId,
       };
       if (id == null) {
         detail();
