@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/bars.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/reveal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
@@ -401,16 +402,7 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
     );
   }
 
-  /// 让控制栏随 [_barCollapse] 连续平移收起与展开。
-  ///
-  /// [slideUp] 为 true（顶部提示词栏）时内容贴住容器下边缘向上平移滑出，
-  /// 与首页顶栏的 CustomHeightWidget（高度减少 + 向上平移）等价；
-  /// 为 false（底部输入栏）时内容贴住容器上边缘向下平移滑出，
-  /// 被裁掉的是输入栏底部的留白。两者都是平移加高度减少，
-  /// 高度减少腾出的空间由消息列表接管。
-  ///
-  /// 用 [SizeTransition] 而非 CustomHeightWidget：这里需要裁剪溢出内容，
-  /// 提示词栏上方还有标题栏，不裁剪会画到标题栏上。
+  /// Align the clipped edge away from the conversation as the list takes over.
   Widget _collapsibleBar({
     required bool slideUp,
     required Widget child,
@@ -419,10 +411,10 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
     return ValueListenableBuilder<double>(
       valueListenable: _barCollapse,
       child: child,
-      builder: (context, progress, child) => SizeTransition(
-        sizeFactor: AlwaysStoppedAnimation(keepVisible ? 1.0 : 1 - progress),
-        alignment: slideUp ? Alignment.bottomLeft : Alignment.topLeft,
-        child: child,
+      builder: (_, progress, child) => SlidingBar(
+        hiddenFraction: keepVisible ? 0 : progress,
+        slideUp: slideUp,
+        child: child!,
       ),
     );
   }

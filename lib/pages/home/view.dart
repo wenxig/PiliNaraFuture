@@ -2,11 +2,10 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/widgets/custom_height_widget.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/motion/bars.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
@@ -166,64 +165,45 @@ class _HomePageState extends CommonPageState<HomePage>
   }
 
   Widget customAppBar() {
-    const padding = EdgeInsets.fromLTRB(14, 6, 14, 0);
-    final child = Row(
-      children: [
-        searchBar(),
-        const SizedBox(width: 4),
-        msgBadge(shell),
-        const SizedBox(width: 8),
-        userAvatar(colorScheme: _colorScheme, shell: shell),
-      ],
-    );
-    if (shell.hideTopBar) {
-      if (shell.barOffset case final barOffset?) {
-        return SignalBuilder(
-          builder: (_) {
-            final offset = barOffset.value;
-            return CustomHeightWidget(
-              offset: Offset(0, -offset),
-              height: Style.topBarHeight - offset,
-              child: Padding(padding: padding, child: child),
-            );
-          },
-        );
-      }
-      if (shell.showTopBar case final showTopBar?) {
-        final duration = MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : AppMotion.layout;
-        final bar = Container(
-          height: Style.topBarHeight,
-          padding: padding,
-          child: child,
-        );
-        return SignalBuilder(
-          builder: (_) {
-            final showSearchBar = showTopBar.value;
-            return AnimatedOpacity(
-              opacity: showSearchBar ? 1 : 0,
-              duration: duration,
-              curve: AppMotion.move,
-              child: ClipRect(
-                child: AnimatedAlign(
-                  alignment: Alignment.bottomCenter,
-                  curve: AppMotion.move,
-                  duration: duration,
-                  heightFactor: showSearchBar ? 1 : 0,
-                  child: bar,
-                ),
-              ),
-            );
-          },
-        );
-      }
-    }
-    return Container(
+    final bar = Container(
       height: Style.topBarHeight,
-      padding: padding,
-      child: child,
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+      child: Row(
+        children: [
+          searchBar(),
+          const SizedBox(width: 4),
+          msgBadge(shell),
+          const SizedBox(width: 8),
+          userAvatar(colorScheme: _colorScheme, shell: shell),
+        ],
+      ),
     );
+    if (!shell.hideTopBar) return bar;
+    if (shell.barOffset case final offset?) {
+      return SignalBuilder(
+        builder: (_) => SlidingBar(
+          hiddenFraction: offset.value / Style.topBarHeight,
+          child: bar,
+        ),
+      );
+    }
+    if (shell.showTopBar case final show?) {
+      return SignalBuilder(
+        builder: (_) {
+          final shown = show.value;
+          return BarHideTransition(
+            shown: shown,
+            builder: (_, fraction, _) => SlidingBar(
+              hiddenFraction: fraction,
+              fade: true,
+              interactive: shown,
+              child: bar,
+            ),
+          );
+        },
+      );
+    }
+    return bar;
   }
 
   /// 与侧栏共用搜索入口，不将默认热搜词写入地址。

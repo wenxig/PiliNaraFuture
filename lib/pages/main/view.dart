@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/main_layout.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart';
+import 'package:pilinarafuture/design/motion/bars.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
@@ -372,7 +373,7 @@ class _MainAppState extends PopScopeState<MainApp>
             );
           } else if (_shell.showBottomBar case final showBottomBar?) {
             mainLayout = SignalBuilder(
-              builder: (_) => BottomNavHideTransition(
+              builder: (_) => BarHideTransition(
                 shown: showBottomBar.value,
                 builder: (_, fraction, _) => buildLayout(fraction),
               ),
