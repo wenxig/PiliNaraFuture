@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/features/replies/data/avatar_model.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/features/replies/presentation/feedback_export.dart';
@@ -10,7 +11,6 @@ import 'package:pilinarafuture/i18n/reply_strings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_log.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
-import 'package:pilinarafuture/services/ai_reply/model.dart';
 
 class AiReplySetting extends StatefulWidget {
   const AiReplySetting({super.key});
@@ -284,55 +284,65 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   valueListenable: model.progress,
                   builder: (context, progress, _) {
                     final installed = model.installed.value;
+                    final cancel =
+                        progress?.phase == ModelPhase.download ||
+                        progress?.phase == ModelPhase.verify;
+                    final tooltip = cancel
+                        ? 'reply.model.cancel'
+                        : installed
+                        ? 'pages.setting.pages.ai_reply_setting.tooltip_11c67ef2'
+                        : 'pages.setting.pages.ai_reply_setting.tooltip_bac34140';
+                    final text = switch (progress?.phase) {
+                      ModelPhase.download => tr(
+                        'pages.setting.pages.ai_reply_setting.text_1d1ee5b1',
+                        [progress!.percent],
+                      ),
+                      ModelPhase.verify => tr('reply.model.verifying'),
+                      ModelPhase.install => tr('reply.model.installing'),
+                      ModelPhase.cancel => tr('reply.model.cancelling'),
+                      ModelPhase.remove => tr('reply.model.removing'),
+                      null => tr(
+                        installed
+                            ? 'pages.setting.pages.ai_reply_setting.text_7a0479cb'
+                            : 'pages.setting.pages.ai_reply_setting.text_e6b6c696',
+                      ),
+                    };
                     return ListTile(
                       title: Text(
                         tr(
                           'pages.setting.pages.ai_reply_setting.text_2dd9cf14',
                         ),
                       ),
-                      subtitle: Text(
-                        progress != null
-                            ? tr(
-                                'pages.setting.pages.ai_reply_setting.text_1d1ee5b1',
-                                [(progress * 100).round()],
-                              )
-                            : installed
-                            ? tr(
-                                'pages.setting.pages.ai_reply_setting.text_7a0479cb',
-                              )
-                            : tr(
-                                'pages.setting.pages.ai_reply_setting.text_e6b6c696',
-                              ),
-                      ),
+                      subtitle: Text(text),
                       trailing: IconButton(
-                        tooltip: installed
-                            ? tr(
-                                'pages.setting.pages.ai_reply_setting.tooltip_11c67ef2',
-                              )
-                            : tr(
-                                'pages.setting.pages.ai_reply_setting.tooltip_bac34140',
-                              ),
+                        tooltip: tr(tooltip),
                         icon: Icon(
-                          installed
+                          cancel
+                              ? Icons.close
+                              : installed
                               ? Icons.delete_outline
                               : Icons.download_outlined,
                         ),
-                        onPressed: !ReplyFilter.supported || progress != null
+                        onPressed: !ReplyFilter.supported
+                            ? null
+                            : cancel
+                            ? model.cancel
+                            : progress != null
                             ? null
                             : () async {
                                 try {
-                                  if (installed) {
-                                    await model.remove();
-                                  } else {
-                                    await model.download();
-                                  }
+                                  await (installed
+                                      ? model.remove()
+                                      : model.download());
                                 } catch (error) {
-                                  SmartDialog.showToast(
-                                    tr(
-                                      'pages.setting.pages.ai_reply_setting.showtoast_fe542b4f',
-                                      [error],
-                                    ),
-                                  );
+                                  if (context.mounted) {
+                                    SmartDialog.showToast(
+                                      tr(
+                                        'pages.setting.pages.ai_reply_setting.showtoast_fe542b4f',
+                                        [error],
+                                      ),
+                                    );
+                                  }
                                 }
                               },
                       ),

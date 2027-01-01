@@ -155,6 +155,7 @@ final class PredictionQueue {
 
   static bool valid(ReviewStage stage, Json? prediction) {
     if (prediction == null || prediction['error'] != null) return false;
+    if (prediction['skipped'] != null) return true;
     bool finite(Object? value) => value is num && value.isFinite;
     return switch (stage) {
       ReviewStage.image => finite(prediction['present']),
@@ -184,9 +185,12 @@ final class PredictionQueue {
         final values = await appPerformance.measure(
           operation,
           () => job.run(pending),
-          classify: (results) => pending.every((s) => valid(s, results[s.name]))
-              ? .success
-              : .failed,
+          classify: (results) {
+            if (pending.any((s) => !valid(s, results[s.name]))) return .failed;
+            return pending.any((s) => results[s.name]?['skipped'] != null)
+                ? .cancelled
+                : .success;
+          },
         );
         for (final stage in pending) {
           final raw = values[stage.name];

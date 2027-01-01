@@ -3,11 +3,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import 'package:pilinarafuture/features/replies/data/avatar_model.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
 import 'package:pilinarafuture/features/replies/data/worker.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/services/ai_reply/model.dart';
 import 'package:pilinarafuture/services/ai_reply/prediction_queue.dart';
 import 'package:pilinarafuture/services/ai_reply/rules.dart';
 import 'package:pilinarafuture/services/ai_reply/text_input.dart';
@@ -57,7 +57,8 @@ class ReplyFilter extends ChangeNotifier {
   bool get enabled => supported && policy.enabled;
   bool get textEnabled => enabled && policy.stages.contains(ReviewStage.text);
 
-  final model = ReplyAvatarModel();
+  late final model = ReplyAvatarModel(beforeRemove: _avatarWorker.reset);
+  int _modelRevision = 0;
   final _worker = ReplyInferenceWorker();
   final _avatarWorker = ReplyInferenceWorker();
   final _fast = PredictionQueue();
@@ -208,6 +209,7 @@ class ReplyFilter extends ChangeNotifier {
       unawaited(subscription.cancel());
     }
     model.installed.removeListener(_modelChanged);
+    model.dispose();
     super.dispose();
   }
 
@@ -241,8 +243,8 @@ class ReplyFilter extends ChangeNotifier {
   }
 
   void _modelChanged() {
+    _modelRevision++;
     _avatars.clearAvatars();
-    unawaited(_avatarWorker.reset());
     _invalidate();
   }
 
@@ -336,6 +338,7 @@ class ReplyFilter extends ChangeNotifier {
     }
     final revision = _revision;
     final policy = this.policy;
+    final avatarRevision = _modelRevision;
     final snapshot = {
       ...policy.values,
       'modelVersion': ReplyAvatarModel.version,
@@ -363,7 +366,15 @@ class ReplyFilter extends ChangeNotifier {
         }
         final verdict = await appPerformance.measure(
           Operation.commentFilter,
-          () => _infer(sample, policy, snapshot, review, rule, manual),
+          () => _infer(
+            sample,
+            policy,
+            snapshot,
+            review,
+            rule,
+            manual,
+            avatarRevision,
+          ),
         );
         final sampleKey = _key(sample);
         if (verdict['origin'] == 'ai' && !isAcquitted(sampleKey)) {
@@ -410,6 +421,7 @@ class ReplyFilter extends ChangeNotifier {
     ReplyReview review,
     ReplyRule? rule,
     bool manual,
+    int avatarRevision,
   ) async {
     final decisions = <String, Json>{};
     double? confidence;
@@ -476,7 +488,7 @@ class ReplyFilter extends ChangeNotifier {
     }
 
     Future<double?> checkImage() async {
-      final result = await _predictImage(sample, cfg, visible);
+      final result = await _predictImage(sample, cfg, visible, avatarRevision);
       final probability = result['present'];
       double? score;
       if (probability is num && probability.isFinite) {
@@ -614,25 +626,43 @@ class ReplyFilter extends ChangeNotifier {
     ReplySample sample,
     Json cfg,
     Visibility visible,
+    int avatarRevision,
   ) async {
+    bool current() =>
+        !_disposed && _modelRevision == avatarRevision && model.installed.value;
     if (sample.avatar.trim().isEmpty) return {'skipped': '头像为空'};
-    if (cfg['avatarInstalled'] != true) return {'skipped': '未下载头像模型'};
+    if (cfg['avatarInstalled'] != true || !current()) {
+      return {'skipped': '未下载头像模型'};
+    }
     final url = sample.avatar.http2https;
     final oid = sample.oid;
-    return _avatars.predict(.image, visible, () async {
-      final file = await appPerformance.measure(
-        Operation.commentImageLoad,
-        () => CacheManager.manager
-            .getSingleFile(url)
-            .timeout(const Duration(seconds: 10)),
-      );
-      return appPerformance.measure(
-        Operation.commentImageModel,
-        () =>
-            _avatarWorker.predict(avatar: file.path, encoder: model.file.path),
-        classify: (output) =>
-            PredictionQueue.valid(.image, output['image']) ? .success : .failed,
-      );
-    }, avatar: oid.isEmpty || oid == 'null' || oid == '0' ? null : (oid, url));
+    return _avatars.predict(
+      .image,
+      () => current() ? visible() : null,
+      () async {
+        final file = await appPerformance.measure(
+          Operation.commentImageLoad,
+          () => CacheManager.manager
+              .getSingleFile(url)
+              .timeout(const Duration(seconds: 10)),
+        );
+        if (!current()) {
+          return {
+            'image': {'skipped': '未下载头像模型'},
+          };
+        }
+        return appPerformance.measure(
+          Operation.commentImageModel,
+          () => _avatarWorker.predict(
+            avatar: file.path,
+            encoder: model.file.path,
+          ),
+          classify: (output) => PredictionQueue.valid(.image, output['image'])
+              ? .success
+              : .failed,
+        );
+      },
+      avatar: oid.isEmpty || oid == 'null' || oid == '0' ? null : (oid, url),
+    );
   }
 }
