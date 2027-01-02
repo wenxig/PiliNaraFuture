@@ -574,18 +574,14 @@ class VideoPopupMenu extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Material(
-    // This menu sits above the card in a Stack. Its ink belongs above it too.
-    type: MaterialType.transparency,
-    child: CompactAction(
-      minimumWidth: 36,
-      label: MaterialLocalizations.of(context).showMenuTooltip,
-      onPressed: () => _showPopupMenu(context),
-      child: Icon(
-        Icons.more_vert_outlined,
-        color: ColorScheme.of(context).outline,
-        size: iconSize,
-      ),
+  Widget build(BuildContext context) => CompactAction(
+    minimumWidth: 36,
+    label: MaterialLocalizations.of(context).showMenuTooltip,
+    onPressed: () => _showPopupMenu(context),
+    child: Icon(
+      Icons.more_vert_outlined,
+      color: ColorScheme.of(context).outline,
+      size: iconSize,
     ),
   );
 }

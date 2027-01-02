@@ -103,12 +103,14 @@ class VideoCardV extends StatelessWidget {
           ? videoAddress(bvid: videoItem.bvid!, cid: videoItem.cid)
           : null,
       flight.tap(onPushDetail)!,
-      (follow) => Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Card(
-            shape: shape,
-            child: InkWell(
+      (follow) => Card(
+        shape: shape,
+        semanticContainer: false,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // The body and menu hit-test independently on the same ink surface.
+            InkWell(
               onTap: follow,
               onLongPress: onLongPress,
               onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
@@ -161,20 +163,20 @@ class VideoCardV extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-          if (videoItem.goto == 'av')
-            Positioned(
-              right: 0,
-              bottom: -2,
-              width: 29,
-              height: 29,
-              child: VideoPopupMenu(
-                iconSize: 17,
-                videoItem: videoItem,
-                onRemove: onRemove,
+            if (videoItem.goto == 'av')
+              Positioned(
+                right: 0,
+                bottom: -2,
+                width: 29,
+                height: 29,
+                child: VideoPopupMenu(
+                  iconSize: 17,
+                  videoItem: videoItem,
+                  onRemove: onRemove,
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

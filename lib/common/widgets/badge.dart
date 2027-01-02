@@ -49,7 +49,7 @@ class PBadge extends StatelessWidget {
 
     final Color bgColor;
     final Color color;
-    Color borderColor = Colors.transparent;
+    Color? borderColor;
 
     switch (type) {
       case PBadgeType.primary:
@@ -85,34 +85,40 @@ class PBadge extends StatelessWidget {
         color = colorScheme.onSurfaceVariant;
     }
 
-    const defPaddingStyle = EdgeInsets.symmetric(vertical: 2, horizontal: 3);
     final BorderRadius br = size == .small
         ? const .all(.circular(3))
         : const .all(.circular(4));
 
-    Widget content = Container(
-      padding: padding ?? defPaddingStyle,
+    // Keep the 1 dp inset for both styles without painting a transparent border.
+    final content = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: br,
         color: bgColor,
-        border: .all(color: borderColor),
+        border: borderColor == null ? null : Border.all(color: borderColor),
       ),
-      child: Text(
-        text!,
-        maxLines: maxLines,
-        overflow: maxLines == null ? null : TextOverflow.ellipsis,
-        textScaler: textScaleFactor != null ? .linear(textScaleFactor!) : null,
-        style: TextStyle(
-          height: 1,
-          fontSize: fontSize,
-          color: color,
-          fontWeight: isBold ? FontWeight.bold : null,
-        ),
-        strutStyle: StrutStyle(
-          leading: 0,
-          height: 1,
-          fontSize: fontSize,
-          fontWeight: isBold ? FontWeight.bold : null,
+      child: Padding(
+        padding: padding == null
+            ? const EdgeInsets.symmetric(vertical: 3, horizontal: 4)
+            : padding! + const EdgeInsets.all(1),
+        child: Text(
+          text!,
+          maxLines: maxLines,
+          overflow: maxLines == null ? null : TextOverflow.ellipsis,
+          textScaler: textScaleFactor != null
+              ? .linear(textScaleFactor!)
+              : null,
+          style: TextStyle(
+            height: 1,
+            fontSize: fontSize,
+            color: color,
+            fontWeight: isBold ? FontWeight.bold : null,
+          ),
+          strutStyle: StrutStyle(
+            leading: 0,
+            height: 1,
+            fontSize: fontSize,
+            fontWeight: isBold ? FontWeight.bold : null,
+          ),
         ),
       ),
     );

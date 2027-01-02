@@ -2,12 +2,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/video_card/statistics.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
 import 'package:pilinarafuture/common/widgets/video_popup_menu.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/models/common/badge_type.dart';
 
 import '../../../tool/performance/fixtures.dart'
     show openFixtureStorage, closeFixtureStorage;
@@ -45,6 +47,21 @@ void main() {
         await t.pump();
         expect(t.takeException(), isNull);
         final menu = t.getRect(find.byType(VideoPopupMenu));
+        expect(
+          find.descendant(
+            of: find.byType(VideoCardV),
+            matching: find.byType(Material),
+          ),
+          findsOneWidget,
+        );
+        final cardBounds = t.getRect(
+          find.descendant(
+            of: find.byType(VideoCardV),
+            matching: find.byType(Material),
+          ),
+        );
+        expect(menu.right, cardBounds.right);
+        expect(menu.bottom, cardBounds.bottom + 2);
         final owner = t.getRect(find.text('Author name'));
         final paragraph = t.renderObject<RenderParagraph>(
           find.text(row.rcmdReason!),
@@ -84,6 +101,43 @@ void main() {
       }
     },
   );
+  testWidgets('filled and outlined badges keep the same text insets', (
+    t,
+  ) async {
+    for (final padding in [null, const EdgeInsets.fromLTRB(2, 4, 6, 8)]) {
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              crossAxisAlignment: .start,
+              children: [
+                for (final type in PBadgeType.values)
+                  PBadge(
+                    text: type.name,
+                    type: type,
+                    padding: padding,
+                    isStack: false,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final requested =
+          padding ?? const EdgeInsets.symmetric(vertical: 2, horizontal: 3);
+      for (final type in PBadgeType.values) {
+        final label = find.text(type.name);
+        final rect = t.getRect(
+          find.ancestor(of: label, matching: find.byType(PBadge)),
+        );
+        final text = t.getRect(label);
+        expect(text.left - rect.left, requested.left + 1);
+        expect(text.top - rect.top, requested.top + 1);
+        expect(rect.right - text.right, requested.right + 1);
+        expect(rect.bottom - text.bottom, requested.bottom + 1);
+      }
+    }
+  });
   testWidgets('menu opens independently from the card and dismisses', (
     t,
   ) async {
