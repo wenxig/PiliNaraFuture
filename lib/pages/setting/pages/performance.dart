@@ -332,6 +332,8 @@ class _Frames extends StatelessWidget {
           Text(stats.breakdown, style: Theme.of(context).textTheme.bodySmall),
         ],
         const SizedBox(height: 8),
+        Text(stats.reference, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 8),
         for (final (label, data) in stats.stages)
           _DistributionLine(label, data),
       ],

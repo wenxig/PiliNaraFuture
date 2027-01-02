@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show FramePhase;
 
 import 'package:flutter/foundation.dart'
     show debugPrintSynchronously, kProfileMode;
@@ -266,17 +267,25 @@ class _Reference {
     await done.future.timeout(const Duration(milliseconds: 1250));
   }
 
-  FrameStats stats(int first, int last, Scene scene, double hz) => FrameStats([
-    for (final t in frames)
-      if (t.frameNumber > first && t.frameNumber <= last)
-        FrameSample(
-          number: t.frameNumber,
-          scene: scene,
-          atUs: 0,
-          buildUs: t.buildDuration.inMicroseconds,
-          rasterUs: t.rasterDuration.inMicroseconds,
-          totalUs: t.totalSpan.inMicroseconds,
-          hz: hz.isFinite && hz > 0 ? hz : 60,
-        ),
-  ]);
+  FrameStats stats(int first, int last, Scene scene, double hz) {
+    final cadence = FrameCadence();
+    return FrameStats([
+      for (final t in frames)
+        if (t.frameNumber > first && t.frameNumber <= last)
+          FrameSample(
+            number: t.frameNumber,
+            scene: scene,
+            atUs: 0,
+            buildUs: t.buildDuration.inMicroseconds,
+            rasterUs: t.rasterDuration.inMicroseconds,
+            totalUs: t.totalSpan.inMicroseconds,
+            hz: hz.isFinite && hz > 0 ? hz : 60,
+            intervalUs: cadence.advance(
+              t.frameNumber,
+              scene,
+              t.timestampInMicroseconds(FramePhase.vsyncStart),
+            ),
+          ),
+    ]);
+  }
 }

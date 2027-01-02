@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show FramePhase;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -146,6 +147,7 @@ final class PerformanceMonitor extends ChangeNotifier {
         timing.buildDuration.inMicroseconds,
         timing.rasterDuration.inMicroseconds,
         timing.totalSpan.inMicroseconds,
+        vsyncUs: timing.timestampInMicroseconds(FramePhase.vsyncStart),
       );
     }
     if (finishing && !active.awaitingFrames) _finish();

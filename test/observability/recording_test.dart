@@ -21,6 +21,61 @@ class _Display extends Fake implements Display {
 }
 
 void main() {
+  test(
+    'fixed budgets share the exact same frames and ignore pipeline span',
+    () {
+      final r = Recording();
+      final work = [8333, 8334, 11111, 11112, 16666, 16667];
+      for (final (index, us) in work.indexed) {
+        r
+          ..submitted(index, Scene.home, 90)
+          ..rendered(index, index.isOdd ? 100 : us, us, us * 3);
+      }
+      final stats = r.report().frameStats;
+      expect(stats.overBudget, 3);
+      expect(stats.referenceMisses, {60: 1, 90: 3, 120: 5});
+      expect(stats.toJson()['overBudgetByHz'], {'60': 1, '90': 3, '120': 5});
+      expect(stats.intervals.count, 0);
+      expect(stats.toJson().containsKey('intervalUs'), isFalse);
+    },
+  );
+
+  test('record cadence without exporting clock readings or bridging gaps', () {
+    const base = 99887766001234;
+    final r = Recording();
+    for (final i in [1, 2, 3, 4, 6, 7, 8, 9, 10, 11]) {
+      r.submitted(i, i <= 2 ? Scene.home : Scene.video, 120);
+    }
+    r
+      ..rendered(1, 1, 1, 3, vsyncUs: base)
+      ..rendered(2, 1, 1, 3, vsyncUs: base + 11111)
+      ..rendered(3, 1, 1, 3, vsyncUs: base + 22222)
+      ..rendered(4, 1, 1, 3, vsyncUs: base + 33333)
+      ..rendered(6, 1, 1, 3, vsyncUs: base + 55555)
+      ..rendered(7, 1, 1, 3)
+      ..rendered(8, 1, 1, 3, vsyncUs: base + 77777)
+      ..rendered(9, 1, 1, 3, vsyncUs: base + 77776)
+      ..rendered(10, 1, 1, 3, vsyncUs: base + 77776)
+      ..rendered(11, 1, 1, 3, vsyncUs: base + 1077776);
+    final report = r.report();
+    expect(report.frames.map((f) => f.intervalUs), [
+      null,
+      11111,
+      null,
+      11111,
+      null,
+      null,
+      null,
+      null,
+      null,
+      1000000,
+    ]);
+    expect(report.frameStats.intervals.percentile(50), 11111);
+    expect(report.scenes[Scene.home]!.intervals.count, 1);
+    expect(report.scenes[Scene.video]!.intervals.count, 2);
+    expect(report.frameStats.intervals.percentile(95), 1000000);
+    expect(jsonEncode(report), isNot(contains('99887766')));
+  });
   test('the desktop warm-up frame may have no display or view metrics', () {
     final dispatcher = _Displays([]);
     expect(displayRefreshRate(dispatcher), 0);

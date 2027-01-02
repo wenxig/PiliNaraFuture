@@ -52,7 +52,7 @@ final class _Packet {
       _spanCount = report.spans.length,
       _buffer = _pack(report);
 
-  static const _frameFields = 7, _spanFields = 8;
+  static const _frameFields = 8, _spanFields = 8;
   final PerformanceReport _header;
   final int _frameCount, _spanCount;
   final TransferableTypedData _buffer;
@@ -71,6 +71,7 @@ final class _Packet {
       values[i++] = frame.rasterUs;
       values[i++] = frame.totalUs;
       rates[i++] = frame.hz;
+      values[i++] = frame.intervalUs ?? 0;
     }
     for (final span in report.spans) {
       values[i++] = span.id;
@@ -100,6 +101,7 @@ final class _Packet {
         rasterUs: values[i + 4],
         totalUs: values[i + 5],
         hz: rates[i + 6],
+        intervalUs: values[i + 7] == 0 ? null : values[i + 7],
       );
     }, growable: false);
     final spans = List.generate(_spanCount, (index) {

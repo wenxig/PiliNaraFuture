@@ -65,6 +65,7 @@ final class Recording {
   final _spans = <TraceSpan>[];
   final _pending = <int, _FrameLabel>{};
   final _frames = <FrameSample>[];
+  final _cadence = FrameCadence();
   final _caches = <CacheKind, Map<CacheAccess, int>>{};
   final _resources = <ResourceSample>[];
   int _omittedSpans = 0, _omittedFrames = 0, _estimatedRates = 0;
@@ -147,7 +148,13 @@ final class Recording {
     _pending[number] = (scene: scene, atUs: _now(), hz: hz);
   }
 
-  void rendered(int number, int buildUs, int rasterUs, int totalUs) {
+  void rendered(
+    int number,
+    int buildUs,
+    int rasterUs,
+    int totalUs, {
+    int? vsyncUs,
+  }) {
     final label = _pending.remove(number);
     if (label == null) return;
     _frames.add(
@@ -159,6 +166,7 @@ final class Recording {
         rasterUs: rasterUs,
         totalUs: totalUs,
         hz: label.hz,
+        intervalUs: _cadence.advance(number, label.scene, vsyncUs),
       ),
     );
   }

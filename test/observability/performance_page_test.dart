@@ -112,6 +112,13 @@ void main() {
         expect(saved!['operations']['api']['outcomes']['failed'], 1);
         if (number >= 0) {
           expect(saved!['summary']['overBudget'], 1);
+          expect(saved!['summary']['overBudgetByHz'], {
+            '60': 1,
+            '90': 1,
+            '120': 1,
+          });
+          expect(summary, contains(monitor.report!.frameStats.reference));
+          expect(find.text(monitor.report!.frameStats.reference), findsWidgets);
           expect(saved!['summary']['uiOnly'], 0);
           expect(saved!['summary']['rasterOnly'], 1);
           expect(saved!['summary']['both'], 0);

@@ -15,6 +15,7 @@ PerformanceReport _large() => PerformanceReport(
         number: (1 << 43) + i,
         scene: Scene.values[i % Scene.values.length],
         atUs: i * 8333,
+        intervalUs: i % 4 == 0 ? null : 8333 + i,
         buildUs: (i + 1) * 89,
         rasterUs: i * 79,
         totalUs: i * 98 + 50,

@@ -37,6 +37,7 @@ FrameSample _frame(int index, VideoRow f) {
     rasterUs: f['rasterUs'] as int,
     totalUs: f['totalUs'] as int,
     hz: (f['hz'] as num).toDouble(),
+    intervalUs: f['intervalUs'] as int?,
   );
 }
 
@@ -147,6 +148,8 @@ final class _Group {
               'count',
               'hz',
               'overBudget',
+              if (recorded.containsKey('overBudgetByHz')) 'overBudgetByHz',
+              if (recorded.containsKey('intervalUs')) 'intervalUs',
               'buildUs',
               'rasterUs',
               'totalUs',

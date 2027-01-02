@@ -14,6 +14,11 @@ extension FrameSummary on FrameStats {
     misses.raster,
     misses.both,
   ]);
+  String get reference => tr('performance.reference', [
+    referenceMisses.entries
+        .map((entry) => '${entry.key} Hz · ${entry.value}')
+        .join('   /   '),
+  ]);
   String get description {
     if (count == 0) return tr('performance.noFrames');
     String hz(double value) => '${value.toStringAsFixed(1)} Hz';
@@ -31,6 +36,7 @@ extension FrameSummary on FrameStats {
     yield (tr('performance.ui'), build);
     yield (tr('performance.raster'), raster);
     yield (tr('performance.total'), total);
+    if (intervals.count > 0) yield (tr('performance.interval'), intervals);
   }
 }
 
@@ -119,6 +125,7 @@ extension PerformanceSummary on PerformanceReport {
       yield data.description;
       if (data.count == 0) return;
       if (data.overBudget > 0) yield data.breakdown;
+      yield data.reference;
       for (final (label, values) in data.stages) {
         yield '$label   ${distribution(values)}';
       }

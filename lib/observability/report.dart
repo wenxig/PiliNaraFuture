@@ -211,6 +211,25 @@ final class ResourceSample {
   };
 }
 
+/// Relative timing between consecutive Flutter frames in one scene.
+/// Never export an engine clock reading. A missing sample breaks the chain.
+final class FrameCadence {
+  int? _number, _vsyncUs;
+  Scene? _scene;
+
+  int? advance(int number, Scene scene, int? vsyncUs) {
+    final prior = _vsyncUs;
+    final consecutive = _number == number - 1 && scene == _scene;
+    _number = number;
+    _scene = scene;
+    _vsyncUs = vsyncUs;
+    if (!consecutive || prior == null || vsyncUs == null || vsyncUs <= prior) {
+      return null;
+    }
+    return vsyncUs - prior;
+  }
+}
+
 final class FrameSample {
   const FrameSample({
     required this.number,
@@ -220,6 +239,7 @@ final class FrameSample {
     required this.rasterUs,
     required this.totalUs,
     required this.hz,
+    this.intervalUs,
   });
 
   // Only for joining local profiler samples. Not part of the export.
@@ -230,10 +250,11 @@ final class FrameSample {
   final int rasterUs;
   final int totalUs;
   final double hz;
+  final int? intervalUs;
 
   // UI and raster run in a pipeline. Total latency alone doesn't imply a miss.
-  double get budgetRatio =>
-      (buildUs > rasterUs ? buildUs : rasterUs) * hz / 1000000;
+  int get slowestUs => buildUs > rasterUs ? buildUs : rasterUs;
+  double get budgetRatio => slowestUs * hz / Duration.microsecondsPerSecond;
   bool get buildOverBudget => buildUs * hz > Duration.microsecondsPerSecond;
   bool get rasterOverBudget => rasterUs * hz > Duration.microsecondsPerSecond;
   bool get overBudget => buildOverBudget || rasterOverBudget;
@@ -245,6 +266,7 @@ final class FrameSample {
     'rasterUs': rasterUs,
     'totalUs': totalUs,
     'hz': hz,
+    'intervalUs': ?intervalUs,
   };
 }
 
@@ -327,6 +349,8 @@ final class FrameStats {
     this.total,
     this.misses,
     this.refreshRates,
+    this.intervals,
+    this.referenceMisses,
   );
 
   factory FrameStats(List<FrameSample> samples) {
@@ -334,6 +358,8 @@ final class FrameStats {
     final build = List<int>.filled(count, 0);
     final raster = List<int>.filled(count, 0);
     final total = List<int>.filled(count, 0);
+    final intervals = <int>[];
+    final reference = List<int>.filled(referenceHz.length, 0);
     final rates = <double>{};
     double? previous;
     // Each frame belongs to at most one bucket at its own refresh rate.
@@ -343,6 +369,14 @@ final class FrameStats {
       build[i] = sample.buildUs;
       raster[i] = sample.rasterUs;
       total[i] = sample.totalUs;
+      if (sample.intervalUs case final interval?) intervals.add(interval);
+      final slowest = sample.slowestUs;
+      // The reference rates are sorted. A short frame is on time at all
+      // lower rates. Keep these separate from the per-frame engine budget.
+      for (var j = referenceHz.length - 1; j >= 0; j--) {
+        if (slowest * referenceHz[j] <= Duration.microsecondsPerSecond) break;
+        reference[j]++;
+      }
       if (sample.hz != previous) {
         rates.add(sample.hz);
         previous = sample.hz;
@@ -364,6 +398,8 @@ final class FrameStats {
       Distribution._take(total),
       (ui: ui, raster: rasterOnly, both: both),
       List.unmodifiable(rates.toList()..sort()),
+      Distribution._take(intervals),
+      Map.unmodifiable(Map.fromIterables(referenceHz, reference)),
     );
   }
 
@@ -373,6 +409,9 @@ final class FrameStats {
   final ({int ui, int raster, int both}) misses;
   int get overBudget => misses.ui + misses.raster + misses.both;
   final List<double> refreshRates;
+  final Distribution intervals;
+  static const referenceHz = [60, 90, 120];
+  final Map<int, int> referenceMisses;
   int get count => build.count;
   Map<String, Object> toJson() => {
     'count': count,
@@ -381,6 +420,10 @@ final class FrameStats {
     'rasterOnly': misses.raster,
     'both': misses.both,
     'hz': refreshRates,
+    'overBudgetByHz': referenceMisses.map(
+      (hz, value) => MapEntry('$hz', value),
+    ),
+    if (intervals.count > 0) 'intervalUs': intervals,
     'buildUs': build,
     'rasterUs': raster,
     'totalUs': total,

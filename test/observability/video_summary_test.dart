@@ -21,6 +21,7 @@ VideoRow _trace({int frames = 1, bool slow = false, bool legacy = false}) {
           rasterUs: 2000,
           totalUs: 24000,
           hz: 60,
+          intervalUs: legacy || records.isEmpty && i == 0 ? null : 20000,
         ),
     ];
     records.addAll(rows);
@@ -28,7 +29,12 @@ VideoRow _trace({int frames = 1, bool slow = false, bool legacy = false}) {
     final stats = timing.toJson();
     if (legacy) {
       stats.removeWhere(
-        (k, _) => const {'uiOnly', 'rasterOnly', 'both'}.contains(k),
+        (k, _) => const {
+          'uiOnly',
+          'rasterOnly',
+          'both',
+          'overBudgetByHz',
+        }.contains(k),
       );
     }
     return {
@@ -259,6 +265,8 @@ void main() {
         (r) => r['phases']['steady']['minPerPaint'] = 999,
         (r) => r['phases']['cold']['expectedTimings'] = 2,
         (r) => r['phases']['seek']['timings']['uiOnly'] = 1,
+        (r) => r['phases']['seek']['timings']['overBudgetByHz']['90'] = 9999,
+        (r) => r['phases']['seek']['timings']['intervalUs']['max'] = -1,
       ]) {
         final trace = _trace();
         mutate(trace);
