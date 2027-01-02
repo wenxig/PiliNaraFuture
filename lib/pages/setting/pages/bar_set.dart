@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/reorder_mixin.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/enum_with_label.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/settings/bar_order.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 

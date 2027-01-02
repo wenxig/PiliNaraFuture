@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/design/list_tile.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/menu/transition.dart';
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
+import 'package:pilinarafuture/domain/enum_with_label.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 
 typedef PopupMenuItemSelected<T> = void Function(

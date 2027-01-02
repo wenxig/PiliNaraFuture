@@ -1,6 +1,5 @@
+import 'package:pilinarafuture/domain/enum_with_label.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 /// 悬浮底栏（FloatingNavigationBar）的显示样式。
 enum FloatingNavBarStyle implements EnumWithLabel {

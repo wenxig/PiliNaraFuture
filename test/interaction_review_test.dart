@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/composer/discard_guard.dart';
 import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
+import 'package:pilinarafuture/design/menu/option_tile.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
 
 void main() {
   testWidgets('menu opens once by keyboard and again by pointer', (t) async {

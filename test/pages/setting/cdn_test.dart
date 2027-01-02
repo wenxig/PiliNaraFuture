@@ -7,10 +7,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/option_item.dart';
+import 'package:pilinarafuture/features/player/presentation/cdn_node_dialog.dart';
+import 'package:pilinarafuture/features/player/presentation/cdn_select_dialog.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/cdn_type.dart';
-import 'package:pilinarafuture/pages/setting/widgets/cdn_node_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/settings/cdn.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';

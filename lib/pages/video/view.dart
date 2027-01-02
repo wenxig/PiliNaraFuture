@@ -35,6 +35,7 @@ import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/features/player/presentation/first_frame.dart';
+import 'package:pilinarafuture/features/player/presentation/keyboard.dart';
 import 'package:pilinarafuture/features/player/presentation/overlay.dart';
 import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
 import 'package:pilinarafuture/features/player/presentation/window_video.dart';
@@ -82,7 +83,6 @@ import 'package:pilinarafuture/pages/video/widgets/intro_layout.dart';
 import 'package:pilinarafuture/pages/video/widgets/keyboard_scrollable.dart';
 import 'package:pilinarafuture/pages/video/widgets/pane_resizer.dart';
 import 'package:pilinarafuture/pages/video/widgets/playback_controls.dart';
-import 'package:pilinarafuture/pages/video/widgets/player_focus.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/platform/screen.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
@@ -1814,7 +1814,16 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     if (videoDetailController.plPlayerController.keyboardControl) {
       child = PlayerFocus(
         plPlayerController: videoDetailController.plPlayerController,
-        introController: introController,
+        shortcuts: (
+          coin: introController.actionCoinVideo,
+          favorite: introController.quickFavorite,
+          watchLater: introController.viewLater,
+          follow: introController is UgcIntroController
+              ? ugcIntroController.actionRelationMod
+              : null,
+          previous: () => introController.prevPlay(manual: true),
+          next: () => introController.nextPlay(manual: true),
+        ),
         onSendDanmaku: () =>
             videoDetailController.showShootDanmakuSheet(context),
         focusNode: playerFocusNode,

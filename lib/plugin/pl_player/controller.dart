@@ -31,6 +31,7 @@ import 'package:pilinarafuture/features/danmaku/application/segments.dart';
 import 'package:pilinarafuture/features/danmaku/data/rules.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/features/player/application/bandwidth.dart';
+import 'package:pilinarafuture/features/player/application/key_hold.dart';
 import 'package:pilinarafuture/features/player/application/seek_preview.dart';
 import 'package:pilinarafuture/features/player/domain/double_tap_seek_layout.dart';
 import 'package:pilinarafuture/features/player/domain/double_tap_type.dart';
@@ -905,6 +906,7 @@ class PlPlayerController {
     int? rotate,
   }) async {
     if (_playerCount == 0) return false;
+    keyHold.reset();
     final nextVideoType = videoType ?? VideoType.ugc;
     _progress.bind(
       cid == null
@@ -925,6 +927,7 @@ class PlPlayerController {
       final result = await _session.open(
         autoplay: autoplay,
         prepare: (load) async {
+          keyHold.reset();
           // 换视频/换P：结束长按及倍速锁定，恢复长按前速度。
           // 必须先于临时配置重置执行，否则 lastPlaybackSpeed 会被先行覆盖
           await releaseSpeedLock();
@@ -973,7 +976,6 @@ class PlPlayerController {
             seekPreview.clear();
           }
           hideDesktopProgressPreview();
-          cancelLongPressTimer();
           if (_videoPlayerController != null &&
               _videoPlayerController!.state.playing) {
             await _pauseDecoder(() => load.current);
@@ -2008,11 +2010,7 @@ class PlPlayerController {
     }
   }
 
-  Timer? longPressTimer;
-  void cancelLongPressTimer() {
-    longPressTimer?.cancel();
-    longPressTimer = null;
-  }
+  final keyHold = PlayerKeyHold();
 
   /// 设置长按倍速状态 live模式下禁用
   Future<void> setLongPressStatus(bool val, {bool isCancel = false}) async {
@@ -2213,7 +2211,7 @@ class PlPlayerController {
     onForwardBackward(videoPlayerController!.state.position - duration);
   }
 
-  void multiBackwardStart([_]) {
+  void multiBackwardStart() {
     isSeeking.value = true;
     seekPosition.value = max(
       0,
@@ -2258,6 +2256,7 @@ class PlPlayerController {
   /// 关闭控制栏
   void onLockControl(bool val) {
     feedBack();
+    if (val) keyHold.cancel();
     controlsLock.value = val;
     if (val) {
       hideDesktopProgressPreview();
@@ -2491,7 +2490,7 @@ class PlPlayerController {
     _presentation.close();
     if (PlatformUtils.isDesktop) exitDesktopFullScreen();
     resetScreenRotation();
-    cancelLongPressTimer();
+    keyHold.reset();
     _cancelSpeedLockHintTimer();
     speedLocked = false;
     _speedLockArmed = false;

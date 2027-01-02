@@ -13,6 +13,7 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/design/sliver_viewport_minimum.dart';
 import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/enum_with_label.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
@@ -23,7 +24,6 @@ import 'package:pilinarafuture/features/replies/presentation/vote_card.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/reply/footer.dart';

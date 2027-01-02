@@ -1,7 +1,7 @@
 // ignore_for_file: constant_identifier_names
 
+import 'package:pilinarafuture/domain/enum_with_label.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 enum SearchType implements EnumWithLabel {
   all('models.searchType.all'),

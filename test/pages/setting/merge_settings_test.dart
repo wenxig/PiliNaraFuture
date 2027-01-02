@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/pages/setting/pages/danmaku_merge_setting.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/merge_settings.dart';
 import 'package:pilinarafuture/settings/danmaku_merge.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
