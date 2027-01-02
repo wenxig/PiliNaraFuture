@@ -29,3 +29,22 @@ for (const version of ['2.4.0-next.1', '2.4.0']) {
     assert.equal(notes.match(/^\* /gm)?.length, 4)
   })
 }
+test('按 feat、fix、pref/perf、refactor 排列发布说明', async () => {
+  const notes = await generateNotes(options, {
+    cwd: process.cwd(),
+    options: config,
+    lastRelease: { gitTag: '2.3.1' },
+    nextRelease: { version: '2.4.0', gitTag: '2.4.0' },
+    commits: ['refactor: 重构', 'pref: 加速', 'perf: 优化', 'fix: 修复', 'feat: 新增'].map(
+      (message, i) => ({ message, hash: String(i + 1).repeat(40) }),
+    ),
+  })
+  assert.deepEqual(notes.match(/^### .+$/gm), [
+    '### Features',
+    '### Bug Fixes',
+    '### Performance Improvements',
+    '### Code Refactoring',
+  ])
+  assert.match(notes, /加速/)
+  assert.match(notes, /优化/)
+})
