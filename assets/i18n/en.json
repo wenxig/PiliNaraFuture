@@ -4544,7 +4544,7 @@
   "reply.preset.5": "Custom",
   "reply.model.title": "AI comment models",
   "reply.model.linear": "Fast on low-power devices.",
-  "reply.model.neural": "Use neural-low for everyday filtering. Neural-medium improves accuracy at the cost of speed.",
+  "reply.model.neural": "Use neural-low for everyday filtering. Neural-lite faster，but accuracy lower.",
   "reply.model.large": "High memory use. Recommended for powerful desktop computers.",
   "reply.model.about": "Models stay on this device. Checking for updates only fetches version information. Download sizes are shown before installation.",
   "reply.model.ask": "Download AI comment models?",

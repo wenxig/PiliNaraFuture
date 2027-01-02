@@ -1,12 +1,3 @@
-**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
-
-# [2.6.0-next.2](https://github.com/wenxig/pilinarafuture/compare/2.6.0-next.1...2.6.0-next.2) (2027-01-02)
-
-### Features
-
-* **replies:** 接入七档本地正文模型并移除 AI 昵称判定 ([fc86a6d](https://github.com/wenxig/pilinarafuture/commit/fc86a6da477e0e3c1a1ddedddb80bd24f0dc52d0))
-* **replies:** 更换默认模型 ([4101e98](https://github.com/wenxig/pilinarafuture/commit/4101e985fdd9a01395ecb2cda9b8cf38881eb72d))
-
 # [2.5.0](https://github.com/wenxig/pilinarafuture/compare/2.4.0...2.5.0) (2026-12-31)
 
 ### Bug Fixes

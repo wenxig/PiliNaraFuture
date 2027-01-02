@@ -50,7 +50,7 @@ final class ModelLibrary extends ChangeNotifier {
   final bool supported;
   final _active = <ReviewStage, InstalledModel>{};
   final _bundles = {...modelBundles};
-  ModelAsset _tier = ModelAsset.neuralLite;
+  ModelAsset _tier = ModelAsset.neuralLow;
   ModelAsset get tier => _tier;
   ModelPackage bundle(ModelAsset asset) => _bundles[asset]!;
   void selectTier(ModelAsset asset) {
