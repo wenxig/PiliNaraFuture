@@ -1,10 +1,54 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:pilinarafuture/observability/report.dart' show FrameStats;
+
 /// Validates the paired benchmark conditions before comparing any timings.
 /// Accepts a JSON array from the harness or a filtered Android log.
 typedef Row = Map<String, dynamic>;
 typedef Key = (String, bool);
+
+const _measures = ['mean', 'p50', 'p95', 'p99', 'max'];
+
+void _validateTiming(Key key, Row frames, int count) {
+  if (frames.containsKey('overBudgetByHz')) {
+    final counts = frames['overBudgetByHz'];
+    if (counts is! Row || counts.length != FrameStats.referenceHz.length) {
+      throw FormatException('Incomplete refresh budgets for $key');
+    }
+    var previous = 0;
+    for (final rate in FrameStats.referenceHz) {
+      final current = counts['$rate'];
+      if (current is! int || current < previous || current > count) {
+        throw FormatException('Invalid $rate Hz count for $key');
+      }
+      previous = current;
+    }
+  }
+  if (!frames.containsKey('intervalUs')) return;
+  final intervals = frames['intervalUs'];
+  if (intervals is! Row ||
+      intervals['count'] is! int ||
+      (intervals['count'] as int) <= 0 ||
+      (intervals['count'] as int) >= count) {
+    throw FormatException('Invalid interval count for $key');
+  }
+  for (final name in _measures) {
+    final value = intervals[name];
+    if (value is! num || !value.isFinite || value <= 0) {
+      throw FormatException('Invalid interval $name for $key');
+    }
+  }
+  final p95 = intervals['p95'] as num;
+  final p99 = intervals['p99'] as num;
+  final max = intervals['max'] as num;
+  if ((intervals['p50'] as num) > p95 ||
+      p95 > p99 ||
+      p99 > max ||
+      (intervals['mean'] as num) > max) {
+    throw FormatException('Inconsistent vsync intervals for $key');
+  }
+}
 
 Map<Key, List<Row>> readResults(String path) {
   final text = File(path).readAsStringSync().trim();
@@ -48,7 +92,13 @@ Map<Key, List<Row>> readResults(String path) {
         throw FormatException('Invalid frame breakdown for $key');
       }
     }
+    _validateTiming(key, frames, count);
     final group = grouped.putIfAbsent(key, () => []);
+    if (group.isNotEmpty &&
+        (group.first['frames'] as Row).containsKey('overBudgetByHz') !=
+            frames.containsKey('overBudgetByHz')) {
+      throw FormatException('Mixed refresh budget coverage for $key');
+    }
     if (group.any((r) => r['pass'] == row['pass'])) {
       throw FormatException('Duplicate pass for $key');
     }
@@ -80,6 +130,10 @@ num _median(Iterable<num> values) {
 Row summarize(List<Row> rows) {
   int sum(String field) =>
       rows.fold(0, (n, row) => n + (row['frames'][field] as int));
+  final intervals = [
+    for (final row in rows)
+      if (row['frames']['intervalUs'] case final Row interval) interval,
+  ];
   final count = sum('count');
   final over = sum('overBudget');
   return {
@@ -89,10 +143,27 @@ Row summarize(List<Row> rows) {
     'overPercent': 100 * over / count,
     if (rows.first['fixture'] == 2)
       for (final k in ['uiOnly', 'rasterOnly', 'both']) k: sum(k),
+    if ((rows.first['frames'] as Row).containsKey('overBudgetByHz'))
+      'overBudgetByHz': {
+        for (final hz in FrameStats.referenceHz)
+          '$hz': rows.fold<int>(
+            0,
+            (n, r) => n + (r['frames']['overBudgetByHz']['$hz'] as int),
+          ),
+      },
+    // Gaps in the engine callback and initial frames have no interval.
+    // Count only passes that actually observed a consecutive pair.
+    if (intervals.isNotEmpty)
+      'intervalUs': {
+        'runs': intervals.length,
+        'count': intervals.fold<int>(0, (n, r) => n + (r['count'] as int)),
+        for (final k in _measures)
+          k: _median(intervals.map((r) => r[k] as num)),
+      },
     'medianPassUs': _median(rows.map((r) => r['durationUs'] as int)),
     for (final stage in ['buildUs', 'rasterUs', 'totalUs'])
       stage: {
-        for (final statistic in ['mean', 'p50', 'p95', 'p99', 'max'])
+        for (final statistic in _measures)
           statistic: _median(
             rows.map((r) => r['frames'][stage][statistic] as num),
           ),

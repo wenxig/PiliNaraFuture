@@ -61,6 +61,69 @@ void main() {
     expect(pair['after']['overPercent'], 1);
   });
 
+  test(
+    'reference budgets pool counts while keeping legacy results unknown',
+    () {
+      final recent = [_run(1), _run(2), _run(3)];
+      for (final r in recent) {
+        final f = r['frames'] as bench.Row;
+        f['overBudgetByHz'] = {'60': 0, '90': r['pass'], '120': 5};
+        if (r['pass'] != 2) {
+          f['intervalUs'] = {
+            ...f['buildUs'] as bench.Row,
+            'count': (f['count'] as int) - 1,
+          };
+        }
+      }
+      result.writeAsStringSync(jsonEncode([_run(1), _run(2), _run(3)]));
+      final legacy = bench.readResults(result.path);
+      result.writeAsStringSync(jsonEncode(recent));
+      final pair = bench.compare(legacy, bench.readResults(result.path)).single;
+      expect(pair['before'], isNot(contains('overBudgetByHz')));
+      expect(pair['before'], isNot(contains('intervalUs')));
+      expect(pair['after']['overBudgetByHz'], {'60': 0, '90': 6, '120': 15});
+      final intervals = pair['after']['intervalUs'];
+      expect(intervals['count'], 398);
+      expect(intervals['runs'], 2);
+      expect(intervals['p95'], 1002);
+    },
+  );
+
+  test('declines impossible reference counts and incomplete timings', () {
+    final first = _run(1);
+    final f = first['frames'] as bench.Row;
+    void rejected([bench.Row? extra]) {
+      result.writeAsStringSync(jsonEncode([first, ?extra]));
+      expect(() => bench.readResults(result.path), throwsFormatException);
+    }
+
+    for (final v in [
+      null,
+      {'60': 0, '90': 1},
+      {'60': 1, '90': 0, '120': 1},
+      {'60': 0, '90': 1, '120': 101},
+      {'60': 0, '90': 1, '120': -1},
+      {'60': 0, '90': 1, '120': 2.5},
+    ]) {
+      f['overBudgetByHz'] = v;
+      rejected();
+    }
+    f['overBudgetByHz'] = {'60': 1, '90': 1, '120': 1};
+    rejected(_run(2));
+    final valid = {...f['buildUs'] as bench.Row, 'count': 99};
+    for (final v in [
+      null,
+      {'count': 45},
+      {...valid, 'count': 100},
+      {...valid, 'p50': 0},
+      {...valid, 'mean': 5001},
+      {...valid, 'p95': 2500},
+    ]) {
+      f['intervalUs'] = v;
+      rejected();
+    }
+  });
+
   test('original comment runs require the same installed review models', () {
     final first = _run(1)..['scene'] = 'comments';
     final before = {
