@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/design/confirm_dialog.dart';
-import 'package:pilinarafuture/features/messages/application/sharing.dart';
+import 'package:pilinarafuture/features/people/domain/contact.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/fan/controller.dart';
@@ -74,11 +74,7 @@ class _FansPageState extends FollowTypePageState<FansPage> with ModelOwner {
       onTap: () {
         if (widget.onSelect != null) {
           widget.onSelect!(
-            Contact(
-              mid: item.mid,
-              name: item.uname ?? 'UID ${item.mid}',
-              avatar: item.face ?? '',
-            ),
+            Contact.fromProfile(item),
           );
           return;
         }

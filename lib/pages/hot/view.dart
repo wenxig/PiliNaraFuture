@@ -6,18 +6,15 @@ import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/design/motion/grid.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/shell/presentation/home_panes.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
-import 'package:pilinarafuture/pages/home/controller.dart';
-import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/hot/controller.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/pagination.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
@@ -30,7 +27,7 @@ class HotPage extends StatefulWidget {
 }
 
 class _HotPageState extends State<HotPage>
-    with AutomaticKeepAliveClientMixin, GridMixin, ModelOwner {
+    with AutomaticKeepAliveClientMixin, GridMixin, ModelOwner, HomePaneBinding {
   late final HotController controller = own(
     widget.create?.call() ?? HotController(),
   );
@@ -41,13 +38,7 @@ class _HotPageState extends State<HotPage>
   bool _hasConsumedScrollReset = false;
 
   @override
-  void initState() {
-    super.initState();
-    final home = context.maybeReadFeature<HomeController>();
-    if (home != null) {
-      onDispose(home.panes.attach(.hot, controller));
-    }
-  }
+  HomePane get homePane => (.hot, controller);
 
   @override
   bool get wantKeepAlive => true;
@@ -75,7 +66,7 @@ class _HotPageState extends State<HotPage>
   Widget build(BuildContext context) {
     super.build(context);
     return AppRefresh(
-      key: HomePreviewScope.of(context) ? null : controller.refreshKey,
+      key: homePreview ? null : controller.refreshKey,
       onRefresh: controller.onRefresh,
       child: NotificationListener<ScrollNotification>(
         onNotification: (notification) {
@@ -118,9 +109,7 @@ class _HotPageState extends State<HotPage>
                         iconUrl: 'https://i0.hdslb.com/bfs/archive/a3f11218aaf4521b4967db2ae164ecd3052586b9.png',
                         title: tr('pages.hot.view.title_1ee95aa9'),
                         onTap: () {
-                          final home = context
-                              .maybeReadFeature<HomeController>();
-                          if (home?.select(HomeTabType.rank) != true) {
+                          if (!selectHomeTab(.rank)) {
                             nav.open<void>(RouteId.rank);
                           }
                         },

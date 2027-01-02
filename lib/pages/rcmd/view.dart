@@ -10,16 +10,14 @@ import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
 import 'package:pilinarafuture/design/motion/grid.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/shell/presentation/home_panes.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/model_rec_video_item.dart';
-import 'package:pilinarafuture/pages/home/controller.dart';
-import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/rcmd/controller.dart';
 import 'package:pilinarafuture/pages/rcmd/grid_layout.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
-import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/recommendations.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -32,17 +30,11 @@ class RcmdPage extends StatefulWidget {
 }
 
 class _RcmdPageState extends State<RcmdPage>
-    with AutomaticKeepAliveClientMixin, ModelOwner {
+    with AutomaticKeepAliveClientMixin, ModelOwner, HomePaneBinding {
   late final controller = own(RcmdController());
 
   @override
-  void initState() {
-    super.initState();
-    final home = context.maybeReadFeature<HomeController>();
-    if (home != null) {
-      onDispose(home.panes.attach(.rcmd, controller));
-    }
-  }
+  HomePane get homePane => (.rcmd, controller);
 
   @override
   bool get wantKeepAlive => true;
@@ -60,7 +52,7 @@ class _RcmdPageState extends State<RcmdPage>
       margin: RcmdGridLayout.margin,
       decoration: const BoxDecoration(borderRadius: Style.mdRadius),
       child: AppRefresh(
-        key: HomePreviewScope.of(context) ? null : controller.refreshKey,
+        key: homePreview ? null : controller.refreshKey,
         onRefresh: controller.onRefresh,
         child: CustomScrollView(
           controller: controller.scrollController,

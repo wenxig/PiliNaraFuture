@@ -6,9 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/user_visibility.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/search/presentation/session.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
-import 'package:pilinarafuture/pages/search_result/controller.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 
 class _Read

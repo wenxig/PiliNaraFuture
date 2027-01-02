@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/features/shell/presentation/destination_icons.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models/common/later_view_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/models/common/setting_type.dart';
-import 'package:pilinarafuture/pages/main/destination_icons.dart';
 import 'package:pilinarafuture/pages/setting/sections.dart';
 
 void main() {

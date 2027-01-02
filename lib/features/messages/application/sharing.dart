@@ -1,11 +1,5 @@
+import 'package:pilinarafuture/features/people/domain/contact.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-
-final class Contact {
-  const Contact({required this.mid, required this.name, required this.avatar});
-  final int mid;
-  final String name;
-  final String avatar;
-}
 
 abstract interface class ShareSource {
   bool get current;

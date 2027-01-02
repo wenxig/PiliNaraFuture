@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/features/messages/application/sharing.dart';
+import 'package:pilinarafuture/features/people/domain/contact.dart';
+import 'package:pilinarafuture/models/dynamics/up_item.dart';
 
 final class _Source implements ShareSource {
   @override
@@ -30,6 +32,17 @@ const first = Contact(mid: 1, name: '1', avatar: '');
 const second = Contact(mid: 2, name: '2', avatar: '');
 
 void main() {
+  test('followers and following use the same immutable contact snapshot', () {
+    final user = UpItem(mid: 42);
+    final empty = Contact.fromProfile(user);
+    expect((empty.mid, empty.name, empty.avatar), (42, 'UID 42', ''));
+    user
+      ..uname = 'Author'
+      ..face = 'cover';
+    final selected = Contact.fromProfile(user);
+    user.uname = 'Changed';
+    expect((selected.name, selected.avatar), ('Author', 'cover'));
+  });
   test(
     'video shares reject missing values and restore numeric legacy identifiers',
     () {

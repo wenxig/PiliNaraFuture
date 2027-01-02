@@ -7,9 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/presentation/space.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
 import 'package:pilinarafuture/pages/member/actions.dart';
-import 'package:pilinarafuture/pages/member/controller.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 

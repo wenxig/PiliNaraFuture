@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/people/presentation/follow_item.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
-import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
 import 'package:pilinarafuture/pages/follow_search/controller.dart';
 
 class FollowSearchPage extends StatefulWidget {

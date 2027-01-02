@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/messages/application/sharing.dart';
+import 'package:pilinarafuture/features/people/domain/contact.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/type.pbenum.dart';
 import 'package:pilinarafuture/grpc/im.dart';
 

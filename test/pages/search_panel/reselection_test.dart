@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/features/search/presentation/session.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
-import 'package:pilinarafuture/pages/search_result/controller.dart';
 
 void main() {
   test('two visits and each category keep independent counts', () {

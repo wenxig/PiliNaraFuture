@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/features/search/presentation/session.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
-import 'package:pilinarafuture/pages/search_result/controller.dart';
 
 void main() {
   test(

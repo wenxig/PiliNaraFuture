@@ -2,11 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/elapsed.dart';
+import 'package:pilinarafuture/features/shell/presentation/home_tabs.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';

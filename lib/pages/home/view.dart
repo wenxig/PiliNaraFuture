@@ -8,12 +8,12 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/design/motion/bars.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/shell/presentation/home_panes.dart';
+import 'package:pilinarafuture/features/shell/presentation/home_tabs.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/pages/common/common_page.dart';
-import 'package:pilinarafuture/pages/home/controller.dart';
-import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/hot/view.dart';
 import 'package:pilinarafuture/pages/live/view.dart';
 import 'package:pilinarafuture/pages/pgc/view.dart';
@@ -22,7 +22,6 @@ import 'package:pilinarafuture/pages/rank/view.dart';
 import 'package:pilinarafuture/pages/rcmd/view.dart';
 import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -131,35 +130,35 @@ class _HomePageState extends CommonPageState<HomePage>
     if (shell.hideTopBar && shell.barHideType == .instant) {
       tabBar = Material(color: _colorScheme.surface, child: tabBar);
     }
-    return FeatureScope(
-      value: _homeController,
-      child: HomePreviewScope(
-        enabled: widget.preview,
-        child: Column(
-          children: [
-            if (!shell.layout.sideOnly &&
-                (MediaQuery.orientationOf(context) == Orientation.portrait))
-              customAppBar(),
-            tabBar,
-            Expanded(
-              child: onBuild(
-                tabBarView(
-                  controller: _homeController.tabController,
-                  children: [
-                    for (final tab in _homeController.tabs)
-                      switch (tab) {
-                        .live => const LivePage(),
-                        .rcmd => const RcmdPage(),
-                        .hot => const HotPage(),
-                        .rank => const RankPage(),
-                        .bangumi || .cinema => PgcPage(tabType: tab),
-                      },
-                  ],
-                ),
+    return HomePanes(
+      targets: _homeController.panes,
+      select: _homeController.select,
+      preview: widget.preview,
+      child: Column(
+        children: [
+          if (!shell.layout.sideOnly &&
+              (MediaQuery.orientationOf(context) == Orientation.portrait))
+            customAppBar(),
+          tabBar,
+          Expanded(
+            child: onBuild(
+              tabBarView(
+                controller: _homeController.tabController,
+                children: [
+                  for (final tab in _homeController.tabs)
+                    switch (tab) {
+                      .live => const LivePage(),
+                      .rcmd => const RcmdPage(),
+                      .hot => const HotPage(),
+                      .rank => const RankPage(),
+                      .bangumi ||
+                      .cinema => PgcPage(key: ValueKey(tab), tabType: tab),
+                    },
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

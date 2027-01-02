@@ -14,6 +14,7 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/view_insets.dart';
 import 'package:pilinarafuture/features/messages/application/sharing.dart';
 import 'package:pilinarafuture/features/messages/data/sharing.dart';
+import 'package:pilinarafuture/features/people/domain/contact.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/contact/view.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';

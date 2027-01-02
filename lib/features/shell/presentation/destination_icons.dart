@@ -1,6 +1,7 @@
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
-import 'package:material_ui/material_ui.dart';
 
 extension DestinationIcons on NavigationBarType {
   Icon get icon => switch (this) {

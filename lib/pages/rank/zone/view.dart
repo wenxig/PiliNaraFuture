@@ -4,8 +4,8 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/discovery/domain/pages.dart';
+import 'package:pilinarafuture/features/shell/presentation/home_panes.dart';
 import 'package:pilinarafuture/models/common/rank_type.dart';
-import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/rank/controller.dart';
 import 'package:pilinarafuture/pages/rank/zone/controller.dart';
 import 'package:pilinarafuture/pages/rank/zone/widget/pgc_rank_item.dart';
@@ -44,7 +44,7 @@ class _ZonePageState extends State<ZonePage>
   Widget build(BuildContext context) {
     super.build(context);
     return AppRefresh(
-      key: HomePreviewScope.of(context) ? null : controller.refreshKey,
+      key: HomePanes.previewOf(context) ? null : controller.refreshKey,
       onRefresh: controller.onRefresh,
       child: CustomScrollView(
         controller: controller.scrollController,

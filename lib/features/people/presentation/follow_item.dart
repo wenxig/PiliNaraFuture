@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/features/messages/application/sharing.dart';
+import 'package:pilinarafuture/features/people/domain/contact.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -55,11 +55,7 @@ class FollowItem extends StatelessWidget {
         onTap: () {
           if (onSelect != null) {
             onSelect!.call(
-              Contact(
-                mid: item.mid,
-                name: item.uname ?? 'UID ${item.mid}',
-                avatar: item.face ?? '',
-              ),
+              Contact.fromProfile(item),
             );
           } else {
             feedBack();

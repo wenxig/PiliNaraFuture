@@ -16,12 +16,11 @@ import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/features/shell/presentation/home_panes.dart';
 import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_list.dart';
-import 'package:pilinarafuture/pages/home/controller.dart';
-import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/live/controller.dart';
 import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
 import 'package:pilinarafuture/pages/live/widgets/sliver_pinned_header.dart';
@@ -30,7 +29,6 @@ import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
 class LivePage extends StatefulWidget {
@@ -41,19 +39,13 @@ class LivePage extends StatefulWidget {
 }
 
 class _LivePageState extends State<LivePage>
-    with AutomaticKeepAliveClientMixin, ModelOwner {
+    with AutomaticKeepAliveClientMixin, ModelOwner, HomePaneBinding {
   late final LiveController controller = own(LiveController());
   late TextScaler textScaler;
   late ColorScheme colorScheme;
 
   @override
-  void initState() {
-    super.initState();
-    final home = context.maybeReadFeature<HomeController>();
-    if (home != null) {
-      onDispose(home.panes.attach(.live, controller));
-    }
-  }
+  HomePane get homePane => (.live, controller);
 
   @override
   bool get wantKeepAlive => true;
@@ -73,7 +65,7 @@ class _LivePageState extends State<LivePage>
       margin: const EdgeInsets.symmetric(horizontal: Style.safeSpace),
       decoration: const BoxDecoration(borderRadius: Style.mdRadius),
       child: AppRefresh(
-        key: HomePreviewScope.of(context) ? null : controller.refreshKey,
+        key: homePreview ? null : controller.refreshKey,
         onRefresh: controller.onRefresh,
         child: CustomScrollView(
           controller: controller.scrollController,

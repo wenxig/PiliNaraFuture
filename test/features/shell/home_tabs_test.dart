@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
+import 'package:pilinarafuture/features/shell/presentation/home_panes.dart';
+import 'package:pilinarafuture/features/shell/presentation/home_tabs.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models/common/rank_type.dart';
-import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/rank/controller.dart';
 import 'package:pilinarafuture/presentation/refresh_tabs.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 
@@ -37,12 +40,84 @@ class _List implements RefreshTarget {
   }
 }
 
+class _Pane extends StatefulWidget {
+  const _Pane({required super.key, required this.tab, required this.actions});
+  final HomeTabType tab;
+  final RefreshTarget actions;
+  @override
+  State<_Pane> createState() => _PaneState();
+}
+
+class _PaneState extends State<_Pane> with HomePaneBinding {
+  @override
+  HomePane get homePane => (widget.tab, widget.actions);
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     localBoxes.setting = await Hive.openBox('home', bytes: Uint8List(0));
   });
   tearDownAll(Hive.close);
+
+  testWidgets(
+    'a retained pane follows the nearest host, key and target, and respects a newer occupant',
+    (t) async {
+      final key = GlobalKey<_PaneState>();
+      final first = TabChildren<HomeTabType, RefreshTarget>();
+      final second = TabChildren<HomeTabType, RefreshTarget>();
+      final initial = _List(), next = _List();
+      Widget pane([HomeTabType tab = HomeTabType.hot, RefreshTarget? target]) =>
+          _Pane(key: key, tab: tab, actions: target ?? initial);
+      Widget host(
+        TabChildren<HomeTabType, RefreshTarget> slots, {
+        bool preview = false,
+        HomeTabType tab = HomeTabType.hot,
+        RefreshTarget? target,
+      }) => HomePanes(
+        targets: slots,
+        select: (type) => type == HomeTabType.rank,
+        preview: preview,
+        child: pane(tab, target),
+      );
+      await t.pumpWidget(pane());
+      final state = key.currentState!;
+      expect(state.selectHomeTab(.rank), isFalse);
+      await t.pumpWidget(host(first));
+      expect(key.currentState, same(state));
+      expect(first[.hot], same(initial));
+      expect(state.selectHomeTab(.rank), isTrue);
+      expect(state.selectHomeTab(.live), isFalse);
+      await t.pumpWidget(host(second, preview: true));
+      expect(first.mounted, isEmpty);
+      expect(second[.hot], same(initial));
+      expect(state.homePreview, isTrue);
+      await t.pumpWidget(host(second, tab: .cinema));
+      expect(second[.hot], isNull);
+      expect(second[.cinema], same(initial));
+      expect(state.homePreview, isFalse);
+      await t.pumpWidget(host(second, tab: .cinema, target: next));
+      expect(second[.cinema], same(next));
+      second.attach(.cinema, initial);
+      await t.pumpWidget(
+        host(second, tab: .cinema, target: next, preview: true),
+      );
+      expect(second[.cinema], same(initial));
+      final replacement = _List();
+      await t.pumpWidget(host(first, tab: .cinema, target: replacement));
+      expect(second[.cinema], same(initial));
+      expect(first[.cinema], same(replacement));
+      await t.pumpWidget(pane());
+      expect(key.currentState, same(state));
+      expect(second[.cinema], same(initial));
+      expect(state.selectHomeTab(.rank), isFalse);
+      await t.pumpWidget(host(first));
+      await t.pumpWidget(const SizedBox());
+      expect(first.mounted, isEmpty);
+    },
+  );
 
   test(
     'nested refresh resolves only mounted local tabs, even during overlap',

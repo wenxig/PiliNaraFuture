@@ -10,14 +10,13 @@ import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/shell/presentation/home_panes.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/result.dart';
-import 'package:pilinarafuture/pages/home/controller.dart';
-import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/pgc/controller.dart';
 import 'package:pilinarafuture/pages/pgc/widgets/pgc_card_v.dart';
 import 'package:pilinarafuture/pages/pgc/widgets/pgc_card_v_timeline.dart';
@@ -27,7 +26,6 @@ import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
 class PgcPage extends StatefulWidget {
@@ -40,17 +38,11 @@ class PgcPage extends StatefulWidget {
 }
 
 class _PgcPageState extends State<PgcPage>
-    with AutomaticKeepAliveClientMixin, ModelOwner {
+    with AutomaticKeepAliveClientMixin, ModelOwner, HomePaneBinding {
   late final controller = own(PgcController(tabType: widget.tabType));
 
   @override
-  void initState() {
-    super.initState();
-    final home = context.maybeReadFeature<HomeController>();
-    if (home != null) {
-      onDispose(home.panes.attach(widget.tabType, controller));
-    }
-  }
+  HomePane get homePane => (widget.tabType, controller);
 
   @override
   bool get wantKeepAlive => true;
@@ -60,7 +52,7 @@ class _PgcPageState extends State<PgcPage>
     super.build(context);
     final ThemeData theme = Theme.of(context);
     return AppRefresh(
-      key: HomePreviewScope.of(context) ? null : controller.refreshKey,
+      key: homePreview ? null : controller.refreshKey,
       onRefresh: controller.onRefresh,
       child: CustomScrollView(
         controller: controller.scrollController,
