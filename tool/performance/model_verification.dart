@@ -14,6 +14,7 @@ import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 
 import 'model_files.dart';
+import 'window.dart';
 
 // ModelStore.verify at 9ed41adc8, including both the length check and the
 // round trip to a worker isolate. Keep this independent of production changes.
@@ -39,14 +40,21 @@ Future<void> main() async {
       throw StateError('Expected an opt-in model profile');
     }
     WidgetsFlutterBinding.ensureInitialized();
+    if (Platform.isAndroid) await prepareBenchmarkWindow();
     runApp(const SizedBox.shrink());
     final directory = Platform.environment['PILI_MODEL_TEST_DIR'];
     final files = await pinnedModelFiles(
       files: directory == null ? null : Directory(directory),
     );
+    final rows = <Map<String, Object>>[];
     for (final entry in files.entries) {
       final result = await measureVerification(entry.value, entry.key);
+      rows.add(result);
       debugPrintSynchronously('PNF_VERIFY ${jsonEncode(result)}');
+    }
+    if (Platform.isAndroid) {
+      final result = File('${Directory.systemTemp.path}/pnf-verify-$pid.json');
+      await result.writeAsString(jsonEncode(rows), flush: true);
     }
     debugPrintSynchronously('PNF_VERIFY_DONE');
     await stdout.flush();

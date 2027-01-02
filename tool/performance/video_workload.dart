@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'video_corpus.dart';
 import 'video_log.dart';
 
+typedef VideoSchedule = ({int rounds, int leadMs, int settleEvery});
+
 /// The default desktop case is a single cold run. A list of names repeats
 /// in one process so leaks across media/texture ownership changes are visible.
 final class VideoWorkload {
@@ -32,7 +34,7 @@ final class VideoWorkload {
   static const _mobileSamples = 'real-1000,real-2500,unique-5000,real-5000';
   static final _samplePattern = RegExp(r'^(real|repeat|unique)-[1-9]\d{3,4}$');
 
-  static Future<VideoWorkload> open() async {
+  static Future<VideoWorkload> open({VideoSchedule? schedule}) async {
     if (!const bool.fromEnvironment('DM_BENCHMARK')) {
       throw StateError('Missing DM_BENCHMARK=true');
     }
@@ -51,19 +53,25 @@ final class VideoWorkload {
     final renderer = env['DM_RENDERER'] ?? (embedded ? 'atlas' : 'full');
     int param(String name, int fallback) =>
         env.containsKey(name) ? int.parse(env[name]!) : fallback;
-    final rounds = param(
-      'DM_ROUNDS',
-      const int.fromEnvironment('DM_ROUNDS', defaultValue: 1),
-    );
-    final lead = param('DM_LEAD_MS', const int.fromEnvironment('DM_LEAD_MS'));
+    final rounds =
+        schedule?.rounds ??
+        param(
+          'DM_ROUNDS',
+          const int.fromEnvironment('DM_ROUNDS', defaultValue: 1),
+        );
+    final lead =
+        schedule?.leadMs ??
+        param('DM_LEAD_MS', const int.fromEnvironment('DM_LEAD_MS'));
     final pause = param(
       'DM_PAUSE_MS',
       const int.fromEnvironment('DM_PAUSE_MS', defaultValue: 250),
     );
-    final settleEvery = param(
-      'DM_SETTLE_PASSES',
-      const int.fromEnvironment('DM_SETTLE_PASSES'),
-    );
+    final settleEvery =
+        schedule?.settleEvery ??
+        param(
+          'DM_SETTLE_PASSES',
+          const int.fromEnvironment('DM_SETTLE_PASSES'),
+        );
     if (rounds < 1 ||
         rounds > 250 ||
         samples.any((s) => !_samplePattern.hasMatch(s)) ||

@@ -47,10 +47,12 @@ typedef ClipMeasurement = ({
   Future<void> Function() release,
 });
 
-Future<void> main() async {
+Future<void> main() => runVideo();
+
+Future<void> runVideo({VideoSchedule? schedule}) async {
   try {
     await HttpOverrides.runZoned(
-      _run,
+      () => _run(schedule),
       createHttpClient: (_) {
         _errors++;
         throw StateError('Network access from an offline video profile');
@@ -68,7 +70,7 @@ Future<void> main() async {
   }
 }
 
-Future<void> _run() async {
+Future<void> _run(VideoSchedule? schedule) async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   FlutterError.onError = (details) => _error(details.exception);
   PlatformDispatcher.instance.onError = (e, stack) {
@@ -77,7 +79,7 @@ Future<void> _run() async {
   };
   await prepareBenchmarkWindow();
   MediaKit.ensureInitialized();
-  final run = await VideoWorkload.open();
+  final run = await VideoWorkload.open(schedule: schedule);
   var index = 0;
   try {
     runApp(
