@@ -51,9 +51,12 @@
 
 在[稳定版发布页](https://github.com/wenxig/PiliNaraFuture/releases/latest)展开 **Assets**，按设备选择文件。当前分支的部分功能可能尚未进入稳定版。
 
-![安装包一览。Android 使用 APK，iOS 使用 IPA，Windows 提供安装版和便携版，macOS 使用 DMG，Linux 提供四种包格式，浏览器可用脚本、扩展或网页。](.docs/readme/downloads.svg)
-
-大多数 Android 手机选 `arm64-v8a.apk`。iPhone 和 iPad 可按[订阅说明](.docs/ios-altstore.md)安装，手动安装 IPA 需要自行签名。浏览器用户可用脚本管理器安装 `.user.js`，打开 B 站主站原网址即可使用，脚本已内置完整网页应用。
+- **Android**　大多数手机选 `arm64-v8a.apk`，另有 `armeabi-v7a.apk` 和 `x86_64.apk`。
+- **iPhone 和 iPad**　通过 [AltStore 或 SideStore 订阅安装](.docs/ios-altstore.md)，手动安装 `unsigned.ipa` 需要自行签名。
+- **Windows x64**　安装版选 `setup.exe`，便携版选 `portable.zip`。
+- **macOS**　Apple 芯片选 `arm64.dmg`，Intel 芯片选 `x86_64.dmg`。
+- **Linux**　按处理器选择 `amd64` 或 `arm64`，提供 AppImage、deb、rpm 和 tar.gz。
+- **浏览器**　用脚本管理器安装 `.user.js`，打开 B 站主站原网址即可使用。脚本已内置完整网页应用。也可下载 Chrome 或 Firefox 扩展，或用 Web 压缩包自行部署。
 
 > **Android 旧版升级**　如果提示签名不一致，先在旧版「关于 → 导入/导出所有数据」中备份。确认文件已保存，再卸载旧版。安装后从同一入口恢复。
 
@@ -61,7 +64,7 @@
 
 在设置中搜索「性能录制」，开始后照常刷推荐、看视频或拖动进度条。回到设置停止录制，可以查看慢帧和操作耗时，按需导出脱敏文字或 JSON。记录只留在本机。[查看录制步骤](.docs/performance-recording.md)
 
-以下是开发期间在同一部 OnePlus PYN110 上的真机测量。耗时取中位数，滚动按 120 Hz 的帧预算复算。
+以下数据来自开发期间的同一部 OnePlus PYN110。耗时取中位数，滚动按 120 Hz 的帧预算复算。每组以自己的对照值为基准，条形越短越好。
 
 ![启动用时从 937 降至 809 毫秒，视频首帧从 162.73 增至 168.01 毫秒，回拖后画齐 5,000 条已加载弹幕从 365.23 降至 32.96 毫秒，滚动超预算帧占比从 4.95% 降至 1.67%。](.docs/readme/performance.svg)
 
