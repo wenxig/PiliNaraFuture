@@ -1254,7 +1254,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           Positioned.fill(
             child: SignalBuilder(
               builder: (_) => SubtitleLayer(
-                video: videoController,
+                player: videoController.player,
                 appearance: plPlayerController.captions,
                 fullscreen: plPlayerController.isFullScreen.value,
                 controls:

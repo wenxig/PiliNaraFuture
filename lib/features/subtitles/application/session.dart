@@ -42,6 +42,7 @@ final class SubtitleSession {
   final _defaults = LatestIntent();
   ReadonlySignal<int> get primary => _primary.selected;
   ReadonlySignal<int> get secondary => _secondary.selected;
+  bool get active => primary.value > 0 || secondary.value > 0;
   bool _manual = false;
   int _source = 0;
   Future<void> _tail = Future.value();

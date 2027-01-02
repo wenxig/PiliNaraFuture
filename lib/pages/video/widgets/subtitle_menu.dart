@@ -80,7 +80,7 @@ class SubtitleMenu extends StatelessWidget {
           child: SizedBox(
             width: width,
             height: 30,
-            child: val == 0
+            child: !videoDetailController.subtitlesActive
                 ? const Icon(
                     Icons.closed_caption_off_outlined,
                     size: 22,

@@ -1539,6 +1539,7 @@ class VideoDetailController extends ViewModel
       tr('pages.video.controller.showtoast_a961b880', [type]),
     ),
   );
+  bool get subtitlesActive => _subtitleSession.active;
   ReadonlySignal<int> get vttSubtitlesIndex => _subtitleSession.primary;
   ReadonlySignal<int> get vttSecondarySubtitlesIndex =>
       _subtitleSession.secondary;

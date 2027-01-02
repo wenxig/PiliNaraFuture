@@ -41,8 +41,7 @@ final class VideoPageControls implements VideoOverlay {
   ValueListenable<DanmakuMaskFrame?> get mask =>
       videoDetailController.danmakuMaskController.frame;
   @override
-  bool get subtitlesActive =>
-      videoDetailController.vttSubtitlesIndex.value != 0;
+  bool get subtitlesActive => videoDetailController.subtitlesActive;
   @override
   bool get showRelated =>
       introController is UgcIntroController &&

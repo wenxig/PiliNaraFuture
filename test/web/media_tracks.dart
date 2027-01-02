@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:web/web.dart' as web;
 
+import 'package:pilinarafuture/features/subtitles/presentation/surface.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player_web.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video_web.dart'
     as output;
@@ -145,9 +146,9 @@ void registerMediaTests() {
         textDirection: TextDirection.ltr,
         child: MediaQuery(
           data: MediaQueryData(disableAnimations: reduced),
-          child: output.SubtitleView(
-            controller: controller,
-            configuration: output.SubtitleViewConfiguration(visible: visible),
+          child: SubtitleSurface(
+            player: controller.player,
+            configuration: CaptionStyle(visible: visible),
             enableDragSubtitle: true,
             onUpdatePadding: saved.add,
           ),

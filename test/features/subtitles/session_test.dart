@@ -61,6 +61,26 @@ void main() {
     calls.clear();
   }
 
+  test(
+    'the menu and controls follow either installed lane, not discovery',
+    () async {
+      expect(session.active, isFalse);
+      await start();
+      cache(b);
+      await session.select(2, secondary: true);
+      expect(session.primary.peek(), 0);
+      expect(session.active, isTrue);
+      await session.select(0);
+      expect(session.active, isTrue);
+      await session.select(0, secondary: true);
+      expect(session.active, isFalse);
+      await session.select(2);
+      expect(session.active, isTrue);
+      session.reset();
+      expect(session.active, isFalse);
+    },
+  );
+
   test('a later disable wins over an older lookup or late failure', () async {
     await start();
     final earlier = session.select(1);

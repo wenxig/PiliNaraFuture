@@ -2,10 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/features/subtitles/application/appearance.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
+import 'package:pilinarafuture/features/subtitles/presentation/surface.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
-SubtitleViewConfiguration subtitleConfiguration(
+CaptionStyle subtitleConfiguration(
   SubtitleAppearance appearance, {
   required bool fullscreen,
   required bool avoidControls,
@@ -38,7 +39,7 @@ SubtitleViewConfiguration subtitleConfiguration(
   final (secondary, secondaryOutline) = styles(.secondary);
   final horizontal = appearance[K.subtitlePaddingH];
   final bottom = appearance[K.subtitlePaddingB];
-  return SubtitleViewConfiguration(
+  return CaptionStyle(
     style: primary,
     strokeStyle: outline,
     secondaryStyle: secondary,
@@ -58,12 +59,12 @@ SubtitleViewConfiguration subtitleConfiguration(
 class SubtitleLayer extends StatefulWidget {
   const SubtitleLayer({
     super.key,
-    required this.video,
+    required this.player,
     required this.appearance,
     required this.fullscreen,
     required this.controls,
   });
-  final VideoController video;
+  final PlatformPlayer player;
   final SubtitleAppearance appearance;
   final bool fullscreen, controls;
 
@@ -79,7 +80,7 @@ class _SubtitleLayerState extends State<SubtitleLayer> {
     super.didUpdateWidget(oldWidget);
     if (!widget.controls ||
         widget.appearance != oldWidget.appearance ||
-        widget.video != oldWidget.video) {
+        widget.player != oldWidget.player) {
       _moved = false;
     }
   }
@@ -96,8 +97,8 @@ class _SubtitleLayerState extends State<SubtitleLayer> {
       final draggable = appearance.draggable;
       return IgnorePointer(
         ignoring: !draggable,
-        child: SubtitleView(
-          controller: widget.video,
+        child: SubtitleSurface(
+          player: widget.player,
           configuration: configuration,
           enableDragSubtitle: draggable,
           onUpdatePadding: (padding) {
