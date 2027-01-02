@@ -68,3 +68,20 @@
 交互复查中保留了几个例外。跟手拖动、按键重复以及播放时钟使用直接更新。配置了自定义动画的路由沿用用户选择。时间、倒计时、网络速度和性能报告等高频信息不加数字滚动。系统输入法、原生播放器窗口及操作系统手势仍由对应平台控制。
 
 `4c652328c` 的语法树复查记录了 147 个 PressTarget、6 个 PressFeedback、160 个 InkWell、26 处 AppTabController 和 6 处 AppTabs。177 处标准对话框、3 处直接操作路由的对话框及 42 处标准底部面板仍通过公共入口调用。全屏布局编辑器另有一个需要键盘焦点的全屏弹层，显式跟随系统减弱设置。复核的 11 处自定义点击手势与上节一致。列表加载还检查了 72 处 AppRefresh 和 42 处 resultsSliver。全部计数均按调用点统计。
+
+## 收尾版本的覆盖范围
+
+在 `9ce5bdf33` 上，按 `build/architecture.json` 的 `motion.calls` 统计。覆盖复查表的 18 类交互共引用 33 个测试路径。这里的调用点数只反映共享原语的使用范围，无法证明所有页面、设备与输入组合逐个通过。
+
+| 入口 | 业务代码调用点 |
+|---|---:|
+| 按压目标 PressTarget / 局部反馈 PressFeedback / Material InkWell | 148 / 8 / 155 |
+| 普通对话框 / 有返回时序要求的独立路由 / 底部面板 | 179 / 4 / 41 |
+| AppTabController / AppTabs | 25 / 7 |
+| AppRefresh / resultsSliver | 69 / 42 |
+| MotionSize / EntryFade / Reveal / CountTransition | 26 / 23 / 9 / 8 |
+| 共享元素 Hero / 重排 ReflowGrid | 15 / 2 |
+
+门禁仍列出 9 个文件中的 11 处自定义点击。逐个查看后保留了小窗缩放、投币滑动、截图保存预览、视频总结和 AI 对话的两个把手、Shorts 多重手势、简介展开、视频页两个播放区域和相关视频面板的两个滑动区域。自由布局编辑器需要独立焦点，使用显式检查系统减弱设置的全屏弹层。
+
+新增加的字幕避让在用户拖动时把控制权交给手势，保留双语样式并限制可用空间。方向键的快进、后退、音量和键盘三连在失焦、切片或离开页面时取消。触摸和键盘的操作阈值不跟随动画时长缩短。相关验证见[字幕](../test/features/subtitles/surface_test.dart)、[键盘](../test/features/player/keyboard_test.dart)、[三连](../test/features/video/triple_input_test.dart)和[真机拖动](performance/paired/scrub-phone.md)。
