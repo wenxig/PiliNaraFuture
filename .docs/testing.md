@@ -76,7 +76,7 @@ node --test test/web/*.test.mjs
 ./tool/test.sh --no-pub test/native test/features/replies test/services/ai_reply_filter_test.dart test/services/reply_acquittal_test.dart
 ```
 
-真实推理测试使用 [v2.0.0](https://github.com/wenxig/anti-deepseek/releases/tag/v2.0.0) 的 `anti-deepseek-v2.0.0-linear-low.zip` 和 `anti-deepseek-v2.0.0-neural-lite.zip`。首次运行按需下载到 `.dart_tool/pili-model-test/v2.0.0/`，核对长度和 SHA-256。设置 `PILI_MODEL_TEST_DIR` 后只读取指定目录里的原始 ZIP。启用 `PILI_MODEL_TEST_AVATAR=1` 还需 `anti-deepseek-v2.0.0-image.zip`。
+真实推理测试使用 [v2.0.0](https://github.com/wenxig/anti-deepseek/releases/tag/v2.0.0) 的 `anti-deepseek-v2.0.0-linear-low.zip` 和 `anti-deepseek-v2.0.0-neural-lite.zip`。首次运行按需下载到 `.dart_tool/pili-model-test/v2.0.0/`，核对长度和 SHA-256。设置 `PILI_MODEL_TEST_DIR` 后只读取指定目录里的原始 ZIP。启用 `PILI_MODEL_TEST_AVATAR=1` 还需 `anti-deepseek-v2.0.0-image.zip`。但是当远端更新时也要提醒用户更新，这段文档描述也是。
 
 ## 本机实测
 

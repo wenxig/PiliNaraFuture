@@ -4544,7 +4544,7 @@
   "reply.preset.5": "自定义",
   "reply.model.title": "AI 评论模型",
   "reply.model.linear": "适合低功耗设备，判定速度快。",
-  "reply.model.neural": "日常推荐 neural-lite，neural-low 更准，但耗时更长。",
+  "reply.model.neural": "日常推荐 neural-low，neural-medium 更准，但耗时更长。",
   "reply.model.large": "占用大量内存，建议在高性能桌面设备上使用。",
   "reply.model.about": "模型保存在本机。检查更新只会获取版本信息，下载前会显示所需流量。",
   "reply.model.ask": "下载 AI 评论检测模型？",

@@ -127,7 +127,7 @@ const modelBundles = <ModelAsset, ModelPackage>{
   ),
 };
 final bundledCatalog = Map<ReviewStage, ModelPackage>.unmodifiable({
-  ReviewStage.text: modelBundles[ModelAsset.neuralLite]!,
+  ReviewStage.text: modelBundles[ModelAsset.neuralLow]!,
   ReviewStage.image: modelBundles[ModelAsset.image]!,
 });
 
@@ -164,7 +164,7 @@ final class ModelPackage {
     final packs = parseBundles(data);
     return {
       for (final pack in packs.values) pack.stage: pack,
-      ReviewStage.text: ?packs[ModelAsset.neuralLite],
+      ReviewStage.text: ?packs[ModelAsset.neuralLow],
     };
   }
 

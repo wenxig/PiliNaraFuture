@@ -97,7 +97,7 @@ ORG_GRADLE_PROJECT_piliBenchmark=after flutter build apk \
 
 ### 复现带 AI 标记的评论
 
-给 Profile 构建命令追加 `--dart-define=BENCH_MODELS=true`。在独立测试设备安装 neural-lite，或在桌面将 `PNF_BENCH_MODEL_DIR` 指向含有 `anti-deepseek-v2.0.0-neural-lite.zip` 的文件夹。只读复制、校验和打开均在计时前完成。未启用开关时不读已安装文件。只对比使用相同模型的测量结果。
+给 Profile 构建命令追加 `--dart-define=BENCH_MODELS=true`。在独立测试设备安装 neural-low，或在桌面将 `PNF_BENCH_MODEL_DIR` 指向含有 `anti-deepseek-v2.0.0-neural-low.zip` 的文件夹。只读复制、校验和打开均在计时前完成。未启用开关时不读已安装文件。只对比使用相同模型的测量结果。
 
 滚动样本的评论日期早于 AI 时间基线，滚动阶段保留操作和判定标记，不会将推理吞吐量混入列表绘制时间。启用开关后另做七组端到端测量，首组一条新评论，随后每组 80 条，分别按一条或一页 20 条送入默认过滤器。每个评论 ID 只用一次。逐条检查正文分数和两段录制计数，少一条就停止。保存 `PNF_REVIEWS` 行可获得首条、整批、排队、推理与过滤耗时，以及进程 RSS。桌面还会输出逐次脱敏追踪。在 JIT 验证这条路径可运行 `./tool/test.sh --no-pub tool/performance/reviews_test.dart tool/performance/reply_worker_test.dart`，不得与 Profile 直接合并。
 
