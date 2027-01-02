@@ -136,8 +136,6 @@ void connectDesktopPlayer(
   window.init(
     onQuit: quit,
     hasTray: hasTray,
-    updatePipBounds: (bounds) =>
-        PlPlayerController.instance?.updatePipBounds(bounds) ?? false,
     playback: _playbackWindow(),
   );
 }

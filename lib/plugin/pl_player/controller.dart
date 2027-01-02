@@ -1,6 +1,6 @@
 import 'dart:async' show StreamSubscription, Timer, unawaited;
 import 'dart:convert' show ascii;
-import 'dart:math' show max, min;
+import 'dart:math' show max;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
@@ -18,11 +18,9 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:native_device_orientation/native_device_orientation.dart';
-import 'package:nativeapi/nativeapi.dart' as nativeapi show Size, Rectangle;
 import 'package:path/path.dart' as path;
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:window_manager/window_manager.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/design/danmaku_badge.dart';
@@ -101,7 +99,6 @@ import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/asset_utils.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/extension/native_geometry_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -341,140 +338,22 @@ class PlPlayerController {
       isNativePip.value ||
       (PlatformUtils.isAndroid && PiliAndroidHelper.isPipMode) ||
       (PlatformUtils.isDesktop && isDesktopPip);
-  late bool isDesktopPip = false;
-  late nativeapi.Size _lastMinSize;
-  late nativeapi.Rectangle _lastWindowBounds;
-  static nativeapi.Rectangle? _lastPipBounds;
-
-  nativeapi.Rectangle _adjustPipBounds(
-    nativeapi.Rectangle lastRect,
-    nativeapi.Size size,
-    double aspectRatio,
-  ) {
-    final lastSize = lastRect.size;
-    final lastOrientation = lastSize.orientation;
-    final orientation = size.orientation;
-
-    if (lastOrientation != orientation) {
-      final double width, height;
-      switch (orientation) {
-        case .portrait:
-          if (lastSize.width > size.height) {
-            height = min(lastSize.width, _lastWindowBounds.size.height);
-            width = height * aspectRatio;
-          } else {
-            height = size.height;
-            width = size.width;
-          }
-        case .landscape:
-          if (lastSize.height > size.width) {
-            width = lastSize.height;
-            height = width / aspectRatio;
-          } else {
-            height = size.height;
-            width = size.width;
-          }
-      }
-
-      return _lastPipBounds = nativeapi.Rectangle(
-        x: lastRect.x,
-        y: lastRect.y,
-        width: width,
-        height: height,
-      );
-    }
-    return _lastPipBounds = nativeapi.Rectangle(
-      x: lastRect.x,
-      y: lastRect.y,
-      width: lastSize.width,
-      height: lastSize.width / aspectRatio,
-    );
-  }
-
-  bool updatePipBounds(Window window) {
-    if (isDesktopPip) {
-      _lastPipBounds = window.bounds;
-      return true;
-    }
-    return false;
-  }
-
-  late final showWindowTitleBar = prefs.read(K.showWindowTitleBar);
-  late final Signal<bool> isAlwaysOnTop = signal(false);
-  void setAlwaysOnTop(bool value, {Window? window}) {
-    window ??= WindowController.instance.window;
-    if (window == null) return;
-
-    isAlwaysOnTop.value = value;
-    window.isAlwaysOnTop = value;
-  }
-
-  void exitDesktopPip() {
-    final window = WindowController.instance.window;
-    if (window == null) return;
-
-    isDesktopPip = false;
-    if (showWindowTitleBar) window.titleBarStyle = .normal;
-    window
-      ..minimumSize = _lastMinSize
-      ..bounds = _lastWindowBounds
-      ..aspectRatio = 0;
-    setAlwaysOnTop(false, window: window);
-  }
-
-  void enterDesktopPip() {
-    final window = WindowController.instance.window;
-    if (window == null) return;
-
-    if (isFullScreen.value) return;
-
-    isDesktopPip = true;
-
-    _lastMinSize = window.minimumSize;
-    _lastWindowBounds = window.bounds;
-
-    if (showWindowTitleBar) window.titleBarStyle = .hidden;
-
-    const shortSide = 280.0;
-    const minShortSide = 160.0;
-    final nativeapi.Size size;
-    final nativeapi.Size minimumSize;
-    final state = videoPlayerController!.state;
-    int width = state.width;
-    int height = state.height;
-    if (width == 0) width = this.width ?? 16;
-    if (height == 0) height = this.height ?? 9;
-    final aspectRatio = width / height;
-    if (height > width) {
-      size = nativeapi.Size(width: shortSide, height: shortSide / aspectRatio);
-      minimumSize = nativeapi.Size(
-        width: minShortSide,
-        height: minShortSide / aspectRatio,
-      );
-    } else {
-      size = nativeapi.Size(width: shortSide * aspectRatio, height: shortSide);
-      minimumSize = nativeapi.Size(
-        width: minShortSide * aspectRatio,
-        height: minShortSide,
-      );
-    }
-
-    window.minimumSize = minimumSize;
-    setAlwaysOnTop(true, window: window);
-    if (_lastPipBounds != null) {
-      window.bounds = _adjustPipBounds(_lastPipBounds!, size, aspectRatio);
-    } else {
-      window.contentSize = size;
-    }
-    window.aspectRatio = aspectRatio;
-  }
+  late final _desktop = WindowController.instance.player;
+  bool get isDesktopPip => PlatformUtils.isDesktop && _desktop.inPip(this);
+  ReadonlySignal<bool> get isAlwaysOnTop => _desktop.pinned;
+  void setAlwaysOnTop(bool value) => _desktop.pin(this, value);
+  void exitDesktopPip() => _desktop.exit(this);
 
   void toggleDesktopPip() {
-    if (isDesktopPip) {
-      exitDesktopPip();
-    } else {
-      enterDesktopPip();
-    }
+    if (isDesktopPip) return exitDesktopPip();
+    final video = videoPlayerController?.state;
+    if (video == null || isFullScreen.value || _playerCount == 0) return;
+    _desktop.enter(
+      this,
+      decoded: (video.width, video.height),
+      source: (width, height),
+      hideTitleBar: prefs.read(K.showWindowTitleBar),
+    );
   }
 
   late bool _isAutoEnterPip = false;
@@ -2776,9 +2655,7 @@ class PlPlayerController {
     }
     _timer?.cancel();
     picture.close();
-    if (PlatformUtils.isDesktop && isAlwaysOnTop.value) {
-      WindowController.instance.window?.isAlwaysOnTop = false;
-    }
+    if (PlatformUtils.isDesktop) _desktop.release(this);
 
     _removeListeners();
     danmakuClock.close();
