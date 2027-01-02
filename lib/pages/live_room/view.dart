@@ -1,75 +1,82 @@
-import 'package:pilinarafuture/models_new/live/room_board.dart';
-import 'package:pilinarafuture/pages/live_room/widgets/room_board.dart';
-import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/common/widgets/count_transition.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math';
 
+import 'package:canvas_danmaku/danmaku_screen.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/extra_hittest_stack.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
-import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/count.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/live/domain/event.dart';
+import 'package:pilinarafuture/features/live/presentation/floating_card.dart';
+import 'package:pilinarafuture/features/live/presentation/superchat_card.dart';
+import 'package:pilinarafuture/features/live/presentation/superchat_preview.dart';
+import 'package:pilinarafuture/features/people/presentation/following.dart';
+import 'package:pilinarafuture/features/player/presentation/keyboard.dart';
+import 'package:pilinarafuture/features/player/presentation/overlay.dart';
+import 'package:pilinarafuture/features/player/presentation/surface.dart';
+import 'package:pilinarafuture/features/player/presentation/window_transition.dart';
+import 'package:pilinarafuture/features/player/presentation/window_video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
-import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
-import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
-import 'package:pilinarafuture/pages/fans_medal/controller.dart';
-import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
-import 'package:pilinarafuture/pages/live_emote/controller.dart';
-import 'package:pilinarafuture/pages/live_room/contribution_rank/controller.dart';
+import 'package:pilinarafuture/models_new/live/room_board.dart';
 import 'package:pilinarafuture/pages/live_room/contribution_rank/view.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/medal/medal_mixin.dart';
-import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
+import 'package:pilinarafuture/pages/live_room/send_danmaku/open.dart';
 import 'package:pilinarafuture/pages/live_room/superchat/superchat_panel.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/bottom_control.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/chat_panel.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/header_control.dart';
+import 'package:pilinarafuture/pages/live_room/widgets/room_board.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/wide_layout.dart';
-import 'package:pilinarafuture/pages/video/widgets/player_focus.dart';
+import 'package:pilinarafuture/pages/share/view.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/platform/screen.dart';
+import 'package:pilinarafuture/playback/mini_player.dart';
+import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/view.dart';
-import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/services/pip_overlay_service.dart';
-import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
+import 'package:pilinarafuture/services/route_stack_observer.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/projection.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/super_chat.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:canvas_danmaku/danmaku_screen.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 
 const baseWhite = Color(0xFFEEEEEE);
 
@@ -82,36 +89,23 @@ class LiveRoomPage extends StatefulWidget {
 }
 
 class _LiveRoomPageState extends State<LiveRoomPage>
-    with
-        WidgetsBindingObserver,
-        RouteAware,
-        RouteAwareMixin,
-        MedalSettingMixin,
-        LiveMedalMixin {
-  late final fullScreenSCWidth = Pref.fullScreenSCWidth;
-  PlayOwner get _playOwner => (tag: heroTag, type: null);
+    with WidgetsBindingObserver, RouteAware, RouteAwareMixin, LiveMedalMixin {
   final String heroTag = Utils.generateRandomString(6);
   @override
   late final LiveRoomController liveController;
-  late PlPlayerController plPlayerController;
+  late final PlPlayerController plPlayerController;
   bool get isFullScreen => plPlayerController.isFullScreen.value;
   @override
-  ThemeData get pageTheme => ThemeUtils.darkTheme;
-  @override
-  ColorScheme get colorScheme => ThemeUtils.darkTheme.colorScheme;
-  @override
-  FansMedalController get medalController => liveController.medalController;
+  ThemeData get pageTheme => appTheme.darkTheme;
+  ColorScheme get colorScheme => appTheme.darkTheme.colorScheme;
 
   int _liveResumeEpoch = 0;
   int _liveResumeHandledEpoch = -1;
   bool _liveRoomAway = false;
   Future<void>? _liveResumeFuture;
 
-  // 标志位：是否正在进入 PiP 模式
-  bool _isEnteringPipMode = false;
-
-  // 标志位：本页持有的 +1 播放器引用计数是否已正式转交给直播应用内小窗
-  bool _transferredPlayerRefToPip = false;
+  late final VoidCallback _detach;
+  bool get _isEnteringPipMode => liveMiniPlayer.isCurrentOwner(liveController);
 
   // 标志位：三点菜单「应用内画中画」发起的 pop，一次性；由 _onPopInvokedWithResult 消费，
   // 让本次收起绕过设置开关
@@ -199,7 +193,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       );
       return;
     }
-    LivePipOverlayService.transition.attachRestorePage(
+    liveMiniPlayer.transition.attachRestorePage(
       targetRect: targetRect,
       onCompleted: () {
         _setPipRestoreInFlight(false);
@@ -211,72 +205,32 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   void initState() {
     super.initState();
     addObserverMobile(this);
-    // 检测是否是从小窗返回（即：进入的房间正是当前小窗中的房间）
-    final bool isReturningFromPip = LivePipOverlayService.isCurrentLiveRoom(
-      widget.roomId,
-    );
+    final isReturningFromPip =
+        liveMiniPlayer.owner?.roomId == widget.roomId &&
+        PlPlayerController.instance?.isCurrentLiveSource(widget.roomId) == true;
+    if (!isReturningFromPip) liveMiniPlayer.stop(MiniPlayerExit.preempted);
+    videoMiniPlayer.stop(MiniPlayerExit.preempted);
 
-    bool livePipRefFromPop = false;
-    // 无论是否是同一个房间，既然进入了直播详情页，就关闭现有的小窗
-    if (LivePipOverlayService.isInPipMode) {
-      final savedLive =
-          LivePipOverlayService.getSavedController<LiveRoomController>();
-      livePipRefFromPop = LivePipOverlayService.consumeFromPop();
-      // 本页随后会新建 controller 并自开弹幕流/通知条目，旧 controller 就此退休
-      LivePipOverlayService.cleanupSavedController();
-      if (isReturningFromPip &&
-          LivePipOverlayService.transition.phase == PipPhase.restoring) {
-        // 点击展开（归位动画中）：小窗仍在飞向本页，非销毁式关闭推迟到
-        // 握手完成由协调器触发 _finalizeRestore 执行；本页播放器先透明占位
+    liveController =
+        LiveRoomController(heroTag, widget.roomId, fromPip: isReturningFromPip)
+          ..onIssue = _showRoomIssue
+          ..start();
+    plPlayerController = liveController.plPlayerController
+      ..addStatusListener(playerListener);
+    _detach = liveController.retain();
+    activeAccounts.mainRevision.addListener(_performUpdate);
+    // Acquire the room reference before a restored window can unmount.
+    if (isReturningFromPip) {
+      if (liveMiniPlayer.transition.phase == PipPhase.restoring) {
         _pipRestoreInFlight = true;
         _scheduleLivePipRestoreAttach();
-      } else if (isReturningFromPip) {
-        LivePipOverlayService.stopLivePip(callOnClose: false, immediate: true);
       } else {
-        LivePipOverlayService.stopLivePip(callOnClose: false, immediate: true);
-        final savedPlayer = savedLive?.plPlayerController;
-        if (savedPlayer != null) {
-          if (livePipRefFromPop) {
-            savedPlayer.dispose();
-            if (savedPlayer.videoPlayerController != null &&
-                savedPlayer.isLive) {
-              savedPlayer.pause();
-            }
-          } else if (savedPlayer.isLive) {
-            savedPlayer.pause();
-          }
-        }
-        livePipRefFromPop = false;
+        liveMiniPlayer.stop(MiniPlayerExit.restored);
       }
     }
-
-    // 如果有视频小窗也关闭
-    if (PipOverlayService.isInPipMode) {
-      PipOverlayService.stopPip(
-        callOnClose: false,
-        immediate: true,
-        releaseSavedOwner: true,
-        // 仅 Pop 收起时小窗独立持有播放器计数；Push 收起时原页仍在栈内，只暂停不 dispose
-        disposeSavedOwnerPlayer: PipOverlayService.isFromPop,
-      );
-    }
-
-    liveController = Get.put(
-      LiveRoomController(heroTag, widget.roomId, fromPip: isReturningFromPip),
-      tag: heroTag,
-    );
-    plPlayerController = liveController.plPlayerController
-      ..addStatusLister(playerListener);
-    if (livePipRefFromPop) {
-      // LiveRoomController 通过 getInstance() 已记入本页 +1，
-      // 归还旧 Pop 直播小窗移交的 +1 计数，防止 _playerCount 永久虚高。
-      PlPlayerController.updatePlayCount();
-    }
-    _setPlayCallBack();
     liveController.onRequestInAppPip = _enterLivePipManually;
 
     if (isReturningFromPip) {
-      liveController.isInPipMode.value = false;
       plPlayerController
         ..isLive = true
         ..danmakuController = liveController.danmakuController;
@@ -291,11 +245,17 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     }
   }
 
-  void _setPlayCallBack() {
-    PlPlayerController.setPlayCallBack(
-      plPlayerController.play,
-      playOwner: _playOwner,
+  Future<void> _showRoomIssue(String message) async {
+    if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+    final leave = await showConfirmDialog(
+      context: context,
+      title: Text(message),
+      cancelLabel: tr('pages.live_room.controller.text_3fd47edc'),
+      confirmLabel: tr('pages.live_room.controller.text_498e1d59'),
     );
+    if (!leave || !mounted || ModalRoute.isCurrentOf(context) != true) return;
+    if (plPlayerController.isDesktopPip) plPlayerController.exitDesktopPip();
+    dismissRoute(context);
   }
 
   @override
@@ -337,29 +297,27 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   Future<void> _onPopNext() async {
     final resumeEpoch = _liveResumeEpoch;
     final (:shouldPlay, :needsRecovery) = _prepareLiveRoomResume();
+    if (!_canResumeLiveRoom(resumeEpoch)) return;
+    liveController.claimPlayer();
 
     if (needsRecovery && !liveController.isUnstartedRoom.value) {
-      await liveController.playerInit(autoplay: shouldPlay);
+      await liveController.recoverPlayer(autoplay: shouldPlay);
       if (!_canResumeLiveRoom(resumeEpoch)) return;
-      plPlayerController = liveController.plPlayerController;
-      liveController.isLoaded.refresh();
+      liveController.isLoaded.notifyMutation();
     }
 
     if (!_canResumeLiveRoom(resumeEpoch)) return;
     if (!liveController.isUnstartedRoom.value &&
-        !_hasLiveRoomSource(plPlayerController)) {
+        !plPlayerController.isCurrentLiveSource(liveController.roomId)) {
       throw StateError(tr('pages.live_room.view.error_46218ac9'));
     }
 
     if (!plPlayerController.isLive) {
       plPlayerController.isLive = true;
-      liveController.isLoaded.refresh();
+      liveController.isLoaded.notifyMutation();
     }
     plPlayerController.danmakuController = liveController.danmakuController;
-    _setPlayCallBack();
-    liveController
-      ..bindNeedsPlayerInit()
-      ..startService(startDM: false);
+    liveController.startService(startDM: false);
 
     if (liveController.isUnstartedRoom.value) {
       liveController
@@ -370,7 +328,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     }
 
     if (!_canResumeLiveRoom(resumeEpoch)) return;
-    plPlayerController.addStatusLister(playerListener);
+    plPlayerController.addStatusListener(playerListener);
     _performUpdate();
   }
 
@@ -378,7 +336,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   void didPushNext() {
     _beginLiveRoomLeave();
     removeObserverMobile(this);
-    plPlayerController.removeStatusLister(playerListener);
+    plPlayerController.removeStatusListener(playerListener);
     // 未开播时内容就是弹幕流本身，不能随播放状态关闭
     if (liveController.isUnstartedRoom.value) {
       super.didPushNext();
@@ -399,7 +357,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   }
 
   void playerListener(PlayerStatus status) {
-    if (liveController.isUnstartedRoom.value) {
+    if (!liveController.ownsPlayback || liveController.isUnstartedRoom.value) {
       return;
     }
     if (status.isPlaying) {
@@ -416,58 +374,35 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   @override
   void dispose() {
     _chatWidth.dispose();
-    if (!_transferredPlayerRefToPip &&
-        _isEnteringPipMode &&
-        LivePipOverlayService.transition.phase != PipPhase.restoring &&
-        LivePipOverlayService.isCurrentOwner(liveController)) {
-      // Push 收起原直播页在小窗存活期间被强行移出栈时，转交本页 +1 计数给活跃小窗
-      LivePipOverlayService.adoptDetachedOwnerRef(liveController);
-      _transferredPlayerRefToPip = true;
-    }
-    final isInLivePip =
-        _transferredPlayerRefToPip ||
-        LivePipOverlayService.isCurrentOwner(liveController);
-    if (!isInLivePip && !_isEnteringPipMode) {
-      videoPlayerServiceHandler?.onVideoDetailDispose(heroTag);
-    }
+    liveController.onIssue = null;
     removeObserverMobile(this);
-    if (PlatformUtils.isAndroid) {
+    if (PlatformUtils.isAndroid &&
+        liveController.ownsPlayback &&
+        !_isEnteringPipMode) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
-    if (!isInLivePip && !_isEnteringPipMode) {
-      PlPlayerController.setPlayCallBack(null);
-    }
-    plPlayerController.removeStatusLister(playerListener);
+
+    plPlayerController.removeStatusListener(playerListener);
     if (liveController.onRequestInAppPip == _enterLivePipManually) {
       liveController.onRequestInAppPip = null;
     }
-    if (!_transferredPlayerRefToPip) {
-      plPlayerController.dispose();
-    }
-    Get.delete<LiveEmotePanelController>(tag: liveController.roomId.toString());
-    for (final e in LiveContributionRankType.values) {
-      Get.delete<ContributionRankController>(
-        tag: '${liveController.roomId}${e.name}',
-      );
-    }
-
-    if (!isInLivePip && !_isEnteringPipMode) {
-      Get.delete<LiveRoomController>(tag: heroTag, force: true);
-    }
-
+    activeAccounts.mainRevision.removeListener(_performUpdate);
+    _detach();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!liveController.ownsPlayback) return;
     if (plPlayerController.visible = state == .resumed) {
       if (!plPlayerController.showDanmaku) {
         liveController
-          ..refreshMsgIfNeeded()
+          ..chat.hidden = false
           ..startService(startTrace: false, startDM: false);
         plPlayerController.showDanmaku = true;
       }
     } else if (state == .paused) {
+      liveController.chat.hidden = true;
       liveController.stopService(stopTrace: false, stopDM: false);
       plPlayerController
         ..showDanmaku = false
@@ -505,7 +440,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     if (plPlayerController.keyboardControl) {
       child = PlayerFocus(
         plPlayerController: plPlayerController,
-        onSendDanmaku: liveController.onSendDanmaku,
+        onSendDanmaku: () => liveController.onSendDanmaku(context),
         onRefresh: liveController.queryLiveUrl,
         child: child,
       );
@@ -526,141 +461,70 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     Alignment alignment = Alignment.center,
     bool needDm = true,
   }) {
-    if (liveController.enableFSSC &&
-        !isFullScreen &&
-        !plPlayerController.isDesktopPip) {
+    if (!isFullScreen && !plPlayerController.isDesktopPip) {
       liveController.fsSC.value = null;
     }
     liveController.isFullScreen = isFullScreen;
-    Widget player = Obx(key: playerKey, () {
-      if (liveController.isUnstartedRoom.value) {
-        return _unstartedPanel(width);
-      }
-      if (liveController.isLoaded.value && plPlayerController.isLive) {
-        final roomInfoH5 = liveController.roomInfoH5.value;
-        return PLVideoPlayer(
-          maxWidth: width,
-          maxHeight: height,
-          isPipMode: isPipMode,
-          fill: fill,
-          alignment: alignment,
-          plPlayerController: plPlayerController,
-          headerControl: LiveHeaderControl(
-            key: liveController.headerKey,
-            title: roomInfoH5?.roomInfo?.title,
-            upName: roomInfoH5?.anchorInfo?.baseInfo?.uname,
+    Widget player = SignalBuilder(
+      key: playerKey,
+      builder: (_) {
+        if (liveController.isUnstartedRoom.value) {
+          return _unstartedPanel(width);
+        }
+        if (liveController.isLoaded.value && plPlayerController.isLive) {
+          final roomInfoH5 = liveController.roomInfoH5.value;
+          return PLVideoPlayer(
+            maxWidth: width,
+            maxHeight: height,
+            isPipMode: isPipMode,
+            fill: fill,
+            alignment: alignment,
             plPlayerController: plPlayerController,
-            onSendDanmaku: liveController.onSendDanmaku,
-            onPlayAudio: liveController.queryLiveUrl,
-            isPortrait: isPortrait,
-            liveController: liveController,
-            onlineWidget: onlineWidget,
-          ),
-          bottomControl: BottomControl(
-            plPlayerController: plPlayerController,
-            liveRoomCtr: liveController,
-            onRefresh: liveController.queryLiveUrl,
-          ),
-          danmuWidget: !needDm
-              ? null
-              : LiveDanmaku(
-                  liveRoomController: liveController,
-                  plPlayerController: plPlayerController,
-                  isFullScreen: isFullScreen,
-                  isPipMode: plPlayerController.isDesktopPip || isPipMode,
-                  size: Size(width, height),
-                ),
-        );
-      }
-      return const SizedBox.shrink();
-    });
+            headerControl: LiveHeaderControl(
+              title: roomInfoH5?.roomInfo?.title,
+              upName: roomInfoH5?.anchorInfo?.baseInfo?.uname,
+              plPlayerController: plPlayerController,
+              onSendDanmaku: () => liveController.onSendDanmaku(context),
+              isPortrait: isPortrait,
+              liveController: liveController,
+              onlineWidget: onlineWidget,
+            ),
+            overlay: LiveOverlay(
+              roomId: () => liveController.roomId,
+              bottom: BottomControl(
+                plPlayerController: plPlayerController,
+                liveRoomCtr: liveController,
+                onRefresh: liveController.queryLiveUrl,
+              ),
+            ),
+            danmuWidget: !needDm
+                ? null
+                : LiveDanmaku(
+                    liveRoomController: liveController,
+                    plPlayerController: plPlayerController,
+                    isFullScreen: isFullScreen,
+                    isPipMode: plPlayerController.isDesktopPip || isPipMode,
+                    size: Size(width, height),
+                  ),
+          );
+        }
+        return const SizedBox.shrink();
+      },
+    );
     if (liveController.showSuperChat &&
-        liveController.enableFSSC &&
         (isFullScreen || plPlayerController.isDesktopPip)) {
       player = Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(child: player),
-          if (kDebugMode) ...[
-            Positioned(
-              top: 50,
-              right: 0,
-              child: TextButton(
-                onPressed: () {
-                  final item = SuperChatItem.random;
-                  liveController
-                    ..fsSC.value = item
-                    ..addDm(item);
-                },
-                child: Text(tr('pages.live_room.view.text_fd6be576')),
-              ),
+          Positioned.fill(
+            child: SettingsProjection<SuperChatStyle>.builder(
+              keys: SuperChatPreferences.keys,
+              read: SuperChatPreferences.read,
+              builder: (_, style) => style.enabled
+                  ? _floatingChat(style, width)
+                  : const SizedBox.shrink(),
             ),
-            Positioned(
-              right: 0,
-              top: 90,
-              child: TextButton(
-                onPressed: () {
-                  liveController.fsSC.value = null;
-                },
-                child: Text(tr('pages.live_room.view.text_f38ca49b')),
-              ),
-            ),
-          ],
-          Positioned(
-            left: padding.left + 25,
-            bottom: 25,
-            width: min(
-              fullScreenSCWidth,
-              max(0.0, width - padding.horizontal - 42),
-            ),
-            child: Obx(() {
-              final item = liveController.fsSC.value;
-              if (item == null) {
-                return const SizedBox.shrink();
-              }
-              try {
-                Widget child = ExtraHitTestStack(
-                  key: ValueKey(item.id),
-                  clipBehavior: Clip.none,
-                  children: [
-                    SuperChatCard(
-                      item: item,
-                      onRemove: () => liveController.fsSC.value = null,
-                      onReport: () => liveController.reportSC(item),
-                    ),
-                    Positioned(
-                      right: -6,
-                      top: -6,
-                      child: iconButton(
-                        size: 24,
-                        iconSize: 14,
-                        bgColor: const Color(0xEEFFFFFF),
-                        iconColor: Colors.black54,
-                        icon: const Icon(Icons.clear),
-                        onPressed: () => liveController.fsSC.value = null,
-                      ),
-                    ),
-                  ],
-                );
-                if (liveController.fsSCOpacity != 1.0) {
-                  child = Opacity(
-                    opacity: liveController.fsSCOpacity,
-                    child: child,
-                  );
-                }
-                if (liveController.fsSCScale != 1.0) {
-                  child = Transform.scale(
-                    alignment: .bottomLeft,
-                    scale: liveController.fsSCScale,
-                    child: child,
-                  );
-                }
-                return child;
-              } catch (_) {
-                if (kDebugMode) rethrow;
-                return const SizedBox.shrink();
-              }
-            }),
           ),
         ],
       );
@@ -677,54 +541,127 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         : result;
   }
 
+  Widget _floatingChat(SuperChatStyle style, double width) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      if (kDebugMode) ...[
+        Positioned(
+          top: 50,
+          right: 0,
+          child: TextButton(
+            onPressed: () {
+              final item = previewSuperChat();
+              liveController
+                ..fsSC.value = item
+                ..chat.append(PaidMessage(item));
+            },
+            child: Text(tr('pages.live_room.view.text_fd6be576')),
+          ),
+        ),
+        Positioned(
+          right: 0,
+          top: 90,
+          child: TextButton(
+            onPressed: () {
+              liveController.fsSC.value = null;
+            },
+            child: Text(tr('pages.live_room.view.text_f38ca49b')),
+          ),
+        ),
+      ],
+
+      Positioned(
+        left: padding.left + 25 - FloatingChatFrame.inset,
+        bottom: 25,
+        child: SignalBuilder(
+          builder: (_) {
+            final item = liveController.fsSC.value;
+            if (item == null) return const SizedBox.shrink();
+            void dismiss() {
+              if (identical(liveController.fsSC.peek(), item)) {
+                liveController.fsSC.value = null;
+              }
+            }
+
+            return EntryFade(
+              key: ValueKey(item.id),
+              child: FloatingChatFrame(
+                card: FloatingChatCard(
+                  style: style,
+                  limit: max(0.0, width - padding.horizontal - 42),
+                  child: SuperChatCard(
+                    item: item,
+                    onRemove: dismiss,
+                    onReport: () => liveController.reportSC(context, item),
+                  ),
+                ),
+                close: iconButton(
+                  size: 24,
+                  iconSize: 14,
+                  bgColor: const Color(0xEEFFFFFF),
+                  iconColor: Colors.black54,
+                  icon: const Icon(Icons.clear),
+                  onPressed: dismiss,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ],
+  );
+
   Widget _unstartedPanel(double width) {
-    return Obx(() {
-      final cover = liveController.roomInfoH5.value?.roomInfo?.cover;
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          if (cover != null && cover.isNotEmpty)
-            CachedNetworkImage(
-              fit: BoxFit.cover,
-              memCacheWidth: width.cacheSize(context),
-              imageUrl: ImageUtils.safeThumbnailUrl(cover),
-              placeholder: (_, _) => const SizedBox.shrink(),
-              errorBuilder: (_, _, _) => const ColoredBox(color: Colors.black),
-            )
-          else
-            Image.asset(
-              Assets.livingBackground,
-              fit: BoxFit.cover,
-              cacheWidth: width.cacheSize(context),
-            ),
-          const ColoredBox(color: Color(0x66000000)),
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    liveController.title.value,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, color: baseWhite),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    liveController.isRoundRoom
-                        ? tr('pages.live_room.view.text_a66127c6')
-                        : tr('pages.live_room.view.text_85a896f6'),
-                    style: const TextStyle(fontSize: 13, color: baseWhite),
-                  ),
-                ],
+    return SignalBuilder(
+      builder: (_) {
+        final cover = liveController.roomInfoH5.value?.roomInfo?.cover;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (cover != null && cover.isNotEmpty)
+              CachedNetworkImage(
+                fit: BoxFit.cover,
+                memCacheWidth: width.cacheSize(context),
+                imageUrl: safeThumbnailUrl(cover),
+                placeholder: (_, _) => const SizedBox.shrink(),
+                errorBuilder: (_, _, _) =>
+                    const ColoredBox(color: Colors.black),
+              )
+            else
+              Image.asset(
+                Assets.livingBackground,
+                fit: BoxFit.cover,
+                cacheWidth: width.cacheSize(context),
+              ),
+            const ColoredBox(color: Color(0x66000000)),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      liveController.title.value,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15, color: baseWhite),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      liveController.isRoundRoom
+                          ? tr('pages.live_room.view.text_a66127c6')
+                          : tr('pages.live_room.view.text_85a896f6'),
+                      style: const TextStyle(fontSize: 13, color: baseWhite),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
-      );
-    });
+          ],
+        );
+      },
+    );
   }
 
   // 本页能否被 pop 收起：popScope 的 canPop 与手动小窗入口共用同一判定
@@ -745,7 +682,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     }
     plPlayerController.onPopInvokedWithResult(
       didPop,
-      result,
+      close: () => dismissRoute(context),
       pauseOnPop: !_isEnteringPipMode,
     );
   }
@@ -776,7 +713,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       // 以播放器矩形变化为落定信号；不能拿 MediaQuery.size 当信号——
       // 移动端退全屏只是隐藏系统栏，size 并不变
       // 量不到基线矩形（播放器未就绪，收起本来也不会有动画）时不必等
-      await PipOverlayService.awaitLayoutSettled(
+      await PipNavigation.awaitLayoutSettled(
         () => rectBeforeExit == null || _livePlayerRect() != rectBeforeExit,
       );
       if (!mounted) {
@@ -795,7 +732,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       SmartDialog.showToast(tr('pages.live_room.view.showtoast_4e09a8c4'));
       return;
     }
-    if (PipOverlayService.removeNestedVideoLikeRoutesBelow(context) > 0) {
+    if (PipNavigation.removeNestedVideoLikeRoutesBelow(context) > 0) {
       // 被移除的页面要到下一帧才卸载并归还各自的播放器计数；等它们落地再 pop，
       // 否则小窗按 X 关闭时计数未归零、播放器不会真正销毁
       await WidgetsBinding.instance.endOfFrame;
@@ -804,15 +741,16 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       }
     }
     _manualPipRequested = true;
-    Get.back();
+    if (!dismissRoute(context)) _manualPipRequested = false;
   }
 
   /// [manual] 为三点菜单手动触发：不受设置开关约束
-  bool _shouldStartLivePip({bool manual = false}) {
-    if (!manual && !Pref.enableInAppPip) {
+  bool _shouldStartLivePip({bool fromPop = false, bool manual = false}) {
+    if (!liveController.ownsPlayback) return false;
+    if (!manual && !prefs.read(K.enableInAppPip)) {
       return false;
     }
-    if (LivePipOverlayService.isInPipMode) {
+    if (liveMiniPlayer.active) {
       return false;
     }
     if (plPlayerController.isDesktopPip || plPlayerController.isPipMode) {
@@ -825,85 +763,42 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       return false;
     }
     // 如果即将进入听视频界面，不开启小窗(没啥用，直播间没有相关入口，但还是留着吧？)
-    if (Get.currentRoute == '/audio') {
-      return false;
-    }
-    return true;
+    return routeStackObserver.allowsMiniPlayer(
+      owner: observedPage,
+      popping: fromPop,
+      manual: manual,
+    );
   }
 
   void _startLivePipIfNeeded({bool fromPop = false, bool manual = false}) {
-    if (!_shouldStartLivePip(manual: manual)) {
+    if (!_shouldStartLivePip(fromPop: fromPop, manual: manual)) {
       return;
     }
-    // 设置小窗模式标志
-    liveController.isInPipMode.value = true;
-    _isEnteringPipMode = true;
-    // 继续播放直播消息
-    liveController.startLiveMsgStream();
-
-    try {
-      LivePipOverlayService.startLivePip(
-        context: context,
-        heroTag: heroTag,
-        roomId: liveController.roomId,
-        plPlayerController: plPlayerController,
-        controller: liveController,
-        // 收起动画源矩形：页面播放器当前屏幕位置；量取失败则无动画直接出现
-        sourceRect: _livePlayerRect(),
-        fromPop: fromPop,
-        onClose: () {
-          _isEnteringPipMode = false;
-          liveController.isInPipMode.value = false;
-          _handleLivePipCloseCleanup();
-        },
-        onReturn: () {
-          _isEnteringPipMode = false;
-          nav.open(
-            RouteId.liveRoom,
-            arguments: {'roomId': liveController.roomId, 'fromPip': true},
-          );
-        },
-      );
-      if (fromPop && LivePipOverlayService.isCurrentOwner(liveController)) {
-        _transferredPlayerRefToPip = true;
-      }
-    } catch (e) {
-      // PiP 启动失败，重置状态
-      _isEnteringPipMode = false;
-      _transferredPlayerRefToPip = false;
-      liveController.isInPipMode.value = false;
-      logger.e('Failed to start live PiP: $e');
-    }
+    _showMiniPlayer(context, liveController, _livePlayerRect());
   }
 
-  void _handleLivePipCloseCleanup() {
-    if (plPlayerController.isCloseAll) {
-      return;
-    }
-    if (mounted && !_transferredPlayerRefToPip) {
-      // Push 收起原直播页仍在栈内，仅暂停并记录暂停意图，不得销毁其计数与 controller
-      liveController.isPlaying = false;
-      plPlayerController.pause();
-      return;
-    }
-    // 路由 pop 时 onClose 已因 isInPipMode 跳过清理，下方 Get.delete 对已
-    // 注销实例是空操作，弹幕流与计时器需在此显式关闭
-    liveController.disposeAfterPip();
-    videoPlayerServiceHandler?.onVideoDetailDispose(heroTag);
-    if (PlatformUtils.isAndroid) {
-      ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
-    }
-    PlPlayerController.setPlayCallBack(null);
-    plPlayerController
-      ..removeStatusLister(playerListener)
-      ..dispose();
-    if (plPlayerController.videoPlayerController != null &&
-        plPlayerController.isLive) {
-      plPlayerController.pause();
-    }
-
-    // 彻底清理永久控制器
-    Get.delete<LiveRoomController>(tag: heroTag, force: true);
+  /// Window callbacks own only the retained session, never the departing page.
+  static void _showMiniPlayer(
+    BuildContext context,
+    LiveRoomController room,
+    Rect? sourceRect,
+  ) {
+    final player = room.plPlayerController;
+    liveMiniPlayer.show(
+      context: context,
+      plPlayerController: player,
+      controller: room,
+      refresh: room.queryLiveUrl,
+      sourceRect: sourceRect,
+      videoPlayerBuilder: (_, _, _) => PipMiniVideoContent(
+        plPlayerController: player,
+        transition: liveMiniPlayer.transition,
+      ),
+      onTapToReturn: () => nav.open<void>(
+        RouteId.liveRoom,
+        arguments: {'roomId': room.roomId, 'fromPip': true},
+      ),
+    );
   }
 
   int _beginLiveRoomLeave() {
@@ -942,7 +837,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
         removeObserverMobile(this);
         addObserverMobile(this);
-        plPlayerController.removeStatusLister(playerListener);
+        plPlayerController.removeStatusListener(playerListener);
 
         await _onPopNext();
       } catch (error, stackTrace) {
@@ -957,49 +852,28 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     return resumeFuture;
   }
 
-  bool _hasLiveRoomSource(PlPlayerController player) {
-    return identical(player, PlPlayerController.instance) &&
-        player.videoPlayerController != null &&
-        player.isLive &&
-        player.roomId == liveController.roomId &&
-        player.cid == null &&
-        player.dataStatus.value == DataStatus.loaded;
-  }
-
   bool _reconcilePipOnResume() {
-    _isEnteringPipMode = false;
-    _transferredPlayerRefToPip = false;
-    liveController.isInPipMode.value = false;
-
-    if (PipOverlayService.isInPipMode) {
-      PipOverlayService.stopPip(callOnClose: true, immediate: true);
-    }
-
-    if (!LivePipOverlayService.isInPipMode) {
+    videoMiniPlayer.stop(MiniPlayerExit.preempted);
+    if (!liveMiniPlayer.active) {
       if (_pipRestoreInFlight) {
         _setPipRestoreInFlight(false);
       }
       return false;
     }
 
-    final sameRoom =
-        LivePipOverlayService.currentRoomId == liveController.roomId;
-    final sameSource = _hasLiveRoomSource(liveController.plPlayerController);
+    final sameRoom = liveMiniPlayer.owner?.roomId == liveController.roomId;
+    final sameSource = plPlayerController.isCurrentLiveSource(
+      liveController.roomId,
+    );
 
     if (sameRoom && sameSource) {
-      if (LivePipOverlayService.consumeFromPop()) {
-        PlPlayerController.updatePlayCount();
-      }
       if (!_pipRestoreInFlight ||
-          LivePipOverlayService.transition.phase != PipPhase.restoring) {
-        if (LivePipOverlayService.transition.beginRestore()) {
+          liveMiniPlayer.transition.phase != PipPhase.restoring) {
+        if (liveMiniPlayer.transition.beginRestore()) {
           _setPipRestoreInFlight(true);
           _scheduleLivePipRestoreAttach();
         } else {
-          LivePipOverlayService.stopLivePip(
-            callOnClose: false,
-            immediate: true,
-          );
+          liveMiniPlayer.stop(MiniPlayerExit.restored);
           if (_pipRestoreInFlight) {
             _setPipRestoreInFlight(false);
           }
@@ -1008,11 +882,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       return true;
     }
 
-    final savedController =
-        LivePipOverlayService.getSavedController<LiveRoomController>();
-    LivePipOverlayService.stopLivePip(
-      callOnClose: !identical(savedController, liveController),
-      immediate: true,
+    liveMiniPlayer.stop(
+      liveMiniPlayer.isCurrentOwner(liveController)
+          ? MiniPlayerExit.cancelled
+          : MiniPlayerExit.preempted,
     );
     if (_pipRestoreInFlight) {
       _setPipRestoreInFlight(false);
@@ -1027,17 +900,12 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         (liveController.isPlaying ?? plPlayerController.playerStatus.isPlaying);
 
     final restoringSameRoomPip = _reconcilePipOnResume();
-    plPlayerController = liveController.plPlayerController;
 
     final bool needsRecovery =
-        !_hasLiveRoomSource(plPlayerController) ||
+        !plPlayerController.isCurrentLiveSource(liveController.roomId) ||
         (ownerBeforeCleanup != null &&
-            ownerBeforeCleanup != _playOwner &&
+            ownerBeforeCleanup != liveController.mediaOwner &&
             !restoringSameRoomPip);
-
-    if (needsRecovery) {
-      liveController.isReturningFromPip = false;
-    }
 
     return (shouldPlay: shouldPlay, needsRecovery: needsRecovery);
   }
@@ -1073,80 +941,87 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   }
 
   Widget get childWhenDisabled {
-    return Obx(() {
-      final isFullScreen = this.isFullScreen || plPlayerController.isDesktopPip;
-      return Stack(
-        clipBehavior: Clip.none,
-        children: [
-          const SizedBox.expand(child: ColoredBox(color: Colors.black)),
-          if (!isFullScreen)
-            Obx(() {
-              final appBackground =
-                  liveController.roomInfoH5.value?.roomInfo?.appBackground;
-              Widget child;
-              if (appBackground != null && appBackground.isNotEmpty) {
-                child = CachedNetworkImage(
-                  fit: BoxFit.cover,
-                  width: maxWidth,
-                  height: maxHeight,
-                  gaplessPlayback: true,
-                  memCacheWidth: maxWidth.cacheSize(context),
-                  imageUrl: ImageUtils.safeThumbnailUrl(appBackground),
-                  placeholder: (_, _) => const SizedBox.shrink(),
-                );
-              } else {
-                child = Image.asset(
-                  Assets.livingBackground,
-                  fit: BoxFit.cover,
-                  width: maxWidth,
-                  height: maxHeight,
-                  gaplessPlayback: true,
-                  cacheWidth: maxWidth.cacheSize(context),
-                );
-              }
-              return Positioned.fill(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Opacity(opacity: .32, child: child),
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color(0xAA181623),
-                            Color(0x991E1929),
-                            Color(0xFA09090E),
-                          ],
+    return SignalBuilder(
+      builder: (_) {
+        final isFullScreen =
+            this.isFullScreen || plPlayerController.isDesktopPip;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const SizedBox.expand(child: ColoredBox(color: Colors.black)),
+            if (!isFullScreen)
+              SignalBuilder(
+                builder: (_) {
+                  final appBackground =
+                      liveController.roomInfoH5.value?.roomInfo?.appBackground;
+                  Widget child;
+                  if (appBackground != null && appBackground.isNotEmpty) {
+                    child = CachedNetworkImage(
+                      fit: BoxFit.cover,
+                      width: maxWidth,
+                      height: maxHeight,
+                      gaplessPlayback: true,
+                      memCacheWidth: maxWidth.cacheSize(context),
+                      imageUrl: safeThumbnailUrl(appBackground),
+                      placeholder: (_, _) => const SizedBox.shrink(),
+                    );
+                  } else {
+                    child = Image.asset(
+                      Assets.livingBackground,
+                      fit: BoxFit.cover,
+                      width: maxWidth,
+                      height: maxHeight,
+                      gaplessPlayback: true,
+                      cacheWidth: maxWidth.cacheSize(context),
+                    );
+                  }
+                  return Positioned.fill(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Opacity(opacity: .32, child: child),
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Color(0xAA181623),
+                                Color(0x991E1929),
+                                Color(0xFA09090E),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-              );
-            }),
-          ScaffoldLayout(
-            appBar: isWindowMode && isFullScreen && !isPortrait
-                ? null
-                : SizedBox(
-                    height:
-                        padding.top +
-                        (isFullScreen ? 0 : kToolbarHeight + _barExtra),
-                    child: _buildAppBar(isFullScreen),
-                  ),
-            body: isPortrait
-                ? Obx(() {
-                    if (liveController.isPortrait.value) {
-                      return _buildPP(isFullScreen);
-                    }
-                    return _buildPH(isFullScreen);
-                  })
-                : _buildBodyH(isFullScreen),
-          ),
-        ],
-      );
-    });
+                  );
+                },
+              ),
+            ScaffoldLayout(
+              appBar: isWindowMode && isFullScreen && !isPortrait
+                  ? null
+                  : SizedBox(
+                      height:
+                          padding.top +
+                          (isFullScreen ? 0 : kToolbarHeight + _barExtra),
+                      child: _buildAppBar(isFullScreen),
+                    ),
+              body: isPortrait
+                  ? SignalBuilder(
+                      builder: (_) {
+                        if (liveController.isPortrait.value) {
+                          return _buildPP(isFullScreen);
+                        }
+                        return _buildPH(isFullScreen);
+                      },
+                    )
+                  : _buildBodyH(isFullScreen),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget _buildPH(bool isFullScreen) {
@@ -1216,17 +1091,19 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     );
   }
 
-  Widget get onlineWidget => GestureDetector(
+  Widget get onlineWidget => PressTarget(
     onTap: _showRank,
-    child: Obx(() {
-      if (liveController.onlineCount.value case final onlineCount?) {
-        return Text(
-          tr('pages.live_room.view.text_6a52a525', [onlineCount]),
-          style: const TextStyle(fontSize: 12, color: Colors.white),
-        );
-      }
-      return const SizedBox.shrink();
-    }),
+    child: SignalBuilder(
+      builder: (_) {
+        if (liveController.onlineCount.value case final onlineCount?) {
+          return Text(
+            tr('pages.live_room.view.text_6a52a525', [onlineCount]),
+            style: const TextStyle(fontSize: 12, color: Colors.white),
+          );
+        }
+        return const SizedBox.shrink();
+      },
+    ),
   );
 
   Future<void> _showRank([RoomBoard? board]) async {
@@ -1239,7 +1116,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       return;
     }
     final resumeEpoch = _onPushPopupRoute();
-    final selected = await showModalBottomSheet<RoomEntry>(
+    final selected = await showAppSheet<RoomEntry>(
       context: context,
       useSafeArea: true,
       clipBehavior: .hardEdge,
@@ -1266,7 +1143,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         liveController.roomInfoH5.value?.roomInfo?.roomId ??
         liveController.roomId;
     if (entry.roomId == id) return false;
-    PageUtils.toLiveRoom(entry.roomId);
+    nav.live(entry.roomId);
     return true;
   }
 
@@ -1296,6 +1173,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         Expanded(
           child: board == null
               ? ContributionRankPanel(
+                  key: ValueKey((anchor, liveController.roomId)),
                   ruid: anchor,
                   roomId: liveController.roomId,
                 )
@@ -1331,152 +1209,158 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     ),
   );
 
-  Widget get _boards => Obx(() {
-    final hasViews = liveController.views.isNotEmpty;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
-        spacing: 8,
-        children: [
-          for (final board in [
-            RoomBoard.hot,
-            RoomBoard.popular,
-            if (hasViews) RoomBoard.views,
-          ])
-            _pill(Text(tr('live.${board.name}')), () => _showRank(board)),
-          if (liveController.isMainLogin)
-            _pill(
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(tr('pages.live_follow.view.text_0967e879')),
-                  const Icon(
-                    Icons.chevron_right,
-                    size: 16,
-                    color: Colors.white,
-                  ),
-                ],
-              ),
-              () => nav.open(RouteId.liveFollow),
-            ),
-        ],
-      ),
-    );
-  });
-
-  Widget get _audience => Obx(() {
-    final count = liveController.onlineCount.value;
-    final viewers = liveController.viewers;
-    final compact = maxWidth < 370 || (_barExtra == 0 && maxWidth < 880);
-    final n = compact ? 0 : viewers.length;
-    return _pill(
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 6,
-        children: [
-          if (n == 0)
-            const Icon(Icons.people_outline, size: 18, color: Colors.white)
-          else
-            SizedBox(
-              height: 23,
-              width: 23 + (n - 1) * 16.0,
-              child: Stack(
-                children: [
-                  for (var i = n - 1; i >= 0; i--)
-                    Positioned(
-                      left: i * 16.0,
-                      child: PendantAvatar(
-                        viewers[i].face,
-                        mid: viewers[i].uid,
-                        size: 23,
-                      ),
+  Widget get _boards => SignalBuilder(
+    builder: (_) {
+      final hasViews = liveController.views.isNotEmpty;
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          spacing: 8,
+          children: [
+            for (final board in [
+              RoomBoard.hot,
+              RoomBoard.popular,
+              if (hasViews) RoomBoard.views,
+            ])
+              _pill(Text(tr('live.${board.name}')), () => _showRank(board)),
+            if (liveController.isMainLogin)
+              _pill(
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(tr('pages.live_follow.view.text_0967e879')),
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 16,
+                      color: Colors.white,
                     ),
-                ],
+                  ],
+                ),
+                () => nav.open<void>(RouteId.liveFollow),
               ),
-            ),
-          if (!compact || (count != null && maxWidth >= 360))
-            Text(count ?? tr('live.viewers')),
-        ],
-      ),
-      _showRank,
-    );
-  });
+          ],
+        ),
+      );
+    },
+  );
 
-  Widget get _anchor => Obx(() {
-    final info = liveController.roomInfoH5.value;
-    final base = info?.anchorInfo?.baseInfo;
-    final uid = info?.roomInfo?.uid;
-    if (base == null || uid == null) return const SizedBox.shrink();
-    final likes = liveController.likes.value;
-    final relation = liveController.relation.value;
-    final following = relation != 0;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => nav.space(uid),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 9,
-              children: [
-                PendantAvatar(base.face, size: 36, mid: uid),
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        base.uname ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+  Widget get _audience => SignalBuilder(
+    builder: (_) {
+      final count = liveController.onlineCount.value;
+      final viewers = liveController.viewers;
+      final compact = maxWidth < 370 || (_barExtra == 0 && maxWidth < 880);
+      final n = compact ? 0 : viewers.length;
+      return _pill(
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            if (n == 0)
+              const Icon(Icons.people_outline, size: 18, color: Colors.white)
+            else
+              SizedBox(
+                height: 23,
+                width: 23 + (n - 1) * 16.0,
+                child: Stack(
+                  children: [
+                    for (var i = n - 1; i >= 0; i--)
+                      Positioned(
+                        left: i * 16.0,
+                        child: PendantAvatar(
+                          viewers[i].face,
+                          mid: viewers[i].uid,
+                          size: 23,
                         ),
                       ),
-                      if (likes != null)
+                  ],
+                ),
+              ),
+            if (!compact || (count != null && maxWidth >= 360))
+              Text(count ?? tr('live.viewers')),
+          ],
+        ),
+        _showRank,
+      );
+    },
+  );
+
+  Widget get _anchor => SignalBuilder(
+    builder: (_) {
+      final info = liveController.roomInfoH5.value;
+      final base = info?.anchorInfo?.baseInfo;
+      final uid = info?.roomInfo?.uid;
+      if (base == null || uid == null) return const SizedBox.shrink();
+      final likes = liveController.likes.value;
+      final relation = liveController.relation.value;
+      final following = relation != 0;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: PressTarget(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => nav.space(uid),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 9,
+                children: [
+                  PendantAvatar(base.face, size: 36, mid: uid),
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          tr('live.likes', [NumUtils.numFormat(likes)]),
+                          base.uname ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.white70,
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
                           ),
-                        )
-                      else
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: liveController.watchedWidget,
                         ),
-                    ],
+                        if (likes != null)
+                          Text(
+                            tr('live.likes', [NumUtils.numFormat(likes)]),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.white70,
+                            ),
+                          )
+                        else
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: liveController.watchedWidget,
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-        if (relation != null && relation >= 0 && relation != 128)
-          IconButton.filledTonal(
-            tooltip: tr(following ? 'live.following' : 'live.follow'),
-            visualDensity: VisualDensity.compact,
-            iconSize: 18,
-            onPressed: () => RequestUtils.actionRelationMod(
-              context: context,
-              mid: uid,
-              isFollow: following,
-              afterMod: (attribute) =>
-                  liveController.relation.value = attribute,
+          if (relation != null && relation >= 0 && relation != 128)
+            IconButton.filledTonal(
+              tooltip: tr(following ? 'live.following' : 'live.follow'),
+              visualDensity: VisualDensity.compact,
+              iconSize: 18,
+              onPressed: () => editFollowing(
+                context: context,
+                mid: uid,
+                isFollow: following,
+                onChanged: (status) =>
+                    liveController.relation.value = status.attribute,
+              ),
+              icon: Icon(following ? Icons.check : Icons.add),
             ),
-            icon: Icon(following ? Icons.check : Icons.add),
-          ),
-      ],
-    );
-  });
+        ],
+      );
+    },
+  );
 
   PreferredSizeWidget _buildAppBar(bool isFullScreen) {
     return AppBar(
@@ -1534,7 +1418,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
             final liveUrl =
                 'https://live.bilibili.com/${liveController.roomId}';
             return [
-              PopupMenuItem(
+              PopupMenuItem<void>(
                 onTap: () => Utils.copyText(liveUrl),
                 child: Row(
                   spacing: 10,
@@ -1546,7 +1430,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                 ),
               ),
               if (PlatformUtils.isMobile)
-                PopupMenuItem(
+                PopupMenuItem<void>(
                   onTap: () => ShareUtils.shareText(liveUrl),
                   child: Row(
                     spacing: 10,
@@ -1557,8 +1441,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                     ],
                   ),
                 ),
-              PopupMenuItem(
-                onTap: () => PageUtils.inAppWebview(liveUrl, off: true),
+              PopupMenuItem<void>(
+                onTap: () => nav.links.web(liveUrl, off: true),
                 child: Row(
                   spacing: 10,
                   mainAxisSize: .min,
@@ -1569,12 +1453,12 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                 ),
               ),
               if (liveController.roomInfoH5.value != null)
-                PopupMenuItem(
+                PopupMenuItem<void>(
                   onTap: () {
                     try {
                       RoomInfoH5Data roomInfo =
                           liveController.roomInfoH5.value!;
-                      PageUtils.pmShare(
+                      showPrivateShare(
                         this.context,
                         content: {
                           "cover": roomInfo.roomInfo!.cover!,
@@ -1666,7 +1550,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                 key: pageKey,
                 controller: liveController.pageController,
                 physics: tabBarScrollPhysics,
-                onPageChanged: liveController.pageIndex.call,
+                onPageChanged: liveController.pageIndex.set,
                 horizontalDragGestureRecognizer:
                     CustomHorizontalDragGestureRecognizer.new,
                 children: [
@@ -1693,8 +1577,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         border: Border(top: BorderSide(color: Color(0x1AFFFFFF))),
         color: Color(0x30000000),
       ),
-      child: GestureDetector(
-        onTap: liveController.onSendDanmaku,
+      child: PressTarget(
+        onTap: () => liveController.onSendDanmaku(context),
         behavior: .opaque,
         child: Padding(
           padding: const .only(top: 5, bottom: 10),
@@ -1703,29 +1587,31 @@ class _LiveRoomPageState extends State<LiveRoomPage>
             child: Row(
               spacing: 6,
               children: [
-                Obx(() {
-                  final enableShowLiveDanmaku =
-                      plPlayerController.enableShowLiveDanmaku.value;
-                  return SizedBox(
-                    width: 34,
-                    height: 34,
-                    child: IconButton(
-                      style: IconButton.styleFrom(padding: .zero),
-                      onPressed: liveController.toggleDanmaku,
-                      icon: enableShowLiveDanmaku
-                          ? const Icon(
-                              size: 22,
-                              CustomIcons.dm_on,
-                              color: baseWhite,
-                            )
-                          : const Icon(
-                              size: 22,
-                              CustomIcons.dm_off,
-                              color: baseWhite,
-                            ),
-                    ),
-                  );
-                }),
+                SignalBuilder(
+                  builder: (_) {
+                    final enableShowLiveDanmaku =
+                        plPlayerController.enableShowLiveDanmaku.value;
+                    return SizedBox(
+                      width: 34,
+                      height: 34,
+                      child: IconButton(
+                        style: IconButton.styleFrom(padding: .zero),
+                        onPressed: liveController.toggleDanmaku,
+                        icon: enableShowLiveDanmaku
+                            ? const Icon(
+                                size: 22,
+                                CustomIcons.dm_on,
+                                color: baseWhite,
+                              )
+                            : const Icon(
+                                size: 22,
+                                CustomIcons.dm_off,
+                                color: baseWhite,
+                              ),
+                      ),
+                    );
+                  },
+                ),
                 if (!compact && liveController.isMainLogin)
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: isPortrait ? 82 : 48),
@@ -1756,7 +1642,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                             style: IconButton.styleFrom(
                               padding: EdgeInsets.zero,
                             ),
-                            onPressed: () => liveController.onSendDanmaku(true),
+                            onPressed: () =>
+                                liveController.onSendDanmaku(context, true),
                             icon: const Icon(
                               size: 22,
                               color: baseWhite,
@@ -1796,27 +1683,30 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                             Positioned(
                               right: 0,
                               top: -12,
-                              child: Obx(() {
-                                final likeClickTime =
-                                    liveController.likeClickTime.value;
-                                if (likeClickTime == 0) {
-                                  return const SizedBox.shrink();
-                                }
-                                return CountTransition(
-                                  child: Text(
-                                    key: ValueKey(likeClickTime),
-                                    tr('pages.live_room.view.text_9d58d099', [
-                                      likeClickTime,
-                                    ]),
+                              child: SignalBuilder(
+                                builder: (_) {
+                                  final likeClickTime =
+                                      liveController.likeClickTime.value;
+                                  if (likeClickTime == 0) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return CountTransition(
+                                    value: likeClickTime,
+                                    label: tr(
+                                      'pages.live_room.view.text_9d58d099',
+                                      [
+                                        likeClickTime,
+                                      ],
+                                    ),
                                     style: TextStyle(
                                       fontSize: 16,
                                       color: colorScheme.isDark
                                           ? colorScheme.primary
                                           : colorScheme.inversePrimary,
                                     ),
-                                  ),
-                                );
-                              }),
+                                  );
+                                },
+                              ),
                             ),
                           ],
                         ),
@@ -1837,8 +1727,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
             left: 0,
             top: 0,
             right: 0,
-            child: Obx(
-              () => _BorderIndicator(
+            child: SignalBuilder(
+              builder: (_) => _BorderIndicator(
                 radius: const Radius.circular(20),
                 isLeft: liveController.pageIndex.value == 0,
               ),
@@ -1977,13 +1867,13 @@ class _LiveDanmakuState extends State<LiveDanmaku> {
   @override
   Widget build(BuildContext context) {
     final option = DanmakuOptions.get(notFullscreen: widget.notFullscreen);
-    return Obx(
-      () => AnimatedOpacity(
+    return SignalBuilder(
+      builder: (_) => AnimatedOpacity(
         curve: AppMotion.out,
         opacity: plPlayerController.enableShowLiveDanmaku.value
             ? plPlayerController.danmakuOpacity.value
             : 0,
-        duration: const Duration(milliseconds: 100),
+        duration: AppMotion.duration(context, AppMotion.instant),
         child: DanmakuScreen<DanmakuExtra>(
           createdController: (e) {
             widget.liveRoomController.danmakuController =

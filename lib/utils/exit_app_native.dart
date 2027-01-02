@@ -2,7 +2,7 @@ import 'dart:io' show exit;
 
 import 'package:win32/win32.dart' as kernel32;
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 
 void exitApplication() {
   if (PlatformUtils.isWindows) {

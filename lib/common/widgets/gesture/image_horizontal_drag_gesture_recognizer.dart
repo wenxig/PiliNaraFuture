@@ -12,6 +12,7 @@ class ImageHorizontalDragGestureRecognizer
     super.debugOwner,
     super.supportedDevices,
     super.allowedButtonsFilter,
+    super.touchSlop,
   });
 
   int? _pointer;

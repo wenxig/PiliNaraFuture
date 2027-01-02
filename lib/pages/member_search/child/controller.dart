@@ -1,74 +1,66 @@
-import 'package:pilinarafuture/grpc/bilibili/app/interfaces/v1.pb.dart'
-    show SearchArchiveReply;
-import 'package:pilinarafuture/grpc/space.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/member.dart';
-import 'package:pilinarafuture/models/common/member/search_type.dart';
-import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/pages/member_search/controller.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 
-class MemberSearchChildController extends CommonListController {
-  MemberSearchChildController(this.controller, this.searchType);
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/presentation/results.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/interfaces/v1.pb.dart'
+    show Arc, SearchArchiveReply;
+import 'package:pilinarafuture/grpc/space.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/models/dynamics/result.dart';
 
-  final MemberSearchController controller;
-  final MemberSearchType searchType;
+sealed class MemberSearchSection<R, T> extends SearchResults<R, T> {
+  MemberSearchSection(this.mid);
+  final String mid;
+}
 
-  // archive
-  late final _ps = Int64(20);
-  late final _midInt64 = Int64(int.parse(controller.mid));
+final class MemberArchiveResults
+    extends MemberSearchSection<SearchArchiveReply, Arc> {
+  MemberArchiveResults(super.mid);
 
-  // dynamic
-  String? offset;
+  static final _pageSize = Int64(20);
+  late final _member = Int64(int.parse(mid));
 
   @override
-  void checkIsEnd(int length) {
-    final count = controller.counts[searchType.index];
-    if (count != -1 && length >= count) {
-      isEnd = true;
-    }
+  List<Arc> getDataList(SearchArchiveReply response) {
+    total.value = response.total.toInt();
+    return response.archives;
   }
 
   @override
-  List? getDataList(response) {
-    switch (searchType) {
-      case MemberSearchType.archive:
-        SearchArchiveReply data = response;
-        controller.counts[searchType.index] = data.total.toInt();
-        return data.archives;
-      case MemberSearchType.dynamic:
-        DynamicsDataModel data = response;
-        offset = data.offset;
-        if (data.hasMore == false) {
-          isEnd = true;
-        }
-        controller.counts[searchType.index] = data.total ?? 0;
-        return data.items;
-    }
+  Future<LoadingState<SearchArchiveReply>> customGetData() =>
+      SpaceGrpc.searchArchive(
+        mid: _member,
+        pn: page,
+        ps: _pageSize,
+        keyword: keyword,
+      );
+}
+
+final class MemberDynamicResults
+    extends MemberSearchSection<DynamicsDataModel, DynamicItemModel> {
+  MemberDynamicResults(super.mid);
+  String? _offset;
+
+  @override
+  List<DynamicItemModel>? getDataList(DynamicsDataModel response) {
+    _offset = response.offset;
+    if (response.hasMore == false) isEnd = true;
+    total.value = response.total ?? 0;
+    return response.items;
   }
 
   @override
   Future<void> onRefresh() {
-    offset = null;
+    _offset = null;
     return super.onRefresh();
   }
 
   @override
-  Future<LoadingState> customGetData() {
-    return switch (searchType) {
-      MemberSearchType.archive => SpaceGrpc.searchArchive(
-        mid: _midInt64,
+  Future<LoadingState<DynamicsDataModel>> customGetData() =>
+      DynamicsHttp.dynSearch(
+        mid: mid,
         pn: page,
-        ps: _ps,
-        keyword: controller.keyword,
-      ),
-      MemberSearchType.dynamic => MemberHttp.dynSearch(
-        mid: controller.mid,
-        pn: page,
-        offset: offset ?? '',
-        keyword: controller.keyword,
-      ),
-    };
-  }
+        offset: _offset ?? '',
+        keyword: keyword,
+      );
 }

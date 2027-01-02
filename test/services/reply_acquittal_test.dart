@@ -7,14 +7,19 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
-import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
+
+import 'package:pilinarafuture/features/replies/application/filter.dart';
+import 'package:pilinarafuture/features/replies/data/feedback.dart';
+import 'package:pilinarafuture/features/replies/domain/hidden.dart';
+import 'package:pilinarafuture/features/replies/presentation/ai_reply_filter.dart';
+import 'package:pilinarafuture/features/replies/presentation/filtered_replies.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_log.dart';
-import 'package:pilinarafuture/services/ai_reply/feedback.dart';
-import 'package:pilinarafuture/services/ai_reply/filter.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
+
+import '../support/review_models.dart';
 
 const ai = ReplySample(
   '101',
@@ -56,16 +61,17 @@ void main() {
   setUpAll(() async {
     directory = await Directory.systemTemp.createTemp('reply-acquittal');
     appSupportDirPath = directory.path;
+    await installReviewFixtures(directory);
     Hive.init(directory.path);
-    GStorage.setting = await Hive.openBox('setting');
-    GStorage.localCache = await Hive.openBox('localCache');
+    localBoxes.setting = await Hive.openBox('setting');
+    localBoxes.localCache = await Hive.openBox('localCache');
     await ReplyFeedback.records;
     await Hive.openBox<bool>('aiReplyAcquittals');
   });
   setUp(() async {
     await (await ReplyFeedback.records).clear();
     await (await Hive.openBox<bool>('aiReplyAcquittals')).clear();
-    await GStorage.setting.putAll({
+    await localBoxes.setting.putAll({
       SettingBoxKey.banWordForReply: 'rule_keyword',
       'aiReplyFilter': {
         'enabled': true,
@@ -76,16 +82,121 @@ void main() {
     });
   });
   tearDownAll(() async {
+    await ReplyFilter.shutdown();
     await Hive.close();
     await directory.delete(recursive: true);
   });
+
+  test('one page produces one notification, unchanged rows none, changed rules refresh the count', () async {
+    final filter = ReplyFilter();
+    addTearDown(filter.dispose);
+    var changes = 0;
+    filter.filteredChanges.addListener(() => changes++);
+    for (var i = 0; i < 2; i++) {
+      final input = [rule, other];
+      filter.prune(input, (row) => row);
+      expect(input, isEmpty);
+      expect(changes, 1);
+    }
+    expect(filter.filteredCount('456', replyType: 1, rootId: '93'), 1);
+    expect(filter.filteredCount('456', replyType: 11), 0);
+    expect(filter.filteredCount('456', rootId: '92'), 0);
+    await prefs.write(K.banWordForReply.to('different'));
+    await Future<void>.delayed(Duration.zero);
+    expect(changes, 2);
+    expect(filter.filteredCount('456'), 0);
+    expect(filter.filteredFor('457'), isEmpty);
+  });
+
+  test(
+    'rule changes keep the intro context and an independent blocked reason',
+    () async {
+      await prefs.write(K.filterIntro.to(true));
+      addTearDown(() => prefs.write(K.filterIntro.clear));
+      addTearDown(() => prefs.write(K.blackMids.clear));
+      final filter = ReplyFilter();
+      addTearDown(filter.dispose);
+      filter
+        ..prune([rule], (row) => row, intro: rule.text)
+        ..prune([other], (row) => row);
+      await prefs.write(K.blackMids.to({791}));
+      await prefs.write(K.banWordForReply.to('unmatched'));
+      await Future<void>.delayed(Duration.zero);
+      expect(filter.filteredFor('456').single.decision['reason'], '评论复制简介');
+      expect(filter.filteredFor('457').single.decision['reason'], '全局黑名单');
+      await prefs.write(K.filterIntro.to(false));
+      await Future<void>.delayed(Duration.zero);
+      expect(filter.filteredFor('456'), isEmpty);
+      expect(filter.filteredCount('457'), 1);
+    },
+  );
+
+  test('eviction and refreshing a record update both subject indexes', () {
+    final hidden = HiddenReplies(limit: 2);
+    FilteredReply row(ReplySample sample, String reason) =>
+        FilteredReply(sample, {'reason': reason});
+    hidden
+      ..remember(row(ai, 'first'))
+      ..remember(row(other, 'second'))
+      ..remember(row(ai, 'new'))
+      ..remember(row(rule, 'third'));
+    expect(hidden.count('457'), 0);
+    expect(hidden.rows('457'), isEmpty);
+    expect(hidden.count('456'), 2);
+    expect(hidden.rows('456').map((r) => r.sample), [rule, ai]);
+    expect(hidden.rows('456', rootId: '92').single.decision['reason'], 'new');
+    expect(hidden.remove(('456', '102')), isTrue);
+    expect(hidden.count('456'), 1);
+    expect(hidden.clear(), isTrue);
+    expect(hidden.count('456'), 0);
+  });
+
+  test('changing accounts invalidates unfinished work and clears only transient history', () async {
+    final filter = ReplyFilter.instance;
+    addTearDown(ReplyFilter.shutdown);
+    final verdict = await filter.evaluate(ai);
+    await filter.acquit(ai.toJson(), verdict);
+    filter.prune([rule], (row) => row);
+    expect(filter.logs.value, isNotEmpty);
+    expect(filter.filteredFor('456'), hasLength(1));
+    expect(filter.isAcquitted(('456', '101')), isTrue);
+    final pending = filter.evaluate(other, manual: true);
+    ReplyFilter.accountChanged();
+    expect((await pending)['cancelled'], isTrue);
+    expect(filter.logs.value, isEmpty);
+    expect(filter.filteredFor('456'), isEmpty);
+    expect(filter.isAcquitted(('456', '101')), isFalse);
+    expect((await filter.evaluate(ai))['acquitted'], isTrue);
+    expect((await ReplyFeedback.records).length, 1);
+  });
+
+  test(
+    'shutdown drains submitted feedback and cancels outstanding reviews',
+    () async {
+      final filter = ReplyFilter.instance;
+      final verdict = await filter.evaluate(ai);
+      final write = filter.acquit(ai.toJson(), verdict);
+      final pending = filter.evaluate(rule);
+      final end = ReplyFilter.shutdown();
+      expect(end, same(filter.close()));
+      await end;
+      await write;
+      expect((await pending)['cancelled'], isTrue);
+      expect((await filter.evaluate(ai))['cancelled'], isTrue);
+      expect(await ReplyFeedback.isAcquitted(('456', '101')), isTrue);
+      final next = ReplyFilter.instance;
+      addTearDown(ReplyFilter.shutdown);
+      expect(next, isNot(same(filter)));
+      expect(next.logs.value, isEmpty);
+    },
+  );
 
   test('tracks rule and AI reasons independently of the log and scopes by video and thread', () async {
     final filter = ReplyFilter();
     addTearDown(filter.dispose);
     await filter.update({'logging': false});
     final rows = [rule, other, ai];
-    await filter.prune(rows, (row) => row);
+    filter.prune(rows, (row) => row);
     expect(rows, [ai]);
     final verdict = await filter.evaluate(ai);
     expect(verdict['filtered'], isTrue);
@@ -140,9 +251,9 @@ void main() {
     addTearDown(reopened.dispose);
     expect((await reopened.evaluate(ai))['filtered'], isFalse);
     expect(reopened.isAcquitted(('456', '101')), isTrue);
-    await GStorage.setting.put(SettingBoxKey.banWordForReply, '关键');
+    await localBoxes.setting.put(SettingBoxKey.banWordForReply, '关键');
     final rows = [ai];
-    await reopened.prune(rows, (row) => row);
+    reopened.prune(rows, (row) => row);
     expect(rows, isEmpty);
     expect((await reopened.evaluate(ai))['origin'], 'rule');
     expect((await reopened.evaluate(ai))['filtered'], isTrue);
@@ -155,7 +266,7 @@ void main() {
     await tester.runAsync(() async {
       filter = ReplyFilter.instance;
       await filter.update({'enabled': true, 'textHighThreshold': 60});
-      await filter.prune([rule], (row) => row);
+      filter.prune([rule], (row) => row);
       expect((await filter.evaluate(ai))['filtered'], isTrue);
     });
     await tester.pumpWidget(

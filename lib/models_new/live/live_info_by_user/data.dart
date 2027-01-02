@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/live/live_info_by_user/medal.dart';
 import 'package:pilinarafuture/models_new/live/live_info_by_user/shield_info.dart';
 
@@ -12,11 +13,7 @@ class LiveInfoByUserData {
 
   factory LiveInfoByUserData.fromJson(Map<String, dynamic> json) =>
       LiveInfoByUserData(
-        shieldInfo: json['shield_info'] == null
-            ? null
-            : ShieldInfo.fromJson(json['shield_info'] as Map<String, dynamic>),
-        medal: json['medal'] == null
-            ? null
-            : Medal.fromJson(json['medal'] as Map<String, dynamic>),
+        shieldInfo: json.object('shield_info', ShieldInfo.fromJson),
+        medal: json.object('medal', Medal.fromJson),
       );
 }

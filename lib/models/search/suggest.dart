@@ -1,23 +1,22 @@
-class SearchSuggestModel {
-  SearchSuggestModel({
-    this.tag,
-  });
+/// A malformed tag cannot hide valid suggestions in the same response.
+/// The committed term stays separate from the highlighted display string.
+final class SearchSuggestModel {
+  SearchSuggestModel.fromJson(Map<String, dynamic> json)
+    : items = List.unmodifiable(_decode(json['tag']));
 
-  List<SearchSuggestItem>? tag;
-
-  SearchSuggestModel.fromJson(Map<String, dynamic> json) {
-    tag = (json['tag'] as List?)
-        ?.map<SearchSuggestItem>((e) => SearchSuggestItem.fromJson(e))
-        .toList();
+  final List<SearchSuggestion> items;
+  static Iterable<SearchSuggestion> _decode(Object? tags) sync* {
+    if (tags is! List) return;
+    for (final tag in tags) {
+      if (tag case {'term': final String term} when term.trim().isNotEmpty) {
+        final name = tag['name'];
+        yield (
+          term: term,
+          text: name is String && name.isNotEmpty ? name : term,
+        );
+      }
+    }
   }
 }
 
-class SearchSuggestItem {
-  String? term;
-  late String textRich;
-
-  SearchSuggestItem.fromJson(Map<String, dynamic> json) {
-    term = json['term'];
-    textRich = json['name'];
-  }
-}
+typedef SearchSuggestion = ({String term, String text});

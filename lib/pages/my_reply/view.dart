@@ -1,44 +1,38 @@
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'dart:typed_data';
-
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/replies/application/rows.dart';
+import 'package:pilinarafuture/features/replies/data/archive.dart';
+import 'package:pilinarafuture/features/replies/presentation/card.dart';
+import 'package:pilinarafuture/features/replies/presentation/visibility.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
+import 'package:pilinarafuture/settings/replies.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-import 'package:pilinarafuture/utils/reply_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MyReply extends StatefulWidget {
   const MyReply({super.key});
 
   @override
   State<MyReply> createState() => _MyReplyState();
-
-  static Map<String, Uint8List> json2ReplyProto(List<dynamic> list) => {
-    for (var e in list)
-      e['id'].toString(): (ReplyInfo.create()..mergeFromProto3Json(e))
-          .writeToBuffer(),
-  };
 }
 
 class _MyReplyState extends State<MyReply> with DynMixin {
@@ -52,8 +46,8 @@ class _MyReplyState extends State<MyReply> with DynMixin {
 
   void _initReply() {
     _replies
-      ..assignAll(GStorage.reply!.values.map(ReplyInfo.fromBuffer))
-      ..sort((a, b) => b.ctime.compareTo(a.ctime)); // rpid not aligned;
+      ..clear()
+      ..addAll(savedReplies.newestFirst());
   }
 
   @override
@@ -69,7 +63,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
                 context: context,
                 title: Text(tr('pages.my_reply.view.text_74805e3d')),
                 onConfirm: () {
-                  GStorage.reply!.clear();
+                  savedReplies.clear();
                   _replies.clear();
                   setState(() {});
                 },
@@ -105,12 +99,12 @@ class _MyReplyState extends State<MyReply> with DynMixin {
                     gridDelegate: dynGridDelegate,
                     delegate: SliverChildBuilderDelegate(
                       childCount: _replies.length,
-                      (context, index) => ReplyItemGrpc(
+                      (context, index) => ReplyCard(
                         replyLevel: 0,
                         needDivider: false,
                         replyItem: _replies[index],
                         replyReply: _replyReply,
-                        onDelete: (_, _) => _onDelete(index),
+                        onDelete: (reply, _) => _onDelete(reply),
                         onCheckReply: _onCheckReply,
                       ),
                     ),
@@ -134,49 +128,55 @@ class _MyReplyState extends State<MyReply> with DynMixin {
     final type = replyInfo.type.toInt();
     switch (type) {
       case 1:
-        PiliScheme.videoPush(
+        nav.links.video(
           replyInfo.oid.toInt(),
           null,
           rootRpId: rootRpId,
           secondRpId: secondRpId,
         );
       case 12:
-        PageUtils.toDupNamed(
+        nav.openAnother<void>(
           RouteId.articlePage,
           parameters: {'id': replyInfo.oid.toString(), 'type': 'read'},
           arguments: {rootRpIdKey: rootRpId, secondRpIdKey: ?secondRpId},
         );
       case _:
         if (BiliUtils.isDynOrArticle(type)) {
-          PageUtils.pushDynFromId(
+          openDynamicById(
             rid: replyInfo.oid.toString(),
-            type: type,
             rootRpId: rootRpId,
             secondRpId: secondRpId,
           );
         } else {
-          // TODO:
-          VideoReplyReplyPanel.toReply(
-            oid: replyInfo.oid.toInt(),
-            rootId: rootRpId,
-            rpId: secondRpId,
-            type: type,
+          nav.push(
+            threadTarget(
+              ThreadInput.link(
+                oid: replyInfo.oid.toInt(),
+                rootId: rootRpId,
+                rpId: secondRpId,
+                type: type,
+              ),
+            ),
           );
         }
     }
   }
 
-  void _onDelete(int index) {
+  void _onDelete(ReplyInfo reply) {
+    if (!mounted) return;
+    final index = replyIndex(_replies, reply);
+    if (index < 0) return;
     _replies.removeAt(index);
     setState(() {});
   }
 
   void _onCheckReply(ReplyInfo replyInfo) {
     final oid = replyInfo.oid.toInt();
-    ReplyUtils.onCheckReply(
+    checkReplyVisibility(
+      Navigator.of(context),
       replyInfo: replyInfo,
-      biliSendCommAntifraud: Pref.biliSendCommAntifraud,
-      sourceId: switch (oid) {
+      biliSendCommAntifraud: prefs.biliSendCommAntifraud,
+      sourceId: switch (replyInfo.type.toInt()) {
         1 => IdUtils.av2bv(oid),
         _ => oid.toString(),
       },
@@ -192,7 +192,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
 
   void _showExportDialog() {
     const style = TextStyle(fontSize: 14);
-    showDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => SimpleDialog(
         clipBehavior: .hardEdge,
@@ -202,7 +202,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             dense: true,
             title: Text(tr('pages.my_reply.view.text_f312d065'), style: style),
             onTap: () {
-              Get.back();
+              dismissRoute(context);
               exportToClipBoard(onExport: _onExport);
             },
           ),
@@ -210,7 +210,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             dense: true,
             title: Text(tr('pages.my_reply.view.text_45dd76a1'), style: style),
             onTap: () {
-              Get.back();
+              dismissRoute(context);
               exportToLocalFile(
                 onExport: _onExport,
                 localFileName: () => 'reply',
@@ -223,7 +223,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
   }
 
   Future<void> _onImport(List<dynamic> list) async {
-    await GStorage.reply!.putAll(MyReply.json2ReplyProto(list));
+    await savedReplies.restore(list);
     if (mounted) {
       _initReply();
       setState(() {});
@@ -232,7 +232,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
 
   void _showImportDialog() {
     const style = TextStyle(fontSize: 14);
-    showDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => SimpleDialog(
         clipBehavior: .hardEdge,
@@ -242,7 +242,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             dense: true,
             title: Text(tr('pages.my_reply.view.text_7eb31818'), style: style),
             onTap: () {
-              Get.back();
+              dismissRoute(context);
               importFromClipBoard<List<dynamic>>(
                 context,
                 title: tr('pages.my_reply.view.title_6849b825'),
@@ -256,7 +256,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             dense: true,
             title: Text(tr('pages.my_reply.view.text_1a918ce9'), style: style),
             onTap: () {
-              Get.back();
+              dismissRoute(context);
               importFromLocalFile<List<dynamic>>(onImport: _onImport);
             },
           ),

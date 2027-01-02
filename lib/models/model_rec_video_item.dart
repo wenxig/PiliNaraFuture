@@ -1,5 +1,6 @@
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models/model_video.dart';
+import 'package:pilinarafuture/utils/parse_int.dart';
 
 abstract class BaseRcmdVideoItemModel extends BaseVideoItemModel {
   String? goto;
@@ -13,22 +14,22 @@ abstract class BaseRcmdVideoItemModel extends BaseVideoItemModel {
 
 class RcmdVideoItemModel extends BaseRcmdVideoItemModel {
   RcmdVideoItemModel.fromJson(Map<String, dynamic> json) {
-    aid = json["id"];
-    bvid = json["bvid"];
-    cid = json["cid"];
-    goto = json["goto"];
-    uri = json["uri"];
-    cover = json["pic"];
-    title = json["title"];
-    duration = json["duration"];
-    pubdate = json["pubdate"];
-    owner = Owner.fromJson(json["owner"]);
-    stat = Stat.fromJson(json["stat"]);
+    aid = safeToInt(json["id"]);
+    bvid = json["bvid"] as String?;
+    cid = safeToInt(json["cid"]);
+    goto = json["goto"] as String?;
+    uri = json["uri"] as String?;
+    cover = json["pic"] as String?;
+    title = json["title"] as String;
+    duration = safeToInt(json["duration"]) ?? 0;
+    pubdate = safeToInt(json["pubdate"]);
+    owner = Owner.fromJson(json["owner"] as Map<String, dynamic>);
+    stat = Stat.fromJson(json["stat"] as Map<String, dynamic>);
     isFollowed = json["is_followed"] == 1;
     // rcmdReason = json["rcmd_reason"] != null
     //     ? RcmdReason.fromJson(json["rcmd_reason"])
     //     : RcmdReason(content: '');
-    rcmdReason = json["rcmd_reason"]?['content'];
+    rcmdReason = json["rcmd_reason"]?['content'] as String?;
   }
 
   // @override

@@ -48,15 +48,24 @@ void main() {
 
     test('detects update only when remote version code is greater', () {
       expect(
-        Update.shouldNotifyUpdate(localVersionCode: 5461, remoteVersionCode: 5462),
+        Update.shouldNotifyUpdate(
+          localVersionCode: 5461,
+          remoteVersionCode: 5462,
+        ),
         isTrue,
       );
       expect(
-        Update.shouldNotifyUpdate(localVersionCode: 5461, remoteVersionCode: 5461),
+        Update.shouldNotifyUpdate(
+          localVersionCode: 5461,
+          remoteVersionCode: 5461,
+        ),
         isFalse,
       );
       expect(
-        Update.shouldNotifyUpdate(localVersionCode: 5462, remoteVersionCode: 5461),
+        Update.shouldNotifyUpdate(
+          localVersionCode: 5462,
+          remoteVersionCode: 5461,
+        ),
         isFalse,
       );
     });
@@ -83,7 +92,10 @@ void main() {
         {
           'tag_name': 'v2.0.9+1-20260618',
           'assets': [
-            {'name': 'PiliNaraFuture_android_2.0.9-da5fd1055+5461_arm64-v8a.apk'},
+            {
+              'name':
+                  'PiliNaraFuture_android_2.0.9-da5fd1055+5461_arm64-v8a.apk',
+            },
           ],
         },
         manifest: {

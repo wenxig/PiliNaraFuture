@@ -1,20 +1,21 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
 
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/gesture/slide.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class ViewPointsPage extends CommonSlidePage {
   const ViewPointsPage({
@@ -32,7 +33,7 @@ class ViewPointsPage extends CommonSlidePage {
 }
 
 class _ViewPointsPageState extends State<ViewPointsPage>
-    with SingleTickerProviderStateMixin, CommonSlideMixin, ScrollOffsetMixin {
+    with CommonSlideMixin, ScrollOffsetMixin {
   VideoDetailController get videoDetailController =>
       widget.videoDetailController;
   PlPlayerController? get plPlayerController => widget.plPlayerController;
@@ -97,14 +98,14 @@ class _ViewPointsPageState extends State<ViewPointsPage>
               tr('pages.video.view_point.view.text_a5d8c6f7'),
               style: const TextStyle(fontSize: 16),
             ),
-            Obx(
-              () => Transform.scale(
+            SignalBuilder(
+              builder: (_) => Transform.scale(
                 alignment: .centerLeft,
                 scale: 0.8,
                 child: Switch(
                   value: videoDetailController.showVP.value,
                   onChanged: (value) {
-                    videoDetailController.showVP.call(value);
+                    videoDetailController.showVP.set(value);
                     if (plPlayerController?.tempPlayerConf != true) {
                       prefs.write(K.showViewPointsOverlay.to(value));
                     }
@@ -117,13 +118,13 @@ class _ViewPointsPageState extends State<ViewPointsPage>
               size: 30,
               icon: const Icon(Icons.clear),
               tooltip: tr('pages.video.view_point.view.tooltip_3fd47edc'),
-              onPressed: Get.back,
+              onPressed: () => dismissRoute(context),
             ),
             const SizedBox(width: 16),
           ],
         ),
       ),
-      body: enableSlide ? slideList() : buildList(),
+      body: buildList(),
     );
   }
 
@@ -135,11 +136,12 @@ class _ViewPointsPageState extends State<ViewPointsPage>
       slivers: [
         SliverPadding(
           padding: EdgeInsets.only(
-            top: 7,
-            bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
+            top: EpisodeLayout.top,
+            bottom:
+                MediaQuery.viewPaddingOf(context).bottom + EpisodeLayout.bottom,
           ),
           sliver: SliverFixedExtentList.builder(
-            itemExtent: 112,
+            itemExtent: EpisodeLayout.single,
             itemCount: videoDetailController.viewPointList.length,
             itemBuilder: (context, index) {
               final segment = videoDetailController.viewPointList[index];
@@ -160,7 +162,7 @@ class _ViewPointsPageState extends State<ViewPointsPage>
       child: InkWell(
         onTap: segment.from != null
             ? () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 plPlayerController?.seekTo(Duration(seconds: segment.from!));
               }
             : null,

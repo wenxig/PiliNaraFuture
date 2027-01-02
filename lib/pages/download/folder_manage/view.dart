@@ -1,14 +1,15 @@
+import 'package:collection/collection.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_card.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
-import 'package:pilinarafuture/services/download/download_folder_service.dart';
-import 'package:collection/collection.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 文件夹顺序管理：拖动决定文件夹在缓存页里的先后。
 class DownloadFolderManagePage extends StatefulWidget {
@@ -20,7 +21,7 @@ class DownloadFolderManagePage extends StatefulWidget {
 }
 
 class _DownloadFolderManagePageState extends State<DownloadFolderManagePage> {
-  final _folderService = Get.find<DownloadFolderService>();
+  late final _folderService = context.downloads.folders;
   late final List<DownloadFolder> _folders = List<DownloadFolder>.from(
     _folderService.folders,
   );
@@ -78,7 +79,7 @@ class _DownloadFolderManagePageState extends State<DownloadFolderManagePage> {
                 SmartDialog.showToast(
                   tr('pages.download.folder_manage.view.showtoast_3082ee02'),
                 );
-                Get.back();
+                dismissRoute(this.context);
               }
             },
             child: Text(tr('pages.download.folder_manage.view.text_c0b3fbff')),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/reply/upper.dart';
 
 class Top {
@@ -9,9 +10,7 @@ class Top {
 
   factory Top.fromJson(Map<String, dynamic> json) => Top(
     admin: json['admin'] as dynamic,
-    upper: json['upper'] == null
-        ? null
-        : Upper.fromJson(json['upper'] as Map<String, dynamic>),
+    upper: json.object('upper', Upper.fromJson),
     vote: json['vote'] as dynamic,
   );
 }

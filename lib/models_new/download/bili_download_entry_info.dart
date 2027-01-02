@@ -1,27 +1,14 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/models/common/video/base_quality.dart';
-import 'package:pilinarafuture/models/common/video/video_type.dart';
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/video/play/url.dart' show Volume;
-import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/view_point.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show MultiSelectData;
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 int downloadEntrySort(BiliDownloadEntryInfo a, BiliDownloadEntryInfo b) {
   return a.sortKey.compareTo(b.sortKey);
 }
 
-class BiliDownloadEntryInfo with MultiSelectData {
+class BiliDownloadEntryInfo {
   int mediaType;
   bool hasDashAudio;
   bool isCompleted;
@@ -77,128 +64,6 @@ class BiliDownloadEntryInfo with MultiSelectData {
     }
     return title;
   }
-
-  Widget get qaBadge => PBadge(
-    text: videoQuality != null
-        ? VideoQuality.safeFromCode(videoQuality!)?.shortDesc ??
-              qualityPithyDescription
-        : qualityPithyDescription,
-    right: 6.0,
-    top: 6.0,
-    type: .gray,
-  );
-
-  DownloadPageInfo toDownloadPageInfo(String pageId, {int? sortKey}) =>
-      DownloadPageInfo(
-        pageId: pageId,
-        dirPath: pageDirPath,
-        title: title,
-        cover: cover,
-        sortKey: sortKey ?? this.sortKey,
-        seasonType: ep?.seasonType,
-        entries: [this],
-      );
-
-  /// 条目菜单；[extraItemsBuilder] 让分组卡片追加自己的动作（导出整组、加入
-  /// 文件夹），模型本身不认识文件夹与导出流程。
-  Widget moreBtn(
-    ColorScheme colorScheme, {
-    List<PopupMenuEntry<void>> Function(BuildContext context)?
-    extraItemsBuilder,
-  }) => SizedBox(
-    width: 29,
-    height: 29,
-    child: Builder(
-      builder: (context) => IconButton(
-        constraints: const BoxConstraints.tightFor(width: 29, height: 29),
-        padding: EdgeInsets.zero,
-        icon: Icon(
-          Icons.more_vert_outlined,
-          color: colorScheme.outline,
-          size: 18,
-        ),
-        onPressed: () {
-          showStaticPositionMenu<void>(
-            context: context,
-            items: [
-              CustomPopupMenuItem<void>(
-                height: 38,
-                child: Text(
-                  tr(
-                    'models_new.download.bili_download_entry_info.text_c25d74d1',
-                  ),
-                  style: const TextStyle(fontSize: 13),
-                ),
-                onTap: () {
-                  if (ep case final ep?) {
-                    if (ep.from == VideoType.pugv.name) {
-                      PageUtils.viewPugv(
-                        seasonId: seasonId,
-                        epId: ep.episodeId,
-                      );
-                    } else {
-                      PageUtils.viewPgc(seasonId: seasonId, epId: ep.episodeId);
-                    }
-                    return;
-                  }
-                  PageUtils.toVideoPage(
-                    aid: avid,
-                    bvid: bvid,
-                    cid: cid,
-                    epId: ep?.episodeId,
-                    title: title,
-                    cover: cover,
-                    isVertical: pageData?.isVertical ?? false,
-                  );
-                },
-              ),
-              if (PlatformUtils.isDesktop)
-                CustomPopupMenuItem<void>(
-                  height: 38,
-                  child: Text(
-                    tr(
-                      'models_new.download.bili_download_entry_info.text_51541381',
-                    ),
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                  onTap: () => PathUtils.openDir(entryDirPath),
-                )
-              else
-                CustomPopupMenuItem<void>(
-                  height: 38,
-                  child: Text(
-                    tr(
-                      'models_new.download.bili_download_entry_info.text_40a9e8d2',
-                    ),
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                  onTap: () => Utils.copyText(entryDirPath),
-                ),
-              if (ownerId case final mid?)
-                CustomPopupMenuItem<void>(
-                  height: 38,
-                  child: Text(
-                    tr(
-                      'models_new.download.bili_download_entry_info.text_18be04d6',
-                      [
-                        ownerName != null
-                            ? '：$ownerName'
-                            : tr(
-                                'models_new.download.bili_download_entry_info.argument_ce980cbc',
-                              ),
-                      ],
-                    ),
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                  onTap: () => nav.space(mid),
-                ),
-              ...?extraItemsBuilder?.call(context),
-            ],
-          );
-        },
-      ),
-    ),
-  );
 
   BiliDownloadEntryInfo({
     this.mediaType = 1,
@@ -264,22 +129,14 @@ class BiliDownloadEntryInfo with MultiSelectData {
     bvid: json['bvid'] as String,
     ownerId: json['owner_id'] as int?,
     ownerName: json['owner_name'] as String?,
-    pageData: json['page_data'] != null
-        ? PageInfo.fromJson(json['page_data'] as Map<String, dynamic>)
-        : null,
+    pageData: json.object('page_data', PageInfo.fromJson),
     seasonId: json['season_id'] is int
         ? json['season_id'].toString()
         : json['season_id'] as String?,
-    source: json['source'] != null
-        ? SourceInfo.fromJson(json['source'] as Map<String, dynamic>)
-        : null,
-    ep: json['ep'] != null
-        ? EpInfo.fromJson(json['ep'] as Map<String, dynamic>)
-        : null,
+    source: json.object('source', SourceInfo.fromJson),
+    ep: json.object('ep', EpInfo.fromJson),
     segments: SegmentItemModel.fromCache(json['segments']),
-    seasonInfo: json['season_info'] != null
-        ? SeasonInfo.fromJson(json['season_info'] as Map<String, dynamic>)
-        : null,
+    seasonInfo: json.object('season_info', SeasonInfo.fromJson),
     subtitles: LocalSubtitle.fromCache(json['subtitles'], entryDirPath),
     viewPoints: ViewPoint.fromCache(json['view_points']),
     volume: .fromCache(json['volume']),
@@ -552,9 +409,8 @@ enum DownloadStatus {
   pause('download.status.pause'),
   wait('download.status.wait');
 
-  final String _localeKey;
-  String get message => tr(_localeKey);
-  const DownloadStatus(this._localeKey);
+  final String localeKey;
+  const DownloadStatus(this.localeKey);
 
   bool get isDownloading => index <= 3;
 }

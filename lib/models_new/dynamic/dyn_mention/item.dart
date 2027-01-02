@@ -1,6 +1,4 @@
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-
-class MentionItem with MultiSelectData {
+class MentionItem {
   final String? face;
   final int? fans;
   final String? name;

@@ -1,19 +1,20 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/marquee.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
-import 'package:pilinarafuture/http/search.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
-import 'package:pilinarafuture/models/common/stat_type.dart';
 import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MusicVideoCardH extends StatelessWidget {
   final BgmRecommend videoItem;
@@ -27,6 +28,7 @@ class MusicVideoCardH extends StatelessWidget {
   Widget build(BuildContext context) {
     final flight = VideoCardFlight(context, videoItem.cover);
     void onLongPress() => imageSaveDialog(
+      context,
       title: videoItem.title,
       cover: videoItem.cover,
       bvid: videoItem.bvid,
@@ -38,14 +40,13 @@ class MusicVideoCardH extends StatelessWidget {
           int? cid = videoItem.cid;
           Dimension? dimension;
           if (cid == null) {
-            if (await SearchHttp.ab2cWithDimension(bvid: videoItem.bvid)
-                case final res?) {
+            if (await resolveVideoPart(bvid: videoItem.bvid) case final res?) {
               cid = res.cid;
               dimension = res.dimension;
             }
           }
           if (cid != null) {
-            PageUtils.toVideoPage(
+            openVideo(
               bvid: videoItem.bvid,
               cid: cid,
               cover: videoItem.cover,

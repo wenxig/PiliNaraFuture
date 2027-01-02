@@ -1,7 +1,8 @@
+import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/models/model_video.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
-import 'package:hive_ce/hive.dart';
 
 part 'model_owner.g.dart';
 
@@ -23,8 +24,8 @@ class Owner implements BaseOwner {
 
   Owner.fromJson(Map<String, dynamic> json) {
     mid = safeToInt(json["mid"]);
-    name = json["name"];
-    face = json['face'];
+    name = json["name"] as String?;
+    face = json['face'] as String?;
   }
 
   Map<String, dynamic> toJson() => {

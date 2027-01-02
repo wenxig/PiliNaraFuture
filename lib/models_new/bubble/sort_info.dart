@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/bubble/sort_item.dart';
 
 class SortInfo {
@@ -7,8 +8,6 @@ class SortInfo {
 
   SortInfo.fromJson(Map<String, dynamic> json)
     : showSort = json['show_sort'] as bool?,
-      sortItems = (json['sort_items'] as List<dynamic>?)
-          ?.map((e) => SortItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      sortItems = json.objects('sort_items', SortItem.fromJson),
       curSortType = json['cur_sort_type'] as int?;
 }

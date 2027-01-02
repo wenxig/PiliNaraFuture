@@ -5,8 +5,8 @@ class GuardItem {
   int guardLevel;
 
   GuardItem.fromJson(Map<String, dynamic> json)
-    : uid = json['uid'],
-      username = json['username'],
-      face = json['face'],
-      guardLevel = json['guard_level'];
+    : uid = json['uid'] as int,
+      username = json['username'] as String,
+      face = json['face'] as String,
+      guardLevel = json['guard_level'] as int;
 }

@@ -1,43 +1,52 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/import_cancelled.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/local_senders.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dm_block_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
-import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/pages/danmaku_block/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
-import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class DanmakuBlockPage extends StatefulWidget {
-  const DanmakuBlockPage({super.key});
+  const DanmakuBlockPage({super.key, this.player});
+
+  final PlPlayerController? player;
 
   @override
   State<DanmakuBlockPage> createState() => _DanmakuBlockPageState();
 }
 
-class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
-  final DanmakuBlockController _controller = Get.put(DanmakuBlockController());
-  late PlPlayerController? plPlayerController;
+class _DanmakuBlockPageState extends State<DanmakuBlockPage>
+    with SingleTickerProviderStateMixin, ModelOwner {
+  late final DanmakuBlockController _controller;
+  late final TabController _tabs;
   late EdgeInsets padding;
 
   @override
   void initState() {
     super.initState();
-    plPlayerController = Get.arguments as PlPlayerController?;
+    _controller = own(DanmakuBlockController());
+    _tabs = AppTabController(length: DmBlockType.values.length, vsync: this);
   }
 
   @override
@@ -48,14 +57,8 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
 
   @override
   void dispose() {
+    _tabs.dispose();
     DanmakuOptions.saveFilterEnabled();
-    if (_controller.hasLoadedRules) {
-      final ruleFilter = RuleFilter.fromRuleTypeEntries(_controller.rules);
-      if (plPlayerController?.filters.hasSameRules(ruleFilter) != true) {
-        plPlayerController?.filters = ruleFilter;
-        prefs.write(K.danmakuFilterRules.to(ruleFilter));
-      }
-    }
     super.dispose();
   }
 
@@ -68,6 +71,11 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
         title: Text(tr('pages.danmaku_block.view.text_51e93b71')),
         actions: [
           IconButton(
+            tooltip: tr('danmaku.block.localTitle'),
+            icon: const Icon(Icons.person_off_outlined),
+            onPressed: () => showLocalDanmakuSenders(context),
+          ),
+          IconButton(
             tooltip: tr('pages.danmaku_block.view.tooltip_1e875ae1'),
             icon: const Icon(Icons.import_export),
             onPressed: () {
@@ -77,7 +85,17 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
                 title: tr('pages.danmaku_block.view.title_7a23b5ec'),
                 onExport: () =>
                     Utils.jsonEncoder.convert(_controller.exportRules()),
-                onImport: _controller.importDanmakuFilter,
+                onImport: (input) async {
+                  final saved = await _controller.restore(
+                    input,
+                    (add, remove) => showConfirmDialog(
+                      context: context,
+                      title: Text(tr('danmaku.block.review')),
+                      content: Text(tr('danmaku.block.changes', [add, remove])),
+                    ),
+                  );
+                  if (!saved) throw const ImportCancelled();
+                },
                 localFileName: () => 'danmaku_block',
               );
             },
@@ -105,24 +123,31 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
       body: Column(
         children: [
           TabBar(
-            controller: _controller.tabController,
+            controller: _tabs,
             tabs: DmBlockType.values
                 .map(
-                  (e) => Obx(
-                    () => Tab(
+                  (e) => SignalBuilder(
+                    builder: (_) => Tab(
                       text: _controller.hasLoadedRules
-                          ? '${e.label}(${_controller.rules[e.index].length})'
+                          ? '${e.label}(${_controller.rules[e.index].value.length})'
                           : e.label,
                     ),
                   ),
                 )
                 .toList(),
           ),
-          AnimatedSize(
-            curve: AppMotion.out,
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 200),
+          SignalBuilder(
+            builder: (_) {
+              final message = _controller.progress.value;
+              return MotionSize(
+                alignment: Alignment.topCenter,
+                child: message == null
+                    ? const SizedBox(width: double.infinity)
+                    : LinearProgressIndicator(semanticsLabel: message),
+              );
+            },
+          ),
+          MotionSize(
             alignment: Alignment.topCenter,
             child: filterEnabled
                 ? const SizedBox(width: double.infinity)
@@ -157,20 +182,20 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
           ),
           Expanded(
             child: tabBarView(
-              controller: _controller.tabController,
+              controller: _tabs,
               children: DmBlockType.values
                   .map(
                     (e) => KeepAliveWrapper(
-                      child: Obx(
-                        () => switch (_controller.syncState.value) {
+                      child: SignalBuilder(
+                        builder: (_) => switch (_controller.syncState.value) {
                           Loading() => m3eLoading,
-                          Error(:final errMsg) => scrollErrorWidget(
+                          Failure(:final errMsg) => scrollErrorWidget(
                             errMsg: errMsg,
                             onReload: _controller.queryDanmakuFilter,
                           ),
                           Success() => tabViewBuilder(
                             e.index,
-                            _controller.rules[e.index],
+                            _controller.rules[e.index].value,
                           ),
                         },
                       ),
@@ -189,7 +214,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
         child: FloatingActionButton(
           tooltip: tr('pages.danmaku_block.view.tooltip_7a8a11ea'),
           onPressed: () => _showAddDialog(
-            DmBlockType.values[_controller.tabController.index],
+            DmBlockType.values[_tabs.index],
           ),
           child: const Icon(Icons.add),
         ),
@@ -213,11 +238,11 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
           onPressed: () => showConfirmDialog(
             context: context,
             title: Text(tr('pages.danmaku_block.view.text_657597d8')),
-            onConfirm: () =>
-                _controller.danmakuFilterDel(tabIndex, itemIndex, item.id),
+            onConfirm: () => _controller.remove(item),
           ),
         );
         return ListTile(
+          key: ValueKey(item.id),
           title: Text(
             item.filter,
             style: Theme.of(context).textTheme.bodyMedium,
@@ -232,10 +257,8 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
                       tooltip: tr('pages.danmaku_block.view.tooltip_05183656'),
                       icon: const Icon(Icons.edit_outlined),
                       onPressed: () => _showAddDialog(
-                        DmBlockType.values[_controller.tabController.index],
-                        initFilter: item.filter,
-                        itemIndex: itemIndex,
-                        itemId: item.id,
+                        DmBlockType.values[tabIndex],
+                        original: item,
                       ),
                     ),
                     child,
@@ -248,12 +271,10 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
 
   void _showAddDialog(
     DmBlockType type, {
-    String initFilter = '',
-    int? itemIndex,
-    int? itemId,
+    SimpleRule? original,
   }) {
     if (!_controller.ensureRulesLoaded()) return;
-    assert((itemIndex == null) == (itemId == null));
+    final initFilter = original?.filter ?? '';
     String filter = initFilter;
     final hintText = switch (type) {
       DmBlockType.keyword => tr('pages.danmaku_block.view.hinttext_ad59f8ba'),
@@ -261,12 +282,12 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
       DmBlockType.uid => tr('pages.danmaku_block.view.hinttext_c4ff9c17'),
     };
     final isUid = type == DmBlockType.uid;
-    showDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
           tr('pages.danmaku_block.view.text_30697ad2', [
-            itemId != null
+            original != null
                 ? tr('pages.danmaku_block.view.argument_05183656')
                 : tr('pages.danmaku_block.view.argument_b9fa2ae8'),
             type.label,
@@ -290,7 +311,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
         ),
         actions: [
           TextButton(
-            onPressed: Get.back,
+            onPressed: () => dismissRoute(context),
             child: Text(
               tr('pages.danmaku_block.view.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
@@ -299,23 +320,17 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
           TextButton(
             child: Text(tr('pages.danmaku_block.view.text_fac2a67a')),
             onPressed: () async {
-              if (filter != initFilter) {
-                Get.back();
-                if (itemId != null) {
-                  await _controller.danmakuFilterDel(
-                    type.index,
-                    itemIndex!,
-                    itemId,
-                  );
-                }
-                await _controller.danmakuFilterAdd(
+              if (filter.trim().isNotEmpty && filter != initFilter) {
+                if (!dismissRoute(context)) return;
+                await _controller.save(
                   filter: filter,
-                  type: type.index,
+                  type: type,
+                  original: original,
                 );
               } else {
                 SmartDialog.showToast(
                   tr('pages.danmaku_block.view.showtoast_d1ab55b3', [
-                    filter.isEmpty
+                    filter.trim().isEmpty
                         ? tr('pages.danmaku_block.view.argument_8f1ac1c9')
                         : tr('pages.danmaku_block.view.argument_a5086221'),
                   ]),

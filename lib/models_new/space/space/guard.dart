@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 
 class Guard {
@@ -7,10 +8,8 @@ class Guard {
 
   Guard.fromJson(Map<String, dynamic> json) {
     uri = json['uri'] as String?;
-    item = (json['item'] as List<dynamic>?)
-        ?.map((e) => Owner.fromJson(e as Map<String, dynamic>))
-        .toList();
-    final String? desc = json['desc'];
+    item = json.objects('item', Owner.fromJson);
+    final String? desc = json['desc'] as String?;
     if (desc != null) {
       count = RegExp(r'^(\d+)').firstMatch(desc)?.group(1);
     }

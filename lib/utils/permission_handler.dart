@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+
+import 'package:pilinarafuture/platform/environment.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart';

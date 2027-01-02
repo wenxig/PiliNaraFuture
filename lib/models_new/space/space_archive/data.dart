@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/episodic_button.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 
@@ -20,17 +21,11 @@ class SpaceArchiveData {
 
   factory SpaceArchiveData.fromJson(Map<String, dynamic> json) =>
       SpaceArchiveData(
-        episodicButton: json['episodic_button'] == null
-            ? null
-            : EpisodicButton.fromJson(
-                json['episodic_button'] as Map<String, dynamic>,
-              ),
+        episodicButton: json.object('episodic_button', EpisodicButton.fromJson),
         count: json['count'] as int?,
-        item: (json['item'] as List<dynamic>?)
-            ?.map((e) => SpaceArchiveItem.fromJson(e as Map<String, dynamic>))
-            .toList(),
+        item: json.objects('item', SpaceArchiveItem.fromJson),
         hasNext: json['has_next'] as bool?,
         hasPrev: json['has_prev'] as bool?,
-        next: json['next'],
+        next: json['next'] as int?,
       );
 }

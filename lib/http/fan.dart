@@ -1,7 +1,8 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 
 abstract final class FanHttp {
@@ -11,7 +12,7 @@ abstract final class FanHttp {
     int ps = 20,
     String? orderType,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.fans,
       queryParameters: {
         'vmid': vmid,
@@ -21,10 +22,6 @@ abstract final class FanHttp {
         'order_type': orderType,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowData.fromJson(res.data['data']));
-    } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
-    }
+    return res.payload(FollowData.fromJson, messages: errorMsg);
   }
 }

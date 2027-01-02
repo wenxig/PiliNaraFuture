@@ -1,9 +1,9 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/member/coin_like_arc/data.dart';
 import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
 enum MemberArcType {
   coins('member.arc.coins'),
@@ -15,14 +15,14 @@ enum MemberArcType {
 }
 
 class MemberArcController
-    extends CommonListController<CoinLikeArcData, CoinLikeArcItem> {
-  final dynamic mid;
+    extends ListPageModel<CoinLikeArcData, CoinLikeArcItem> {
+  final int mid;
   final MemberArcType type;
   MemberArcController({required this.type, required this.mid});
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

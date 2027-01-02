@@ -1,19 +1,21 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/controller.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/widgets/item.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class MemberArcPage extends StatefulWidget {
   const MemberArcPage({
@@ -24,24 +26,21 @@ class MemberArcPage extends StatefulWidget {
   });
 
   final MemberArcType type;
-  final dynamic mid;
+  final int mid;
   final String? name;
 
   @override
   State<MemberArcPage> createState() => _MemberArcPageState();
 }
 
-class _MemberArcPageState extends State<MemberArcPage> {
-  late final mid = Accounts.main.mid;
+class _MemberArcPageState extends State<MemberArcPage> with ModelOwner {
+  late final mid = activeAccounts.main.mid;
   late final MemberArcController _ctr;
 
   @override
   void initState() {
     super.initState();
-    _ctr = Get.put(
-      MemberArcController(mid: widget.mid, type: widget.type),
-      tag: Utils.makeHeroTag(widget.mid),
-    );
+    _ctr = own(MemberArcController(mid: widget.mid, type: widget.type));
   }
 
   @override
@@ -58,7 +57,7 @@ class _MemberArcPageState extends State<MemberArcPage> {
           ]),
         ),
       ),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _ctr.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -70,7 +69,9 @@ class _MemberArcPageState extends State<MemberArcPage> {
                 right: Style.safeSpace + padding.right,
                 bottom: padding.bottom + 100,
               ),
-              sliver: Obx(() => _buildBody(_ctr.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(_ctr.loadingState.value),
+              ),
             ),
           ],
         ),
@@ -78,40 +79,34 @@ class _MemberArcPageState extends State<MemberArcPage> {
     );
   }
 
-  late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
+  CaptionGridDelegate get gridDelegate => CaptionGridDelegate(
     mainAxisSpacing: Style.cardSpace,
     crossAxisSpacing: Style.cardSpace,
     maxCrossAxisExtent: Grid.smallCardWidth,
     childAspectRatio: Style.aspectRatio,
-    mainAxisExtent: MediaQuery.textScalerOf(context).scale(75),
+    captionExtent: MediaQuery.textScalerOf(context).scale(75),
   );
 
-  Widget _buildBody(LoadingState<List<CoinLikeArcItem>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => SliverGrid(
-        gridDelegate: gridDelegate,
-        delegate: const SliverSingleChildDelegate(
-          count: 16,
-          child: VideoCardVSkeleton(),
-        ),
-      ),
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemCount: response.length,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    _ctr.onLoadMore();
-                  }
-                  return MemberCoinLikeItem(item: response[index]);
-                },
-              )
-            : HttpError(onReload: _ctr.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<CoinLikeArcItem>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _ctr.onReload,
-      ),
-    };
-  }
+        loading: () => SliverGrid(
+          gridDelegate: gridDelegate,
+          delegate: const SliverSingleChildDelegate(
+            count: 16,
+            child: VideoCardVSkeleton(),
+          ),
+        ),
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemCount: response.length,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              _ctr.onLoadMore();
+            }
+            return MemberCoinLikeItem(item: response[index]);
+          },
+        ),
+      );
 }

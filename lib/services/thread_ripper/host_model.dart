@@ -16,7 +16,8 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/services/thread_ripper/classify.dart' show SignatureFamily;
+import 'package:pilinarafuture/services/thread_ripper/classify.dart'
+    show SignatureFamily;
 
 import 'package:pilinarafuture/services/thread_ripper/outcome.dart';
 
@@ -125,7 +126,9 @@ class HostEstimateModel {
     final rate = own != null ? robust(own.rate, false) : null;
     final typical = typicalSpeed(fileKey);
     final cold = _nowMs() - _get(hostname).lastUsedAt > warmMs;
-    final ttfb = ((own != null ? robust(own.ttfb, true) : null) ?? typical.ttfb) * (cold ? 2 : 1);
+    final ttfb =
+        ((own != null ? robust(own.ttfb, true) : null) ?? typical.ttfb) *
+        (cold ? 2 : 1);
     return HostEstimate(
       ttfb: ttfb,
       rate: rate ?? typical.rate,
@@ -156,7 +159,8 @@ class HostEstimateModel {
     _lastBytesAt = now.toDouble();
   }
 
-  bool isCoolingDown(String hostname, int now) => _get(hostname).cooldownUntil > now;
+  bool isCoolingDown(String hostname, int now) =>
+      _get(hostname).cooldownUntil > now;
 
   bool isExcluded(String hostname, String fileKey, int now) =>
       (_exclusions[fileKey]?[hostname] ?? 0) > now;
@@ -188,7 +192,12 @@ class HostEstimateModel {
     final byHost = _speedsOf(fileKey);
     final speed = byHost.putIfAbsent(hostname, _Speed.new);
     _push(speed.ttfb, ttfb);
-    _push(speed.rate, rate != null && rate > 0 && (!partial || speed.rate.isEmpty) ? rate : null);
+    _push(
+      speed.rate,
+      rate != null && rate > 0 && (!partial || speed.rate.isEmpty)
+          ? rate
+          : null,
+    );
     _push(speed.gap, gap);
   }
 
@@ -206,9 +215,9 @@ class HostEstimateModel {
     required int now,
     required bool alive,
   }) {
-    final host = _get(hostname)
-      ..lastUsedAt = now.toDouble();
-    if (connectionFailures.contains(outcome) && (alive || now - _lastBytesAt > networkDownMs)) {
+    final host = _get(hostname)..lastUsedAt = now.toDouble();
+    if (connectionFailures.contains(outcome) &&
+        (alive || now - _lastBytesAt > networkDownMs)) {
       return;
     }
     switch (outcome) {
@@ -252,18 +261,31 @@ class HostEstimateModel {
           host.refusedFamilies[family] = now + 30 * 60 * 1000;
         }
       case MediaOutcome.throttled:
-        _cooldown(host, now, 2000 * math.pow(2, math.min(host.failureStreak, 3)).toInt());
+        _cooldown(
+          host,
+          now,
+          2000 * math.pow(2, math.min(host.failureStreak, 3)).toInt(),
+        );
       case MediaOutcome.serverError:
       case MediaOutcome.network:
-        _cooldown(host, now, 1000 * math.pow(2, math.min(host.failureStreak, 5)).toInt());
+        _cooldown(
+          host,
+          now,
+          1000 * math.pow(2, math.min(host.failureStreak, 5)).toInt(),
+        );
       case MediaOutcome.connectFail:
-        _cooldown(host, now, 60 * 1000 * math.pow(2, math.min(host.failureStreak, 2)).toInt());
+        _cooldown(
+          host,
+          now,
+          60 * 1000 * math.pow(2, math.min(host.failureStreak, 2)).toInt(),
+        );
       default:
         break;
     }
   }
 
-  _HostRecord _get(String hostname) => _hosts.putIfAbsent(hostname, _HostRecord.new);
+  _HostRecord _get(String hostname) =>
+      _hosts.putIfAbsent(hostname, _HostRecord.new);
 
   Map<String, _Speed> _speedsOf(String fileKey) =>
       _speeds.putIfAbsent(fileKey, () => {});
@@ -285,7 +307,9 @@ class HostEstimateModel {
 /// `(requests receiving, their bytes per ms together)`; `null` when the host
 /// has none.
 HostEstimate withLoad(HostEstimate estimate, (int, double)? load, int bytes) {
-  final rate = load == null || load.$2 <= 0 ? estimate.rate : math.min(estimate.rate, load.$2 / load.$1);
+  final rate = load == null || load.$2 <= 0
+      ? estimate.rate
+      : math.min(estimate.rate, load.$2 / load.$1);
   return rate == estimate.rate
       ? estimate
       : HostEstimate(
@@ -309,10 +333,18 @@ double? robust(List<double> samples, bool higherIsWorse) {
   final latest = samples[len - 1];
   // Upstream reads samples[len - 2] (undefined, comparison-false for len < 2).
   final previous = len >= 2 ? samples[len - 2] : null;
-  if (higherIsWorse && len >= 3 && latest > 2 * median && previous != null && previous > 2 * median) {
+  if (higherIsWorse &&
+      len >= 3 &&
+      latest > 2 * median &&
+      previous != null &&
+      previous > 2 * median) {
     return math.min(latest, previous);
   }
-  if (!higherIsWorse && len >= 3 && latest < median / 2 && previous != null && previous < median / 2) {
+  if (!higherIsWorse &&
+      len >= 3 &&
+      latest < median / 2 &&
+      previous != null &&
+      previous < median / 2) {
     return math.max(latest, previous);
   }
   return median;
@@ -331,7 +363,10 @@ void _push(List<double> samples, double? value) {
 /// the `ceil(p * n / 100)`-th smallest of the samples (a sorted copy; the
 /// input is left untouched). [samples] must not be empty.
 double percentile(List<double> samples, int p) {
-  assert(p > 0 && p < 100, 'fast-percentile only special-cases 0/100; use min/max instead');
+  assert(
+    p > 0 && p < 100,
+    'fast-percentile only special-cases 0/100; use min/max instead',
+  );
   final sorted = List<double>.of(samples)..sort();
   final k = (p * sorted.length / 100).ceil();
   return sorted[k - 1];

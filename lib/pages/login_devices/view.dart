@@ -1,15 +1,17 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/login_devices/device.dart';
 import 'package:pilinarafuture/pages/login_devices/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class LoginDevicesPage extends StatefulWidget {
   const LoginDevicesPage({super.key});
@@ -18,22 +20,23 @@ class LoginDevicesPage extends StatefulWidget {
   State<LoginDevicesPage> createState() => LoginDevicesPageState();
 }
 
-class LoginDevicesPageState extends State<LoginDevicesPage> {
-  final _controller = Get.put(LoginDevicesController());
+class LoginDevicesPageState extends State<LoginDevicesPage> with ModelOwner {
+  late final _controller = own(LoginDevicesController());
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return SimpleScaffold(
       appBar: AppBar(title: Text(tr('pages.login_devices.view.text_cd438f5d'))),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(
-                () => _buildBody(colorScheme, _controller.loadingState.value),
+              sliver: LoadView.sliver(
+                source: _controller.loadingState,
+                builder: (_, state) => _buildBody(colorScheme, state),
               ),
             ),
           ],
@@ -64,14 +67,14 @@ class LoginDevicesPageState extends State<LoginDevicesPage> {
           );
         }
         return HttpError(onReload: _controller.onReload);
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }
 
   Widget _buildItem(ColorScheme colorScheme, LoginDevice item) {
     final style = TextStyle(fontSize: 13, color: colorScheme.outline);
-    return ListTile(
+    return AppListTile(
       dense: true,
       title: Text(item.deviceName ?? '', style: const TextStyle(fontSize: 14)),
       subtitle: Text('${item.latestLoginAt} ${item.source}', style: style),

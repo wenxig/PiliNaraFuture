@@ -1,12 +1,13 @@
-import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
-import 'package:pilinarafuture/models/common/stat_type.dart';
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/item.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 
 class FavArticleItem extends StatelessWidget {
   const FavArticleItem({
@@ -27,7 +28,7 @@ class FavArticleItem extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           InkWell(
-            onTap: () => nav.open(
+            onTap: () => nav.open<void>(
               RouteId.articlePage,
               parameters: {
                 'id': item.opusId!.toString(),

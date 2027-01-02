@@ -1,0 +1,160 @@
+{
+  "environment": "Intel macOS, Flutter 3.50.2 flutter_tester JIT, isolated test file, no live APIs, layout, or AI",
+  "command": "./tool/test.sh --no-pub tool/performance/reply_pages_test.dart -r expanded",
+  "fixture": {
+    "pages": 250,
+    "uniqueRows": 5000,
+    "pageSize": 20,
+    "overlapAfterFirst": 2,
+    "rowsPerThread": 30,
+    "warmup": 2,
+    "measuredRounds": 9
+  },
+  "before": {
+    "revision": "55e36087c",
+    "rounds": {
+      "pagesUs": [
+        61592,
+        42166,
+        42272,
+        43175,
+        52283,
+        41933,
+        43970,
+        38384,
+        39802,
+        43644,
+        37402
+      ],
+      "last50Us": [
+        21361,
+        17123,
+        16189,
+        17407,
+        21142,
+        17152,
+        17557,
+        15626,
+        16240,
+        17117,
+        15430
+      ],
+      "treeUs": [
+        19659,
+        5212,
+        3668,
+        2297,
+        3096,
+        1978,
+        1870,
+        3382,
+        2120,
+        1808,
+        2207
+      ]
+    },
+    "medianUs": {
+      "pagesUs": 42272,
+      "last50Us": 17117,
+      "treeUs": 2207
+    }
+  },
+  "after": {
+    "revision": "daa780435",
+    "rounds": {
+      "pagesUs": [
+        9554,
+        2053,
+        3716,
+        1659,
+        959,
+        1804,
+        8464,
+        3186,
+        722,
+        902,
+        732
+      ],
+      "last50Us": [
+        1265,
+        230,
+        292,
+        256,
+        151,
+        284,
+        433,
+        168,
+        108,
+        162,
+        195
+      ],
+      "treeUs": [
+        37057,
+        6565,
+        7216,
+        4480,
+        4071,
+        4081,
+        12663,
+        3661,
+        2697,
+        3976,
+        2998
+      ]
+    },
+    "medianUs": {
+      "pagesUs": 1659,
+      "last50Us": 195,
+      "treeUs": 4071
+    }
+  },
+  "revised": {
+    "revision": "6cf530500",
+    "rounds": {
+      "pagesUs": [
+        9362,
+        2471,
+        886,
+        1062,
+        778,
+        914,
+        1337,
+        1188,
+        864,
+        1004,
+        1039
+      ],
+      "last50Us": [
+        759,
+        590,
+        189,
+        246,
+        161,
+        189,
+        251,
+        223,
+        186,
+        192,
+        187
+      ],
+      "treeUs": [
+        20249,
+        4919,
+        7048,
+        3738,
+        2202,
+        1299,
+        3350,
+        2061,
+        1587,
+        1916,
+        3456
+      ]
+    },
+    "medianUs": {
+      "pagesUs": 1004,
+      "last50Us": 189,
+      "treeUs": 2202
+    }
+  }
+}

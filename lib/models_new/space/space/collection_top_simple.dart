@@ -5,7 +5,7 @@ class CollectionTopSimple {
   final bool isPublic;
   final int orderType;
 
-  CollectionTopSimple.fromJson(Map json)
+  CollectionTopSimple.fromJson(Map<String, dynamic> json)
     : images = TopImage.parseList(switch (json['top']) {
         {'result': final result} => result,
         _ => null,

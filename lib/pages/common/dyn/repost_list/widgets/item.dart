@@ -1,10 +1,14 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/ballot.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show
         DynamicItem,
@@ -13,20 +17,20 @@ import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
         Description,
         ModuleOpusSummary,
         TextNode;
-import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
-class DynRepostItem extends StatelessWidget {
+class DynRepostItem extends LinkedContent {
   const DynRepostItem({super.key, required this.item});
 
   final DynamicItem item;
 
   @override
-  Widget build(BuildContext context) {
+  Object get linkOwner => item;
+
+  @override
+  Widget buildContent(BuildContext context, TextLinks links) {
     ModuleAuthor? moduleAuthor;
     ModuleOpusSummary? moduleOpusSummary = item.extend.hasOpusSummary()
         ? item.extend.opusSummary
@@ -63,7 +67,7 @@ class DynRepostItem extends StatelessWidget {
         onTap: () {
           // Utils.copyJson(item.toProto3Json());
           // return;
-          PageUtils.pushDynFromId(id: item.extend.dynIdStr);
+          openDynamicById(id: item.extend.dynIdStr);
         },
         child: Column(
           crossAxisAlignment: .start,
@@ -92,7 +96,7 @@ class DynRepostItem extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: .start,
                       children: [
-                        GestureDetector(
+                        PressTarget(
                           behavior: .translucent,
                           onTap: pushMember,
                           child: Row(
@@ -135,6 +139,7 @@ class DynRepostItem extends StatelessWidget {
                             style: const TextStyle(height: 1.75),
                             TextSpan(
                               children: _parseSummary(
+                                links,
                                 context,
                                 colorScheme,
                                 moduleOpusSummary.summary.text.nodes,
@@ -147,6 +152,7 @@ class DynRepostItem extends StatelessWidget {
                             style: const TextStyle(height: 1.75),
                             TextSpan(
                               children: _parseDesc(
+                                links,
                                 colorScheme,
                                 moduleDesc.desc,
                               ),
@@ -173,6 +179,7 @@ class DynRepostItem extends StatelessWidget {
 }
 
 List<InlineSpan> _parseSummary(
+  TextLinks links,
   BuildContext context,
   ColorScheme colorScheme,
   List<TextNode> nodes,
@@ -245,7 +252,7 @@ List<InlineSpan> _parseSummary(
                       [e.rawText],
                     ),
                     style: TextStyle(color: colorScheme.primary),
-                    recognizer: (NoDeadlineTapGestureRecognizer()
+                    recognizer: (links.tap()
                       ..onTap = () => showVoteDialog(
                         context,
                         int.tryParse(link.bizId) ?? -1,
@@ -285,8 +292,8 @@ List<InlineSpan> _parseSummary(
                 TextSpan(
                   text: link.hasShowText() ? link.showText.words : e.rawText,
                   style: TextStyle(color: colorScheme.primary),
-                  recognizer: (NoDeadlineTapGestureRecognizer()
-                    ..onTap = () => PiliScheme.routePushFromUrl(link.link)),
+                  recognizer: (links.tap()
+                    ..onTap = () => nav.links.routeUrl(link.link)),
                 ),
               );
           }
@@ -298,7 +305,11 @@ List<InlineSpan> _parseSummary(
   return children;
 }
 
-List<InlineSpan> _parseDesc(ColorScheme colorScheme, List<Description> desc) {
+List<InlineSpan> _parseDesc(
+  TextLinks links,
+  ColorScheme colorScheme,
+  List<Description> desc,
+) {
   final children = <InlineSpan>[];
   for (final e in desc) {
     switch (e.type) {
@@ -327,8 +338,7 @@ List<InlineSpan> _parseDesc(ColorScheme colorScheme, List<Description> desc) {
             text: e.text,
             style: hasUri ? TextStyle(color: colorScheme.primary) : null,
             recognizer: hasUri
-                ? (NoDeadlineTapGestureRecognizer()
-                    ..onTap = () => PiliScheme.routePushFromUrl(e.uri))
+                ? (links.tap()..onTap = () => nav.links.routeUrl(e.uri))
                 : null,
           ),
         );

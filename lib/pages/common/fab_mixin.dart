@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 mixin BaseFabMixin<T extends StatefulWidget> on State<T>, TickerProvider {

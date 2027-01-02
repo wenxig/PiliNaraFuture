@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
+
 class Eva3User {
   Eva3UserInfo? info;
 
   Eva3User.fromJson(Map<String, dynamic> json)
-    : info = json['info'] == null
-          ? null
-          : Eva3UserInfo.fromJson(json['info'] as Map<String, dynamic>);
+    : info = json.object('info', Eva3UserInfo.fromJson);
 }
 
 class Eva3UserInfo {
@@ -14,12 +14,10 @@ class Eva3UserInfo {
   String? desc;
 
   Eva3UserInfo.fromJson(Map<String, dynamic> json)
-    : user = json['user'] == null
-          ? null
-          : Eva3UserDetail.fromJson(json['user']),
-      follower = json['follower'],
-      like = json['like'],
-      desc = json['desc'];
+    : user = json.object('user', Eva3UserDetail.fromJson),
+      follower = json['follower'] as String?,
+      like = json['like'] as String?,
+      desc = json['desc'] as String?;
 }
 
 class Eva3UserDetail {
@@ -28,7 +26,7 @@ class Eva3UserDetail {
   String? face;
 
   Eva3UserDetail.fromJson(Map<String, dynamic> json)
-    : mid = json['mid'],
-      name = json['name'],
-      face = json['face'];
+    : mid = json['mid'] as String?,
+      name = json['name'] as String?,
+      face = json['face'] as String?;
 }

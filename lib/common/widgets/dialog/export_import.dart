@@ -1,31 +1,29 @@
-import 'package:pilinarafuture/pages/setting/import_preview.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async' show FutureOr;
 import 'dart:convert' show utf8, jsonDecode;
-import 'dart:io';
 import 'dart:typed_data' show Uint8List;
 
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:pilinarafuture/utils/config_archive.dart';
-import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart' show Clipboard;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:re_highlight/languages/json.dart';
 import 'package:re_highlight/re_highlight.dart';
 import 'package:re_highlight/styles/base16/github.dart';
 import 'package:re_highlight/styles/github-dark.dart';
+
+import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/domain/import_cancelled.dart';
+import 'package:pilinarafuture/features/settings/presentation/import_preview.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/file_export.dart';
+import 'package:pilinarafuture/utils/config_archive.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
+import 'package:pilinarafuture/utils/storage_utils.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 void exportToClipBoard({required ValueGetter<String> onExport}) {
   Utils.copyText(onExport());
@@ -57,7 +55,7 @@ Future<void> importFromClipBoard<T>(
     final T json;
     final String formatText;
     try {
-      json = jsonDecode(text);
+      json = jsonDecode(text) as T;
       formatText = Utils.jsonEncoder.convert(json);
     } catch (e) {
       SmartDialog.showToast(
@@ -71,7 +69,7 @@ Future<void> importFromClipBoard<T>(
       final result = highlight.highlight(code: formatText, language: 'json');
       late TextSpanRenderer renderer;
       bool? isDarkMode;
-      executeImport = await showDialog<bool>(
+      executeImport = await showAppDialog<bool>(
         context: context,
         builder: (context) {
           final colorScheme = ColorScheme.of(context);
@@ -91,14 +89,14 @@ Future<void> importFromClipBoard<T>(
             content: SingleChildScrollView(child: Text.rich(renderer.span!)),
             actions: [
               TextButton(
-                onPressed: Get.back,
+                onPressed: () => dismissRoute(context),
                 child: Text(
                   tr('common.widgets.dialog.export_import.text_2cd0f3be'),
                   style: TextStyle(color: colorScheme.outline),
                 ),
               ),
               TextButton(
-                onPressed: () => Get.back(result: true),
+                onPressed: () => finishRoute(context, true),
                 child: Text(
                   tr('common.widgets.dialog.export_import.text_fac2a67a'),
                 ),
@@ -116,7 +114,7 @@ Future<void> importFromClipBoard<T>(
         SmartDialog.showToast(
           tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
         );
-      } on SettingsImportCancelled {
+      } on ImportCancelled {
         return;
       } catch (e) {
         SmartDialog.showToast(
@@ -143,7 +141,7 @@ Future<void> importFromLocalFile<T>({
     final data = await result.xFile.readAsString();
     final T json;
     try {
-      json = jsonDecode(data);
+      json = jsonDecode(data) as T;
     } catch (e) {
       SmartDialog.showToast(
         tr('common.widgets.dialog.export_import.showtoast_8e515049', [e]),
@@ -155,7 +153,7 @@ Future<void> importFromLocalFile<T>({
       SmartDialog.showToast(
         tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
       );
-    } on SettingsImportCancelled {
+    } on ImportCancelled {
       return;
     } catch (e) {
       SmartDialog.showToast(
@@ -174,7 +172,7 @@ void importFromInput<T>(
   late T json;
   String? forceErrorText;
 
-  showDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(
@@ -205,7 +203,7 @@ void importFromInput<T>(
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('common.widgets.dialog.export_import.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -216,12 +214,12 @@ void importFromInput<T>(
             if (key.currentState?.validate() == true) {
               try {
                 await onImport(json);
-                Get.back();
+                if (context.mounted) dismissRoute(context);
                 SmartDialog.showToast(
                   tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
                 );
                 return;
-              } on SettingsImportCancelled {
+              } on ImportCancelled {
                 return;
               } catch (e) {
                 forceErrorText = '导入失败：$e';
@@ -241,46 +239,16 @@ Future<void> _exportAllDataToArchive() async {
   final name =
       'pilinarafuture_data_'
       '${DateFormatUtils.only0_9.format(DateTime.now())}.zip';
-  if (PlatformUtils.isDesktop) {
-    final path = await FilePicker.saveFile(fileName: name, bytes: Uint8List(0));
-    if (path == null) {
+  try {
+    if (!await ConfigArchive.save(name)) {
       SmartDialog.showToast(
         tr('common.widgets.dialog.export_import.showtoast_fa316ddb'),
       );
-      return;
+    } else if (fileExports.browserDownload) {
+      SmartDialog.showToast(tr('files.browser'));
     }
-    try {
-      final out = OutputFileStream(path.toFilePath());
-      ConfigArchive.export(out);
-      await out.close();
-    } catch (e) {
-      SmartDialog.showToast(
-        tr('common.widgets.dialog.export_import.showtoast_8a0302dd', [e]),
-      );
-      File.fromUri(path).tryDel();
-      return;
-    }
-  } else {
-    final out = OutputMemoryStream();
-    try {
-      ConfigArchive.export(out);
-    } catch (e) {
-      out.closeSync();
-      SmartDialog.showToast(
-        tr('common.widgets.dialog.export_import.showtoast_8a0302dd', [e]),
-      );
-      return;
-    }
-    final path = await FilePicker.saveFile(
-      fileName: name,
-      bytes: out.getBytes(),
-    );
-    out.closeSync();
-    if (path == null) {
-      SmartDialog.showToast(
-        tr('common.widgets.dialog.export_import.showtoast_fa316ddb'),
-      );
-    }
+  } catch (_) {
+    SmartDialog.showToast(tr('people.saveFailed'));
   }
 }
 
@@ -303,26 +271,26 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
 
   if (!context.mounted) return;
 
-  final actions = [
+  List<Widget> actions(BuildContext context) => [
     TextButton(
-      onPressed: Get.back,
+      onPressed: () => dismissRoute(context),
       child: Text(
         tr('common.widgets.dialog.export_import.text_2cd0f3be'),
         style: TextStyle(color: ColorScheme.of(context).outline),
       ),
     ),
     TextButton(
-      onPressed: () => Get.back(result: true),
+      onPressed: () => finishRoute(context, true),
       child: Text(tr('common.widgets.dialog.export_import.text_7c969119')),
     ),
   ];
 
-  final res = await showDialog<bool>(
+  final res = await showAppDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('common.widgets.dialog.export_import.text_f70b41ad')),
       content: Text(tr('common.widgets.dialog.export_import.text_7fd8d62c')),
-      actions: actions,
+      actions: actions(context),
     ),
   );
 
@@ -334,14 +302,14 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
       onSettings: (data) => previewSettingsImport(context, data),
       onWarning: (warning) async {
         if (!context.mounted) return false;
-        return await showDialog<bool>(
+        return await showAppDialog<bool>(
               context: context,
               builder: (context) => AlertDialog(
                 title: Text(
                   tr('common.widgets.dialog.export_import.text_4ffef8f3'),
                 ),
                 content: Text(warning),
-                actions: actions,
+                actions: actions(context),
               ),
             ) ??
             false;
@@ -356,7 +324,7 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
               ]),
       );
     }
-  } on SettingsImportCancelled {
+  } on ImportCancelled {
     return;
   } catch (e) {
     SmartDialog.showToast(
@@ -367,7 +335,7 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
 
 Future<void> showDataImportExportDialog(BuildContext context) {
   final pageContext = context;
-  return showDialog(
+  return showAppDialog(
     context: context,
     builder: (context) {
       const style = TextStyle(fontSize: 15);
@@ -381,7 +349,7 @@ Future<void> showDataImportExportDialog(BuildContext context) {
               style: style,
             ),
             onPressed: () {
-              Get.back();
+              dismissRoute(context);
               _exportAllDataToArchive();
             },
           ),
@@ -391,7 +359,7 @@ Future<void> showDataImportExportDialog(BuildContext context) {
               style: style,
             ),
             onPressed: () {
-              Get.back();
+              dismissRoute(context);
               _importAllDataFromArchive(pageContext);
             },
           ),
@@ -407,7 +375,7 @@ Future<void> showImportExportDialog<T>(
   required ValueGetter<String> onExport,
   required FutureOr<void> Function(T json) onImport,
   required ValueGetter<String> localFileName,
-}) => showDialog(
+}) => showAppDialog(
   context: context,
   builder: (context) {
     const style = TextStyle(fontSize: 15);
@@ -423,7 +391,7 @@ Future<void> showImportExportDialog<T>(
             style: style,
           ),
           onPressed: () {
-            Get.back();
+            dismissRoute(context);
             exportToClipBoard(onExport: onExport);
           },
         ),
@@ -433,7 +401,7 @@ Future<void> showImportExportDialog<T>(
             style: style,
           ),
           onPressed: () {
-            Get.back();
+            dismissRoute(context);
             exportToLocalFile(onExport: onExport, localFileName: localFileName);
           },
         ),
@@ -447,7 +415,7 @@ Future<void> showImportExportDialog<T>(
             style: style,
           ),
           onPressed: () {
-            Get.back();
+            dismissRoute(context);
             importFromInput<T>(context, title: title, onImport: onImport);
           },
         ),
@@ -457,7 +425,7 @@ Future<void> showImportExportDialog<T>(
             style: style,
           ),
           onPressed: () {
-            Get.back();
+            dismissRoute(context);
             importFromClipBoard<T>(
               context,
               title: title,
@@ -472,7 +440,7 @@ Future<void> showImportExportDialog<T>(
             style: style,
           ),
           onPressed: () {
-            Get.back();
+            dismissRoute(context);
             importFromLocalFile<T>(onImport: onImport);
           },
         ),

@@ -1,35 +1,40 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/pages/setting/import_preview.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/pages/quick_nav/view.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
+import 'package:pilinarafuture/features/accounts/application/actions.dart';
+import 'package:pilinarafuture/features/accounts/data/records.dart';
+import 'package:pilinarafuture/features/settings/presentation/import_preview.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/quick_nav/view.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/update.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key, this.showAppBar = true});
@@ -43,7 +48,7 @@ class AboutPage extends StatefulWidget {
 class _AboutPageState extends State<AboutPage> {
   final currentVersion =
       '${BuildConfig.versionName}+${BuildConfig.versionCode}';
-  RxString cacheSize = ''.obs;
+  final cacheSize = signal('');
 
   late int _pressCount = 0;
 
@@ -55,7 +60,7 @@ class _AboutPageState extends State<AboutPage> {
 
   @override
   void dispose() {
-    cacheSize.close();
+    cacheSize.dispose();
     super.dispose();
   }
 
@@ -67,16 +72,16 @@ class _AboutPageState extends State<AboutPage> {
     });
   }
 
-  void _showDialog() => showDialog(
+  void _showDialog() => showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       constraints: Style.dialogFixedConstraints,
       content: TextField(
         autofocus: true,
         onSubmitted: (value) {
-          Get.back();
+          dismissRoute(context);
           if (value.isNotEmpty) {
-            PiliScheme.routePushFromUrl(value);
+            nav.links.routeUrl(value);
           }
         },
       ),
@@ -102,7 +107,7 @@ class _AboutPageState extends State<AboutPage> {
           bottom: padding.bottom + 100,
         ),
         children: [
-          GestureDetector(
+          PressTarget(
             onTap: () {
               if (++_pressCount == 5) {
                 _pressCount = 0;
@@ -118,12 +123,12 @@ class _AboutPageState extends State<AboutPage> {
               Assets.logo,
             ),
           ),
-          ListTile(
+          AppListTile(
             onTap: () => showQuickNav(context),
             leading: const Icon(Icons.apps_outlined),
             title: Text(tr('pages.about.view.text_89f51bb8')),
           ),
-          ListTile(
+          AppListTile(
             title: Text(
               Constants.appName,
               textAlign: TextAlign.center,
@@ -145,7 +150,7 @@ class _AboutPageState extends State<AboutPage> {
               ],
             ),
           ),
-          ListTile(
+          AppListTile(
             onTap: () => Update.checkUpdate(false),
             onLongPress: () => Utils.copyText(currentVersion),
             onSecondaryTap: PlatformUtils.isMobile
@@ -155,7 +160,7 @@ class _AboutPageState extends State<AboutPage> {
             leading: const Icon(Icons.commit_outlined),
             trailing: Text(currentVersion, style: subTitleStyle),
           ),
-          ListTile(
+          AppListTile(
             title: Text(
               tr('pages.about.view.text_f79cca92', [
                 DateFormatUtils.format(
@@ -167,7 +172,7 @@ class _AboutPageState extends State<AboutPage> {
               style: const TextStyle(fontSize: 14),
             ),
             leading: const Icon(Icons.info_outline),
-            onTap: () => PageUtils.launchURL(
+            onTap: () => LinkOpener.open(
               '${Constants.sourceCodeUrl}/commit/${BuildConfig.commitHash}',
             ),
             onLongPress: () => Utils.copyText(BuildConfig.commitHash),
@@ -180,34 +185,33 @@ class _AboutPageState extends State<AboutPage> {
             height: 30,
             color: theme.colorScheme.outlineVariant,
           ),
-          ListTile(
-            onTap: () => PageUtils.launchURL(Constants.sourceCodeUrl),
+          AppListTile(
+            onTap: () => LinkOpener.open(Constants.sourceCodeUrl),
             leading: const Icon(Icons.code),
             title: Text(tr('pages.about.view.text_bc47da66')),
             subtitle: Text(Constants.sourceCodeUrl, style: subTitleStyle),
           ),
-          ListTile(
-            onTap: () => PageUtils.launchURL(Constants.upstreamCodeUrl),
+          AppListTile(
+            onTap: () => LinkOpener.open(Constants.upstreamCodeUrl),
             leading: const Icon(Icons.code),
             title: Text(tr('pages.about.view.text_c600ca36')),
             subtitle: Text(Constants.upstreamCodeUrl, style: subTitleStyle),
           ),
           if (PlatformUtils.isAndroid)
-            ListTile(
+            AppListTile(
               onTap: PiliAndroidHelper.openLinkVerifySettings,
               leading: const Icon(MdiIcons.linkBoxOutline),
               title: Text(tr('pages.about.view.text_84c6f3b6')),
               trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
             ),
-          ListTile(
-            onTap: () =>
-                PageUtils.launchURL('${Constants.sourceCodeUrl}/issues'),
+          AppListTile(
+            onTap: () => LinkOpener.open('${Constants.sourceCodeUrl}/issues'),
             leading: const Icon(Icons.feedback_outlined),
             title: Text(tr('pages.about.view.text_55a2ce13')),
             trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
           ),
-          ListTile(
-            onTap: () => nav.open(RouteId.logs),
+          AppListTile(
+            onTap: () => nav.open<void>(RouteId.logs),
             onLongPress: LoggerUtils.clearLogs,
             onSecondaryTap: PlatformUtils.isMobile
                 ? null
@@ -220,7 +224,7 @@ class _AboutPageState extends State<AboutPage> {
             ),
             trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
           ),
-          ListTile(
+          AppListTile(
             onTap: () {
               if (cacheSize.value.isNotEmpty) {
                 showConfirmDialog(
@@ -228,7 +232,7 @@ class _AboutPageState extends State<AboutPage> {
                   title: Text(tr('pages.about.view.text_f56c6c82')),
                   content: Text(tr('pages.about.view.text_530526a1')),
                   onConfirm: () async {
-                    SmartDialog.showLoading(
+                    SmartDialog.showLoading<void>(
                       msg: tr('pages.about.view.msg_a6853062'),
                     );
                     try {
@@ -239,7 +243,7 @@ class _AboutPageState extends State<AboutPage> {
                     } catch (err) {
                       SmartDialog.showToast(err.toString());
                     } finally {
-                      SmartDialog.dismiss();
+                      SmartDialog.dismiss<void>();
                     }
                     getCacheSize();
                   },
@@ -248,14 +252,14 @@ class _AboutPageState extends State<AboutPage> {
             },
             leading: const Icon(Icons.delete_outline),
             title: Text(tr('pages.about.view.text_9a816c65')),
-            subtitle: Obx(
-              () => Text(
+            subtitle: SignalBuilder(
+              builder: (_) => Text(
                 tr('pages.about.view.text_e85f5b47', [cacheSize.value]),
                 style: subTitleStyle,
               ),
             ),
           ),
-          ListTile(
+          AppListTile(
             title: Text(tr('pages.about.view.text_cd19645c')),
             leading: const Icon(Icons.import_export_outlined),
             onTap: () => showImportExportDialog<Map<String, dynamic>>(
@@ -263,11 +267,11 @@ class _AboutPageState extends State<AboutPage> {
               title: tr('pages.about.view.title_80a7b4e2'),
               localFileName: () => 'account',
               onExport: () =>
-                  Utils.jsonEncoder.convert(Accounts.account.toMap()),
-              onImport: Accounts.importJsonAccount,
+                  Utils.jsonEncoder.convert(accountRecords.snapshot()),
+              onImport: accountActions.importJsonAccount,
             ),
           ),
-          ListTile(
+          AppListTile(
             title: Text(tr('pages.about.view.text_7e901a78')),
             dense: false,
             leading: const Icon(Icons.import_export_outlined),
@@ -275,28 +279,28 @@ class _AboutPageState extends State<AboutPage> {
               context,
               title: tr('pages.about.view.title_df3d58c7'),
               localFileName: () => 'setting_${DeviceUtils.platformName}',
-              onExport: GStorage.exportAllSettings,
+              onExport: appStorage.exportAllSettings,
               onImport: (map) => previewSettingsImport(context, map),
             ),
           ),
-          ListTile(
+          AppListTile(
             title: Text(tr('pages.about.view.text_63f99739')),
             leading: const Icon(Icons.file_download_outlined),
             onTap: () => exportToLocalFile(
-              onExport: GStorage.exportPiliPlusSettings,
+              onExport: appStorage.exportPiliPlusSettings,
               localFileName: () => 'piliplus_settings',
             ),
           ),
-          ListTile(
+          AppListTile(
             title: Text(tr('pages.about.view.text_6152152b')),
             dense: false,
             leading: const Icon(Icons.archive_outlined),
             onTap: () => showDataImportExportDialog(context),
           ),
-          ListTile(
+          AppListTile(
             title: Text(tr('pages.about.view.text_ff69241c')),
             leading: const Icon(Icons.settings_backup_restore_outlined),
-            onTap: () => showDialog(
+            onTap: () => showAppDialog<void>(
               context: context,
               builder: (context) {
                 return SimpleDialog(
@@ -305,7 +309,7 @@ class _AboutPageState extends State<AboutPage> {
                   children: [
                     DialogOption(
                       onPressed: () async {
-                        Get.back();
+                        dismissRoute(context);
                         await prefs.clearAll();
                         SmartDialog.showToast(
                           tr('pages.about.view.showtoast_37193e97'),
@@ -318,8 +322,9 @@ class _AboutPageState extends State<AboutPage> {
                     ),
                     DialogOption(
                       onPressed: () async {
-                        Get.back();
-                        await GStorage.clear();
+                        dismissRoute(context);
+                        await accountActions.clear();
+                        await appStorage.clearData();
                         SmartDialog.showToast(
                           tr('pages.about.view.showtoast_37193e97'),
                         );

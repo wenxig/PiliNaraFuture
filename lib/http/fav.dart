@@ -1,7 +1,13 @@
+import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/domain/folder.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/folder_page.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
@@ -12,42 +18,33 @@ import 'package:pilinarafuture/models_new/fav/fav_pgc/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_topic/data.dart';
 import 'package:pilinarafuture/models_new/space/space_cheese/data.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/data.dart';
+import 'package:pilinarafuture/models_new/sub/sub/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:dio/dio.dart';
 
 abstract final class FavHttp {
   static Future<LoadingState<void>> favFavFolder(Object mediaId) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.favFavFolder,
       data: {
         'media_id': mediaId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> unfavFavFolder(Object mediaId) async {
-    final res = await Request().post(
-      Api.unfavFavFolder,
+    final res = await biliHttp.post(
+      Api.unfavFolder,
       data: {
         'media_id': mediaId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<FavDetailData>> userFavFolderDetail({
@@ -59,7 +56,7 @@ abstract final class FavHttp {
     int type = 0,
     bool pageDesc = false,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.favResourceList,
       queryParameters: {
         'media_id': mediaId,
@@ -72,13 +69,12 @@ abstract final class FavHttp {
         'platform': 'web',
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        FavDetailData.fromJson(res.data['data'], pageDesc: pageDesc),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => FavDetailData.fromJson(
+        body['data'] as Map<String, dynamic>,
+        pageDesc: pageDesc,
+      ),
+    );
   }
 
   // 取消订阅
@@ -86,29 +82,17 @@ abstract final class FavHttp {
     required int id,
     required int type,
   }) async {
-    final res = type == 11
-        ? await Request().post(
-            Api.unfavFolder,
-            data: {
-              'media_id': id,
-              'csrf': Accounts.main.csrf,
-            },
-            options: Options(contentType: Headers.formUrlEncodedContentType),
-          )
-        : await Request().post(
-            Api.unfavSeason,
-            data: {
-              'platform': 'web',
-              'season_id': id,
-              'csrf': Accounts.main.csrf,
-            },
-            options: Options(contentType: Headers.formUrlEncodedContentType),
-          );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    if (type == 11) return unfavFavFolder(id);
+    final res = await biliHttp.post(
+      Api.unfavSeason,
+      data: {
+        'platform': 'web',
+        'season_id': id,
+        'csrf': activeAccounts.main.csrf,
+      },
+      options: Options(contentType: Headers.formUrlEncodedContentType),
+    );
+    return res.acknowledge();
   }
 
   static Future<LoadingState<SubDetailData>> favSeasonList({
@@ -117,7 +101,7 @@ abstract final class FavHttp {
     required int ps,
     bool pageDesc = false,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.favSeasonList,
       queryParameters: {
         'season_id': id,
@@ -125,20 +109,19 @@ abstract final class FavHttp {
         'pn': pn,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        SubDetailData.fromJson(res.data['data'], pageDesc: pageDesc),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => SubDetailData.fromJson(
+        body['data'] as Map<String, dynamic>,
+        pageDesc: pageDesc,
+      ),
+    );
   }
 
   static Future<LoadingState<SpaceCheeseData>> favPugv({
     required int mid,
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.favPugv,
       queryParameters: {
         'mid': mid,
@@ -147,49 +130,37 @@ abstract final class FavHttp {
         'web_location': 333.1387,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceCheeseData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(SpaceCheeseData.fromJson);
   }
 
   static Future<LoadingState<void>> addFavPugv(Object seasonId) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.addFavPugv,
       data: {
         'season_id': seasonId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> delFavPugv(Object seasonId) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.delFavPugv,
       data: {
         'season_id': seasonId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<FavTopicData>> favTopic({
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.favTopicList,
       queryParameters: {
         'page_size': 24,
@@ -197,185 +168,146 @@ abstract final class FavHttp {
         'web_location': 333.1387,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FavTopicData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FavTopicData.fromJson);
   }
 
-  static Future<LoadingState<void>> addFavTopic(Object topicId) async {
-    final res = await Request().post(
-      Api.addFavTopic,
-      data: {
-        'topic_id': topicId,
-        'csrf': Accounts.main.csrf,
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
-  }
+  static Future<LoadingState<void>> addFavTopic(Object topicId) =>
+      _changeTopic(topicId, true);
 
-  static Future<LoadingState<void>> delFavTopic(Object topicId) async {
-    final res = await Request().post(
-      Api.delFavTopic,
-      data: {
-        'topic_id': topicId,
-        'csrf': Accounts.main.csrf,
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+  static Future<LoadingState<void>> delFavTopic(Object topicId) =>
+      _changeTopic(topicId, false);
+
+  static Future<LoadingState<void>> _changeTopic(
+    Object topicId,
+    bool add,
+  ) async {
+    final actor = activeAccounts.main;
+    final res = await biliHttp.post(
+      add ? Api.addFavTopic : Api.delFavTopic,
+      data: {'topic_id': topicId, 'csrf': actor.csrf},
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        extra: {'account': actor},
+      ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> likeTopic(
     Object topicId,
     bool isLike,
   ) async {
-    final res = await Request().post(
+    final actor = activeAccounts.main;
+    final res = await biliHttp.post(
       Api.likeTopic,
       data: {
         'action': isLike ? 'cancel_like' : 'like',
-        'up_mid': Accounts.main.mid,
+        'up_mid': actor.mid,
         'topic_id': topicId,
-        'csrf': Accounts.main.csrf,
+        'csrf': actor.csrf,
         'business': 'topic',
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        extra: {'account': actor},
+      ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<FavArticleData>> favArticle({
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.favArticle,
       queryParameters: {
         'page_size': 20,
         'page': page,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FavArticleData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FavArticleData.fromJson);
   }
 
   static Future<LoadingState<void>> addFavArticle({
     required Object id,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.addFavArticle,
       data: {
         'id': id,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> delFavArticle({
     required Object id,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.delFavArticle,
       data: {
         'id': id,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
+
+  static List<FavNoteItemModel>? _notes(Map<String, dynamic> body) =>
+      (body['data']?['list'] as List?)
+          ?.map((e) => FavNoteItemModel.fromJson(e as Map<String, dynamic>))
+          .toList();
 
   static Future<LoadingState<List<FavNoteItemModel>?>> userNoteList({
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.userNoteList,
       queryParameters: {
         'pn': page,
         'ps': 10,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
     );
-    if (res.data['code'] == 0) {
-      List<FavNoteItemModel>? list = (res.data['data']?['list'] as List?)
-          ?.map((e) => FavNoteItemModel.fromJson(e))
-          .toList();
-      return Success(list);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(_notes);
   }
 
   static Future<LoadingState<List<FavNoteItemModel>?>> noteList({
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.noteList,
       queryParameters: {
         'pn': page,
         'ps': 10,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
     );
-    if (res.data['code'] == 0) {
-      List<FavNoteItemModel>? list = (res.data['data']?['list'] as List?)
-          ?.map((e) => FavNoteItemModel.fromJson(e))
-          .toList();
-      return Success(list);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(_notes);
   }
 
   static Future<LoadingState<void>> delNote({
     required bool isPublish,
     required String noteIds,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       isPublish ? Api.delPublishNote : Api.delNote,
       data: {
         isPublish ? 'cvids' : 'note_ids': noteIds,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<FavPgcData>> favPgc({
@@ -384,63 +316,61 @@ abstract final class FavHttp {
     int? followStatus,
     Object? mid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.favPgc,
       queryParameters: {
-        'vmid': mid ?? Accounts.main.mid,
+        'vmid': mid ?? activeAccounts.main.mid,
         'type': type,
         'follow_status': ?followStatus,
         'pn': pn,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FavPgcData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FavPgcData.fromJson);
   }
 
   // 收藏夹
+  // 我的订阅
+  static Future<LoadingState<SubData>> userSubFolder({
+    required int mid,
+    required int pn,
+    required int ps,
+  }) => readFolderPage(
+    source: FolderSource.collected,
+    mid: mid,
+    page: pn,
+    size: ps,
+    decode: SubData.fromJson,
+  );
+
   static Future<LoadingState<FavFolderData>> userfavFolder({
     required int pn,
     required int ps,
     required dynamic mid,
-  }) async {
-    final res = await Request().get(
-      Api.userFavFolder,
-      queryParameters: {
-        'pn': pn,
-        'ps': ps,
-        'up_mid': mid,
-      },
-    );
-    if (res.data['code'] == 0) {
-      return Success(FavFolderData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message'] ?? '账号未登录');
-    }
-  }
+  }) => readFolderPage(
+    source: FolderSource.created,
+    mid: mid,
+    page: pn,
+    size: ps,
+    decode: FavFolderData.fromJson,
+    fallback: '账号未登录',
+  );
 
   static Future<LoadingState<void>> sortFavFolder({
     required String sort,
   }) async {
     Map<String, dynamic> data = {
       'sort': sort,
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
     };
     AppSign.appSign(data);
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.sortFavFolder,
       data: data,
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> sortFav({
@@ -450,63 +380,51 @@ abstract final class FavHttp {
     Map<String, dynamic> data = {
       'media_id': mediaId,
       'sort': sort,
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
     };
     AppSign.appSign(data);
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.sortFav,
       data: data,
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> cleanFav({
     required Object mediaId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.cleanFav,
       data: {
         'media_id': mediaId,
         'platform': 'web',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> deleteFolder({
     required String mediaIds,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.deleteFolder,
       data: {
         'media_ids': mediaIds,
         'platform': 'web',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<FavFolderInfo>> addOrEditFolder({
@@ -517,67 +435,56 @@ abstract final class FavHttp {
     required String cover,
     required String intro,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       isAdd ? Api.addFolder : Api.editFolder,
       data: {
         'title': title,
         'intro': intro,
         'privacy': privacy,
         'cover': cover.isNotEmpty ? Uri.encodeFull(cover) : cover,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'media_id': ?mediaId,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(FavFolderInfo.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FavFolderInfo.fromJson);
   }
 
   static Future<LoadingState<FavFolderInfo>> favFolderInfo({
     required Object mediaId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.favFolderInfo,
       queryParameters: {
         'media_id': mediaId,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FavFolderInfo.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FavFolderInfo.fromJson);
   }
 
   static Future<LoadingState<void>> seasonFav({
     required bool isFav,
     required dynamic seasonId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       isFav ? Api.unfavSeason : Api.favSeason,
       data: {
         'platform': 'web',
         'season_id': seasonId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<List<SpaceFavData>?>> spaceFav({
     required int mid,
+    CancelToken? token,
   }) async {
     final params = {
       'build': 8430300,
@@ -590,35 +497,33 @@ abstract final class FavHttp {
       'statistics': Constants.statisticsApp,
       'up_mid': mid,
     };
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.spaceFav,
       queryParameters: params,
+      cancelToken: token,
       options: Options(
+        extra: {'account': activeAccounts.main},
         headers: {
           'bili-http-engine': 'cronet',
           'user-agent': Constants.userAgentApp,
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data'] as List?)
-            ?.map((e) => SpaceFavData.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data'] as List?)
+          ?.map((e) => SpaceFavData.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
   }
 
   static Future<LoadingState<void>> communityAction({
     required Object opusId,
     required Object action,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.communityAction,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       data: {
         "entity": {
@@ -628,11 +533,7 @@ abstract final class FavHttp {
         "action": action, // 3 fav, 4 unfav
       },
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // （取消）收藏
@@ -641,21 +542,17 @@ abstract final class FavHttp {
     String? addIds,
     String? delIds,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.favVideo,
       data: {
         'resources': resources,
         'add_media_ids': addIds ?? '',
         'del_media_ids': delIds ?? '',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // （取消）收藏
@@ -663,20 +560,16 @@ abstract final class FavHttp {
     required Object rid,
     required Object type,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.unfavAll,
       data: {
         'rid': rid,
         'type': type,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> copyOrMoveFav({
@@ -687,7 +580,7 @@ abstract final class FavHttp {
     dynamic mid,
     required String resources,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       isFav
           ? isCopy
                 ? Api.copyFav
@@ -701,27 +594,19 @@ abstract final class FavHttp {
         'mid': ?mid,
         'resources': resources,
         'platform': 'web',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<FavFolderData>> allFavFolders(Object mid) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.favFolder,
       queryParameters: {'up_mid': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(FavFolderData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FavFolderData.fromJson);
   }
 
   // 查看视频被收藏在哪个文件夹
@@ -730,7 +615,7 @@ abstract final class FavHttp {
     dynamic rid,
     dynamic type,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.favFolder,
       queryParameters: {
         'up_mid': mid,
@@ -738,10 +623,6 @@ abstract final class FavHttp {
         'type': ?type,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FavFolderData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FavFolderData.fromJson);
   }
 }

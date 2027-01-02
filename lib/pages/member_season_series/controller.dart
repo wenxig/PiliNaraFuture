@@ -1,18 +1,17 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/space/space_season_series/item.dart';
 import 'package:pilinarafuture/models_new/space/space_season_series/season.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
-class SeasonSeriesController
-    extends CommonListController<SpaceSsData, SpaceSsModel> {
+class SeasonSeriesController extends ListPageModel<SpaceSsData, SpaceSsModel> {
   SeasonSeriesController(this.mid);
   final int mid;
   int? count;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

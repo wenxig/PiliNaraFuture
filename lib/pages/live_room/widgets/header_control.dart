@@ -1,32 +1,31 @@
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/marquee.dart';
-import 'package:pilinarafuture/pages/live_room/controller.dart';
-import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
-    show showPlayerVolumeDialog;
-import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
-import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart'
-    show shutdownTimerService;
-import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/ios/pip_helper.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
+import 'package:pilinarafuture/common/widgets/marquee.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/sheet_grip.dart';
+import 'package:pilinarafuture/features/player/presentation/control_button.dart';
+import 'package:pilinarafuture/features/player/presentation/header_status.dart';
+import 'package:pilinarafuture/features/player/presentation/player_info.dart';
+import 'package:pilinarafuture/features/player/presentation/settings_sheet.dart';
+import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
+import 'package:pilinarafuture/features/player/presentation/volume_setting.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/live_room/controller.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/platform/ios_pip.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
 
 class LiveHeaderControl extends StatefulWidget {
   const LiveHeaderControl({
@@ -35,7 +34,6 @@ class LiveHeaderControl extends StatefulWidget {
     required this.upName,
     required this.plPlayerController,
     required this.onSendDanmaku,
-    required this.onPlayAudio,
     required this.isPortrait,
     required this.liveController,
     required this.onlineWidget,
@@ -45,7 +43,6 @@ class LiveHeaderControl extends StatefulWidget {
   final String? upName;
   final PlPlayerController plPlayerController;
   final VoidCallback onSendDanmaku;
-  final VoidCallback onPlayAudio;
   final bool isPortrait;
   final LiveRoomController liveController;
   final Widget onlineWidget;
@@ -71,15 +68,14 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
   @override
   Widget build(BuildContext context) {
     final isFullScreen = this.isFullScreen;
-    showCurrTimeIfNeeded(isFullScreen);
     final liveController = widget.liveController;
     final showCastButton =
         PlatformUtils.isDesktop ||
         !(MediaQuery.orientationOf(context) == Orientation.portrait);
     Widget child;
-    child = Obx(
+    child = SignalBuilder(
       key: titleKey,
-      () => MarqueeText(
+      builder: (_) => MarqueeText(
         liveController.title.value,
         spacing: 30,
         velocity: 30,
@@ -119,7 +115,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
       child: Row(
         children: [
           if (isFullScreen || plPlayerController.isDesktopPip)
-            ComBtn(
+            PlayerControlButton(
               height: btnHeight,
               tooltip: tr(
                 'pages.live_room.widgets.header_control.tooltip_572cf45b',
@@ -137,23 +133,32 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
           ...?timeBatteryWidgets,
           const SizedBox(width: 10),
           if (PlatformUtils.isDesktop && !plPlayerController.isDesktopPip)
-            Obx(() {
-              final isAlwaysOnTop = plPlayerController.isAlwaysOnTop.value;
-              return ComBtn(
-                height: btnHeight,
-                tooltip: isAlwaysOnTop ? tr('action.unpin') : tr('action.pin'),
-                icon: isAlwaysOnTop
-                    ? const Icon(size: 18, Icons.push_pin, color: Colors.white)
-                    : const Icon(
-                        size: 18,
-                        Icons.push_pin_outlined,
-                        color: Colors.white,
-                      ),
-                onTap: () => plPlayerController.setAlwaysOnTop(!isAlwaysOnTop),
-              );
-            }),
+            SignalBuilder(
+              builder: (_) {
+                final isAlwaysOnTop = plPlayerController.isAlwaysOnTop.value;
+                return PlayerControlButton(
+                  height: btnHeight,
+                  tooltip: isAlwaysOnTop
+                      ? tr('action.unpin')
+                      : tr('action.pin'),
+                  icon: isAlwaysOnTop
+                      ? const Icon(
+                          size: 18,
+                          Icons.push_pin,
+                          color: Colors.white,
+                        )
+                      : const Icon(
+                          size: 18,
+                          Icons.push_pin_outlined,
+                          color: Colors.white,
+                        ),
+                  onTap: () =>
+                      plPlayerController.setAlwaysOnTop(!isAlwaysOnTop),
+                );
+              },
+            ),
           if (isFullScreen || PlatformUtils.isDesktop)
-            ComBtn(
+            PlayerControlButton(
               height: btnHeight,
               tooltip: tr(
                 'pages.live_room.widgets.header_control.tooltip_cc6c505f',
@@ -168,7 +173,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
           if ((PlatformUtils.isAndroid && PiliAndroidHelper.isPipAvailable) ||
               (PlatformUtils.isIOS && IOSPipHelper.isAvailable) ||
               (PlatformUtils.isDesktop && !isFullScreen))
-            ComBtn(
+            PlayerControlButton(
               height: btnHeight,
               tooltip: tr(
                 'pages.live_room.widgets.header_control.tooltip_850875a7',
@@ -187,7 +192,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               ),
             ),
           if (showCastButton)
-            ComBtn(
+            PlayerControlButton(
               height: 30,
               tooltip: tr(
                 'pages.live_room.widgets.header_control.tooltip_f842e7a3',
@@ -195,20 +200,14 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               onTap: liveController.onCast,
               icon: const Icon(size: 18, Icons.cast, color: Colors.white),
             ),
-          Obx(
-            () => ComBtn(
+          SignalBuilder(
+            builder: (_) => PlayerControlButton(
               height: btnHeight,
               tooltip: tr(
                 'pages.live_room.widgets.header_control.tooltip_466c1c53',
               ),
-              onTap: () {
-                plPlayerController.onlyPlayAudio.toggle();
-                plPlayerController.markManualOnlyPlayAudio(
-                  plPlayerController.onlyPlayAudio.value,
-                );
-                widget.onPlayAudio();
-              },
-              icon: plPlayerController.onlyPlayAudio.value
+              onTap: plPlayerController.backgroundAudio.toggleManual,
+              icon: plPlayerController.backgroundAudio.audioOnly.value
                   ? const Icon(
                       size: 18,
                       MdiIcons.musicCircle,
@@ -222,45 +221,43 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
             ),
           ),
           if (PlatformUtils.isMobile)
-            Obx(() {
-              final continuePlayInBackground =
-                  plPlayerController.continuePlayInBackground.value;
-              return ComBtn(
-                height: btnHeight,
-                tooltip: tr(
-                  'pages.live_room.widgets.header_control.tooltip_0d873e55',
-                  [
-                    continuePlayInBackground
-                        ? tr(
-                            'pages.live_room.widgets.header_control.argument_3fd47edc',
-                          )
-                        : '',
-                  ],
-                ),
-                onTap: plPlayerController.setContinuePlayInBackground,
-                icon: continuePlayInBackground
-                    ? const Icon(
-                        size: 18,
-                        Icons.play_circle,
-                        color: Colors.white,
-                      )
-                    : const Icon(
-                        size: 18,
-                        Icons.play_circle_outline,
-                        color: Colors.white,
-                      ),
-              );
-            }),
-          ComBtn(
+            SignalBuilder(
+              builder: (_) {
+                final continuePlayInBackground =
+                    plPlayerController.continuePlayInBackground.value;
+                return PlayerControlButton(
+                  height: btnHeight,
+                  tooltip: tr(
+                    'pages.live_room.widgets.header_control.tooltip_0d873e55',
+                    [
+                      continuePlayInBackground
+                          ? tr(
+                              'pages.live_room.widgets.header_control.argument_3fd47edc',
+                            )
+                          : '',
+                    ],
+                  ),
+                  onTap: plPlayerController.setContinuePlayInBackground,
+                  icon: continuePlayInBackground
+                      ? const Icon(
+                          size: 18,
+                          Icons.play_circle,
+                          color: Colors.white,
+                        )
+                      : const Icon(
+                          size: 18,
+                          Icons.play_circle_outline,
+                          color: Colors.white,
+                        ),
+                );
+              },
+            ),
+          PlayerControlButton(
             height: btnHeight,
             tooltip: tr(
               'pages.live_room.widgets.header_control.tooltip_8e4a4f2e',
             ),
-            onTap: () => shutdownTimerService.showScheduleExitDialog(
-              context,
-              isFullScreen: isFullScreen,
-              isLive: true,
-            ),
+            onTap: () => showPlaybackTimer(context, live: true),
             icon: const Icon(size: 18, Icons.schedule, color: Colors.white),
           ),
           if (plPlayerController.videoPlayerController case final player?)
@@ -273,7 +270,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                 menuItemOuterPadding: EdgeInsets.zero,
                 icon: const Icon(Icons.more_vert, color: Colors.white),
                 itemBuilder: (context) => [
-                  PopupMenuItem(
+                  PopupMenuItem<void>(
                     height: 42,
                     onTap: _showLiveStreamDialog,
                     child: Row(
@@ -290,7 +287,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                     ),
                   ),
                   if (!showCastButton)
-                    PopupMenuItem(
+                    PopupMenuItem<void>(
                       height: 42,
                       onTap: liveController.onCast,
                       child: Row(
@@ -310,7 +307,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                   // 桌面小窗形态下不能 pop 本页，不提供入口
                   if (!plPlayerController.isDesktopPip &&
                       !plPlayerController.isPipMode)
-                    PopupMenuItem(
+                    PopupMenuItem<void>(
                       height: 42,
                       onTap: () => liveController.onRequestInAppPip?.call(),
                       child: Row(
@@ -329,7 +326,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                         ],
                       ),
                     ),
-                  PopupMenuItem(
+                  PopupMenuItem<void>(
                     height: 42,
                     child: Row(
                       spacing: 8,
@@ -343,12 +340,12 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                         ),
                       ],
                     ),
-                    onTap: () => HeaderControlState.showPlayerInfo(
+                    onTap: () => showPlayerInfo(
                       context,
                       player: player,
                     ),
                   ),
-                  PopupMenuItem(
+                  PopupMenuItem<void>(
                     height: 42,
                     onTap: showLoudnessBalanceSheet,
                     child: Row(
@@ -364,8 +361,8 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                       ],
                     ),
                   ),
-                  if (!plPlayerController.onlyPlayAudio.value)
-                    PopupMenuItem(
+                  if (!plPlayerController.backgroundAudio.audioOnly.value)
+                    PopupMenuItem<void>(
                       height: 42,
                       onTap: showVideoPictureParameters,
                       child: Row(
@@ -382,34 +379,19 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                       ),
                     ),
                   if (PlatformUtils.isMobile)
-                    PopupMenuItem(
+                    PopupMenuItem<void>(
                       height: 42,
-                      child: Row(
+                      child: const Row(
                         spacing: 8,
                         children: [
-                          const Icon(Icons.volume_up, size: 20),
-                          Text(
-                            Pref.enableAppVolume
-                                ? tr(
-                                    'pages.live_room.widgets.header_control.text_38a1a702',
-                                  )
-                                : tr(
-                                    'pages.live_room.widgets.header_control.text_82739fb1',
-                                    [Pref.playerVolume.toStringAsFixed(0)],
-                                  ),
-                            style: const TextStyle(fontSize: 14),
-                          ),
+                          Icon(Icons.volume_up, size: 20),
+                          Flexible(child: PlayerVolumeLabel()),
                         ],
                       ),
                       onTap: () => showPlayerVolumeDialog(
                         context,
-                        () {},
-                        onChanged: (v) => plPlayerController.setVolumeCapped(
-                          player,
-                          v / 100,
-                          reapplyFilters:
-                              plPlayerController.applyAudioNormalization,
-                        ),
+                        onChanged: (v) =>
+                            plPlayerController.sound.setVolume(v / 100),
                       ),
                     ),
                 ],
@@ -422,13 +404,14 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
 
   void _showLiveStreamDialog() {
     final controller = widget.liveController;
-    if (controller.stream == null) {
+    final snapshot = controller.sources;
+    if (snapshot == null) {
       SmartDialog.showToast(
         tr('pages.live_room.widgets.header_control.showtoast_0f2559d7'),
       );
       return;
     }
-    showModalBottomSheet(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -455,31 +438,15 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
             final currStyle = TextStyle(fontSize: 14, color: secondary);
             return Column(
               children: [
-                InkWell(
-                  onTap: Get.back,
-                  borderRadius: Style.bottomSheetRadius,
-                  child: SizedBox(
-                    height: 35,
-                    child: Center(
-                      child: Container(
-                        width: 32,
-                        height: 3,
-                        decoration: BoxDecoration(
-                          color: colorScheme.outline,
-                          borderRadius: const .all(.circular(1.5)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                const SheetGrip(),
                 Expanded(
                   child: ListView(
                     controller: scrollController,
                     padding: .only(
                       bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
                     ),
-                    children: controller.stream!.mapIndexed((si, stream) {
-                      final isCurrStream = si == controller.streamIndex;
+                    children: snapshot.streams.mapIndexed((si, stream) {
+                      final isCurrStream = si == snapshot.path.stream;
                       final streamColor = isCurrStream
                           ? secondary
                           : onSurfaceVariant;
@@ -495,7 +462,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                         ),
                         children: stream.format.mapIndexed((fi, format) {
                           final isCurrFormat =
-                              isCurrStream && fi == controller.formatIndex;
+                              isCurrStream && fi == snapshot.path.format;
                           final formatColor = isCurrFormat
                               ? secondary
                               : onSurfaceVariant;
@@ -511,7 +478,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                             ),
                             children: format.codec.mapIndexed((ci, codec) {
                               final isCurrCodec =
-                                  isCurrFormat && ci == controller.codecIndex;
+                                  isCurrFormat && ci == snapshot.path.codec;
                               final codecColor = isCurrCodec
                                   ? secondary
                                   : onSurfaceVariant;
@@ -527,8 +494,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                                 ),
                                 children: codec.urlInfo.mapIndexed((ui, url) {
                                   final isCurrUrl =
-                                      isCurrCodec &&
-                                      ui == controller.liveUrlIndex;
+                                      isCurrCodec && ui == snapshot.path.node;
                                   return ListTile(
                                     dense: true,
                                     title: Text(
@@ -544,20 +510,13 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                                     onTap: isCurrUrl
                                         ? null
                                         : () {
-                                            Get.back();
-                                            controller.initLiveUrl(
-                                              streamIndex: si,
-                                              formatIndex: fi,
-                                              codecIndex: ci,
-                                              liveUrlIndex: ui,
-                                            );
-                                            prefs.write(
-                                              K.liveStream.to([
-                                                stream.protocolName!,
-                                                format.formatName!,
-                                                codec.codecName!,
-                                              ]),
-                                            );
+                                            dismissRoute(context);
+                                            controller.selectStream(snapshot, (
+                                              stream: si,
+                                              format: fi,
+                                              codec: ci,
+                                              node: ui,
+                                            ));
                                           },
                                   );
                                 }).toList(),

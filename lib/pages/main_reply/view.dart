@@ -1,33 +1,37 @@
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
-import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/presentation/card.dart';
+import 'package:pilinarafuture/features/replies/presentation/filtered_replies.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
+import 'package:pilinarafuture/pages/reply/footer.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/main-reply/input.dart';
+import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MainReplyPage extends StatefulWidget {
-  const MainReplyPage({super.key});
+  final ReplySubject input;
+
+  const MainReplyPage({required this.input, super.key});
 
   @override
   State<MainReplyPage> createState() => _MainReplyPageState();
@@ -35,11 +39,10 @@ class MainReplyPage extends StatefulWidget {
   static void toMainReplyPage({
     required int oid,
     required int replyType,
-    String? heroTag,
+    ReplyPlayback? playback,
   }) {
-    nav.open(
-      RouteId.mainReply,
-      arguments: {'oid': oid, 'replyType': replyType, 'heroTag': heroTag},
+    nav.push(
+      mainReplyTarget((oid: oid, replyType: replyType, playback: playback)),
     );
   }
 }
@@ -49,12 +52,10 @@ class _MainReplyPageState extends State<MainReplyPage>
         SingleTickerProviderStateMixin,
         BaseFabMixin,
         FabMixin,
-        ReplyFooterMixin<MainReplyPage, MainListReply> {
+        ReplyFooterMixin<MainReplyPage, MainListReply>,
+        ModelOwner {
   @override
-  final MainReplyController controller = Get.put(
-    MainReplyController(),
-    tag: Utils.generateRandomString(8),
-  );
+  late final controller = own(MainReplyController(widget.input));
 
   @override
   late ColorScheme colorScheme;
@@ -70,7 +71,7 @@ class _MainReplyPageState extends State<MainReplyPage>
     return SimpleScaffold(
       appBar: AppBar(title: Text(tr('pages.main_reply.view.text_07f73642'))),
       body: fabAnimWrapper(
-        child: refreshIndicator(
+        child: AppRefresh(
           onRefresh: controller.onRefresh,
           child: Padding(
             padding: EdgeInsets.only(left: padding.left, right: padding.right),
@@ -78,7 +79,10 @@ class _MainReplyPageState extends State<MainReplyPage>
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 buildReplyHeader(),
-                Obx(() => _buildBody(controller.loadingState.value)),
+                LoadView.sliver(
+                  source: controller.loadingState,
+                  builder: (_, state) => _buildBody(state),
+                ),
               ],
             ),
           ),
@@ -105,6 +109,7 @@ class _MainReplyPageState extends State<MainReplyPage>
                   try {
                     feedBack();
                     controller.onReply(
+                      context,
                       null,
                       oid: controller.oid,
                       replyType: controller.replyType,
@@ -139,26 +144,22 @@ class _MainReplyPageState extends State<MainReplyPage>
                     return buildFooter();
                   }
 
-                  return ReplyItemGrpc(
+                  return ReplyCard(
                     replyItem: response[index],
+                    playback: controller.playback,
                     replyLevel: 1,
-                    replyReply: throttleReplyReply,
-                    onReply: controller.onReply,
-                    onDelete: (item, subIndex) =>
-                        controller.onRemove(index, item, subIndex),
+                    replyReply: replyReply,
+                    onReply: (item) => controller.onReply(context, item),
+                    onDelete: controller.onRemove,
                     upMid: controller.upMid,
-                    onCheckReply: controller.onCheckReply,
-                    onToggleTop: (item) => controller.onToggleTop(
-                      item,
-                      index,
-                      controller.oid,
-                      controller.replyType,
-                    ),
+                    onCheckReply: (item) =>
+                        controller.onCheckReply(Navigator.of(context), item),
+                    onToggleTop: controller.onToggleTop,
                   );
                 },
               )
             : emptyWidget(),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: controller.onReload,
       ),
@@ -174,20 +175,22 @@ class _MainReplyPageState extends State<MainReplyPage>
         child: Row(
           mainAxisAlignment: .spaceBetween,
           children: [
-            Obx(() {
-              final count = controller.count.value;
-              return Text(
-                tr('pages.main_reply.view.text_2a6e3f08', [
-                  count == -1 ? 0 : NumUtils.numFormat(count),
-                ]),
-              );
-            }),
+            SignalBuilder(
+              builder: (_) {
+                final count = controller.count.value;
+                return Text(
+                  tr('pages.main_reply.view.text_2a6e3f08', [
+                    count == -1 ? 0 : NumUtils.numFormat(count),
+                  ]),
+                );
+              },
+            ),
             TextButton.icon(
               style: Style.buttonStyle,
               onPressed: controller.queryBySort,
               icon: Icon(Icons.sort, size: 16, color: secondary),
-              label: Obx(
-                () => Text(
+              label: SignalBuilder(
+                builder: (_) => Text(
                   controller.sortType.value.descShort,
                   style: TextStyle(fontSize: 13, color: secondary),
                 ),
@@ -199,40 +202,19 @@ class _MainReplyPageState extends State<MainReplyPage>
     );
   }
 
-  void throttleReplyReply(ReplyInfo replyItem, int? id) {
-    EasyThrottle.throttle(
-      'replyReply',
-      const Duration(milliseconds: 500),
-      () => replyReply(replyItem, id),
-    );
-  }
-
   void replyReply(ReplyInfo replyItem, int? id) {
-    Get.to(
-      SimpleScaffold(
-        appBar: AppBar(
-          title: Text(tr('pages.main_reply.view.text_f7b44156')),
-          shape: Border(
-            bottom: BorderSide(
-              color: colorScheme.outline.withValues(alpha: 0.1),
-            ),
-          ),
-        ),
-        body: ViewSafeArea(
-          child: VideoReplyReplyPanel(
-            enableSlide: false,
-            id: id == null ? null : Int64(id),
-            oid: replyItem.oid.toInt(),
-            rpid: replyItem.id,
-            isVideoDetail: false,
-            replyType: controller.replyType,
-            firstFloor: replyItem,
-            heroTag: controller.heroTag,
+    controller.openThread(
+      () => nav.push(
+        threadTarget(
+          ThreadInput.from(
+            replyItem,
+            type: controller.replyType,
+            rpId: id == null ? null : Int64(id),
+            playback: controller.playback,
             upMid: controller.upMid,
           ),
-        ).constraintWidth(),
+        ),
       ),
-      routeName: 'dynamicDetail-Copy',
     );
   }
 }

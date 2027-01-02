@@ -1,29 +1,31 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-
-import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/search.dart';
-import 'package:pilinarafuture/models/common/image_preview_type.dart'
-    show SourceModel;
-import 'package:pilinarafuture/models/dynamics/result.dart';
-
-import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/parse_string.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/ballot.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/image_preview_type.dart'
+    show SourceModel;
+import 'package:pilinarafuture/models/dynamics/result.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/parse_string.dart';
 
 // 富文本
 TextSpan? richNode(
   BuildContext context, {
   required ThemeData theme,
+  required TextLinks links,
   required int floor,
   required bool isDetail,
   required bool isSave,
@@ -96,8 +98,7 @@ TextSpan? richNode(
               TextSpan(
                 text: '${spanChildren.isNotEmpty ? ' ' : ''}${i.text}',
                 style: style,
-                recognizer: NoDeadlineTapGestureRecognizer()
-                  ..onTap = () => nav.space(i.rid),
+                recognizer: links.tap()..onTap = () => nav.space(i.rid),
               ),
             );
             break;
@@ -107,7 +108,7 @@ TextSpan? richNode(
               TextSpan(
                 text: i.origText,
                 style: style,
-                recognizer: NoDeadlineTapGestureRecognizer()
+                recognizer: links.tap()
                   ..onTap = () => nav.results(
                     i.origText!.substring(1, i.origText!.length - 1),
                   ),
@@ -133,8 +134,7 @@ TextSpan? richNode(
                   text: i.text,
                   style: style,
                   recognizer: hasLink
-                      ? (NoDeadlineTapGestureRecognizer()
-                          ..onTap = () => PageUtils.handleWebview(i.jumpUrl!))
+                      ? (links.tap()..onTap = () => openLink(i.jumpUrl!))
                       : null,
                 ),
               );
@@ -159,7 +159,7 @@ TextSpan? richNode(
                     [i.text],
                   ),
                   style: style,
-                  recognizer: NoDeadlineTapGestureRecognizer()
+                  recognizer: links.tap()
                     ..onTap = () => showVoteDialog(
                       context,
                       int.parse(i.rid!),
@@ -185,8 +185,8 @@ TextSpan? richNode(
                 TextSpan(
                   text: '${i.origText} ',
                   style: style,
-                  recognizer: NoDeadlineTapGestureRecognizer()
-                    ..onTap = () => nav.open(
+                  recognizer: links.tap()
+                    ..onTap = () => nav.open<void>(
                       RouteId.webview,
                       parameters: {
                         'url':
@@ -214,8 +214,7 @@ TextSpan? richNode(
                   style: style,
                   recognizer: i.jumpUrl == null
                       ? null
-                      : (NoDeadlineTapGestureRecognizer()
-                          ..onTap = () => PageUtils.handleWebview(i.jumpUrl!)),
+                      : (links.tap()..onTap = () => openLink(i.jumpUrl!)),
                 ),
               );
             break;
@@ -236,15 +235,17 @@ TextSpan? richNode(
                 TextSpan(
                   text: '${i.text} ',
                   style: style,
-                  recognizer: NoDeadlineTapGestureRecognizer()
+                  recognizer: links.tap()
                     ..onTap = () async {
+                      final current = links.begin();
                       try {
-                        final res = await SearchHttp.ab2cWithDimension(
+                        final res = await resolveVideoPart(
                           bvid: i.rid,
                         );
+                        if (!current()) return;
                         final cid = res?.cid;
                         if (cid != null) {
-                          PageUtils.toVideoPage(
+                          openVideo(
                             bvid: i.rid,
                             cid: cid,
                             dimension: res!.dimension,
@@ -252,7 +253,9 @@ TextSpan? richNode(
                           );
                         }
                       } catch (err) {
-                        SmartDialog.showToast(err.toString());
+                        if (current()) {
+                          SmartDialog.showToast(tr('links.unknown'));
+                        }
                       }
                     },
                 ),
@@ -283,14 +286,17 @@ TextSpan? richNode(
                 TextSpan(
                   text: i.text,
                   style: style,
-                  recognizer: NoDeadlineTapGestureRecognizer()
+                  recognizer: links.tap()
                     ..onTap = () {
+                      final current = links.begin();
                       void onView(List<OpusPicModel> list) {
-                        PageUtils.imageView(
-                          imgList: list
-                              .map((e) => SourceModel(url: e.src!))
-                              .toList(),
-                        );
+                        if (!current()) return;
+                        final images = [
+                          for (final image in list)
+                            if (image.src case final src? when src.isNotEmpty)
+                              SourceModel(url: src),
+                        ];
+                        if (images.isNotEmpty) showGallery(imgList: images);
                       }
 
                       if (i.pics?.isNotEmpty == true) {
@@ -303,6 +309,7 @@ TextSpan? richNode(
                       }
 
                       DynamicsHttp.dynPic(i.rid).then((res) {
+                        if (!current()) return;
                         if (res case Success(:final response)) {
                           if (PlatformUtils.isAndroid) {
                             i.pics = response;
@@ -339,8 +346,7 @@ TextSpan? richNode(
                   style: style,
                   recognizer: i.jumpUrl == null
                       ? null
-                      : (NoDeadlineTapGestureRecognizer()
-                          ..onTap = () => PageUtils.handleWebview(i.jumpUrl!)),
+                      : (links.tap()..onTap = () => openLink(i.jumpUrl!)),
                 ),
               );
             break;
@@ -351,22 +357,21 @@ TextSpan? richNode(
                 style: style,
                 recognizer: i.jumpUrl == null
                     ? null
-                    : (NoDeadlineTapGestureRecognizer()
-                        ..onTap = () => PageUtils.handleWebview(i.jumpUrl!)),
+                    : (links.tap()..onTap = () => openLink(i.jumpUrl!)),
               ),
             );
             break;
         }
       }
-      if (opus?.redirect ?? false) {
+      if (opus?.redirect == true && item.idStr != null) {
         spanChildren.add(
           TextSpan(
             text: '\n${DynamicOpusModel.redirectText}',
             style: style,
-            recognizer: (NoDeadlineTapGestureRecognizer()
-              ..onTap = () => nav.open(
+            recognizer: (links.tap()
+              ..onTap = () => nav.open<void>(
                 RouteId.articlePage,
-                parameters: {'id': item.idStr, 'type': 'opus'},
+                parameters: {'id': item.idStr.toString(), 'type': 'opus'},
               )),
           ),
         );
@@ -377,7 +382,11 @@ TextSpan? richNode(
       );
     }
   } catch (err) {
-    if (kDebugMode) debugPrint('❌rich_node_panel err: $err');
-    return null;
+    if (kDebugMode) {
+      debugPrint('Unable to build rich text (${err.runtimeType})');
+    }
+    final content = item.modules.moduleDynamic;
+    final text = content?.desc?.text ?? content?.major?.opus?.summary?.text;
+    return text == null ? null : TextSpan(text: text);
   }
 }

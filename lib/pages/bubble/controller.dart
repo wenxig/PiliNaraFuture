@@ -1,30 +1,32 @@
+import 'package:material_ui/material_ui.dart'
+    show TabController, TickerProvider;
+
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/bubble/category_list.dart';
 import 'package:pilinarafuture/models_new/bubble/data.dart';
 import 'package:pilinarafuture/models_new/bubble/dyn_list.dart';
 import 'package:pilinarafuture/models_new/bubble/sort_info.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' show TabController;
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
-class BubbleController extends CommonListController<BubbleData, DynList>
-    with GetSingleTickerProviderStateMixin {
-  BubbleController(this.categoryId);
+class BubbleController extends ListPageModel<BubbleData, DynList> {
+  BubbleController(this.tribeId, this.categoryId, this.vsync);
+  final TickerProvider vsync;
   final Object? categoryId;
 
-  late final Object tribeId;
+  final String tribeId;
   int? sortType;
 
-  final Rxn<SortInfo> sortInfo = Rxn<SortInfo>();
+  final Signal<SortInfo?> sortInfo = Signal<SortInfo?>(null);
   TabController? tabController;
-  final RxnString tribeName = RxnString();
-  final Rxn<List<CategoryList>> tabs = Rxn<List<CategoryList>>();
+  final Signal<String?> tribeName = Signal<String?>(null);
+  final Signal<List<CategoryList>?> tabs = Signal<List<CategoryList>?>(null);
 
   @override
-  void onInit() {
-    super.onInit();
-    tribeId = Get.arguments['id'];
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -43,9 +45,9 @@ class BubbleController extends CommonListController<BubbleData, DynList>
         if (tabController == null) {
           if (data.category?.categoryList case final categories?
               when categories.isNotEmpty) {
-            tabController = TabController(
+            tabController = AppTabController(
               length: categories.length,
-              vsync: this,
+              vsync: vsync,
             );
             tabs.value = categories;
           }
@@ -64,10 +66,10 @@ class BubbleController extends CommonListController<BubbleData, DynList>
   );
 
   @override
-  void onClose() {
+  void release() {
     tabController?.dispose();
     tabController = null;
-    super.onClose();
+    super.release();
   }
 
   void onSort(int? sortType) {

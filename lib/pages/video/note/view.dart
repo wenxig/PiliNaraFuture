@@ -1,33 +1,36 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:pilinarafuture/common/widgets/gesture/slide.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_note_list/list.dart';
-import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/note/controller.dart';
 import 'package:pilinarafuture/pages/webview/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class NoteListPage extends CommonSlidePage {
   const NoteListPage({
     super.key,
     super.enableSlide,
-    required this.heroTag,
     required this.oid,
     required this.isStein,
     required this.title,
   });
 
-  final String? heroTag;
   final int oid;
   final bool isStein;
   final String? title;
@@ -37,23 +40,8 @@ class NoteListPage extends CommonSlidePage {
 }
 
 class _NoteListPageState extends State<NoteListPage>
-    with SingleTickerProviderStateMixin, CommonSlideMixin {
-  late final NoteListPageCtr _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = Get.put(
-      NoteListPageCtr(oid: widget.oid),
-      tag: widget.heroTag,
-    );
-  }
-
-  @override
-  void dispose() {
-    Get.delete<NoteListPageCtr>(tag: widget.heroTag);
-    super.dispose();
-  }
+    with CommonSlideMixin, ModelOwner {
+  late final _controller = own(NoteListPageCtr(oid: widget.oid));
 
   @override
   Widget buildPage() {
@@ -74,26 +62,28 @@ class _NoteListPageState extends State<NoteListPage>
                 children: [
                   const SizedBox(width: 16),
                   Expanded(
-                    child: Obx(() {
-                      final count = _controller.count.value;
-                      return Text(
-                        tr('pages.video.note.view.text_769a40f9', [
-                          count == -1 ? '' : '($count)',
-                        ]),
-                        style: const TextStyle(fontSize: 16),
-                      );
-                    }),
+                    child: SignalBuilder(
+                      builder: (_) {
+                        final count = _controller.count.value;
+                        return Text(
+                          tr('pages.video.note.view.text_769a40f9', [
+                            count == -1 ? '' : '($count)',
+                          ]),
+                          style: const TextStyle(fontSize: 16),
+                        );
+                      },
+                    ),
                   ),
                   IconButton(
                     tooltip: tr('pages.video.note.view.tooltip_3fd47edc'),
                     icon: const Icon(Icons.close, size: 20),
-                    onPressed: Get.back,
+                    onPressed: () => dismissRoute(context),
                   ),
                   const SizedBox(width: 2),
                 ],
               ),
             ),
-            Expanded(child: enableSlide ? slideList() : buildList()),
+            Expanded(child: buildList()),
           ],
         ),
       ),
@@ -111,7 +101,7 @@ class _NoteListPageState extends State<NoteListPage>
 
   @override
   Widget buildList() {
-    final child = refreshIndicator(
+    final child = AppRefresh(
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(
         key: _key,
@@ -119,12 +109,15 @@ class _NoteListPageState extends State<NoteListPage>
         slivers: [
           SliverPadding(
             padding: const .only(bottom: 100),
-            sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+            sliver: LoadView.sliver(
+              source: _controller.loadingState,
+              builder: (_, state) => _buildBody(state),
+            ),
           ),
         ],
       ),
     );
-    if (!Accounts.main.isLogin) {
+    if (!activeAccounts.main.isLogin) {
       return child;
     }
     return Column(
@@ -193,7 +186,7 @@ class _NoteListPageState extends State<NoteListPage>
           );
         }
         return HttpError(onReload: _controller.onReload);
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }
@@ -202,7 +195,7 @@ class _NoteListPageState extends State<NoteListPage>
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => nav.open(
+        onTap: () => nav.open<void>(
           RouteId.articlePage,
           parameters: {'id': item.cvid!.toString(), 'type': 'read'},
         ),
@@ -211,7 +204,7 @@ class _NoteListPageState extends State<NoteListPage>
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
+              PressTarget(
                 onTap: () => nav.space(item.author!.mid),
                 child: PendantAvatar(
                   item.author!.face,
@@ -226,7 +219,7 @@ class _NoteListPageState extends State<NoteListPage>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    GestureDetector(
+                    PressTarget(
                       onTap: () => nav.space(item.author!.mid),
                       child: Row(
                         children: [

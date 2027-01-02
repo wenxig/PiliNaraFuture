@@ -1,22 +1,26 @@
 import 'dart:convert';
 
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/login/captcha_config.dart';
-import 'package:pilinarafuture/models_new/login_devices/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:pilinarafuture/utils/login_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:encrypt/encrypt.dart';
+import 'package:pointycastle/asymmetric/api.dart' show RSAPublicKey;
+
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/access.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/data/login_response.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:pilinarafuture/models/login/captcha_config.dart';
+import 'package:pilinarafuture/models_new/login_devices/data.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/app_sign.dart';
 
 abstract final class LoginHttp {
-  static final String deviceId = LoginUtils.genDeviceId();
+  static final String deviceId = ClientIds.genDeviceId();
   static String get _buvid => AnonymousAccount().buvid;
   static final Map<String, String> headers = {
     'buvid': _buvid,
@@ -40,47 +44,45 @@ abstract final class LoginHttp {
       'mobi_app': 'android_hd',
     };
     AppSign.appSign(params);
-    final res = await Request().post(Api.getTVCode, queryParameters: params);
+    final res = await biliHttp.post(Api.getTVCode, queryParameters: params);
 
-    if (res.data['code'] == 0) {
-      try {
-        final Map<String, dynamic> data = res.data['data'];
-        return Success((authCode: data['auth_code'], url: data['url']));
-      } catch (e, s) {
-        return Error('$e\n\n$s');
-      }
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) {
+      final Map<String, dynamic> data = body['data'] as Map<String, dynamic>;
+      return (
+        authCode: data['auth_code'] as String,
+        url: data['url'] as String,
+      );
+    });
   }
 
-  static Future codePoll(String authCode) async {
+  static Future<LoadingState<LoginAccount>> codePoll(String authCode) async {
     final params = {
       'auth_code': authCode,
       'local_id': '0',
     };
     AppSign.appSign(params);
-    final res = await Request().post(Api.qrcodePoll, queryParameters: params);
-    return {
-      'status': res.data['code'] == 0,
-      'code': res.data['code'],
-      'data': res.data['data'],
-      'msg': res.data['message'],
-    };
+    final res = await biliHttp.post(Api.qrcodePoll, queryParameters: params);
+    return res.payload<LoginAccount, Map<String, dynamic>>(
+      (body) => LoginAccount.fromSession(
+        body,
+        body['cookie_info']['cookies'] as List<dynamic>,
+      ),
+    );
   }
 
   // 获取salt与PubKey
-  static Future getWebKey() async {
-    final res = await Request().get(Api.getWebKey);
-    //data: {'disable_rcmd': 0, 'local_id': LoginUtils.generateBuvid()});
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {'status': false, 'data': {}, 'msg': res.data['message']};
-    }
+  static Future<LoadingState<({String key, String hash})>> getWebKey() async {
+    final res = await biliHttp.get(Api.getWebKey);
+    //data: {'disable_rcmd': 0, 'local_id': ClientIds.generateBuvid()});
+    return res.payload<({String key, String hash}), Map<String, dynamic>>(
+      (data) => (
+        key: LoginResponse.text(data['key']),
+        hash: data['hash'] as String? ?? '',
+      ),
+    );
   }
 
-  static Future sendSmsCode({
+  static Future<LoadingState<LoginStep<String>>> sendSmsCode({
     required Object cid,
     required String tel,
     // String? deviceTouristId,
@@ -116,7 +118,7 @@ abstract final class LoginHttp {
     };
     AppSign.appSign(data);
 
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.appSmsCode,
       data: data,
       options: Options(
@@ -125,20 +127,11 @@ abstract final class LoginHttp {
       ),
     );
 
-    if (res.data['code'] == 0 && res.data['data']['recaptcha_url'] == "") {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return LoginResponse.sms(res);
   }
 
   // app端密码登录
-  static Future loginByPwd({
+  static Future<LoadingState<LoginStep<PasswordResult>>> loginByPwd({
     required String username,
     required String password,
     required String key,
@@ -148,7 +141,7 @@ abstract final class LoginHttp {
     String? geeValidate,
     String? recaptchaToken,
   }) async {
-    dynamic publicKey = RSAKeyParser().parse(key);
+    final publicKey = RSAKeyParser().parse(key) as RSAPublicKey;
     String passwordEncrypted = Encrypter(
       RSA(publicKey: publicKey),
     ).encrypt(salt + password).base64;
@@ -168,14 +161,14 @@ abstract final class LoginHttp {
       'dt': Uri.encodeComponent(
         Encrypter(
           RSA(publicKey: publicKey),
-        ).encrypt(Utils.generateRandomString(16)).base64,
+        ).encrypt(ClientIds.nonce(16)).base64,
       ),
       'from_pv': 'main.homepage.avatar-nologin.all.click',
       'from_url': Uri.encodeComponent('bilibili://pegasus/promo'),
       'gee_challenge': ?geeChallenge,
       'gee_seccode': ?geeSeccode,
       'gee_validate': ?geeValidate,
-      'local_id': _buvid, //LoginUtils.generateBuvid(),
+      'local_id': _buvid, //ClientIds.generateBuvid(),
       'mobi_app': 'android_hd',
       'password': passwordEncrypted,
       'permission': 'ALL',
@@ -186,7 +179,7 @@ abstract final class LoginHttp {
       'username': username,
     };
     AppSign.appSign(data);
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.loginByPwdApi,
       data: data,
       options: Options(
@@ -196,31 +189,18 @@ abstract final class LoginHttp {
       ),
     );
 
-    if (res.data['code'] == 0) {
-      return {
-        'status': true,
-        'data': res.data['data'],
-        'msg': res.data['message'],
-      };
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return LoginResponse.password(res);
   }
 
   // app端短信验证码登录
-  static Future loginBySms({
+  static Future<LoadingState<LoginAccount>> loginBySms({
     required String captchaKey,
     required String tel,
     required String code,
     required Object cid,
     required String key,
   }) async {
-    dynamic publicKey = RSAKeyParser().parse(key);
+    final publicKey = RSAKeyParser().parse(key) as RSAPublicKey;
     Map<String, Object> data = {
       'bili_local_id': deviceId,
       'build': '2001100',
@@ -240,7 +220,7 @@ abstract final class LoginHttp {
       'dt': Uri.encodeComponent(
         Encrypter(
           RSA(publicKey: publicKey),
-        ).encrypt(Utils.generateRandomString(16)).base64,
+        ).encrypt(ClientIds.nonce(16)).base64,
       ),
       'from_pv': 'main.my-information.my-login.0.click',
       'from_url': Uri.encodeComponent('bilibili://user_center/mine'),
@@ -252,7 +232,7 @@ abstract final class LoginHttp {
       'tel': tel,
     };
     AppSign.appSign(data);
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.logInByAppSms,
       data: data,
       options: Options(
@@ -262,44 +242,36 @@ abstract final class LoginHttp {
       ),
     );
 
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return res.payload(LoginResponse.account);
   }
 
   // 密码登录时风控验证手机
-  static Future safeCenterGetInfo({
+  static Future<LoadingState<({String? number, bool supported})>>
+  safeCenterGetInfo({
     required String tmpCode,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.safeCenterGetInfo,
       queryParameters: {
         'tmp_code': tmpCode,
       },
     );
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return res
+        .payload<({String? number, bool supported}), Map<String, dynamic>>((
+          data,
+        ) {
+          final details = data['account_info'] as Map;
+          return (
+            number: details['hide_tel'] as String?,
+            supported: details['tel_verify'] as bool,
+          );
+        });
   }
 
   // 检查原生 iOS 验证码配置是否已失效
   static Future<bool> isGeetestConfigUnavailable(String gt) async {
     try {
-      final res = await Request().get<String>(
+      final res = await biliHttp.get(
         'https://api.geetest.com/gettype.php',
         queryParameters: {'gt': gt, 'client_type': 'ios', 'pt': 20},
         options: Options(
@@ -307,7 +279,7 @@ abstract final class LoginHttp {
           extra: {'account': const NoAccount()},
         ),
       );
-      return isMissingCaptchaConfig(res.data ?? '');
+      return isMissingCaptchaConfig(res.data as String? ?? '');
     } catch (_) {
       // Transport failures do not prove the registration is unavailable.
       return false;
@@ -315,23 +287,16 @@ abstract final class LoginHttp {
   }
 
   // 风控验证手机前的极验验证码
-  static Future preCapture() async {
-    final res = await Request().post(Api.preCapture);
+  static Future<LoadingState<LoginCaptcha>> preCapture() async {
+    final res = await biliHttp.post(Api.preCapture);
 
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return res.payload<LoginCaptcha, Map<String, dynamic>>(
+      (data) => parseLoginCaptcha(data) ?? (throw const FormatException()),
+    );
   }
 
   // 风控验证手机：发送短信验证码
-  static Future safeCenterSmsCode({
+  static Future<LoadingState<String>> safeCenterSmsCode({
     String? smsType,
     required String tmpCode,
     String? geeChallenge,
@@ -350,7 +315,7 @@ abstract final class LoginHttp {
       'recaptcha_token': ?recaptchaToken,
     };
     AppSign.appSign(data);
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.safeCenterSmsCode,
       data: data,
       options: Options(
@@ -361,20 +326,13 @@ abstract final class LoginHttp {
       ),
     );
 
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return res.payload<String, Map<String, dynamic>>(
+      (data) => LoginResponse.text(data['captcha_key']),
+    );
   }
 
   // 风控验证手机：提交短信验证码
-  static Future safeCenterSmsVerify({
+  static Future<LoadingState<String>> safeCenterSmsVerify({
     String? type,
     required String code,
     required String tmpCode,
@@ -392,7 +350,7 @@ abstract final class LoginHttp {
       'captcha_key': captchaKey,
     };
     AppSign.appSign(data);
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.safeCenterSmsVerify,
       data: data,
       options: Options(
@@ -403,20 +361,13 @@ abstract final class LoginHttp {
       ),
     );
 
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return res.payload<String, Map<String, dynamic>>(
+      (data) => LoginResponse.text(data['code']),
+    );
   }
 
   // 风控验证手机：用oauthCode换回accessToken
-  static Future oauth2AccessToken({
+  static Future<LoadingState<LoginAccount>> oauth2AccessToken({
     required String code,
   }) async {
     final Map<String, String> data = {
@@ -438,7 +389,7 @@ abstract final class LoginHttp {
       // 'statistics': Constants.statistics,
     };
     AppSign.appSign(data);
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.oauth2AccessToken,
       data: data,
       options: Options(
@@ -447,20 +398,11 @@ abstract final class LoginHttp {
       ),
     );
 
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return res.payload(LoginResponse.account);
   }
 
   static Future<LoadingState<void>> logout(LoginAccount account) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.logout,
       data: {'biliCSRF': account.csrf},
       options: Options(
@@ -468,15 +410,11 @@ abstract final class LoginHttp {
         extra: {'account': account},
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<LoginDevicesData>> loginDevices() async {
-    final account = Accounts.main;
+    final account = activeAccounts.main;
     final params = {
       'local_id': _buvid,
       'buvid': _buvid,
@@ -489,14 +427,10 @@ abstract final class LoginHttp {
       'statistics': Constants.statistics,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.loginDevices,
       queryParameters: params,
     );
-    if (res.data['code'] == 0) {
-      return Success(LoginDevicesData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(LoginDevicesData.fromJson);
   }
 }

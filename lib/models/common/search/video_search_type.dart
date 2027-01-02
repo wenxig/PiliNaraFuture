@@ -1,29 +1,32 @@
+import 'package:pilinarafuture/domain/enum_with_label.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
-enum VideoPubTimeType {
+enum VideoPubTimeType implements EnumWithLabel {
   all('models.videoPubTimeType.all'),
   day('models.videoPubTimeType.day'),
   week('models.videoPubTimeType.week'),
   halfYear('models.videoPubTimeType.halfYear');
 
+  @override
   String get label => tr(_labelKey);
   final String _labelKey;
   const VideoPubTimeType(this._labelKey);
 }
 
-enum VideoDurationType {
+enum VideoDurationType implements EnumWithLabel {
   all('models.videoDurationType.all'),
   tenMins('models.videoDurationType.tenMins'),
   halfHour('models.videoDurationType.halfHour'),
   hour('models.videoDurationType.hour'),
   hourPlus('models.videoDurationType.hourPlus');
 
+  @override
   String get label => tr(_labelKey);
   final String _labelKey;
   const VideoDurationType(this._labelKey);
 }
 
-enum VideoZoneType {
+enum VideoZoneType implements EnumWithLabel {
   all('models.videoZoneType.all'),
   douga('models.videoZoneType.douga', tids: 1),
   anime('models.videoZoneType.anime', tids: 13),
@@ -47,6 +50,7 @@ enum VideoZoneType {
   movie('models.videoZoneType.movie', tids: 23),
   tv('models.videoZoneType.tv', tids: 11);
 
+  @override
   String get label => tr(_labelKey);
   final String _labelKey;
   final int? tids;

@@ -1,11 +1,12 @@
 import 'dart:convert';
 
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show rootBundle;
+
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/extension/string_ext.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
 
 class SponsorBlockServer {
   const SponsorBlockServer({
@@ -115,7 +116,7 @@ abstract final class SponsorBlockServerStore {
   static List<SponsorBlockServer>? get serversOrNull => _servers;
 
   static DateTime? get updateTime {
-    final ts = GStorage.localCache.get(
+    final ts = localBoxes.localCache.get(
       LocalCacheKey.sponsorBlockServerListTime,
     );
     return ts is int ? DateTime.fromMillisecondsSinceEpoch(ts) : null;
@@ -124,7 +125,7 @@ abstract final class SponsorBlockServerStore {
   static Future<List<SponsorBlockServer>> load() => _loading ??= _load();
 
   static Future<List<SponsorBlockServer>> _load() async {
-    final cached = GStorage.localCache.get(
+    final cached = localBoxes.localCache.get(
       LocalCacheKey.sponsorBlockServerList,
     );
     if (cached is String) {
@@ -154,19 +155,19 @@ abstract final class SponsorBlockServerStore {
     try {
       for (final url in _sources) {
         try {
-          final res = await dio.get(url);
-          final parsed = parseServers(jsonDecode(res.data as String));
+          final res = await dio.get<String>(url);
+          final parsed = parseServers(jsonDecode(res.data!));
           if (parsed == null) {
             continue;
           }
           _servers = parsed;
-          await GStorage.localCache.put(
+          await localBoxes.localCache.put(
             LocalCacheKey.sponsorBlockServerList,
             jsonEncode({
               'servers': parsed.map((e) => e.toJson()).toList(),
             }),
           );
-          await GStorage.localCache.put(
+          await localBoxes.localCache.put(
             LocalCacheKey.sponsorBlockServerListTime,
             DateTime.now().millisecondsSinceEpoch,
           );
@@ -387,7 +388,7 @@ abstract final class SponsorBlockServerStore {
         );
     try {
       final sw = Stopwatch()..start();
-      final readyRes = await client.get(
+      final readyRes = await client.get<String>(
         '$normalized/api/ready',
         cancelToken: cancelToken,
       );
@@ -400,14 +401,15 @@ abstract final class SponsorBlockServerStore {
         sw
           ..reset()
           ..start();
-        final uptimeRes = await client.get(
+        final uptimeRes = await client.get<String>(
           '$normalized/api/status/uptime',
           cancelToken: cancelToken,
         );
         sw.stop();
+        final uptime = uptimeRes.data;
         if (uptimeRes.statusCode == 200 &&
-            uptimeRes.data is String &&
-            Utils.isStringNumeric((uptimeRes.data as String).trim())) {
+            uptime != null &&
+            isNumericLabel(uptime.trim())) {
           return SponsorBlockProbeResult.ok(sw.elapsedMilliseconds);
         }
         return SponsorBlockProbeResult.fail(

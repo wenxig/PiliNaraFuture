@@ -1,9 +1,10 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/fav/note/child_view.dart';
-import 'package:pilinarafuture/pages/fav/note/controller.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FavNotePage extends StatefulWidget {
   const FavNotePage({super.key});
@@ -14,12 +15,13 @@ class FavNotePage extends StatefulWidget {
 
 class _FavNotePageState extends State<FavNotePage>
     with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
+  final _tabs = TabChildren<bool, ScrollController>();
   late final TabController _tabController;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = AppTabController(length: 2, vsync: this);
   }
 
   @override
@@ -70,47 +72,21 @@ class _FavNotePageState extends State<FavNotePage>
                   Tab(text: tr('pages.fav.note.view.text_77d0786d')),
                 ],
                 onTap: (index) {
-                  try {
-                    if (!_tabController.indexIsChanging) {
-                      Get.find<FavNoteController>(
-                        tag: index == 0 ? 'false' : 'true',
-                      ).scrollController.animToTop();
-                    }
-                  } catch (_) {}
+                  if (!_tabController.indexIsChanging) {
+                    _tabs[index == 1]?.animToTop();
+                  }
                 },
               ),
             ),
-            // TextButton(
-            //   style: TextButton.styleFrom(
-            //     foregroundColor: theme.colorScheme.onSurfaceVariant,
-            //     visualDensity: VisualDensity.compact,
-            //     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            //   ),
-            //   onPressed: () async {
-            //     final favNoteController = Get.find<FavNoteController>(
-            //         tag: _tabController.index == 0 ? 'false' : 'true');
-            //     if (favNoteController.enableMultiSelect.value) {
-            //       favNoteController.onDisable();
-            //     } else {
-            //       if (favNoteController.loadingState.value.isSuccess &&
-            //           favNoteController.loadingState.value.data?.isNotEmpty ==
-            //               true) {
-            //         favNoteController.enableMultiSelect.value = true;
-            //       }
-            //     }
-            //   },
-            //   child: const Text('管理'),
-            // ),
-            // const SizedBox(width: 12),
           ],
         ),
         Expanded(
           child: TabBarView(
             controller: _tabController,
             physics: const NeverScrollableScrollPhysics(),
-            children: const [
-              FavNoteChildPage(isPublish: false),
-              FavNoteChildPage(isPublish: true),
+            children: [
+              FavNoteChildPage(links: _tabs, isPublish: false),
+              FavNoteChildPage(links: _tabs, isPublish: true),
             ],
           ),
         ),

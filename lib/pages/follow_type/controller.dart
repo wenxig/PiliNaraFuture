@@ -1,38 +1,35 @@
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 abstract class FollowTypeController
-    extends CommonListController<FollowData, FollowItemModel> {
-  late final int mid;
-  late final RxnString name;
+    extends ListPageModel<FollowData, FollowItemModel> {
+  FollowTypeController(int? userId, String? userName)
+    : mid = userId ?? activeAccounts.main.mid,
+      isOwner = userId == null || userId == activeAccounts.main.mid,
+      name = signal(userName);
 
-  RxInt total = 0.obs;
+  final int mid;
+  final _account = activeAccounts.main;
+  bool get current => !disposed && identical(_account, activeAccounts.main);
+  final bool isOwner;
+  final Signal<String?> name;
+  final total = signal(0);
+  bool get loadName => true;
 
   @override
-  void onInit() {
-    super.onInit();
-    init();
-  }
-
-  void init() {
-    final ownerMid = Accounts.main.mid;
-    final Map? args = Get.arguments;
-    mid = args?['mid'] ?? ownerMid;
-    final String? name = args?['name'];
-    this.name = RxnString(name);
-    if (name == null) {
-      queryUserName();
-    }
+  void initialize() {
+    super.initialize();
+    if (loadName && name.peek() == null) queryUserName();
     queryData();
   }
 
   Future<void> queryUserName() async {
     final res = await MemberHttp.memberCardInfo(mid: mid);
-    name.value = res.dataOrNull?.card?.name;
+    if (current) name.value = res.dataOrNull?.card?.name;
   }
 
   @override

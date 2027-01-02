@@ -1,24 +1,24 @@
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/article/article_list/article.dart';
 import 'package:pilinarafuture/models_new/article/article_list/data.dart';
 import 'package:pilinarafuture/models_new/article/article_list/list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class ArticleListController
-    extends CommonListController<ArticleListData, ArticleListItemModel> {
+    extends ListPageModel<ArticleListData, ArticleListItemModel> {
   final String id;
   ArticleListController(this.id);
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
-  final list = Rxn<ArticleListInfo>();
+  final list = Signal<ArticleListInfo?>(null);
   Owner? author;
 
   @override

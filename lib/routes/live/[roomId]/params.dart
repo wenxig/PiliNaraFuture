@@ -1,6 +1,6 @@
+import 'package:pilinarafuture/router/route_contract.dart';
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
-import 'package:pilinarafuture/router/route_contract.dart';
 
 const contract = RouteContract<void>(
   RouteId.liveRoom,
@@ -20,7 +20,7 @@ Uri? _encode(RouteInput input) {
   final fields = {...input.params};
   final query = <String, String>{};
   final args = input.arguments;
-  final data = args is Map ? args : const {};
+  final data = args is Map ? args : const <Object?, Object?>{};
   final pattern = input.id.pattern;
   fields['roomId'] =
       '${args is int ? args : data["roomId"] ?? data["id"] ?? fields["roomId"]}';

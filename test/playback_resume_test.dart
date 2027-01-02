@@ -1,5 +1,6 @@
-import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pilinarafuture/playback/resume.dart';
 
 void main() {
   const history = Duration(seconds: 3347);

@@ -7,7 +7,7 @@ final class StaticDanmakuPainter extends CustomPainter {
   final double smallFontScale;
   final double trackHeight;
   final int layoutRevision;
-  final List<DanmakuItem?> danmakuItems;
+  final List<DanmakuItem<Object?>?> danmakuItems;
   final double staticDurationInMilliseconds;
   final double fontSize;
   final int fontWeight;

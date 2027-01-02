@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/emote/emote.dart';
 
 class Package {
@@ -8,7 +9,5 @@ class Package {
   Package.fromJson(Map<String, dynamic> json)
     : url = json['url'] as String?,
       type = json['type'] as int?,
-      emote = (json['emote'] as List<dynamic>?)
-          ?.map((e) => Emote.fromJson(e as Map<String, dynamic>))
-          .toList();
+      emote = json.objects('emote', Emote.fromJson);
 }

@@ -1,12 +1,11 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/dynamics/eva3_user.dart';
 
 class Eva3Toy {
   Eva3ToyInfo? info;
 
   Eva3Toy.fromJson(Map<String, dynamic> json)
-    : info = json['info'] == null
-          ? null
-          : Eva3ToyInfo.fromJson(json['info'] as Map<String, dynamic>);
+    : info = json.object('info', Eva3ToyInfo.fromJson);
 }
 
 class Eva3ToyInfo {
@@ -17,9 +16,9 @@ class Eva3ToyInfo {
   String? jumpUri;
 
   Eva3ToyInfo.fromJson(Map<String, dynamic> json)
-    : up = json['up'] == null ? null : Eva3UserDetail.fromJson(json['up']),
-      title = json['title'],
-      poster = json['poster'],
-      statText = json['stat_text'],
-      jumpUri = json['jump_uri'];
+    : up = json.object('up', Eva3UserDetail.fromJson),
+      title = json['title'] as String?,
+      poster = json['poster'] as String?,
+      statText = json['stat_text'] as String?,
+      jumpUri = json['jump_uri'] as String?;
 }

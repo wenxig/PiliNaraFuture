@@ -1,17 +1,20 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_follow/item.dart';
 import 'package:pilinarafuture/pages/live_follow/controller.dart';
 import 'package:pilinarafuture/pages/live_follow/widgets/live_item_follow.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class LiveFollowPage extends StatefulWidget {
   const LiveFollowPage({super.key});
@@ -20,24 +23,26 @@ class LiveFollowPage extends StatefulWidget {
   State<LiveFollowPage> createState() => _LiveFollowPageState();
 }
 
-class _LiveFollowPageState extends State<LiveFollowPage> {
-  final _controller = Get.put(LiveFollowController());
+class _LiveFollowPageState extends State<LiveFollowPage> with ModelOwner {
+  late final _controller = own(LiveFollowController());
 
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.viewPaddingOf(context);
     return SimpleScaffold(
       appBar: AppBar(
-        title: Obx(() {
-          final count = _controller.count.value;
-          return Text(
-            count != null
-                ? tr('pages.live_follow.view.text_30913037', [count])
-                : tr('pages.live_follow.view.text_0967e879'),
-          );
-        }),
+        title: SignalBuilder(
+          builder: (_) {
+            final count = _controller.count.value;
+            return Text(
+              count != null
+                  ? tr('pages.live_follow.view.text_30913037', [count])
+                  : tr('pages.live_follow.view.text_0967e879'),
+            );
+          },
+        ),
       ),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -48,7 +53,9 @@ class _LiveFollowPageState extends State<LiveFollowPage> {
                 right: Style.safeSpace + padding.right,
                 bottom: padding.bottom + 100,
               ),
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(_controller.loadingState.value),
+              ),
             ),
           ],
         ),
@@ -56,40 +63,34 @@ class _LiveFollowPageState extends State<LiveFollowPage> {
     );
   }
 
-  late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
+  CaptionGridDelegate get gridDelegate => CaptionGridDelegate(
     mainAxisSpacing: Style.cardSpace,
     crossAxisSpacing: Style.cardSpace,
     maxCrossAxisExtent: Grid.smallCardWidth,
     childAspectRatio: Style.aspectRatio,
-    mainAxisExtent: MediaQuery.textScalerOf(context).scale(90),
+    captionExtent: MediaQuery.textScalerOf(context).scale(90),
   );
 
-  Widget _buildBody(LoadingState<List<LiveFollowItem>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => SliverGrid(
-        gridDelegate: gridDelegate,
-        delegate: const SliverSingleChildDelegate(
-          count: 10,
-          child: VideoCardVSkeleton(),
-        ),
-      ),
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    _controller.onLoadMore();
-                  }
-                  return LiveCardVFollow(liveItem: response[index]);
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<LiveFollowItem>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _controller.onReload,
-      ),
-    };
-  }
+        loading: () => SliverGrid(
+          gridDelegate: gridDelegate,
+          delegate: const SliverSingleChildDelegate(
+            count: 10,
+            child: VideoCardVSkeleton(),
+          ),
+        ),
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              _controller.onLoadMore();
+            }
+            return LiveCardVFollow(liveItem: response[index]);
+          },
+          itemCount: response.length,
+        ),
+      );
 }

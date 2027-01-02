@@ -1,35 +1,27 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
-import 'package:pilinarafuture/models_new/space/space/data.dart';
+import 'package:pilinarafuture/models_new/space/space/season.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/pages/member/controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
 class MemberBangumiCtr
-    extends CommonListController<SpaceArchiveData, SpaceArchiveItem> {
-  MemberBangumiCtr({
-    required this.mid,
-    required this.heroTag,
-  });
-
+    extends ListPageModel<SpaceArchiveData, SpaceArchiveItem> {
+  MemberBangumiCtr({required this.mid, this.seed});
   final int mid;
-  final String? heroTag;
+  final SpaceSeason? seed;
   int? count;
-  late final _ctr = Get.find<MemberController>(tag: heroTag);
 
   @override
-  void onInit() {
-    super.onInit();
-    SpaceData? response = _ctr.loadingState.value.data;
-    if (response != null) {
+  void initialize() {
+    super.initialize();
+    final rows = seed?.item;
+    count = seed?.count;
+    if (rows != null && (rows.isNotEmpty || count == 0)) {
       page = 2;
-      final res = response.season!;
-      loadingState.value = Success(res.item);
-      count = res.count!;
-      isEnd = res.item!.length >= count!;
+      loadingState.value = Success(rows.toList());
+      checkIsEnd(rows.length);
     } else {
       queryData();
     }

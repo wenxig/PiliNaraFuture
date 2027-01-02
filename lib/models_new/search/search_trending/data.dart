@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/list.dart';
 
@@ -8,13 +9,12 @@ class SearchTrendingData extends SearchRcmdData {
     Map<String, dynamic> json, {
     bool needsTop = false,
   }) {
-    list = (json['list'] as List<dynamic>?)
-        ?.map((e) => SearchTrendingItemModel.fromJson(e))
-        .toList();
+    list = json.objects('list', SearchTrendingItemModel.fromJson);
     if (needsTop) {
-      final topList = (json['top_list'] as List<dynamic>?)
-          ?.map((e) => SearchTrendingItemModel.fromJson(e))
-          .toList();
+      final topList = json.objects(
+        'top_list',
+        SearchTrendingItemModel.fromJson,
+      );
       topCount = topList?.length ?? 0;
       if (topList != null && topList.isNotEmpty) {
         if (list != null) {

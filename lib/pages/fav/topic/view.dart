@@ -1,30 +1,39 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart'
     show m3eLoading;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/presentation/collection.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/fav/fav_topic/topic_item.dart';
 import 'package:pilinarafuture/pages/fav/topic/controller.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class FavTopicPage extends StatefulWidget {
-  const FavTopicPage({super.key});
+  const FavTopicPage({super.key, required this.onAttach});
+  final VoidCallback Function(ScrollController) onAttach;
 
   @override
   State<FavTopicPage> createState() => _FavTopicPageState();
 }
 
 class _FavTopicPageState extends State<FavTopicPage>
-    with AutomaticKeepAliveClientMixin {
-  final FavTopicController _controller = Get.put(FavTopicController());
+    with AutomaticKeepAliveClientMixin, ModelOwner {
+  late final FavTopicController _controller = own(FavTopicController());
+
+  @override
+  void initState() {
+    super.initState();
+    onDispose(widget.onAttach(_controller.scrollController));
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -33,7 +42,7 @@ class _FavTopicPageState extends State<FavTopicPage>
   Widget build(BuildContext context) {
     super.build(context);
     final ThemeData theme = Theme.of(context);
-    return refreshIndicator(
+    return AppRefresh(
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(
         controller: _controller.scrollController,
@@ -46,8 +55,8 @@ class _FavTopicPageState extends State<FavTopicPage>
               top: Style.safeSpace,
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: Obx(
-              () => _buildBody(theme, _controller.loadingState.value),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(theme, _controller.loadingState.value),
             ),
           ),
         ],
@@ -65,69 +74,60 @@ class _FavTopicPageState extends State<FavTopicPage>
   Widget _buildBody(
     ThemeData theme,
     LoadingState<List<FavTopicItem>?> loadingState,
-  ) {
-    return switch (loadingState) {
-      Loading() => const SliverToBoxAdapter(
-        child: SizedBox(height: 125, child: m3eLoading),
-      ),
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    _controller.onLoadMore();
-                  }
-                  final item = response[index];
+  ) => resultsSliver(
+    loadingState,
+    onReload: _controller.onReload,
+    loading: () => const SliverToBoxAdapter(
+      child: SizedBox(height: 125, child: m3eLoading),
+    ),
+    content: (response) => SliverGrid.builder(
+      gridDelegate: gridDelegate,
+      itemBuilder: (context, index) {
+        if (index == response.length - 1) {
+          _controller.onLoadMore();
+        }
+        final item = response[index];
 
-                  void onLongPress() => showConfirmDialog(
-                    context: context,
-                    title: Text(tr('pages.fav.topic.view.text_787ea71e')),
-                    onConfirm: () => _controller.onRemove(index, item.id!),
-                  );
+        void onLongPress() => showConfirmDialog(
+          context: context,
+          title: Text(tr('pages.fav.topic.view.text_787ea71e')),
+          onConfirm: () => removeFavorite(_controller, item),
+        );
 
-                  return Material(
-                    color: theme.colorScheme.onInverseSurface,
-                    borderRadius: const BorderRadius.all(Radius.circular(6)),
-                    child: InkWell(
-                      onTap: () => nav.open(
-                        RouteId.dynTopic,
-                        parameters: {
-                          'id': item.id!.toString(),
-                          'name': item.name!,
-                        },
-                      ),
-                      onLongPress: onLongPress,
-                      onSecondaryTap: PlatformUtils.isMobile
-                          ? null
-                          : onLongPress,
-                      borderRadius: const BorderRadius.all(Radius.circular(6)),
-                      child: Container(
-                        alignment: Alignment.centerLeft,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 5,
-                        ),
-                        child: Text(
-                          '# ${item.name}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: _controller.onReload,
-      ),
-    };
-  }
+        return Material(
+          color: theme.colorScheme.onInverseSurface,
+          borderRadius: const BorderRadius.all(Radius.circular(6)),
+          child: InkWell(
+            onTap: () => nav.open<void>(
+              RouteId.dynTopic,
+              parameters: {
+                'id': item.id!.toString(),
+                'name': item.name!,
+              },
+            ),
+            onLongPress: onLongPress,
+            onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
+            borderRadius: const BorderRadius.all(Radius.circular(6)),
+            child: Container(
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 11,
+                vertical: 5,
+              ),
+              child: Text(
+                '# ${item.name}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      itemCount: response.length,
+    ),
+  );
 }

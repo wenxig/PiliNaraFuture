@@ -14,6 +14,7 @@
     "@semantic-release/changelog": "catalog:",
     "@semantic-release/release-notes-generator": "catalog:",
     "commitlint-plugin-cspell": "catalog:",
+    "conventional-changelog-angular": "catalog:",
     "cspell": "catalog:",
     "semantic-release": "catalog:",
     "tsrs": "catalog:",

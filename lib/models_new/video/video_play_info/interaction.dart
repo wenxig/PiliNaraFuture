@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
+
 class Interaction {
   HistoryNode? historyNode;
   int? graphVersion;
@@ -8,10 +10,8 @@ class Interaction {
   });
 
   factory Interaction.fromJson(Map<String, dynamic> json) => Interaction(
-    historyNode: json["history_node"] == null
-        ? null
-        : HistoryNode.fromJson(json["history_node"]),
-    graphVersion: json["graph_version"],
+    historyNode: json.object('history_node', HistoryNode.fromJson),
+    graphVersion: json["graph_version"] as int?,
   );
 }
 
@@ -27,8 +27,8 @@ class HistoryNode {
   });
 
   factory HistoryNode.fromJson(Map<String, dynamic> json) => HistoryNode(
-    nodeId: json["node_id"],
-    title: json["title"],
-    cid: json["cid"],
+    nodeId: json["node_id"] as int?,
+    title: json["title"] as String?,
+    cid: json["cid"] as int?,
   );
 }

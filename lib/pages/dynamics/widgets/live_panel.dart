@@ -1,6 +1,7 @@
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:material_ui/material_ui.dart';
 
 Widget livePanel(
   BuildContext context, {
@@ -8,9 +9,8 @@ Widget livePanel(
   required ThemeData theme,
   required DynamicItemModel item,
   required bool isDetail,
-  Function(List<String>, int)? callback,
 }) {
-  DynamicLive2Model? live = item.modules.moduleDynamic!.major!.live;
+  DynamicLive2Model? live = item.modules.moduleDynamic?.major?.live;
   if (live == null) {
     return const SizedBox.shrink();
   }
@@ -32,7 +32,7 @@ Widget livePanel(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                live.title!,
+                live.title ?? '',
                 maxLines: isDetail ? null : 2,
                 overflow: isDetail ? null : TextOverflow.ellipsis,
               ),

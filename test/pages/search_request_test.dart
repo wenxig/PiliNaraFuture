@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 
-class _Results extends CommonListController<List<String>, String> {
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+
+class _Results extends ListPageModel<List<String>, String> {
   final first = Completer<LoadingState<List<String>>>();
   int calls = 0;
   @override
@@ -18,7 +19,8 @@ void main() {
   test(
     'a late response cannot overwrite a replacement or advance its page',
     () async {
-      final results = _Results();
+      final results = _Results()..start();
+      addTearDown(results.dispose);
       final pending = results.replaceQuery();
       await results.replaceQuery();
       results.first.complete(const Success(['old']));
@@ -29,12 +31,13 @@ void main() {
     },
   );
   test('a parsing failure permits retry', () async {
-    final results = _Results();
+    final results = _Results()..start();
+    addTearDown(results.dispose);
     final pending = results.onReload();
     results.first.completeError(const FormatException('bad response'));
     await pending;
     expect(results.isLoading, isFalse);
-    expect(results.loadingState.value, isA<Error>());
+    expect(results.loadingState.value, isA<Failure>());
     await results.onReload();
     expect(results.loadingState.value.data, ['new-1']);
   });

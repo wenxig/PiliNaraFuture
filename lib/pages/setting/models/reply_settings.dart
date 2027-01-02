@@ -1,37 +1,35 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
-import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
-import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
+
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/slider_dialog.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/replies/presentation/appearance.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/settings/replies.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 List<SettingsModel> get replySettings => [
   NormalModel(
     title: tr('pages.setting.models.reply_settings.title_48750c8c'),
     leading: const Icon(Icons.smart_toy_outlined),
-    onTap: (context, _) => Navigator.push(
-      context,
-      MaterialPageRoute<void>(builder: (_) => const AiReplySetting()),
-    ),
+    onTap: (context, _) => openAiReplySettings(context),
   ),
   NormalModel(
     title: tr('pages.setting.models.reply_settings.title_a39ad4f2'),
     getSubtitle: () => tr(
       'pages.setting.models.reply_settings.getsubtitle_1fa14d54',
-      [Pref.foldDepth],
+      [prefs.read(K.foldDepth)],
     ),
     leading: const Icon(Icons.compress),
     onTap: _showReplyDepthDialog,
@@ -39,23 +37,25 @@ List<SettingsModel> get replySettings => [
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_bca3c575'),
     leading: const Icon(MdiIcons.commentTextOutline),
-    setKey: SettingBoxKey.showVideoReply,
-    defaultVal: true,
+    field: K.showVideoReply,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_c66ac131'),
     leading: const Icon(MdiIcons.commentTextOutline),
-    setKey: SettingBoxKey.showBangumiReply,
-    defaultVal: true,
+    field: K.showBangumiReply,
   ),
   NormalModel(
     title: tr('pages.setting.models.reply_settings.title_c76ddeb3'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_a3b83026'),
     leading: const Icon(Icons.compress),
     getTrailing: (theme) => Text(
-      tr('pages.setting.models.reply_settings.text_bc148f7c', [
-        ReplyItemGrpc.replyLengthLimit,
-      ]),
+      switch (ReplyDisplay.lineLimit(prefs)) {
+        final lines? => tr(
+          'pages.setting.models.reply_settings.text_bc148f7c',
+          [lines],
+        ),
+        null => tr('reply.lines.unlimited'),
+      },
       style: theme.textTheme.titleSmall,
     ),
     onTap: _showReplyLengthDialog,
@@ -63,68 +63,60 @@ List<SettingsModel> get replySettings => [
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_79dd32ac'),
     leading: const Icon(Icons.message_outlined),
-    setKey: SettingBoxKey.saveReply,
-    defaultVal: true,
+    field: K.saveReply,
     needReboot: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_0406589e'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_3e805ef9'),
     leading: const Icon(CustomIcons.shield_reply),
-    setKey: SettingBoxKey.enableCommAntifraud,
-    defaultVal: true,
+    field: K.enableCommAntifraud,
   ),
   if (PlatformUtils.isAndroid)
     SwitchModel(
       title: tr('pages.setting.models.reply_settings.title_11cbfeed'),
       leading: const Icon(FontAwesomeIcons.b, size: 22),
-      setKey: SettingBoxKey.biliSendCommAntifraud,
-      defaultVal: false,
+      field: K.biliSendCommAntifraud,
     ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_0036f828'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_027902fb'),
     leading: const Icon(Icons.swap_horiz),
-    setKey: SettingBoxKey.swapReplyLikeDislike,
-    defaultVal: false,
+    field: K.swapReplyLikeDislike,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_ac2ce62b'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_99f6d0d5'),
     leading: const Icon(Icons.search_outlined),
-    setKey: SettingBoxKey.enableWordRe,
-    defaultVal: true,
-    onChanged: (value) => ReplyItemGrpc.enableWordRe = value,
+    field: K.enableWordRe,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_e4629ad3'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_9180b261'),
     leading: const Icon(Icons.mode_comment_outlined),
-    setKey: SettingBoxKey.defaultShowComment,
-    defaultVal: false,
+    field: K.defaultShowComment,
   ),
   PopupModel(
     title: tr('pages.setting.models.reply_settings.title_e4aabfe5'),
     leading: const Icon(Icons.whatshot_outlined),
-    value: () => Pref.replySortType,
+    value: () => prefs.replySortType,
     items: ReplySortType.values.take(2),
     onSelected: (value, setState) =>
-        prefs.write(K.replySortType.to(value.index)).whenComplete(setState),
+        prefs.write(K.replySortType.select(value)).whenComplete(setState),
   ),
   PopupModel(
     title: tr('pages.setting.models.reply_settings.title_ff51e6bb'),
     leading: const Icon(Icons.subdirectory_arrow_right_outlined),
-    value: () => Pref.reply2SortType,
+    value: () => prefs.reply2SortType,
     items: ReplySortType.values.take(2),
     onSelected: (value, setState) =>
-        prefs.write(K.reply2SortType.to(value.index)).whenComplete(setState),
+        prefs.write(K.reply2SortType.select(value)).whenComplete(setState),
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_f99704fe'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_e7f7a7ea'),
     leading: const Icon(CustomIcons.shopping_bag_not_interested),
-    setKey: SettingBoxKey.antiGoodsReply,
-    defaultVal: true,
+    field: K.antiGoodsReply,
   ),
   NormalModel(
     title: tr('pages.setting.models.reply_settings.title_e5bb1f03'),
@@ -135,59 +127,50 @@ List<SettingsModel> get replySettings => [
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_a732afb5'),
     leading: const Icon(Icons.alternate_email),
-    setKey: SettingBoxKey.blockAtOnlyReply,
-    defaultVal: true,
+    field: K.blockAtOnlyReply,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_ce12d7ce'),
     leading: const Icon(Icons.summarize),
-    setKey: SettingBoxKey.filterIntro,
-    defaultVal: true,
+    field: K.filterIntro,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_26130b77'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_3dd2244e'),
     leading: const Icon(Icons.person_outline),
-    setKey: SettingBoxKey.keepUpOwnerReply,
-    defaultVal: true,
+    field: K.keepUpOwnerReply,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_a71feab2'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_6485f4fc'),
     leading: const Icon(Icons.vertical_align_top_outlined),
-    setKey: SettingBoxKey.keepUpTopReply,
-    defaultVal: true,
+    field: K.keepUpTopReply,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_155038e7'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_3b740e86'),
     leading: const Icon(Icons.thumb_up_outlined),
-    setKey: SettingBoxKey.keepUpLikeReply,
-    defaultVal: true,
+    field: K.keepUpLikeReply,
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_c7129e59'),
     subtitle: tr('pages.setting.models.reply_settings.subtitle_4466cb26'),
     leading: const Icon(Icons.mark_chat_read_outlined),
-    setKey: SettingBoxKey.keepUpReplyReply,
-    defaultVal: true,
+    field: K.keepUpReplyReply,
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.reply_settings.title_66b31cec'),
     key: K.banWordForReply,
-    onChanged: (_) {},
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.reply_settings.title_45643bf8'),
     key: K.banWordForReplyUpName,
-    onChanged: (_) {},
     banScope: tr('pages.setting.models.reply_settings.banscope_7c21866e'),
   ),
   getListUidWithNameModel(
     title: tr('pages.setting.models.reply_settings.title_8a925dcb'),
-    getUidsMap: () => Pref.replyBlockedMids,
-    setUidsMap: (mids) => Pref.replyBlockedMids = mids,
-    onUpdate: () {},
+    getUidsMap: () => people.hiddenReplies,
+    setUidsMap: people.replaceReplies,
   ),
   getListUidWithNameModel(
     title: tr('pages.setting.models.reply_settings.title_c266d1d8'),
@@ -199,15 +182,15 @@ List<SettingsModel> get replySettings => [
       'pages.setting.models.reply_settings.countsubtitlebuilder_e7ff21a0',
       [count],
     ),
-    getUidsMap: () => Pref.whitelistMids,
-    setUidsMap: UserWhitelist.save,
-    onUpdate: () {},
+    getUidsMap: () => people.allowed,
+    setUidsMap: people.replaceAllowed,
   ),
 ];
 
 void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
-  String replyLengthLimit = ReplyItemGrpc.replyLengthLimit.toString();
-  showDialog(
+  var replyLengthLimit = (ReplyDisplay.lineLimit(prefs) ?? 0).toString();
+  var saving = false;
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.reply_settings.text_c76ddeb3')),
@@ -225,7 +208,7 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.reply_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -233,15 +216,20 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
         ),
         TextButton(
           onPressed: () async {
-            try {
-              final val = int.parse(replyLengthLimit);
-              Get.back();
-              ReplyItemGrpc.replyLengthLimit = val == 0 ? null : val;
-              await prefs.write(K.replyLengthLimit.to(val));
-              setState();
-            } catch (e) {
-              SmartDialog.showToast(e.toString());
+            if (saving) return;
+            final lines = int.tryParse(replyLengthLimit);
+            if (lines == null || lines < 0 || lines > 0x7fffffff) {
+              SmartDialog.showToast(tr('settings.invalid'));
+              return;
             }
+            saving = true;
+            final saved = await saveLocalChange(
+              () => prefs.write(K.replyLengthLimit.to(lines)),
+            );
+            saving = false;
+            if (!saved) return;
+            setState();
+            if (context.mounted) dismissRoute(context);
           },
           child: Text(tr('pages.setting.models.reply_settings.text_fac2a67a')),
         ),
@@ -251,7 +239,7 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
 }
 
 String _replyAtBlockSubtitle() {
-  final blockReplyAtCount = Pref.blockReplyAtCount;
+  final blockReplyAtCount = prefs.stored(K.blockReplyAtCount);
   if (blockReplyAtCount == null) {
     return tr(
       'pages.setting.models.reply_settings.replyatblocksubtitle_7df5c456',
@@ -267,13 +255,8 @@ Future<void> _showReplyAtBlockDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  void onChanged([int? value]) {
-    Get.back();
-    K.blockReplyAtCount.setOrRemove(value).whenComplete(setState);
-  }
-
-  var countStr = Pref.blockReplyAtCount?.toString();
-  await showDialog<String>(
+  var countStr = prefs.stored(K.blockReplyAtCount)?.toString();
+  final result = await showAppDialog<int>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.reply_settings.text_cdec2b9b')),
@@ -286,11 +269,11 @@ Future<void> _showReplyAtBlockDialog(
       ),
       actions: [
         TextButton(
-          onPressed: onChanged,
+          onPressed: () => finishRoute(context, 0),
           child: Text(tr('pages.setting.models.reply_settings.text_7df5c456')),
         ),
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.reply_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -298,33 +281,38 @@ Future<void> _showReplyAtBlockDialog(
         ),
         TextButton(
           onPressed: () {
-            try {
-              final count = int.parse(countStr!);
-              onChanged(count > 0 ? count : null);
-            } catch (e) {
-              SmartDialog.showToast(e.toString());
+            final count = int.tryParse(countStr ?? '');
+            if (count == null) {
+              SmartDialog.showToast(
+                tr('pages.setting.models.model.showtoast_bed614ba'),
+              );
+              return;
             }
+            finishRoute(context, count);
           },
           child: Text(tr('pages.setting.models.reply_settings.text_36f33ada')),
         ),
       ],
     ),
   );
+  if (result == null) return;
+  await prefs.write(K.blockReplyAtCount.optional(result > 0 ? result : null));
+  if (context.mounted) setState();
 }
 
 Future<void> _showReplyDepthDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<double>(
+  final res = await showAppDialog<double>(
     context: context,
     builder: (context) => SliderDialog(
       title: Text(tr('pages.setting.models.reply_settings.text_a39ad4f2')),
       min: 0,
       max: 18,
-      divisions: 19,
+      divisions: 18,
       precise: 0,
-      value: Pref.foldDepth.toDouble(),
+      value: prefs.read(K.foldDepth).toDouble(),
     ),
   );
   if (res != null) {

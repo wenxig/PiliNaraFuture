@@ -1,6 +1,11 @@
+import 'package:dio/dio.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/endpoint.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/data.dart';
@@ -8,18 +13,16 @@ import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/pgc_timeline.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/result.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:dio/dio.dart';
 
 abstract final class PgcHttp {
   static Future<LoadingState<PgcIndexResult>> pgcIndexResult({
     required int page,
     required Map<String, dynamic> params,
-    seasonType,
-    type,
-    indexType,
+    int? seasonType,
+    int? type,
+    int? indexType,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pgcIndexResult,
       queryParameters: {
         ...params,
@@ -30,11 +33,7 @@ abstract final class PgcHttp {
         'pagesize': 21,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(PgcIndexResult.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(PgcIndexResult.fromJson);
   }
 
   static Future<LoadingState<PgcIndexConditionData>> pgcIndexCondition({
@@ -42,7 +41,7 @@ abstract final class PgcHttp {
     required Object type,
     Object? indexType,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pgcIndexCondition,
       queryParameters: {
         'season_type': ?seasonType,
@@ -50,18 +49,14 @@ abstract final class PgcHttp {
         'index_type': ?indexType,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(PgcIndexConditionData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(PgcIndexConditionData.fromJson);
   }
 
   static Future<LoadingState<List<PgcIndexItem>?>> pgcIndex({
     int? page,
     int? indexType,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pgcIndexResult,
       queryParameters: {
         'st': 1,
@@ -83,11 +78,10 @@ abstract final class PgcHttp {
         'index_type': ?indexType,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(PgcIndexResult.fromJson(res.data['data']).list);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) =>
+          PgcIndexResult.fromJson(body['data'] as Map<String, dynamic>).list,
+    );
   }
 
   static Future<LoadingState<List<TimelineResult>?>> pgcTimeline({
@@ -95,7 +89,7 @@ abstract final class PgcHttp {
     required int before,
     required int after,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pgcTimeline,
       queryParameters: {
         'types': types,
@@ -103,20 +97,16 @@ abstract final class PgcHttp {
         'after': after,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(PgcTimeline.fromJson(res.data).result);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) => PgcTimeline.fromJson(body).result);
   }
 
   static Future<LoadingState<PgcReviewData>> pgcReview({
     required PgcReviewType type,
-    required mediaId,
+    required int mediaId,
     int sort = 0,
     String? next,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       type.api,
       queryParameters: {
         'media_id': mediaId,
@@ -126,53 +116,41 @@ abstract final class PgcHttp {
         'web_location': 666.19,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(PgcReviewData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(PgcReviewData.fromJson);
   }
 
   static Future<LoadingState<void>> pgcReviewLike({
     required Object mediaId,
     required Object reviewId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcReviewLike,
       data: {
         'media_id': mediaId,
         'review_type': 2,
         'review_id': reviewId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> pgcReviewDislike({
     required Object mediaId,
     required Object reviewId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcReviewDislike,
       data: {
         'media_id': mediaId,
         'review_type': 2,
         'review_id': reviewId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> pgcReviewPost({
@@ -181,77 +159,63 @@ abstract final class PgcHttp {
     required String content,
     bool shareFeed = false,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcReviewPost,
       data: {
         'media_id': mediaId,
         'score': score,
         'content': content,
         if (shareFeed) 'share_feed': 1,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> pgcReviewMod({
     required Object mediaId,
     required int score,
     required String content,
-    required reviewId,
+    required int reviewId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcReviewMod,
       data: {
         'media_id': mediaId,
         'score': score,
         'content': content,
         'review_id': reviewId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> pgcReviewDel({
     required Object mediaId,
     required Object reviewId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcReviewDel,
       data: {
         'media_id': mediaId,
         'review_id': reviewId,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
-  static Future<LoadingState<Map>> seasonStatus(Object seasonId) async {
-    final res = await Request().get(
+  static Future<LoadingState<Map<String, dynamic>>> seasonStatus(
+    Object seasonId,
+  ) async {
+    final res = await biliHttp.get(
       Api.seasonStatus,
       queryParameters: {'season_id': seasonId},
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['result']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.field('result');
   }
 }

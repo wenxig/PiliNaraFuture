@@ -1,21 +1,25 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
 import 'package:pilinarafuture/pages/pgc_review/child/controller.dart';
 import 'package:pilinarafuture/pages/pgc_review/child/view.dart';
 import 'package:pilinarafuture/pages/pgc_review/post/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class PgcReviewPage extends StatefulWidget {
   const PgcReviewPage({super.key, required this.name, required this.mediaId});
 
   final String name;
-  final dynamic mediaId;
+  final int mediaId;
 
   @override
   State<PgcReviewPage> createState() => _PgcReviewPageState();
@@ -23,12 +27,13 @@ class PgcReviewPage extends StatefulWidget {
 
 class _PgcReviewPageState extends State<PgcReviewPage>
     with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
+  final _tabs = TabChildren<PgcReviewType, PgcReviewController>();
   late final TabController _tabController;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
+    _tabController = AppTabController(
       length: PgcReviewType.values.length,
       vsync: this,
     );
@@ -74,14 +79,10 @@ class _PgcReviewPageState extends State<PgcReviewPage>
             dividerColor: Colors.transparent,
             tabs: PgcReviewType.values.map((e) => Tab(text: e.label)).toList(),
             onTap: (index) {
-              try {
-                if (!_tabController.indexIsChanging) {
-                  final item = PgcReviewType.values[index];
-                  Get.find<PgcReviewController>(
-                    tag: '${widget.mediaId}${item.name}',
-                  ).scrollController.animToTop();
-                }
-              } catch (_) {}
+              if (!_tabController.indexIsChanging) {
+                _tabs[PgcReviewType.values[index]]?.scrollController
+                    .animToTop();
+              }
             },
           ),
           Expanded(
@@ -92,6 +93,7 @@ class _PgcReviewPageState extends State<PgcReviewPage>
                   .map(
                     (e) => PgcReviewChildPage(
                       type: e,
+                      links: _tabs,
                       name: widget.name,
                       mediaId: widget.mediaId,
                     ),
@@ -109,9 +111,9 @@ class _PgcReviewPageState extends State<PgcReviewPage>
               kFloatingActionButtonMargin,
         ),
         child: FloatingActionButton(
-          onPressed: () => showDialog(
+          onPressed: () => showAppDialog<void>(
             context: context,
-            builder: (context) => SimpleDialog(
+            builder: (dialog) => SimpleDialog(
               clipBehavior: Clip.hardEdge,
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
               children: [
@@ -120,19 +122,16 @@ class _PgcReviewPageState extends State<PgcReviewPage>
                     tr('pages.pgc_review.view.text_61575424'),
                     style: const TextStyle(fontSize: 14),
                   ),
-                  onPressed: () {
-                    Get.back();
-                    showModalBottomSheet(
-                      context: context,
-                      useSafeArea: true,
-                      isScrollControlled: true,
-                      builder: (context) {
-                        return PgcReviewPostPanel(
-                          name: widget.name,
-                          mediaId: widget.mediaId,
-                        );
-                      },
+                  onPressed: () async {
+                    if (!dismissRoute(dialog)) return;
+                    final saved = await editReview(
+                      context,
+                      name: widget.name,
+                      mediaId: widget.mediaId,
                     );
+                    if (mounted && saved) {
+                      _tabs[PgcReviewType.short]?.onRefresh();
+                    }
                   },
                 ),
                 DialogOption(
@@ -141,8 +140,8 @@ class _PgcReviewPageState extends State<PgcReviewPage>
                     style: const TextStyle(fontSize: 14),
                   ),
                   onPressed: () {
-                    Get.back();
-                    nav.open(
+                    if (!dismissRoute(dialog)) return;
+                    nav.open<void>(
                       RouteId.webview,
                       parameters: {
                         'url':

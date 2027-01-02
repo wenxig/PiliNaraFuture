@@ -1,77 +1,74 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
-import 'dart:async';
 import 'dart:io';
 
-import 'package:pilinarafuture/common/style.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as path;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/progress_bar/video_progress_indicator.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
+import 'package:pilinarafuture/features/downloads/presentation/progress_badge.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_export.dart';
 import 'package:pilinarafuture/pages/download/utils/open_download_entry.dart';
+import 'package:pilinarafuture/pages/download/widgets/entry_actions.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as path;
 
 class DetailItem extends StatelessWidget {
   const DetailItem({
     super.key,
     required this.entry,
-    this.progress,
     required this.downloadService,
     this.onDelete,
     required this.showTitle,
     this.isCurr = false,
     this.playContext,
-    this.onPlayReturned,
     this.customOnLongPress,
     this.extraMoreItemsBuilder,
     this.enableTap = true,
     this.showMoreButton = true,
     //
     required this.controller,
-    this.checked,
-    this.onSelect,
+    this.selectionItem,
   });
 
   final BiliDownloadEntryInfo entry;
-  final ChangeNotifier? progress;
   final DownloadService downloadService;
   final VoidCallback? onDelete;
   final bool showTitle;
   final bool isCurr;
   final DownloadVideoPlayContext? playContext;
-  final Future<void> Function()? onPlayReturned;
   final VoidCallback? customOnLongPress;
   final List<PopupMenuEntry<void>> Function(BuildContext context)?
   extraMoreItemsBuilder;
   final bool enableTap;
   final bool showMoreButton;
   //
-  final MultiSelectBase controller;
-  final bool? checked;
-  final ValueChanged<BiliDownloadEntryInfo>? onSelect;
+  final MultiSelectBase<Object?> controller;
+  final Object? selectionItem;
 
-  void showSegmentsDetail(BuildContext context) => showDialog(
+  void showSegmentsDetail(BuildContext context) => showAppDialog<void>(
     context: context,
     builder: (context) => SimpleDialog(
       clipBehavior: .hardEdge,
@@ -117,11 +114,11 @@ class DetailItem extends StatelessWidget {
           enableTap
               ? () async {
                   if (!canActInPlace) {
-                    nav.open(RouteId.downloading);
+                    nav.open<void>(RouteId.downloading);
                     return;
                   }
                   if (enableMultiSelect) {
-                    (onSelect ?? controller.onSelect).call(entry);
+                    controller.onSelect(selectionItem ?? entry);
                     return;
                   }
                   if (entry.isCompleted) {
@@ -129,15 +126,6 @@ class DetailItem extends StatelessWidget {
                       entry: entry,
                       playContext: playContext,
                     );
-                    if (context.mounted) {
-                      Timer(const Duration(milliseconds: 400), () {
-                        if (context.mounted) {
-                          // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-                          progress?.notifyListeners();
-                          onPlayReturned?.call();
-                        }
-                      });
-                    }
                   } else {
                     final curDownload = downloadService.curDownload.value;
                     if (curDownload != null &&
@@ -177,7 +165,7 @@ class DetailItem extends StatelessWidget {
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final cover = File(
-                          path.join(entry.entryDirPath, PathUtils.coverName),
+                          path.join(entry.entryDirPath, MediaFiles.coverName),
                         );
                         final maxWidth = constraints.maxWidth;
                         final maxHeight = constraints.maxHeight;
@@ -217,53 +205,11 @@ class DetailItem extends StatelessWidget {
                     ),
                   ),
                   entry.qaBadge,
-                  if (progress != null)
-                    ListenableBuilder(
-                      listenable: progress!,
-                      builder: (_, _) {
-                        final progress = GStorage.watchProgress.get(
-                          cid.toString(),
-                        );
-                        if (progress != null) {
-                          return Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: Column(
-                              crossAxisAlignment: .end,
-                              children: [
-                                Padding(
-                                  padding: const .only(right: 6, bottom: 3),
-                                  child: PBadge(
-                                    isStack: false,
-                                    text: progress >= entry.totalTimeMilli - 400
-                                        ? tr(
-                                            'pages.download.detail.widgets.item.text_4715b1c2',
-                                          )
-                                        : '${DurationUtils.formatDuration(progress ~/ 1000)}/'
-                                              '${DurationUtils.formatDuration(entry.totalTimeMilli ~/ 1000)}',
-                                    type: .gray,
-                                  ),
-                                ),
-                                VideoProgressIndicator(
-                                  color: theme.colorScheme.primary,
-                                  backgroundColor:
-                                      theme.colorScheme.secondaryContainer,
-                                  progress: progress / entry.totalTimeMilli,
-                                ),
-                              ],
-                            ),
-                          );
-                        }
-                        return PBadge(
-                          text: DurationUtils.formatDuration(
-                            entry.totalTimeMilli ~/ 1000,
-                          ),
-                          right: 6.0,
-                          bottom: 7.0,
-                          type: PBadgeType.gray,
-                        );
-                      },
+                  if (entry.isCompleted && cid != null)
+                    OfflineProgressBadge(
+                      store: localBoxes.watchProgress,
+                      cid: cid,
+                      durationMs: entry.totalTimeMilli,
                     )
                   else if (entry.totalTimeMilli != 0)
                     PBadge(
@@ -275,9 +221,10 @@ class DetailItem extends StatelessWidget {
                       type: PBadgeType.gray,
                     ),
                   Positioned.fill(
-                    child: selectMask(
+                    child: selectedItemMask(
                       theme.colorScheme,
-                      checked ?? entry.checked,
+                      controller.selection,
+                      selectionItem ?? entry,
                     ),
                   ),
                 ],
@@ -359,32 +306,36 @@ class DetailItem extends StatelessWidget {
                         bottom: 0,
                         child: isCurr
                             ? RepaintBoundary(
-                                child: Obx(() {
-                                  final curDownload =
-                                      downloadService.curDownload.value;
-                                  if (curDownload != null) {
-                                    final status = curDownload.status;
-                                    final color = status != DownloadStatus.pause
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.outline;
-                                    return progressWidget(
-                                      statusMsg: status.message,
-                                      progressStr:
-                                          status ==
-                                                  DownloadStatus.downloading ||
-                                              status == DownloadStatus.pause
-                                          ? '${curDownload.downloadedBytes.formatSize}/${curDownload.totalBytes.formatSize}'
-                                          : '',
-                                      progress: curDownload.totalBytes == 0
-                                          ? 0
-                                          : curDownload.downloadedBytes /
-                                                curDownload.totalBytes,
-                                      color: color,
-                                      highlightColor: theme.highlightColor,
-                                    );
-                                  }
-                                  return entryProgress(theme);
-                                }),
+                                child: SignalBuilder(
+                                  builder: (_) {
+                                    final curDownload =
+                                        downloadService.curDownload.value;
+                                    if (curDownload != null) {
+                                      final status = curDownload.status;
+                                      final color =
+                                          status != DownloadStatus.pause
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.outline;
+                                      return progressWidget(
+                                        statusMsg: status.message,
+                                        progressStr:
+                                            status ==
+                                                    DownloadStatus
+                                                        .downloading ||
+                                                status == DownloadStatus.pause
+                                            ? '${curDownload.downloadedBytes.formatSize}/${curDownload.totalBytes.formatSize}'
+                                            : '',
+                                        progress: curDownload.totalBytes == 0
+                                            ? 0
+                                            : curDownload.downloadedBytes /
+                                                  curDownload.totalBytes,
+                                        color: color,
+                                        highlightColor: theme.highlightColor,
+                                      );
+                                    }
+                                    return entryProgress(theme);
+                                  },
+                                ),
                               )
                             : entryProgress(theme),
                       ),
@@ -475,19 +426,20 @@ class DetailItem extends StatelessWidget {
                   onTap: () {
                     if (entry.ep case final ep?) {
                       if (ep.from == VideoType.pugv.name) {
-                        PageUtils.viewPugv(
+                        openSeries(
+                          course: true,
                           seasonId: entry.seasonId,
                           epId: ep.episodeId,
                         );
                       } else {
-                        PageUtils.viewPgc(
+                        openSeries(
                           seasonId: entry.seasonId,
                           epId: ep.episodeId,
                         );
                       }
                       return;
                     }
-                    PageUtils.toVideoPage(
+                    openVideo(
                       aid: entry.avid,
                       bvid: entry.bvid,
                       cid: entry.cid,
@@ -556,6 +508,7 @@ class DetailItem extends StatelessWidget {
                       style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
+                      final library = menuContext.downloads.library;
                       if (!await showDeleteConfirm(
                         context: menuContext,
                         entries: [entry],
@@ -565,10 +518,7 @@ class DetailItem extends StatelessWidget {
                       if (onDelete case final onDelete?) {
                         onDelete();
                       } else {
-                        await deleteLocalEntries(
-                          downloadService: downloadService,
-                          entries: [entry],
-                        );
+                        await library.deleteEntries([entry]);
                       }
                     },
                   ),
@@ -580,10 +530,7 @@ class DetailItem extends StatelessWidget {
                       style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
-                      final res = await downloadService.downloadDanmaku(
-                        entry: entry,
-                        isUpdate: true,
-                      );
+                      final res = await downloadService.updateDanmaku(entry);
                       SmartDialog.showToast(
                         res
                             ? tr(
@@ -613,8 +560,7 @@ class DetailItem extends StatelessWidget {
                         style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
-                        final res = await downloadService
-                            .updatePgcSegmentsAndVolume(entry);
+                        final res = await downloadService.updateVolume(entry);
                         SmartDialog.showToast(
                           res
                               ? tr(
@@ -634,7 +580,7 @@ class DetailItem extends StatelessWidget {
                         style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
-                        final res = await downloadService.updateUgcSeasonInfo(
+                        final res = await downloadService.updateSeasonInfo(
                           entry,
                           refresh: true,
                         );
@@ -656,7 +602,7 @@ class DetailItem extends StatelessWidget {
                         style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
-                        final res = await downloadService.updateUgcSegments(
+                        final res = await downloadService.updateSegments(
                           entry,
                         );
                         SmartDialog.showToast(
@@ -677,7 +623,7 @@ class DetailItem extends StatelessWidget {
                         style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
-                        final res = await downloadService.updateUgcVolume(
+                        final res = await downloadService.updateVolume(
                           entry,
                         );
                         SmartDialog.showToast(

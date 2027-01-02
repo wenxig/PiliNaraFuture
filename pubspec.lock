@@ -10,7 +10,7 @@ packages:
     source: hosted
     version: "111.0.0"
   analyzer:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: analyzer
       sha256: "6c39bd5486a310e56217bed7cb1691377959f31be4227e41750107db7e6dd55c"
@@ -25,6 +25,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.2"
+  animations:
+    dependency: "direct main"
+    description:
+      name: animations
+      sha256: "5ec868ffa78851e6f3f32e9377b780c7ae2087a5523d8b5e6df59bd8287ac5dd"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.0.0"
   ansicolor:
     dependency: transitive
     description:
@@ -39,7 +47,7 @@ packages:
       path: "packages/anti_deepseek"
       relative: true
     source: path
-    version: "1.3.0"
+    version: "2.0.0"
   app_links:
     dependency: "direct main"
     description:
@@ -495,14 +503,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
-  easy_debounce:
-    dependency: "direct main"
-    description:
-      name: easy_debounce
-      sha256: f082609cfb8f37defb9e37fc28bc978c6712dedf08d4c5a26f820fa10165a236
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.0.3"
   encrypt:
     dependency: "direct main"
     description:
@@ -529,7 +529,7 @@ packages:
     source: git
     version: "6.2.1"
   fake_async:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: fake_async
       sha256: "5368f224a74523e8d2e7399ea1638b37aecfca824a3cc4dfdf77bf1fa905ac44"
@@ -600,6 +600,30 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.2.2"
+  file_selector:
+    dependency: "direct main"
+    description:
+      name: file_selector
+      sha256: bd15e43e9268db636b53eeaca9f56324d1622af30e5c34d6e267649758c84d9a
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.0"
+  file_selector_android:
+    dependency: transitive
+    description:
+      name: file_selector_android
+      sha256: "944cc90a64dff8198abf280d96efb79ef1ebc634a4f8b7f23ed6e3b1c26faded"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.5.2+13"
+  file_selector_ios:
+    dependency: transitive
+    description:
+      name: file_selector_ios
+      sha256: "5b42ec0ef7626124b4624ea244341e9df780406793c204e89fa68a2e71af115c"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.5.3+7"
   file_selector_linux:
     dependency: transitive
     description:
@@ -624,6 +648,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.7.0"
+  file_selector_web:
+    dependency: transitive
+    description:
+      name: file_selector_web
+      sha256: "73181fbc5257776d8ecaa6a94ab3c8e920ad143b9132a6d984a9271dfc6928d3"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.9.5"
   file_selector_windows:
     dependency: transitive
     description:
@@ -862,15 +894,6 @@ packages:
       url: "https://github.com/bggRGjQaUbCoE/flutter_smart_dialog.git"
     source: git
     version: "5.3.1"
-  flutter_sortable_wrap:
-    dependency: "direct main"
-    description:
-      path: "."
-      ref: master
-      resolved-ref: "4c26cbdad3b6efb5625cc5bd5fd0ae2459bf31f7"
-      url: "https://github.com/bggRGjQaUbCoE/flutter_sortable_wrap.git"
-    source: git
-    version: "1.0.6"
   flutter_staggered_grid_view:
     dependency: "direct main"
     description:
@@ -922,15 +945,6 @@ packages:
       url: "https://github.com/bggRGjQaUbCoE/font_awesome_flutter.git"
     source: git
     version: "10.9.0"
-  get:
-    dependency: "direct main"
-    description:
-      path: "."
-      ref: dev
-      resolved-ref: f727afba20133d0fe6c6b2f724906095fd16cb91
-      url: "https://github.com/Starfallan/getx.git"
-    source: git
-    version: "4.7.2"
   glob:
     dependency: transitive
     description:
@@ -1172,7 +1186,7 @@ packages:
     source: hosted
     version: "0.7.2"
   json_annotation:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: json_annotation
       sha256: "2a743920d81b7910627f68ee2c9ac1fc0bfee32b9fc3403587d7c6791ca12f80"
@@ -1412,6 +1426,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.19.6"
+  native_toolchain_rust:
+    dependency: transitive
+    description:
+      name: native_toolchain_rust
+      sha256: "4276c24640457dfa5bffbac235067f79e5cfe48744bd589e012ef8877da77e49"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.2.0"
   nativeapi:
     dependency: "direct main"
     description:
@@ -1470,7 +1492,7 @@ packages:
     source: hosted
     version: "3.0.0"
   package_info_plus:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: package_info_plus
       sha256: "73ef2cd5c11a7548f9b7f6fc2a4f6113de2e64aa2a70de63feede95548822908"
@@ -1607,7 +1629,7 @@ packages:
     source: hosted
     version: "2.1.8"
   pointycastle:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: pointycastle
       sha256: "4be0097fcf3fd3e8449e53730c631200ebc7b88016acecab2b0da2f0149222fe"
@@ -1630,6 +1652,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.5.4"
+  preact_signals:
+    dependency: transitive
+    description:
+      name: preact_signals
+      sha256: "18f45e7f91a4dfad8bd0138efa6b85770bb25e13278b863fdaafd28a56579b16"
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.0.0"
   pretty_qr_code:
     dependency: "direct main"
     description:
@@ -1846,6 +1876,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.0"
+  signals_core:
+    dependency: "direct main"
+    description:
+      name: signals_core
+      sha256: "04d7ccb0265264191a4e2666050031129f47c2bbf4ac3f31f6586889a9903b62"
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.0.0"
+  signals_flutter:
+    dependency: "direct main"
+    description:
+      name: signals_flutter
+      sha256: f0285fd2f98d720724df879c258dc41725f260f8e5b1184655ef64ba679197ad
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.1.0"
   sky_engine:
     dependency: transitive
     description: flutter
@@ -1884,7 +1930,7 @@ packages:
     source: hosted
     version: "2.1.4"
   stream_transform:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: stream_transform
       sha256: a00e5f18bffc764f923e7dec1038527f7fe7a1791361a7117f0358193f13d53a
@@ -1932,6 +1978,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.14"
+  toml:
+    dependency: transitive
+    description:
+      name: toml
+      sha256: "35a35f782228656a2af31e8c73d1353cc4ef3d683fd68af1111b44631879c05e"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.18.0"
   tray_manager:
     dependency: "direct main"
     description:

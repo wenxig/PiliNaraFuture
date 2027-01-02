@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
+
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/network_proxy.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/features/player/presentation/preview.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space/top.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 
 class CollectionArt extends StatelessWidget {
@@ -150,56 +150,25 @@ class _MotionCover extends StatefulWidget {
 }
 
 class _MotionCoverState extends State<_MotionCover> {
-  Player? _player;
   VideoController? _controller;
   bool _muted = true;
-  late final AppLifecycleListener _lifecycle;
+  late final VideoPreview _preview;
 
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(
-      onInactive: () => _player?.pause(),
-      onResume: () => _player?.play(),
-    );
-    _start();
-  }
-
-  Future<void> _start() async {
-    Player? player;
-    try {
-      player = await Player.create();
-      if (!mounted) return;
-      final controller = await VideoController.create(player);
-      if (!mounted) return;
-      player
-        ..setMediaHeader(referer: HttpString.baseUrl)
-        ..setProperty('loop-file', 'inf');
-      await player.setVolume(0);
-      if (!mounted) return;
-      final url = widget.image.video!;
-      await player.open(
-        Media(url, extras: NetworkProxy.mediaOptions(url)),
-        play: false,
-      );
-      if (!mounted) return;
-      _player = player;
-      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-        await player.play();
-      }
-      if (!mounted) return;
-      setState(() => _controller = controller);
-    } catch (_) {
-      // The still cover remains visible if playback is unavailable.
-    } finally {
-      if (_player != player) await player?.dispose();
-    }
+    _preview = VideoPreview(
+      loop: true,
+      muted: _muted,
+      publish: (controller) {
+        if (mounted) setState(() => _controller = controller);
+      },
+    )..show(widget.image.video);
   }
 
   @override
   void dispose() {
-    _lifecycle.dispose();
-    _player?.dispose();
+    _preview.dispose();
     super.dispose();
   }
 
@@ -211,13 +180,15 @@ class _MotionCoverState extends State<_MotionCover> {
       fit: .expand,
       children: [
         IgnorePointer(
-          child: FittedBox(
-            fit: .cover,
-            alignment: widget.alignment,
-            clipBehavior: .hardEdge,
-            child: SimpleVideo(
-              controller: controller,
-              fill: Colors.transparent,
+          child: EntryFade(
+            child: FittedBox(
+              fit: .cover,
+              alignment: widget.alignment,
+              clipBehavior: .hardEdge,
+              child: SimpleVideo(
+                controller: controller,
+                fill: Colors.transparent,
+              ),
             ),
           ),
         ),
@@ -232,7 +203,7 @@ class _MotionCoverState extends State<_MotionCover> {
                   : tr('models.actionType.mute'),
               onPressed: () {
                 setState(() => _muted = !_muted);
-                _player?.setVolume(_muted ? 0 : 100);
+                _preview.mute(_muted);
               },
               icon: CircleAvatar(
                 radius: 15,

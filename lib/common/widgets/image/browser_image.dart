@@ -1,12 +1,15 @@
-import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/http/browser_relay.dart';
 
 // Match the constructor used by the native conditional export.
 // ignore: non_constant_identifier_names
-NetworkImage CachedNetworkImageProvider(String url) =>
-    NetworkImage(BrowserRelay.media(url));
+NetworkImage CachedNetworkImageProvider(
+  String url, {
+  // Browser requests use the relay's header policy.
+  Map<String, String>? headers,
+}) => NetworkImage(BrowserRelay.media(url));
 
 /// Browser HTTP caching and Flutter's image cache replace the native file cache.
 class CachedNetworkImage extends StatelessWidget {
@@ -62,7 +65,10 @@ class CachedNetworkImage extends StatelessWidget {
       final content = frame == null
           ? placeholder?.call(context, imageUrl) ?? const SizedBox.shrink()
           : child;
-      if (fadeInDuration == Duration.zero) return content;
+      if (fadeInDuration == Duration.zero ||
+          MediaQuery.disableAnimationsOf(context)) {
+        return content;
+      }
       return AnimatedSwitcher(
         switchInCurve: AppMotion.out,
         switchOutCurve: AppMotion.out.flipped,

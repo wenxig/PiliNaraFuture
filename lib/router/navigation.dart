@@ -1,37 +1,61 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/services/route_stack_observer.dart';
-import 'package:pilinarafuture/routes/space/[mid]/params.dart'
-    show memberTarget;
-import 'package:pilinarafuture/router/route_contract.dart';
-import 'package:pilinarafuture/routes/search/results/params.dart';
-
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:get/get.dart';
 import 'package:flutter/widgets.dart';
+
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/domain/page_motion.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/router/history_scroll.dart';
+import 'package:pilinarafuture/router/links.dart';
+import 'package:pilinarafuture/router/route_activity.dart';
+import 'package:pilinarafuture/router/route_contract.dart';
 import 'package:pilinarafuture/routes/layout.dart';
 import 'package:pilinarafuture/routes/not_found.dart';
-import 'package:pilinarafuture/router/app_pages.dart';
+import 'package:pilinarafuture/routes/search/results/params.dart';
+import 'package:pilinarafuture/routes/space/[mid]/params.dart'
+    show memberTarget;
+import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
+
 import 'package:pilinarafuture/router/browser_stub.dart'
     if (dart.library.js_interop) 'package:pilinarafuture/router/browser_web.dart'
     as browser;
 import 'package:pilinarafuture/router/location.dart';
-import 'package:pilinarafuture/router/resolve.dart';
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
+
 export 'package:pilinarafuture/router/route_id.dart';
 
 export 'package:pilinarafuture/router/targets.dart';
 
-final nav = AppNavigation();
+/// Installed once by the application before bootstrapping any feature.
+late final AppNavigation nav;
 
-class RouteParametersObserver extends NavigatorObserver {
+Future<void> openLink(
+  String url, {
+  bool inApp = false,
+  Map<String, String>? parameters,
+}) => nav.links.open(url, inApp: inApp, parameters: parameters);
+
+typedef PageFactory = Widget Function(RouteInput);
+typedef RouteResolver = Future<RouteInput> Function(RouteInput);
+
+/// Track the last visible page without retaining route data. A popup does not
+/// count as a page entry, but replacing the page below one must be recorded.
+final class RouteActivityObserver extends NavigatorObserver {
+  RouteActivityObserver(this.activity);
+  final RouteActivity activity;
+  int? _visit;
+
   @override
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
-    if (topRoute is GetPageRoute) {
-      Get.parameters = topRoute.parameter ?? <String, String>{};
+    if (topRoute.settings case _Entry(:final instanceId, :final input)) {
+      if (_visit != instanceId) activity.show(input.id);
+      _visit = instanceId;
+    } else if (topRoute is PageRoute) {
+      _visit = null;
     }
   }
 }
@@ -56,8 +80,8 @@ class _Visit {
   final result = Completer<dynamic>();
 }
 
-class _AppPageRoute extends GetPageRoute<dynamic> {
-  _AppPageRoute({super.settings, super.parameter, super.routeName, super.page});
+class _AppPageRoute extends MotionPageRoute<dynamic> {
+  _AppPageRoute({required super.settings, required super.builder});
 
   bool get _fade => settings is _Entry && (settings as _Entry).fade;
 
@@ -65,7 +89,6 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
 
   bool get hasAccent =>
       !_fade &&
-      Get.defaultTransition == Transition.native &&
       switch (_id) {
         RouteId.search ||
         RouteId.searchResult ||
@@ -74,16 +97,12 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
         _ => false,
       };
 
-  // GetX 不会为相邻的原生 GetPageRoute 连接底页动画。
   @override
   bool canTransitionTo(TransitionRoute<dynamic> nextRoute) =>
-      (nextRoute is _AppPageRoute &&
-          !nextRoute._fade &&
-          !_fade &&
-          Get.defaultTransition == Transition.native) ||
+      !_fade &&
+      !(nextRoute is _AppPageRoute && nextRoute._fade) &&
       super.canTransitionTo(nextRoute);
 
-  // 快照会冻结播放器纹理和跟随路由进度的局部动效。
   @override
   bool get allowSnapshotting =>
       _id != RouteId.videoV &&
@@ -103,6 +122,7 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
     Widget child,
   ) {
     if (_fade) {
+      if (!pageMotionEnabled(context)) return child;
       return FadeTransition(opacity: animation, child: child);
     }
     return super.buildTransitions(
@@ -112,10 +132,6 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
       child,
     );
   }
-
-  @override
-  Duration get transitionDuration =>
-      AppMotion.reduced ? Duration.zero : super.transitionDuration;
 }
 
 /// Keep the platform transition and gesture controller in charge of the page.
@@ -137,7 +153,10 @@ class RouteAccent extends StatelessWidget {
   Widget build(BuildContext context) {
     final route = ModalRoute.of(context);
     if (route is! _AppPageRoute) return child;
-    final progress = route.hasAccent && !MediaQuery.disableAnimationsOf(context)
+    final progress =
+        route.hasAccent &&
+            pageMotionOf(context) == PageMotion.native &&
+            !MediaQuery.disableAnimationsOf(context)
         ? route.animation!.drive(
             CurveTween(curve: AppMotion.move),
           )
@@ -194,7 +213,7 @@ class _SearchReveal extends CustomClipper<Rect> {
       oldClipper.progress != progress;
 }
 
-class _Entry extends Page<dynamic> {
+class _Entry extends Page<dynamic> implements AppPageSettings {
   _Entry(
     this.input,
     this.number, {
@@ -202,7 +221,7 @@ class _Entry extends Page<dynamic> {
     this.failure,
     this.retry,
     this.home,
-    this.builder,
+    required this.builder,
     this.fade = false,
   }) : instanceId = instanceId ?? number,
        visit = _Visit(locationOf(input)),
@@ -211,11 +230,11 @@ class _Entry extends Page<dynamic> {
          name: input.id.legacy,
          arguments: input.arguments,
        );
-  final Widget Function(RouteInput)? builder;
+  final PageFactory builder;
+  @override
   final RouteInput input;
   final bool fade;
-  bool get isPlayback =>
-      input.id == RouteId.videoV || input.id == RouteId.liveRoom;
+  bool get isPlayback => input.id.isPlayback;
 
   // History can replay the same entry after its old player was disposed.
   final int number;
@@ -232,15 +251,11 @@ class _Entry extends Page<dynamic> {
     visit.installed = true;
     final route = _AppPageRoute(
       settings: this,
-      parameter: input.params,
-      routeName: name,
-      page: () {
+      builder: (_) {
         if (failure != null) {
           return RouteFailurePage(message: failure!, retry: retry, home: home!);
         }
-        return (builder ?? pageFactories[input.id]!)(
-          input.forVisit(instanceId),
-        );
+        return builder(input.forVisit(instanceId));
       },
     );
     route.popped.then((value) {
@@ -251,10 +266,23 @@ class _Entry extends Page<dynamic> {
 }
 
 class AppNavigation extends RouterDelegate<RouteInformation>
-    with ChangeNotifier, PopNavigatorRouterDelegateMixin<RouteInformation> {
-  AppNavigation({this.builder, this.resolve = resolveLocation});
-  final Future<RouteInput> Function(RouteInput) resolve;
-  final Widget Function(RouteInput)? builder;
+    with ChangeNotifier, PopNavigatorRouterDelegateMixin<RouteInformation>
+    implements ScrollHistory {
+  AppNavigation({
+    required this.builder,
+    this.resolve = _identity,
+    this._links,
+  });
+
+  final LinkNavigation? _links;
+  LinkNavigation get links =>
+      _links ?? (throw StateError('No link handler was configured'));
+
+  static Future<RouteInput> _identity(RouteInput input) =>
+      SynchronousFuture(input);
+  final activity = RouteActivity(appPerformance);
+  final RouteResolver resolve;
+  final PageFactory builder;
   late final _pages = [
     _Entry(const RouteInput(RouteId.root), 0, builder: builder),
   ];
@@ -263,7 +291,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
   int _revision = 0;
   late final List<NavigatorObserver> observers;
   @override
-  GlobalKey<NavigatorState> get navigatorKey => Get.key;
+  final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   @override
   RouteInformation get currentConfiguration {
     final current = _pages.lastWhere((p) => p.address != null);
@@ -280,9 +308,11 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     );
   }
 
+  @override
   double scrollOffset(RouteSettings? owner, String tab) =>
       owner is _Entry ? owner.visit.offsets[tab] ?? 0 : 0;
 
+  @override
   void saveOffset(RouteSettings? owner, String tab, double pixels) {
     if (owner is! _Entry ||
         owner != _pages.last ||
@@ -376,11 +406,11 @@ class AppNavigation extends RouterDelegate<RouteInformation>
   Future<bool?>? results(
     String keyword, {
     int tab = 0,
-    String? sourceTag,
+    SearchOrigin? origin,
     bool off = false,
   }) {
     return push(
-      searchResults(keyword, tab: tab, sourceTag: sourceTag),
+      searchResults(keyword, tab: tab, origin: origin),
       off: off,
       preventDuplicates: false,
     );
@@ -396,6 +426,31 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     arguments: target.input.arguments,
     off: off,
     preventDuplicates: preventDuplicates,
+  );
+
+  void live(int? roomId, {bool off = false}) {
+    if (roomId == null) {
+      return;
+    }
+    open<void>(
+      RouteId.liveRoom,
+      arguments: roomId,
+      off: off,
+      preventDuplicates: off,
+    );
+  }
+
+  Future<T?>? openAnother<T>(
+    RouteId page, {
+    Object? arguments,
+    Map<String, String>? parameters,
+    bool off = false,
+  }) => open(
+    page,
+    arguments: arguments,
+    parameters: parameters,
+    preventDuplicates: false,
+    off: off,
   );
 
   Future<T?>? open<T>(
@@ -461,7 +516,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
 
   void videoChanged(
     int? visitId,
-    Map args, {
+    Map<Object?, Object?> args, {
     required int aid,
     required int cid,
     int? epId,
@@ -550,7 +605,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
       final entry = _Entry(input, id, instanceId: ++_serial, builder: builder);
       if (state is Map && number == id) {
         entry.visit.pushed = state['pushed'] == true;
-        if (state['offsets'] case final Map offsets) {
+        if (state['offsets'] case final Map<Object?, Object?> offsets) {
           for (final item in offsets.entries.take(16)) {
             final key = item.key;
             final value = item.value;
@@ -572,6 +627,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
           const RouteInput(RouteId.root),
           id,
           home: home,
+          builder: builder,
           failure: error is FormatException ? error.message : '加载失败，请稍后重试',
           retry: () {
             if (_pages.last.number != id || _pages.last.failure == null) return;

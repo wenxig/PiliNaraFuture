@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/space/space_audio/statistic.dart';
 
 class SpaceAudioItem {
@@ -20,7 +21,5 @@ class SpaceAudioItem {
       bvid = json['bvid'] as String?,
       cid = json['cid'] as int?,
       ctime = json['ctime'] as int?,
-      statistic = json['statistic'] == null
-          ? null
-          : Statistic.fromJson(json['statistic'] as Map<String, dynamic>);
+      statistic = json.object('statistic', Statistic.fromJson);
 }

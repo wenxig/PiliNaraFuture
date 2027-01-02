@@ -1,29 +1,32 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/http/user.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/compact_action.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/presentation/anonymity.dart';
+import 'package:pilinarafuture/features/discovery/data/preferences.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
+import 'package:pilinarafuture/features/video/presentation/summary.dart';
+import 'package:pilinarafuture/features/video/presentation/summary_panel.dart';
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/home/rcmd/result.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models/model_video.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
-import 'package:pilinarafuture/pages/mine/controller.dart';
-import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 class _VideoCustomAction {
   final String title;
@@ -34,7 +37,7 @@ class _VideoCustomAction {
 
 class _DialogChipAction {
   final String label;
-  final VoidCallback onPressed;
+  final ValueChanged<BuildContext> onPressed;
   const _DialogChipAction({required this.label, required this.onPressed});
 }
 
@@ -45,6 +48,8 @@ class _DialogSection {
 }
 
 class VideoPopupMenu extends StatelessWidget {
+  static const extent = 29.0;
+
   final double? iconSize;
   final double menuItemHeight;
   final BaseSimpleVideoItemModel videoItem;
@@ -52,13 +57,13 @@ class VideoPopupMenu extends StatelessWidget {
 
   const VideoPopupMenu({
     super.key,
-    required this.iconSize,
+    this.iconSize = 17,
     required this.videoItem,
     this.onRemove,
     this.menuItemHeight = 45,
   });
 
-  void _addBlockedUser() {
+  Future<void> _addBlockedUser() async {
     final mid = videoItem.owner.mid;
     if (mid == null) {
       SmartDialog.showToast(
@@ -66,19 +71,17 @@ class VideoPopupMenu extends StatelessWidget {
       );
       return;
     }
-    final blockedMids = Pref.recommendBlockedMids;
     final name = videoItem.owner.name ?? 'UID:$mid';
-    blockedMids[mid] = name;
-    Pref.recommendBlockedMids = blockedMids;
-    GlobalData().recommendBlockedMids = blockedMids;
-    RecommendFilter.recommendBlockedMids = blockedMids;
+    if (!await saveLocalChange(() => people.hideRecommendations(mid, name))) {
+      return;
+    }
     SmartDialog.showToast(
       tr('common.widgets.video_popup_menu.showtoast_76517493', [name, mid]),
     );
     onRemove?.call();
   }
 
-  void _addWhitelistedUser() {
+  Future<void> _addWhitelistedUser() async {
     final mid = videoItem.owner.mid;
     if (mid == null) {
       SmartDialog.showToast(
@@ -87,18 +90,19 @@ class VideoPopupMenu extends StatelessWidget {
       return;
     }
     final name = videoItem.owner.name ?? 'UID:$mid';
-    UserWhitelist.add(mid: mid, name: name);
+    if (!await saveLocalChange(() => people.allow(mid: mid, name: name))) {
+      return;
+    }
     SmartDialog.showToast(
       tr('common.widgets.video_popup_menu.showtoast_4aaf542a', [name, mid]),
     );
   }
 
-  void _appendKeyword({
+  Future<void> _appendKeyword({
     required TextKey key,
     required String value,
-    required void Function(List<RegExp>) applyRegex,
     required String successMsg,
-  }) {
+  }) async {
     final keyword = value.trim();
     if (keyword.isEmpty) {
       SmartDialog.showToast(
@@ -106,14 +110,13 @@ class VideoPopupMenu extends StatelessWidget {
       );
       return;
     }
-    final escapedKeyword = RegExp.escape(keyword);
-    final stored = prefs.read(key);
-    final items = Pref.parseBanWordItems(stored);
-    if (!items.contains(escapedKeyword)) {
-      items.add(escapedKeyword);
-      final joined = items.join('\n');
-      prefs.write(key.to(joined));
-      applyRegex(Pref.compileBanWord(joined));
+    var added = false;
+    if (!await saveLocalChange(() async {
+      added = await discoveryPreferences.appendLiteral(key, keyword);
+    })) {
+      return;
+    }
+    if (added) {
       SmartDialog.showToast(successMsg);
       onRemove?.call();
       return;
@@ -142,7 +145,7 @@ class VideoPopupMenu extends StatelessWidget {
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
-        onTap: action.onPressed,
+        onTap: () => action.onPressed(context),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
           child: Text(
@@ -158,9 +161,10 @@ class VideoPopupMenu extends StatelessWidget {
     required BuildContext context,
     required String title,
     required List<_DialogSection> sections,
-    required List<Widget> actions,
+    required String actionLabel,
+    ValueChanged<BuildContext>? action,
   }) {
-    showDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) {
         final theme = Theme.of(context);
@@ -193,7 +197,18 @@ class VideoPopupMenu extends StatelessWidget {
               ],
             ),
           ),
-          actions: actions,
+          actions: [
+            TextButton(
+              onPressed: () {
+                if (action == null) {
+                  dismissRoute(context);
+                } else {
+                  action(context);
+                }
+              },
+              child: Text(actionLabel),
+            ),
+          ],
         );
       },
     );
@@ -214,8 +229,8 @@ class VideoPopupMenu extends StatelessWidget {
               label: tr('common.widgets.video_popup_menu.label_441efeee', [
                 ownerName,
               ]),
-              onPressed: () {
-                Get.back();
+              onPressed: (dialog) {
+                if (!dismissRoute(dialog)) return;
                 _addBlockedUser();
               },
             ),
@@ -224,15 +239,11 @@ class VideoPopupMenu extends StatelessWidget {
                 label: tr('common.widgets.video_popup_menu.label_0c99c91b', [
                   title,
                 ]),
-                onPressed: () {
-                  Get.back();
+                onPressed: (dialog) {
+                  if (!dismissRoute(dialog)) return;
                   _appendKeyword(
                     key: K.banWordForRecommend,
                     value: title,
-                    applyRegex: (value) {
-                      RecommendFilter.rcmdRegExp = value;
-                      RecommendFilter.enableFilter = value.isNotEmpty;
-                    },
                     successMsg: tr(
                       'common.widgets.video_popup_menu.successmsg_1798fa8b',
                     ),
@@ -245,21 +256,17 @@ class VideoPopupMenu extends StatelessWidget {
                       zoneName,
                     ])
                   : tr('common.widgets.video_popup_menu.label_9d3a614f'),
-              onPressed: () {
+              onPressed: (dialog) {
                 if (zoneName?.isNotEmpty != true) {
                   SmartDialog.showToast(
                     tr('common.widgets.video_popup_menu.showtoast_9443aba2'),
                   );
                   return;
                 }
-                Get.back();
+                if (!dismissRoute(dialog)) return;
                 _appendKeyword(
                   key: K.banWordForZone,
                   value: zoneName!,
-                  applyRegex: (value) {
-                    VideoHttp.zoneRegExp = value;
-                    VideoHttp.enableFilter = value.isNotEmpty;
-                  },
                   successMsg: tr(
                     'common.widgets.video_popup_menu.successmsg_e73fa606',
                   ),
@@ -269,17 +276,14 @@ class VideoPopupMenu extends StatelessWidget {
           ],
         ),
       ],
-      actions: [
-        TextButton(
-          onPressed: Get.back,
-          child: Text(tr('common.widgets.video_popup_menu.text_2cd0f3be')),
-        ),
-      ],
+      actionLabel: tr('common.widgets.video_popup_menu.text_2cd0f3be'),
     );
   }
 
   void _showFeedDislikeDialog(BuildContext context) {
-    final account = Accounts.get(.recommend);
+    final session = activeAccounts.roleRevision(.recommend);
+    final revision = session.value;
+    final account = activeAccounts.get(.recommend);
     if (account.accessKey?.isNotEmpty != true) {
       SmartDialog.showToast(
         account.isLogin
@@ -325,9 +329,17 @@ class VideoPopupMenu extends StatelessWidget {
       );
     }
 
-    Future<void> submit({Reason? reason, bool feedback = false}) async {
-      Get.back();
-      SmartDialog.showLoading(
+    Future<void> submit(
+      BuildContext dialog, {
+      Reason? reason,
+      bool feedback = false,
+    }) async {
+      if (!dismissRoute(dialog)) return;
+      if (session.value != revision) {
+        SmartDialog.showToast(tr('discovery.accountChanged'));
+        return;
+      }
+      SmartDialog.showLoading<void>(
         msg: tr('common.widgets.video_popup_menu.msg_6b70462d'),
       );
       late final LoadingState<void> result;
@@ -346,8 +358,9 @@ class VideoPopupMenu extends StatelessWidget {
         );
         return;
       } finally {
-        SmartDialog.dismiss(status: SmartStatus.loading);
+        SmartDialog.dismiss<void>(status: SmartStatus.loading);
       }
+      if (session.value != revision) return;
       if (result.isSuccess) {
         SmartDialog.showToast(
           reason == null
@@ -371,7 +384,7 @@ class VideoPopupMenu extends StatelessWidget {
               for (final reason in list)
                 _DialogChipAction(
                   label: reason.name!,
-                  onPressed: () => submit(reason: reason),
+                  onPressed: (dialog) => submit(dialog, reason: reason),
                 ),
             ],
           ),
@@ -382,17 +395,14 @@ class VideoPopupMenu extends StatelessWidget {
               for (final reason in list)
                 _DialogChipAction(
                   label: reason.name!,
-                  onPressed: () => submit(reason: reason, feedback: true),
+                  onPressed: (dialog) =>
+                      submit(dialog, reason: reason, feedback: true),
                 ),
             ],
           ),
       ],
-      actions: [
-        TextButton(
-          onPressed: submit,
-          child: Text(tr('common.widgets.video_popup_menu.text_926a50b9')),
-        ),
-      ],
+      action: submit,
+      actionLabel: tr('common.widgets.video_popup_menu.text_926a50b9'),
     );
   }
 
@@ -404,24 +414,25 @@ class VideoPopupMenu extends StatelessWidget {
           const Icon(CustomIcons.identifier_circle, size: 16),
           () => Utils.copyText(videoItem.bvid!),
         ),
-        if (Accounts.main.isLogin)
+        if (activeAccounts.main.isLogin)
           _VideoCustomAction(
             tr('common.widgets.video_popup_menu.videocustomaction_5d2cb017'),
             const Icon(MdiIcons.clockTimeEightOutline, size: 16),
-            () => UserHttp.toViewLater(bvid: videoItem.bvid),
+            () => addToWatchLater(bvid: videoItem.bvid),
           ),
-        if (videoItem.cid != null && Pref.enableAi)
+        if (videoItem.cid != null && prefs.read(K.enableAi))
           _VideoCustomAction(
             tr('common.widgets.video_popup_menu.videocustomaction_9d84b691'),
             const Icon(CustomIcons.ai_circle, size: 16),
             () async {
-              final res = await UgcIntroController.getAiConclusion(
+              final res = await loadVideoSummary(
                 videoItem.bvid!,
                 videoItem.cid!,
                 videoItem.owner.mid,
+                active: () => context.mounted,
               );
               if (res != null && context.mounted) {
-                showDialog(
+                showAppDialog<void>(
                   context: context,
                   builder: (context) => Dialog(
                     child: Padding(
@@ -430,7 +441,6 @@ class VideoPopupMenu extends StatelessWidget {
                         context,
                         Theme.of(context),
                         res,
-                        tap: false,
                       ),
                     ),
                   ),
@@ -469,7 +479,7 @@ class VideoPopupMenu extends StatelessWidget {
             videoItem.owner.name,
           ]),
           const Icon(MdiIcons.cancel, size: 16),
-          () => showDialog(
+          () => showAppDialog<void>(
             context: context,
             builder: (context) {
               return AlertDialog(
@@ -484,17 +494,20 @@ class VideoPopupMenu extends StatelessWidget {
                 ),
                 actions: [
                   TextButton(
-                    onPressed: () {
-                      Get.back();
-                      Pref.setBlackMid(videoItem.owner.mid!);
-                      onRemove?.call();
+                    onPressed: () async {
+                      if (!dismissRoute(context)) return;
+                      if (await saveLocalChange(
+                        () => people.block(videoItem.owner.mid!),
+                      )) {
+                        onRemove?.call();
+                      }
                     },
                     child: Text(
                       tr('common.widgets.video_popup_menu.text_384a3e67'),
                     ),
                   ),
                   TextButton(
-                    onPressed: Get.back,
+                    onPressed: () => dismissRoute(context),
                     child: Text(
                       tr('common.widgets.video_popup_menu.text_2cd0f3be'),
                       style: TextStyle(color: ColorScheme.of(context).outline),
@@ -502,11 +515,10 @@ class VideoPopupMenu extends StatelessWidget {
                   ),
                   TextButton(
                     onPressed: () async {
-                      Get.back();
-                      final res = await VideoHttp.relationMod(
-                        mid: videoItem.owner.mid!,
-                        act: 5,
-                        reSrc: 11,
+                      dismissRoute(context);
+                      final res = await activeRelationships.change(
+                        videoItem.owner.mid!,
+                        .block,
                       );
                       if (res.isSuccess) {
                         onRemove?.call();
@@ -526,14 +538,14 @@ class VideoPopupMenu extends StatelessWidget {
       ],
       _VideoCustomAction(
         tr('common.widgets.video_popup_menu.videocustomaction_c20bae9f', [
-          MineController.anonymity.value
+          activeAccounts.anonymity.value
               ? tr('common.widgets.video_popup_menu.argument_498e1d59')
               : tr('common.widgets.video_popup_menu.argument_f88182fc'),
         ]),
-        MineController.anonymity.value
+        activeAccounts.anonymity.value
             ? const Icon(MdiIcons.incognitoOff, size: 16)
             : const Icon(MdiIcons.incognito, size: 16),
-        MineController.onChangeAnonymity,
+        toggleAnonymity,
       ),
     ];
   }
@@ -564,17 +576,13 @@ class VideoPopupMenu extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Builder(
-      builder: (context) => IconButton(
-        padding: EdgeInsets.zero,
-        onPressed: () => _showPopupMenu(context),
-        icon: Icon(
-          Icons.more_vert_outlined,
-          color: Theme.of(context).colorScheme.outline,
-          size: iconSize,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CompactAction.inSlot(
+    label: MaterialLocalizations.of(context).showMenuTooltip,
+    onPressed: () => _showPopupMenu(context),
+    child: Icon(
+      Icons.more_vert_outlined,
+      color: ColorScheme.of(context).outline,
+      size: iconSize,
+    ),
+  );
 }

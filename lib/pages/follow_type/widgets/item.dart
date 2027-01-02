@@ -1,7 +1,7 @@
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FollowTypeItem extends StatelessWidget {

@@ -1,7 +1,10 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:dio/dio.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/models/user/stat.dart';
 import 'package:pilinarafuture/models_new/coin_log/data.dart';
@@ -10,40 +13,27 @@ import 'package:pilinarafuture/models_new/history/data.dart';
 import 'package:pilinarafuture/models_new/later/data.dart';
 import 'package:pilinarafuture/models_new/login_log/data.dart';
 import 'package:pilinarafuture/models_new/media_list/data.dart';
-import 'package:pilinarafuture/models_new/relation/data.dart';
 import 'package:pilinarafuture/models_new/space_setting/data.dart';
-import 'package:pilinarafuture/models_new/sub/sub/data.dart';
 import 'package:pilinarafuture/models_new/user_real_name/data.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 abstract final class UserHttp {
   static Future<LoadingState<UserInfoData>> userInfo({
     required Account account,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.userInfo,
       options: Options(extra: {'account': account}),
     );
-    if (res.data['code'] == 0) {
-      return Success(UserInfoData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message'], code: res.data['code']);
-    }
+    return res.payload(UserInfoData.fromJson);
   }
 
   static Future<LoadingState<UserStat>> userStatOwner() async {
-    final res = await Request().get(Api.userStatOwner);
-    if (res.data['code'] == 0) {
-      return Success(UserStat.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    final res = await biliHttp.get(Api.userStatOwner);
+    return res.payload(UserStat.fromJson);
   }
 
   // 稍后再看
@@ -54,7 +44,7 @@ abstract final class UserHttp {
     bool asc = false,
     int ps = 20,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.seeYouLater,
       queryParameters: await WbiSign.makSign({
         'pn': page,
@@ -66,11 +56,7 @@ abstract final class UserHttp {
         'web_location': 333.881,
       }),
     );
-    if (res.data['code'] == 0) {
-      return Success(LaterData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(LaterData.fromJson);
   }
 
   // 观看历史
@@ -81,7 +67,7 @@ abstract final class UserHttp {
     Account? account,
     int ps = 20,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.historyList,
       queryParameters: {
         'type': type,
@@ -89,13 +75,9 @@ abstract final class UserHttp {
         'max': max ?? 0,
         'view_at': viewAt ?? 0,
       },
-      options: Options(extra: {'account': account ?? Accounts.history}),
+      options: Options(extra: {'account': account ?? activeAccounts.history}),
     );
-    if (res.data['code'] == 0) {
-      return Success(HistoryData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(HistoryData.fromJson);
   }
 
   // 暂停观看历史
@@ -104,8 +86,8 @@ abstract final class UserHttp {
     Account? account,
   }) async {
     // 暂停switchStatus传true 否则false
-    account ??= Accounts.history;
-    final res = await Request().post(
+    account ??= activeAccounts.history;
+    final res = await biliHttp.post(
       Api.pauseHistory,
       data: {'switch': switchStatus, 'jsonp': 'jsonp', 'csrf': account.csrf},
       options: Options(
@@ -113,30 +95,22 @@ abstract final class UserHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 观看历史暂停状态
   static Future<LoadingState<bool>> historyStatus({Account? account}) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.historyStatus,
-      options: Options(extra: {'account': account ?? Accounts.history}),
+      options: Options(extra: {'account': account ?? activeAccounts.history}),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.field();
   }
 
   // 清空历史记录
   static Future<LoadingState<void>> clearHistory({Account? account}) async {
-    account ??= Accounts.history;
-    final res = await Request().post(
+    account ??= activeAccounts.history;
+    final res = await biliHttp.post(
       Api.clearHistory,
       data: {'jsonp': 'jsonp', 'csrf': account.csrf},
       options: Options(
@@ -144,11 +118,7 @@ abstract final class UserHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 稍后再看
@@ -157,52 +127,36 @@ abstract final class UserHttp {
     Object? aid,
   }) async {
     assert(aid != null || bvid != null);
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.toViewLater,
-      data: {'aid': ?aid, 'bvid': ?bvid, 'csrf': Accounts.main.csrf},
+      data: {'aid': ?aid, 'bvid': ?bvid, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      SmartDialog.showToast(tr('http.user.showtoast_9899573b'));
-      return const Success(null);
-    } else {
-      SmartDialog.showToast(res.data['message'].toString());
-      return const Error(null);
-    }
+    return res.acknowledge();
   }
 
   // 移除已观看
   static Future<LoadingState<void>> toViewDel({required Object aids}) async {
     final Map<String, dynamic> params = {
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
       'resources': aids,
     };
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.toViewDel,
       data: params,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      SmartDialog.showToast(tr('http.user.showtoast_36387706'));
-      return const Success(null);
-    } else {
-      SmartDialog.showToast(res.data['message'].toString());
-      return const Error(null);
-    }
+    return res.acknowledge();
   }
 
   // 清空稍后再看 // clean_type: null->all, 1->invalid, 2->viewed
   static Future<LoadingState<void>> toViewClear([int? cleanType]) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.toViewClear,
-      data: {'clean_type': ?cleanType, 'csrf': Accounts.main.csrf},
+      data: {'clean_type': ?cleanType, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 删除历史记录
@@ -210,8 +164,8 @@ abstract final class UserHttp {
     String kid, {
     Account? account,
   }) async {
-    account ??= Accounts.history;
-    final res = await Request().post(
+    account ??= activeAccounts.history;
+    final res = await biliHttp.post(
       Api.delHistory,
       data: {'kid': kid, 'jsonp': 'jsonp', 'csrf': account.csrf},
       options: Options(
@@ -219,23 +173,7 @@ abstract final class UserHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  static Future<LoadingState<RelationData>> userRelation(int mid) async {
-    final res = await Request().get(
-      Api.relation,
-      queryParameters: {'fid': mid},
-    );
-    if (res.data['code'] == 0) {
-      return Success(RelationData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 搜索历史记录
@@ -244,52 +182,27 @@ abstract final class UserHttp {
     required String keyword,
     Account? account,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.searchHistory,
       queryParameters: {'pn': pn, 'keyword': keyword, 'business': 'all'},
-      options: Options(extra: {'account': account ?? Accounts.history}),
+      options: Options(extra: {'account': account ?? activeAccounts.history}),
     );
-    if (res.data['code'] == 0) {
-      return Success(HistoryData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  // 我的订阅
-  static Future<LoadingState<SubData>> userSubFolder({
-    required int mid,
-    required int pn,
-    required int ps,
-  }) async {
-    final res = await Request().get(
-      Api.userSubFolder,
-      queryParameters: {'up_mid': mid, 'ps': ps, 'pn': pn, 'platform': 'web'},
-    );
-    if (res.data['code'] == 0 && res.data['data'] is Map) {
-      return Success(SubData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(HistoryData.fromJson);
   }
 
   static Future<LoadingState<List<VideoTagItem>?>> videoTags({
     required String bvid,
     Object? cid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.videoTags,
       queryParameters: {'bvid': bvid, 'cid': ?cid},
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data'] as List?)
-            ?.map((e) => VideoTagItem.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return const Error(null);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data'] as List?)
+          ?.map((e) => VideoTagItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
   }
 
   // 稍后再看列表
@@ -305,7 +218,7 @@ abstract final class UserHttp {
     bool direction = false,
     int? pn,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.mediaList,
       queryParameters: {
         'mobi_app': 'web',
@@ -322,29 +235,20 @@ abstract final class UserHttp {
         if (pn != null) ...{'pn': pn, 'use_pn': true},
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(MediaListData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(MediaListData.fromJson);
   }
 
-  static Future<LoadingState<num?>> getCoin() async {
-    final res = await Request().get(Api.getCoin);
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']?['money']);
-    } else {
-      return Error(res.data['message']);
-    }
+  static Future<LoadingState<num?>> getCoin({required Account account}) async {
+    final res = await biliHttp.get(
+      Api.getCoin,
+      options: Options(extra: {'account': account}),
+    );
+    return res.mapEnvelope((body) => body['data']?['money'] as num?);
   }
 
   static Future<LoadingState<int>> coinTodayExp() async {
-    final res = await Request().get(Api.coinTodayExp);
-    if (res.data['code'] == 0) {
-      return Success((res.data['data'] as num?)?.toInt() ?? 0);
-    } else {
-      return Error(res.data['message']);
-    }
+    final res = await biliHttp.get(Api.coinTodayExp);
+    return res.mapEnvelope((body) => (body['data'] as num?)?.toInt() ?? 0);
   }
 
   static Future<LoadingState<void>> dynamicReport({
@@ -353,9 +257,9 @@ abstract final class UserHttp {
     required int reasonType,
     String? reasonDesc,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.dynamicReport,
-      queryParameters: {'csrf': Accounts.main.csrf},
+      queryParameters: {'csrf': activeAccounts.main.csrf},
       data: {
         "accused_uid": mid,
         "dynamic_id": dynId,
@@ -364,110 +268,89 @@ abstract final class UserHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<SpaceSettingData>> spaceSetting() async {
-    final res = await Request().get(
+    final actor = activeAccounts.main;
+    final res = await biliHttp.get(
       Api.spaceSetting,
-      queryParameters: {'mid': Accounts.main.mid},
+      queryParameters: {'mid': actor.mid},
+      options: Options(extra: {'account': actor}),
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceSettingData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(SpaceSettingData.fromJson);
   }
 
   static Future<LoadingState<void>> spaceSettingMod(
     Map<String, dynamic> data,
   ) async {
-    final res = await Request().post(
+    final actor = activeAccounts.main;
+    final res = await biliHttp.post(
       Api.spaceSettingMod,
-      queryParameters: {'csrf': Accounts.main.csrf},
+      queryParameters: {'csrf': actor.csrf},
       data: data,
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> vipExpAdd() async {
-    final res = await Request().post(
+    final actor = activeAccounts.main;
+    final res = await biliHttp.post(
       Api.vipExpAdd,
-      queryParameters: {'mid': Accounts.main.mid, 'csrf': Accounts.main.csrf},
+      options: Options(extra: {'account': actor}),
+      queryParameters: {
+        'mid': actor.mid,
+        'csrf': actor.csrf,
+      },
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<CoinLogData>> coinLog() async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.coinLog,
       queryParameters: {'jsonp': 'jsonp', 'web_location': '333.33'},
     );
-    if (res.data['code'] == 0) {
-      return Success(CoinLogData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(CoinLogData.fromJson);
   }
 
   static Future<LoadingState<LoginLogData>> loginLog() async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.loginLog,
       queryParameters: {'jsonp': 'jsonp', 'web_location': '333.33'},
     );
-    if (res.data['code'] == 0) {
-      return Success(LoginLogData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(LoginLogData.fromJson);
   }
 
   static Future<LoadingState<CoinLogData>> expLog() async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.expLog,
       queryParameters: {'jsonp': 'jsonp', 'web_location': '333.33'},
     );
-    if (res.data['code'] == 0) {
-      return Success(CoinLogData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(CoinLogData.fromJson);
   }
 
   static Future<LoadingState<UserRealNameData>> getUserRealName(
     Object mid,
   ) async {
-    final params = {'access_key': Accounts.main.accessKey, 'up_mid': mid};
+    final params = {'access_key': activeAccounts.main.accessKey, 'up_mid': mid};
     AppSign.appSign(params);
-    final res = await Request().get(Api.userRealName, queryParameters: params);
-    if (res.data['code'] == 0) {
-      return Success(UserRealNameData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    final res = await biliHttp.get(Api.userRealName, queryParameters: params);
+    return res.payload(UserRealNameData.fromJson);
   }
 
   static Future<LoadingState<FollowData>> followedUp({
     required Object mid,
     required int pn,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.followedUp,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'pn': pn,
         'vmid': mid,
         'web_location': 333.789,
@@ -475,21 +358,17 @@ abstract final class UserHttp {
             '{"platform":"web","device":"pc","spmid":"333.789"}',
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FollowData.fromJson);
   }
 
   static Future<LoadingState<FollowData>> sameFollowing({
     required Object mid,
     int? pn,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.sameFollowing,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'pn': ?pn,
         'vmid': mid,
         'web_location': 333.789,
@@ -497,26 +376,22 @@ abstract final class UserHttp {
             '{"platform":"web","device":"pc","spmid":"333.789"}',
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FollowData.fromJson);
   }
 
   static Future<LoadingState<void>> spaceReserve({
     required Object sid,
     required bool isFollow,
   }) async {
-    final res = await Request().post(
+    final actor = activeAccounts.main;
+    final res = await biliHttp.post(
       isFollow ? Api.spaceReserveCancel : Api.spaceReserve,
-      data: {'sid': sid, 'csrf': Accounts.main.csrf},
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      data: {'sid': sid, 'csrf': actor.csrf},
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        extra: {'account': actor},
+      ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 }

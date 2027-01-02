@@ -1,17 +1,12 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
-import 'dart:async';
 import 'dart:math';
 
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/dyn_tab_bar.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
-import 'package:pilinarafuture/common/widgets/pair.dart';
-import 'package:pilinarafuture/common/widgets/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
@@ -21,9 +16,20 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/common/widgets/tap_region_surface.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/composer.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/dynamics/domain/share.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/post_actions.dart';
+import 'package:pilinarafuture/features/interactions/presentation/count_button.dart';
+import 'package:pilinarafuture/features/replies/application/start.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_option_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
@@ -36,46 +42,56 @@ import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_create/view.dart';
 import 'package:pilinarafuture/pages/dynamics_detail/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class DynamicDetailPage extends StatefulWidget {
   const DynamicDetailPage({super.key, required this.args});
-  final Map args;
+  final Map<Object?, Object?> args;
 
   @override
   State<DynamicDetailPage> createState() => _DynamicDetailPageState();
 }
 
 class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
-    with DynReplyLocateStateMixin {
+    with DynReplyLocateStateMixin, ModelOwner {
   @override
   late final DynamicDetailController controller;
   late final DynRepostController _repostController;
   late final DynLikeController _likeController;
 
-  late final RxBool _isRefreshing = false.obs;
+  late final Signal<bool> _isRefreshing = signal(false);
 
-  void _stopRefresh() {
-    if (!mounted) return;
-    _isRefreshing.value = false;
-  }
+  Future<void>? _currentRefresh;
 
-  void _onRefresh(Future<void> future) {
+  Future<void> _onRefresh(Future<void> future) async {
+    _currentRefresh = future;
     _isRefreshing.value = true;
-    future.whenComplete(_stopRefresh);
+    try {
+      await future;
+    } finally {
+      if (mounted && identical(_currentRefresh, future)) {
+        _currentRefresh = null;
+        _isRefreshing.value = false;
+      }
+    }
   }
 
   @override
-  dynamic get arguments => {'item': controller.dynItem};
+  ReplyShare shareReply() {
+    final item = controller.dynItem;
+    return ReplyShare(
+      video: controller.replyType == 1,
+      enterUri: DynamicShare.from(item).url,
+      author: item.modules.moduleAuthor?.name,
+    );
+  }
 
   @override
   void initState() {
@@ -87,17 +103,19 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       WidgetsBinding.instance.addPostFrameCallback(_jumpToComment);
     }
     final stat = item.modules.moduleStat;
-    controller = Get.putOrFind<DynamicDetailController>(
-      () => DynamicDetailController(count: stat?.comment?.count ?? -1),
-      tag: id,
+    controller = own(
+      DynamicDetailController(
+        dynItem: item,
+        onUpdate: args['onUpdate'] as ValueChanged<DynamicItemModel>?,
+        startAt: ReplyStart.from(args),
+        count: stat?.comment?.count ?? -1,
+      ),
     );
-    _repostController = Get.putOrFind<DynRepostController>(
-      () => DynRepostController(id, count: stat?.forward?.count ?? -1),
-      tag: id,
+    _repostController = own(
+      DynRepostController(id, count: stat?.forward?.count ?? -1),
     );
-    _likeController = Get.putOrFind<DynLikeController>(
-      () => DynLikeController(id, count: stat?.like?.count ?? -1),
-      tag: id,
+    _likeController = own(
+      DynLikeController(id, count: stat?.like?.count ?? -1),
     );
   }
 
@@ -111,24 +129,33 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      controller.detailVersion.value;
-      return SelectionTapRegionSurface(
-        isScrolling: () => _scrollable?.shouldIgnorePointer ?? false,
-        child: SimpleScaffold(
-          appBar: _buildAppBar(),
-          body: Padding(
-            padding: EdgeInsets.only(left: padding.left, right: padding.right),
-            child: _buildBody(),
+    return SignalBuilder(
+      builder: (_) {
+        controller.detailVersion.value;
+        return SelectionTapRegionSurface(
+          isScrolling: () => _scrollable?.shouldIgnorePointer ?? false,
+          child: SimpleScaffold(
+            appBar: _buildAppBar(),
+            body: Padding(
+              padding: EdgeInsets.only(
+                left: padding.left,
+                right: padding.right,
+              ),
+              child: _buildBody(),
+            ),
+            fab: controller.hasSubject
+                ? SlideTransition(position: fabAnimation, child: _buildBottom())
+                : const SizedBox.shrink(),
           ),
-          fab: SlideTransition(position: fabAnimation, child: _buildBottom()),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   void _onEdit() {
     final item = controller.dynItem;
+    final id = item.idStr;
+    if (id == null) return;
     List<RichTextItem>? items;
     final moduleDynamic = item.modules.moduleDynamic;
     final desc = moduleDynamic?.desc;
@@ -146,84 +173,60 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
     final richTextNodes = desc?.richTextNodes ?? opus?.summary?.richTextNodes;
     if (richTextNodes != null && richTextNodes.isNotEmpty) {
       items = <RichTextItem>[];
-      final buffer = StringBuffer();
-      try {
-        for (final e in richTextNodes) {
-          if (e.type == 'RICH_TEXT_NODE_TYPE_EMOJI') {
-            items.add(
-              RichTextItem(
-                text: Style.placeHolder,
-                rawText: e.origText,
-                type: .emoji,
-                range: TextRange(
-                  start: buffer.length,
-                  end: buffer.length + Style.placeHolder.length,
-                ),
-                emote: Emote(url: e.emoji!.url!, width: 22),
-              ),
-            );
-            buffer.write(Style.placeHolder);
-            continue;
-          }
-          final range = TextRange(
-            start: buffer.length,
-            end: buffer.length + e.origText!.length,
-          );
-          final item = switch (e.type) {
-            'RICH_TEXT_NODE_TYPE_AT' => RichTextItem(
-              text: e.origText!,
-              type: .at,
-              range: range,
-              id: e.rid,
-            ),
-            'RICH_TEXT_NODE_TYPE_BV' ||
-            'RICH_TEXT_NODE_TYPE_TOPIC' ||
-            'RICH_TEXT_NODE_TYPE_LOTTERY' ||
-            'RICH_TEXT_NODE_TYPE_VIEW_PICTURE' => RichTextItem(
-              text: e.origText!,
-              type: .common,
-              range: range,
-              id: e.rid,
-            ),
-            'RICH_TEXT_NODE_TYPE_VOTE' => RichTextItem(
-              text: e.origText!,
-              type: .vote,
-              range: range,
-              id: e.rid,
-            ),
-            _ => RichTextItem(text: e.origText!, range: range),
-          };
-          items.add(item);
-          buffer.write(e.origText!);
-        }
 
-        bool isValid = true;
-        int cursor = 0;
-        for (final e in items) {
-          final range = e.range;
-          if (range.start == cursor) {
-            cursor = range.end;
-          } else {
-            isValid = false;
-            break;
-          }
+      for (final node in richTextNodes) {
+        final text = node.origText ?? '';
+        final kind = node.type;
+        if (kind == 'RICH_TEXT_NODE_TYPE_EMOJI' && node.emoji?.url != null) {
+          items.add(
+            RichTextItem(
+              Style.placeHolder,
+              rawText: text,
+              type: .emoji,
+              emote: InlineEmote(url: node.emoji!.url!, width: 22),
+            ),
+          );
+          continue;
         }
-        assert(isValid);
-      } catch (e) {
-        if (kDebugMode) rethrow;
-      }
-    } else {
-      final text = desc?.text ?? opus?.summary?.text;
-      if (text != null && text.isNotEmpty) {
-        items = [RichTextItem.fromStart(text)];
+        if (text.isEmpty) continue;
+        items.add(switch (kind) {
+          'RICH_TEXT_NODE_TYPE_AT' => RichTextItem(
+            text,
+            type: .at,
+            id: node.rid,
+            rawText: text.startsWith('@')
+                ? text.substring(1).trimRight()
+                : text,
+          ),
+          'RICH_TEXT_NODE_TYPE_BV' ||
+          'RICH_TEXT_NODE_TYPE_TOPIC' ||
+          'RICH_TEXT_NODE_TYPE_LOTTERY' ||
+          'RICH_TEXT_NODE_TYPE_VIEW_PICTURE' => RichTextItem(
+            text,
+            type: .common,
+            id: node.rid,
+          ),
+          'RICH_TEXT_NODE_TYPE_VOTE' => RichTextItem(
+            ' $text ',
+            rawText: text,
+            type: .vote,
+            id: node.rid,
+          ),
+          _ => RichTextItem(text),
+        });
       }
     }
+    if (items == null || items.isEmpty) {
+      final text = desc?.text ?? opus?.summary?.text;
+      if (text != null && text.isNotEmpty) items = [RichTextItem(text)];
+    }
     ReplyOptionType? replyOption;
-    if (controller.loadingState.value case Error(:final code)) {
+    if (controller.loadingState.value case Failure(:final code)) {
       if (code == 12061 || code == 12002) {
         replyOption = .close;
       }
     }
+    final owner = activeAccounts.captureMain();
     CreateDynPanel.onCreateDyn(
       context,
       title: opus?.title,
@@ -232,43 +235,35 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       topic: topic,
       replyOption: replyOption ?? .allow,
       isPrivate: item.modules.moduleAuthor?.badgeText != null,
-      editConfig: (dynId: item.idStr, repostDynId: item.orig?.idStr),
-      onSuccess: () {
-        Timer(const Duration(milliseconds: 500), () async {
-          if (!mounted) return;
-          final res = await DynamicsHttp.dynamicDetail(id: item.idStr);
-          if (res case Success(:final response)) {
-            if (mounted) {
-              controller.dynItem = response;
-              controller.detailVersion.value++;
-            }
-          }
-        });
-      },
+      editConfig: (dynId: id, repostDynId: item.orig?.idStr),
+      onSuccess: () => controller.refreshAfterEdit(item, owner),
     );
   }
 
   PreferredSizeWidget _buildAppBar() => AppBar(
     title: Padding(
       padding: const EdgeInsets.only(right: 12),
-      child: Obx(() {
-        final showTitle = controller.showTitle.value;
-        return AnimatedOpacity(
-          curve: AppMotion.out,
-          opacity: showTitle ? 1 : 0,
-          duration: const Duration(milliseconds: 300),
-          child: IgnorePointer(
-            ignoring: !showTitle,
-            child: AuthorPanel(
-              item: controller.dynItem,
-              isDetail: true,
-              onSetPubSetting: controller.onSetPubSetting,
-              onEdit: _onEdit,
-              onSetReplySubject: controller.onSetReplySubject,
+      child: SignalBuilder(
+        builder: (_) {
+          final showTitle = controller.showTitle.value;
+          return AnimatedOpacity(
+            curve: AppMotion.out,
+            opacity: showTitle ? 1 : 0,
+            duration: AppMotion.duration(context, AppMotion.title),
+            child: IgnorePointer(
+              ignoring: !showTitle,
+              child: AuthorPanel(
+                onSave: DynamicPanel.showPoster,
+                item: controller.dynItem,
+                isDetail: true,
+                onSetPubSetting: controller.onSetPubSetting,
+                onEdit: _onEdit,
+                onSetReplySubject: controller.onSetReplySubject,
+              ),
             ),
-          ),
-        );
-      }),
+          );
+        },
+      ),
     ),
     actions: isPortrait
         ? null
@@ -310,16 +305,18 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
         tabs: DynType.values
             .map(
               (e) => Tab(
-                child: Obx(() {
-                  final count = switch (e) {
-                    .repost => _repostController.count.value,
-                    .reply => controller.count.value,
-                    .like => _likeController.count.value,
-                  };
-                  return Text(
-                    '${e.label}${count < 0 ? '' : ' ${NumUtils.numFormat(count)}'}',
-                  );
-                }),
+                child: SignalBuilder(
+                  builder: (_) {
+                    final count = switch (e) {
+                      .repost => _repostController.count.value,
+                      .reply => controller.count.value,
+                      .like => _likeController.count.value,
+                    };
+                    return Text(
+                      '${e.label}${count < 0 ? '' : ' ${NumUtils.numFormat(count)}'}',
+                    );
+                  },
+                ),
               ),
             )
             .toList(),
@@ -337,11 +334,14 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       ),
       slivers: [
         buildReplyHeader(isPortrait),
-        Obx(() => replyList(controller.loadingState.value)),
+        LoadView.sliver(
+          source: controller.loadingState,
+          builder: (_, state) => replyList(state),
+        ),
       ],
     );
     if (!isPortrait) {
-      reply = refreshIndicator(onRefresh: controller.onRefresh, child: reply);
+      reply = AppRefresh(onRefresh: controller.onRefresh, child: reply);
     }
 
     final child = TabBarView(
@@ -355,13 +355,11 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
             (e) => switch (e) {
               .repost => DynRepostPage(
                 isPortrait: isPortrait,
-                id: controller.dynItem.idStr,
                 controller: _repostController,
               ),
               .reply => reply,
               .like => DynLikePage(
                 isPortrait: isPortrait,
-                id: controller.dynItem.idStr,
                 controller: _likeController,
               ),
             },
@@ -373,12 +371,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
         clipBehavior: .none,
         children: [
           child,
-          Positioned(
-            left: 0,
-            right: 0,
-            top: displacement,
-            child: RefreshIndicator_(isRefreshing: _isRefreshing),
-          ),
+          RefreshOverlay(refreshing: _isRefreshing),
         ],
       );
     }
@@ -388,7 +381,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
   Widget _buildDynPanel() {
     return SliverToBoxWithOffsetAdapter(
       offset: 55,
-      onVisibilityChanged: controller.showTitle.call,
+      onVisibilityChanged: controller.showTitle.set,
       child: Builder(
         builder: (context) {
           _scrollable = Scrollable.maybeOf(context);
@@ -479,40 +472,6 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       return fabButton;
     }
 
-    final primary = theme.colorScheme.primary;
-    final outline = theme.colorScheme.outline;
-    final btnStyle = TextButton.styleFrom(
-      tapTargetSize: .padded,
-      padding: const EdgeInsets.symmetric(horizontal: 15),
-      foregroundColor: outline,
-    );
-
-    Widget textIconButton({
-      required IconData icon,
-      required String text,
-      required DynamicStat? stat,
-      required ValueChanged<Color> onPressed,
-      IconData? activatedIcon,
-    }) {
-      final bool status;
-      final String count;
-      if (stat != null) {
-        status = stat.status ?? false;
-        count = stat.count != null ? NumUtils.numFormat(stat.count) : text;
-      } else {
-        status = false;
-        count = text;
-      }
-      final color = status ? primary : outline;
-      final child = Icon(status ? activatedIcon : icon, size: 16, color: color);
-      return TextButton.icon(
-        icon: child,
-        style: btnStyle,
-        onPressed: () => onPressed(child.color!),
-        label: Text(count, style: TextStyle(color: color)),
-      );
-    }
-
     final dynItem = controller.dynItem;
     final moduleStat = dynItem.modules.moduleStat;
     return Padding(
@@ -541,78 +500,41 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
             child: Row(
               children: [
                 Expanded(
-                  child: Builder(
-                    builder: (btnContext) {
-                      final forward = moduleStat?.forward;
-                      return textIconButton(
-                        icon: FontAwesomeIcons.shareFromSquare,
-                        text: tr('pages.dynamics_detail.view.text_02107ba3'),
-                        stat: forward,
-                        onPressed: (_) => showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          useSafeArea: true,
-                          enableDrag: false,
-                          builder: (context) => RepostPanel(
-                            item: dynItem,
-                            onSuccess: () {
-                              if (forward != null) {
-                                int count = forward.count ?? 0;
-                                forward.count = count + 1;
-                                if (btnContext.mounted) {
-                                  (btnContext as Element).markNeedsBuild();
-                                }
-                              }
-                            },
-                            replyInfo: (
-                              oid: controller.oid,
-                              replyType: controller.replyType,
-                            ),
-                            mentionItem:
-                                dynItem.modules.moduleAuthor?.mentionItem,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                Expanded(
-                  child: textIconButton(
-                    icon: CustomIcons.share_node,
-                    text: tr('pages.dynamics_detail.view.text_7e564575'),
-                    stat: null,
-                    onPressed: (_) => ShareUtils.shareText(
-                      '${HttpString.opusBaseUrl}/${controller.dynItem.idStr}',
+                  child: RepostButton(
+                    id: dynItem.idStr,
+                    stat: moduleStat?.forward,
+                    editor: (done) => RepostPanel(
+                      item: dynItem,
+                      onSuccess: done,
+                      replyInfo: (
+                        oid: controller.oid,
+                        replyType: controller.replyType,
+                      ),
+                      mentionItem: dynItem.modules.moduleAuthor?.mentionItem,
                     ),
                   ),
                 ),
                 Expanded(
-                  child: textIconButton(
+                  child: CountButton(
+                    icon: CustomIcons.share_node,
+                    label: tr('pages.dynamics_detail.view.text_7e564575'),
+                    onPressed: () => ShareUtils.shareText(
+                      '${HttpString.opusBaseUrl}/${dynItem.idStr}',
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: CountButton(
                     icon: FontAwesomeIcons.comment,
-                    text: tr('pages.dynamics_detail.view.text_6849b825'),
-                    stat: moduleStat?.comment,
+                    label: tr('pages.dynamics_detail.view.text_6849b825'),
+                    count: moduleStat?.comment?.count,
                     onPressed: _jumpToComment,
                   ),
                 ),
                 Expanded(
-                  child: Builder(
-                    builder: (context) {
-                      return textIconButton(
-                        icon: FontAwesomeIcons.thumbsUp,
-                        activatedIcon: FontAwesomeIcons.solidThumbsUp,
-                        text: tr('pages.dynamics_detail.view.text_aced5d7f'),
-                        stat: moduleStat?.like,
-                        onPressed: (iconColor) => RequestUtils.onLikeDynamic(
-                          dynItem,
-                          iconColor == primary,
-                          () {
-                            if (context.mounted) {
-                              (context as Element).markNeedsBuild();
-                            }
-                          },
-                        ),
-                      );
-                    },
+                  child: PostLikeButton(
+                    id: dynItem.idStr,
+                    stat: moduleStat?.like,
                   ),
                 ),
               ],
@@ -628,24 +550,26 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
     final secondary = theme.colorScheme.secondary;
     final child = Padding(
       padding: const .fromLTRB(12, 2.5, 6, 2.5),
-      child: Obx(() {
-        final sortType = controller.sortType.value;
-        return Row(
-          mainAxisAlignment: .spaceBetween,
-          children: [
-            Text(sortType.desc),
-            TextButton.icon(
-              style: Style.buttonStyle,
-              onPressed: controller.queryBySort,
-              icon: Icon(Icons.sort, size: 16, color: secondary),
-              label: Text(
-                sortType.descShort,
-                style: TextStyle(fontSize: 13, color: secondary),
+      child: SignalBuilder(
+        builder: (_) {
+          final sortType = controller.sortType.value;
+          return Row(
+            mainAxisAlignment: .spaceBetween,
+            children: [
+              Text(sortType.desc),
+              TextButton.icon(
+                style: Style.buttonStyle,
+                onPressed: controller.queryBySort,
+                icon: Icon(Icons.sort, size: 16, color: secondary),
+                label: Text(
+                  sortType.descShort,
+                  style: TextStyle(fontSize: 13, color: secondary),
+                ),
               ),
-            ),
-          ],
-        );
-      }),
+            ],
+          );
+        },
+      ),
     );
     return SliverFloatingHeaderWidget(
       backgroundColor: theme.colorScheme.surface,

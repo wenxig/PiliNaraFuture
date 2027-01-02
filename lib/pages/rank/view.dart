@@ -1,11 +1,13 @@
-import 'package:pilinarafuture/pages/main/controller.dart';
-import 'package:pilinarafuture/pages/rank/rank_tabs.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/features/shell/presentation/home_panes.dart';
+import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/models/common/rank_type.dart';
 import 'package:pilinarafuture/pages/rank/controller.dart';
+import 'package:pilinarafuture/pages/rank/rank_tabs.dart';
 import 'package:pilinarafuture/pages/rank/zone/view.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class RankPage extends StatefulWidget {
   const RankPage({super.key});
@@ -15,8 +17,15 @@ class RankPage extends StatefulWidget {
 }
 
 class _RankPageState extends State<RankPage>
-    with AutomaticKeepAliveClientMixin {
-  final RankController _rankController = Get.put(RankController());
+    with
+        AutomaticKeepAliveClientMixin,
+        SingleTickerProviderStateMixin,
+        ModelOwner,
+        HomePaneBinding {
+  late final RankController _rankController = own(RankController(this));
+
+  @override
+  HomePane get homePane => (.rank, _rankController);
 
   @override
   bool get wantKeepAlive => true;
@@ -34,8 +43,8 @@ class _RankPageState extends State<RankPage>
             children: RankType.values
                 .map(
                   (item) => ZonePage(
-                    rid: item.rid,
-                    seasonType: item.seasonType,
+                    rank: item,
+                    parent: _rankController,
                   ),
                 )
                 .toList(),
@@ -46,11 +55,11 @@ class _RankPageState extends State<RankPage>
   }
 
   Widget _buildTab() {
-    final main = Get.find<MainController>();
+    final main = context.shell;
     return RankTabs(
       controller: _rankController.tabController,
       centerOffset: () =>
-          main.useBottomNav &&
+          main.bottomAt(context) &&
               switch (main.barHideType) {
                 .instant => main.showBottomBar?.value ?? true,
                 .sync => (main.barOffset?.value ?? 0) == 0,
@@ -59,13 +68,11 @@ class _RankPageState extends State<RankPage>
           : 0,
       onTap: (index) {
         if (!_rankController.tabController.indexIsChanging) {
-          if (Pref.enableCurrentPageRefresh) {
+          if (prefs.read(K.enableCurrentPageRefresh)) {
             _rankController.toTopAndRefresh();
           } else {
             _rankController.animateToTop();
           }
-        } else {
-          _rankController.tabIndex.value = index;
         }
       },
     );

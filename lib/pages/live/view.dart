@@ -1,31 +1,35 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/common/widgets/pair.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/common/widgets/search_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/features/shell/presentation/home_panes.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_list.dart';
 import 'package:pilinarafuture/pages/live/controller.dart';
-import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
 import 'package:pilinarafuture/pages/live/widgets/sliver_pinned_header.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class LivePage extends StatefulWidget {
   const LivePage({super.key});
@@ -35,10 +39,13 @@ class LivePage extends StatefulWidget {
 }
 
 class _LivePageState extends State<LivePage>
-    with AutomaticKeepAliveClientMixin {
-  final LiveController controller = Get.put(LiveController());
+    with AutomaticKeepAliveClientMixin, ModelOwner, HomePaneBinding {
+  late final LiveController controller = own(LiveController());
   late TextScaler textScaler;
   late ColorScheme colorScheme;
+
+  @override
+  HomePane get homePane => (.live, controller);
 
   @override
   bool get wantKeepAlive => true;
@@ -57,15 +64,18 @@ class _LivePageState extends State<LivePage>
       clipBehavior: Clip.hardEdge,
       margin: const EdgeInsets.symmetric(horizontal: Style.safeSpace),
       decoration: const BoxDecoration(borderRadius: Style.mdRadius),
-      child: refreshIndicator(
-        key: HomePreviewScope.of(context) ? null : controller.refreshKey,
+      child: AppRefresh(
+        key: homePreview ? null : controller.refreshKey,
         onRefresh: controller.onRefresh,
         child: CustomScrollView(
           controller: controller.scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            Obx(() => _buildTop(controller.topState.value)),
-            Obx(() => _buildBody(controller.loadingState.value)),
+            SignalBuilder(builder: (_) => _buildTop(controller.topState.value)),
+            LoadView.sliver(
+              source: controller.loadingState,
+              builder: (_, state) => _buildBody(state),
+            ),
             const SliverPadding(padding: .only(bottom: 100)),
           ],
         ),
@@ -106,37 +116,41 @@ class _LivePageState extends State<LivePage>
             child: SizedBox(
               // 10+14*textScaler
               height: areaHeight,
-              child: Obx(() {
-                final areaIndex = controller.areaIndex.value;
-                return ListView.separated(
-                  scrollDirection: .horizontal,
-                  padding: const .only(right: 8),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) {
-                    final isFirst = index == 0;
-                    late final item = list[index - 1];
-                    final isCurr = index == areaIndex;
-                    return SearchText(
-                      height: 1,
-                      fontSize: 14,
-                      padding: const .symmetric(horizontal: 8, vertical: 5),
-                      text: isFirst
-                          ? tr('pages.live.view.text_1452deaf')
-                          : item.title!,
-                      bgColor: isCurr
-                          ? colorScheme.secondaryContainer
-                          : Colors.transparent,
-                      textColor: isCurr
-                          ? colorScheme.onSecondaryContainer
-                          : null,
-                      onTap: (_) =>
-                          controller.onSelectArea(index, isFirst ? null : item),
-                    );
-                  },
-                  itemCount: list.length + 1,
-                );
-              }),
+              child: SignalBuilder(
+                builder: (_) {
+                  final areaIndex = controller.areaIndex.value;
+                  return ListView.separated(
+                    scrollDirection: .horizontal,
+                    padding: const .only(right: 8),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) {
+                      final isFirst = index == 0;
+                      late final item = list[index - 1];
+                      final isCurr = index == areaIndex;
+                      return SearchText(
+                        height: 1,
+                        fontSize: 14,
+                        padding: const .symmetric(horizontal: 8, vertical: 5),
+                        text: isFirst
+                            ? tr('pages.live.view.text_1452deaf')
+                            : item.title!,
+                        bgColor: isCurr
+                            ? colorScheme.secondaryContainer
+                            : Colors.transparent,
+                        textColor: isCurr
+                            ? colorScheme.onSecondaryContainer
+                            : null,
+                        onTap: (_) => controller.onSelectArea(
+                          index,
+                          isFirst ? null : item,
+                        ),
+                      );
+                    },
+                    itemCount: list.length + 1,
+                  );
+                },
+              ),
             ),
           ),
           iconButton(
@@ -163,12 +177,12 @@ class _LivePageState extends State<LivePage>
             context: context,
             tooltip: tr('pages.live.view.tooltip_0f05a7a1'),
             icon: const Icon(Icons.gamepad),
-            onPressed: () => nav.open(
+            onPressed: () => nav.open<void>(
               RouteId.webview,
               parameters: {
                 'uaType': 'mob',
                 'url':
-                    'https://www.bilibili.com/h5/match/data/home?navhide=1&${ThemeUtils.themeUrl(colorScheme.isDark)}',
+                    'https://www.bilibili.com/h5/match/data/home?navhide=1&${webThemeQuery(colorScheme.isDark)}',
               },
             ),
           ),
@@ -179,22 +193,22 @@ class _LivePageState extends State<LivePage>
             context: context,
             tooltip: tr('pages.live.view.tooltip_b709cb12'),
             icon: const Icon(Icons.widgets),
-            onPressed: () => nav.open(RouteId.liveArea),
+            onPressed: () => nav.open<void>(RouteId.liveArea),
           ),
         ],
       ),
     );
   }
 
-  late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
+  CaptionGridDelegate get gridDelegate => CaptionGridDelegate(
     mainAxisSpacing: Style.cardSpace,
     crossAxisSpacing: Style.cardSpace,
     maxCrossAxisExtent: Grid.smallCardWidth,
     childAspectRatio: Style.aspectRatio,
-    mainAxisExtent: textScaler.scale(90),
+    captionExtent: textScaler.scale(90),
   );
 
-  Widget _buildBody(LoadingState<List?> loadingState) {
+  Widget _buildBody(LoadingState<List<CardLiveItem>?> loadingState) {
     return switch (loadingState) {
       Loading() => SliverPadding(
         padding: const .only(top: Style.cardSpace),
@@ -214,34 +228,36 @@ class _LivePageState extends State<LivePage>
               child: SizedBox(
                 // 8+10+13*textScaler
                 height: 18.0 + textScaler.scale(13),
-                child: Obx(() {
-                  final tagIndex = controller.tagIndex.value;
-                  return ListView.separated(
-                    scrollDirection: .horizontal,
-                    padding: const .only(bottom: 8),
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemBuilder: (context, index) {
-                      final item = newTags[index];
-                      final isCurr = index == tagIndex;
-                      return SearchText(
-                        height: 1,
-                        fontSize: 13,
-                        padding: const .symmetric(horizontal: 8, vertical: 5),
-                        text: item.name!,
-                        bgColor: isCurr
-                            ? colorScheme.secondaryContainer
-                            : Colors.transparent,
-                        textColor: isCurr
-                            ? colorScheme.onSecondaryContainer
-                            : null,
-                        onTap: (value) =>
-                            controller.onSelectTag(index, item.sortType),
-                      );
-                    },
-                    itemCount: newTags.length,
-                  );
-                }),
+                child: SignalBuilder(
+                  builder: (_) {
+                    final tagIndex = controller.tagIndex.value;
+                    return ListView.separated(
+                      scrollDirection: .horizontal,
+                      padding: const .only(bottom: 8),
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemBuilder: (context, index) {
+                        final item = newTags[index];
+                        final isCurr = index == tagIndex;
+                        return SearchText(
+                          height: 1,
+                          fontSize: 13,
+                          padding: const .symmetric(horizontal: 8, vertical: 5),
+                          text: item.name!,
+                          bgColor: isCurr
+                              ? colorScheme.secondaryContainer
+                              : Colors.transparent,
+                          textColor: isCurr
+                              ? colorScheme.onSecondaryContainer
+                              : null,
+                          onTap: (value) =>
+                              controller.onSelectTag(index, item.sortType),
+                        );
+                      },
+                      itemCount: newTags.length,
+                    );
+                  },
+                ),
               ),
             ),
           response != null && response.isNotEmpty
@@ -251,15 +267,8 @@ class _LivePageState extends State<LivePage>
                     if (index == response.length - 1) {
                       controller.onLoadMore();
                     }
-                    final item = response[index];
-                    if (item is LiveCardList) {
-                      return LiveCardVApp(
-                        item: item.cardData!.smallCardV1!,
-                        showFirstFrame: controller.showFirstFrame,
-                      );
-                    }
                     return LiveCardVApp(
-                      item: item,
+                      item: response[index],
                       showFirstFrame: controller.showFirstFrame,
                     );
                   },
@@ -268,7 +277,7 @@ class _LivePageState extends State<LivePage>
               : HttpError(onReload: controller.onReload),
         ],
       ),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: controller.onReload,
       ),
@@ -302,7 +311,7 @@ class _LivePageState extends State<LivePage>
             ),
           ),
           moreTextButton(
-            onTap: () => nav.open(RouteId.liveFollow),
+            onTap: () => nav.open<void>(RouteId.liveFollow),
             color: colorScheme.outline,
           ),
         ],
@@ -330,8 +339,8 @@ class _LivePageState extends State<LivePage>
               if (index == listLength) {
                 return Align(
                   alignment: const Alignment(0, -0.3),
-                  child: GestureDetector(
-                    onTap: () => nav.open(RouteId.liveFollow),
+                  child: PressTarget(
+                    onTap: () => nav.open<void>(RouteId.liveFollow),
                     child: Container(
                       width: 40,
                       height: 40,
@@ -352,9 +361,9 @@ class _LivePageState extends State<LivePage>
                 padding: const .only(right: 5),
                 child: SizedBox(
                   width: 65,
-                  child: GestureDetector(
+                  child: PressTarget(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => PageUtils.toLiveRoom(item.roomid),
+                    onTap: () => nav.live(item.roomid),
                     onLongPress: () {
                       Feedback.forLongPress(context);
                       nav.space(item.uid);

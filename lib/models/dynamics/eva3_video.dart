@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
+
 class Eva3Video {
   Eva3VideoInfo? info;
 
   Eva3Video.fromJson(Map<String, dynamic> json)
-    : info = json['info'] == null
-          ? null
-          : Eva3VideoInfo.fromJson(json['info'] as Map<String, dynamic>);
+    : info = json.object('info', Eva3VideoInfo.fromJson);
 }
 
 class Eva3VideoInfo {
@@ -30,12 +30,8 @@ class Eva3VideoInfo {
       jumpUrl = json['jump_url'] as String?,
       title = json['title'] as String?,
       desc = json['desc'] as String?,
-      statInfos = (json['stat_infos'] as List<dynamic>?)
-          ?.map((e) => StatInfo.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      videoTs = json['video_ts'] == null
-          ? null
-          : VideoTs.fromJson(json['video_ts'] as Map<String, dynamic>);
+      statInfos = json.objects('stat_infos', StatInfo.fromJson),
+      videoTs = json.object('video_ts', VideoTs.fromJson);
 }
 
 class StatInfo {

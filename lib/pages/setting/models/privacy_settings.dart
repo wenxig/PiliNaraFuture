@@ -1,25 +1,29 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart';
-import 'package:pilinarafuture/pages/whisper_settings/view.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
-import 'package:pilinarafuture/models/common/account_type.dart';
-import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/accounts/api_type.dart';
-import 'package:pilinarafuture/utils/login_utils.dart';
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
 
+import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/data/records.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/account_type.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/pages/whisper_settings/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/accounts/api_type.dart';
+
 List<SettingsModel> get privacySettings => [
-  if (Accounts.main.isLogin) ...[
+  if (activeAccounts.main.isLogin) ...[
     NormalModel(
       title: tr('pages.setting.models.privacy_settings.title_731c8e5a'),
       leading: const Icon(Icons.person_outline),
-      onTap: (context, setState) => nav.open(RouteId.spaceSetting),
+      onTap: (context, setState) => nav.open<void>(RouteId.spaceSetting),
     ),
     for (final (title, type) in [
       (tr('notifications.replies'), IMSettingType.SETTING_TYPE_OLD_REPLY_ME),
@@ -29,13 +33,15 @@ List<SettingsModel> get privacySettings => [
       NormalModel(
         title: title,
         leading: const Icon(Icons.notifications_outlined),
-        onTap: (context, setState) =>
-            Get.to(() => WhisperSettingsPage(imSettingType: type)),
+        onTap: (context, setState) => openPage<void>(
+          context,
+          (_) => WhisperSettingsPage(imSettingType: type),
+        ),
       ),
   ],
 
   NormalModel(
-    onTap: (context, setState) => nav.open(RouteId.blackListPage),
+    onTap: (context, setState) => nav.open<void>(RouteId.blackListPage),
     title: tr('pages.setting.models.privacy_settings.title_abe022e5'),
     subtitle: tr('pages.setting.models.privacy_settings.subtitle_f740dba3'),
     leading: const Icon(Icons.block),
@@ -47,7 +53,7 @@ List<SettingsModel> get privacySettings => [
   ),
   NormalModel(
     onTap: (context, setState) {
-      showDialog(
+      showAppDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(
@@ -58,7 +64,7 @@ List<SettingsModel> get privacySettings => [
           ),
           actions: [
             TextButton(
-              onPressed: Get.back,
+              onPressed: () => dismissRoute(context),
               child: Text(
                 tr('pages.setting.models.privacy_settings.text_36f33ada'),
               ),
@@ -100,11 +106,11 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
   ];
   final controllers = [
     (AnonymousAccount(), TextEditingController(text: AnonymousAccount().buvid)),
-    ...Accounts.account.values.map(
+    ...accountRecords.values.map(
       (i) => (i, TextEditingController(text: i.buvid)),
     ),
   ];
-  showDialog<bool>(
+  showAppDialog<bool>(
     context: context,
     builder: (context) {
       final theme = Theme.of(context);
@@ -136,7 +142,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
                         labelStyle: theme.textTheme.titleMedium,
                         suffixIcon: IconButton(
                           onPressed: () =>
-                              i.$2.text = LoginUtils.generateBuvid(),
+                              i.$2.text = ClientIds.generateBuvid(),
                           iconSize: 24,
                           tooltip: tr(
                             'pages.setting.models.privacy_settings.tooltip_75ca4f92',
@@ -152,7 +158,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
           ),
           actions: [
             TextButton(
-              onPressed: Get.back,
+              onPressed: () => dismissRoute(context),
               child: Text(
                 tr('pages.setting.models.privacy_settings.text_2cd0f3be'),
                 style: TextStyle(color: theme.colorScheme.outline),
@@ -160,10 +166,11 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
             ),
             TextButton(
               onPressed: () {
-                Get.back();
+                dismissRoute(context);
                 for (var (account, ctr) in controllers) {
                   if (ctr.text case final text when text.isNotEmpty) {
                     account.buvid = text;
+                    accountRecords.persist(account);
                   }
                 }
               },

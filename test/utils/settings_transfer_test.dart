@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/utils/settings_transfer.dart';
 
 void main() {
@@ -71,19 +72,22 @@ void main() {
         'aiApiKey': 'private',
         'customRules': '[]',
       },
-      'video': {},
-      'localCache': {},
+      'video': <String, dynamic>{},
+      'localCache': <String, dynamic>{},
     });
     expect(backup['setting'], {'fontWeight': 4});
   });
 
   test('rejects invalid sections before they can be imported', () {
     expect(
-      () => SettingsTransfer.normalize({'video': {}}),
+      () => SettingsTransfer.normalize({'video': <String, dynamic>{}}),
       throwsFormatException,
     );
     expect(
-      () => SettingsTransfer.normalize({'setting': {}, 'localCache': []}),
+      () => SettingsTransfer.normalize({
+        'setting': <String, dynamic>{},
+        'localCache': <Object?>[],
+      }),
       throwsFormatException,
     );
   });

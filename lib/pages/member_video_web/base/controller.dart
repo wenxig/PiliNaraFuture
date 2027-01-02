@@ -1,21 +1,23 @@
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show ReloadMixin;
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show ReloadMixin;
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 const int ps = 30;
 
-abstract class BaseVideoWebCtr<R, T, V> extends CommonListController<R, T>
+abstract class BaseVideoWebCtr<R, T, V> extends ListPageModel<R, T>
     with ReloadMixin {
-  final Object mid = Get.arguments['mid'];
+  BaseVideoWebCtr(this.mid);
+  final Object mid;
 
   int? totalPage;
   int? count;
-  Rx<V> get order;
+  Signal<V> get order;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -29,12 +31,14 @@ abstract class BaseVideoWebCtr<R, T, V> extends CommonListController<R, T>
   }
 
   void queryBySort(V value) {
-    if (isLoading) return;
+    if (disposed || order.peek() == value) return;
     order.value = value;
-    onReload();
+    replaceQuery();
   }
 
   void jumpToPage(int page) {
+    if (disposed || page < 1 || page > (totalPage ?? page)) return;
+    pageRead.invalidate();
     isEnd = false;
     reload = true;
     this.page = page;

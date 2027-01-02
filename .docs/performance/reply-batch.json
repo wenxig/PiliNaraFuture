@@ -1,0 +1,29 @@
+{
+  "base": "96cdea3dd",
+  "command": "./tool/test.sh --no-pub tool/performance/reply_worker_test.dart",
+  "environment": "Intel macOS, Flutter 3.50.2 flutter_tester JIT, anti-deepseek v1.3.0 native, no avatar or network",
+  "comments": 80,
+  "warmup": 1,
+  "order": "separate first, alternating",
+  "unit": "us",
+  "separate": [
+    152401,
+    42489,
+    42476,
+    40172,
+    46283,
+    35283,
+    32772,
+    32434
+  ],
+  "combined": [
+    29180,
+    30428,
+    30393,
+    29292,
+    21539,
+    21144,
+    18856,
+    22742
+  ]
+}

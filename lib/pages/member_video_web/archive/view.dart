@@ -1,4 +1,6 @@
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/search_text.dart';
 import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_web.dart';
@@ -6,12 +8,14 @@ import 'package:pilinarafuture/models_new/member/search_archive/data.dart';
 import 'package:pilinarafuture/models_new/member/search_archive/vlist.dart';
 import 'package:pilinarafuture/pages/member_video_web/archive/controller.dart';
 import 'package:pilinarafuture/pages/member_video_web/base/view.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/video-web/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class MemberVideoWeb extends StatefulWidget {
-  const MemberVideoWeb({super.key});
+  final ArchiveOwner input;
+
+  const MemberVideoWeb({required this.input, super.key});
 
   @override
   State<MemberVideoWeb> createState() => _MemberVideoWebState();
@@ -20,12 +24,11 @@ class MemberVideoWeb extends StatefulWidget {
     required Object mid,
     required String name,
   }) {
-    return nav.open(
-      RouteId.videoWeb,
-      arguments: {
-        'mid': mid,
-        'name': name,
-      },
+    return nav.push(
+      videoWebTarget((
+        mid: mid,
+        name: name,
+      )),
     );
   }
 }
@@ -37,14 +40,18 @@ class _MemberVideoWebState
           SearchArchiveData,
           VListItemModel,
           ArchiveOrderTypeWeb
-        > {
+        >
+    with ModelOwner {
+  @override
+  String get name => widget.input.name;
+
   @override
   late final MemberVideoWebCtr controller;
 
   @override
   void initState() {
     super.initState();
-    controller = Get.put(MemberVideoWebCtr(), tag: name);
+    controller = own(MemberVideoWebCtr(widget.input.mid));
   }
 
   @override
@@ -65,7 +72,7 @@ class _MemberVideoWebState
                 : item.tid == controller.tid;
             return SearchText(
               padding: const .symmetric(horizontal: 8, vertical: 4),
-              text: '${item.name!} ${item.count}',
+              text: "${item.name ?? ''} ${item.count ?? ''}".trim(),
               bgColor: isCurr ? colorScheme.secondaryContainer : null,
               textColor: isCurr ? colorScheme.onSecondaryContainer : null,
               onTap: (_) {

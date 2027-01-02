@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/services/thread_ripper/classify.dart';
-import 'package:pilinarafuture/services/thread_ripper/contracts.dart' show ContentRange;
+import 'package:pilinarafuture/domain/content_range.dart';
 import 'package:pilinarafuture/services/thread_ripper/outcome.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,7 +20,12 @@ void main() {
         redirected: redirected,
         finalUrl: finalUrl,
         contentRange: contentRange,
-        expected: (start: start, end: end, total: total, addressExpired: addressExpired),
+        expected: (
+          start: start,
+          end: end,
+          total: total,
+          addressExpired: addressExpired,
+        ),
       );
     }
 
@@ -30,26 +35,39 @@ void main() {
 
     test('206 with start mismatch is badRange', () {
       expect(
-        run(status: 206, contentRange: const ContentRange(start: 101, end: 199, total: 1000)).outcome,
+        run(
+          status: 206,
+          contentRange: const ContentRange(start: 101, end: 199, total: 1000),
+        ).outcome,
         MediaOutcome.badRange,
       );
     });
 
     test('206 with end below expected and end == total-1 is eofClamp', () {
       // Asked for 100-999; the host clamps at EOF of a 500-byte file.
-      final v = run(status: 206, end: 999, contentRange: const ContentRange(start: 100, end: 499, total: 500));
+      final v = run(
+        status: 206,
+        end: 999,
+        contentRange: const ContentRange(start: 100, end: 499, total: 500),
+      );
       expect(v.outcome, MediaOutcome.eofClamp);
       expect(v.total, isNull);
     });
 
     test('206 with end mismatch (not eof clamp) is badRange', () {
-      final v = run(status: 206, contentRange: const ContentRange(start: 100, end: 150, total: 1000));
+      final v = run(
+        status: 206,
+        contentRange: const ContentRange(start: 100, end: 150, total: 1000),
+      );
       expect(v.outcome, MediaOutcome.badRange);
     });
 
     test('206 with end above expected is badRange', () {
       expect(
-        run(status: 206, contentRange: const ContentRange(start: 100, end: 250, total: 1000)).outcome,
+        run(
+          status: 206,
+          contentRange: const ContentRange(start: 100, end: 250, total: 1000),
+        ).outcome,
         MediaOutcome.badRange,
       );
     });
@@ -66,32 +84,61 @@ void main() {
     });
 
     test('206 matching with total returns Ok and the content-range total', () {
-      final v = run(status: 206, total: 1000, contentRange: const ContentRange(start: 100, end: 199, total: 1000));
+      final v = run(
+        status: 206,
+        total: 1000,
+        contentRange: const ContentRange(start: 100, end: 199, total: 1000),
+      );
       expect(v.outcome, MediaOutcome.ok);
       expect(v.total, 1000);
     });
 
-    test('206 matching without content-range total falls back to expected total', () {
-      final v = run(status: 206, total: 1000, contentRange: const ContentRange(start: 100, end: 199));
-      expect(v.outcome, MediaOutcome.ok);
-      expect(v.total, 1000);
-    });
+    test(
+      '206 matching without content-range total falls back to expected total',
+      () {
+        final v = run(
+          status: 206,
+          total: 1000,
+          contentRange: const ContentRange(start: 100, end: 199),
+        );
+        expect(v.outcome, MediaOutcome.ok);
+        expect(v.total, 1000);
+      },
+    );
 
-    test('206 matching with no expected total and wildcard total gives null total', () {
-      final v = run(status: 206, contentRange: const ContentRange(start: 100, end: 199));
-      expect(v.outcome, MediaOutcome.ok);
-      expect(v.total, isNull);
-    });
+    test(
+      '206 matching with no expected total and wildcard total gives null total',
+      () {
+        final v = run(
+          status: 206,
+          contentRange: const ContentRange(start: 100, end: 199),
+        );
+        expect(v.outcome, MediaOutcome.ok);
+        expect(v.total, isNull);
+      },
+    );
 
     test('200 is noRange', () {
       expect(run(status: 200).outcome, MediaOutcome.noRange);
     });
 
     test('401/403 split on addressExpired', () {
-      expect(run(status: 401, addressExpired: true).outcome, MediaOutcome.expired);
-      expect(run(status: 401, addressExpired: false).outcome, MediaOutcome.refused);
-      expect(run(status: 403, addressExpired: true).outcome, MediaOutcome.expired);
-      expect(run(status: 403, addressExpired: false).outcome, MediaOutcome.refused);
+      expect(
+        run(status: 401, addressExpired: true).outcome,
+        MediaOutcome.expired,
+      );
+      expect(
+        run(status: 401, addressExpired: false).outcome,
+        MediaOutcome.refused,
+      );
+      expect(
+        run(status: 403, addressExpired: true).outcome,
+        MediaOutcome.expired,
+      );
+      expect(
+        run(status: 403, addressExpired: false).outcome,
+        MediaOutcome.refused,
+      );
     });
 
     test('404/410 is missing', () {
@@ -135,15 +182,18 @@ void main() {
       );
     });
 
-    test('a redirect onto a normal host is classified by status, not redirect', () {
-      final v = run(
-        status: 206,
-        redirected: true,
-        finalUrl: 'https://upos-sz-mirrorhw.bilivideo.com/upgcxcode/f',
-        contentRange: const ContentRange(start: 100, end: 199, total: 1000),
-      );
-      expect(v.outcome, MediaOutcome.ok);
-    });
+    test(
+      'a redirect onto a normal host is classified by status, not redirect',
+      () {
+        final v = run(
+          status: 206,
+          redirected: true,
+          finalUrl: 'https://upos-sz-mirrorhw.bilivideo.com/upgcxcode/f',
+          contentRange: const ContentRange(start: 100, end: 199, total: 1000),
+        );
+        expect(v.outcome, MediaOutcome.ok);
+      },
+    );
 
     test('a P2P host reached without redirect is not redirect', () {
       final v = run(
@@ -242,45 +292,19 @@ void main() {
 
   group('isRetryable', () {
     test('everything but ok/canceled/integrity/eofClamp is retryable', () {
-      const notRetryable = {MediaOutcome.ok, MediaOutcome.canceled, MediaOutcome.integrity, MediaOutcome.eofClamp};
+      const notRetryable = {
+        MediaOutcome.ok,
+        MediaOutcome.canceled,
+        MediaOutcome.integrity,
+        MediaOutcome.eofClamp,
+      };
       for (final outcome in MediaOutcome.values) {
-        expect(isRetryable(outcome), !notRetryable.contains(outcome), reason: outcome.name);
+        expect(
+          isRetryable(outcome),
+          !notRetryable.contains(outcome),
+          reason: outcome.name,
+        );
       }
-    });
-  });
-
-  group('parseContentRange', () {
-    test('parses bytes a-b/total', () {
-      final cr = parseContentRange('bytes 0-1011/2097152');
-      expect(cr, isNotNull);
-      expect(cr!.start, 0);
-      expect(cr.end, 1011);
-      expect(cr.total, 2097152);
-    });
-
-    test('case-insensitive with surrounding whitespace', () {
-      expect(parseContentRange('  BYTES 5-9/100 ')!.total, 100);
-    });
-
-    test('wildcard total', () {
-      final cr = parseContentRange('bytes 0-9/*');
-      expect(cr, isNotNull);
-      expect(cr!.total, isNull);
-      expect(cr.end, 9);
-    });
-
-    test('total <= end is invalid', () {
-      expect(parseContentRange('bytes 0-9/9'), isNull);
-      expect(parseContentRange('bytes 0-9/5'), isNull);
-    });
-
-    test('garbage is null', () {
-      expect(parseContentRange(null), isNull);
-      expect(parseContentRange(''), isNull);
-      expect(parseContentRange('bytes 0-'), isNull);
-      expect(parseContentRange('bytes -5/10'), isNull);
-      expect(parseContentRange('bytes 10-0/100'), isNull);
-      expect(parseContentRange('items 0-9/100'), isNull);
     });
   });
 
@@ -312,7 +336,10 @@ void main() {
 
     test('mountaintoys PCDN edges (postdates the upstream list)', () {
       expect(isP2PCdnDomain('29e749o.edge.mountaintoys.cn'), isTrue);
-      expect(isP2PCdnDomain('b-baaa93cg2y85fbm6d2wwavz6ydx6f.edge.mountaintoys.cn'), isTrue);
+      expect(
+        isP2PCdnDomain('b-baaa93cg2y85fbm6d2wwavz6ydx6f.edge.mountaintoys.cn'),
+        isTrue,
+      );
       expect(isP2PCdnDomain('upos-sz-mirrorhw.bilivideo.com'), isFalse);
     });
   });
@@ -320,11 +347,19 @@ void main() {
   group('classifyCdnUrl mountaintoys', () {
     test('upgcxcode path on mountaintoys is mcdnUpgcxcode (with or without os=mcdn)', () {
       expect(
-        classifyCdnUrl(Uri.parse('https://29e749o.edge.mountaintoys.cn/upgcxcode/99/91/x/x-1-30080.m4s?e=1&upsig=s')),
+        classifyCdnUrl(
+          Uri.parse(
+            'https://29e749o.edge.mountaintoys.cn/upgcxcode/99/91/x/x-1-30080.m4s?e=1&upsig=s',
+          ),
+        ),
         CdnUrlClass.mcdnUpgcxcode,
       );
       expect(
-        classifyCdnUrl(Uri.parse('https://29e749o.edge.mountaintoys.cn/upgcxcode/99/91/x/x-1-30080.m4s?e=1&os=mcdn&upsig=s')),
+        classifyCdnUrl(
+          Uri.parse(
+            'https://29e749o.edge.mountaintoys.cn/upgcxcode/99/91/x/x-1-30080.m4s?e=1&os=mcdn&upsig=s',
+          ),
+        ),
         CdnUrlClass.mcdnUpgcxcode,
       );
     });
@@ -332,8 +367,11 @@ void main() {
 
   group('normalizeUpgcxcodeUri', () {
     test('strips the /v1/resource transport wrapper', () {
-      final normalized = normalizeUpgcxcodeUri(Uri.parse(
-          'https://xy220x202x9x135xy.mcdn.bilivideo.cn:8082/v1/resource/upgcxcode/99/91/x/x-1-30080.m4s?e=x&os=mcdn&upsig=y'));
+      final normalized = normalizeUpgcxcodeUri(
+        Uri.parse(
+          'https://xy220x202x9x135xy.mcdn.bilivideo.cn:8082/v1/resource/upgcxcode/99/91/x/x-1-30080.m4s?e=x&os=mcdn&upsig=y',
+        ),
+      );
       expect(normalized.path, '/upgcxcode/99/91/x/x-1-30080.m4s');
       expect(normalized.host, 'xy220x202x9x135xy.mcdn.bilivideo.cn');
       expect(normalized.port, 8082);
@@ -341,7 +379,9 @@ void main() {
     });
 
     test('leaves bare upgcxcode and unrelated paths unchanged', () {
-      final bare = Uri.parse('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/99/91/x.m4s?e=1');
+      final bare = Uri.parse(
+        'https://upos-sz-mirrorali.bilivideo.com/upgcxcode/99/91/x.m4s?e=1',
+      );
       expect(normalizeUpgcxcodeUri(bare), same(bare));
       final other = Uri.parse('https://host.example/v1/resource/other/file');
       expect(normalizeUpgcxcodeUri(other), same(other));
@@ -350,7 +390,10 @@ void main() {
 
   group('hostnameOf', () {
     test('extracts the host of a URL, empty for garbage', () {
-      expect(hostnameOf('https://upos-sz-mirrorhw.bilivideo.com/x?y=1'), 'upos-sz-mirrorhw.bilivideo.com');
+      expect(
+        hostnameOf('https://upos-sz-mirrorhw.bilivideo.com/x?y=1'),
+        'upos-sz-mirrorhw.bilivideo.com',
+      );
       expect(hostnameOf('not a url'), '');
     });
   });
@@ -358,24 +401,45 @@ void main() {
   group('signature helpers', () {
     test('family: hdnts means akam, upsig means upos, akamai host without upsig is akam', () {
       expect(
-        signatureFamilyOf(Uri.parse('https://upos-sz-mirrorhw.bilivideo.com/a?e=1&upsig=abc')),
+        signatureFamilyOf(
+          Uri.parse('https://upos-sz-mirrorhw.bilivideo.com/a?e=1&upsig=abc'),
+        ),
         SignatureFamily.upos,
       );
       expect(
-        signatureFamilyOf(Uri.parse('https://upos-sz-mirrorhw.bilivideo.com/a?e=1&hdnts=exp=1~h=2')),
+        signatureFamilyOf(
+          Uri.parse(
+            'https://upos-sz-mirrorhw.bilivideo.com/a?e=1&hdnts=exp=1~h=2',
+          ),
+        ),
         SignatureFamily.akam,
       );
       expect(
-        signatureFamilyOf(Uri.parse('https://upos-hz-mirrorakam.akamaized.net/a?e=1')),
+        signatureFamilyOf(
+          Uri.parse('https://upos-hz-mirrorakam.akamaized.net/a?e=1'),
+        ),
         SignatureFamily.akam,
       );
     });
 
     test('deadline: deadline param, hdnts exp, the earlier one', () {
       expect(signatureDeadlineOf(Uri.parse('https://h/a?deadline=1234')), 1234);
-      expect(signatureDeadlineOf(Uri.parse('https://h/a?hdnts=exp=5678~h=1')), 5678);
-      expect(signatureDeadlineOf(Uri.parse('https://h/a?deadline=9999&hdnts=exp=5678~h=1')), 5678);
-      expect(signatureDeadlineOf(Uri.parse('https://h/a?deadline=1000&hdnts=exp=5678~h=1')), 1000);
+      expect(
+        signatureDeadlineOf(Uri.parse('https://h/a?hdnts=exp=5678~h=1')),
+        5678,
+      );
+      expect(
+        signatureDeadlineOf(
+          Uri.parse('https://h/a?deadline=9999&hdnts=exp=5678~h=1'),
+        ),
+        5678,
+      );
+      expect(
+        signatureDeadlineOf(
+          Uri.parse('https://h/a?deadline=1000&hdnts=exp=5678~h=1'),
+        ),
+        1000,
+      );
       expect(signatureDeadlineOf(Uri.parse('https://h/a')), 0);
       expect(signatureDeadlineOf(Uri.parse('https://h/a?hdnts=h=1')), 0);
     });

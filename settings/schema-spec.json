@@ -40,29 +40,30 @@
         },
         "action": {
           "enum": [
-            "about",
-            "aiReplies",
-            "aiSetting",
             "networkProxy",
             "clearCache",
-            "customRules",
-            "dmSetting",
-            "dynamicsSetting",
             "extraSetting",
-            "fullscreenSetting",
-            "loudnessSetting",
-            "playSetting",
             "playSpeedSet",
-            "playbackDiagnostics",
-            "privacySetting",
             "reading",
-            "recommendSetting",
-            "replySetting",
-            "roamingSetting",
             "speech",
+            "aiReplies",
             "styleSetting",
+            "recommendSetting",
+            "dynamicsSetting",
+            "playSetting",
             "videoSetting",
-            "webdavSetting"
+            "loudnessSetting",
+            "dmSetting",
+            "fullscreenSetting",
+            "replySetting",
+            "aiSetting",
+            "privacySetting",
+            "roamingSetting",
+            "customRules",
+            "webdavSetting",
+            "about",
+            "playbackDiagnostics",
+            "performance"
           ]
         },
         "confirm": {
@@ -86,6 +87,11 @@
         },
         "legacy": {
           "type": "boolean"
+        },
+        "defaultFrom": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$",
+          "description": "未设置时跟随另一个布尔键，不能同时声明 default"
         },
         "default": {},
         "platform": {
@@ -158,8 +164,10 @@
             "SubtitlePrefType",
             "SuperChatTimeType",
             "SuperChatType",
+            "DmChartSource",
+            "SuperResolutionType",
             "ThemeType",
-            "Transition",
+            "PageMotion",
             "UpPanelPosition",
             "VideoDecodeFormatType"
           ]

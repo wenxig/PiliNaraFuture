@@ -1,10 +1,11 @@
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
-import 'package:pilinarafuture/models/common/stat_type.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/models_new/article/article_list/article.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 
 class ArticleListItem extends StatelessWidget {
   const ArticleListItem({
@@ -22,7 +23,7 @@ class ArticleListItem extends StatelessWidget {
       child: InkWell(
         onTap: () {
           final dynIdStr = item.dynIdStr;
-          nav.open(
+          nav.open<void>(
             RouteId.articlePage,
             parameters: {
               'id': dynIdStr ?? item.id!.toString(),

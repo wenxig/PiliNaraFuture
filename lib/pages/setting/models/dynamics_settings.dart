@@ -1,19 +1,16 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
-import 'package:pilinarafuture/models/dynamics/result.dart'
-    show DynamicsDataModel, ItemModulesModel;
-import 'package:pilinarafuture/pages/main/controller.dart';
-import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
+
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/settings/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 List<SettingsModel> get dynamicsSettings => [
   SplitModel(
@@ -22,10 +19,8 @@ List<SettingsModel> get dynamicsSettings => [
       subtitle: tr('pages.setting.models.dynamics_settings.subtitle_caae6c35'),
       leading: const Icon(Icons.notifications_none),
     ),
-    switchModel: SwitchModel.split(
-      defaultVal: true,
-      setKey: SettingBoxKey.checkDynamic,
-      onChanged: (value) => Get.find<MainController>().checkDynamic = value,
+    switchModel: const SwitchModel.split(
+      field: K.checkDynamic,
       onTap: _showDynDialog,
     ),
   ),
@@ -33,58 +28,40 @@ List<SettingsModel> get dynamicsSettings => [
     title: tr('pages.setting.models.dynamics_settings.title_7d4026a6'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_9497133a'),
     leading: const Icon(CustomIcons.shield_published),
-    setKey: SettingBoxKey.enableCreateDynAntifraud,
-    defaultVal: true,
+    field: K.enableCreateDynAntifraud,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_a725f669'),
     leading: const Icon(Icons.warning_amber_rounded),
-    setKey: SettingBoxKey.showDynDispute,
-    defaultVal: true,
-    onChanged: (val) => ItemModulesModel.showDynDispute = val,
+    field: K.showDynDispute,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_8e09adb1'),
     leading: const Icon(Icons.more_horiz),
-    setKey: SettingBoxKey.showDynActionBar,
-    defaultVal: true,
+    field: K.showDynActionBar,
   ),
   PopupModel(
     title: tr('pages.setting.models.dynamics_settings.title_6f3a9794'),
     leading: const Icon(Icons.dynamic_feed_rounded),
-    value: () => Pref.defaultDynamicType,
+    value: () => prefs.defaultDynamicType,
     items: DynamicsTabType.values.take(4),
-    onSelected: (value, setState) => prefs
-        .write(K.defaultDynamicType.to(value.index))
-        .whenComplete(setState),
+    onSelected: (value, setState) =>
+        prefs.write(K.defaultDynamicType.select(value)).whenComplete(setState),
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_c90f1e8a'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_ef9fd101'),
     leading: const Icon(Icons.quickreply_outlined),
-    setKey: SettingBoxKey.showDynInteraction,
-    defaultVal: true,
-    onChanged: (val) => ItemModulesModel.showDynInteraction = val,
+    field: K.showDynInteraction,
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.dynamics_settings.title_98e60075'),
     key: K.banWordForDyn,
-    onChanged: (value) {
-      DynamicsDataModel.banWordForDyn = value;
-      DynamicsDataModel.enableFilter = value.isNotEmpty;
-    },
   ),
   getListUidModel(
     title: tr('pages.setting.models.dynamics_settings.title_853e5726'),
-    getUids: () => Pref.dynamicsBlockedMids,
-    setUids: (uids) {
-      Pref.dynamicsBlockedMids = uids;
-      GlobalData().dynamicsBlockedMids = uids;
-      DynamicsDataModel.dynamicsBlockedMids = uids;
-    },
-    onUpdate: () {
-      // Changes are immediately reflected
-    },
+    getUids: () => people.hiddenDynamics,
+    setUids: people.replaceDynamics,
   ),
   getListUidWithNameModel(
     title: tr('pages.setting.models.dynamics_settings.title_bffc4718'),
@@ -96,57 +73,38 @@ List<SettingsModel> get dynamicsSettings => [
       'pages.setting.models.dynamics_settings.countsubtitlebuilder_e7ff21a0',
       [count],
     ),
-    getUidsMap: () => Pref.whitelistMids,
-    setUidsMap: UserWhitelist.save,
-    onUpdate: () {
-      // Changes are immediately reflected
-    },
+    getUidsMap: () => people.allowed,
+    setUidsMap: people.replaceAllowed,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_32d4c1b9'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_57f7ae98'),
     leading: const Icon(Icons.shopping_bag_outlined),
-    setKey: SettingBoxKey.antiGoodsDyn,
-    defaultVal: false,
-    onChanged: (value) {
-      DynamicsDataModel.antiGoodsDyn = value;
-    },
+    field: K.antiGoodsDyn,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_92744f35'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_3d585b5a'),
     leading: const Icon(Icons.visibility_off_outlined),
-    setKey: SettingBoxKey.removeBlockedDyn,
-    defaultVal: false,
-    onChanged: (value) {
-      DynamicsDataModel.removeBlockedDyn = value;
-    },
+    field: K.removeBlockedDyn,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_5d9b0c3d'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_5ca7776e'),
     leading: const Icon(Icons.video_library_outlined),
-    setKey: SettingBoxKey.removeOnlyFansVideoDyn,
-    defaultVal: false,
-    onChanged: (value) {
-      DynamicsDataModel.removeOnlyFansVideoDyn = value;
-    },
+    field: K.removeOnlyFansVideoDyn,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_cf42cd68'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_e1c901f5'),
     leading: const Icon(Icons.smart_display_outlined),
-    setKey: SettingBoxKey.removeDynVideoDyn,
-    defaultVal: false,
-    onChanged: (value) {
-      DynamicsDataModel.removeDynVideoDyn = value;
-    },
+    field: K.removeDynVideoDyn,
   ),
 ];
 
 void _showDynDialog(BuildContext context) {
-  String dynamicPeriod = Pref.dynamicPeriod.toString();
-  showDialog(
+  String dynamicPeriod = prefs.read(K.dynamicPeriod).toString();
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.dynamics_settings.text_6e7065be')),
@@ -164,7 +122,7 @@ void _showDynDialog(BuildContext context) {
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.dynamics_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -174,9 +132,8 @@ void _showDynDialog(BuildContext context) {
           onPressed: () {
             try {
               final val = int.parse(dynamicPeriod);
-              Get.back();
+              dismissRoute(context);
               prefs.write(K.dynamicPeriod.to(val));
-              Get.find<MainController>().dynamicPeriod = val * 60 * 1000;
             } catch (e) {
               SmartDialog.showToast(e.toString());
             }

@@ -1,23 +1,25 @@
-import 'package:pilinarafuture/models/video_reply_preview.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter/rendering.dart' show SliverGridRegularTileLayout;
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/search_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
+import 'package:pilinarafuture/features/search/presentation/preview.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/video_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/pages/search_panel/filters.dart';
 import 'package:pilinarafuture/pages/search_panel/video/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 
-class SearchVideoPanel extends CommonSearchPanel {
+class SearchVideoPanel extends CommonSearchPanel<SearchVideoController> {
   const SearchVideoPanel({
     super.key,
-    required super.keyword,
-    required super.tag,
+    required super.session,
+    super.create = SearchVideoController.new,
     required super.searchType,
   });
 
@@ -30,44 +32,27 @@ class _SearchVideoPanelState
         CommonSearchPanelState<
           SearchVideoPanel,
           SearchVideoData,
-          SearchVideoItemModel
+          SearchVideoItemModel,
+          SearchVideoController
         >
-    with GridMixin, SearchVideoPanelMixin<SearchVideoPanel> {
-  @override
-  late final SearchVideoController controller;
+    with
+        GridMixin,
+        SearchVideoPanelMixin<SearchVideoPanel, SearchVideoController> {}
 
-  @override
-  void initState() {
-    super.initState();
-    controller = Get.put(
-      SearchVideoController(
-        keyword: widget.keyword,
-        searchType: widget.searchType,
-        tag: widget.tag,
-      ),
-      tag: widget.searchType.name + widget.tag,
-    );
-  }
-}
-
-mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
+mixin SearchVideoPanelMixin<
+  S extends CommonSearchPanel<M>,
+  M extends SearchVideoController
+>
     on
-        CommonSearchPanelState<S, SearchVideoData, SearchVideoItemModel>,
+        CommonSearchPanelState<S, SearchVideoData, SearchVideoItemModel, M>,
         GridMixin {
-  @override
-  SearchVideoController get controller;
-
   @override
   String? getTitle(SearchVideoItemModel item) => item.title;
 
   @override
   Iterable<String>? getTags(SearchVideoItemModel item) {
     if (item.isLive == true || item.isPugv == true) return null;
-    return item.tag
-            ?.split(',')
-            .map((tag) => tag.trim())
-            .where((tag) => tag.isNotEmpty) ??
-        const <String>[];
+    return item.tags;
   }
 
   @override
@@ -84,8 +69,8 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
                 child: Wrap(
                   children: [
                     for (final e in ArchiveFilterType.values)
-                      Obx(
-                        () => SearchText(
+                      SignalBuilder(
+                        builder: (_) => SearchText(
                           fontSize: 13,
                           text: e.desc,
                           bgColor: Colors.transparent,
@@ -93,9 +78,8 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
                               ? colorScheme.primary
                               : colorScheme.outline,
                           onTap: (_) => controller
-                            ..order = e == .totalrank ? '' : e.name
                             ..selectedType.value = e
-                            ..onSortSearch(getBack: false),
+                            ..onReload(),
                         ),
                       ),
                   ],
@@ -112,11 +96,10 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
                 style: const ButtonStyle(
                   padding: WidgetStatePropertyAll(EdgeInsets.zero),
                 ),
-                onPressed: () => controller.onShowFilterDialog(context),
-                icon: Obx(
-                  () => Icon(
-                    controller.includeKeywords.isNotEmpty ||
-                            controller.excludeKeywords.isNotEmpty
+                onPressed: () => showSearchFilters(context, controller),
+                icon: SignalBuilder(
+                  builder: (_) => Icon(
+                    controller.hasKeywordFilter
                         ? Icons.filter_list
                         : Icons.filter_list_off,
                     size: 18,
@@ -133,14 +116,23 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
 
   @override
   Widget buildList(List<SearchVideoItemModel> list) {
+    // Scrolling changes SliverConstraints on every frame. Reuse the child
+    // delegate until the result set or actual number of columns changes.
+    int? previousColumns;
+    late Widget rows;
     return SliverLayoutBuilder(
       builder: (context, constraints) {
-        final columns = gridDelegate.getLayout(constraints).crossAxisCount;
-        return SliverList.builder(
+        final layout = gridDelegate.getLayout(constraints);
+        final columns = layout is SliverGridRegularTileLayout
+            ? layout.crossAxisCount
+            : 1;
+        if (previousColumns == columns) return rows;
+        previousColumns = columns;
+        return rows = SliverList.builder(
           itemCount: (list.length / columns).ceil(),
           itemBuilder: (context, row) {
             final start = row * columns;
-            if (start + columns >= list.length) controller.onLoadMore();
+            if (start + columns >= list.length) requestNextPage();
             return Row(
               crossAxisAlignment: .start,
               children: [
@@ -167,9 +159,7 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
           height: gridDelegate.mainAxisExtent,
           child: VideoCardH(
             videoItem: item,
-            onRemove: () => controller.loadingState
-              ..value.dataOrNull?.remove(item)
-              ..refresh(),
+            onRemove: () => controller.removeRow(item),
           ),
         ),
         // 搜索接口只提供评论数，限制额外请求，避免滚动时逐条拉取评论。
@@ -179,44 +169,13 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
             item.isLive != true &&
             item.isPugv != true &&
             (item.stat as SearchStat).reply != 0)
-          FutureBuilder<VideoReplyPreview?>(
-            key: ValueKey(aid),
-            future: controller.previewFor(aid),
-            builder: (context, snapshot) {
-              final preview = snapshot.data;
-              if (preview == null) return const SizedBox.shrink();
-              return InkWell(
-                onTap: () =>
-                    PiliScheme.videoPush(aid, item.bvid, rootRpId: preview.id),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Style.safeSpace,
-                    vertical: 6,
-                  ),
-                  child: Row(
-                    spacing: 6,
-                    children: [
-                      Icon(
-                        Icons.chat_bubble_outline,
-                        size: 14,
-                        color: colorScheme.outline,
-                      ),
-                      Expanded(
-                        child: Text(
-                          '${preview.author}：${preview.text}',
-                          maxLines: 1,
-                          overflow: .ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+          SignalBuilder(
+            builder: (_) => SearchCommentPreview(
+              key: ValueKey((aid, controller.previewRevision.value)),
+              read: controller.previewFor(aid),
+              onTap: (preview) =>
+                  nav.links.video(aid, item.bvid, rootRpId: preview.id),
+            ),
           ),
         const SizedBox(height: 2),
       ],

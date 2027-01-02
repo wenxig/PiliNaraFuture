@@ -1,32 +1,35 @@
+import 'package:dio/dio.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/search/data/query.dart';
+import 'package:pilinarafuture/features/search/domain/query.dart';
 import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/search/search_type.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/http/endpoint.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/search/suggest.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_pub_search/data.dart';
-import 'package:pilinarafuture/models_new/pagelist/page_item.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/data.dart';
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
+import 'package:pilinarafuture/settings/roaming.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:pilinarafuture/http/bangumi_roaming.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
 
 abstract final class SearchHttp {
   // 获取搜索建议
-  @pragma('vm:notify-debugger-on-exception')
   static Future<LoadingState<SearchSuggestModel>> searchSuggest({
     required String term,
+    CancelToken? cancelToken,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.searchSuggest,
+      cancelToken: cancelToken,
       queryParameters: await WbiSign.makSign({
         'term': term,
         'highlight': 0,
@@ -34,34 +37,22 @@ abstract final class SearchHttp {
         'web_location': 333.1365,
       }),
     );
-    final resData = res.data;
-    if (resData is Map && resData['code'] == 0) {
-      try {
-        return Success(SearchSuggestModel.fromJson(resData['data']['result']));
-      } catch (_) {
-        if (kDebugMode) rethrow;
-      }
-    }
-    return const Error(null);
+    return res.mapEnvelope(
+      (body) => SearchSuggestModel.fromJson(
+        body['data']['result'] as Map<String, dynamic>,
+      ),
+    );
   }
 
   // 分类搜索
-  @pragma('vm:notify-debugger-on-exception')
-  static Future<LoadingState<R>> searchByType<R extends SearchNumData>({
-    required SearchType searchType,
-    required String keyword,
-    required page,
-    String? order,
-    int? duration,
-    int? tids,
-    int? orderSort,
-    int? userType,
-    int? categoryId,
-    int? pubBegin,
-    int? pubEnd,
+  static Future<LoadingState<R>>
+  searchByType<R extends SearchNumData<Object?>>({
+    required SearchQuery query,
     String? gaiaVtoken,
-    required ValueChanged<String> onSuccess,
+    CancelToken? cancelToken,
   }) async {
+    final searchType = query.category;
+    final keyword = query.keyword;
     final area = switch (searchType) {
       .taiwanBangumi => 'tw',
       .hongKongBangumi => 'hk',
@@ -69,40 +60,28 @@ abstract final class SearchHttp {
     };
     if (area != null) {
       final result = await BangumiRoaming.search(
-        address: !Pref.bangumiRoamingEnabled
+        address: !prefs.read(K.bangumiRoamingEnabled)
             ? ''
-            : Pref.bangumiSearchUrl.isNotEmpty
-            ? Pref.bangumiSearchUrl
-            : Pref.bangumiRegionServers[area] ?? '',
+            : prefs.read(K.bangumiSearchUrl).isNotEmpty
+            ? prefs.read(K.bangumiSearchUrl)
+            : prefs.bangumiRegionServers[area] ?? '',
         area: area,
         keyword: keyword,
-        page: page.toString(),
+        page: query.page.toString(),
+        cancelToken: cancelToken,
       );
       return switch (result) {
         Success(:final response) => Success(response as R),
-        final Error error => error,
-        _ => const Error('外番搜索失败'),
+        final Failure error => error,
+        _ => const Failure('外番搜索失败'),
       };
     }
-    final params = await WbiSign.makSign({
-      'search_type': searchType.name,
-      'keyword': keyword,
-      'page': page,
-      if (order != null && order.isNotEmpty) 'order': order,
-      'duration': ?duration,
-      'tids': ?tids,
-      'order_sort': ?orderSort,
-      'user_type': ?userType,
-      'category_id': ?categoryId,
-      'pubtime_begin_s': ?pubBegin,
-      'pubtime_end_s': ?pubEnd,
-      'page_size': 20,
-      'platform': 'pc',
-      'web_location': 1430654,
-      'gaia_vtoken': ?gaiaVtoken,
-    });
-    final res = await Request().get(
+    final params = await WbiSign.makSign(
+      query.parameters(gaiaVtoken: gaiaVtoken),
+    );
+    final res = await biliHttp.get(
       searchType.api,
+      cancelToken: cancelToken,
       queryParameters: params,
       options: Options(
         headers: {
@@ -114,67 +93,39 @@ abstract final class SearchHttp {
         },
       ),
     );
-    final resData = res.data;
-    if (resData is Map) {
-      if (resData['code'] == 0) {
-        final Map<String, dynamic> dataData = resData['data'];
-        final vVoucher = dataData['v_voucher'];
-        if (vVoucher != null) {
-          // RequestUtils.validate(vVoucher, onSuccess);
-          return const Error('触发风控');
-        }
-        try {
-          return Success(
-            switch (searchType) {
-              .all => SearchVideoData.fromSearchAll(dataData),
-              .video => SearchVideoData.fromJson(dataData),
-              .media_bangumi || .media_ft || .taiwanBangumi || .hongKongBangumi =>
-                SearchPgcData.fromJson(dataData),
-              .live_room => SearchLiveData.fromJson(dataData),
-              .bili_user => SearchUserData.fromJson(dataData),
-              .article => SearchArticleData.fromJson(dataData),
-            } as R,
-          );
-        } catch (e, s) {
-          return Error('$e\n\n$s');
-        }
-      } else {
-        return Error(resData['message'], code: resData['code']);
+    return res.payload<R, Map<String, dynamic>>((dataData) {
+      if (dataData['v_voucher'] != null) {
+        throw const Failure('触发风控');
       }
-    } else {
-      return const Error('服务器错误');
-    }
-  }
-
-  static Future<int?> ab2c({dynamic aid, dynamic bvid, int? part}) async {
-    return (await ab2cWithDimension(aid: aid, bvid: bvid, part: part))?.cid;
-  }
-
-  static Future<PageItem?> ab2cWithDimension({
-    dynamic aid,
-    dynamic bvid,
-    int? part,
-    int? cid,
-  }) async {
-    final res = await Request().get(
-      Api.ab2c,
-      queryParameters: {'aid': ?aid, 'bvid': ?bvid},
-    );
-    if (res.data['code'] == 0) {
-      if (res.data['data'] case List list) {
-        final target = part != null
-            ? list.getOrNull(part - 1)
-            : cid == null ? list.firstOrNull : list.where((e)=> e['cid']==cid).firstOrNull;
-        if(cid!=null && target?['cid']!=cid)return null;
-        if (target != null) {
-          return PageItem.fromJson(target);
-        }
-      }
-      return null;
-    } else {
-      SmartDialog.showToast("ab2c error: ${res.data['message']}");
-      return null;
-    }
+      final visibility = people.visibility;
+      return switch (searchType) {
+        .all => SearchVideoData.fromSearchAll(
+          dataData,
+          visibility: visibility,
+          liveOrigin: HttpString.liveUrl,
+        ),
+        .video => SearchVideoData.fromJson(
+          dataData,
+          visibility: visibility,
+        ),
+        .media_bangumi ||
+        .media_ft ||
+        .taiwanBangumi ||
+        .hongKongBangumi => SearchPgcData.fromJson(dataData),
+        .live_room => SearchLiveData.fromJson(
+          dataData,
+          visibility: visibility,
+        ),
+        .bili_user => SearchUserData.fromJson(
+          dataData,
+          visibility: visibility,
+        ),
+        .article => SearchArticleData.fromJson(
+          dataData,
+          visibility: visibility,
+        ),
+      } as R;
+    });
   }
 
   static Future<LoadingState<PgcInfoModel>> pgcInfo({
@@ -182,14 +133,14 @@ abstract final class SearchHttp {
     dynamic epId,
   }) async {
     final servers = <MapEntry<String?, String>>[
-      if (Pref.bangumiRoamingEnabled) ...[
-        if (Pref.bangumiRoamingUrl.isNotEmpty)
-          MapEntry(null, Pref.bangumiRoamingUrl),
+      if (prefs.read(K.bangumiRoamingEnabled)) ...[
+        if (prefs.read(K.bangumiRoamingUrl).isNotEmpty)
+          MapEntry(null, prefs.read(K.bangumiRoamingUrl)),
         ...BangumiRoaming.regionalServers,
       ],
     ];
     try {
-      final res = await Request().get(
+      final res = await biliHttp.get(
         Api.pgcInfo,
         queryParameters: {
           'season_id': ?seasonId,
@@ -199,13 +150,14 @@ abstract final class SearchHttp {
       final code = res.data['code'] as int?;
       final message = res.data['message'] as String?;
       if (code == 0) {
-        final info = PgcInfoModel.fromJson(res.data['result']);
+        final info = PgcInfoModel.fromJson(
+          res.data['result'] as Map<String, dynamic>,
+        );
         final (episode, _) = info.findEpisode();
         if (episode != null || servers.isEmpty) return Success(info);
       } else if (servers.isEmpty ||
-          (code != -404 &&
-              !BangumiRoaming.isRegionRestricted(code, message))) {
-        return Error(message);
+          (code != -404 && !BangumiRoaming.isRegionRestricted(code, message))) {
+        return Failure(message);
       }
     } on DioException catch (error) {
       // HTTP 412 can also prevent the official details response from loading.
@@ -222,49 +174,49 @@ abstract final class SearchHttp {
       if (result.isSuccess) return result;
       failure ??= result;
     }
-    return failure ?? const Error('番剧漫游未配置解析服务器');
+    return failure ?? const Failure('番剧漫游未配置解析服务器');
   }
 
   static Future<LoadingState<PgcInfoModel>> pugvInfo({
     dynamic seasonId,
     dynamic epId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pugvInfo,
       queryParameters: {
         'season_id': ?seasonId,
         'ep_id': ?epId,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(PgcInfoModel.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(PgcInfoModel.fromJson);
   }
 
   static Future<LoadingState<SearchTrendingData>> searchTrending({
     int limit = 30,
     bool needsTop = false,
+    CancelToken? cancelToken,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.searchTrending,
+      cancelToken: cancelToken,
       queryParameters: {
         'limit': limit,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        SearchTrendingData.fromJson(res.data['data'], needsTop: needsTop),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => SearchTrendingData.fromJson(
+        body['data'] as Map<String, dynamic>,
+        needsTop: needsTop,
+      ),
+    );
   }
 
-  static Future<LoadingState<SearchRcmdData>> searchRecommend() async {
-    final res = await Request().get(
+  static Future<LoadingState<SearchRcmdData>> searchRecommend({
+    CancelToken? cancelToken,
+  }) async {
+    final res = await biliHttp.get(
       Api.searchRecommend,
+      cancelToken: cancelToken,
       queryParameters: {
         'build': 8430300,
         'channel': 'master',
@@ -276,20 +228,18 @@ abstract final class SearchHttp {
         'from': 2,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(SearchRcmdData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(SearchRcmdData.fromJson);
   }
 
   static Future<LoadingState<TopicPubSearchData>> topicPubSearch({
     required String keywords,
     String content = '',
     required int pageNum,
+    CancelToken? cancelToken,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.topicPubSearch,
+      cancelToken: cancelToken,
       queryParameters: {
         'keywords': keywords,
         'content': content,
@@ -301,10 +251,6 @@ abstract final class SearchHttp {
         'web_location': 333.1365,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(TopicPubSearchData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(TopicPubSearchData.fromJson);
   }
 }

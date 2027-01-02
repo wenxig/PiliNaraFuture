@@ -1,53 +1,95 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
-import 'package:pilinarafuture/models/common/rcmd_source.dart';
-import 'package:pilinarafuture/models/model_rec_video_item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/utils/rcmd_quality.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:collection/collection.dart';
 
-typedef _RcmdBatchContext = ({
-  Account account,
-  List<RcmdSource> sources,
-  List<Object?> filters,
-});
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/discovery/application/recommendations.dart';
+import 'package:pilinarafuture/features/discovery/data/feed.dart';
+import 'package:pilinarafuture/features/discovery/data/preferences.dart';
+import 'package:pilinarafuture/features/discovery/domain/order.dart';
+import 'package:pilinarafuture/features/discovery/presentation/session.dart';
+import 'package:pilinarafuture/http/observe_load.dart';
+import 'package:pilinarafuture/http/transport/request_slot.dart';
+import 'package:pilinarafuture/models/common/rcmd_source.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/settings/recommendations.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
-class RcmdController
-    extends
-        CommonListController<
-          List<BaseRcmdVideoItemModel>,
-          BaseRcmdVideoItemModel
-        > {
-  late bool enableSaveLastData = Pref.enableSaveLastData;
-  List<RcmdSource> rcmdSources = Pref.rcmdSources;
+class RcmdController extends ListPageModel<List<Recommendation>, Recommendation>
+    with RecommendationSession {
+  RcmdController({this.read = DiscoveryFeed.source});
+  final ReadRecommendations read;
+
+  RecommendationPages? _pages;
+  RecommendationBuffer _buffer = RecommendationBuffer();
+  List<RcmdSource> _sources = prefs.rcmdSources;
   int? lastRefreshAt;
-  late bool savedRcmdTip = Pref.savedRcmdTip;
-
-  final _sourcePages = <RcmdSource, int>{};
-  final _pendingVideos = <BaseRcmdVideoItemModel>[];
-  DateTime? _pendingFetchedAt;
-  _RcmdBatchContext? _batchContext;
-  static const _pendingMaxAge = Duration(minutes: 30);
-  double _lastScrollOffset = 0;
-  bool _replaceOnNextBatch = false;
   bool _refreshRequested = false;
-  Future<void>? _loadingFuture;
-  int _generation = 0;
+  bool _replace = false;
+  double _lastScrollOffset = 0;
+  bool paused = false;
+  final continuing = signal(false);
+  void Function()? _detach;
 
   @override
-  bool get isEnd => false;
-
-  @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
+    _detach = prefs.observe({
+      K.rcmdSources: _switchSources,
+      K.rcmdMode: _switchSources,
+      K.rcmdSource: _switchSources,
+      K.appRcmd: _switchSources,
+      K.enableSaveLastData: _retentionChanged,
+      K.savedRcmdTip: _retentionChanged,
+      K.rcmdLoadLimit: loadingState.notifyMutation,
+    });
     scrollController.addListener(_loadMoreOnScroll);
     page = 0;
     queryData();
+  }
+
+  @override
+  void release() {
+    _detach?.call();
+    super.release();
+  }
+
+  void removeRecommendation(Recommendation item) => removeRow(
+    item,
+    beforeRemove: (index) {
+      if (lastRefreshAt case final marker? when index < marker) {
+        lastRefreshAt = marker - 1;
+      }
+    },
+  );
+
+  void _retentionChanged() {
+    lastRefreshAt = null;
+    loadingState.notifyMutation();
+  }
+
+  void _switchSources() {
+    final sources = prefs.rcmdSources;
+    if (const ListEquality<RcmdSource>().equals(_sources, sources)) return;
+    _sources = sources;
+    replaceQuery();
+  }
+
+  @override
+  Future<void> replaceQuery() {
+    if (disposed) return Future.value();
+    _reset();
+    return super.replaceQuery();
+  }
+
+  void _reset() {
+    _pages = null;
+    _buffer = RecommendationBuffer();
+    _replace = true;
+    paused = false;
+    lastRefreshAt = null;
+    page = 0;
   }
 
   void _loadMoreOnScroll() {
@@ -55,216 +97,113 @@ class RcmdController
     final position = scrollController.position;
     final movingDown = position.pixels > _lastScrollOffset;
     _lastScrollOffset = position.pixels;
-    if (Pref.rcmdLoadLimit > 0 &&
+    if (!paused &&
         !isLoading &&
         movingDown &&
         position.extentBefore > 0 &&
-        position.extentAfter < 200) {
+        position.extentAfter < 200 &&
+        prefs.rcmdLoadLimit > 0) {
       onLoadMore();
     }
   }
 
-  Future<LoadingState<List<BaseRcmdVideoItemModel>>> _fetch(
-    RcmdSource source,
-    int freshIdx,
-  ) async {
+  Future<void> resume() async {
+    if (disposed || continuing.peek() || isLoading) return;
+    continuing.value = true;
     try {
-      return await switch (source) {
-        RcmdSource.app => VideoHttp.rcmdVideoListApp(freshIdx: freshIdx),
-        RcmdSource.web => VideoHttp.rcmdVideoList(freshIdx: freshIdx, ps: 20),
-        RcmdSource.desktop => VideoHttp.rcmdVideoList(
-          freshIdx: freshIdx,
-          ps: 30,
-          desktop: true,
-        ),
-      };
-    } catch (e) {
-      return Error(e.toString());
+      await queryData(false);
+    } finally {
+      if (!disposed) continuing.value = false;
     }
   }
 
   @override
-  Future<LoadingState<List<BaseRcmdVideoItemModel>>> customGetData() async {
-    final generation = _generation;
-    final sources = List<RcmdSource>.of(rcmdSources);
-    final results = await Future.wait([
-      for (final source in sources) _fetch(source, _sourcePages[source] ?? 0),
-    ]);
-    if (isClosed || generation != _generation) return const Success([]);
-
-    final lists = <List<BaseRcmdVideoItemModel>>[];
-    Error? error;
-    for (var i = 0; i < results.length; i++) {
-      switch (results[i]) {
-        case Success(:final response):
-          lists.add(response);
-          _sourcePages[sources[i]] = (_sourcePages[sources[i]] ?? 0) + 1;
-        case Error failure:
-          error = failure;
-          logger.w('${sources[i].label}推荐获取失败: $failure');
-        default:
-      }
-    }
-    if (lists.isEmpty) {
-      return error ?? Error(tr('pages.rcmd.controller.error_fef75faa'));
-    }
-    if (sources.length == 1) {
-      return Success(RcmdQuality.improve(lists.single));
-    }
-
-    final merged = <BaseRcmdVideoItemModel>[];
-    for (var index = 0; lists.any((list) => index < list.length); index++) {
-      for (final list in lists) {
-        if (index >= list.length) continue;
-        merged.add(list[index]);
-      }
-    }
-    return Success(RcmdQuality.improve(merged));
-  }
-
-  _RcmdBatchContext _readBatchContext() => (
-    account: Accounts.get(.recommend),
-    sources: List<RcmdSource>.of(rcmdSources),
-    filters: <Object?>[
-      Pref.banWordForRecommend,
-      Pref.banWordForRecommendUpName,
-      Pref.banWordForZone,
-      Pref.minDurationForRcmd,
-      Pref.minPlayForRcmd,
-      Pref.minLikeRatioForRecommend,
-      Pref.exemptFilterForFollowed,
-      Pref.removeBlockedRcmd,
-      Set<int>.of(Pref.blackMids),
-      Pref.whitelistMids.keys.toSet(),
-      Pref.recommendBlockedMids.keys.toSet(),
-    ],
-  );
-
-  bool _hasBatchContextChanged(_RcmdBatchContext context) {
-    final previous = _batchContext;
-    const equality = DeepCollectionEquality();
-    return previous == null ||
-        previous.account != context.account ||
-        !equality.equals(previous.sources, context.sources) ||
-        !equality.equals(previous.filters, context.filters);
-  }
-
-  void _invalidateBatchContext(_RcmdBatchContext context) {
-    final accountChanged =
-        _batchContext != null && _batchContext!.account != context.account;
-    _batchContext = context;
-    _generation++;
-    _pendingVideos.clear();
-    _pendingFetchedAt = null;
-    _sourcePages.clear();
-    page = 0;
-    isLoading = false;
-    _loadingFuture = null;
-    _refreshRequested = false;
-    if (accountChanged) _replaceOnNextBatch = true;
-  }
+  Future<LoadingState<List<Recommendation>>> customGetData() =>
+      _pages!.fetch(pageRead.token!, restart: _refreshRequested);
 
   @override
   Future<void> queryData([bool isRefresh = true]) {
-    if (isClosed) return Future.value();
-    final context = _readBatchContext();
-    if (_hasBatchContextChanged(context)) _invalidateBatchContext(context);
-    if (_loadingFuture != null) {
+    if (disposed) return Future.value();
+    if (pageRead.pending case final pending?) {
+      appPerformance.recordCache(.recommendationBatch, .shared);
       _refreshRequested |= isRefresh;
-      return _loadingFuture!;
+      return pending;
     }
-    return _loadingFuture = _loadBatch(isRefresh);
+    _refreshRequested = isRefresh || !loadingState.peek().isSuccess;
+    return pageRead.run(_load);
   }
 
-  Future<void> _loadBatch(bool isRefresh) async {
-    if (_replaceOnNextBatch ||
-        loadingState.value is! Success<List<BaseRcmdVideoItemModel>?>) {
-      isRefresh = true;
-    }
-    final generation = _generation;
-    isLoading = true;
-    try {
-      if (_pendingFetchedAt != null &&
-          DateTime.now().difference(_pendingFetchedAt!) >= _pendingMaxAge) {
-        _pendingVideos.clear();
-        _pendingFetchedAt = null;
+  Future<void> _load(ReadAttempt attempt) async {
+    while (attempt.current && !disposed) {
+      final rules = discoveryPreferences.rules;
+      if (_pages != null && !identical(_pages!.rules, rules)) {
+        _reset();
+        _refreshRequested = true;
       }
-      final usePending = _pendingVideos.isNotEmpty;
-      if (isRefresh) {
-        if (!usePending) _sourcePages.clear();
+      _pages ??= RecommendationPages(
+        sources: _sources,
+        rules: rules,
+        read: read,
+      );
+      final cached = _buffer.available;
+      appPerformance.recordCache(.recommendationBatch, cached ? .hit : .miss);
+      // A cached slice can also be requested by the last tile during layout.
+      LoadingState<List<Recommendation>>? result;
+      if (cached) {
+        // Keep cache delivery asynchronous, including requests triggered by layout.
+        await Future<void>.value();
+      } else {
+        result = await observeLoad(
+          _refreshRequested ? Operation.page : Operation.pagination,
+          customGetData,
+        );
       }
-      // 缓存也异步交付，避免列表构建时触发加载更多并立即修改响应式列表。
-      final res = await (usePending
-          ? Future.value(Success(_pendingVideos))
-          : customGetData());
-      if (isClosed || generation != _generation) return;
-      isRefresh |= _refreshRequested;
-      final context = _readBatchContext();
-      if (_hasBatchContextChanged(context)) {
-        _invalidateBatchContext(context);
-        return await queryData(isRefresh);
-      }
-      _refreshRequested = false;
-      if (res case Success(:final response)) {
-        if (!usePending) {
-          _pendingVideos.addAll(response);
-          _pendingFetchedAt = DateTime.now();
-        }
-        final limit = Pref.rcmdLoadLimit;
-        final count = limit > 0 && limit < _pendingVideos.length
-            ? limit
-            : _pendingVideos.length;
-        final items = _pendingVideos.sublist(0, count);
-        _pendingVideos.removeRange(0, count);
-        if (_pendingVideos.isEmpty) _pendingFetchedAt = null;
-        if (isRefresh) {
-          int? nextRefreshAt;
-          if (enableSaveLastData && !_replaceOnNextBatch) {
-            if (loadingState.value case Success(:final response)) {
-              if (response != null && response.isNotEmpty) {
-                nextRefreshAt = savedRcmdTip ? items.length : null;
-                items.addAll(
-                  response.length > 200 ? response.take(50) : response,
-                );
-              }
-            }
-          }
-          page = 0;
-          lastRefreshAt = nextRefreshAt;
-          loadingState.value = Success(items);
-        } else if (loadingState.value case Success(:final response)) {
-          response?.addAll(items);
-          loadingState.refresh();
-        }
-        _replaceOnNextBatch = false;
-        page++;
-      } else if (res case Error failure) {
-        if (isRefresh &&
-            (_replaceOnNextBatch ||
-                !enableSaveLastData ||
-                loadingState.value
-                    is! Success<List<BaseRcmdVideoItemModel>?>)) {
+      if (!attempt.current || disposed) return;
+      if (!identical(discoveryPreferences.rules, rules)) continue;
+      if (result case Failure failure) {
+        if (failure.kind == FailureKind.cancelled) return;
+        if (_refreshRequested &&
+            (_replace ||
+                !prefs.read(K.enableSaveLastData) ||
+                !loadingState.peek().isSuccess)) {
           lastRefreshAt = null;
           loadingState.value = failure;
         } else {
+          paused = true;
+          loadingState.notifyMutation();
           failure.toast();
         }
+      } else {
+        if (result case Success(:final response)) _buffer.store(response);
+        _publish();
       }
-    } finally {
-      if (generation == _generation) {
-        isLoading = false;
-        _loadingFuture = null;
-      }
+      return;
+    }
+  }
+
+  void _publish() {
+    final refresh = _refreshRequested;
+    final rows = loadingState.peek().dataOrNull;
+    final slice = _buffer.take(
+      prefs.rcmdLoadLimit,
+      refresh: refresh,
+      retain: refresh && !_replace && prefs.read(K.enableSaveLastData)
+          ? rows
+          : null,
+    );
+    paused = slice.fresh == 0;
+    _replace = false;
+    if (refresh || rows == null) {
+      page = 1;
+      lastRefreshAt = prefs.read(K.savedRcmdTip) ? slice.marker : null;
+      loadingState.value = Success(slice.items);
+    } else {
+      page++;
+      rows.addAll(slice.items);
+      loadingState.notifyMutation();
     }
   }
 
   @override
-  Future<void> onRefresh() {
-    return queryData();
-  }
-
-  Future<void> switchSources(List<RcmdSource> sources) {
-    rcmdSources = List.of(sources);
-    return onReload();
-  }
+  Future<void> onRefresh() => queryData();
 }

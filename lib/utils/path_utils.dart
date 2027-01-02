@@ -1,6 +1,7 @@
 import 'dart:io' show Process;
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:path/path.dart' as path;
 
@@ -8,26 +9,10 @@ late final String tmpDirPath;
 
 late final String appSupportDirPath;
 
-late String downloadPath;
-
 String get defDownloadPath =>
-    path.join(appSupportDirPath, PathUtils.downloadDir);
+    path.join(appSupportDirPath, MediaFiles.downloadDir);
 
 abstract final class PathUtils {
-  static const videoNameType1 = '0.mp4';
-  static const _fileExt = '.m4s';
-  static const audioNameType2 = 'audio$_fileExt';
-  static const videoNameType2 = 'video$_fileExt';
-  static const coverName = 'cover.jpg';
-  static const danmakuName = 'danmaku.pb';
-  static const playbackMetaName = 'playback_meta.json';
-  static const downloadDir = 'download';
-  static const subtitlesDirName = 'subtitles';
-  static const subtitleIndexName = 'index.json';
-  static String subtitleVttName(String lan) => '$lan.vtt';
-  static const subtitleDir = 'subtitles';
-  static const subtitleExt = '.subtitle';
-
   static String buildShadersAbsolutePath(
     String baseDirectory,
     List<String> shaders,

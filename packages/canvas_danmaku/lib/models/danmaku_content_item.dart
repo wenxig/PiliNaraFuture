@@ -1,4 +1,5 @@
-import 'dart:math' show pi;
+import 'dart:math' show pi, max;
+import 'dart:ui' show PathMetric;
 
 import 'package:flutter/foundation.dart' show objectRuntimeType;
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +37,9 @@ class DanmakuContentItem<T> {
   /// 是否为自己发送
   final bool selfSend;
 
+  /// Mode 6 travels from the left edge to the right.
+  final bool reverse;
+
   /// 是否为会员弹幕
   final bool isColorful;
 
@@ -63,6 +67,7 @@ class DanmakuContentItem<T> {
     this.color = Colors.white,
     this.type = DanmakuItemType.scroll,
     this.selfSend = false,
+    this.reverse = false,
     this.isColorful = false,
     this.count,
     this.countPosition = DanmakuCountPosition.head,
@@ -93,7 +98,40 @@ class SpecialDanmakuContentItem<T> extends DanmakuContentItem<T> {
 
   final double rotateZ;
   final Matrix4? matrix;
-  // final PathMetric? motionPathMetric;
+  final PathMetric? motionPathMetric;
+  static final _motionPoints = RegExp(
+    r'([ML])\s*(-?[0-9]+(?:\.[0-9]+)?)\s*,\s*(-?[0-9]+(?:\.[0-9]+)?)',
+    caseSensitive: false,
+  );
+  static PathMetric? _path(List<dynamic> raw) {
+    if (raw.length <= 14 || raw[14] is! String) return null;
+    final path = Path();
+    for (final point in _motionPoints.allMatches(raw[14] as String)) {
+      final x = double.parse(point[2]!) / 672;
+      final y = double.parse(point[3]!) / 438;
+      if (!x.isFinite || !y.isFinite) return null;
+      if (point[1]!.toUpperCase() == 'M') {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path.computeMetrics().firstOrNull;
+  }
+
+  /// Evaluate the original trajectory at the requested media time. Both the
+  /// interactive and full-history renderers share the same interpolation.
+  Offset relativeAt(int elapsedMs) {
+    final t = easingType.transform(
+      ((elapsedMs - translationStartDelay) / max(1, translationDuration)).clamp(
+        0.0,
+        1.0,
+      ),
+    );
+    final metric = motionPathMetric;
+    return metric?.getTangentForOffset(metric.length * t)?.position ??
+        Offset(translateXTween.transform(t), translateYTween.transform(t));
+  }
 
   final Curve easingType;
 
@@ -117,7 +155,7 @@ class SpecialDanmakuContentItem<T> extends DanmakuContentItem<T> {
     this.alphaTween,
     this.rotateZ = 0,
     this.matrix,
-    // this.motionPathMetric,
+    this.motionPathMetric,
     int? translationDuration,
     this.translationStartDelay = 0,
     super.count,
@@ -129,17 +167,23 @@ class SpecialDanmakuContentItem<T> extends DanmakuContentItem<T> {
   factory SpecialDanmakuContentItem.fromList(
     Color color,
     double fontSize,
-    List list, {
+    List<dynamic> list, {
     double videoX = 1920,
     double videoY = 1080,
     bool disableGradient = false,
     T? extra,
   }) {
+    if (list.length < 5) {
+      throw const FormatException('Missing motion arguments');
+    }
+    if (list.length < 14) {
+      list = [...list, ...List<dynamic>.filled(14 - list.length, null)];
+    }
     final (startX, endX) = _toRelativePosition(list[0], list[7], videoX);
     final (startY, endY) = _toRelativePosition(list[1], list[8], videoY);
-    final alphaString = (list[2] as String).split('-');
+    final alphaString = list[2].toString().split('-');
     final startA = double.tryParse(alphaString[0]) ?? 1;
-    final endA = double.tryParse(alphaString[1]) ?? 1;
+    final endA = double.tryParse(alphaString.last) ?? 1;
     Tween<double>? alphaTween;
     if (disableGradient || startA == endA) {
       color = color.withValues(alpha: (startA + endA) / 2);
@@ -148,6 +192,7 @@ class SpecialDanmakuContentItem<T> extends DanmakuContentItem<T> {
       alphaTween = Tween(begin: startA, end: endA);
     }
     final duration = (_parseDouble(list[3]) * 1000).round();
+    if (duration <= 0) throw const FormatException('Invalid duration');
     final text = (list[4] as String).trimRight();
     double rotateZ = _degreeToRadian(_parseInt(list[5]));
     final rotateY = _parseInt(list[6]);
@@ -168,11 +213,6 @@ class SpecialDanmakuContentItem<T> extends DanmakuContentItem<T> {
     // 字体
     // list[12];
     final easingType = list[13] == 1 ? Curves.easeInCubic : Curves.linear;
-    // TODO 路径动画
-    // List<Path> path;
-    // if (list.length > 15) {
-    //   list[14];
-    // }
     return SpecialDanmakuContentItem(
       text,
       duration: duration,
@@ -186,7 +226,7 @@ class SpecialDanmakuContentItem<T> extends DanmakuContentItem<T> {
       translationStartDelay: translationStartDelay,
       rotateZ: rotateZ,
       matrix: matrix,
-      // motionPathMetric: null,
+      motionPathMetric: _path(list),
       easingType: easingType,
       extra: extra,
     );

@@ -1,13 +1,14 @@
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show SectionOpusCollection, OpusCollectionWithCover;
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/opus_grid.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:pilinarafuture/router/navigation.dart';
 
 const double _kOpusChildRatio = 0.85;
 const _kGridDelegate = OpusGridDelegate(
@@ -18,7 +19,7 @@ const _kGridDelegate = OpusGridDelegate(
   mainAxisExtent: 48,
 );
 
-class CollectionSection extends StatelessWidget {
+class CollectionSection extends StatefulWidget {
   const CollectionSection({
     super.key,
     required this.onCollapse,
@@ -29,10 +30,26 @@ class CollectionSection extends StatelessWidget {
   final SectionOpusCollection collection;
 
   @override
+  State<CollectionSection> createState() => _CollectionSectionState();
+}
+
+class _CollectionSectionState extends State<CollectionSection> {
+  late bool _expanded = widget.collection.expand;
+
+  @override
+  void didUpdateWidget(CollectionSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.collection, oldWidget.collection)) {
+      _expanded = widget.collection.expand;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final collection = widget.collection;
     final allCollections = collection.allCollections;
     final outline = ColorScheme.of(context).outline;
-    final length = collection.allCollections.length;
+    final length = allCollections.length;
     return LayoutBuilder(
       builder: (_, constraints) {
         final opusGridInfo = _kGridDelegate.calcCrossAxisCount(constraints);
@@ -47,12 +64,11 @@ class CollectionSection extends StatelessWidget {
                   bottom: BorderSide(color: outline.withValues(alpha: 0.1)),
                 ),
               ),
-              child: GestureDetector(
+              child: PressTarget(
                 behavior: .translucent,
                 onTap: () {
-                  if (collection.expand) onCollapse();
-                  collection.expand = !collection.expand;
-                  (context as Element).markNeedsBuild();
+                  setState(() => _expanded = !_expanded);
+                  if (!_expanded) widget.onCollapse();
                 },
                 child: Padding(
                   padding: const .symmetric(vertical: 12),
@@ -61,7 +77,7 @@ class CollectionSection extends StatelessWidget {
                       tr(
                         'pages.member_opus.widgets.collection_item.text_39f05fb1',
                         [
-                          collection.expand
+                          _expanded
                               ? tr(
                                   'pages.member_opus.widgets.collection_item.argument_afd4b783',
                                 )
@@ -93,7 +109,7 @@ class CollectionSection extends StatelessWidget {
             grid(allCollections.take(count)),
             if (length > count)
               ListMorph(
-                open: collection.expand,
+                open: _expanded,
                 child: Padding(
                   padding: const EdgeInsets.only(top: Style.safeSpace),
                   child: grid(allCollections.skip(count)),
@@ -118,7 +134,7 @@ class OpusCollectionItem extends StatelessWidget {
       shape: const RoundedRectangleBorder(borderRadius: Style.borderRadius6),
       child: InkWell(
         borderRadius: Style.borderRadius6,
-        onTap: () => nav.open(
+        onTap: () => nav.open<void>(
           RouteId.articleList,
           parameters: {'id': item.collectionInfo.collectionId.toString()},
         ),

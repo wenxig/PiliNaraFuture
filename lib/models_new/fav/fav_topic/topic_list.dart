@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/fav/fav_topic/page_info.dart';
 import 'package:pilinarafuture/models_new/fav/fav_topic/topic_item.dart';
 
@@ -8,11 +9,7 @@ class TopicList {
   TopicList({this.topicItems, this.pageInfo});
 
   factory TopicList.fromJson(Map<String, dynamic> json) => TopicList(
-    topicItems: (json['topic_items'] as List<dynamic>?)
-        ?.map((e) => FavTopicItem.fromJson(e as Map<String, dynamic>))
-        .toList(),
-    pageInfo: json['page_info'] == null
-        ? null
-        : PageInfo.fromJson(json['page_info'] as Map<String, dynamic>),
+    topicItems: json.objects('topic_items', FavTopicItem.fromJson),
+    pageInfo: json.object('page_info', PageInfo.fromJson),
   );
 }

@@ -55,8 +55,16 @@ android {
         }
     }
 
+    val benchmark = providers.gradleProperty("piliBenchmark").orNull
+    if (benchmark != null) {
+        require(benchmark == "before" || benchmark == "after") {
+            "piliBenchmark must be before or after"
+        }
+        sourceSets.maybeCreate("profile").manifest.srcFile("src/benchmark/AndroidManifest.xml")
+    }
+
     buildFeatures {
-        if (project.hasProperty("dev")) {
+        if (project.hasProperty("dev") || benchmark != null) {
             resValues = true
         }
     }
@@ -64,7 +72,11 @@ android {
     buildTypes {
         all {
             // 允许通过 `-Punsigned=true` 生成未签名 release 包，默认行为保持不变。
-            if (!project.hasProperty("unsigned")) {
+            if (name == "profile" && benchmark != null) {
+                applicationIdSuffix = ".measure.$benchmark"
+                signingConfig = signingConfigs["debug"]
+                resValue("string", "app_name", "PNF Benchmark $benchmark")
+            } else if (!project.hasProperty("unsigned")) {
                 signingConfig = config ?: signingConfigs["debug"]
             }
         }

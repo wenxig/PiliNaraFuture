@@ -1,34 +1,39 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/design/sliver_viewport_minimum.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/enum_with_label.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/card.dart';
+import 'package:pilinarafuture/features/replies/presentation/filtered_replies.dart';
+import 'package:pilinarafuture/features/replies/presentation/highlight.dart';
+import 'package:pilinarafuture/features/replies/presentation/vote_card.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
-import 'package:pilinarafuture/pages/article/widgets/sliver_list.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_item.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
+import 'package:pilinarafuture/pages/reply/footer.dart';
+import 'package:pilinarafuture/pages/reply/thread/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 enum DynType implements EnumWithLabel {
   repost('dynamic.tab.repost'),
@@ -48,25 +53,25 @@ mixin DynReplyLocateStateMixin<T extends StatefulWidget>
       controller as DynReplyLocateMixin;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    dynReplyLocateCtr.didChangeDependencies(context);
-  }
-
-  @override
   Widget buildReply(BuildContext context, int index, ReplyInfo item) {
     final child = super.buildReply(context, index, item);
     final controller = dynReplyLocateCtr;
     if (item.id == controller.targetRootRpId) {
       final targetSecondRpId = controller.targetSecondRpId;
       if (targetSecondRpId == null) {
-        return controller.colorAnimWrapper(theme.colorScheme, child);
+        return ReplyHighlight(
+          key: ValueKey(item.id),
+          onEnd: controller.clearTargetRootRpId,
+          child: child,
+        );
       } else {
         controller
           ..targetRootRpId = null
           ..targetSecondRpId = null;
         WidgetsBinding.instance.addPostFrameCallback(
-          (_) => replyReply(context, item, targetSecondRpId),
+          (_) {
+            if (context.mounted) replyReply(context, item, targetSecondRpId);
+          },
         );
       }
     }
@@ -95,7 +100,7 @@ abstract class CommonDynPageMultiState<T extends StatefulWidget>
   @override
   void initState() {
     super.initState();
-    tabController = TabController(
+    tabController = AppTabController(
       length: DynType.values.length,
       initialIndex: DynType.reply.index,
       vsync: this,
@@ -122,7 +127,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
 
   bool get horizontalPreview => !isPortrait && controller.horizontalPreview;
 
-  dynamic get arguments;
+  ReplyShare shareReply();
 
   late ThemeData theme;
   @override
@@ -158,20 +163,22 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
         child: Row(
           mainAxisAlignment: .spaceBetween,
           children: [
-            Obx(() {
-              final count = controller.count.value;
-              return Text(
-                tr('pages.common.dyn.common_dyn_page.text_2a6e3f08', [
-                  count == -1 ? 0 : NumUtils.numFormat(count),
-                ]),
-              );
-            }),
+            SignalBuilder(
+              builder: (_) {
+                final count = controller.count.value;
+                return Text(
+                  tr('pages.common.dyn.common_dyn_page.text_2a6e3f08', [
+                    count == -1 ? 0 : NumUtils.numFormat(count),
+                  ]),
+                );
+              },
+            ),
             TextButton.icon(
               style: Style.buttonStyle,
               onPressed: controller.queryBySort,
               icon: Icon(Icons.sort, size: 16, color: secondary),
-              label: Obx(
-                () => Text(
+              label: SignalBuilder(
+                builder: (_) => Text(
                   controller.sortType.value.descShort,
                   style: TextStyle(fontSize: 13, color: secondary),
                 ),
@@ -201,9 +208,8 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           if (hasVote) {
             count++;
           }
-          return ArticleSliverList.builder(
+          final list = SliverList.builder(
             itemCount: count,
-            isArticle: isArticle,
             itemBuilder: (context, index) {
               if (hasVote) {
                 if (index == 0) {
@@ -219,6 +225,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
               }
             },
           );
+          return isArticle ? SliverViewportMinimum(sliver: list) : list;
         }
 
         final child = httpError(
@@ -236,27 +243,25 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           );
         }
         return child;
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return httpError(errMsg: errMsg, onReload: controller.onReload);
     }
   }
 
   Widget buildReply(BuildContext context, int index, ReplyInfo item) {
-    return ReplyItemGrpc(
+    return ReplyCard(
       replyItem: item,
       replyLevel: 1,
-      replyReply: (item, id) => throttleReplyReply(context, item, id),
-      onReply: controller.onReply,
-      onDelete: (item, subIndex) => controller.onRemove(index, item, subIndex),
+      replyReply: (item, id) =>
+          replyReply(context, item, id == null ? null : Int64(id)),
+      onReply: (item) => controller.onReply(context, item),
+      share: shareReply,
+      onDelete: controller.onRemove,
       upMid: controller.upMid,
       onViewImage: hideFab,
-      onCheckReply: controller.onCheckReply,
-      onToggleTop: (item) => controller.onToggleTop(
-        item,
-        index,
-        controller.oid,
-        controller.replyType,
-      ),
+      onCheckReply: (item) =>
+          controller.onCheckReply(Navigator.of(context), item),
+      onToggleTop: controller.onToggleTop,
     );
   }
 
@@ -264,69 +269,54 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
     return HttpError(errMsg: errMsg, onReload: controller.onReload);
   }
 
-  void throttleReplyReply(BuildContext context, ReplyInfo replyItem, int? id) {
-    EasyThrottle.throttle(
-      'replyReply',
-      const Duration(milliseconds: 500),
-      () => replyReply(context, replyItem, id == null ? null : Int64(id)),
-    );
+  void replyReply(BuildContext context, ReplyInfo item, Int64? id) {
+    controller.openThread(() => showThread(context, item, id));
   }
 
-  void replyReply(BuildContext context, ReplyInfo replyItem, Int64? id) {
-    Widget replyReplyPage({bool showBackBtn = true}) {
-      final child = ViewSafeArea(
-        left: showBackBtn,
-        right: showBackBtn,
-        child: VideoReplyReplyPanel(
-          enableSlide: false,
-          id: id,
-          oid: replyItem.oid.toInt(),
-          rpid: replyItem.id,
-          isVideoDetail: !showBackBtn,
-          replyType: controller.replyType,
-          firstFloor: replyItem,
-          heroTag: arguments?['heroTag'],
-          upMid: controller.upMid,
+  Future<void>? showThread(
+    BuildContext context,
+    ReplyInfo replyItem,
+    Int64? id,
+  ) {
+    final sheet = isPortrait ? null : MiniScaffold.maybeOf(context);
+    if (sheet != null) {
+      hideFab();
+      return sheet.showBottomSheet(
+        constraints: const BoxConstraints(),
+        (context) => ViewSafeArea(
+          left: false,
+          right: false,
+          child: ReplyThreadPanel(
+            enableSlide: false,
+            id: id,
+            oid: replyItem.oid.toInt(),
+            rpid: replyItem.id,
+            isVideoDetail: true,
+            replyType: controller.replyType,
+            firstFloor: replyItem,
+            share: shareReply,
+            upMid: controller.upMid,
+          ),
         ),
       );
-      if (showBackBtn) {
-        return SimpleScaffold(
-          appBar: AppBar(
-            title: Text(tr('pages.common.dyn.common_dyn_page.text_f7b44156')),
-            shape: Border(
-              bottom: BorderSide(
-                color: theme.colorScheme.outline.withValues(alpha: 0.1),
-              ),
-            ),
-          ),
-          body: child,
-        );
-      }
-      return child;
     }
-
-    if (!isPortrait) {
-      final scaffoldState = MiniScaffold.maybeOf(context);
-      if (scaffoldState != null) {
-        hideFab();
-        scaffoldState.showBottomSheet(
-          constraints: const BoxConstraints(),
-          (context) => replyReplyPage(showBackBtn: false),
-        );
-        return;
-      }
-    }
-
-    Get.to(
-      replyReplyPage,
-      routeName: 'dynamicDetail-Copy',
-      arguments: arguments,
+    return nav.push(
+      threadTarget(
+        ThreadInput.from(
+          replyItem,
+          type: controller.replyType,
+          rpId: id,
+          share: shareReply,
+          upMid: controller.upMid,
+          constrainWidth: false,
+        ),
+      ),
     );
   }
 
   Widget ratioWidget(double maxWidth) => IconButton(
     tooltip: tr('pages.common.dyn.common_dyn_page.tooltip_59a9e969'),
-    onPressed: () => showDialog(
+    onPressed: () => showAppDialog<void>(
       context: context,
       builder: (context) => Align(
         alignment: Alignment.topRight,
@@ -334,19 +324,19 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           margin: const EdgeInsets.only(top: 56, right: 16),
           width: maxWidth / 4,
           height: 32,
-          child: Builder(
-            builder: (context) => Slider(
+          child: StatefulBuilder(
+            builder: (context, update) => Slider(
               min: 1,
               max: 100,
               value: controller.ratio.first,
               onChanged: (value) {
-                if (value >= 10 && value <= 90) {
+                if (mounted && value >= 10 && value <= 90) {
                   value = value.toPrecision(2);
                   controller.ratio
                     ..[0] = value
                     ..[1] = 100 - value;
 
-                  (context as Element).markNeedsBuild();
+                  update(() {});
                   setState(() {});
                 }
               },
@@ -387,6 +377,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           try {
             feedBack();
             controller.onReply(
+              context,
               null,
               oid: controller.oid,
               replyType: controller.replyType,

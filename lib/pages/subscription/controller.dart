@@ -1,28 +1,27 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/presentation/collection.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/sub/sub/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
-class SubController extends CommonListController<SubData, SubItemModel> {
-  late final account = Accounts.main;
+typedef SubscriptionId = ({int id, int type});
 
+class SubController
+    extends FavoriteCollection<SubData, SubItemModel, SubscriptionId> {
   @override
-  void onInit() {
-    super.onInit();
-    queryData();
-  }
+  SubscriptionId? identityOf(SubItemModel item) => switch (item) {
+    SubItemModel(id: final id?, type: final type?) => (id: id, type: type),
+    _ => null,
+  };
+  @override
+  Future<LoadingState<void>> unfavorite(SubscriptionId id) =>
+      FavHttp.cancelSub(id: id.id, type: id.type);
 
   @override
   Future<void> queryData([bool isRefresh = true]) {
-    if (!account.isLogin) {
-      loadingState.value = Error(
+    if (!current || !account.isLogin) {
+      loadingState.value = Failure(
         tr('pages.subscription.controller.error_14a2c5dc'),
       );
       return Future.syncValue(null);
@@ -30,48 +29,8 @@ class SubController extends CommonListController<SubData, SubItemModel> {
     return super.queryData(isRefresh);
   }
 
-  // 取消订阅
-  void cancelSub(SubItemModel subFolderItem) {
-    showDialog(
-      context: Get.context!,
-      builder: (context) => AlertDialog(
-        title: Text(tr('pages.subscription.controller.text_f56c6c82')),
-        content: Text(tr('pages.subscription.controller.text_bdab0310')),
-        actions: [
-          TextButton(
-            onPressed: Get.back,
-            child: Text(
-              tr('pages.subscription.controller.text_2cd0f3be'),
-              style: TextStyle(color: Theme.of(context).colorScheme.outline),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              final res = await FavHttp.cancelSub(
-                id: subFolderItem.id!,
-                type: subFolderItem.type!,
-              );
-              if (res.isSuccess) {
-                loadingState
-                  ..value.data!.remove(subFolderItem)
-                  ..refresh();
-                SmartDialog.showToast(
-                  tr('pages.subscription.controller.showtoast_a49d6164'),
-                );
-              } else {
-                res.toast();
-              }
-              Get.back();
-            },
-            child: Text(tr('pages.subscription.controller.text_fac2a67a')),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
-  List<SubItemModel>? getDataList(SubData response) {
+  List<SubItemModel>? entries(SubData response) {
     if (response.hasMore == false) {
       isEnd = true;
     }
@@ -80,5 +39,5 @@ class SubController extends CommonListController<SubData, SubItemModel> {
 
   @override
   Future<LoadingState<SubData>> customGetData() =>
-      UserHttp.userSubFolder(pn: page, ps: 20, mid: account.mid);
+      FavHttp.userSubFolder(pn: page, ps: 20, mid: account.mid);
 }

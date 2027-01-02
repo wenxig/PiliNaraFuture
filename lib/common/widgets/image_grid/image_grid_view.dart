@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 /*
  * This file is part of PiliPlus
  *
@@ -15,55 +16,46 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_builder.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/menu/transition.dart';
+import 'package:pilinarafuture/design/menu_position.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 
-class ImageModel {
+final class ImageModel {
   ImageModel({
     required num? width,
     required num? height,
     required this.url,
     this.liveUrl,
-  }) {
-    this.width = width == null || width == 0 ? 1 : width;
-    this.height = height == null || height == 0 ? 1 : height;
-  }
+  }) : width = _dimension(width),
+       height = _dimension(height);
 
-  late num width;
-  late num height;
-  String url;
-  String? liveUrl;
-  bool? _isLongPic;
-  bool? _isLivePhoto;
-
-  bool get isLongPic =>
-      _isLongPic ??= (height / width) > Style.imgMaxRatio && width > 100;
+  static num _dimension(num? value) =>
+      value != null && value.isFinite && value > 0 ? value : 1;
+  final num width;
+  final num height;
+  final String url;
+  final String? liveUrl;
+  bool get isLongPic => width > 100 && height / width > Style.imgMaxRatio;
   bool get isLivePhoto =>
-      _isLivePhoto ??= enableLivePhoto && liveUrl?.isNotEmpty == true;
-
-  static bool enableLivePhoto = Pref.enableLivePhoto;
+      liveUrl?.isNotEmpty == true && prefs.read(K.enableLivePhoto);
 }
 
-class ImageGridView extends StatelessWidget {
+class ImageGridView extends StatefulWidget {
   const ImageGridView({
     super.key,
     required this.picArr,
@@ -75,10 +67,20 @@ class ImageGridView extends StatelessWidget {
   final VoidCallback? onViewImage;
   final bool fullScreen;
 
-  static bool horizontalPreview = Pref.horizontalPreview;
-  static final _regex = RegExp(r'/videoV|/dynamicDetail$|/articlePage');
+  @override
+  State<ImageGridView> createState() => _ImageGridState();
+}
 
-  void _onTap(BuildContext context, int index) {
+class _ImageGridState extends State<ImageGridView> {
+  final _group = Object();
+  List<ImageModel> get picArr => widget.picArr;
+  static final _inlinePreview = {
+    RouteId.videoV.legacy,
+    RouteId.dynamicDetail.legacy,
+    RouteId.articlePage.legacy,
+  };
+
+  void _onTap(int index, List<Object> tags) {
     final imgList = picArr.map((item) {
       bool isLive = item.isLivePhoto;
       return SourceModel(
@@ -90,33 +92,33 @@ class ImageGridView extends StatelessWidget {
         isLongPic: item.isLongPic,
       );
     }).toList();
-    if (horizontalPreview &&
-        !fullScreen &&
-        Get.currentRoute.startsWith(_regex) &&
-        !(MediaQuery.orientationOf(context) == Orientation.portrait)) {
+    if (prefs.read(K.horizontalPreview) &&
+        !widget.fullScreen &&
+        MediaQuery.orientationOf(context) == Orientation.landscape &&
+        _inlinePreview.contains(ModalRoute.settingsOf(context)?.name)) {
       final scaffoldState = MiniScaffold.maybeOf(context);
       if (scaffoldState != null) {
-        onViewImage?.call();
+        widget.onViewImage?.call();
         scaffoldState.showBottomSheet(
           constraints: const BoxConstraints(),
           (context) => GalleryViewer(
             sources: imgList,
             initIndex: index,
-            quality: GlobalData().imgQuality,
+            quality: prefs.read(K.defaultPicQa),
           ),
           enableDrag: false,
         );
         return;
       }
     }
-    PageUtils.imageView(
+    showGallery(
       initialPage: index,
       imgList: imgList,
-      tag: hashCode.toString(),
+      imageTags: tags,
     );
   }
 
-  static BorderRadius _borderRadius(
+  BorderRadius _borderRadius(
     int col,
     int length,
     int index, {
@@ -130,22 +132,20 @@ class ImageGridView extends StatelessWidget {
     final bool isRowStart = index % col == 0;
     final bool isRowEnd = index % col == col - 1 || index == length - 1;
 
-    return BorderRadius.only(
-      topLeft: !hasUp && isRowStart ? r : Radius.zero,
-      topRight: !hasUp && isRowEnd ? r : Radius.zero,
-      bottomLeft: !hasDown && isRowStart ? r : Radius.zero,
-      bottomRight: !hasDown && isRowEnd ? r : Radius.zero,
-    );
+    return BorderRadiusDirectional.only(
+      topStart: !hasUp && isRowStart ? r : Radius.zero,
+      topEnd: !hasUp && isRowEnd ? r : Radius.zero,
+      bottomStart: !hasDown && isRowStart ? r : Radius.zero,
+      bottomEnd: !hasDown && isRowEnd ? r : Radius.zero,
+    ).resolve(Directionality.of(context));
   }
-
-  static bool enableImgMenu = Pref.enableImgMenu;
 
   void _showMenu(BuildContext context, int index, Offset offset) {
     HapticFeedback.mediumImpact();
     final item = picArr[index];
     showMorphMenu(
       context: context,
-      position: PageUtils.menuPosition(offset),
+      position: menuPosition(offset),
       clipBehavior: Clip.antiAlias,
       items: [
         if (PlatformUtils.isMobile)
@@ -176,7 +176,7 @@ class ImageGridView extends StatelessWidget {
         if (PlatformUtils.isDesktop)
           CustomPopupMenuItem<void>(
             height: 42,
-            onTap: () => PageUtils.launchURL(item.url),
+            onTap: () => LinkOpener.open(item.url),
             child: Text(
               tr('common.widgets.image_grid.image_grid_view.text_46302248'),
               style: const TextStyle(fontSize: 14),
@@ -219,81 +219,71 @@ class ImageGridView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (picArr.isEmpty) return const SizedBox.shrink();
+    final enableImgMenu = prefs.read(K.enableImgMenu);
+    final occurrences = <String, int>{};
+    final tags = [
+      for (final image in picArr)
+        (
+          _group,
+          image.url,
+          occurrences.update(image.url, (n) => n + 1, ifAbsent: () => 0),
+        ),
+    ];
+    final source = picArr.first;
     return Padding(
       padding: const .only(top: 6),
       child: ImageGridBuilder(
-        picArr: picArr,
-        onTap: (index) => _onTap(context, index),
+        itemCount: picArr.length,
+        itemKey: (index) => ValueKey(tags[index]),
+        singleImage: picArr.length == 1
+            ? Size(source.width.toDouble(), source.height.toDouble())
+            : null,
+        onTap: (index) => _onTap(index, tags),
+        label: (index) => tr(
+          'common.widgets.image_grid.image_grid_view.label_a5df85d0',
+          [index + 1, picArr.length],
+        ),
         onSecondaryTapUp: enableImgMenu && PlatformUtils.isDesktop
             ? (index, offset) => _showMenu(context, index, offset)
             : null,
         onLongPressStart: enableImgMenu && PlatformUtils.isMobile
             ? (index, offset) => _showMenu(context, index, offset)
             : null,
-        builder: (BuildContext context, ImageGridInfo info) {
+        itemBuilder: (context, info, index) {
           final width = info.size.width;
           final height = info.size.height;
-          late final placeHolder = Container(
-            width: width,
-            height: height,
-            decoration: BoxDecoration(
-              color: ColorScheme.of(context).onInverseSurface
-                  .withValues(alpha: 0.4),
-            ),
-            child: Image.asset(
-              Assets.loading,
-              width: width,
-              height: height,
-              cacheWidth: width.cacheSize(context),
-            ),
+          final item = picArr[index];
+          final borderRadius = _borderRadius(
+            info.column,
+            picArr.length,
+            index,
           );
-          return List.generate(picArr.length, (index) {
-            void onTap() => _onTap(context, index);
-            final item = picArr[index];
-            final borderRadius = _borderRadius(
-              info.column,
-              picArr.length,
-              index,
-            );
-            Widget child = Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                NetworkImgLayer(
-                  src: item.url,
-                  width: width,
-                  height: height,
-                  borderRadius: borderRadius,
-                  alignment: item.isLongPic ? .topCenter : .center,
-                  cacheWidth: item.width <= item.height,
-                  getPlaceHolder: () => placeHolder,
-                ),
-                if (item.isLivePhoto)
-                  const PBadge(text: 'Live', right: 8, bottom: 8, type: .gray)
-                else if (item.isLongPic)
-                  PBadge(
-                    text: tr(
-                      'common.widgets.image_grid.image_grid_view.text_d8ba70e2',
-                    ),
-                    right: 8,
-                    bottom: 8,
-                  ),
-              ],
-            );
-            if (!item.isLongPic) {
-              child = Hero(tag: '${item.url}$hashCode', child: child);
-            }
-            child = Semantics(
-              label: tr(
-                'common.widgets.image_grid.image_grid_view.label_a5df85d0',
-                [index + 1, picArr.length],
+          final child = Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              NetworkImgLayer(
+                src: item.url,
+                width: width,
+                height: height,
+                borderRadius: borderRadius,
+                alignment: item.isLongPic ? .topCenter : .center,
+                cacheWidth: item.width <= item.height,
               ),
-              button: true,
-              onTap: onTap,
-              child: child,
-            );
-            return LayoutId(id: index, child: child);
-          });
+              if (item.isLivePhoto)
+                const PBadge(text: 'Live', right: 8, bottom: 8, type: .gray)
+              else if (item.isLongPic)
+                PBadge(
+                  text: tr(
+                    'common.widgets.image_grid.image_grid_view.text_d8ba70e2',
+                  ),
+                  right: 8,
+                  bottom: 8,
+                ),
+            ],
+          );
+          return item.isLongPic ? child : Hero(tag: tags[index], child: child);
         },
       ),
     );

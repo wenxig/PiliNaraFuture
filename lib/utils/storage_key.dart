@@ -100,6 +100,7 @@ abstract final class SettingBoxKey {
   static const String autoPlayEnable = 'autoPlayEnable';
   static const String autoPlayWifiOnly = 'autoPlayWifiOnly';
   static const String continuePlayingPart = 'continuePlayingPart';
+  static const String autoResumePart = 'autoResumePart';
   static const String reverseFromFirst = 'reverseFromFirst';
   static const String pgcSkipType = 'pgcSkipType';
   static const String audioPlayMode = 'audioPlayMode';

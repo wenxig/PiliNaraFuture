@@ -1,26 +1,24 @@
-import 'package:pilinarafuture/settings/settings.dart';
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Directory, File;
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
+import 'package:path/path.dart' as path;
+
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo;
-import 'package:pilinarafuture/pages/my_reply/view.dart';
-import 'package:pilinarafuture/pages/search/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/actions.dart';
+import 'package:pilinarafuture/features/accounts/data/records.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/replies/data/archive.dart';
+import 'package:pilinarafuture/features/search/data/history.dart';
+import 'package:pilinarafuture/platform/file_export.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:archive/archive.dart';
-import 'package:get/get.dart';
-import 'package:path/path.dart' as path;
 
 class ImportResult {
   const ImportResult({required this.applied, this.message});
@@ -49,16 +47,35 @@ abstract final class ConfigArchive {
   static const int _majorVersion = 0x0001;
   static const int _minorVersion = 0x0000;
 
-  /// 搜索历史的存储 key
-  static const String _searchCacheKey = 'cacheList';
-
   /// 解压后总大小上限
   static const int _maxTotalBytes = 64 * 1024 * 1024;
+
+  static Future<bool> save(String name) => fileExports.generate(
+    name,
+    mimeType: 'application/zip',
+    write: (file) async {
+      final out = OutputFileStream(file.path);
+      try {
+        export(out);
+      } finally {
+        await out.close();
+      }
+    },
+    encode: () async {
+      final out = OutputMemoryStream();
+      try {
+        export(out);
+        return out.getBytes();
+      } finally {
+        out.closeSync();
+      }
+    },
+  );
 
   static void export(OutputStream stream) {
     final zip = ZipEncoder()
       ..startEncode(stream)
-      ..add(ArchiveFile.string(settingFileName, GStorage.exportAllSettings()))
+      ..add(ArchiveFile.string(settingFileName, appStorage.exportAllSettings()))
       ..add(ArchiveFile.string(accountFileName, _exportAccount()))
       ..add(ArchiveFile.string(blacklistFileName, _exportBlacklist()));
 
@@ -77,7 +94,7 @@ abstract final class ConfigArchive {
     }
 
     zip
-      ..add(ArchiveFile.string(searchFileName, exportSearch()))
+      ..add(ArchiveFile.string(searchFileName, searchHistory.exportList()))
       ..add(ArchiveFile.string(metaFileName, _buildMeta()))
       ..endEncode();
     return;
@@ -141,10 +158,10 @@ abstract final class ConfigArchive {
     }
 
     await apply(settingFileName, onSettings ?? _importSettings);
-    await apply(accountFileName, Accounts.importJsonAccount);
-    await apply(blacklistFileName, _importBlacklist);
-    await apply(replyFileName, _importReply);
-    await apply(searchFileName, importSearch);
+    await apply(accountFileName, accountActions.importJsonAccount);
+    await apply(blacklistFileName, people.restoreBlocked);
+    await apply(replyFileName, savedReplies.restore);
+    await apply(searchFileName, searchHistory.restore);
 
     // 字体文件按扩展名存放，先在归档里找带字体后缀的那一项
     final fontEntry = archive.files.cast<ArchiveFile?>().firstWhere(
@@ -183,7 +200,7 @@ abstract final class ConfigArchive {
   }
 
   /// 生成合并警告
-  static String? _warningOf(Map meta) {
+  static String? _warningOf(Map<Object?, Object?> meta) {
     final warnings = StringBuffer();
 
     final format = _parseFormat(meta['formatVersion']);
@@ -218,22 +235,13 @@ abstract final class ConfigArchive {
     return null;
   }
 
-  static String _exportAccount() => jsonEncode(Accounts.account.toMap());
+  static String _exportAccount() => jsonEncode(accountRecords.snapshot());
 
-  static String _exportBlacklist() => jsonEncode(Pref.blackMids.toList());
+  static String _exportBlacklist() => jsonEncode(people.blocked.toList());
 
-  static String? _exportReply() {
-    final box = GStorage.reply;
-    if (box == null) return null;
-    return jsonEncode(
-      box.values.map((e) => ReplyInfo.fromBuffer(e).toProto3Json()).toList(),
-    );
-  }
-
-  static String exportSearch() {
-    final list = GStorage.historyWord.get(_searchCacheKey);
-    return jsonEncode(list ?? const <String>[]);
-  }
+  static String? _exportReply() => savedReplies.enabled
+      ? jsonEncode(savedReplies.read().map((e) => e.toProto3Json()).toList())
+      : null;
 
   static String _buildMeta() => jsonEncode({
     'type': _type,
@@ -252,7 +260,7 @@ abstract final class ConfigArchive {
       settingFileName,
       accountFileName,
       blacklistFileName,
-      if (GStorage.reply != null) replyFileName,
+      if (savedReplies.enabled) replyFileName,
       searchFileName,
       if (FontUtils.activeFontFile case final fontFile?)
         '$fontFileName${path.extension(fontFile.path)}',
@@ -260,48 +268,7 @@ abstract final class ConfigArchive {
   });
 
   static Future<void> _importSettings(Map<String, dynamic> data) =>
-      GStorage.importAllJsonSettings(data);
-
-  static void _importBlacklist(List<dynamic> list) {
-    // 就地覆盖，保持已有引用
-    final set = GlobalData().blackMids
-      ..clear()
-      ..addAll(Set<int>.from(list));
-    Pref.blackMids = set;
-  }
-
-  static void _importReply(List<dynamic> list) {
-    final box = GStorage.reply;
-    if (box == null) return;
-    box.putAll(MyReply.json2ReplyProto(list));
-  }
-
-  static List<String> decodeSearch(dynamic data) {
-    final list = switch (data) {
-      {'historyWord': {'cacheList': final List words}} => words,
-      {'historyWord': final Map box} when box.isEmpty => const [],
-      final List words => words,
-      _ => throw const FormatException('搜索记录格式无效'),
-    };
-    return List<String>.from(list);
-  }
-
-  static String exportSearchArchive() => jsonEncode({
-    '_format': 'piliplay_search_history',
-    'historyWord': {
-      'cacheList':
-          GStorage.historyWord.get(_searchCacheKey) ?? const <String>[],
-    },
-  });
-
-  static Future<void> importSearch(dynamic data) async {
-    final history = decodeSearch(data);
-    await GStorage.historyWord.put(_searchCacheKey, history);
-    // 同步刷新内存单例，避免被旧列表覆盖
-    if (Get.isRegistered<BaseSearchController>()) {
-      Get.find<BaseSearchController>().historyList.assignAll(history);
-    }
-  }
+      appStorage.importAllJsonSettings(data);
 }
 
 extension type VersionCode(int _version) {

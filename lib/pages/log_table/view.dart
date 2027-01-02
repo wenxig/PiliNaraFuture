@@ -1,21 +1,24 @@
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/log_table/controller.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LogPage<T> extends StatefulWidget {
-  const LogPage({super.key});
+  const LogPage({super.key, required this.create});
+  final LogController<dynamic, T> Function() create;
 
   @override
   State<LogPage<T>> createState() => _LogPageState<T>();
 }
 
-class _LogPageState<T> extends State<LogPage<T>> {
-  final _controller = Get.put<LogController<dynamic, T>>(Get.arguments);
+class _LogPageState<T> extends State<LogPage<T>> with ModelOwner {
+  late final _controller = own(widget.create());
 
   @override
   Widget build(BuildContext context) {
@@ -30,57 +33,51 @@ class _LogPageState<T> extends State<LogPage<T>> {
               right: 10 + padding.right,
               bottom: 100 + padding.bottom,
             ),
-            sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(_controller.loadingState.value),
+            ),
           ),
         ],
       ).constraintWidth(constraints: const BoxConstraints(maxWidth: 680)),
     );
   }
 
-  Widget _buildBody(LoadingState<List<T>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => linearLoading,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? Builder(
-                builder: (context) {
-                  final colorScheme = ColorScheme.of(context);
-                  final outline = colorScheme.outline.withValues(alpha: 0.1);
-                  final divider = Divider(height: 1, color: outline);
-                  final sliverDivider = SliverToBoxAdapter(child: divider);
-                  final dividerV = VerticalDivider(width: 1, color: outline);
-                  return SliverMainAxisGroup(
-                    slivers: [
-                      sliverDivider,
-                      SliverToBoxAdapter(
-                        child: ColoredBox(
-                          color: colorScheme.onInverseSurface,
-                          child: _item(
-                            _controller.header,
-                            dividerV,
-                            isHeader: true,
-                          ),
-                        ),
-                      ),
-                      sliverDivider,
-                      SliverList.separated(
-                        itemCount: response.length,
-                        itemBuilder: (context, index) =>
-                            _item(response[index], dividerV),
-                        separatorBuilder: (context, index) => divider,
-                      ),
-                      sliverDivider,
-                    ],
-                  );
-                },
-              )
-            : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: _controller.onReload,
-      ),
-    };
-  }
+  Widget _buildBody(LoadingState<List<T>?> loadingState) => resultsSliver(
+    loadingState,
+    onReload: _controller.onReload,
+    loading: () => linearLoading,
+    content: (response) => Builder(
+      builder: (context) {
+        final colorScheme = ColorScheme.of(context);
+        final outline = colorScheme.outline.withValues(alpha: 0.1);
+        final divider = Divider(height: 1, color: outline);
+        final sliverDivider = SliverToBoxAdapter(child: divider);
+        final dividerV = VerticalDivider(width: 1, color: outline);
+        return SliverMainAxisGroup(
+          slivers: [
+            sliverDivider,
+            SliverToBoxAdapter(
+              child: ColoredBox(
+                color: colorScheme.onInverseSurface,
+                child: _item(
+                  _controller.header,
+                  dividerV,
+                  isHeader: true,
+                ),
+              ),
+            ),
+            sliverDivider,
+            SliverList.separated(
+              itemCount: response.length,
+              itemBuilder: (context, index) => _item(response[index], dividerV),
+              separatorBuilder: (context, index) => divider,
+            ),
+            sliverDivider,
+          ],
+        );
+      },
+    ),
+  );
 
   Widget _item(T item, Widget divider, {bool isHeader = false}) {
     Widget text(int flex, String text) => Expanded(

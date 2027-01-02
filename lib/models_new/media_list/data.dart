@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/media_list/media_list.dart';
 
 class MediaListData {
@@ -5,10 +6,6 @@ class MediaListData {
 
   MediaListData.fromJson(Map<String, dynamic> json)
     : mediaList =
-          (json['media_list'] as List<dynamic>?)
-              ?.map(
-                (e) => MediaListItemModel.fromJson(e as Map<String, dynamic>),
-              )
-              .toList() ??
+          json.objects('media_list', MediaListItemModel.fromJson) ??
           <MediaListItemModel>[];
 }

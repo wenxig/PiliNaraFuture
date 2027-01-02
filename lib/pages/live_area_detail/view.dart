@@ -1,19 +1,25 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
-import 'package:pilinarafuture/pages/live_area_detail/child/controller.dart';
 import 'package:pilinarafuture/pages/live_area_detail/child/view.dart';
 import 'package:pilinarafuture/pages/live_area_detail/controller.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
 class LiveAreaDetailPage extends StatefulWidget {
   const LiveAreaDetailPage({
@@ -24,21 +30,27 @@ class LiveAreaDetailPage extends StatefulWidget {
   });
 
   final dynamic areaId;
-  final dynamic parentAreaId;
+  final int parentAreaId;
   final String parentName;
 
   @override
   State<LiveAreaDetailPage> createState() => _LiveAreaDetailPageState();
 }
 
-class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
+class _LiveAreaDetailPageState extends State<LiveAreaDetailPage>
+    with TickerProviderStateMixin, ModelOwner {
+  final _tabs = TabChildren<(Object?, Object?), ScrollController>();
   late final LiveAreaDetailController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      LiveAreaDetailController(widget.areaId?.toString(), widget.parentAreaId),
+    _controller = own(
+      LiveAreaDetailController(
+        widget.areaId?.toString(),
+        widget.parentAreaId,
+        this,
+      ),
     );
   }
 
@@ -51,7 +63,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
         title: Text(widget.parentName),
         actions: [
           IconButton(
-            onPressed: () => nav.open(RouteId.liveSearch),
+            onPressed: () => nav.open<void>(RouteId.liveSearch),
             icon: const Icon(Icons.search),
           ),
           const SizedBox(width: 16),
@@ -59,9 +71,9 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
       ),
       body: Padding(
         padding: EdgeInsets.only(left: padding.left, right: padding.right),
-        child: Obx(
-          () =>
-              _buildBody(theme, padding.bottom, _controller.loadingState.value),
+        child: LoadView(
+          source: _controller.loadingState,
+          builder: (_, state) => _buildBody(theme, padding.bottom, state),
         ),
       ),
     );
@@ -92,14 +104,10 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
                               .map((e) => Tab(text: e.name ?? ''))
                               .toList(),
                           onTap: (index) {
-                            try {
-                              if (!_controller.tabController!.indexIsChanging) {
-                                final item = response[index];
-                                Get.find<LiveAreaChildController>(
-                                  tag: '${item.id}${item.parentId}',
-                                ).animateToTop();
-                              }
-                            } catch (_) {}
+                            if (!_controller.tabController!.indexIsChanging) {
+                              final item = response[index];
+                              _tabs[(item.id, item.parentId)]?.animToTop();
+                            }
                           },
                         ),
                       ),
@@ -145,6 +153,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
                           .map(
                             (e) => LiveAreaChildPage(
                               areaId: e.id,
+                              links: _tabs,
                               parentAreaId: e.parentId,
                               showFirstFrame: _controller.showFirstFrame,
                             ),
@@ -159,7 +168,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
                 parentAreaId: widget.parentAreaId,
                 showFirstFrame: _controller.showFirstFrame,
               ),
-      Error() => LiveAreaChildPage(
+      Failure() => LiveAreaChildPage(
         areaId: widget.areaId,
         parentAreaId: widget.parentAreaId,
         showFirstFrame: _controller.showFirstFrame,
@@ -172,7 +181,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
     required AreaItem item,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return PressTarget(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Column(
@@ -202,11 +211,11 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
     double bottom,
     List<AreaItem> list,
   ) {
-    showModalBottomSheet(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (_) {
+      builder: (sheet) {
         return DraggableScrollableSheet(
           minChildSize: 0,
           maxChildSize: 1,
@@ -224,7 +233,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
                   title: Text(widget.parentName),
                   actions: [
                     IconButton(
-                      onPressed: Get.back,
+                      onPressed: () => dismissRoute(sheet),
                       icon: const Icon(Icons.clear),
                     ),
                     const SizedBox(width: 12),
@@ -247,7 +256,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
                         theme: theme,
                         item: list[index],
                         onTap: () {
-                          Get.back();
+                          if (!dismissRoute(sheet)) return;
                           _controller.tabController?.index = index;
                         },
                       );

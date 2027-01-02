@@ -1,15 +1,26 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/avatars.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
-import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/theme/colors.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/design/user_info_type.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/presentation/medal.dart';
+import 'package:pilinarafuture/features/people/presentation/medal_badge.dart';
+import 'package:pilinarafuture/features/people/presentation/navigation.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/models/common/member/user_info_type.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/space/space/card.dart';
 import 'package:pilinarafuture/models_new/space/space/elec.dart';
@@ -17,31 +28,19 @@ import 'package:pilinarafuture/models_new/space/space/followings_followed_upper.
 import 'package:pilinarafuture/models_new/space/space/images.dart';
 import 'package:pilinarafuture/models_new/space/space/live.dart';
 import 'package:pilinarafuture/models_new/space/space/pr_info.dart';
-import 'package:pilinarafuture/pages/fan/view.dart';
-import 'package:pilinarafuture/pages/follow/view.dart';
-import 'package:pilinarafuture/pages/follow_type/followed/view.dart';
 import 'package:pilinarafuture/pages/member/collection/header.dart';
 import 'package:pilinarafuture/pages/member/widget/header_layout_widget.dart';
-import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/pages/member_guard/view.dart';
 import 'package:pilinarafuture/pages/member_upower_rank/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/utils/bili_colors.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
 
 class UserInfoCard extends StatelessWidget {
   const UserInfoCard({
@@ -106,10 +105,15 @@ class UserInfoCard extends StatelessWidget {
     switch (type) {
       case UserInfoType.fan:
         count = card.fans;
-        onTap = () => FansPage.toFansPage(mid: card.mid, name: card.name);
+        onTap = () =>
+            openMemberList(MemberList.fans, mid: card.mid, name: card.name);
       case UserInfoType.follow:
         count = card.attention;
-        onTap = () => FollowPage.toFollowPage(mid: card.mid, name: card.name);
+        onTap = () => openMemberList(
+          MemberList.following,
+          mid: card.mid,
+          name: card.name,
+        );
       case UserInfoType.like:
         count = card.likes?.likeNum;
     }
@@ -117,7 +121,7 @@ class UserInfoCard extends StatelessWidget {
       '${type.title}: $count',
       alignment: const Alignment(0.0, -0.8),
     );
-    return GestureDetector(
+    return PressTarget(
       behavior: .opaque,
       onTap: onTap,
       onLongPress: PlatformUtils.isMobile ? onShowCount : null,
@@ -190,7 +194,7 @@ class UserInfoCard extends StatelessWidget {
         }
       }
       try {
-        liveMedal = GestureDetector(
+        liveMedal = PressTarget(
           onTap: showLiveMedalWall,
           child: MedalWidget(
             medalName: detailV2.medalName!,
@@ -212,7 +216,7 @@ class UserInfoCard extends StatelessWidget {
         runSpacing: 8,
         crossAxisAlignment: .center,
         children: [
-          GestureDetector(
+          PressTarget(
             onTap: () => Utils.copyText(card.name!),
             child: Text(
               card.name!,
@@ -263,7 +267,7 @@ class UserInfoCard extends StatelessWidget {
             ),
           // if (card.nameplate?.imageSmall?.isNotEmpty ?? false)
           //   CachedNetworkImage(
-          //     imageUrl: ImageUtils.thumbnailUrl(card.nameplate!.imageSmall!),
+          //     imageUrl: thumbnailUrl(card.nameplate!.imageSmall!),
           //     height: 20,
           //     placeholder: (context, url) {
           //       return const SizedBox.shrink();
@@ -334,7 +338,7 @@ class UserInfoCard extends StatelessWidget {
   }
 
   Widget _buildRemarkRow(ColorScheme colorScheme) {
-    return GestureDetector(
+    return PressTarget(
       onTap: onEditRemark,
       child: Padding(
         padding: const .only(left: 20, top: 6, right: 20),
@@ -367,7 +371,7 @@ class UserInfoCard extends StatelessWidget {
         runSpacing: 8,
         crossAxisAlignment: .center,
         children: [
-          GestureDetector(
+          PressTarget(
             onTap: () => Utils.copyText(card.mid.toString()),
             child: Text(
               tr('pages.member.widget.user_info_card.text_92942a6d', [
@@ -387,43 +391,19 @@ class UserInfoCard extends StatelessWidget {
               strutStyle: strutStyle,
             );
             if (hasUri) {
-              return GestureDetector(
-                onTap: () => PiliScheme.routePushFromUrl(item.uri!),
+              return PressTarget(
+                onTap: () => nav.links.routeUrl(item.uri!),
                 child: child,
               );
             }
             return child;
           }),
           if (hasMedal)
-            Builder(
-              builder: (context) {
-                final medalName = card.medalName;
-                final hasMedalName = medalName != null;
-                return GestureDetector(
-                  onTap: hasMedalName
-                      ? () => Utils.copyText(medalName)
-                      : () async {
-                          final res = await LiveHttp.liveMedalName(card.mid!);
-                          if (res case Success(:final response)) {
-                            if (response != null) {
-                              card.medalName = response;
-                              if (context.mounted) {
-                                (context as Element).markNeedsBuild();
-                              }
-                            }
-                          } else {
-                            res.toast();
-                          }
-                        },
-                  child: Text(
-                    tr('pages.member.widget.user_info_card.text_4648f6ee', [
-                      hasMedalName ? ': $medalName' : '',
-                    ]),
-                    style: style,
-                    strutStyle: strutStyle,
-                  ),
-                );
-              },
+            ProfileMedal(
+              key: ObjectKey(card),
+              profile: card,
+              style: style,
+              strutStyle: strutStyle,
             ),
         ],
       ),
@@ -495,17 +475,17 @@ class UserInfoCard extends StatelessWidget {
           if (!isOwner)
             IconButton.outlined(
               onPressed: () {
-                if (Accounts.main.isLogin) {
-                  int mid = int.parse(card.mid!);
-                  nav.open(
-                    RouteId.whisperDetail,
-                    arguments: {
-                      'talkerId': mid,
-                      'name': card.name,
-                      'face': card.face,
-                      'mid': mid,
-                      'isLive': live?.liveStatus == 1,
-                    },
+                if (activeAccounts.main.isLogin) {
+                  final mid = int.tryParse(card.mid ?? '');
+                  if (mid == null || mid <= 0) return;
+                  nav.push(
+                    whisperDetailTarget((
+                      talkerId: mid,
+                      name: card.name ?? mid.toString(),
+                      face: card.face,
+                      mid: mid,
+                      isLive: live?.liveStatus == 1,
+                    )),
                   );
                 }
               },
@@ -609,7 +589,7 @@ class UserInfoCard extends StatelessWidget {
       vipStatus: card.vip?.status,
       pendantImage: pendant,
       roomId: live?.liveStatus == 1 ? live!.roomid : null,
-      onTap: () => PageUtils.imageView(
+      onTap: () => showGallery(
         tag: hashCode.toString(),
         imgList: [SourceModel(url: card.face.http2https)],
       ),
@@ -676,9 +656,9 @@ class UserInfoCard extends StatelessWidget {
     double width,
     String imgUrl,
   ) {
-    return GestureDetector(
+    return PressTarget(
       behavior: .opaque,
-      onTap: () => PageUtils.imageView(imgList: [SourceModel(url: imgUrl)]),
+      onTap: () => showGallery(imgList: [SourceModel(url: imgUrl)]),
       child: fromHero(
         tag: imgUrl,
         child: CachedNetworkImage(
@@ -687,7 +667,7 @@ class UserInfoCard extends StatelessWidget {
           gaplessPlayback: true,
           width: width,
           memCacheWidth: width.cacheSize(context),
-          imageUrl: ImageUtils.thumbnailUrl(imgUrl),
+          imageUrl: thumbnailUrl(imgUrl),
           placeholder: (_, _) =>
               const SizedBox(width: .infinity, height: kHeaderHeight),
           color: isLight ? const Color(0x5DFFFFFF) : const Color(0x8D000000),
@@ -726,7 +706,7 @@ class UserInfoCard extends StatelessWidget {
             CachedNetworkImage(
               height: 20,
               memCacheHeight: 20.cacheSize(context),
-              imageUrl: ImageUtils.thumbnailUrl(icon),
+              imageUrl: thumbnailUrl(icon),
               placeholder: (_, _) => const SizedBox.shrink(),
               fadeInDuration: .zero,
               fadeOutDuration: .zero,
@@ -747,8 +727,8 @@ class UserInfoCard extends StatelessWidget {
       ),
     );
     if (prInfo.url?.isNotEmpty ?? false) {
-      return GestureDetector(
-        onTap: () => PageUtils.handleWebview(prInfo.url!),
+      return PressTarget(
+        onTap: () => openLink(prInfo.url!),
         child: child,
       );
     }
@@ -800,7 +780,7 @@ class UserInfoCard extends StatelessWidget {
     String desc,
     VoidCallback onTap,
   ) {
-    return GestureDetector(
+    return PressTarget(
       onTap: onTap,
       child: Row(
         mainAxisSize: .min,
@@ -921,8 +901,9 @@ class UserInfoCard extends StatelessWidget {
         ],
       ),
     );
-    return GestureDetector(
-      onTap: () => FollowedPage.toFollowedPage(mid: card.mid, name: card.name),
+    return PressTarget(
+      onTap: () =>
+          openMemberList(MemberList.followed, mid: card.mid, name: card.name),
       child: child,
     );
   }

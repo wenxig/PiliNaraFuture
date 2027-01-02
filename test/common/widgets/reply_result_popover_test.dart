@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/widgets/reply_result_popover.dart';
+
+import 'package:pilinarafuture/features/replies/presentation/reply_result_popover.dart';
 
 void main() {
   for (final reduced in [false, true]) {

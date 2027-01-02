@@ -4,15 +4,15 @@ import 'package:pilinarafuture/utils/duration_utils.dart';
 
 class VListItemModel extends HorizontalVideoModel {
   VListItemModel.fromJson(Map<String, dynamic> json) {
-    cover = json['pic'];
-    desc = json['description'];
-    title = json['title'];
-    pubdate = json['created'];
+    cover = json['pic'] as String?;
+    desc = json['description'] as String?;
+    title = json['title'] as String;
+    pubdate = json['created'] as int?;
     if (json['length'] != null) {
-      duration = DurationUtils.parseDuration(json['length']);
+      duration = DurationUtils.parseDuration(json['length'] as String?);
     }
-    aid = json['aid'];
-    bvid = json['bvid'];
+    aid = json['aid'] as int?;
+    bvid = json['bvid'] as String?;
     stat = VListStat.fromJson(json);
     owner = VListOwner.fromJson(json);
     if (json['is_lesson_video'] == 1) {
@@ -23,8 +23,8 @@ class VListItemModel extends HorizontalVideoModel {
     } else if (json['is_union_video'] == 1) {
       badge = '合作';
     }
-    seasonId = json['season_id'];
-    redirectUrl = json['jump_url'];
+    seasonId = json['season_id'] as int?;
+    redirectUrl = json['jump_url'] as String?;
     final position = json['playback_position'] as num?; // percent
     if (position != null) {
       if (position == 100) {
@@ -38,14 +38,14 @@ class VListItemModel extends HorizontalVideoModel {
 
 class VListOwner extends BaseOwner {
   VListOwner.fromJson(Map<String, dynamic> json) {
-    mid = json["mid"];
-    name = json["author"];
+    mid = json["mid"] as int?;
+    name = json["author"] as String?;
   }
 }
 
 class VListStat extends BaseStat {
   VListStat.fromJson(Map<String, dynamic> json) {
-    view = json["play"];
-    danmu = json['video_review'];
+    view = json["play"] as int?;
+    danmu = json['video_review'] as int?;
   }
 }

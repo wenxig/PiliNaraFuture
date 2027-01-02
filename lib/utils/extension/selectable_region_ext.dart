@@ -1,8 +1,9 @@
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/services/route_stack_observer.dart';
+import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 
 extension SelectableRegionStateExt on SelectableRegionState {
   static final _schemeRegex = RegExp(r'[\w\-]+://\S');
@@ -16,13 +17,13 @@ extension SelectableRegionStateExt on SelectableRegionState {
       buttonItems.insertOrAdd(
         index,
         ContextMenuButtonItem(
-          label: isScheme ? '打开' : '站内搜索',
+          label: isScheme ? tr('links.open') : tr('links.search'),
           onPressed: () => onMenuPressed(
             isScheme
-                ? PageUtils.handleWebview
+                ? openLink
                 : (text) => nav.results(
                     text,
-                    off: Get.routing.route is! PageRoute,
+                    off: routeStackObserver.topRoute is! PageRoute,
                   ),
           ),
         ),

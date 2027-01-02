@@ -1,20 +1,22 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
+
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
+import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/pages/common/common_page.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
+import 'package:pilinarafuture/pages/dynamics/feed.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/up_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_create/view.dart';
-import 'package:pilinarafuture/pages/dynamics_tab/view.dart';
-import 'package:pilinarafuture/pages/main/controller.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh_tabs.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class DynamicsPage extends StatefulWidget {
   const DynamicsPage({super.key});
@@ -24,10 +26,17 @@ class DynamicsPage extends StatefulWidget {
 }
 
 class _DynamicsPageState extends CommonPageState<DynamicsPage>
-    with AutomaticKeepAliveClientMixin {
-  final _dynamicsController = Get.putOrFind(DynamicsController.new);
+    with
+        AutomaticKeepAliveClientMixin,
+        SingleTickerProviderStateMixin,
+        ModelOwner {
+  @override
+  NavigationBarType get destination => .dynamics;
+  @override
+  RefreshTarget get actions => _dynamicsController;
+
+  late final _dynamicsController = own(DynamicsController(this));
   UpPanelPosition get upPanelPosition => _dynamicsController.upPanelPosition;
-  late final MainController _mainController = Get.find<MainController>();
 
   @override
   bool get wantKeepAlive => true;
@@ -67,8 +76,9 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
             }
             return false;
           },
-          child: Obx(
-            () => _buildUpPanel(_dynamicsController.loadingState.value),
+          child: LoadView(
+            source: _dynamicsController.loadingState,
+            builder: (_, state) => _buildUpPanel(state),
           ),
         ),
       ),
@@ -82,7 +92,7 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
         upData: response,
         dynamicsController: _dynamicsController,
       ),
-      Error() => Center(
+      Failure() => Center(
         child: IconButton(
           icon: const Icon(Icons.refresh),
           onPressed: _dynamicsController.onReload,
@@ -92,8 +102,7 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
   }
 
   bool get checkPage =>
-      _mainController.navigationBars[0] != .dynamics &&
-      _mainController.selectedIndex.value == 0;
+      shell.navigationBars[0] != .dynamics && shell.selectedIndex.value == 0;
 
   @override
   bool onNotificationType1(UserScrollNotification notification) {
@@ -125,7 +134,10 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
     Widget child = tabBarView(
       controller: _dynamicsController.tabController,
       children: DynamicsTabType.values
-          .map((e) => DynamicsTabPage(dynamicsType: e))
+          .map(
+            (e) =>
+                DynamicsTabPage(dynamicsType: e, parent: _dynamicsController),
+          )
           .toList(),
     );
 
@@ -192,7 +204,7 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
                     .toList(),
                 onTap: (index) {
                   if (!_dynamicsController.tabController.indexIsChanging) {
-                    if (Pref.enableCurrentPageRefresh) {
+                    if (prefs.read(K.enableCurrentPageRefresh)) {
                       _dynamicsController.toTopAndRefresh();
                     } else {
                       _dynamicsController.animateToTop();

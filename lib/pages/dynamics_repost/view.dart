@@ -1,31 +1,28 @@
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'dart:async';
-
-import 'package:pilinarafuture/common/widgets/animated_height.dart';
+import 'package:pilinarafuture/common/widgets/composer/discard_guard.dart';
+import 'package:pilinarafuture/common/widgets/composer/field.dart';
 import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
-import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/dynamics/domain/post_payload.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/post_editor.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/publisher.dart';
+import 'package:pilinarafuture/features/replies/data/commands.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
-import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
-import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
-import 'package:pilinarafuture/pages/emote/controller.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide TextField;
+import 'package:pilinarafuture/state/signals.dart';
 
-class RepostPanel extends CommonRichTextPubPage {
+class RepostPanel extends RichTextComposer {
   const RepostPanel({
     super.key,
     this.item,
@@ -65,17 +62,14 @@ class RepostPanel extends CommonRichTextPubPage {
   State<RepostPanel> createState() => _RepostPanelState();
 }
 
-class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
-    with SingleTickerProviderStateMixin {
+class _RepostPanelState extends PostEditor<RepostPanel> {
   bool _expanded = false;
 
   late final String? _pic;
   late final String _text;
   late final String? _uname;
 
-  late final RxBool _reply = false.obs;
-
-  static const _durtion = Duration(milliseconds: 300);
+  late final Signal<bool> _reply = signal(false);
 
   late final String _initialText;
   late final List<Object> _initialImages;
@@ -109,9 +103,6 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
   @override
   void dispose() {
     _sheet.dispose();
-    Get
-      ..delete<EmotePanelController>()
-      ..delete<DynMentionController>();
     super.dispose();
   }
 
@@ -142,11 +133,10 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
     );
 
     return _guard(
-      AnimatedHeight(
-        vsync: this,
-        expand: _expanded,
-        curve: Curves.ease,
-        duration: _durtion,
+      MotionSize(
+        duration: AppMotion.layout,
+        curve: AppMotion.drawer,
+        alignment: Alignment.topCenter,
         child: _expanded
             ? DynDraggableScrollableSheet(
                 snap: true,
@@ -222,15 +212,12 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
     ),
   );
 
-  Widget _buildEditPlaceHolder() => GestureDetector(
+  Widget _buildEditPlaceHolder() => PressTarget(
     behavior: HitTestBehavior.opaque,
     onTap: () {
       setState(() => _expanded = true);
-      Timer(_durtion, () {
-        if (mounted) {
-          focusNode.requestFocus();
-        }
-      });
+      // FocusNode defers the request until the editor is attached.
+      focusNode.requestFocus();
     },
     child: SizedBox(
       width: double.infinity,
@@ -277,7 +264,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
             ),
             const Spacer(),
             TextButton(
-              onPressed: onPublishThrottle,
+              onPressed: submit,
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -336,7 +323,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.tonal(
-                  onPressed: onPublishThrottle,
+                  onPressed: submit,
                   style: FilledButton.styleFrom(
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     padding: const EdgeInsets.symmetric(
@@ -370,37 +357,39 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
   );
 
   Widget get replyBtn {
-    return Obx(() {
-      final reply = _reply.value;
-      final color = reply
-          ? theme.colorScheme.primary
-          : theme.colorScheme.outline;
-      return GestureDetector(
-        onTap: _reply.toggle,
-        behavior: .translucent,
-        child: SizedBox(
-          height: 36,
-          child: Row(
-            spacing: 4,
-            mainAxisSize: .min,
-            children: [
-              reply
-                  ? Icon(Icons.check_box_outlined, color: color, size: 20)
-                  : Icon(
-                      Icons.check_box_outline_blank_outlined,
-                      color: color,
-                      size: 20,
-                    ),
-              Text(
-                tr('pages.dynamics_repost.view.text_7531c981'),
-                style: TextStyle(color: color, height: 1),
-                strutStyle: const StrutStyle(leading: 0, height: 1),
-              ),
-            ],
+    return SignalBuilder(
+      builder: (_) {
+        final reply = _reply.value;
+        final color = reply
+            ? theme.colorScheme.primary
+            : theme.colorScheme.outline;
+        return PressTarget(
+          onTap: _reply.invert,
+          behavior: .translucent,
+          child: SizedBox(
+            height: 36,
+            child: Row(
+              spacing: 4,
+              mainAxisSize: .min,
+              children: [
+                reply
+                    ? Icon(Icons.check_box_outlined, color: color, size: 20)
+                    : Icon(
+                        Icons.check_box_outline_blank_outlined,
+                        color: color,
+                        size: 20,
+                      ),
+                Text(
+                  tr('pages.dynamics_repost.view.text_7531c981'),
+                  style: TextStyle(color: color, height: 1),
+                  strutStyle: const StrutStyle(leading: 0, height: 1),
+                ),
+              ],
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   List<Widget> _buildDismiss() => [
@@ -455,65 +444,43 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
     }
   }
 
-  Future<void> _replyIfNeeded() async {
-    final replyInfo = widget.replyInfo;
-    if (replyInfo == null || !_reply.value || editController.items.isEmpty) {
-      return;
+  Future<LoadingState<void>> Function()? _comment(String message) {
+    final target = widget.replyInfo;
+    if (target == null || !_reply.value || editController.items.isEmpty) {
+      return null;
     }
-    final Map<String, int> atNameToMid = {};
-    for (final e in editController.items) {
-      if (e.type == .at) {
-        atNameToMid[e.rawText] ??= int.parse(e.id!);
-      }
+    final mentions = <String, int>{};
+    for (final item in editController.items) {
+      if (item.type == .at) mentions[item.rawText] ??= int.parse(item.id!);
     }
-    final message = editController.rawText;
-    final res = await VideoHttp.replyAdd(
-      type: replyInfo.replyType,
-      oid: replyInfo.oid,
+    return () => replyCommands.post(
+      type: target.replyType,
+      oid: target.oid,
       message: message,
-      atNameToMid: atNameToMid,
+      atNameToMid: mentions,
     );
-    if (res is! Success) {
-      SmartDialog.showToast(
-        tr('pages.dynamics_repost.view.showtoast_abb749d1', [res]),
-      );
-    }
   }
 
   @override
-  Future<void> onCustomPublish({List? pictures}) async {
-    SmartDialog.showLoading();
-    _replyIfNeeded();
-    List<Map<String, dynamic>>? richContent = getRichContent();
-    final hasRichText = richContent != null;
-    List<Map<String, dynamic>>? repostContent = widget.item?.orig != null
+  Future<void> onCustomPublish({List<Map<String, dynamic>>? pictures}) {
+    final message = editController.rawText;
+    final rich = getRichContent();
+    final previous = widget.item?.orig != null
         ? getRepostContent(widget.item!)
         : null;
-    if (hasRichText && repostContent != null) {
-      richContent.addAll(repostContent);
-    }
-    final res = await DynamicsHttp.createDynamic(
-      mid: Accounts.main.mid,
-      dynIdStr: widget.item?.idStr ?? widget.dynIdStr,
-      rid: widget.rid,
-      dynType: widget.dynType,
-      rawText: hasRichText ? null : editController.text,
-      extraContent: richContent ?? repostContent,
+    return publishPost(
+      PostPayload(
+        repostId: widget.item?.idStr ?? widget.dynIdStr,
+        rid: widget.rid,
+        dynType: widget.dynType,
+        rawText: rich == null ? editController.text : null,
+        extraContent: rich == null ? previous : [...rich, ...?previous],
+      ),
+      success: tr('pages.dynamics_repost.view.showtoast_4c008b56'),
+      message: message,
+      comment: _comment(message),
+      onSuccess: widget.onSuccess,
     );
-    SmartDialog.dismiss();
-    if (res case Success(:final response)) {
-      hasPub = true;
-      Get.back();
-      SmartDialog.showToast(
-        tr('pages.dynamics_repost.view.showtoast_4c008b56'),
-      );
-      widget.onSuccess?.call();
-      final id = response?['dyn_id'];
-      RequestUtils.insertCreatedDyn(id);
-      RequestUtils.checkCreatedDyn(id: id, dynText: editController.rawText);
-    } else {
-      res.toast();
-    }
   }
 
   Widget _guard(Widget child) => DiscardGuard(
@@ -522,7 +489,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
         !listEquals(_initialImages, imageList) ||
         _reply.value,
     sheet: _sheet,
-    child: child,
+    child: withProgress(child),
   );
   @override
   void onSave() {}

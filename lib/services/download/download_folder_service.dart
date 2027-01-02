@@ -1,14 +1,15 @@
 import 'dart:async' show unawaited;
 
+import 'package:collection/collection.dart';
+
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
-import 'package:pilinarafuture/services/download/download_library_service.dart';
+import 'package:pilinarafuture/services/download/download_index.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:collection/collection.dart';
-import 'package:get/get.dart';
 
 /// 文件夹里一个条目解析后的样子。
 ///
@@ -40,38 +41,38 @@ class ResolvedFolderItem {
 /// 即自动出组；这里只维护用户显式建立的关联。合集与视频页条目只记容器标识，
 /// 成员在读取时实时解析，所以合集新缓存的集数会自己出现在那张卡片里；独立条目
 /// 记 cid，条目被删就要修剪掉。
-class DownloadFolderService extends GetxService {
+class DownloadFolderService {
   static const _version = 2;
 
-  final _downloadService = Get.find<DownloadService>();
+  DownloadFolderService(this._downloadService) {
+    waitForInitialization = _init();
+  }
 
-  /// 延后取，避免与 [DownloadLibraryService] 在构造期互相查找。
-  DownloadLibraryService get _library => Get.find<DownloadLibraryService>();
+  final DownloadService _downloadService;
+  DownloadIndex get _index => _downloadService.index;
 
-  final flagNotifier = SetNotifier();
+  final changes = DownloadChanges();
 
   /// 按用户排出的顺序暴露，UI 直接消费。
-  final folders = RxList<DownloadFolder>();
+  final folders = ListSignal<DownloadFolder>([]);
 
   final List<DownloadFolder> _records = <DownloadFolder>[];
   final List<String> _folderOrder = <String>[];
 
   late final Future<void> waitForInitialization;
 
-  @override
-  void onInit() {
-    super.onInit();
-    waitForInitialization = _init();
-  }
+  bool _closed = false;
 
-  @override
-  void onClose() {
-    _downloadService.flagNotifier.remove(_onDownloadChanged);
-    super.onClose();
+  void dispose() {
+    if (_closed) return;
+    _closed = true;
+    _downloadService.changes.removeListener(_onDownloadChanged);
+    changes.dispose();
   }
 
   Future<void> _init() async {
     await _downloadService.waitForInitialization;
+    if (_closed) return;
     // 新键不存在时才尝试导入旧数据，导入后立即落盘，之后不再重复导入。
     if (!_readFromStorage() && _importLegacy()) {
       await _save();
@@ -79,14 +80,14 @@ class DownloadFolderService extends GetxService {
       _publish();
     }
     await syncWithDownloads(notify: false);
-    _downloadService.flagNotifier.add(_onDownloadChanged);
+    if (!_closed) _downloadService.changes.addListener(_onDownloadChanged);
   }
 
   void _onDownloadChanged() => unawaited(syncWithDownloads());
 
   /// 读新键；返回是否读到了已保存的数据。
   bool _readFromStorage() {
-    final raw = GStorage.localCache.get(LocalCacheKey.downloadFolders);
+    final raw = localBoxes.localCache.get(LocalCacheKey.downloadFolders);
     if (raw is! Map) {
       return false;
     }
@@ -95,9 +96,10 @@ class DownloadFolderService extends GetxService {
     _records
       ..clear()
       ..addAll([
-        for (final item in (json['folders'] as List? ?? const <dynamic>[])
-            .whereType<Map>()
-            .map((item) => item.cast<dynamic, dynamic>()))
+        for (final item
+            in (json['folders'] as List? ?? const <dynamic>[])
+                .whereType<Map<Object?, Object?>>()
+                .map((item) => item.cast<dynamic, dynamic>()))
           DownloadFolder(
             id: item['id'] as String,
             title: item['title'] as String? ?? '',
@@ -120,7 +122,7 @@ class DownloadFolderService extends GetxService {
   /// `season_info` 表达，一并导入会与合集卡片重复，所以只接收没有 `sourceKey`
   /// 的；成员按现有缓存过滤，空文件夹不再恢复。
   bool _importLegacy() {
-    final raw = GStorage.localCache.get(
+    final raw = localBoxes.localCache.get(
       LocalCacheKey.legacyDownloadCollections,
     );
     if (raw is! Map) {
@@ -131,19 +133,20 @@ class DownloadFolderService extends GetxService {
     final legacyOrder = (json['folderOrder'] as List? ?? const <dynamic>[])
         .whereType<String>()
         .toList();
-    final manual = (json['folders'] as List? ?? const <dynamic>[])
-        .whereType<Map>()
-        .map((item) => item.cast<dynamic, dynamic>())
-        .where((item) => item['sourceKey'] == null)
-        .toList()
-      // 沿用当时的文件夹顺序，顺序键缺失的排在后面。
-      ..sort((a, b) {
-        final aIndex = legacyOrder.indexOf(a['id'] as String? ?? '');
-        final bIndex = legacyOrder.indexOf(b['id'] as String? ?? '');
-        return (aIndex < 0 ? legacyOrder.length : aIndex).compareTo(
-          bIndex < 0 ? legacyOrder.length : bIndex,
-        );
-      });
+    final manual =
+        (json['folders'] as List? ?? const <dynamic>[])
+            .whereType<Map<Object?, Object?>>()
+            .map((item) => item.cast<dynamic, dynamic>())
+            .where((item) => item['sourceKey'] == null)
+            .toList()
+          // 沿用当时的文件夹顺序，顺序键缺失的排在后面。
+          ..sort((a, b) {
+            final aIndex = legacyOrder.indexOf(a['id'] as String? ?? '');
+            final bIndex = legacyOrder.indexOf(b['id'] as String? ?? '');
+            return (aIndex < 0 ? legacyOrder.length : aIndex).compareTo(
+              bIndex < 0 ? legacyOrder.length : bIndex,
+            );
+          });
     var stamp = DateTime.now().microsecondsSinceEpoch;
     for (final item in manual) {
       final items = _readItems(item, validCids);
@@ -173,7 +176,7 @@ class DownloadFolderService extends GetxService {
   ) {
     if (json['items'] is List) {
       return (json['items'] as List)
-          .whereType<Map>()
+          .whereType<Map<Object?, Object?>>()
           .map(
             (item) => DownloadFolderItem.fromJson(item.cast<String, dynamic>()),
           )
@@ -183,55 +186,12 @@ class DownloadFolderService extends GetxService {
     final cids = (json['videoCids'] as List? ?? const <dynamic>[])
         .whereType<int>()
         .where(validCids.contains);
-    return _regroupCids(cids);
-  }
-
-  /// 把一批扁平 cid 还原成结构化条目。
-  ///
-  /// 当时整份合集 / 整个视频都放进来了，就还原成那张聚合卡片（此后新缓存的集数
-  /// 会自己跟上）；只放了其中一部分，就按原样留成独立条目——不能因为在分组里
-  /// 就悄悄扩容成整个合集。
-  List<DownloadFolderItem> _regroupCids(Iterable<int> cids) {
-    final byCid = {
-      for (final entry in _downloadService.downloadList) entry.cid: entry,
-    };
-    final members = cids
-        .map((cid) => byCid[cid])
-        .whereType<BiliDownloadEntryInfo>()
-        .toList();
-    if (members.isEmpty) {
-      return const <DownloadFolderItem>[];
-    }
-    final all = _downloadService.downloadList;
-    final items = <DownloadFolderItem>[];
-    for (final group in DownloadLibraryService.groupSeasons(members)) {
-      final seasonInfo = group.seasonInfo;
-      if (seasonInfo != null) {
-        final member = [for (final page in group.pages) ...page.entries];
-        final total = all
-            .where((entry) => entry.seasonInfo == seasonInfo)
-            .length;
-        if (member.length >= total) {
-          items.add(DownloadFolderItem.season(group.playlistKey));
-        } else {
-          items.addAll(DownloadFolderItem.ofEntries(member));
-        }
-        continue;
-      }
-      final page = group.pages.first;
-      final total = all.where((entry) => entry.pageId == page.pageId).length;
-      if (page.entries.length > 1 && page.entries.length >= total) {
-        items.add(DownloadFolderItem.page(page.pageId));
-      } else {
-        items.addAll(DownloadFolderItem.ofEntries(page.entries));
-      }
-    }
-    return items;
+    return _index.regroup(cids);
   }
 
   Future<void> _save() {
     _publish();
-    return GStorage.localCache.put(LocalCacheKey.downloadFolders, {
+    return localBoxes.localCache.put(LocalCacheKey.downloadFolders, {
       'version': _version,
       'folders': _records.map((item) => item.toJson()).toList(),
       'folderOrder': _folderOrder,
@@ -252,7 +212,7 @@ class DownloadFolderService extends GetxService {
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
     );
     folders.value = ordered;
-    flagNotifier.refresh();
+    changes.publish();
   }
 
   Set<int> _validCids() => _downloadService.downloadList
@@ -269,19 +229,19 @@ class DownloadFolderService extends GetxService {
       case DownloadFolderItemKind.entry:
         final cid = item.cid;
         final entry =
-            _downloadService.downloadList.firstWhereOrNull(
-              (e) => e.cid == cid,
-            ) ??
+            _index.entryByCid(cid) ??
             _downloadService.waitDownloadQueue.firstWhereOrNull(
               (e) => e.cid == cid,
             );
         return entry == null ? const [] : [entry];
       case DownloadFolderItemKind.page:
-        final page = _pageOf(item.id!);
-        return page == null ? const [] : _library.entriesOfPage(page);
+        final page = _index.pageById(item.id!);
+        return page == null ? const [] : DownloadIndex.entriesOfPage(page);
       case DownloadFolderItemKind.season:
-        final season = _library.seasonByKey(item.id!);
-        return season == null ? const [] : _library.entriesOfSeason(season);
+        final season = _index.seasonByKey(item.id!);
+        return season == null
+            ? const []
+            : DownloadIndex.entriesOfSeason(season);
     }
   }
 
@@ -308,14 +268,12 @@ class DownloadFolderService extends GetxService {
           entry: entries.first,
         );
       case DownloadFolderItemKind.page:
-        final season = _seasonOfPage(item.id!);
-        final page = season?.pages.firstWhereOrNull(
-          (page) => page.pageId == item.id,
-        );
+        final season = _index.seasonOfPage(item.id!);
+        final page = _index.pageById(item.id!);
         if (page == null) {
           return null;
         }
-        final entries = _library.entriesOfPage(page);
+        final entries = DownloadIndex.entriesOfPage(page);
         if (entries.isEmpty) {
           return null;
         }
@@ -326,11 +284,11 @@ class DownloadFolderService extends GetxService {
           page: page,
         );
       case DownloadFolderItemKind.season:
-        final season = _library.seasonByKey(item.id!);
+        final season = _index.seasonByKey(item.id!);
         if (season == null) {
           return null;
         }
-        final entries = _library.entriesOfSeason(season);
+        final entries = DownloadIndex.entriesOfSeason(season);
         if (entries.isEmpty) {
           return null;
         }
@@ -350,13 +308,6 @@ class DownloadFolderService extends GetxService {
     }
     return [for (final item in folder.items) ...resolveItemEntries(item)];
   }
-
-  DownloadPageInfo? _pageOf(String pageId) => _seasonOfPage(
-    pageId,
-  )?.pages.firstWhereOrNull((page) => page.pageId == pageId);
-
-  DownloadSeasonInfo? _seasonOfPage(String pageId) => _library.seasons
-      .firstWhereOrNull((item) => item.pages.any((p) => p.pageId == pageId));
 
   String buildDefaultFolderTitle([String base = '新建文件夹']) {
     final titles = _records.map((item) => item.title).toSet();
@@ -435,14 +386,15 @@ class DownloadFolderService extends GetxService {
         continue;
       }
       final covered = <int>{
-        for (final item in incoming) ...resolveItemEntries(item).map((e) => e.cid),
+        for (final item in incoming)
+          ...resolveItemEntries(item).map((e) => e.cid),
       };
       final before = folder.items.length;
-      folder.items.removeWhere(
-        (item) => resolveItemEntries(
-          item,
-        ).every((entry) => covered.contains(entry.cid)),
-      );
+      folder.items.removeWhere((item) {
+        final members = resolveItemEntries(item);
+        return members.isNotEmpty &&
+            members.every((entry) => covered.contains(entry.cid));
+      });
       if (folder.items.length != before || incoming.length != list.length) {
         changed = true;
       }
@@ -493,11 +445,16 @@ class DownloadFolderService extends GetxService {
     if (folder == null) {
       return;
     }
-    final keys = items.map((item) => item.key).toSet();
+    // A snapshot can outlive a deletion, an addition, or an external volume.
+    // Rank surviving entries only and retain the current records for every key.
+    final remaining = {for (final item in folder.items) item.key: item};
+    final ordered = [
+      for (final item in items) ?remaining.remove(item.key),
+      ...remaining.values,
+    ];
     folder.items
       ..clear()
-      ..addAll(items)
-      ..addAll(folder.items.where((item) => !keys.contains(item.key)));
+      ..addAll(ordered);
     await _save();
   }
 
@@ -564,7 +521,9 @@ class DownloadFolderService extends GetxService {
     final sorted = folder.items.toList()
       ..sort((a, b) {
         final byStamp = stamps[b.key]!.compareTo(stamps[a.key]!);
-        return byStamp != 0 ? byStamp : origin[a.key]!.compareTo(origin[b.key]!);
+        return byStamp != 0
+            ? byStamp
+            : origin[a.key]!.compareTo(origin[b.key]!);
       });
     await reorderItems(folderId, sorted);
   }
@@ -579,19 +538,31 @@ class DownloadFolderService extends GetxService {
     return latest;
   }
 
+  String? _lastDirectory;
+  Set<int> _visibleCids = const {};
+
+  /// Only a disappearance within the same mounted library is a removal.
+  /// Switching disks or reopening a damaged entry hides the member without
+  /// rewriting its association in the user's manual folders.
   /// 修剪被删掉的独立条目。
   ///
   /// 合集 / 视频页条目留着：成员删了可以再下回来，那张卡片会自己恢复，不需要
   /// 用户重新加一次。
   Future<void> syncWithDownloads({bool notify = true}) async {
-    final validCids = _validCids();
+    final directory = _downloadService.directory;
+    final current = _validCids();
+    final deleted = _lastDirectory == directory
+        ? _visibleCids.difference(current)
+        : const <int>{};
+    _visibleCids = current;
+    _lastDirectory = directory;
     var changed = false;
     for (final folder in _records) {
       final before = folder.items.length;
       folder.items.removeWhere(
         (item) =>
             item.kind == DownloadFolderItemKind.entry &&
-            !validCids.contains(item.cid),
+            deleted.contains(item.cid),
       );
       if (folder.items.length != before) {
         changed = true;
@@ -600,7 +571,7 @@ class DownloadFolderService extends GetxService {
     if (changed) {
       await _save();
     } else if (notify) {
-      flagNotifier.refresh();
+      changes.publish();
     }
   }
 }

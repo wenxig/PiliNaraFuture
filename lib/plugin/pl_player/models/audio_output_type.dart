@@ -1,5 +1,5 @@
+import 'package:pilinarafuture/domain/enum_with_label.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 enum AudioOutput implements EnumWithLabel {
   opensles('player.audioOutput.opensles'),

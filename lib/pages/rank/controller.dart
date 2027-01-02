@@ -1,42 +1,28 @@
-import 'dart:async';
-
-import 'package:pilinarafuture/models/common/rank_type.dart';
-import 'package:pilinarafuture/pages/common/common_controller.dart';
-import 'package:pilinarafuture/pages/rank/zone/controller.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-class RankController extends GetxController
-    with GetSingleTickerProviderStateMixin, ScrollOrRefreshMixin {
-  RxInt tabIndex = 0.obs;
-  late TabController tabController;
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/models/common/rank_type.dart';
+import 'package:pilinarafuture/presentation/refresh_tabs.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
-  ZoneController get controller {
-    final item = RankType.values[tabController.index];
-    return Get.find<ZoneController>(tag: '${item.rid}${item.seasonType}');
+final class RankController extends ViewModel with RefreshTabs<RankType> {
+  RankController(this._vsync);
+  final TickerProvider _vsync;
+  late final TabController tabController;
+  @override
+  RankType get activeTab => RankType.values[tabController.index];
+  @override
+  void initialize() {
+    super.initialize();
+    tabController = AppTabController(
+      length: RankType.values.length,
+      vsync: _vsync,
+    );
   }
 
   @override
-  ScrollController get scrollController => controller.scrollController;
-
-  @override
-  void onInit() {
-    super.onInit();
-    tabController = TabController(length: RankType.values.length, vsync: this);
-  }
-
-  @override
-  void onClose() {
+  void release() {
     tabController.dispose();
-    super.onClose();
+    super.release();
   }
-
-  @override
-  Future<void> onRefresh() => controller.onRefresh();
-
-  @override
-  void toTopAndRefresh() => controller.toTopAndRefresh();
-
-  @override
-  Future<void> showRefresh() => controller.showRefresh();
 }

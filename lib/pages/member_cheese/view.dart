@@ -1,21 +1,22 @@
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/space/space_cheese/item.dart';
 import 'package:pilinarafuture/pages/member_cheese/controller.dart';
 import 'package:pilinarafuture/pages/member_cheese/widgets/item.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class MemberCheese extends StatefulWidget {
   const MemberCheese({
     super.key,
-    required this.heroTag,
+
     required this.mid,
   });
 
-  final String? heroTag;
   final int mid;
 
   @override
@@ -23,22 +24,19 @@ class MemberCheese extends StatefulWidget {
 }
 
 class _MemberCheeseState extends State<MemberCheese>
-    with AutomaticKeepAliveClientMixin, GridMixin {
+    with AutomaticKeepAliveClientMixin, GridMixin, ModelOwner {
   late final MemberCheeseController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      MemberCheeseController(widget.mid),
-      tag: widget.heroTag,
-    );
+    _controller = own(MemberCheeseController(widget.mid));
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return refreshIndicator(
+    return AppRefresh(
       isClampingScrollPhysics: true,
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(
@@ -49,7 +47,9 @@ class _MemberCheeseState extends State<MemberCheese>
               top: 7,
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(_controller.loadingState.value),
+            ),
           ),
         ],
       ),
@@ -59,26 +59,20 @@ class _MemberCheeseState extends State<MemberCheese>
   @override
   bool get wantKeepAlive => true;
 
-  Widget _buildBody(LoadingState<List<SpaceCheeseItem>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    _controller.onLoadMore();
-                  }
-                  return MemberCheeseItem(item: response[index]);
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<SpaceCheeseItem>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _controller.onReload,
-      ),
-    };
-  }
+        loading: () => gridSkeleton,
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              _controller.onLoadMore();
+            }
+            return MemberCheeseItem(item: response[index]);
+          },
+          itemCount: response.length,
+        ),
+      );
 }

@@ -1,28 +1,25 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/blacklist/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 
 abstract final class BlackHttp {
   static Future<LoadingState<BlackListData>> blackList({
     required int pn,
     int ps = 50,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.blackList,
       queryParameters: {
         'pn': pn,
         'ps': ps,
         're_version': 0,
         'jsonp': 'jsonp',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(BlackListData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(BlackListData.fromJson);
   }
 }

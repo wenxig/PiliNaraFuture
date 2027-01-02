@@ -1,9 +1,10 @@
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart' hide SessionInfo;
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
+    hide SessionInfo;
 import 'package:pilinarafuture/grpc/bilibili/im/interfaces/v1.pb.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart';
 import 'package:pilinarafuture/grpc/grpc_req.dart';
 import 'package:pilinarafuture/grpc/url.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:protobuf/protobuf.dart' show PbMap;
 import 'package:uuid/v4.dart';

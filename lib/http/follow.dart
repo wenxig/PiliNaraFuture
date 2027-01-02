@@ -1,9 +1,10 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:dio/dio.dart' show Options, Headers;
 
 abstract final class FollowHttp {
@@ -13,7 +14,7 @@ abstract final class FollowHttp {
     int ps = 20,
     String orderType = '', // ''=>最近关注，'attention'=>最常访问
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.followings,
       queryParameters: {
         'vmid': vmid,
@@ -23,17 +24,13 @@ abstract final class FollowHttp {
         'order_type': orderType,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowData.fromJson(res.data['data']));
-    } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
-    }
+    return res.payload(FollowData.fromJson, messages: errorMsg);
   }
 
   static Future<LoadingState<void>> sortFollowTag({
     required String tagids,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.sortFollowTag,
       queryParameters: {
         'x-bili-device-req-json':
@@ -41,14 +38,10 @@ abstract final class FollowHttp {
       },
       data: {
         'tagids': tagids,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 }

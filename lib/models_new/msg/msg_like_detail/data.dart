@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like_detail/card.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like_detail/item.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like_detail/page.dart';
@@ -8,13 +9,7 @@ class MsgLikeDetailData {
   List<MsgLikeDetailItem>? items;
 
   MsgLikeDetailData.fromJson(Map<String, dynamic> json)
-    : page = json['page'] == null
-          ? null
-          : MsgLikeDetailPage.fromJson(json['page'] as Map<String, dynamic>),
-      card = json['card'] == null
-          ? null
-          : MsgLikeDetailCard.fromJson(json['card'] as Map<String, dynamic>),
-      items = (json['items'] as List<dynamic>?)
-          ?.map((e) => MsgLikeDetailItem.fromJson(e as Map<String, dynamic>))
-          .toList();
+    : page = json.object('page', MsgLikeDetailPage.fromJson),
+      card = json.object('card', MsgLikeDetailCard.fromJson),
+      items = json.objects('items', MsgLikeDetailItem.fromJson);
 }

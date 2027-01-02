@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/floating_navigation_bar.dart';
 import 'package:pilinarafuture/common/widgets/main_layout.dart';
+import 'package:pilinarafuture/design/motion/bars.dart';
 import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart';
 
 void main() {
@@ -67,7 +69,7 @@ void main() {
           child: Material(
             child: shown == null
                 ? layout(fraction)
-                : BottomNavHideTransition(
+                : BarHideTransition(
                     shown: shown,
                     builder: (_, progress, _) => layout(progress),
                   ),

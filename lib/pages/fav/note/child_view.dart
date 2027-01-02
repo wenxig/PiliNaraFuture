@@ -1,20 +1,29 @@
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/fav/fav_note/list.dart';
 import 'package:pilinarafuture/pages/fav/note/controller.dart';
 import 'package:pilinarafuture/pages/fav/note/widget/item.dart';
 import 'package:pilinarafuture/pages/fav/pgc/pgc_layout.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class FavNoteChildPage extends StatefulWidget {
-  const FavNoteChildPage({super.key, required this.isPublish});
+  final TabChildren<bool, ScrollController> links;
+  const FavNoteChildPage({
+    super.key,
+    required this.links,
+    required this.isPublish,
+  });
 
   final bool isPublish;
 
@@ -23,15 +32,18 @@ class FavNoteChildPage extends StatefulWidget {
 }
 
 class _FavNoteChildPageState extends State<FavNoteChildPage>
-    with AutomaticKeepAliveClientMixin, GridMixin {
+    with AutomaticKeepAliveClientMixin, GridMixin, ModelOwner {
   late final FavNoteController _favNoteController;
 
   @override
   void initState() {
     super.initState();
-    _favNoteController = Get.put(
-      FavNoteController(widget.isPublish),
-      tag: widget.isPublish.toString(),
+    _favNoteController = own(FavNoteController(widget.isPublish));
+    onDispose(
+      widget.links.attach(
+        widget.isPublish,
+        _favNoteController.scrollController,
+      ),
     );
   }
 
@@ -41,7 +53,7 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
     final theme = Theme.of(context);
     final padding = MediaQuery.viewPaddingOf(context);
     return PgcLayout(
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _favNoteController.onRefresh,
         child: CustomScrollView(
           controller: _favNoteController.scrollController,
@@ -49,20 +61,21 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
           slivers: [
             SliverPadding(
               padding: EdgeInsets.only(bottom: padding.bottom + 100),
-              sliver: Obx(
-                () => _buildBody(_favNoteController.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    _buildBody(_favNoteController.loadingState.value),
               ),
             ),
           ],
         ),
       ),
-      toolbar: Obx(
-        () => AnimatedSlide(
+      toolbar: SignalBuilder(
+        builder: (_) => AnimatedSlide(
           curve: AppMotion.out,
           offset: _favNoteController.enableMultiSelect.value
               ? const Offset(0, -1)
               : Offset.zero,
-          duration: const Duration(milliseconds: 150),
+          duration: AppMotion.duration(context, AppMotion.press),
           child: Container(
             padding: .only(bottom: padding.bottom),
             decoration: BoxDecoration(
@@ -85,21 +98,21 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
                   onPressed: _favNoteController.onDisable,
                 ),
                 const SizedBox(width: 12),
-                Obx(
-                  () => Checkbox(
-                    value: _favNoteController.allSelected.value,
+                SignalBuilder(
+                  builder: (_) => Checkbox(
+                    value: _favNoteController.allSelected,
                     onChanged: (value) {
                       _favNoteController.handleSelect(
-                        checked: !_favNoteController.allSelected.value,
+                        checked: !_favNoteController.allSelected,
                         disableSelect: false,
                       );
                     },
                   ),
                 ),
-                GestureDetector(
+                PressTarget(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _favNoteController.handleSelect(
-                    checked: !_favNoteController.allSelected.value,
+                    checked: !_favNoteController.allSelected,
                     disableSelect: false,
                   ),
                   child: Padding(
@@ -139,33 +152,27 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<FavNoteItemModel>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    _favNoteController.onLoadMore();
-                  }
-                  final item = response[index];
-                  return FavNoteItem(
-                    item: item,
-                    ctr: _favNoteController,
-                    onSelect: () => _favNoteController.onSelect(item),
-                  );
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: _favNoteController.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<FavNoteItemModel>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _favNoteController.onReload,
-      ),
-    };
-  }
+        loading: () => gridSkeleton,
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              _favNoteController.onLoadMore();
+            }
+            final item = response[index];
+            return FavNoteItem(
+              item: item,
+              ctr: _favNoteController,
+              onSelect: () => _favNoteController.onSelect(item),
+            );
+          },
+          itemCount: response.length,
+        ),
+      );
 
   @override
   bool get wantKeepAlive => true;

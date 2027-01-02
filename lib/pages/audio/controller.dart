@@ -1,151 +1,173 @@
-import 'package:pilinarafuture/http/network_proxy.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
+import 'dart:math';
+
+import 'package:fixnum/fixnum.dart' show Int64;
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
+import 'package:pilinarafuture/features/accounts/application/coins.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/audio/application/playback.dart';
+import 'package:pilinarafuture/features/audio/application/queue.dart';
+import 'package:pilinarafuture/features/audio/application/source.dart';
+import 'package:pilinarafuture/features/audio/data/playlist.dart';
+import 'package:pilinarafuture/features/audio/data/stream.dart';
+import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
+import 'package:pilinarafuture/features/segments/application/policy.dart';
+import 'package:pilinarafuture/features/segments/presentation/skip_controls.dart';
+import 'package:pilinarafuture/features/video/application/reactions.dart';
+import 'package:pilinarafuture/features/video/presentation/reactions.dart';
 import 'package:pilinarafuture/grpc/audio.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
-    show
-        DetailItem,
-        PlayURLResp,
-        PlaylistSource,
-        PlayInfo,
-        ThumbUpReq_ThumbType,
-        ListOrder,
-        DashItem,
-        ResponseUrl;
+    show DetailItem, ThumbUpReq_ThumbType;
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/audio_normalization.dart';
-import 'package:pilinarafuture/models/video/play/url.dart'
-    as http_model
-    show Volume;
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart'
-    show FavMixin;
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/video/play_repeat.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/main_reply/view.dart';
-import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/triple_mixin.dart';
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/pages/share/view.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/playback/audio_filters.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/metadata.dart';
+import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/session.dart';
+import 'package:pilinarafuture/playback/status.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/media.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
+    show Player, PlayerConfiguration, PlaybackCommands;
+import 'package:pilinarafuture/routes/_session/audio/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/services/playback_diagnostics.dart';
+import 'package:pilinarafuture/settings/playback.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/sound.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/connectivity_utils.dart';
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/utils/video_utils.dart';
-import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 
-class AudioController extends GetxController
-    with
-        GetTickerProviderStateMixin,
-        TripleMixin,
-        FavMixin,
-        BlockConfigMixin,
-        BlockMixin,
-        AudioNormalizationMixin {
-  static final Set<AudioController> _activeInstances = <AudioController>{};
-
-  static void syncAllAudioNormalization() {
-    for (final controller in _activeInstances) {
-      controller.applyAudioNormalization();
-    }
-  }
-
-  http_model.Volume? _currentVolume;
-
-  void applyAudioNormalization() {
-    final activePlayer = player;
-    if (activePlayer == null || isClosed) return;
-    applyCombinedAudioFilters(
-      activePlayer,
-      config: Pref.audioNormalization,
-      targetLufs: Pref.loudnessTarget,
-      strength: Pref.loudnessStrength,
-      volume: _currentVolume,
-      fallbackConfig: Pref.fallbackNormalization,
-      isLive: false,
+class AudioController extends ViewModel
+    with TripleMixin, FavMixin, SegmentPlaybackMixin {
+  AudioController(
+    AudioRequest request, {
+    this.player,
+    ReadPlaylist? read,
+    ResolveAudio resolve = resolveAudio,
+    Future<Player> Function() createPlayer = _createNativePlayer,
+  }) : heroTag = request.heroTag,
+       _origin = request.origin,
+       _start = request.start,
+       _initialAudio = request.audioUrl,
+       _factory = createPlayer {
+    queue = AudioQueue(
+      initial: AudioTrack(
+        oid: Int64(request.oid),
+        subId: request.subId.map(Int64.new),
+        itemType: request.itemType,
+      ),
+      read:
+          read ??
+          PlaylistSourceReader(
+            id: Int64(request.id ?? request.oid),
+            from: request.from,
+            extraId: request.extraId == null ? null : Int64(request.extraId!),
+          ).call,
+      present: _updateCurrItem,
+      failed: _failure,
+    );
+    _playback = AudioPlayback(
+      queue: queue,
+      session: PlaybackSession(observe: appPerformance.begin),
+      resolve: resolve,
+      prepare: _prepare,
+      position: () => player?.state.position ?? Duration.zero,
+      playing: () => player?.state.playing ?? false,
+      ready: _onReady,
+      play: onPlay,
+      failed: _failure,
     );
   }
+  late final AudioQueue queue;
+  late final AudioPlayback _playback;
+  final Future<Player> Function() _factory;
+  final String? _initialAudio;
 
-  void applyVolumeCapped(double factor) {
-    setVolumeCapped(player, factor, reapplyFilters: applyAudioNormalization);
-  }
+  AudioFilters? _sound;
+  AudioFilters get sound => _sound ??= AudioFilters(
+    prefs,
+    decoder: () => disposed ? null : player,
+    onFailure: () => playbackDiagnostics.record(.other),
+  );
 
-  late Int64 id;
-  late Int64 oid;
-  late List<Int64> subId;
-  late int itemType;
-  Int64? extraId;
-  late final PlaylistSource from;
-  late final String heroTag;
+  Int64 get oid => queue.current.oid;
+  List<Int64> get subId => queue.current.subId;
+  int get itemType => queue.current.itemType;
+  final String heroTag;
+  late final _mediaOwner = MediaOwner.audio(
+    heroTag,
+    transport: PlaybackTransport(
+      decoder: () => player,
+      isPlaying: isPlaying,
+      play: onPlay,
+      pause: onPause,
+      interrupt: () => onPause(isInterrupt: true),
+      seek: onSeek,
+    ),
+    controls: (
+      previous: playPrev,
+      next: playNext,
+      hasEpisodes: () =>
+          queue.window.peek().items.length > 1 ||
+          (audioItem.peek()?.parts.length ?? 0) > 1,
+    ),
+  );
   @override
-  late final bool isUgc = itemType == 1;
+  bool get isUgc => itemType == 1;
 
-  final audioItem = Rxn<DetailItem>();
+  final audioItem = Signal<DetailItem?>(null);
 
-  bool _hasInit = false;
   @override
   Player? player;
-  late int cacheAudioQa;
 
-  late bool isDragging = false;
-  final RxInt position = RxInt(0);
-  final RxInt duration = RxInt(0);
+  bool isDragging = false;
+  final Signal<int> position = Signal<int>(0);
+  final Signal<int> duration = Signal<int>(0);
 
-  late final AnimationController animController;
+  final playing = signal(false);
 
-  List<StreamSubscription>? _subscriptions;
+  List<StreamSubscription<Object?>>? _subscriptions;
 
-  int? index;
-  List<DetailItem>? playlist;
-
-  late double speed = 1.0;
+  final speed = signal(1.0);
 
   void setSpeed(double value) {
-    if (player case final player?) {
-      speed = value;
-      player.setRate(value);
-      _updatePlaybackState();
-    }
+    speed.value = value;
+    player?.setRate(value);
+    _updatePlaybackState();
   }
 
-  late final Rx<PlayRepeat> playMode = Pref.audioPlayMode.obs;
+  late final Signal<PlayRepeat> playMode = signal(prefs.audioPlayMode);
 
   @override
-  late final isLogin = Accounts.main.isLogin;
+  bool get isLogin => activeAccounts.main.isLogin;
 
-  Duration? _start;
-  VideoDetailController? _videoDetailController;
-
-  String? _prev;
-  String? _next;
-  bool get reachStart => _prev == null;
-
-  ListOrder order = ListOrder.ORDER_NORMAL;
+  final Duration? _start;
+  AudioOrigin? _origin;
 
   double? _lastVolume;
-  late final RxDouble desktopVolume = RxDouble(Pref.desktopVolume);
+  late final Signal<double> desktopVolume = Signal<double>(prefs.desktopVolume);
 
   Timer? _statusTimer;
 
@@ -176,517 +198,316 @@ class AudioController extends GetxController
       _lastVolume = null;
     }
     desktopVolume.value = volume;
-    setVolumeCapped(player, volume, reapplyFilters: applyAudioNormalization);
+    sound.setVolume(volume);
   }
 
   void syncVolume([_]) {
     final volume = desktopVolume.value;
-    final videoController = PlPlayerController.instance;
-    if (videoController != null) {
-      videoController.volume.value = volume;
-      videoController.setVolumeCapped(
-        videoController.videoPlayerController,
-        volume,
-        reapplyFilters: videoController.applyAudioNormalization,
-      );
-    }
     prefs.write(K.desktopVolume.to(volume.toPrecision(3)));
   }
 
   @override
-  void onInit() {
-    super.onInit();
-    _activeInstances.add(this);
-    final args = Get.arguments;
-    oid = Int64(args['oid']);
-    final id = args['id'];
-    this.id = id != null ? Int64(id) : oid;
-    subId = (args['subId'] as List<int>?)?.map(Int64.new).toList() ?? [oid];
-    itemType = args['itemType'];
-    from = args['from'];
-    heroTag = args['heroTag'];
-    _start = args['start'];
-    final int? extraId = args['extraId'];
-    if (extraId != null) {
-      this.extraId = Int64(extraId);
-    }
-    if (args['heroTag'] case String heroTag) {
-      try {
-        _videoDetailController = Get.find<VideoDetailController>(tag: heroTag);
-      } catch (_) {}
+  void initialize() {
+    super.initialize();
+    claimPlayback(_mediaOwner);
+    if (player case final attached?) {
+      playing.value = attached.state.playing;
+      _bindPlayerStreams();
+      return;
     }
 
-    _queryPlayList(isInit: true);
-
-    final String? audioUrl = args['audioUrl'];
-    final hasAudioUrl = audioUrl != null;
-    if (hasAudioUrl) {
-      _querySponsorBlock();
-      _onOpenMedia(
-        audioUrl,
-        ua: BrowserUa.pc,
-        referer: HttpString.baseUrl,
-        volume: _videoDetailController?.volume,
-      );
-    }
-    ConnectivityUtils.isWiFi.then((isWiFi) {
-      cacheAudioQa = isWiFi ? Pref.defaultAudioQa : Pref.defaultAudioQaCellular;
-      if (!hasAudioUrl) {
-        _queryPlayUrl();
-      }
-    });
-    videoPlayerServiceHandler
-      ?..onPlay = onPlay
-      ..onPause = onPause
-      ..onInterruptionPause = (() => onPause(isInterrupt: true))
-      ..onSeek = onSeek
-      ..onSkipToNext = playNext
-      ..onSkipToPrevious = playPrev
-      ..isPlaying = () => player?.state.playing ?? false;
-
-    animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 200),
+    unawaited(queue.reload());
+    final url = _initialAudio;
+    unawaited(
+      _playback.start(
+        source: url == null || url.isEmpty
+            ? null
+            : ListenSource(url, browser: true, volume: _origin?.volume),
+        start: _start,
+      ),
     );
-
-    if (shutdownTimerService.isActive) {
-      shutdownTimerService
-        ..onPause = onPause
-        ..isPlaying = isPlaying;
-    }
   }
 
-  bool isPlaying() {
-    return player?.state.playing ?? false;
+  bool isPlaying() =>
+      _playback.pendingPlay.peek() ?? player?.state.playing ?? false;
+  bool get showPlaying => _playback.pendingPlay.value ?? playing.value;
+
+  Future<void> onPlay() async {
+    if (disposed) return;
+    final current = _playback.command(true);
+    if (_playback.waiting) return;
+    if (_playback.needsRetry) return _playback.retry();
+    final decoder = player;
+    if (decoder == null) return;
+    final focus = mediaSystem?.focus.prepare(_mediaOwner, active: true);
+    await decoder.play();
+    if (current() && identical(decoder, player)) await focus?.call();
   }
 
-  Future<void>? onPlay() async {
-    if (player == null) return;
-    await player?.play();
-    await audioSessionHandler?.setActive(true);
+  Future<void> onPause({bool isInterrupt = false}) async {
+    if (disposed) return;
+    final current = _playback.command(false);
+    final decoder = player;
+    final focus = isInterrupt
+        ? null
+        : mediaSystem?.focus.prepare(_mediaOwner, active: false);
+    if (decoder != null && !_playback.replacing) await decoder.pause();
+    if (current() && identical(decoder, player)) await focus?.call();
   }
 
-  Future<void>? onPause({bool isInterrupt = false}) async {
-    if (player == null) return;
-    await player?.pause();
-    if (!isInterrupt) await audioSessionHandler?.setActive(false);
-  }
-
-  Future<void>? playOrPause() {
-    if (player == null) return null;
-    if (player!.state.playing) {
-      return onPause();
-    } else {
-      return onPlay();
-    }
-  }
+  Future<void> playOrPause() => isPlaying() ? onPause() : onPlay();
 
   Future<void>? onSeek(Duration duration) {
+    if (disposed || _playback.replacing) return null;
     if (kDebugMode) debugPrint('AudioController: onSeek to $duration');
-    _videoDetailController?.syncPositionFromAudio(duration);
+    _origin?.position(duration);
     _updatePlaybackState(position: duration);
-    return player?.seek(duration);
+    return player?.seekMedia(duration);
   }
 
   void _updateCurrItem(DetailItem item) {
     audioItem.value = item;
-    hasLike.value = item.stat.hasLike_7;
-    coinNum.value = item.stat.hasCoin_8 ? 2 : 0;
-    hasFav.value = item.stat.hasFav;
-    videoPlayerServiceHandler?.onVideoDetailChange(
-      item,
-      (subId.firstOrNull ?? oid).toInt(),
-      heroTag,
+    reactions.reset(
+      like: item.stat.hasLike_7,
+      coins: item.stat.hasCoin_8 ? 2 : 0,
+      favorite: item.stat.hasFav,
     );
+    mediaSystem?.controls.publish(
+      _mediaOwner.listenTrack(item, queue.current.part.toInt()),
+    );
+    _updatePlaybackState();
   }
 
-  Future<void> _queryPlayList({
-    bool isInit = false,
-    bool isLoadPrev = false,
-    bool isLoadNext = false,
-  }) async {
-    final res = await AudioGrpc.audioPlayList(
-      id: id,
-      oid: isInit ? oid : null,
-      subId: isInit ? subId : null,
-      itemType: isInit ? itemType : null,
-      from: isInit ? from : null,
-      next: isLoadPrev
-          ? _prev
-          : isLoadNext
-          ? _next
-          : null,
-      extraId: extraId,
-      order: order,
-    );
-    if (res case Success(:final response)) {
-      if (isInit) {
-        late final paginationReply = response.paginationReply;
-        _prev = response.reachStart ? null : paginationReply.prev;
-        _next = response.reachEnd ? null : paginationReply.next;
-        final index = response.list.indexWhere((e) => e.item.oid == oid);
-        if (index != -1) {
-          this.index = index;
-          playlist = response.list;
-          _updateCurrItem(response.list[index]);
-          if (response.list.length > 1) {
-            _updatePlaybackState();
-          }
-        }
-      } else if (isLoadPrev) {
-        _prev = response.reachStart ? null : response.paginationReply.prev;
-        if (response.list.isNotEmpty) {
-          index += response.list.length;
-          playlist?.insertAll(0, response.list);
-        }
-      } else if (isLoadNext) {
-        _next = response.reachEnd ? null : response.paginationReply.next;
-        if (response.list.isNotEmpty) {
-          playlist?.addAll(response.list);
-        }
-      }
+  void _failure(Failure error) {
+    if (disposed || error.kind == FailureKind.cancelled) return;
+    if (error.toString().isNotEmpty) {
+      error.toast();
     } else {
-      res.toast();
+      SmartDialog.showToast(tr('audio.playbackFailed'));
     }
   }
 
-  @pragma('vm:notify-debugger-on-exception')
-  void _querySponsorBlock() {
-    if (isUgc && enableSponsorBlock) {
-      try {
-        final bvid = IdUtils.av2bv(oid.toInt());
-        final cid = subId.first.toInt();
-        querySponsorBlock(bvid: bvid, cid: cid);
-      } catch (_) {}
-    }
-  }
-
-  Future<bool> _queryPlayUrl() async {
-    _querySponsorBlock();
-    final res = await AudioGrpc.audioPlayUrl(
-      itemType: itemType,
-      oid: oid,
-      subId: subId,
-    );
-    if (res case Success(:final response)) {
-      _onPlay(response);
-      return true;
-    } else {
-      res.toast();
-      return false;
-    }
-  }
-
-  void _onPlay(PlayURLResp data) {
-    final PlayInfo? playInfo = data.playerInfo.values.firstOrNull;
-    if (playInfo != null) {
-      http_model.Volume? volume;
-      if (playInfo.hasVolume()) {
-        final volumeInfo = playInfo.volume;
-        volume = http_model.Volume(
-          measuredI: volumeInfo.measuredI,
-          measuredLra: volumeInfo.measuredLra,
-          measuredTp: volumeInfo.measuredTp,
-          measuredThreshold: volumeInfo.measuredThreshold,
-          targetOffset: volumeInfo.targetOffset,
-          targetI: volumeInfo.targetI,
-          targetTp: volumeInfo.targetTp,
-        );
-      }
-      if (playInfo.hasPlayDash()) {
-        final playDash = playInfo.playDash;
-        final audios = playDash.audio;
-        if (audios.isEmpty) {
-          return;
-        }
-        position.value = 0;
-        final audio = audios.findTargetMedia((e) => e.id, cacheAudioQa);
-        _onOpenMedia(VideoUtils.getCdnUrl(audio.playUrls), volume: volume);
-      } else if (playInfo.hasPlayUrl()) {
-        final playUrl = playInfo.playUrl;
-        final durls = playUrl.durl;
-        if (durls.isEmpty) {
-          return;
-        }
-        final durl = durls.first;
-        position.value = 0;
-        _onOpenMedia(VideoUtils.getCdnUrl(durl.playUrls), volume: volume);
-      }
-    }
-  }
-
-  Future<void> _onOpenMedia(
-    String url, {
-    String ua = Constants.userAgentApp,
-    String? referer,
-    http_model.Volume? volume,
-  }) async {
-    _currentVolume = volume;
+  Future<void> _prepare(
+    SourceLoad load,
+    ListenSource source,
+    Duration? start,
+  ) async {
     await _initPlayerIfNeeded();
-    final activePlayer = player;
-    if (activePlayer == null) return;
-    activePlayer.setMediaHeader(
-      userAgent: ua,
-      // mpv cannot clear referer option
-      headers: {'Referer': ?referer},
-    );
-    await activePlayer.open(
-      Media(url, start: _start, extras: NetworkProxy.mediaOptions(url)),
+    if (!load.current || disposed) return;
+    final decoder = player!
+      ..setMediaHeader(
+        userAgent: source.browser ? BrowserUa.pc : Constants.userAgentApp,
+        headers: {if (source.browser) 'Referer': HttpString.baseUrl},
+      );
+    await decoder.openMedia(
+      playbackMedia((video: source.url, audio: null), start: start),
       play: false,
     );
-    applyAudioNormalization();
-    await onPlay();
-    _start = null;
   }
 
+  void _onReady(ListenSource source, {required bool changed}) {
+    if (changed) _origin = null;
+    sound
+      ..source.value = source.volume
+      ..apply();
+    final state = player!.state;
+    position.value = state.position.inSeconds;
+    duration.value = state.duration.inSeconds;
+    playing.value = state.playing;
+    _playerStatus = state.playing ? PlayerStatus.playing : PlayerStatus.paused;
+    if (isUgc &&
+        blockConfig.enableSponsorBlock &&
+        subId.isNotEmpty &&
+        oid > Int64.ZERO) {
+      unawaited(
+        querySponsorBlock(
+          bvid: IdUtils.av2bv(oid.toInt()),
+          cid: subId.first.toInt(),
+        ),
+      );
+    } else {
+      resetBlock();
+    }
+    _updatePlaybackState();
+  }
+
+  @override
+  bool get canAutoSkip => !_playback.replacing;
+
   PlayerStatus _playerStatus = .paused;
-  void _updatePlaybackState({Duration? position, String? debugLabel}) {
-    videoPlayerServiceHandler?.onUpdateState(
+  void _updatePlaybackState({Duration? position}) {
+    if (disposed || player == null) return;
+    mediaSystem?.controls.update(
+      _mediaOwner,
       _playerStatus,
       false,
       false,
       position: position ?? player!.state.position,
-      speed: speed,
-      debugLabel: debugLabel,
+      speed: speed.peek(),
     );
   }
+
+  static Future<Player> _createNativePlayer() => Player.create(
+    configuration: PlayerConfiguration(
+      options: {
+        if (PlatformUtils.isAndroid) 'ao': prefs.audioOutput,
+        ...prefs.initBuffer(),
+      },
+    ),
+  );
 
   Future<void> _initPlayerIfNeeded() async {
-    if (_hasInit) return;
-    _hasInit = true;
-    assert(player == null, _subscriptions = null);
-    player = await Player.create(
-      configuration: PlayerConfiguration(
-        options: {
-          if (PlatformUtils.isAndroid) 'ao': Pref.audioOutput,
-          ...Pref.initBuffer(),
-        },
-      ),
-    );
-    if (isClosed) {
-      player!.dispose();
-      player = null;
-      return;
+    if (player != null || disposed) return;
+    final created = await _factory();
+    var installed = false;
+    try {
+      if (disposed) return;
+      await sound.setVolume(
+        PlatformUtils.isDesktop
+            ? desktopVolume.peek()
+            : (prefs.read(K.enableAppVolume) ? 1.0 : prefs.playerVolume / 100),
+        target: created,
+      );
+      if (disposed) return;
+      if (speed.peek() != 1) await created.setRate(speed.peek());
+      if (disposed) return;
+      player = created;
+      _bindPlayerStreams();
+      installed = true;
+    } finally {
+      if (!installed) {
+        if (identical(created, player)) player = null;
+        await created.dispose();
+      }
     }
-    // >100% 的音量走 af 增益+限幅，避免直接放大 mpv volume 导致削波
-    await setVolumeCapped(
-      player,
-      PlatformUtils.isDesktop
-          ? desktopVolume.value
-          : (Pref.enableAppVolume ? 1.0 : Pref.playerVolume / 100),
-      reapplyFilters: applyAudioNormalization,
-    );
-    _bindPlayerStreams();
-  }
-
-  @visibleForTesting
-  void attachForTesting({
-    required Player testPlayer,
-    VideoDetailController? videoDetailController,
-  }) {
-    _hasInit = true;
-    player = testPlayer;
-    _videoDetailController = videoDetailController;
-    animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 200),
-    );
-    _bindPlayerStreams();
   }
 
   void _bindPlayerStreams() {
     final stream = player!.stream;
     _subscriptions = [
       stream.position.listen((position) {
-        if (isDragging) return;
+        if (disposed || isDragging || _playback.replacing) return;
         final seconds = position.inSeconds;
         if (seconds != this.position.value) {
           if (seconds == 0 && _playerStatus.isPlaying) {
             _updatePlaybackState(position: position);
           }
           this.position.value = seconds;
-          _videoDetailController?.syncPositionFromAudio(position);
+          _origin?.position(position);
         }
       }),
       stream.duration.listen((duration) {
+        if (disposed || _playback.replacing) return;
         this.duration.value = duration.inSeconds;
       }),
       stream.playing.listen((playing) {
+        if (disposed || _playback.replacing) return;
+        this.playing.value = playing;
         if (playing) {
-          animController.forward();
           _playerStatus = .playing;
           _stopStatusTimer();
           _updatePlaybackState();
         } else {
-          animController.reverse();
           _playerStatus = .paused;
           _startStatusTimer();
         }
       }),
       stream.buffering.listen((bool buffering) {
+        if (disposed || _playback.replacing) return;
         if (!_playerStatus.isCompleted) {
           _stopStatusTimer();
           _updatePlaybackState();
         }
       }),
       stream.completed.listen((completed) {
-        if (completed) {
-          final dur = player?.state.duration;
-          if (dur != null && dur > Duration.zero) {
-            _videoDetailController?.syncPositionFromAudio(dur);
-          }
-          _playerStatus = .completed;
-          _startStatusTimer();
-          if (shutdownTimerService.isWaiting) {
-            shutdownTimerService.handleWaiting();
-          } else {
-            switch (playMode.value) {
-              case PlayRepeat.pause:
-                break;
-              case PlayRepeat.listOrder:
-                playNext();
-                break;
-              case PlayRepeat.singleCycle:
-                onPlay();
-                break;
-              case PlayRepeat.listCycle:
-                if (!playNext()) {
-                  if (index != null && index != 0 && playlist != null) {
-                    playIndex(0);
-                  } else {
-                    onPlay();
-                  }
-                }
-                break;
-              case PlayRepeat.autoPlayRelated:
-                break;
-            }
-          }
+        if (!completed || disposed || _playback.replacing) return;
+        final dur = player?.state.duration;
+        if (dur != null && dur > Duration.zero) _origin?.position(dur);
+        _playerStatus = .completed;
+        _startStatusTimer();
+        if (playbackTimer.complete(_mediaOwner) || _playback.waiting) return;
+        switch (playMode.peek()) {
+          case PlayRepeat.listOrder:
+            playNext();
+          case PlayRepeat.singleCycle:
+            unawaited(onPlay());
+          case PlayRepeat.listCycle:
+            unawaited(_playback.advance(forward: true, loop: true));
+          case PlayRepeat.pause:
+          case PlayRepeat.autoPlayRelated:
+            break;
         }
       }),
     ];
   }
 
   @override
-  Future<void> actionLikeVideo() async {
-    if (!isLogin) {
-      SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
-      return;
-    }
-    final newVal = !hasLike.value;
-    final res = await AudioGrpc.audioThumbUp(
+  Future<void> actionLikeVideo() => react(.like, () async {
+    final next = !hasLike.peek();
+    final result = await AudioGrpc.audioThumbUp(
       oid: oid,
       subId: subId,
       itemType: itemType,
-      type: newVal
-          ? ThumbUpReq_ThumbType.LIKE
-          : ThumbUpReq_ThumbType.CANCEL_LIKE,
+      type: next ? ThumbUpReq_ThumbType.LIKE : ThumbUpReq_ThumbType.CANCEL_LIKE,
     );
-    if (res case Success(:final response)) {
-      hasLike.value = newVal;
-      try {
-        audioItem.value!.stat
-          ..hasLike_7 = newVal
-          ..like += newVal ? 1 : -1;
-        audioItem.refresh();
-      } catch (_) {}
-      SmartDialog.showToast(response.message);
-    } else {
-      res.toast();
-    }
-  }
+    return result.mapSuccess(
+      (value) => ReactionReceipt(like: next, message: value.message),
+    );
+  });
 
   @override
-  Future<void> actionTriple() async {
-    if (!isLogin) {
-      SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
-      return;
-    }
-    final res = await AudioGrpc.audioTripleLike(
+  Future<void> actionTriple() => react(.triple, () async {
+    final result = await AudioGrpc.audioTripleLike(
       oid: oid,
       subId: subId,
       itemType: itemType,
     );
-    if (res case Success(:final response)) {
-      hasLike.value = true;
-      if (response.coinOk && !hasCoin) {
-        coinNum.value = 2;
-        GlobalData().afterCoin(2);
-        try {
-          audioItem.value!.stat
-            ..hasCoin_8 = true
-            ..coin += 2;
-          audioItem.refresh();
-        } catch (_) {}
-      }
-      hasFav.value = true;
-      if (!hasCoin) {
-        SmartDialog.showToast(tr('pages.audio.controller.showtoast_d5ccb826'));
-      } else {
-        SmartDialog.showToast(tr('pages.audio.controller.showtoast_dc3a40a6'));
-      }
-    } else {
-      res.toast();
-    }
-  }
+    return result.mapSuccess(
+      (value) => ReactionReceipt.triple(
+        liked: value.thumbOk,
+        saved: value.favOk,
+        paid: value.coinOk,
+        message: value.message,
+      ),
+    );
+  });
 
   @override
   int get copyright => audioItem.value?.arc.copyright ?? 1;
 
   @override
-  Future<void> onPayCoin(int coin, bool coinWithLike) async {
-    final res = await AudioGrpc.audioCoinAdd(
-      oid: oid,
-      subId: subId,
-      itemType: itemType,
-      num: coin,
-      thumbUp: coinWithLike,
-    );
-    if (res.isSuccess) {
-      final updateLike = !hasLike.value && coinWithLike;
-      if (updateLike) {
-        hasLike.value = true;
-      }
-      coinNum.value += coin;
-      try {
-        final stat = audioItem.value!.stat
-          ..hasCoin_8 = true
-          ..coin += coin;
-        if (updateLike) {
-          stat
-            ..hasLike_7 = true
-            ..like += 1;
-        }
-        audioItem.refresh();
-      } catch (_) {}
-      GlobalData().afterCoin(coin);
-    } else {
-      res.toast();
-    }
-  }
+  Object? get coinTarget => audioItem.peek() == null ? null : queue.current;
 
   @override
-  void showFavBottomSheet(BuildContext context, {bool isLongPress = false}) {
-    if (!isLogin) {
-      SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
+  Future<LoadingState<void>> sendCoins(CoinChoice choice) =>
+      AudioGrpc.audioCoinAdd(
+        oid: oid,
+        subId: List.of(subId),
+        itemType: itemType,
+        num: choice.count,
+        thumbUp: choice.like,
+      );
+
+  @override
+  void showCoinResult(CoinChoice choice, LoadingState<void> res) {
+    if (!res.isSuccess) {
+      res.toast();
       return;
     }
-    if (enableQuickFav) {
-      if (!isLongPress) {
-        actionFavVideo(isQuick: true);
-      } else {
-        PageUtils.showFavBottomSheet(context: context, ctr: this);
-      }
-    } else if (!isLongPress) {
-      PageUtils.showFavBottomSheet(context: context, ctr: this);
-    }
+    reactions.paid(choice.count, like: choice.like);
   }
 
   void showReply() {
+    final item = oid;
     MainReplyPage.toMainReplyPage(
-      oid: oid.toInt(),
+      oid: item.toInt(),
       replyType: isUgc ? 1 : 14,
-      heroTag: heroTag,
+      playback: ReplyPlayback(
+        active: () => !disposed && oid == item,
+        durationMs: () => timeLength ?? 0,
+        position: () => Duration(milliseconds: currPosInMilliseconds),
+        seek: seekTo,
+      ),
     );
   }
 
@@ -694,9 +515,9 @@ class AudioController extends GetxController
     final audioUrl = isUgc
         ? '${HttpString.baseUrl}/video/${IdUtils.av2bv(oid.toInt())}'
         : '${HttpString.baseUrl}/audio/au$oid';
-    showDialog(
+    showAppDialog<void>(
       context: context,
-      builder: (_) => SimpleDialog(
+      builder: (dialogContext) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
@@ -706,7 +527,7 @@ class AudioController extends GetxController
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
+              dismissRoute(dialogContext);
               Utils.copyText(audioUrl);
             },
           ),
@@ -716,7 +537,7 @@ class AudioController extends GetxController
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
+              dismissRoute(dialogContext);
               PiliAndroidHelper.openUrl(audioUrl);
             },
           ),
@@ -726,7 +547,7 @@ class AudioController extends GetxController
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
+              dismissRoute(dialogContext);
               if (audioItem.value case DetailItem(:final arc, :final owner)) {
                 ShareUtils.shareText(
                   '${arc.title} '
@@ -743,9 +564,9 @@ class AudioController extends GetxController
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                Get.back();
+                dismissRoute(dialogContext);
                 if (audioItem.value case DetailItem(:final arc, :final owner)) {
-                  showModalBottomSheet(
+                  showAppSheet<void>(
                     context: context,
                     isScrollControlled: true,
                     useSafeArea: true,
@@ -768,10 +589,10 @@ class AudioController extends GetxController
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                Get.back();
+                dismissRoute(dialogContext);
                 if (audioItem.value case DetailItem(:final arc, :final owner)) {
                   try {
-                    PageUtils.pmShare(
+                    showPrivateShare(
                       context,
                       content: {
                         "id": oid.toString(),
@@ -794,106 +615,35 @@ class AudioController extends GetxController
     );
   }
 
-  bool playPrev() {
-    if (index != null && playlist != null && player != null) {
-      final prev = index! - 1;
-      if (prev >= 0) {
-        playIndex(prev);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  bool playNext() {
-    if (audioItem.rawValue case DetailItem(:final parts)) {
-      if (parts.length > 1) {
-        final subId = this.subId.firstOrNull;
-        final nextIndex = parts.indexWhere((e) => e.subId == subId) + 1;
-        if (nextIndex != 0 && nextIndex < parts.length) {
-          final nextPart = parts[nextIndex];
-          oid = nextPart.oid;
-          this.subId = [nextPart.subId];
-          _queryPlayUrl().then((res) {
-            if (res) {
-              _videoDetailController = null;
-            }
-          });
-          return true;
-        }
-      }
-    }
-    if (index != null && playlist != null && player != null) {
-      final next = index! + 1;
-      if (next < playlist!.length) {
-        if (next == playlist!.length - 1 && _next != null) {
-          _queryPlayList(isLoadNext: true);
-        }
-        playIndex(next);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  void playIndex(int index, {List<Int64>? subId}) {
-    if (index == this.index && subId == null) return;
-    this.index = index;
-    final audioItem = playlist![index];
-    final item = audioItem.item;
-    oid = item.oid;
-    this.subId =
-        subId ??
-        (item.subId.isNotEmpty ? item.subId : [audioItem.parts.first.subId]);
-    itemType = item.itemType;
-    _queryPlayUrl().then((res) {
-      if (res) {
-        _videoDetailController = null;
-        _updateCurrItem(audioItem);
-      }
-    });
-  }
+  void playPrev() => unawaited(_playback.advance(forward: false));
+  void playNext() => unawaited(_playback.advance(forward: true));
+  void playSelection(AudioTrack choice) => unawaited(_playback.select(choice));
 
   @override
   (Object, int) get getFavRidType => (oid, isUgc ? 2 : 12);
 
   @override
-  void updateFavCount(int count) {
-    try {
-      audioItem.value!.stat
-        ..hasFav = count > 0
-        ..favourite += count;
-      audioItem.refresh();
-    } catch (_) {}
-  }
+  bool get favoriteActive => !disposed;
+  @override
+  void updateFavCount(int count) => reactions.favorite(count > 0);
 
-  Future<void> loadPrev(BuildContext context) async {
-    if (_prev == null) return;
-    final length = playlist!.length;
-    await _queryPlayList(isLoadPrev: true);
-    if (length != playlist!.length && context.mounted) {
-      (context as Element).markNeedsBuild();
-    }
-  }
-
-  Future<void> loadNext(BuildContext context) async {
-    if (_next == null) return;
-    final length = playlist!.length;
-    await _queryPlayList(isLoadNext: true);
-    if (length != playlist!.length && context.mounted) {
-      (context as Element).markNeedsBuild();
-    }
-  }
-
-  void onChangeOrder(ListOrder value) {
-    if (order != value) {
-      order = value;
-      _queryPlayList(isInit: true);
-    }
+  @override
+  void updateReactions(ReactionDelta delta) {
+    final item = audioItem.peek();
+    if (item == null) return;
+    final stat = item.ensureStat();
+    stat
+      ..hasFav = hasFav.peek()
+      ..favourite = max(0, stat.favourite + delta.favorites)
+      ..hasLike_7 = hasLike.peek()
+      ..like = max(0, stat.like + delta.likes)
+      ..hasCoin_8 = hasCoin
+      ..coin += delta.coins;
+    audioItem.notifyMutation();
   }
 
   @override
-  BlockConfigMixin get blockConfig => this;
+  late final blockConfig = SegmentPolicy(prefs);
 
   @override
   int get currPosInMilliseconds => player?.state.position.inMilliseconds ?? 0;
@@ -912,46 +662,18 @@ class AudioController extends GetxController
   bool get preInitPlayer => true;
 
   @override
-  void onClose() {
-    _activeInstances.remove(this);
+  void release() {
+    _playback.close();
+    _sound?.close();
+    _origin = null;
+    closeSegments();
     _stopStatusTimer();
-    shutdownTimerService
-      ..onPause = null
-      ..isPlaying = null
-      ..reset();
-    final handler = videoPlayerServiceHandler;
-    if (handler?.onPlay == onPlay) {
-      handler!
-        ..onPlay = null
-        ..onPause = null
-        ..onInterruptionPause = null
-        ..onSeek = null
-        ..onSkipToNext = null
-        ..onSkipToPrevious = null
-        ..isPlaying = null
-        ..onVideoDetailDispose(heroTag)
-        ..clearIfNeeded();
-    }
+    releasePlayback(_mediaOwner);
     _subscriptions?.forEach((e) => e.cancel());
     _subscriptions?.clear();
     _subscriptions = null;
     player?.dispose();
     player = null;
-    animController.dispose();
-    super.onClose();
-  }
-}
-
-extension on DashItem {
-  Iterable<String> get playUrls sync* {
-    yield baseUrl;
-    yield* backupUrl;
-  }
-}
-
-extension on ResponseUrl {
-  Iterable<String> get playUrls sync* {
-    yield url;
-    yield* backupUrl;
+    super.release();
   }
 }

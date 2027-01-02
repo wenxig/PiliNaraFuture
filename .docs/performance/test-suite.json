@@ -1,0 +1,57 @@
+{
+  "commit": "6fb1757839d3600e3259dada75fd33701e9cf9f9",
+  "date": "2027-01-01",
+  "os": "macOS",
+  "cpu": "x86_64",
+  "memoryGiB": 8,
+  "flutter": "3.50.2",
+  "warmNativeBuildCache": true,
+  "method": "paired elapsed wall time including startup, compilation and exit, expanded and JSON reporters",
+  "runs": [
+    {
+      "mode": "standard",
+      "files": 342,
+      "passed": 1609,
+      "skipped": 0,
+      "failed": 0,
+      "wallSeconds": 433.76
+    },
+    {
+      "mode": "batched",
+      "files": 342,
+      "passed": 1609,
+      "skipped": 0,
+      "failed": 0,
+      "wallSeconds": 172.06
+    }
+  ],
+  "comparison": {
+    "key": "relative path and test name, including duplicates",
+    "removed": 0,
+    "added": 0,
+    "savedSeconds": 261.7,
+    "reductionPercent": 60.3
+  },
+  "cacheComparison": {
+    "commit": "457f022d2d1c2b863f187db9002c6af651eed6f8",
+    "method": "same absolute checkout path with copied dependencies. First run rebuilt native libraries and generated gRPC sources, second run reused outputs",
+    "files": 344,
+    "passed": 1627,
+    "skipped": 0,
+    "failed": 0,
+    "runs": [
+      {
+        "cache": "rebuilt",
+        "nativeBatchSeconds": 217.7,
+        "lightBatchSeconds": 154.0,
+        "wallSeconds": 371.7
+      },
+      {
+        "cache": "reused",
+        "nativeBatchSeconds": 13.5,
+        "lightBatchSeconds": 156.6,
+        "wallSeconds": 170.1
+      }
+    ]
+  }
+}

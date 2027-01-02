@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pilinarafuture/pages/danmaku/entrance.dart';
+
+import 'package:pilinarafuture/features/danmaku/presentation/entrance.dart';
 
 void main() {
   for (final reduced in [false, true]) {

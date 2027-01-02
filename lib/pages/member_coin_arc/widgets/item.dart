@@ -1,20 +1,21 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
-import 'package:pilinarafuture/http/search.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
-import 'package:pilinarafuture/models/common/stat_type.dart';
 import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberCoinLikeItem extends StatelessWidget {
   final CoinLikeArcItem item;
@@ -24,23 +25,27 @@ class MemberCoinLikeItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final flight = VideoCardFlight(context, item.cover);
-    void onLongPress() =>
-        imageSaveDialog(title: item.title, cover: item.cover, aid: item.param);
+    void onLongPress() => imageSaveDialog(
+      context,
+      title: item.title,
+      cover: item.cover,
+      aid: item.param,
+    );
     return Card(
       child: InkWell(
         onTap: flight.tap(() async {
           if (item.isPgc == true) {
             if (item.uri?.isNotEmpty == true) {
-              PageUtils.viewPgcFromUri(item.uri!);
+              openSeriesLink(item.uri!);
             }
             return;
           }
 
           if (item.param != null) {
-            final res = await SearchHttp.ab2cWithDimension(aid: item.param);
+            final res = await resolveVideoPart(aid: item.param);
             final cid = res?.cid;
             if (cid != null) {
-              PageUtils.toVideoPage(
+              openVideo(
                 aid: int.parse(item.param!),
                 cid: cid,
                 cover: item.cover,

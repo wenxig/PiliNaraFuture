@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/bubble/base_info.dart';
 import 'package:pilinarafuture/models_new/bubble/category.dart';
 import 'package:pilinarafuture/models_new/bubble/content.dart';
@@ -10,16 +11,8 @@ class BubbleData {
   SortInfo? sortInfo;
 
   BubbleData.fromJson(Map<String, dynamic> json)
-    : baseInfo = json['base_info'] == null
-          ? null
-          : BaseInfo.fromJson(json['base_info'] as Map<String, dynamic>),
-      content = json['content'] == null
-          ? null
-          : Content.fromJson(json['content'] as Map<String, dynamic>),
-      category = json['category'] == null
-          ? null
-          : Category.fromJson(json['category'] as Map<String, dynamic>),
-      sortInfo = json['sort_info'] == null
-          ? null
-          : SortInfo.fromJson(json['sort_info'] as Map<String, dynamic>);
+    : baseInfo = json.object('base_info', BaseInfo.fromJson),
+      content = json.object('content', Content.fromJson),
+      category = json.object('category', Category.fromJson),
+      sortInfo = json.object('sort_info', SortInfo.fromJson);
 }

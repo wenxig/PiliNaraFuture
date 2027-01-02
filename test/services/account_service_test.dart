@@ -3,17 +3,18 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/app/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
-import 'package:pilinarafuture/services/account_service.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 
 void main() {
@@ -26,15 +27,14 @@ void main() {
   setUpAll(() async {
     temp = await Directory.systemTemp.createTemp('mine-profile-');
     Hive.init(temp.path);
-    GStorage.regAdapter();
-    GStorage.setting = await Hive.openBox('setting');
-    GStorage.video = await Hive.openBox('video');
-    GStorage.localCache = await Hive.openBox('localCache');
-    GStorage.userInfo = await Hive.openBox<UserInfoData>('userInfo');
+    appStorage.regAdapter();
+    localBoxes.setting = await Hive.openBox('setting');
+    localBoxes.video = await Hive.openBox('video');
+    localBoxes.localCache = await Hive.openBox('localCache');
+    localBoxes.userInfo = await Hive.openBox<UserInfoData>('userInfo');
     // Exercise only the profile header.
-    await GStorage.setting.put(SettingBoxKey.mineTabs, [-1]);
-    Request();
-    Request.dio.interceptors.add(
+    await localBoxes.setting.put(SettingBoxKey.mineTabs, [-1]);
+    biliHttp.api.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           final profile = options.path == Api.userInfo;
@@ -68,12 +68,11 @@ void main() {
     );
   });
   setUp(() async {
-    await GStorage.userInfo.clear();
+    await localBoxes.userInfo.clear();
     requested = Completer();
     release = Completer();
-    Accounts.accountMode[AccountType.main.index] = mainAccount;
+    activeAccounts.apply({AccountType.main: mainAccount}, hasLogin: true);
   });
-  tearDown(Get.reset);
   tearDownAll(() async {
     await Hive.close();
     await temp.delete(recursive: true);
@@ -82,37 +81,40 @@ void main() {
   test(
     'Mine fetches a restored main account even without cached profile data',
     () async {
-      final service = Get.put(AccountService());
-      final cached = GStorage.userInfo.watch(key: 'userInfoCache').first;
-      final mine = Get.put(MineController());
+      final service = createMainProfile();
+      final cached = localBoxes.userInfo.watch(key: 'userInfoCache').first;
+      final mine = MineController(profile: service)..start();
+      addTearDown(mine.dispose);
       expect(service.isLogin.value, isTrue);
       expect(mine.userInfo.value.mid, 123);
       await requested.future;
       release.complete();
       await cached;
       expect(mine.userInfo.value.uname, '测试用户');
-      expect(GStorage.userInfo.get('userInfoCache')?.mid, 123);
+      expect(localBoxes.userInfo.get('userInfoCache')?.mid, 123);
     },
   );
 
   test(
     'ignores another account’s cache and a response arriving after logout',
     () async {
-      await GStorage.userInfo.put(
+      await localBoxes.userInfo.put(
         'userInfoCache',
         UserInfoData(mid: 456, uname: '旧用户'),
       );
-      final service = Get.put(AccountService());
+      final service = createMainProfile();
       expect(service.userInfo.value.uname, isNull);
       final pending = service.refreshProfile();
       await requested.future;
-      Accounts.accountMode[AccountType.main.index] = AnonymousAccount();
+      activeAccounts.apply({
+        AccountType.main: AnonymousAccount(),
+      }, hasLogin: true);
       service.syncMainAccount();
       release.complete();
       await pending;
       expect(service.isLogin.value, isFalse);
       expect(service.userInfo.value.mid, isNull);
-      expect(GStorage.userInfo.get('userInfoCache')?.mid, 456);
+      expect(localBoxes.userInfo.get('userInfoCache')?.mid, 456);
     },
   );
 }

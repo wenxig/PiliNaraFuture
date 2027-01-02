@@ -1,16 +1,13 @@
-import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/models/common/later_view_type.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
-class LaterBaseController extends GetxController {
-  RxBool enableMultiSelect = false.obs;
-  RxInt checkedCount = 0.obs;
+class LaterSession {
+  final counts = ListSignal<int>(
+    List.filled(LaterViewType.values.length, -1),
+  );
 
-  RxList<int> counts = List.filled(LaterViewType.values.length, -1).obs;
-
-  late double dx = 0;
-  late final RxBool isPlayAll = Pref.enablePlayAll.obs;
+  late final Signal<bool> isPlayAll = signal(prefs.read(K.enablePlayAll));
 
   void setIsPlayAll(bool isPlayAll) {
     if (this.isPlayAll.value == isPlayAll) return;

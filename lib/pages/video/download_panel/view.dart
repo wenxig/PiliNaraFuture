@@ -1,14 +1,23 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+import 'package:super_sliver_list/super_sliver_list.dart';
+
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/downloads/presentation/quality.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
-import 'package:pilinarafuture/models/common/stat_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart'
@@ -18,25 +27,17 @@ import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     as ugc;
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
-import 'package:pilinarafuture/pages/download/download/view.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/page.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/streams.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:super_sliver_list/super_sliver_list.dart';
 
 class DownloadPanel extends StatefulWidget {
   const DownloadPanel({
@@ -46,8 +47,6 @@ class DownloadPanel extends StatefulWidget {
     this.videoDetail,
     required this.episodes,
     required this.scrollController,
-    required this.videoDetailController,
-    required this.heroTag,
     this.ugcIntroController,
     required this.cidSet,
   });
@@ -57,8 +56,6 @@ class DownloadPanel extends StatefulWidget {
   final VideoDetailData? videoDetail;
   final List<ugc.BaseEpisodeItem> episodes;
   final ScrollController scrollController;
-  final VideoDetailController videoDetailController;
-  final String heroTag;
   final UgcIntroController? ugcIntroController;
   final Set<int> cidSet;
 
@@ -67,12 +64,12 @@ class DownloadPanel extends StatefulWidget {
 }
 
 class _DownloadPanelState extends State<DownloadPanel> {
-  final DownloadService _downloadService = Get.find<DownloadService>();
+  late final _downloadService = context.downloads.queue;
   final ListController _listController = ListController();
 
-  late final cidSet = widget.cidSet;
-  VideoQuality _quality = VideoQuality.fromCode(Pref.defaultVideoQa);
-  AudioQuality _audioQuality = AudioQuality.fromCode(Pref.defaultAudioQa);
+  late final cidSet = SetSignal(widget.cidSet);
+  final _quality = signal(VideoQuality.fromCode(prefs.defaultVideoQa));
+  final _audioQuality = signal(AudioQuality.fromCode(prefs.defaultAudioQa));
 
   late ColorScheme colorScheme;
 
@@ -105,6 +102,11 @@ class _DownloadPanelState extends State<DownloadPanel> {
     super.initState();
     if (widget.index != -1) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            !_listController.isAttached ||
+            !widget.scrollController.hasClients) {
+          return;
+        }
         _listController.jumpToItem(
           index: widget.index,
           scrollController: widget.scrollController,
@@ -134,116 +136,37 @@ class _DownloadPanelState extends State<DownloadPanel> {
     );
   }
 
-  Widget _buildHeader() {
-    final textStyle = TextStyle(color: colorScheme.onSurfaceVariant);
-    return Padding(
-      padding: const .symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Text(
-            tr('pages.video.download_panel.view.text_193aa16e'),
-            style: textStyle,
-          ),
-          Builder(
-            builder: (context) => StaticPopupMenuButton<VideoQuality>(
-              initialValue: _quality,
-              onSelected: (value) {
-                _quality = value;
-                (context as Element).markNeedsBuild();
+  Widget _buildHeader() => DownloadQualityBar(
+    video: _quality,
+    audio: _audioQuality,
+    cachePlayback: () => _downloadService.cachePlayInfo,
+    toggleCache: _downloadService.toggleCachePlayInfo,
+    trailing: PlatformUtils.isMobile
+        ? Padding(
+            padding: const .only(left: 6, right: 16),
+            child: StreamBuilder(
+              stream: Connectivity().onConnectivityChanged,
+              builder: (context, snapshot) {
+                if (snapshot.data case final data?) {
+                  return Icon(
+                    data.contains(ConnectivityResult.wifi)
+                        ? Icons.wifi
+                        : Icons.signal_cellular_alt,
+                    size: 20,
+                    color: colorScheme.primary,
+                  );
+                }
+                return const SizedBox.shrink();
               },
-              itemBuilder: (context) => VideoQuality.values
-                  .map((e) => PopupMenuItem(value: e, child: Text(e.desc)))
-                  .toList(),
-              child: _buildPopupMenuChild(_quality.desc),
             ),
-          ),
-          const SizedBox(width: 16),
-          Text(
-            tr('pages.video.download_panel.view.text_94bc46d4'),
-            style: textStyle,
-          ),
-          Builder(
-            builder: (context) => StaticPopupMenuButton<AudioQuality>(
-              initialValue: _audioQuality,
-              onSelected: (value) {
-                _audioQuality = value;
-                (context as Element).markNeedsBuild();
-              },
-              itemBuilder: (context) => AudioQuality.values
-                  .map((e) => PopupMenuItem(value: e, child: Text(e.desc)))
-                  .toList(),
-              child: _buildPopupMenuChild(_audioQuality.desc),
-            ),
-          ),
-          Builder(
-            builder: (context) => iconButton(
-              size: 34,
-              iconSize: 20,
-              tooltip: tr('pages.video.download_panel.view.tooltip_47b3554c'),
-              onPressed: () {
-                _downloadService.toggleCachePlayInfo();
-                (context as Element).markNeedsBuild();
-              },
-              icon: Icon(
-                _downloadService.cachePlayInfo
-                    ? Icons.subtitles_outlined
-                    : Icons.subtitles_off_outlined,
-                color: _downloadService.cachePlayInfo
-                    ? colorScheme.onSurfaceVariant
-                    : colorScheme.outline,
-              ),
-            ),
-          ),
-          if (PlatformUtils.isMobile) ...[
-            const Spacer(),
-            Padding(
-              padding: const .only(left: 6, right: 16),
-              child: StreamBuilder(
-                stream: Connectivity().onConnectivityChanged,
-                builder: (context, snapshot) {
-                  if (snapshot.data case final data?) {
-                    return Icon(
-                      data.contains(ConnectivityResult.wifi)
-                          ? Icons.wifi
-                          : Icons.signal_cellular_alt,
-                      size: 20,
-                      color: colorScheme.primary,
-                    );
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
-            ),
-          ] else if (kDebugMode)
-            Padding(
-              padding: const .only(left: 6),
-              child: Icon(Icons.wifi, size: 20, color: colorScheme.primary),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPopupMenuChild(String text) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            text,
-            style: const TextStyle(height: 1),
-            strutStyle: const StrutStyle(height: 1, leading: 0),
-          ),
-          Icon(
-            size: 18,
-            Icons.keyboard_arrow_down,
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ],
-      ),
-    );
-  }
+          )
+        : kDebugMode
+        ? Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Icon(Icons.wifi, size: 20, color: colorScheme.primary),
+          )
+        : null,
+  );
 
   Widget _buildBody() {
     final episodes = widget.episodes;
@@ -262,8 +185,8 @@ class _DownloadPanelState extends State<DownloadPanel> {
                   final episode = episodes[index];
                   if (episode is ugc.EpisodeItem &&
                       (episode.pages?.length ?? 0) > 1) {
-                    return Builder(
-                      builder: (itemContext) => Column(
+                    return SignalBuilder(
+                      builder: (_) => Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -272,13 +195,6 @@ class _DownloadPanelState extends State<DownloadPanel> {
                             hasParts: true,
                             episode: episode,
                             isCurrentIndex: index == widget.index,
-                            onPartsChanged: () {
-                              if (itemContext.mounted) {
-                                (itemContext as Element).markNeedsBuild();
-                              } else if (mounted) {
-                                setState(() {});
-                              }
-                            },
                           ),
                           Padding(
                             padding: const EdgeInsets.symmetric(
@@ -290,20 +206,12 @@ class _DownloadPanelState extends State<DownloadPanel> {
                               cover: episode.arc?.pic,
                               ugcIntroController: widget.ugcIntroController!,
                               bvid: episode.bvid ?? IdUtils.av2bv(episode.aid!),
-                              cidSet: cidSet,
-                              onDownload: (part) {
-                                final downloaded = _onDownload(
-                                  indexInSeason: index,
-                                  episode: part,
-                                  parent: episode,
-                                );
-                                if (downloaded &&
-                                    !_hasUncachedParts(episode) &&
-                                    itemContext.mounted) {
-                                  (itemContext as Element).markNeedsBuild();
-                                }
-                                return downloaded;
-                              },
+                              cidSet: cidSet.value,
+                              onDownload: (part) => _onDownload(
+                                indexInSeason: index,
+                                episode: part,
+                                parent: episode,
+                              ),
                             ),
                           ),
                         ],
@@ -334,7 +242,6 @@ class _DownloadPanelState extends State<DownloadPanel> {
   void _onDownloadAllParts({
     required int indexInSeason,
     required ugc.EpisodeItem episode,
-    VoidCallback? onDownloaded,
   }) {
     final pages = episode.pages;
     if (pages == null || pages.isEmpty) return;
@@ -355,13 +262,12 @@ class _DownloadPanelState extends State<DownloadPanel> {
       title: Text(tr('sync.downloadAll')),
       content: Text(content),
       onConfirm: () {
-        if (_onDownload(
+        if (!mounted) return;
+        _onDownload(
           indexInSeason: indexInSeason,
           episode: episode,
           isDownloadAll: true,
-        )) {
-          onDownloaded?.call();
-        }
+        );
       },
     );
   }
@@ -370,18 +276,12 @@ class _DownloadPanelState extends State<DownloadPanel> {
   bool _onDownload({
     required int indexInSeason,
     required ugc.BaseEpisodeItem episode,
-    bool isFromList = false,
     bool isDownloadAll = false,
     ugc.EpisodeItem? parent,
   }) {
     if (episode is ugc.EpisodeItem) {
       final pages = episode.pages;
       if (pages != null && pages.length > 1) {
-        if (isFromList && kDebugMode) {
-          SmartDialog.showToast(
-            tr('pages.video.download_panel.view.showtoast_45d7f955'),
-          );
-        }
         if (isDownloadAll) {
           bool downloadedAny = false;
           for (int i = 0; i < pages.length; i++) {
@@ -421,8 +321,8 @@ class _DownloadPanelState extends State<DownloadPanel> {
             page: part,
             videoDetail: parent == null ? widget.videoDetail : null,
             videoArc: parent,
-            videoQuality: _quality,
-            audioQuality: _audioQuality,
+            videoQuality: _quality.peek(),
+            audioQuality: _audioQuality.peek(),
             seasonInfo: seasonInfo,
           );
           break;
@@ -431,8 +331,8 @@ class _DownloadPanelState extends State<DownloadPanel> {
             page: episode.pages!.first,
             videoDetail: null,
             videoArc: episode,
-            videoQuality: _quality,
-            audioQuality: _audioQuality,
+            videoQuality: _quality.peek(),
+            audioQuality: _audioQuality.peek(),
             seasonInfo: seasonInfo,
           );
           break;
@@ -441,8 +341,8 @@ class _DownloadPanelState extends State<DownloadPanel> {
             index: indexInSeason,
             pgcItem: widget.pgcItem!,
             episode: episode,
-            quality: _quality,
-            audioQuality: _audioQuality,
+            quality: _quality.peek(),
+            audioQuality: _audioQuality.peek(),
           );
           break;
       }
@@ -460,7 +360,6 @@ class _DownloadPanelState extends State<DownloadPanel> {
     required bool hasParts,
     required bool isCurrentIndex,
     required ugc.BaseEpisodeItem episode,
-    VoidCallback? onPartsChanged,
   }) {
     late String title;
     num? duration;
@@ -519,7 +418,7 @@ class _DownloadPanelState extends State<DownloadPanel> {
       padding: const EdgeInsets.only(bottom: 2),
       child: SizedBox(
         height: 110,
-        child: Builder(
+        child: SignalBuilder(
           builder: (context) {
             return Material(
               type: MaterialType.transparency,
@@ -529,17 +428,10 @@ class _DownloadPanelState extends State<DownloadPanel> {
                     _onDownloadAllParts(
                       indexInSeason: index,
                       episode: episode,
-                      onDownloaded: onPartsChanged,
                     );
                     return;
                   }
-                  if (_onDownload(
-                    indexInSeason: index,
-                    episode: episode,
-                    isFromList: true,
-                  )) {
-                    (context as Element).markNeedsBuild();
-                  }
+                  _onDownload(indexInSeason: index, episode: episode);
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -710,6 +602,7 @@ class _DownloadPanelState extends State<DownloadPanel> {
                   tr('pages.video.download_panel.view.text_b40b3c94'),
                 ),
                 onConfirm: () {
+                  if (!mounted) return;
                   for (int i = 0; i < widget.episodes.length; i++) {
                     _onDownload(
                       indexInSeason: i,
@@ -717,7 +610,6 @@ class _DownloadPanelState extends State<DownloadPanel> {
                       isDownloadAll: true,
                     );
                   }
-                  if (mounted) setState(() {});
                 },
               );
             },
@@ -728,9 +620,7 @@ class _DownloadPanelState extends State<DownloadPanel> {
           ),
           _buildBottomBtn(
             text: tr('pages.video.download_panel.view.text_7442094a'),
-            onTap: () =>
-                Navigator.of(context)
-                    .push(GetPageRoute(page: () => const DownloadPage())),
+            onTap: () => nav.open<void>(RouteId.download),
           ),
         ],
       ),

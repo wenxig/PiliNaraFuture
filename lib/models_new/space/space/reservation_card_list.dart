@@ -1,33 +1,33 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
 
 class ReservationCardItem {
-  int? sid;
-  String? name;
-  int total;
-  bool isFollow;
-  int? livePlanStartTime;
-  String? descText1;
-  String? dynamicId;
-  LotteryPrizeInfo? lotteryPrizeInfo;
+  final int? sid;
+  final String? name;
+  final int total;
+  final bool isFollow;
+  final int? livePlanStartTime;
+  final String? descText1;
+  final String? dynamicId;
+  final LotteryPrizeInfo? lotteryPrizeInfo;
 
   ReservationCardItem.fromJson(Map<String, dynamic> json)
     : sid = json['sid'] as int?,
       name = json['name'] as String?,
-      total = json['total'] ?? 0,
+      total = json['total'] as int? ?? 0,
       isFollow = json['is_follow'] == 1,
       livePlanStartTime = json['live_plan_start_time'] as int?,
-      descText1 = nonNullOrEmptyString(json['desc_text_1']?['text']),
+      descText1 = nonNullOrEmptyString(json['desc_text_1']?['text'] as String?),
       dynamicId = json['dynamic_id'] as String?,
-      lotteryPrizeInfo = json['lottery_prize_info'] == null
-          ? null
-          : LotteryPrizeInfo.fromJson(
-              json['lottery_prize_info'] as Map<String, dynamic>,
-            );
+      lotteryPrizeInfo = json.object(
+        'lottery_prize_info',
+        LotteryPrizeInfo.fromJson,
+      );
 }
 
 class LotteryPrizeInfo {
-  String? text;
-  String? jumpUrl;
+  final String? text;
+  final String? jumpUrl;
 
   LotteryPrizeInfo({this.text, this.jumpUrl});
 

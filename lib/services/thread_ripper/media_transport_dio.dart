@@ -1,10 +1,10 @@
 /// The production [MediaTransport]: ranged GETs over a dedicated dio instance.
 ///
-/// Kept separate from `Request.resourceDio` on purpose (deviation note):
+/// Kept separate from `biliHttp.resources` on purpose (deviation note):
 /// - the shared instance carries a retry interceptor and the account/cookie
 ///   interceptor; media chunks need neither, and the scheduler runs its own
 ///   per-piece retry policy (MAX_TRIES), so double retries would distort it;
-/// - `Request.dio`'s `validateStatus` and `responseDecoder` assume API
+/// - `biliHttp.api`'s `validateStatus` and `responseDecoder` assume API
 ///   payloads; media must come back as untouched bytes with every status
 ///   (classification happens in classifyResponse, like the browser's
 ///   fetch()),
@@ -24,55 +24,60 @@ import 'dart:io' show HttpClient;
 
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/services/thread_ripper/classify.dart' show MediaAbortedError;
+import 'package:pilinarafuture/services/thread_ripper/classify.dart'
+    show MediaAbortedError;
 import 'package:pilinarafuture/services/thread_ripper/media_transport.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 
 class DioMediaTransport implements MediaTransport {
   DioMediaTransport({Dio? dio, this.maxRedirects = 5})
-      : _ownsDio = dio == null,
-        _dio = dio ?? _createDefault();
+    : _ownsDio = dio == null,
+      _dio = dio ?? _createDefault();
 
   final Dio _dio;
   final bool _ownsDio;
   final int maxRedirects;
 
   static Dio _createDefault() {
-    final options = BaseOptions(
-      connectTimeout: const Duration(milliseconds: 10000),
-      // headers + body 全程上限（spec: TTFB 挂起可中止）。dio 的
-      // receiveTimeout 覆盖 request.close() 到响应头到达，即首字节前；
-      // 这正是调度器 TTFB 逃生要兜底的窗口——挂起的主机若连传输层都
-      // 没有超时，attempt 会一直挂着等 tick 来救。收到首字节后的停滞由
-      // 调度器 stallSoft 判定（host 级共享连接，传输层无法区分）
-      receiveTimeout: const Duration(seconds: 12),
-      headers: {
-        'user-agent': BrowserUa.pc,
-        'referer': HttpString.baseUrl,
-      },
-    )
-      // Every status comes back as a response; classifyResponse judges it.
-      ..validateStatus = ((_) => true)
-      // Followed manually in open(): the landing host must be classifiable.
-      ..followRedirects = false
-      ..maxRedirects = 0;
+    final options =
+        BaseOptions(
+            connectTimeout: const Duration(milliseconds: 10000),
+            // headers + body 全程上限（spec: TTFB 挂起可中止）。dio 的
+            // receiveTimeout 覆盖 request.close() 到响应头到达，即首字节前；
+            // 这正是调度器 TTFB 逃生要兜底的窗口——挂起的主机若连传输层都
+            // 没有超时，attempt 会一直挂着等 tick 来救。收到首字节后的停滞由
+            // 调度器 stallSoft 判定（host 级共享连接，传输层无法区分）
+            receiveTimeout: const Duration(seconds: 12),
+            headers: {
+              'user-agent': BrowserUa.pc,
+              'referer': HttpString.baseUrl,
+            },
+          )
+          // Every status comes back as a response; classifyResponse judges it.
+          ..validateStatus = ((_) => true)
+          // Followed manually in open(): the landing host must be classifiable.
+          ..followRedirects = false
+          ..maxRedirects = 0;
     final dio = Dio(options)
       ..httpClientAdapter = IOHttpClientAdapter(
-      createHttpClient: () => HttpClient()
-        ..idleTimeout = const Duration(seconds: 15)
-        // No automatic Accept-Encoding, no decoding: raw media bytes.
-        ..autoUncompress = false,
-    );
+        createHttpClient: () => HttpClient()
+          ..idleTimeout = const Duration(seconds: 15)
+          // No automatic Accept-Encoding, no decoding: raw media bytes.
+          ..autoUncompress = false,
+      );
     return dio;
   }
 
   @override
-  Future<MediaUpstreamResponse> open(MediaFetchRequest request, MediaAbortHandle abort) async {
+  Future<MediaUpstreamResponse> open(
+    MediaFetchRequest request,
+    MediaAbortHandle abort,
+  ) async {
     final token = CancelToken();
     abort.attach(token.cancel);
     var url = request.url;
-    for (var hop = 0;; hop++) {
+    for (var hop = 0; ; hop++) {
       final Response<ResponseBody> resp;
       try {
         resp = await _dio.get<ResponseBody>(
@@ -107,7 +112,8 @@ class DioMediaTransport implements MediaTransport {
         finalUrl: url,
         redirected: hop > 0,
         headers: {
-          for (final entry in resp.headers.map.entries) entry.key.toLowerCase(): entry.value,
+          for (final entry in resp.headers.map.entries)
+            entry.key.toLowerCase(): entry.value,
         },
         body: resp.data?.stream ?? const Stream<List<int>>.empty(),
       );
@@ -115,7 +121,11 @@ class DioMediaTransport implements MediaTransport {
   }
 
   static bool _isRedirect(int status) =>
-      status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
+      status == 301 ||
+      status == 302 ||
+      status == 303 ||
+      status == 307 ||
+      status == 308;
 
   /// Consume and discard a (small) unwanted body to release the connection.
   static void _drain(ResponseBody? body) {

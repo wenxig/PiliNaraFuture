@@ -1,23 +1,25 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView, platformClampingPhysics;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/emote/emote.dart';
 import 'package:pilinarafuture/models_new/emote/package.dart';
 import 'package:pilinarafuture/pages/emote/controller.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class EmotePanel extends StatefulWidget {
-  final Function(Emote emote, double? width, double? height) onChoose;
+  final void Function(Emote emote, double? width, double? height) onChoose;
 
   const EmotePanel({super.key, required this.onChoose});
 
@@ -26,9 +28,9 @@ class EmotePanel extends StatefulWidget {
 }
 
 class _EmotePanelState extends State<EmotePanel>
-    with AutomaticKeepAliveClientMixin {
-  final EmotePanelController _emotePanelController = Get.put(
-    EmotePanelController(),
+    with AutomaticKeepAliveClientMixin, TickerProviderStateMixin, ModelOwner {
+  late final EmotePanelController _emotePanelController = own(
+    EmotePanelController(this),
   );
 
   @override
@@ -38,8 +40,9 @@ class _EmotePanelState extends State<EmotePanel>
   Widget build(BuildContext context) {
     super.build(context);
     final ThemeData theme = Theme.of(context);
-    return Obx(
-      () => _buildBody(theme, _emotePanelController.loadingState.value),
+    return LoadView(
+      source: _emotePanelController.loadingState,
+      builder: (_, state) => _buildBody(theme, state),
     );
   }
 
@@ -145,11 +148,11 @@ class _EmotePanelState extends State<EmotePanel>
                           iconSize: 20,
                           iconColor: theme.colorScheme.onSurfaceVariant
                               .withValues(alpha: 0.8),
-                          onPressed: () => nav.open(
+                          onPressed: () => nav.open<void>(
                             RouteId.webview,
                             parameters: {
                               'url':
-                                  'https://www.bilibili.com/h5/mall/emoji-package/home?navhide=1&${ThemeUtils.themeUrl(theme.isDark)}',
+                                  'https://www.bilibili.com/h5/mall/emoji-package/home?navhide=1&${webThemeQuery(theme.isDark)}',
                             },
                           ),
                           icon: const Icon(Icons.settings),
@@ -183,7 +186,7 @@ class _EmotePanelState extends State<EmotePanel>
                 ],
               )
             : _errorWidget(),
-      Error(:final errMsg) => _errorWidget(errMsg),
+      Failure(:final errMsg) => _errorWidget(errMsg),
     };
   }
 

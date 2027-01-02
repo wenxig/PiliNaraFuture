@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:pilinarafuture/models/common/video/cdn_type.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -13,7 +13,7 @@ void main() {
       'pili_tr_exclusivity_test',
     );
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('test_setting_tr_exclusivity');
+    localBoxes.setting = await Hive.openBox('test_setting_tr_exclusivity');
   });
   tearDownAll(() async {
     await Hive.deleteBoxFromDisk('test_setting_tr_exclusivity');
@@ -69,7 +69,10 @@ void main() {
         defaultCDNService: CDNService.ali,
         bypassCdnPreference: true,
       );
-      expect(result.startsWith('https://proxy-tf-all-ws.bilivideo.com?url='), isTrue);
+      expect(
+        result.startsWith('https://proxy-tf-all-ws.bilivideo.com?url='),
+        isTrue,
+      );
     });
 
     test('szbdyd 按 xy_usource 改写', () {
@@ -97,7 +100,10 @@ void main() {
         [mirror],
         defaultCDNService: CDNService.ali,
       );
-      expect(result, startsWith('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/'));
+      expect(
+        result,
+        startsWith('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/'),
+      );
     });
 
     test('自定义节点优先于默认节点', () {
@@ -114,7 +120,10 @@ void main() {
         [wrapped],
         defaultCDNService: CDNService.ali,
       );
-      expect(result, startsWith('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/'));
+      expect(
+        result,
+        startsWith('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/'),
+      );
       expect(result.contains('/v1/resource/'), isFalse);
       expect(result.contains(':8082'), isFalse);
     });

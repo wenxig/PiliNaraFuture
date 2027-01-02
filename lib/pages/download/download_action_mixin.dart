@@ -1,13 +1,14 @@
-import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/menu/transition.dart';
+import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
 
 const kUpdateConcurrency = 10;
 
@@ -41,7 +42,7 @@ void toastUpdateResult(bool dismiss, bool isSuccess) {
       tr('pages.download.download_action_mixin.showtoast_ec99e5c4'),
     );
   }
-  SmartDialog.dismiss();
+  SmartDialog.dismiss<void>();
 }
 
 mixin CommonDownloadActionMixin<T extends StatefulWidget>
@@ -53,7 +54,7 @@ mixin CommonDownloadActionMixin<T extends StatefulWidget>
     if (checkUpdateCount(multiSelectCtr.checkedCount)) return false;
 
     bool dismiss = false;
-    SmartDialog.showLoading(
+    SmartDialog.showLoading<void>(
       onDismiss: () {
         dismiss = true;
         multiSelectCtr.handleSelect();
@@ -76,14 +77,10 @@ mixin CommonDownloadActionMixin<T extends StatefulWidget>
   }
 }
 
-mixin BaseDownloadActionMixin<
-  T extends StatefulWidget,
-  E extends MultiSelectData
->
-    on State<T> {
+mixin BaseDownloadActionMixin<T extends StatefulWidget, E> on State<T> {
   late ColorScheme colorScheme;
   DownloadService get downloadService;
-  BaseMultiSelectMixin<E> get multiSelectCtr;
+  MultiSelectMixin<E> get multiSelectCtr;
 
   @override
   void didChangeDependencies() {
@@ -93,7 +90,7 @@ mixin BaseDownloadActionMixin<
 
   Future<void> updatePageDm(DownloadPageInfo pageInfo) => updatePage(
     pageInfo,
-    (e) => downloadService.downloadDanmaku(entry: e, isUpdate: true),
+    downloadService.updateDanmaku,
   );
 
   Future<void> updatePageSeg(DownloadPageInfo pageInfo) =>
@@ -117,7 +114,7 @@ mixin BaseDownloadActionMixin<
     if (checkUpdateCount(pageInfo.entries.length)) return false;
 
     bool dismiss = false;
-    SmartDialog.showLoading(onDismiss: () => dismiss = true);
+    SmartDialog.showLoading<void>(onDismiss: () => dismiss = true);
 
     bool isSuccess = true;
     for (final chunk in pageInfo.entries.mapChunked(
@@ -136,7 +133,7 @@ mixin BaseDownloadActionMixin<
 
   Future<void> updateSeasonDm(DownloadSeasonInfo season) => updateSeason(
     season,
-    (e) => downloadService.downloadDanmaku(entry: e, isUpdate: true),
+    downloadService.updateDanmaku,
   );
 
   Future<void> updateSeasonSeg(DownloadSeasonInfo season) =>
@@ -165,7 +162,7 @@ mixin BaseDownloadActionMixin<
     }
 
     bool dismiss = false;
-    SmartDialog.showLoading(onDismiss: () => dismiss = true);
+    SmartDialog.showLoading<void>(onDismiss: () => dismiss = true);
 
     bool isSuccess = true;
     for (final page in season.pages) {
@@ -190,7 +187,7 @@ mixin BaseDownloadActionMixin<
   );
 
   void _onUpdateDm() {
-    onUpdate((e) => downloadService.downloadDanmaku(entry: e, isUpdate: true));
+    onUpdate(downloadService.updateDanmaku);
   }
 
   void _onUpdateSeg() => onUpdate(downloadService.updateSegments);
@@ -208,27 +205,27 @@ mixin BaseDownloadActionMixin<
     showMorphMenu(
       context: context,
       source: renderBox.localToGlobal(.zero) & renderBox.size,
-      position: PageUtils.menuPosition(
+      position: menuPosition(
         renderBox.localToGlobal(renderBox.size.bottomLeft(.zero)),
       ),
       items: [
-        PopupMenuItem(
+        PopupMenuItem<void>(
           onTap: _onUpdateDm,
           child: Text(tr('pages.download.download_action_mixin.text_58d9f3e2')),
         ),
-        PopupMenuItem(
+        PopupMenuItem<void>(
           onTap: _onUpdateSeg,
           child: Text(tr('pages.download.download_action_mixin.text_600f77b2')),
         ),
-        PopupMenuItem(
+        PopupMenuItem<void>(
           onTap: _onUpdateSeasonInfo,
           child: Text(tr('pages.download.download_action_mixin.text_b3d6f089')),
         ),
-        PopupMenuItem(
+        PopupMenuItem<void>(
           onTap: _onUpdateVolume,
           child: Text(tr('pages.download.download_action_mixin.text_5fc269cf')),
         ),
-        PopupMenuItem(
+        PopupMenuItem<void>(
           onTap: _onUpdatePlayInfo,
           child: Text(tr('pages.download.download_action_mixin.text_2686c51c')),
         ),

@@ -1,25 +1,25 @@
+import 'package:pilinarafuture/models/common/search/search_type.dart';
+import 'package:pilinarafuture/router/route_contract.dart';
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
-import 'package:pilinarafuture/router/route_contract.dart';
 
-const searchTabs = [
-  'all',
-  'media_bangumi',
-  'media_ft',
-  'live_room',
-  'bili_user',
-  'article',
-  'taiwanBangumi',
-  'hongKongBangumi',
-];
+/// Shared only by the two mounted pages. An external or restored URL never
+/// acquires the identity of an input field that happens to have the same text.
+final class SearchOrigin {
+  int tab = 0;
+}
+
+final searchTabs = List<String>.unmodifiable(
+  SearchType.actives.map((type) => type.name),
+);
 
 RouteTarget<bool> searchResults(
   String keyword, {
   int tab = 0,
-  String? sourceTag,
+  SearchOrigin? origin,
 }) => contract.bind(
-  params: {'keyword': keyword, 'tag': ?sourceTag},
-  arguments: {'initIndex': tab},
+  params: {'keyword': keyword},
+  arguments: {'initIndex': origin?.tab ?? tab, 'origin': ?origin},
 );
 String legacyTab(String? value) {
   final index = int.tryParse(value ?? '') ?? 0;

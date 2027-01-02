@@ -1,36 +1,39 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:collection/collection.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show BaseMultiSelectMixin;
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/pages/download/download/widgets/page.dart';
 import 'package:pilinarafuture/pages/download/download/widgets/season.dart';
 import 'package:pilinarafuture/pages/download/download_action_mixin.dart';
-import 'package:pilinarafuture/pages/download/folder_sort/view.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_export.dart';
 import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
 import 'package:pilinarafuture/pages/download/utils/open_download_entry.dart';
+import 'package:pilinarafuture/pages/download/widgets/folder_card.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart'
+    show MultiSelectMixin, RemovableSelection;
+import 'package:pilinarafuture/presentation/order_page.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:collection/collection.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
 
 enum _FolderSortAction { manual, collection, cacheTime }
 
@@ -51,13 +54,13 @@ class DownloadFolderPage extends StatefulWidget {
 
 class _DownloadFolderPageState extends State<DownloadFolderPage>
     with
-        BaseMultiSelectMixin<DownloadFolderItem>,
+        MultiSelectMixin<DownloadFolderItem>,
         GridMixin,
-        BaseDownloadActionMixin<DownloadFolderPage, DownloadFolderItem> {
-  final _folderService = Get.find<DownloadFolderService>();
-  final _libraryService = Get.find<DownloadLibraryService>();
-  final _resolved = RxList<ResolvedFolderItem>();
-  final _progress = ChangeNotifier();
+        BaseDownloadActionMixin<DownloadFolderPage, DownloadFolderItem>
+    implements RemovableSelection<DownloadFolderItem> {
+  late final _folderService = context.downloads.folders;
+  late final _libraryService = context.downloads.library;
+  final _resolved = ListSignal<ResolvedFolderItem>([]);
 
   bool _isOpening = false;
 
@@ -67,25 +70,21 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
   ];
 
   @override
-  RxList<ResolvedFolderItem> get state => _resolved;
+  late final downloadService = context.downloads.queue;
 
   @override
-  final downloadService = Get.find<DownloadService>();
-
-  @override
-  BaseMultiSelectMixin<DownloadFolderItem> get multiSelectCtr => this;
+  MultiSelectMixin<DownloadFolderItem> get multiSelectCtr => this;
 
   @override
   void initState() {
     super.initState();
     _loadList();
-    _folderService.flagNotifier.add(_loadList);
+    _folderService.changes.addListener(_loadList);
   }
 
   @override
   void dispose() {
-    _progress.dispose();
-    _folderService.flagNotifier.remove(_loadList);
+    _folderService.changes.removeListener(_loadList);
     super.dispose();
   }
 
@@ -99,17 +98,12 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
       _resolved.clear();
       // 文件夹被删掉时退出这一层，避免停在空列表上。
       if (hadItems && mounted) {
-        Get.back();
+        dismissRoute(context);
       }
       return;
     }
-    final checkedBefore = checkedCount;
     _resolved.value = _folderService.resolveItems(widget.folderId);
-    rxCount.value = allChecked.length;
-    // 刷新只校正计数：多选态下一条都还没勾时，不该被后台的缓存变化顶掉。
-    if (rxCount.value == 0 && checkedBefore > 0) {
-      enableMultiSelect.value = false;
-    }
+    reconcileSelection();
   }
 
   Future<void> _addSelectedToFolder() async {
@@ -178,7 +172,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     }
 
     bool dismiss = false;
-    SmartDialog.showLoading(
+    SmartDialog.showLoading<void>(
       onDismiss: () {
         dismiss = true;
         handleSelect();
@@ -226,13 +220,6 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
         entry: entries.first,
         playContext: DownloadVideoPlayContext.folder(widget.folderId),
       );
-      await Future.delayed(const Duration(milliseconds: 400));
-      if (!mounted) {
-        return;
-      }
-      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-      _progress.notifyListeners();
-      await _libraryService.refreshContinueTarget();
     } finally {
       if (mounted) {
         setState(() {
@@ -246,13 +233,37 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     if (_resolved.isEmpty) {
       return;
     }
-    await Get.to(
-      DownloadFolderSortPage(
-        folderId: widget.folderId,
-        title: tr('pages.download.folder.view.title_82bb152f', [
-          _folderService.getFolder(widget.folderId)?.title ?? '',
-        ]),
+    await editOrder<ResolvedFolderItem>(
+      context,
+      title: tr('pages.download.folder.view.title_82bb152f', [
+        _folderService.getFolder(widget.folderId)?.title ?? '',
+      ]),
+      items: _resolved,
+      identity: (e) => e.item.key,
+      row: (_, item, _) => SizedBox(
+        height: 100,
+        child: DownloadFolderCard(
+          title:
+              item.entry?.showTitle ??
+              item.page?.title ??
+              item.season?.seasonInfo?.title ??
+              '',
+          count: item.entries.length,
+          entry: item.entries.firstOrNull,
+          subtitle: switch (item.item.kind) {
+            DownloadFolderItemKind.season => tr('downloads.collection'),
+            DownloadFolderItemKind.page => tr('downloads.page'),
+            DownloadFolderItemKind.entry => tr('downloads.single'),
+          },
+        ),
       ),
+      save: (draft) async {
+        if (!mounted) return const Failure(null, kind: FailureKind.cancelled);
+        await _folderService.reorderItems(widget.folderId, [
+          for (final row in draft.snapshot()) row.item,
+        ]);
+        return const Success(null);
+      },
     );
   }
 
@@ -305,7 +316,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
       folders: [folder],
     );
     if (deleted && mounted) {
-      Get.back();
+      dismissRoute(context);
     }
   }
 
@@ -399,12 +410,10 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     if (season != null && seasonInfo != null && season.pages.length > 1) {
       return SeasonInfoItem(
         controller: this,
-        downloadService: downloadService,
         season: season,
         seasonInfo: seasonInfo,
         selectable: item,
         enableMultiSelect: multiSelect,
-        progress: _progress,
         updateSeasonDm: updateSeasonDm,
         updateSeasonSeg: updateSeasonSeg,
         updateSeasonVolume: updateSeasonVolume,
@@ -417,12 +426,10 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     if (page != null && page.entries.length > 1) {
       return PageInfoItem(
         controller: this,
-        downloadService: downloadService,
         selectable: item,
         pageInfo: page,
         seasonKey: season?.playlistKey ?? '',
         enableMultiSelect: multiSelect,
-        progress: _progress,
         updatePageDm: updatePageDm,
         updatePageSeg: updatePageSeg,
         updatePageVolume: updatePageVolume,
@@ -434,17 +441,12 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     final entry = resolved.entry ?? resolved.entries.first;
     return DetailItem(
       entry: entry,
-      progress: _progress,
       downloadService: downloadService,
       showTitle: true,
       controller: this,
-      checked: item.checked,
-      onSelect: (_) => onSelect(item),
+      selectionItem: item,
       playContext: DownloadVideoPlayContext.folder(widget.folderId),
-      onDelete: () => deleteLocalEntries(
-        downloadService: downloadService,
-        entries: [entry],
-      ),
+      onDelete: () => _libraryService.deleteEntries([entry]),
       customOnLongPress: () {
         enableMultiSelect.value = true;
         onSelect(item);
@@ -469,97 +471,102 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final enableMultiSelect = this.enableMultiSelect.value;
-      final folder = _folderService.getFolder(widget.folderId);
-      final playable = _folderService
-          .resolveFolderEntries(widget.folderId)
-          .any((entry) => entry.isCompleted);
-      return popScope(
-        canPop: !enableMultiSelect,
-        onPopInvokedWithResult: (didPop, result) {
-          if (enableMultiSelect) {
-            handleSelect();
-          }
-        },
-        child: SimpleScaffold(
-          appBar: MultiSelectAppBarWidget(
-            ctr: this,
-            visible: enableMultiSelect,
-            actions: [
-              updateBtn(),
-              TextButton(
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                ),
-                onPressed: checkedCount == 0 ? null : _addSelectedToFolder,
-                child: Text(tr('pages.download.folder.view.text_54276be3')),
-              ),
-              if (PlatformUtils.isAndroid)
+    return SignalBuilder(
+      builder: (_) {
+        final enableMultiSelect = this.enableMultiSelect.value;
+        final folder = _folderService.getFolder(widget.folderId);
+        final playable = _folderService
+            .resolveFolderEntries(widget.folderId)
+            .any((entry) => entry.isCompleted);
+        return popScope(
+          canPop: !enableMultiSelect,
+          onPopInvokedWithResult: (didPop, result) {
+            if (enableMultiSelect) {
+              handleSelect();
+            }
+          },
+          child: SimpleScaffold(
+            appBar: MultiSelectAppBarWidget(
+              ctr: this,
+              visible: enableMultiSelect,
+              actions: [
+                updateBtn(),
                 TextButton(
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                   ),
-                  onPressed: checkedCount == 0 ? null : _exportSelected,
-                  child: Text(tr('pages.download.folder.view.text_76420433')),
+                  onPressed: checkedCount == 0 ? null : _addSelectedToFolder,
+                  child: Text(tr('pages.download.folder.view.text_54276be3')),
                 ),
-            ],
-            child: AppBar(
-              title: Text(
-                folder?.title ?? tr('pages.download.folder.view.text_7c7802d8'),
+                if (PlatformUtils.isAndroid)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: checkedCount == 0 ? null : _exportSelected,
+                    child: Text(tr('pages.download.folder.view.text_76420433')),
+                  ),
+              ],
+              child: AppBar(
+                title: Text(
+                  folder?.title ??
+                      tr('pages.download.folder.view.text_7c7802d8'),
+                ),
+                actions: [
+                  _buildSortBtn(),
+                  _buildFolderMenu(),
+                  IconButton(
+                    tooltip: tr('pages.download.folder.view.tooltip_461e085d'),
+                    onPressed: () {
+                      if (enableMultiSelect) {
+                        handleSelect();
+                      } else {
+                        this.enableMultiSelect.value = true;
+                      }
+                    },
+                    icon: const Icon(Icons.edit_note),
+                  ),
+                  const SizedBox(width: 6),
+                ],
               ),
-              actions: [
-                _buildSortBtn(),
-                _buildFolderMenu(),
-                IconButton(
-                  tooltip: tr('pages.download.folder.view.tooltip_461e085d'),
-                  onPressed: () {
-                    if (enableMultiSelect) {
-                      handleSelect();
-                    } else {
-                      this.enableMultiSelect.value = true;
-                    }
-                  },
-                  icon: const Icon(Icons.edit_note),
+            ),
+            fab: playable && !enableMultiSelect ? _buildPlayFab() : null,
+            body: CustomScrollView(
+              slivers: [
+                ViewSliverSafeArea(
+                  sliver: SignalBuilder(
+                    builder: (_) {
+                      if (_resolved.isEmpty) {
+                        return SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 48),
+                            child: Center(
+                              child: Text(
+                                tr('pages.download.folder.view.text_0f7641bd'),
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                      return SliverGrid.builder(
+                        gridDelegate: gridDelegate,
+                        itemCount: _resolved.length,
+                        itemBuilder: (context, index) =>
+                            _buildItem(_resolved[index], enableMultiSelect),
+                      );
+                    },
+                  ),
                 ),
-                const SizedBox(width: 6),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: MediaQuery.viewPaddingOf(context).bottom + 100,
+                  ),
+                ),
               ],
             ),
           ),
-          fab: playable && !enableMultiSelect ? _buildPlayFab() : null,
-          body: CustomScrollView(
-            slivers: [
-              ViewSliverSafeArea(
-                sliver: Obx(() {
-                  if (_resolved.isEmpty) {
-                    return SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 48),
-                        child: Center(
-                          child: Text(
-                            tr('pages.download.folder.view.text_0f7641bd'),
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                  return SliverGrid.builder(
-                    gridDelegate: gridDelegate,
-                    itemCount: _resolved.length,
-                    itemBuilder: (context, index) =>
-                        _buildItem(_resolved[index], enableMultiSelect),
-                  );
-                }),
-              ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: MediaQuery.viewPaddingOf(context).bottom + 100,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }

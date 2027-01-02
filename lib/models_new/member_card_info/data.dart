@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/member_card_info/card.dart';
 
 class MemberCardInfoData {
@@ -13,9 +14,7 @@ class MemberCardInfoData {
 
   factory MemberCardInfoData.fromJson(Map<String, dynamic> json) =>
       MemberCardInfoData(
-        card: json['card'] == null
-            ? null
-            : Card.fromJson(json['card'] as Map<String, dynamic>),
+        card: json.object('card', Card.fromJson),
         archiveCount: json['archive_count'] as int?,
         follower: json['follower'] as int?,
       );

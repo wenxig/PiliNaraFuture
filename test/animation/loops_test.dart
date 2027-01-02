@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/loading_widget/m3e_loading_indicator.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/speed_lock_arrows.dart';
+import 'package:pilinarafuture/features/player/presentation/speed_lock_arrows.dart';
 
 void main() {
   testWidgets('loader and both arrow directions pause and resume', (t) async {

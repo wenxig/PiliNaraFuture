@@ -119,7 +119,9 @@ void main() {
       final resp = await client.fetch('$base/a.m4s');
       var received = 0;
       // 超时兜底：若客户端整段缓冲，此处会快速失败而非挂死
-      await for (final chunk in resp.stream.timeout(const Duration(seconds: 5))) {
+      await for (final chunk in resp.stream.timeout(
+        const Duration(seconds: 5),
+      )) {
         received += chunk.length;
         if (!firstChunkReceived.isCompleted) {
           // 上游只写了第一块、第二块还没发出：第一包能先于上游写出到达，

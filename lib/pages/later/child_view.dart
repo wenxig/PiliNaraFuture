@@ -1,25 +1,24 @@
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/models/common/later_view_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
-import 'package:pilinarafuture/pages/later/base_controller.dart';
 import 'package:pilinarafuture/pages/later/controller.dart';
 import 'package:pilinarafuture/pages/later/widgets/video_card_h_later.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 
 class LaterViewChildPage extends StatefulWidget {
   const LaterViewChildPage({
     super.key,
-    required this.laterViewType,
+    required this.controller,
   });
 
-  final LaterViewType laterViewType;
+  final LaterController controller;
 
   @override
   State<LaterViewChildPage> createState() => _LaterViewChildPageState();
@@ -27,22 +26,12 @@ class LaterViewChildPage extends StatefulWidget {
 
 class _LaterViewChildPageState extends State<LaterViewChildPage>
     with AutomaticKeepAliveClientMixin, GridMixin {
-  late final LaterController _laterController;
-  late final _baseCtr = Get.putOrFind(LaterBaseController.new);
-
-  @override
-  void initState() {
-    super.initState();
-    _laterController = Get.put(
-      LaterController(widget.laterViewType),
-      tag: widget.laterViewType.type.toString(),
-    );
-  }
+  LaterController get _laterController => widget.controller;
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return refreshIndicator(
+    return AppRefresh(
       onRefresh: _laterController.onRefresh,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -53,8 +42,8 @@ class _LaterViewChildPageState extends State<LaterViewChildPage>
               top: 7,
               bottom: MediaQuery.viewPaddingOf(context).bottom + 85,
             ),
-            sliver: Obx(
-              () => _buildBody(_laterController.loadingState.value),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(_laterController.loadingState.value),
             ),
           ),
         ],
@@ -62,53 +51,47 @@ class _LaterViewChildPageState extends State<LaterViewChildPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<LaterItemModel>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    _laterController.onLoadMore();
-                  }
-                  final videoItem = response[index];
-                  return VideoCardHLater(
-                    index: index,
-                    videoItem: videoItem,
-                    ctr: _laterController,
-                    onViewLater: (cid) => PageUtils.toVideoPage(
-                      bvid: videoItem.bvid,
-                      cid: cid,
-                      cover: videoItem.pic,
-                      title: videoItem.title,
-                      dimension: videoItem.dimension,
-                      extraArguments: _baseCtr.isPlayAll.value
-                          ? {
-                              'oid': videoItem.aid,
-                              'sourceType': SourceType.watchLater,
-                              'count': _laterController
-                                  .baseCtr
-                                  .counts[LaterViewType.all.index],
-                              'favTitle': '稍后再看',
-                              'mediaId': _laterController.mid,
-                              'desc': _laterController.asc.value,
-                              'isContinuePlaying': index != 0,
-                            }
-                          : const {'viewLater': true},
-                    ),
-                  );
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: _laterController.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<LaterItemModel>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _laterController.onReload,
-      ),
-    };
-  }
+        loading: () => gridSkeleton,
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              _laterController.onLoadMore();
+            }
+            final videoItem = response[index];
+            return VideoCardHLater(
+              index: index,
+              videoItem: videoItem,
+              ctr: _laterController,
+              onViewLater: (cid) => openVideo(
+                bvid: videoItem.bvid,
+                cid: cid,
+                cover: videoItem.pic,
+                title: videoItem.title,
+                dimension: videoItem.dimension,
+                extraArguments: _laterController.baseCtr.isPlayAll.value
+                    ? {
+                        'oid': videoItem.aid,
+                        'sourceType': SourceType.watchLater,
+                        'count': _laterController
+                            .baseCtr
+                            .counts[LaterViewType.all.index],
+                        'favTitle': '稍后再看',
+                        'mediaId': _laterController.mid,
+                        'desc': _laterController.asc.value,
+                        'isContinuePlaying': index != 0,
+                      }
+                    : const {'viewLater': true},
+              ),
+            );
+          },
+          itemCount: response.length,
+        ),
+      );
 
   @override
   bool get wantKeepAlive => true;

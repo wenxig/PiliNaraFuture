@@ -1,25 +1,26 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
-import 'dart:convert';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/disabled_icon.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/common/widgets/search_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
-import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/view_insets.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/data/history.dart';
+import 'package:pilinarafuture/features/search/presentation/suggestions.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/pages/search/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/hot_keyword.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
-import 'package:pilinarafuture/utils/em.dart' show Em;
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key, this.text, this.hintText});
@@ -29,9 +30,8 @@ class SearchPage extends StatefulWidget {
   State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends State<SearchPage> {
-  final _tag = Utils.generateRandomString(6);
-  late final SSearchController _searchController;
+class _SearchPageState extends State<SearchPage> with ModelOwner {
+  late final SearchInputModel _searchController;
   late ThemeData theme;
   late bool isPortrait;
   late EdgeInsets padding;
@@ -39,9 +39,13 @@ class _SearchPageState extends State<SearchPage> {
   @override
   void initState() {
     super.initState();
-    _searchController = Get.put(
-      SSearchController(_tag, widget.text, widget.hintText),
-      tag: _tag,
+    _searchController = own(
+      SearchInputModel(
+        widget.text,
+        widget.hintText,
+        routeLink: (text) => nav.links.routeUrl(text, selfHandle: true),
+        showResults: (text, origin) => nav.results(text, origin: origin),
+      ),
     );
   }
 
@@ -101,19 +105,24 @@ class _SearchPageState extends State<SearchPage> {
       ),
     ),
     actions: [
-      Obx(
-        () => _searchController.showUidBtn.value
-            ? IconButton(
-                tooltip: tr('pages.search.view.tooltip_90335419'),
-                icon: const Icon(Icons.person_outline, size: 22),
-                onPressed: () => nav.space(_searchController.controller.text),
-              )
-            : const SizedBox.shrink(),
+      MotionSize(
+        alignment: Alignment.centerRight,
+        child: SignalBuilder(
+          builder: (_) => _searchController.showUidBtn.value
+              ? IconButton(
+                  tooltip: tr('pages.search.view.tooltip_90335419'),
+                  icon: const Icon(Icons.person_outline, size: 22),
+                  onPressed: () => nav.space(_searchController.controller.text),
+                )
+              : const SizedBox.shrink(),
+        ),
       ),
       IconButton(
         tooltip: tr('pages.search.view.tooltip_1ef3de06'),
         icon: const Icon(Icons.clear, size: 22),
-        onPressed: _searchController.onClear,
+        onPressed: () {
+          if (!_searchController.clearInput()) dismissRoute(context);
+        },
       ),
       IconButton(
         tooltip: tr('pages.search.view.tooltip_44ce7ae9'),
@@ -141,45 +150,12 @@ class _SearchPageState extends State<SearchPage> {
     ),
   );
 
-  Widget _buildSearchSuggest() {
-    return Obx(() {
-      final list = _searchController.searchSuggestList;
-      return list.isNotEmpty &&
-              list.first.term != null &&
-              _searchController.controller.text != ''
-          ? SliverList.list(
-              children: list
-                  .map(
-                    (item) => InkWell(
-                      borderRadius: const .all(.circular(4)),
-                      onTap: () => _searchController.onClickKeyword(item.term!),
-                      child: Padding(
-                        padding: const .only(left: 20, top: 9, bottom: 9),
-                        child: Text.rich(
-                          TextSpan(
-                            children: Em.regTitle(item.textRich)
-                                .map(
-                                  (e) => TextSpan(
-                                    text: e.text,
-                                    style: e.isEm
-                                        ? TextStyle(
-                                            fontWeight: .bold,
-                                            color: theme.colorScheme.primary,
-                                          )
-                                        : null,
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            )
-          : const SliverToBoxAdapter();
-    });
-  }
+  Widget _buildSearchSuggest() => SignalBuilder(
+    builder: (_) => SearchSuggestions(
+      items: _searchController.suggestions.value,
+      onChoose: _searchController.onClickKeyword,
+    ),
+  );
 
   Widget _buildHotSearch({bool isTrending = true}) {
     final text = Text(
@@ -226,7 +202,8 @@ class _SearchPageState extends State<SearchPage> {
                                   .symmetric(horizontal: 10),
                                 ),
                               ),
-                              onPressed: () => nav.open(RouteId.searchTrending),
+                              onPressed: () =>
+                                  nav.open<void>(RouteId.searchTrending),
                               child: Row(
                                 children: [
                                   Text(
@@ -274,13 +251,11 @@ class _SearchPageState extends State<SearchPage> {
               ),
             ),
           ),
-          Obx(
-            () => _buildHotKey(
-              isTrending
-                  ? _searchController.trendingState.value
-                  : _searchController.recommendData.value,
-              isTrending,
-            ),
+          LoadView.sliver(
+            source: isTrending
+                ? _searchController.trendingState
+                : _searchController.recommendData,
+            builder: (_, state) => _buildHotKey(state, isTrending),
           ),
         ],
       ),
@@ -289,117 +264,125 @@ class _SearchPageState extends State<SearchPage> {
 
   late final mainAxisExtent = 16 + MediaQuery.textScalerOf(context).scale(14);
   Widget get _buildHistory {
-    return Obx(() {
-      final list = _searchController.historyList;
-      if (list.isEmpty) {
-        return const SliverToBoxAdapter();
-      }
-      final secondary = theme.colorScheme.secondary;
-      return SliverPadding(
-        padding: .fromLTRB(
-          10,
-          !isPortrait
-              ? 25
-              : _searchController.enableTrending
-              ? 0
-              : 6,
-          6,
-          25,
-        ),
-        sliver: SliverMainAxisGroup(
-          slivers: [
-            SliverPadding(
-              padding: const .fromLTRB(6, 0, 6, 6),
-              sliver: SliverToBoxAdapter(
-                child: Row(
-                  children: [
-                    Text(
-                      tr('pages.search.view.text_f244a284'),
-                      strutStyle: const StrutStyle(leading: 0, height: 1),
-                      style: theme.textTheme.titleMedium!.copyWith(
-                        height: 1,
-                        fontWeight: .bold,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    _recordBtn,
-                    _exportBtn,
-                    const Spacer(),
-                    TextButton.icon(
-                      style: const ButtonStyle(
-                        visualDensity: .compact,
-                        tapTargetSize: .shrinkWrap,
-                        padding: WidgetStatePropertyAll(
-                          .symmetric(horizontal: 10),
+    return StreamBuilder<List<String>>(
+      stream: searchHistory.changes,
+      initialData: searchHistory.words,
+      builder: (context, snapshot) {
+        final list = snapshot.requireData;
+        if (list.isEmpty) {
+          return const SliverToBoxAdapter();
+        }
+        final secondary = theme.colorScheme.secondary;
+        return SliverPadding(
+          padding: .fromLTRB(
+            10,
+            !isPortrait
+                ? 25
+                : _searchController.enableTrending
+                ? 0
+                : 6,
+            6,
+            25,
+          ),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: const .fromLTRB(6, 0, 6, 6),
+                sliver: SliverToBoxAdapter(
+                  child: Row(
+                    children: [
+                      Text(
+                        tr('pages.search.view.text_f244a284'),
+                        strutStyle: const StrutStyle(leading: 0, height: 1),
+                        style: theme.textTheme.titleMedium!.copyWith(
+                          height: 1,
+                          fontWeight: .bold,
                         ),
                       ),
-                      onPressed: _searchController.onClearHistory,
-                      icon: Icon(
-                        Icons.clear_all_outlined,
-                        size: 18,
-                        color: secondary,
+                      const SizedBox(width: 12),
+                      _recordBtn,
+                      _exportBtn,
+                      const Spacer(),
+                      TextButton.icon(
+                        style: const ButtonStyle(
+                          visualDensity: .compact,
+                          tapTargetSize: .shrinkWrap,
+                          padding: WidgetStatePropertyAll(
+                            .symmetric(horizontal: 10),
+                          ),
+                        ),
+                        onPressed: () => showConfirmDialog(
+                          context: context,
+                          title: Text(
+                            tr('pages.search.controller.text_ecf53e95'),
+                          ),
+                          onConfirm: searchHistory.clear,
+                        ),
+                        icon: Icon(
+                          Icons.clear_all_outlined,
+                          size: 18,
+                          color: secondary,
+                        ),
+                        label: Text(
+                          tr('pages.search.view.text_1ef3de06'),
+                          style: TextStyle(height: 1, color: secondary),
+                        ),
                       ),
-                      label: Text(
-                        tr('pages.search.view.text_1ef3de06'),
-                        style: TextStyle(height: 1, color: secondary),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            SliverFixedWrap(
-              mainAxisExtent: mainAxisExtent,
-              spacing: 8,
-              runSpacing: 8,
-              delegate: SliverChildBuilderDelegate(
-                addAutomaticKeepAlives: false,
-                addRepaintBoundaries: false,
-                childCount: list.length,
-                (context, index) => SearchText(
-                  text: list[index],
-                  onTap: _searchController.onClickKeyword,
-                  onLongPress: _searchController.onLongSelect,
-                  height: 1,
-                  maxLines: 1,
-                  fontSize: 14,
-                  overflow: .ellipsis,
-                  padding: const .fromLTRB(11, 8, 11, 0),
+              SliverFixedWrap(
+                mainAxisExtent: mainAxisExtent,
+                spacing: 8,
+                runSpacing: 8,
+                delegate: SliverChildBuilderDelegate(
+                  addAutomaticKeepAlives: false,
+                  addRepaintBoundaries: false,
+                  childCount: list.length,
+                  (context, index) => SearchText(
+                    text: list[index],
+                    onTap: _searchController.onClickKeyword,
+                    onLongPress: _searchController.onLongSelect,
+                    height: 1,
+                    maxLines: 1,
+                    fontSize: 14,
+                    overflow: .ellipsis,
+                    padding: const .fromLTRB(11, 8, 11, 0),
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-      );
-    });
-  }
-
-  Widget get _recordBtn => Obx(() {
-    bool enable = _searchController.recordSearchHistory.value;
-    return IconButton(
-      iconSize: 22,
-      tooltip: enable
-          ? tr('pages.search.view.tooltip_b147ddb1')
-          : tr('pages.search.view.tooltip_6b1b8543'),
-      icon: DisabledIcon(
-        disable: !enable,
-        child: Icon(
-          Icons.history,
-          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
-        ),
-      ),
-      style: const ButtonStyle(
-        visualDensity: .comfortable,
-        tapTargetSize: .shrinkWrap,
-        padding: WidgetStatePropertyAll(.zero),
-      ),
-      onPressed: () {
-        enable = !enable;
-        _searchController.recordSearchHistory.value = enable;
-        prefs.write(K.recordSearchHistory.to(enable));
+            ],
+          ),
+        );
       },
     );
-  });
+  }
+
+  Widget get _recordBtn => SignalBuilder(
+    builder: (_) {
+      final enable = _searchController.recordSearchHistory.value;
+      return IconButton(
+        iconSize: 22,
+        tooltip: enable
+            ? tr('pages.search.view.tooltip_b147ddb1')
+            : tr('pages.search.view.tooltip_6b1b8543'),
+        icon: DisabledIcon(
+          disable: !enable,
+          child: Icon(
+            Icons.history,
+            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+          ),
+        ),
+        style: const ButtonStyle(
+          visualDensity: .comfortable,
+          tapTargetSize: .shrinkWrap,
+          padding: WidgetStatePropertyAll(.zero),
+        ),
+        onPressed: _searchController.toggleHistory,
+      );
+    },
+  );
 
   Widget get _exportBtn => IconButton(
     iconSize: 22,
@@ -413,16 +396,12 @@ class _SearchPageState extends State<SearchPage> {
       tapTargetSize: .shrinkWrap,
       padding: WidgetStatePropertyAll(.zero),
     ),
-    onPressed: () => showImportExportDialog<List>(
+    onPressed: () => showImportExportDialog<List<Object?>>(
       context,
       title: tr('pages.search.view.title_5467922d'),
       localFileName: () => 'search',
-      onExport: () => jsonEncode(_searchController.historyList),
-      onImport: (json) {
-        final list = List<String>.from(json);
-        _searchController.historyList.value = list;
-        GStorage.historyWord.put('cacheList', list);
-      },
+      onExport: searchHistory.exportList,
+      onImport: searchHistory.restore,
     ),
   );
 
@@ -436,7 +415,7 @@ class _SearchPageState extends State<SearchPage> {
           hotSearchList: response.list!,
           onClick: _searchController.onClickKeyword,
         ),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         safeArea: false,
         errMsg: errMsg,
         onReload: isTrending

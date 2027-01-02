@@ -1,305 +1,71 @@
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:collection/collection.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart' hide showBottomSheet;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'dart:async' show StreamSubscription, Timer;
-import 'dart:convert' show jsonDecode, utf8;
-import 'dart:io' show File;
-import 'dart:typed_data' show Uint8List;
-
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/marquee.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
-import 'package:pilinarafuture/http/danmaku.dart';
-import 'package:pilinarafuture/http/danmaku_block.dart';
-import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/menu/option_tile.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/subtitles.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/list.dart';
+import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/author_speed.dart';
+import 'package:pilinarafuture/features/player/presentation/cdn_select_dialog.dart';
+import 'package:pilinarafuture/features/player/presentation/header_status.dart';
+import 'package:pilinarafuture/features/player/presentation/player_info.dart';
+import 'package:pilinarafuture/features/player/presentation/settings_actions.dart';
+import 'package:pilinarafuture/features/player/presentation/settings_sheet.dart';
+import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
+import 'package:pilinarafuture/features/player/presentation/volume_setting.dart';
+import 'package:pilinarafuture/features/subtitles/presentation/appearance_sheet.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
-import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
+import 'package:pilinarafuture/models/common/video/play_repeat.dart';
 import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
-import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
-import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
-import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
-    show showPlayerVolumeDialog;
-import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/local/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
-import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
+import 'package:pilinarafuture/pages/video/download_panel/open.dart';
+import 'package:pilinarafuture/pages/video/introduction/controller.dart';
+import 'package:pilinarafuture/pages/video/widgets/video_buttons.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/platform/ios_pip.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/sleep_timer.dart';
+import 'package:pilinarafuture/playback/source.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart'
-    show shutdownTimerService, ShutdownPanel;
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/settings/cdn.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/speeds.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/ios/pip_helper.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
-import 'package:pilinarafuture/utils/subtitle_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
-import 'package:battery_plus/battery_plus.dart';
-import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:collection/collection.dart';
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:intl/intl.dart' show DateFormat;
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart' hide showBottomSheet;
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
-    show NativePlayer;
-
-class _BatteryInfo {
-  const _BatteryInfo({required this.level, required this.state});
-
-  final int level;
-  final BatteryState state;
-
-  IconData? get icon => switch (state) {
-    BatteryState.charging => Icons.battery_charging_full,
-    BatteryState.connectedNotCharging => Icons.power,
-    BatteryState.full => Icons.battery_full,
-    _ => null,
-  };
-}
-
-mixin TimeBatteryMixin<T extends StatefulWidget> on State<T> {
-  PlPlayerController get plPlayerController;
-  late final titleKey = GlobalKey();
-  ContextSingleTicker? provider;
-  ContextSingleTicker get effectiveProvider => provider ??= ContextSingleTicker(
-    context,
-    autoStart: () =>
-        plPlayerController.showControls.value &&
-        !plPlayerController.controlsLock.value,
-  );
-
-  bool get isPortrait;
-  bool get isFullScreen;
-  bool get horizontalScreen;
-
-  Timer? _clock;
-  StreamSubscription? _layoutSubscription;
-  StreamSubscription? _fullscreenSubscription;
-  RxString now = ''.obs;
-
-  static final _format = DateFormat('HH:mm');
-
-  @override
-  void initState() {
-    super.initState();
-    _layoutSubscription = plPlayerController.fullscreenLayout.listen((_) {
-      if (mounted) {
-        setState(() {});
-        _refreshLayout();
-      }
-    });
-    _fullscreenSubscription = plPlayerController.isFullScreen.listen((_) {
-      if (mounted) _refreshLayout();
-    });
-  }
-
-  @override
-  void didUpdateWidget(covariant T oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _refreshLayout();
-  }
-
-  void onFullscreenLayoutChanged() {}
-
-  void _refreshLayout() {
-    showCurrTimeIfNeeded(isFullScreen);
-    if (plPlayerController.showControls.value &&
-        !plPlayerController.controlsLock.value) {
-      if (_showClock) {
-        startClock();
-      } else {
-        stopClock();
-      }
-      updateBatteryInfoIfNeeded();
-    }
-    onFullscreenLayoutChanged();
-  }
-
-  @override
-  void dispose() {
-    _layoutSubscription?.cancel();
-    _fullscreenSubscription?.cancel();
-    stopBatteryInfoListener();
-    stopClock();
-    super.dispose();
-  }
-
-  void startClock() {
-    if (!_showClock) return;
-    if (_clock == null) {
-      now.value = _format.format(DateTime.now());
-      _clock ??= Timer.periodic(const Duration(seconds: 1), (Timer t) {
-        if (!mounted) {
-          stopClock();
-          return;
-        }
-        now.value = _format.format(DateTime.now());
-      });
-    }
-  }
-
-  void stopClock() {
-    _clock?.cancel();
-    _clock = null;
-  }
-
-  bool _showCurrTime = false;
-  bool get _showClock =>
-      _showCurrTime &&
-      (!plPlayerController.usesFullscreenLayout ||
-          plPlayerController.fullscreenLayout.value.shows(
-            PlayerLayoutControl.clock,
-          ));
-  void showCurrTimeIfNeeded(bool isFullScreen) {
-    _showCurrTime = !isPortrait && (isFullScreen || !horizontalScreen);
-    if (!_showCurrTime) {
-      stopClock();
-      stopBatteryInfoListener();
-    }
-  }
-
-  late final _battery = Battery();
-  late final Rxn<_BatteryInfo> _batteryInfo = Rxn<_BatteryInfo>();
-  StreamSubscription<BatteryState>? _batterySubscription;
-  bool get _showBatteryLevel => plPlayerController.usesFullscreenLayout
-      ? plPlayerController.fullscreenLayout.value.shows(
-          PlayerLayoutControl.battery,
-        )
-      : Pref.showBatteryLevel;
-
-  Future<void> _updateBatteryInfo([BatteryState? state]) async {
-    try {
-      final batteryState = state ?? await _battery.batteryState;
-      final batteryLevel = await _battery.batteryLevel;
-      if (mounted && _showCurrTime && _showBatteryLevel) {
-        _batteryInfo.value = _BatteryInfo(
-          level: batteryLevel,
-          state: batteryState,
-        );
-      }
-    } catch (_) {}
-  }
-
-  bool _startBatteryInfoListenerIfNeeded() {
-    if (!_showCurrTime || !_showBatteryLevel) {
-      stopBatteryInfoListener();
-      return false;
-    }
-    if (_batterySubscription != null) return false;
-    _batterySubscription = _battery.onBatteryStateChanged.listen((state) {
-      if (mounted) {
-        _updateBatteryInfo(state);
-      }
-    }, onError: (_) {});
-    _updateBatteryInfo();
-    return true;
-  }
-
-  void stopBatteryInfoListener() {
-    _batterySubscription?.cancel();
-    _batterySubscription = null;
-  }
-
-  void updateBatteryInfoIfNeeded() {
-    if (!_showCurrTime || !_showBatteryLevel) {
-      stopBatteryInfoListener();
-      return;
-    }
-    if (_startBatteryInfoListenerIfNeeded()) return;
-    if (_batteryInfo.value == null) {
-      _updateBatteryInfo();
-      return;
-    }
-    EasyThrottle.throttle(
-      'updateBatteryInfo$hashCode',
-      const Duration(seconds: 30),
-      _updateBatteryInfo,
-    );
-  }
-
-  Widget _batteryStatusIcon(_BatteryInfo batteryInfo) {
-    final icon = batteryInfo.icon;
-    if (icon == null) {
-      return const SizedBox.shrink();
-    }
-    return Padding(
-      padding: const EdgeInsets.only(right: 3),
-      child: Icon(icon, color: Colors.white, size: 13),
-    );
-  }
-
-  List<Widget>? get timeBatteryWidgets {
-    if (_showCurrTime) {
-      return [
-        if (_showBatteryLevel) ...[
-          Obx(() {
-            final batteryInfo = _batteryInfo.value;
-            if (batteryInfo == null) {
-              return const SizedBox.shrink();
-            }
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _batteryStatusIcon(batteryInfo),
-                Text(
-                  '${batteryInfo.level}%',
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
-                ),
-              ],
-            );
-          }),
-          if (_showClock) const SizedBox(width: 10),
-        ],
-        if (_showClock)
-          Obx(
-            () => Text(
-              now.value,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
-            ),
-          ),
-      ];
-    }
-    return null;
-  }
-}
 
 class HeaderControl extends StatefulWidget {
   const HeaderControl({
     required this.isPortrait,
     required this.controller,
-    required this.videoDetailCtr,
-    required this.heroTag,
+    required this.intro,
     this.canAdjustPageRatio,
     this.onAdjustPageRatio,
     super.key,
@@ -307,163 +73,24 @@ class HeaderControl extends StatefulWidget {
 
   final bool isPortrait;
   final PlPlayerController controller;
-  final VideoDetailController videoDetailCtr;
-  final String heroTag;
+  final CommonIntroController intro;
   final bool Function()? canAdjustPageRatio;
   final VoidCallback? onAdjustPageRatio;
 
   @override
   State<HeaderControl> createState() => HeaderControlState();
-
-  static Future<bool> likeDanmaku(VideoDanmaku extra, int cid) async {
-    if (!Accounts.main.isLogin) {
-      SmartDialog.showToast(
-        tr('pages.video.widgets.header_control.showtoast_48144f96'),
-      );
-      return false;
-    }
-    final isLike = !extra.isLike;
-    final res = await DanmakuHttp.danmakuLike(
-      isLike: isLike,
-      cid: cid,
-      id: extra.id,
-    );
-    if (res.isSuccess) {
-      final delta = isLike == extra.isLike ? 0 : (isLike ? 1 : -1);
-      extra.setLike(isLike, extra.like + delta);
-      SmartDialog.showToast(
-        isLike ? tr('action.liked') : tr('action.unliked'),
-      );
-      return true;
-    } else {
-      res.toast();
-      if (res case Error(:final code)) {
-        if (code == 65006) {
-          extra.setLike(true, extra.like);
-          return true;
-        }
-        if (code == 65004) {
-          extra.setLike(false, extra.like);
-          return true;
-        }
-      }
-      return false;
-    }
-  }
-
-  static Future<bool> deleteDanmaku(int id, int cid) async {
-    final res = await DanmakuHttp.danmakuRecall(cid: cid, id: id);
-    if (res.isSuccess) {
-      SmartDialog.showToast(
-        tr('pages.video.widgets.header_control.showtoast_5223f91b'),
-      );
-      return true;
-    } else {
-      res.toast();
-      return false;
-    }
-  }
-
-  static Future<void> reportDanmaku(
-    BuildContext context, {
-    required VideoDanmaku extra,
-    required PlPlayerController ctr,
-  }) {
-    if (Accounts.main.isLogin) {
-      return autoWrapReportDialog(
-        context,
-        mid: () => int.parse(extra.mid),
-        ReportOptions.danmakuReport,
-        withContent: ReportOptions.danmakuReportCheck,
-        contentRequired: ReportOptions.danmakuReportCheck,
-        (reasonType, reasonDesc, banUid) {
-          if (banUid) {
-            final filter = ctr.filters;
-            if (filter.addUid(extra.mid)) {
-              prefs.write(K.danmakuFilterRules.to(filter));
-            }
-            DanmakuFilterHttp.danmakuFilterAdd(filter: extra.mid, type: 2);
-          }
-          return DanmakuHttp.danmakuReport(
-            reason: reasonType,
-            cid: ctr.cid!,
-            id: extra.id,
-            content: reasonDesc,
-          );
-        },
-      );
-    } else {
-      return SmartDialog.showToast(
-        tr('pages.video.widgets.header_control.showtoast_48144f96'),
-      );
-    }
-  }
-
-  static Future<void> reportLiveDanmaku(
-    BuildContext context, {
-    required int roomId,
-    required String msg,
-    required LiveDanmaku extra,
-  }) {
-    if (Accounts.main.isLogin) {
-      return autoWrapReportDialog(
-        context,
-        ReportOptions.liveDanmakuReport,
-        withContent: ReportOptions.liveDanmakuReportCheck,
-        contentRequired: ReportOptions.liveDanmakuReportCheck,
-        (reasonType, reasonDesc, banUid) {
-          // if (banUid) {
-          //   final filter = ctr.filters;
-          //   if (filter.addUid(extra.mid)) {
-          //     GStorage.localCache.put(
-          //       LocalCacheKey.danmakuFilterRules,
-          //       filter,
-          //     );
-          //   }
-          //   DanmakuFilterHttp.danmakuFilterAdd(
-          //     filter: extra.mid,
-          //     type: 2,
-          //   );
-          // }
-          return LiveHttp.liveDmReport(
-            roomId: roomId,
-            mid: extra.mid,
-            msg: msg,
-            reason: ReportOptions.liveDanmakuReport['']![reasonType]!,
-            reasonId: reasonType,
-            dmType: extra.dmType,
-            idStr: extra.id,
-            ts: extra.ts,
-            sign: extra.ct,
-          );
-        },
-      );
-    } else {
-      return SmartDialog.showToast(
-        tr('pages.video.widgets.header_control.showtoast_48144f96'),
-      );
-    }
-  }
 }
 
 class HeaderControlState extends State<HeaderControl>
     with HeaderMixin, TimeBatteryMixin {
   @override
   late final PlPlayerController plPlayerController = widget.controller;
-  late final VideoDetailController videoDetailCtr = widget.videoDetailCtr;
-  late final PlayUrlModel videoInfo = videoDetailCtr.data;
+  VideoDetailController get videoDetailCtr => introController.videoDetailCtr;
+  PlayUrlModel get videoInfo => videoDetailCtr.data;
   static const TextStyle subTitleStyle = TextStyle(fontSize: 12);
   static const TextStyle titleStyle = TextStyle(fontSize: 14);
 
-  String get heroTag => widget.heroTag;
-  late final UgcIntroController ugcIntroController;
-  late final PgcIntroController pgcIntroController;
-  late final LocalIntroController localIntroController;
-  late CommonIntroController introController = isFileSource
-      ? localIntroController
-      : videoDetailCtr.isUgc
-      ? ugcIntroController
-      : pgcIntroController;
+  CommonIntroController get introController => widget.intro;
 
   @override
   bool get isPortrait => widget.isPortrait;
@@ -473,13 +100,6 @@ class HeaderControlState extends State<HeaderControl>
   @override
   void initState() {
     super.initState();
-    if (isFileSource) {
-      introController = Get.find<LocalIntroController>(tag: heroTag);
-    } else if (videoDetailCtr.isUgc) {
-      introController = Get.find<UgcIntroController>(tag: heroTag);
-    } else {
-      introController = Get.find<PgcIntroController>(tag: heroTag);
-    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) onFullscreenLayoutChanged();
     });
@@ -487,7 +107,7 @@ class HeaderControlState extends State<HeaderControl>
 
   @override
   void onFullscreenLayoutChanged() {
-    if (introController.isClosed || videoDetailCtr.isClosed) return;
+    if (introController.disposed || videoDetailCtr.disposed) return;
     final layout = plPlayerController.usesFullscreenLayout
         ? plPlayerController.fullscreenLayout.value
         : null;
@@ -501,7 +121,7 @@ class HeaderControlState extends State<HeaderControl>
 
   @override
   void dispose() {
-    if (!introController.isClosed) {
+    if (!introController.disposed) {
       introController.setFullscreenOnlineTotal(false);
     }
     super.dispose();
@@ -516,6 +136,7 @@ class HeaderControlState extends State<HeaderControl>
     final player = controller.videoPlayerController;
     final source = controller.dataSource;
     final resume = controller.playerStatus.isPlaying;
+    controller.keyHold.cancel();
     controller.editingFullscreenLayout = true;
     try {
       if (resume) await controller.pause();
@@ -523,7 +144,9 @@ class HeaderControlState extends State<HeaderControl>
       await showGeneralDialog<void>(
         context: context,
         requestFocus: true,
-        transitionDuration: const Duration(milliseconds: 150),
+        transitionDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMotion.title,
         pageBuilder: (context, animation, secondaryAnimation) =>
             FullscreenLayoutEditor(
               initial: controller.fullscreenLayout.value,
@@ -542,7 +165,7 @@ class HeaderControlState extends State<HeaderControl>
     } finally {
       final sameSession =
           mounted &&
-          !videoDetailCtr.isClosed &&
+          !videoDetailCtr.disposed &&
           identical(player, controller.videoPlayerController) &&
           identical(source, controller.dataSource);
       final isResumed =
@@ -602,23 +225,23 @@ class HeaderControlState extends State<HeaderControl>
                         iconData: Icons.rotate_right,
                       ),
                     ],
-                    Obx(
-                      () => ActionRowLineItem(
+                    SignalBuilder(
+                      builder: (_) => ActionRowLineItem(
                         text: tr(
                           'pages.video.widgets.header_control.text_7e83e944',
                         ),
                         iconData: Icons.flip,
-                        onTap: plPlayerController.flipX.toggle,
+                        onTap: plPlayerController.flipX.invert,
                         selectStatus: plPlayerController.flipX.value,
                       ),
                     ),
-                    Obx(
-                      () => ActionRowLineItem(
+                    SignalBuilder(
+                      builder: (_) => ActionRowLineItem(
                         text: tr(
                           'pages.video.widgets.header_control.text_6be1a125',
                         ),
                         iconData: CustomIcons.flip_rotate_90,
-                        onTap: plPlayerController.flipY.toggle,
+                        onTap: plPlayerController.flipY.invert,
                         selectStatus: plPlayerController.flipY.value,
                       ),
                     ),
@@ -627,38 +250,26 @@ class HeaderControlState extends State<HeaderControl>
                                 .isMp4) ||
                         (!isFileSource &&
                             videoDetailCtr.audioUrl?.isNotEmpty == true))
-                      Obx(() {
-                        final onlyPlayAudio =
-                            plPlayerController.onlyPlayAudio.value;
-                        return ActionRowLineItem(
-                          iconData: Icons.headphones,
-                          onTap: () {
-                            plPlayerController.onlyPlayAudio.value =
-                                !onlyPlayAudio;
-                            plPlayerController.markManualOnlyPlayAudio(
-                              !onlyPlayAudio,
-                            );
-                            final player =
-                                plPlayerController.videoPlayerController!;
-                            if (onlyPlayAudio &&
-                                player.state.tracks.video.length <= 2) {
-                              videoDetailCtr.playerInit();
-                            } else {
-                              player.setProperty(
-                                'file-local-options/vid',
-                                onlyPlayAudio ? 'auto' : 'no',
-                              );
-                            }
-                          },
-                          text: tr(
-                            'pages.video.widgets.header_control.text_cd46a0d6',
-                          ),
-                          selectStatus: onlyPlayAudio,
-                        );
-                      }),
+                      SignalBuilder(
+                        builder: (_) {
+                          final onlyPlayAudio = plPlayerController
+                              .backgroundAudio
+                              .audioOnly
+                              .value;
+                          return ActionRowLineItem(
+                            iconData: Icons.headphones,
+                            onTap:
+                                plPlayerController.backgroundAudio.toggleManual,
+                            text: tr(
+                              'pages.video.widgets.header_control.text_cd46a0d6',
+                            ),
+                            selectStatus: onlyPlayAudio,
+                          );
+                        },
+                      ),
                     if (PlatformUtils.isMobile)
-                      Obx(
-                        () => ActionRowLineItem(
+                      SignalBuilder(
+                        builder: (_) => ActionRowLineItem(
                           iconData: Icons.play_circle_outline,
                           onTap: plPlayerController.setContinuePlayInBackground,
                           text: tr(
@@ -668,15 +279,14 @@ class HeaderControlState extends State<HeaderControl>
                               plPlayerController.continuePlayInBackground.value,
                         ),
                       ),
-                    Obx(
-                      () => ActionRowLineItem(
+                    SignalBuilder(
+                      builder: (_) => ActionRowLineItem(
                         iconData: Icons.graphic_eq,
-                        onTap: plPlayerController.toggleLoudnessBalance,
+                        onTap: plPlayerController.sound.loudness.toggle,
                         text: tr(
                           'pages.video.widgets.header_control.text_a4ed5fb3',
                         ),
-                        selectStatus:
-                            plPlayerController.enableAudioNormalization,
+                        selectStatus: plPlayerController.sound.loudness.enabled,
                       ),
                     ),
                   ],
@@ -715,7 +325,7 @@ class HeaderControlState extends State<HeaderControl>
               ListTile(
                 dense: true,
                 onTap: () {
-                  Get.back();
+                  dismissRoute(context);
                   introController.viewLater();
                 },
                 leading: const Icon(Icons.watch_later_outlined, size: 20),
@@ -728,7 +338,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    Get.back();
+                    dismissRoute(context);
                     videoDetailCtr.showNoteList(context);
                   },
                   leading: const Icon(Icons.note_alt_outlined, size: 20),
@@ -741,8 +351,8 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    Get.back();
-                    videoDetailCtr.onDownload(this.context);
+                    dismissRoute(context);
+                    openVideoDownload(this.context, introController);
                   },
                   leading: const Icon(MdiIcons.folderDownloadOutline, size: 20),
                   title: Text(
@@ -750,12 +360,12 @@ class HeaderControlState extends State<HeaderControl>
                     style: titleStyle,
                   ),
                 ),
-              if (widget.videoDetailCtr.cover.value.isNotEmpty)
+              if (videoDetailCtr.cover.value.isNotEmpty)
                 ListTile(
                   dense: true,
                   onTap: () {
-                    Get.back();
-                    ImageUtils.downloadImg([widget.videoDetailCtr.cover.value]);
+                    dismissRoute(context);
+                    ImageUtils.downloadImg([videoDetailCtr.cover.value]);
                   },
                   leading: const Icon(Icons.image_outlined, size: 20),
                   title: Text(
@@ -763,36 +373,25 @@ class HeaderControlState extends State<HeaderControl>
                     style: titleStyle,
                   ),
                 ),
-              ListTile(
-                dense: true,
-                onTap: () {
-                  Get.back();
-                  shutdownTimerService.showScheduleExitDialog(
-                    this.context,
-                    isFullScreen: isFullScreen,
-                  );
-                },
-                leading: const Icon(Icons.hourglass_top_outlined, size: 20),
-                title: Text(
-                  tr('pages.video.widgets.header_control.text_8e4a4f2e'),
-                  style: titleStyle,
-                ),
-                subtitle: shutdownTimerService.isActive
-                    ? ShutdownPanel(
-                        buildCountdownText: (text) => Text(
-                          text == null
-                              ? tr(
-                                  'pages.video.widgets.header_control.text_d79b1d0e',
-                                )
-                              : tr(
-                                  'pages.video.widgets.header_control.text_05122b0c',
-                                  [text],
-                                ),
+              SignalBuilder(
+                builder: (_) => ListTile(
+                  dense: true,
+                  onTap: () {
+                    dismissRoute(context);
+                    showPlaybackTimer(this.context);
+                  },
+                  leading: const Icon(Icons.hourglass_top_outlined, size: 20),
+                  title: Text(
+                    tr('pages.video.widgets.header_control.text_8e4a4f2e'),
+                    style: titleStyle,
+                  ),
+                  subtitle: playbackTimer.state.value.phase == SleepPhase.idle
+                      ? null
+                      : SleepCountdown(
+                          timer: playbackTimer,
+                          showRemaining: true,
                         ),
-                        builder: (context, countdown, onCountdown, setState) =>
-                            countdown,
-                      )
-                    : null,
+                ),
               ),
               // 全屏下也提供入口（点击后先退全屏再收起）；系统 PiP 中没有控制栏，
               // 排除。非全屏时仍按 canPopPage 收口，不摆出点了只会 toast 的入口
@@ -803,7 +402,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    Get.back();
+                    dismissRoute(context);
                     videoDetailCtr.onRequestInAppPip?.call();
                   },
                   leading: const Icon(
@@ -819,8 +418,9 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    Get.back();
-                    videoDetailCtr.editPlayUrl();
+                    if (dismissRoute(context)) {
+                      videoDetailCtr.editPlayUrl(this.context);
+                    }
                   },
                   leading: const Icon(Icons.link, size: 20),
                   title: Text(
@@ -831,7 +431,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    Get.back();
+                    dismissRoute(context);
                     videoDetailCtr.queryVideoUrl(fromReset: true);
                   },
                   leading: const Icon(Icons.refresh_outlined, size: 20),
@@ -845,7 +445,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    Get.back();
+                    dismissRoute(context);
                     _showAuthorSpeedDialog(owner!);
                   },
                   leading: const Icon(Icons.speed_outlined, size: 20),
@@ -854,7 +454,7 @@ class HeaderControlState extends State<HeaderControl>
                     style: titleStyle,
                   ),
                   subtitle: () {
-                    final existing = Pref.authorPlaySpeeds[owner!.mid!];
+                    final existing = prefs.authorPlaySpeeds[owner!.mid!];
                     final authorName =
                         owner.name ??
                         tr(
@@ -898,56 +498,44 @@ class HeaderControlState extends State<HeaderControl>
                 descStyle: subTitleStyle,
               ),
               if (PlatformUtils.isMobile)
-                if (plPlayerController.videoPlayerController case final player?)
+                if (plPlayerController.videoPlayerController != null)
                   Builder(
                     builder: (context) => ListTile(
                       dense: true,
                       leading: const Icon(Icons.volume_up, size: 20),
                       title: Text(
-                        tr('pages.video.widgets.header_control.text_c82f4236'),
+                        tr('volume.title'),
                       ),
-                      subtitle: Text(
-                        Pref.enableAppVolume
-                            ? tr(
-                                'pages.video.widgets.header_control.text_38a1a702',
-                              )
-                            : tr(
-                                'pages.video.widgets.header_control.text_e5295eef',
-                                [Pref.playerVolume.toStringAsFixed(0)],
-                              ),
-                      ),
+                      subtitle: const PlayerVolumeLabel(subtitle: true),
                       onTap: () => showPlayerVolumeDialog(
                         context,
-                        () => (context as Element).markNeedsBuild(),
-                        onChanged: (v) => plPlayerController.setVolumeCapped(
-                          player,
-                          v / 100,
-                          reapplyFilters:
-                              plPlayerController.applyAudioNormalization,
-                        ),
+                        onChanged: (v) =>
+                            plPlayerController.sound.setVolume(v / 100),
                       ),
                     ),
                   ),
               if (plPlayerController.videoPlayerController != null)
-                Obx(() {
-                  final summary = plPlayerController.loudnessActiveSummary;
-                  return ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.graphic_eq, size: 20),
-                    title: Text(
-                      tr('pages.video.widgets.header_control.text_5431dc7b'),
-                      style: titleStyle,
-                    ),
-                    subtitle: Text(
-                      summary.shortStatusText,
-                      style: subTitleStyle,
-                    ),
-                    onTap: () {
-                      Get.back();
-                      showLoudnessBalanceSheet();
-                    },
-                  );
-                }),
+                SignalBuilder(
+                  builder: (_) {
+                    final summary = plPlayerController.sound.summary;
+                    return ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.graphic_eq, size: 20),
+                      title: Text(
+                        tr('pages.video.widgets.header_control.text_5431dc7b'),
+                        style: titleStyle,
+                      ),
+                      subtitle: Text(
+                        summary.shortStatusText,
+                        style: subTitleStyle,
+                      ),
+                      onTap: () {
+                        dismissRoute(context);
+                        showLoudnessBalanceSheet();
+                      },
+                    );
+                  },
+                ),
               if (!isFileSource)
                 ListTile(
                   dense: true,
@@ -963,21 +551,24 @@ class HeaderControlState extends State<HeaderControl>
                     style: subTitleStyle,
                   ),
                   onTap: () async {
-                    Get.back();
-                    final result = await showDialog<CdnSelectResult>(
+                    dismissRoute(context);
+                    final current = videoDetailCtr.guardSource();
+                    final result = await showAppDialog<CdnSelectResult>(
                       context: context,
                       builder: (context) => CdnSelectDialog(
                         sample: videoInfo.dash?.video?.firstOrNull,
                       ),
                     );
                     if (result != null) {
-                      await applyCdnSelectResult(
+                      final saved = await applyCdnSelectResult(
                         result,
                         toastSuffix: tr(
                           'pages.video.widgets.header_control.toastsuffix_54225ba4',
                         ),
                       );
-                      videoDetailCtr.queryVideoUrl(fromReset: true);
+                      if (saved && mounted && current()) {
+                        videoDetailCtr.queryVideoUrl(fromReset: true);
+                      }
                     }
                   },
                 ),
@@ -985,7 +576,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    Get.back();
+                    dismissRoute(context);
                     showSetVideoQa();
                   },
                   leading: const Icon(Icons.play_circle_outline, size: 20),
@@ -1004,7 +595,7 @@ class HeaderControlState extends State<HeaderControl>
                   ListTile(
                     dense: true,
                     onTap: () {
-                      Get.back();
+                      dismissRoute(context);
                       showSetAudioQa();
                     },
                     leading: const Icon(Icons.album_outlined, size: 20),
@@ -1022,7 +613,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    Get.back();
+                    dismissRoute(context);
                     showSetDecodeFormats();
                   },
                   leading: const Icon(Icons.av_timer_outlined, size: 20),
@@ -1061,7 +652,7 @@ class HeaderControlState extends State<HeaderControl>
               ListTile(
                 dense: true,
                 onTap: () {
-                  Get.back();
+                  dismissRoute(context);
                   showDanmakuPool();
                 },
                 leading: const Icon(CustomIcons.dm_on, size: 20),
@@ -1073,7 +664,7 @@ class HeaderControlState extends State<HeaderControl>
               ListTile(
                 dense: true,
                 onTap: () {
-                  Get.back();
+                  dismissRoute(context);
                   final detail = introController.videoDetail.value;
                   final part = detail.pages?.firstWhereOrNull(
                     (p) => p.cid == plPlayerController.cid,
@@ -1100,7 +691,7 @@ class HeaderControlState extends State<HeaderControl>
               ListTile(
                 dense: true,
                 onTap: () {
-                  Get.back();
+                  dismissRoute(context);
                   showSetSubtitle();
                 },
                 leading: const Icon(Icons.subtitles_outlined, size: 20),
@@ -1112,36 +703,29 @@ class HeaderControlState extends State<HeaderControl>
               ListTile(
                 dense: true,
                 onTap: () async {
-                  Get.back();
+                  dismissRoute(context);
                   try {
+                    final current = videoDetailCtr.guardSource();
                     final result = await FilePicker.pickFile(
                       type: .custom,
-                      allowedExtensions: SubtitleUtils.exts,
+                      allowedExtensions: SubtitleCodec.extensions,
                     );
-                    if (result != null) {
-                      final file = result.xFile;
-                      final path = file.path;
-                      final name = file.name;
-                      final length = videoDetailCtr.subtitles.length;
-                      final subtitle = await videoDetailCtr.loadFileSubtitle(
-                        path: path,
-                        fileName: name,
-                      );
-                      if (subtitle == null || videoDetailCtr.isClosed) return;
-                      videoDetailCtr.subtitles.add(
-                        Subtitle(
-                          id: null,
-                          lan: '',
-                          lanDoc: name.split('.').firstOrNull ?? name,
-                        ),
-                      );
-                      await videoDetailCtr.setSubtitle(length + 1);
-                    }
+                    if (result == null || !current()) return;
+                    final file = result.xFile;
+                    final library = videoDetailCtr.subtitleLibrary;
+                    await videoDetailCtr.importSubtitle(
+                      file.name,
+                      kIsWeb
+                          ? file.readAsBytes().then(
+                              (bytes) => library.memory(bytes, file.name),
+                            )
+                          : library.local(file.path, file.name),
+                    );
                   } catch (e) {
                     SmartDialog.showToast(
                       tr(
                         'pages.video.widgets.header_control.showtoast_f7c8903a',
-                        [e],
+                        [e.runtimeType],
                       ),
                     );
                   }
@@ -1156,7 +740,7 @@ class HeaderControlState extends State<HeaderControl>
                 ListTile(
                   dense: true,
                   onTap: () {
-                    Get.back();
+                    dismissRoute(context);
                     onExportSubtitle();
                   },
                   leading: const Icon(Icons.download_outlined, size: 20),
@@ -1166,7 +750,7 @@ class HeaderControlState extends State<HeaderControl>
                   ),
                 ),
               if (plPlayerController.videoPlayerController != null &&
-                  !plPlayerController.onlyPlayAudio.value)
+                  !plPlayerController.backgroundAudio.audioOnly.value)
                 ListTile(
                   dense: true,
                   title: Text(
@@ -1175,7 +759,7 @@ class HeaderControlState extends State<HeaderControl>
                   ),
                   leading: const Icon(Icons.tune, size: 20),
                   onTap: () {
-                    Get.back();
+                    dismissRoute(context);
                     showVideoPictureParameters();
                   },
                 ),
@@ -1192,7 +776,7 @@ class HeaderControlState extends State<HeaderControl>
               ListTile(
                 dense: true,
                 onTap: () {
-                  if (!Accounts.main.isLogin) {
+                  if (!activeAccounts.main.isLogin) {
                     SmartDialog.showToast(
                       tr(
                         'pages.video.widgets.header_control.showtoast_14a2c5dc',
@@ -1200,8 +784,8 @@ class HeaderControlState extends State<HeaderControl>
                     );
                     return;
                   }
-                  Get.back();
-                  PageUtils.reportVideo(videoDetailCtr.aid);
+                  dismissRoute(context);
+                  reportVideo(videoDetailCtr.aid);
                 },
                 leading: const Icon(Icons.error_outline, size: 20),
                 title: Text(
@@ -1225,262 +809,50 @@ class HeaderControlState extends State<HeaderControl>
     final authorName =
         owner.name ??
         tr('pages.video.widgets.header_control.authorname_bc23331f');
-    final speedList = Pref.speedList;
-    if (speedList.isEmpty) {
-      SmartDialog.showToast(
-        tr('pages.video.widgets.header_control.showtoast_6b8defe2'),
-      );
-      return;
-    }
-    final existing = Pref.authorPlaySpeeds[mid];
-    var selected = existing?.speed ?? Pref.playSpeedDefault;
-    if (!speedList.contains(selected)) {
-      selected = speedList.first;
-    }
-    const removeFlag = 'removeAuthorSpeed';
-    final res = await showDialog<Object>(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(
-                tr('pages.video.widgets.header_control.text_b9c001b4'),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(authorName, style: const TextStyle(fontSize: 13)),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: speedList
-                        .map(
-                          (s) => ChoiceChip(
-                            label: Text(s.toString()),
-                            selected: selected == s,
-                            onSelected: (_) =>
-                                setDialogState(() => selected = s),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ],
-              ),
-              actions: [
-                if (existing != null)
-                  TextButton(
-                    onPressed: () => Get.back(result: removeFlag),
-                    child: Text(
-                      tr('pages.video.widgets.header_control.text_b7cccb29'),
-                    ),
-                  ),
-                TextButton(
-                  onPressed: Get.back,
-                  child: Text(
-                    tr('pages.video.widgets.header_control.text_2cd0f3be'),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => Get.back(result: selected),
-                  child: Text(
-                    tr('pages.video.widgets.header_control.text_a7ec01a6'),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+
+    final current = videoDetailCtr.guardSource();
+    final result = await showAuthorSpeed(
+      context,
+      mid: mid,
+      name: authorName,
+      title: tr('pages.video.widgets.header_control.text_b9c001b4'),
+      quick: true,
     );
-    if (res == removeFlag) {
-      Pref.removeAuthorPlaySpeed(mid);
+    if (!mounted || !current() || result == null) return;
+    final speed = result.speed;
+    if (speed == null) {
       plPlayerController.resetAuthorDefaultSpeedToGlobal(force: true);
       SmartDialog.showToast(
         tr('pages.video.widgets.header_control.showtoast_7ab0d5b4', [
           authorName,
         ]),
       );
-      return;
+    } else {
+      await plPlayerController.applyAuthorDefaultSpeed(mid, force: true);
+      if (!mounted || !current()) return;
+      SmartDialog.showToast(
+        tr('pages.video.widgets.header_control.showtoast_7b7de6f8', [
+          authorName,
+          speed,
+        ]),
+      );
     }
-    if (res is! double) {
-      return;
-    }
-    Pref.upsertAuthorPlaySpeed(
-      AuthorPlaySpeed(mid: mid, name: authorName, speed: res),
-    );
-    await plPlayerController.applyAuthorDefaultSpeed(mid, force: true);
-    SmartDialog.showToast(
-      tr('pages.video.widgets.header_control.showtoast_7b7de6f8', [
-        authorName,
-        res,
-      ]),
-    );
-  }
-
-  static void showPlayerInfo(
-    BuildContext context, {
-    required NativePlayer player,
-  }) {
-    final hwdec = player.getProperty('hwdec-current');
-    final vo = player.getProperty('current-vo');
-    final af = player.getProperty('af');
-    final volume =
-        '${(double.tryParse(player.getProperty('volume')) ?? 0).toStringAsFixed(1)}%';
-    showDialog(
-      context: context,
-      builder: (context) {
-        final state = player.state;
-        final colorScheme = ColorScheme.of(context);
-        return AlertDialog(
-          title: Text(tr('pages.video.widgets.header_control.text_e3c4de28')),
-          contentPadding: const EdgeInsets.only(top: 16),
-          content: Material(
-            type: MaterialType.transparency,
-            child: ListTileTheme(
-              contentPadding: const .symmetric(horizontal: 24),
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_d4055faf'),
-                      ),
-                      subtitle: Text(
-                        tr('pages.video.widgets.header_control.text_410196c8', [
-                          state.width,
-                          state.height,
-                        ]),
-                      ),
-                      onTap: () => Utils.copyText(
-                        'Resolution\n${state.width}x${state.height}',
-                      ),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_5ce1134e'),
-                      ),
-                      subtitle: Text(state.videoParams.toString()),
-                      onTap: () =>
-                          Utils.copyText('VideoParams\n${state.videoParams}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_034f0d22'),
-                      ),
-                      subtitle: Text(state.audioParams.toString()),
-                      onTap: () =>
-                          Utils.copyText('AudioParams\n${state.audioParams}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_d357175c'),
-                      ),
-                      subtitle: Text(state.playlist.toString()),
-                      onTap: () => Utils.copyText('Media\n${state.playlist}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_a6323d9b'),
-                      ),
-                      subtitle: Text(state.track.audio.toString()),
-                      onTap: () =>
-                          Utils.copyText('AudioTrack\n${state.track.audio}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_ff065fc4'),
-                      ),
-                      subtitle: Text(state.track.video.toString()),
-                      onTap: () =>
-                          Utils.copyText('VideoTrack\n${state.track.video}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_c549779d'),
-                      ),
-                      subtitle: Text(state.rate.toString()),
-                      onTap: () => Utils.copyText('rate\n${state.rate}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_b10fb966'),
-                      ),
-                      subtitle: Text(volume),
-                      onTap: () => Utils.copyText('Volume\n$volume'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_9b31d4ed'),
-                      ),
-                      subtitle: Text(
-                        af.isEmpty
-                            ? tr(
-                                'pages.video.widgets.header_control.text_140bedbf',
-                              )
-                            : af,
-                      ),
-                      onTap: () => Utils.copyText('AF\n$af'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_eb3b9536'),
-                      ),
-                      subtitle: Text(hwdec),
-                      onTap: () => Utils.copyText('hwdec\n$hwdec'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: Text(
-                        tr('pages.video.widgets.header_control.text_d94f25c2'),
-                      ),
-                      subtitle: Text(vo),
-                      onTap: () => Utils.copyText('VO\n$vo'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: Get.back,
-              child: Text(
-                tr('pages.video.widgets.header_control.text_fac2a67a'),
-                style: TextStyle(color: colorScheme.outline),
-              ),
-            ),
-          ],
-        );
-      },
-    );
   }
 
   /// 选择画质
   void showSetVideoQa() {
-    if (videoInfo.dash == null) {
+    final videos = videoInfo.dash?.video;
+    if (videos == null || videos.isEmpty) {
       SmartDialog.showToast(
         tr('pages.video.widgets.header_control.showtoast_fc871880'),
       );
       return;
     }
-    final VideoQuality? currentVideoQa = videoDetailCtr.currentVideoQa.value;
+    final currentVideoQa = videoDetailCtr.currentVideoQa.value;
     if (currentVideoQa == null) return;
-
-    final List<FormatItem> videoFormat = videoDetailCtr.selectableVideoFormats;
-    final availableQa = videoInfo.dash!.video!.availableVideoQualities;
+    final videoFormat = videoDetailCtr.selectableVideoFormats;
+    final availableQa = videos.availableVideoQualities;
+    final current = videoDetailCtr.guardSource();
 
     showBottomSheet((context, setState) {
       final theme = Theme.of(context);
@@ -1495,7 +867,7 @@ class HeaderControlState extends State<HeaderControl>
               SliverToBoxAdapter(
                 child: SizedBox(
                   height: 45,
-                  child: GestureDetector(
+                  child: PressTarget(
                     onTap: () => SmartDialog.showToast(
                       tr(
                         'pages.video.widgets.header_control.showtoast_5af8a156',
@@ -1532,31 +904,18 @@ class HeaderControlState extends State<HeaderControl>
                       if (isCurr) {
                         return;
                       }
-                      Get.back();
-                      final int quality = item.quality!;
-                      final newQa = VideoQuality.fromCode(quality);
-                      videoDetailCtr
-                        ..plPlayerController.cacheVideoQa = newQa.code
-                        ..currentVideoQa.value = newQa
-                        ..updatePlayer();
-
-                      SmartDialog.showToast(
-                        tr(
-                          'pages.video.widgets.header_control.showtoast_deaa621e',
-                          [newQa.desc],
-                        ),
-                      );
-
-                      // update
-                      videoDetailCtr.persistVideoQa(quality);
+                      dismissRoute(context);
+                      if (current()) {
+                        videoDetailCtr.selectVideoQuality(item.quality);
+                      }
                     },
                     // 可能包含会员解锁画质
                     enabled: availableQa.contains(item.quality),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                    title: Text(item.newDesc!),
+                    title: Text(item.newDesc ?? item.quality.toString()),
                     trailing: isCurr
                         ? Icon(Icons.done, color: theme.colorScheme.primary)
-                        : Text(item.format!, style: subTitleStyle),
+                        : Text(item.format ?? '', style: subTitleStyle),
                   );
                 },
               ),
@@ -1603,7 +962,7 @@ class HeaderControlState extends State<HeaderControl>
                       if (isCurr) {
                         return;
                       }
-                      Get.back();
+                      dismissRoute(context);
                       final int quality = item.id;
                       final newQa = AudioQuality.fromCode(quality);
                       videoDetailCtr
@@ -1694,7 +1053,7 @@ class HeaderControlState extends State<HeaderControl>
                           dense: true,
                           onTap: () {
                             if (isCurr) return;
-                            Get.back();
+                            dismissRoute(context);
                             videoDetailCtr
                               ..currentDecodeFormats = format
                               ..updatePlayer();
@@ -1724,38 +1083,8 @@ class HeaderControlState extends State<HeaderControl>
     });
   }
 
-  Future<Uint8List?> _loadSubtitleJsonBytes(Subtitle item) async {
-    if (item is LocalSubtitle) return File(item.path).readAsBytes();
-    final url = item.subtitleUrl;
-    if (url == null || url.isEmpty) return null;
-    return SubtitleUtils.getSubtitle(url);
-  }
-
-  Future<Uint8List?> _loadSubtitleVttBytes(int index, Subtitle item) async {
-    var subtitle = videoDetailCtr.vttSubtitles[index];
-    if (subtitle == null && item is LocalSubtitle) {
-      subtitle = await videoDetailCtr.loadFileSubtitle(
-        path: item.path,
-        fileName: PathUtils.subtitleExt,
-        cacheIndex: index,
-      );
-    }
-    if (subtitle == null) {
-      final url = item.subtitleUrl;
-      if (url == null || url.isEmpty) return null;
-      final res = await VideoHttp.getSubtitles(url);
-      if (res == null) return null;
-      subtitle = (isData: true, id: res);
-      videoDetailCtr.vttSubtitles[index] = subtitle;
-    }
-    if (subtitle.isData) {
-      return Uint8List.fromList(utf8.encode(subtitle.id));
-    }
-    return File(subtitle.id).readAsBytes();
-  }
-
   void onExportSubtitle() {
-    showDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) {
         SubtitleFormat format = .vtt;
@@ -1776,43 +1105,41 @@ class HeaderControlState extends State<HeaderControl>
                 tr('pages.video.widgets.header_control.text_1c9a1950'),
                 style: const TextStyle(fontSize: 14),
               ),
-              Builder(
-                builder: (context) => StaticPopupMenuButton<SubtitleFormat>(
-                  tooltip: '',
-                  initialValue: format,
-                  onSelected: (value) {
-                    format = value;
-                    (context as Element).markNeedsBuild();
-                  },
-                  itemBuilder: (_) => SubtitleFormat.values
-                      .map(
-                        (e) => PopupMenuItem(
-                          value: e,
-                          height: 35,
-                          child: Text(e.label),
-                        ),
-                      )
-                      .toList(),
-                  child: Padding(
-                    padding: const .symmetric(horizontal: 2, vertical: 5),
-                    child: Text.rich(
-                      style: .new(fontSize: 14, color: secondary),
-                      TextSpan(
-                        children: [
-                          TextSpan(text: format.label),
-                          WidgetSpan(
-                            alignment: .middle,
-                            child: Icon(
-                              size: 14,
-                              MdiIcons.unfoldMoreHorizontal,
-                              color: secondary,
+              StatefulBuilder(
+                builder: (context, update) =>
+                    StaticPopupMenuButton<SubtitleFormat>(
+                      tooltip: '',
+                      initialValue: format,
+                      onSelected: (value) => update(() => format = value),
+                      itemBuilder: (_) => SubtitleFormat.values
+                          .map(
+                            (e) => PopupMenuItem(
+                              value: e,
+                              height: 35,
+                              child: Text(e.label),
                             ),
+                          )
+                          .toList(),
+                      child: Padding(
+                        padding: const .symmetric(horizontal: 2, vertical: 5),
+                        child: Text.rich(
+                          style: .new(fontSize: 14, color: secondary),
+                          TextSpan(
+                            children: [
+                              TextSpan(text: format.label),
+                              WidgetSpan(
+                                alignment: .middle,
+                                child: Icon(
+                                  size: 14,
+                                  MdiIcons.unfoldMoreHorizontal,
+                                  color: secondary,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
               ),
             ],
           ),
@@ -1820,24 +1147,8 @@ class HeaderControlState extends State<HeaderControl>
             final item = subtitles[i];
             return DialogOption(
               onPressed: () async {
-                Get.back();
+                dismissRoute(context);
                 try {
-                  Uint8List? bytes;
-                  switch (format) {
-                    case .vtt:
-                      bytes = await _loadSubtitleVttBytes(i, item);
-                    case .srt:
-                      final jsonBytes = await _loadSubtitleJsonBytes(item);
-                      if (jsonBytes == null) return;
-                      final body =
-                          jsonDecode(utf8.decode(jsonBytes))['body'] as List;
-                      bytes = Uint8List.fromList(
-                        utf8.encode(SubtitleUtils.json2Srt(body)),
-                      );
-                    case .json:
-                      bytes = await _loadSubtitleJsonBytes(item);
-                  }
-                  if (bytes == null) return;
                   final videoDetail = introController.videoDetail.value;
                   final name =
                       '${videoDetail.title}-${videoDetail.owner?.name}(${videoDetail.owner?.mid})-${videoDetailCtr.bvid}-${videoDetailCtr.cid.value}-${item.lanDoc}.${format.name}'
@@ -1847,6 +1158,11 @@ class HeaderControlState extends State<HeaderControl>
                                 : '/',
                             '_',
                           );
+                  final bytes = await videoDetailCtr.subtitleLibrary.export(
+                    item,
+                    format,
+                  );
+                  if (bytes == null) return;
                   // Reserved characters may not be used in file names. See: https://docs.microsoft.com/en-us/windows/win32/fileio/naming-a-file#naming-conventions
                   StorageUtils.saveBytes2File(name: name, bytes: bytes);
                 } catch (e, s) {
@@ -1862,329 +1178,12 @@ class HeaderControlState extends State<HeaderControl>
     );
   }
 
-  double get subtitleFontScale => plPlayerController.subtitleFontScale;
-  double get subtitleFontScaleFS => plPlayerController.subtitleFontScaleFS;
-  int get subtitlePaddingH => plPlayerController.subtitlePaddingH;
-  int get subtitlePaddingB => plPlayerController.subtitlePaddingB;
-  double get subtitleBgOpacity => plPlayerController.subtitleBgOpacity;
-  double get subtitleStrokeWidth => plPlayerController.subtitleStrokeWidth;
-  int get subtitleFontWeight => plPlayerController.subtitleFontWeight;
-
-  /// 字幕设置
   void showSetSubtitle() {
-    // 0 = 主字幕, 1 = 副字幕。字号/字重/描边/背景独立,位置边距共用(仅主字幕页显示)
-    int segment = 0;
+    final appearance = plPlayerController.captions;
     showBottomSheet(
+      (_, _) => SubtitleAppearanceSheet(appearance: appearance),
       padding: () => isFullScreen ? const .only(bottom: 70) : .zero,
-      (context, setState) {
-        final theme = Theme.of(context);
-
-        const EdgeInsets sliderPadding = .symmetric(vertical: 16);
-
-        final sliderTheme = SliderThemeData(
-          trackHeight: 10,
-          padding: const .symmetric(horizontal: 6),
-          trackShape: const MSliderTrackShape(),
-          thumbColor: theme.colorScheme.primary,
-          activeTrackColor: theme.colorScheme.primary,
-          inactiveTrackColor: theme.colorScheme.onInverseSurface,
-          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6.0),
-        );
-
-        final isPrimary = segment == 0;
-
-        void update(VoidCallback apply) {
-          apply();
-          plPlayerController.updateSubtitleStyle();
-          setState(() {});
-        }
-
-        final fontScale = isPrimary
-            ? subtitleFontScale
-            : plPlayerController.subtitleSecondaryFontScale;
-        final fontScaleFS = isPrimary
-            ? subtitleFontScaleFS
-            : plPlayerController.subtitleSecondaryFontScaleFS;
-        final fontWeight = isPrimary
-            ? subtitleFontWeight
-            : plPlayerController.subtitleSecondaryFontWeight;
-        final strokeWidth = isPrimary
-            ? subtitleStrokeWidth
-            : plPlayerController.subtitleSecondaryStrokeWidth;
-        final bgOpacity = isPrimary
-            ? subtitleBgOpacity
-            : plPlayerController.subtitleSecondaryBgOpacity;
-
-        void updateFontScale(double val) => update(() {
-          val = val.toPrecision(2);
-          if (isPrimary) {
-            plPlayerController.subtitleFontScale = val;
-          } else {
-            plPlayerController.subtitleSecondaryFontScale = val;
-          }
-        });
-
-        void updateFontScaleFS(double val) => update(() {
-          val = val.toPrecision(2);
-          if (isPrimary) {
-            plPlayerController.subtitleFontScaleFS = val;
-          } else {
-            plPlayerController.subtitleSecondaryFontScaleFS = val;
-          }
-        });
-
-        void updateFontWeight(double val) => update(() {
-          if (isPrimary) {
-            plPlayerController.subtitleFontWeight = val.toInt();
-          } else {
-            plPlayerController.subtitleSecondaryFontWeight = val.toInt();
-          }
-        });
-
-        void updateStrokeWidth(double val) => update(() {
-          if (isPrimary) {
-            plPlayerController.subtitleStrokeWidth = val;
-          } else {
-            plPlayerController.subtitleSecondaryStrokeWidth = val;
-          }
-        });
-
-        void updateOpacity(double val) => update(() {
-          if (isPrimary) {
-            plPlayerController.subtitleBgOpacity = val.toPrecision(2);
-          } else {
-            plPlayerController.subtitleSecondaryBgOpacity = val.toPrecision(2);
-          }
-        });
-
-        void updateBottomPadding(double val) => update(() {
-          plPlayerController.subtitlePaddingB = val.round();
-        });
-
-        void updateHorizontalPadding(double val) => update(() {
-          plPlayerController.subtitlePaddingH = val.round();
-        });
-
-        void updateSecondarySpacing(double val) => update(() {
-          plPlayerController.subtitleSecondarySpacing = val;
-        });
-
-        List<Widget> sliderRow({
-          required String title,
-          required Widget reset,
-          required double min,
-          required double max,
-          int? divisions,
-          required double value,
-          String? label,
-          required ValueChanged<double> onChanged,
-        }) => [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [Text(title), reset],
-          ),
-          Padding(
-            padding: sliderPadding,
-            child: SliderTheme(
-              data: sliderTheme,
-              child: Slider(
-                min: min,
-                max: max,
-                value: value,
-                divisions: divisions,
-                label: label,
-                onChanged: onChanged,
-              ),
-            ),
-          ),
-        ];
-
-        return Padding(
-          padding: const EdgeInsets.all(12),
-          child: Material(
-            clipBehavior: Clip.hardEdge,
-            color: theme.colorScheme.surface,
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
-                  SizedBox(
-                    height: 45,
-                    child: Center(
-                      child: Text(
-                        tr('pages.video.widgets.header_control.text_70355c0f'),
-                        style: titleStyle,
-                      ),
-                    ),
-                  ),
-                  Center(
-                    child: SegmentedButton<int>(
-                      showSelectedIcon: false,
-                      style: const ButtonStyle(
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      segments: [
-                        ButtonSegment(
-                          value: 0,
-                          label: Text(
-                            tr(
-                              'pages.video.widgets.header_control.text_ed8689fc',
-                            ),
-                          ),
-                        ),
-                        ButtonSegment(
-                          value: 1,
-                          label: Text(
-                            tr(
-                              'pages.video.widgets.header_control.text_ea3b8c9e',
-                            ),
-                          ),
-                        ),
-                      ],
-                      selected: {segment},
-                      onSelectionChanged: (val) =>
-                          setState(() => segment = val.first),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ...sliderRow(
-                    title: tr(
-                      'pages.video.widgets.header_control.title_2ea1777a',
-                      [(fontScale * 100).toStringAsFixed(1)],
-                    ),
-                    reset: isPrimary
-                        ? resetBtn(theme, '100.0%', () => updateFontScale(1.0))
-                        : resetBtn(theme, '80.0%', () => updateFontScale(0.8)),
-                    min: 0.5,
-                    max: 2.5,
-                    divisions: 200,
-                    value: fontScale,
-                    label: '${(fontScale * 100).toStringAsFixed(1)}%',
-                    onChanged: updateFontScale,
-                  ),
-                  ...sliderRow(
-                    title: tr(
-                      'pages.video.widgets.header_control.title_1cc0d46b',
-                      [(fontScaleFS * 100).toStringAsFixed(1)],
-                    ),
-                    reset: isPrimary
-                        ? resetBtn(
-                            theme,
-                            '150.0%',
-                            () => updateFontScaleFS(1.5),
-                          )
-                        : resetBtn(
-                            theme,
-                            '120.0%',
-                            () => updateFontScaleFS(1.2),
-                          ),
-                    min: 0.5,
-                    max: 2.5,
-                    divisions: 200,
-                    value: fontScaleFS,
-                    label: '${(fontScaleFS * 100).toStringAsFixed(1)}%',
-                    onChanged: updateFontScaleFS,
-                  ),
-                  ...sliderRow(
-                    title: tr(
-                      'pages.video.widgets.header_control.title_6df81751',
-                      [fontWeight + 1],
-                    ),
-                    reset: resetBtn(theme, 6, () => updateFontWeight(5)),
-                    min: 0,
-                    max: 8,
-                    divisions: 8,
-                    value: fontWeight.toDouble(),
-                    label: '${fontWeight + 1}',
-                    onChanged: updateFontWeight,
-                  ),
-                  ...sliderRow(
-                    title: tr(
-                      'pages.video.widgets.header_control.title_a46d18a9',
-                      [strokeWidth],
-                    ),
-                    reset: resetBtn(theme, 2.0, () => updateStrokeWidth(2.0)),
-                    min: 0,
-                    max: 5,
-                    divisions: 10,
-                    value: strokeWidth,
-                    label: '$strokeWidth',
-                    onChanged: updateStrokeWidth,
-                  ),
-                  if (isPrimary) ...[
-                    ...sliderRow(
-                      title: tr(
-                        'pages.video.widgets.header_control.title_7e606a88',
-                        [subtitlePaddingH],
-                      ),
-                      reset: resetBtn(
-                        theme,
-                        24,
-                        () => updateHorizontalPadding(24),
-                      ),
-                      min: 0,
-                      max: 100,
-                      divisions: 100,
-                      value: subtitlePaddingH.toDouble(),
-                      label: '$subtitlePaddingH',
-                      onChanged: updateHorizontalPadding,
-                    ),
-                    ...sliderRow(
-                      title: tr(
-                        'pages.video.widgets.header_control.title_8cf69136',
-                        [subtitlePaddingB],
-                      ),
-                      reset: resetBtn(theme, 24, () => updateBottomPadding(24)),
-                      min: 0,
-                      max: 200,
-                      divisions: 200,
-                      value: subtitlePaddingB.toDouble(),
-                      label: '$subtitlePaddingB',
-                      onChanged: updateBottomPadding,
-                    ),
-                  ] else
-                    ...sliderRow(
-                      title: tr(
-                        'pages.video.widgets.header_control.title_70181183',
-                        [
-                          plPlayerController.subtitleSecondarySpacing
-                              .toStringAsFixed(1),
-                        ],
-                      ),
-                      reset: resetBtn(
-                        theme,
-                        4.0,
-                        () => updateSecondarySpacing(4.0),
-                      ),
-                      min: 0,
-                      max: 40,
-                      divisions: 40,
-                      value: plPlayerController.subtitleSecondarySpacing,
-                      label: plPlayerController.subtitleSecondarySpacing
-                          .toStringAsFixed(1),
-                      onChanged: updateSecondarySpacing,
-                    ),
-                  ...sliderRow(
-                    title: tr(
-                      'pages.video.widgets.header_control.title_f914a322',
-                      [(bgOpacity * 100).toStringAsFixed(1)],
-                    ),
-                    reset: resetBtn(theme, '67%', () => updateOpacity(0.67)),
-                    min: 0,
-                    max: 1,
-                    divisions: 100,
-                    value: bgOpacity,
-                    onChanged: updateOpacity,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    )?.whenComplete(plPlayerController.putSubtitleSettings);
+    )?.whenComplete(appearance.save);
   }
 
   void showDanmakuPool() {
@@ -2230,11 +1229,11 @@ class HeaderControlState extends State<HeaderControl>
                 ),
                 child: CustomScrollView(
                   slivers: [
-                    ?_buildDanmakuList(ctr.staticDanmaku.nonNulls.toList()),
-                    ?_buildDanmakuList(
+                    ?danmakuList(ctr.staticDanmaku.nonNulls.toList()),
+                    ?danmakuList(
                       ctr.scrollDanmaku.expand((e) => e).toList(),
                     ),
-                    ?_buildDanmakuList(ctr.specialDanmaku.toList()),
+                    ?danmakuList(ctr.specialDanmaku.toList()),
                     const SliverToBoxAdapter(child: SizedBox(height: 12)),
                   ],
                 ),
@@ -2246,85 +1245,7 @@ class HeaderControlState extends State<HeaderControl>
     });
   }
 
-  Widget? _buildDanmakuList(List<DanmakuItem<DanmakuExtra>> list) {
-    if (list.isEmpty) return null;
-
-    return SliverList.builder(
-      itemCount: list.length,
-      itemBuilder: (context, index) {
-        final item = list[index];
-        final extra = item.content.extra! as VideoDanmaku;
-        return ListTile(
-          dense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-          onLongPress: () => Utils.copyText(item.content.text),
-          title: Text(item.content.text, style: const TextStyle(fontSize: 14)),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Builder(
-                builder: (context) => Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    iconButton(
-                      onPressed: () async {
-                        if (await HeaderControl.likeDanmaku(
-                              extra,
-                              plPlayerController.cid!,
-                            ) &&
-                            context.mounted) {
-                          (context as Element).markNeedsBuild();
-                        }
-                      },
-                      icon: extra.isLike
-                          ? const Icon(CustomIcons.player_dm_tip_like_solid)
-                          : const Icon(CustomIcons.player_dm_tip_like),
-                    ),
-                    if (extra.like > 0)
-                      Positioned(
-                        left: 24.5,
-                        top: 1.5,
-                        child: Text(
-                          extra.like.toString(),
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            letterSpacing: 0,
-                            // fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              if (item.content.selfSend)
-                iconButton(
-                  onPressed: () => HeaderControl.deleteDanmaku(
-                    extra.id,
-                    plPlayerController.cid!,
-                  ).then((_) => item.expired = true),
-                  icon: const Icon(CustomIcons.player_dm_tip_recall),
-                )
-              else
-                iconButton(
-                  onPressed: () => HeaderControl.reportDanmaku(
-                    context,
-                    extra: extra,
-                    ctr: plPlayerController,
-                  ),
-                  icon: const Icon(CustomIcons.player_dm_tip_back),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   late final isFileSource = videoDetailCtr.isFileSource;
-
-  static const btnWidth = 42.0;
-  static const btnHeight = 34.0;
-  static const btnStyle = ButtonStyle(padding: WidgetStatePropertyAll(.zero));
 
   @override
   Widget build(BuildContext context) {
@@ -2345,188 +1266,14 @@ class HeaderControlState extends State<HeaderControl>
         !isFileSource &&
         (layout?.shows(PlayerLayoutControl.dmCount) ??
             introController.isShowDmCount);
-    showCurrTimeIfNeeded(isFullScreen);
 
-    final actionWidgets = <PlayerLayoutControl, Widget>{
-      PlayerLayoutControl.like: SizedBox(
-        width: btnWidth,
-        height: btnHeight,
-        child: Obx(
-          () => ActionItem(
-            expand: false,
-            icon: const Icon(FontAwesomeIcons.thumbsUp, color: Colors.white),
-            selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
-            selectStatus: introController.hasLike.value,
-            semanticsLabel: tr(
-              'pages.video.widgets.header_control.semanticslabel_aced5d7f',
-            ),
-            animation: introController.tripleAnimation,
-            onStartTriple: () {
-              plPlayerController.tripling = true;
-              introController.onStartTriple();
-            },
-            onCancelTriple: ([bool isTapUp = false]) {
-              plPlayerController
-                ..tripling = false
-                ..hideTaskControls();
-              introController.onCancelTriple(isTapUp);
-            },
-          ),
-        ),
-      ),
-      PlayerLayoutControl.coin: SizedBox(
-        width: btnWidth,
-        height: btnHeight,
-        child: Obx(
-          () => ActionItem(
-            expand: false,
-            animation: introController.tripleAnimation,
-            icon: const Icon(FontAwesomeIcons.b, color: Colors.white),
-            selectIcon: const Icon(FontAwesomeIcons.b),
-            onTap: introController.actionCoinVideo,
-            selectStatus: introController.hasCoin,
-            semanticsLabel: tr(
-              'pages.video.widgets.header_control.semanticslabel_9e7e005e',
-            ),
-          ),
-        ),
-      ),
-      PlayerLayoutControl.favorite: SizedBox(
-        width: btnWidth,
-        height: btnHeight,
-        child: Obx(
-          () => ActionItem(
-            expand: false,
-            animation: introController.tripleAnimation,
-            icon: const Icon(FontAwesomeIcons.star, color: Colors.white),
-            selectIcon: const Icon(FontAwesomeIcons.solidStar),
-            onTap: () => introController.showFavBottomSheet(context),
-            onLongPress: () =>
-                introController.showFavBottomSheet(context, isLongPress: true),
-            selectStatus: introController.hasFav.value,
-            semanticsLabel: tr(
-              'pages.video.widgets.header_control.semanticslabel_60a53514',
-            ),
-          ),
-        ),
-      ),
-      PlayerLayoutControl.download: SizedBox(
-        width: btnWidth,
-        height: btnHeight,
-        child: ActionItem(
-          expand: false,
-          icon: const Icon(CustomIcons.download, color: Colors.white),
-          onTap: () => videoDetailCtr.onDownload(context),
-          text: tr('pages.video.widgets.header_control.text_e3ca04a9'),
-          semanticsLabel: tr(
-            'pages.video.widgets.header_control.semanticslabel_e3ca04a9',
-          ),
-        ),
-      ),
-      PlayerLayoutControl.share: SizedBox(
-        width: btnWidth,
-        height: btnHeight,
-        child: ActionItem(
-          expand: false,
-          icon: const Icon(
-            FontAwesomeIcons.shareFromSquare,
-            color: Colors.white,
-          ),
-          onTap: () => introController.actionShareVideo(context),
-          semanticsLabel: tr(
-            'pages.video.widgets.header_control.semanticslabel_7e564575',
-          ),
-        ),
-      ),
-    };
-
-    final headerWidgets = <PlayerLayoutControl, Widget>{
-      if (PlatformUtils.isDesktop && !plPlayerController.isDesktopPip)
-        PlayerLayoutControl.pin: Obx(() {
-          final isAlwaysOnTop = plPlayerController.isAlwaysOnTop.value;
-          return SizedBox(
-            width: btnWidth,
-            height: btnHeight,
-            child: IconButton(
-              style: btnStyle,
-              tooltip: isAlwaysOnTop ? tr('action.unpin') : tr('action.pin'),
-              onPressed: () =>
-                  plPlayerController.setAlwaysOnTop(!isAlwaysOnTop),
-              icon: isAlwaysOnTop
-                  ? const Icon(size: 19, Icons.push_pin, color: Colors.white)
-                  : const Icon(
-                      size: 19,
-                      Icons.push_pin_outlined,
-                      color: Colors.white,
-                    ),
-            ),
-          );
-        }),
-      if (!isFileSource &&
-          (kDebugMode || plPlayerController.enableSponsorBlock))
-        PlayerLayoutControl.sponsorSubmit: SizedBox(
-          width: btnWidth,
-          height: btnHeight,
-          child: IconButton(
-            tooltip: tr('pages.video.widgets.header_control.tooltip_c015543e'),
-            style: btnStyle,
-            onPressed: () => videoDetailCtr.onBlock(context),
-            icon: const Icon(
-              CustomIcons.shield_play_arrow,
-              size: 20,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      if (plPlayerController.enableBlock)
-        PlayerLayoutControl.sponsorInfo: Obx(
-          () => videoDetailCtr.segmentProgressList.isNotEmpty
-              ? SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
-                  child: IconButton(
-                    tooltip: tr(
-                      'pages.video.widgets.header_control.tooltip_a3c7f3f1',
-                    ),
-                    style: btnStyle,
-                    onPressed: videoDetailCtr.showSBDetail,
-                    icon: const Icon(
-                      MdiIcons.advertisements,
-                      size: 19,
-                      color: Colors.white,
-                    ),
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-      if ((PlatformUtils.isAndroid && PiliAndroidHelper.isPipAvailable) ||
-          (PlatformUtils.isIOS && IOSPipHelper.isAvailable) ||
-          (PlatformUtils.isDesktop && !isFullScreen))
-        PlayerLayoutControl.pip: SizedBox(
-          width: btnWidth,
-          height: btnHeight,
-          child: IconButton(
-            tooltip: tr('pages.video.widgets.header_control.tooltip_850875a7'),
-            style: btnStyle,
-            onPressed: () {
-              if (PlatformUtils.isDesktop) {
-                plPlayerController.toggleDesktopPip();
-              } else {
-                plPlayerController.enterPip();
-              }
-            },
-            icon: const Icon(
-              Icons.picture_in_picture_outlined,
-              size: 19,
-              color: Colors.white,
-            ),
-          ),
-        ),
-    };
-
+    final (actions: actionWidgets, header: headerWidgets) = videoButtons(
+      context,
+      introController,
+    );
     Iterable<Widget> headerControls(Iterable<PlayerLayoutControl> items) sync* {
       for (final item in items) {
-        if (layout!.shows(item)) {
+        if (layout!.showInBar(item)) {
           if (headerWidgets[item] case final child?) yield child;
         }
       }
@@ -2545,29 +1292,30 @@ class HeaderControlState extends State<HeaderControl>
             padding: isPortrait
                 ? EdgeInsets.zero
                 : const EdgeInsets.only(right: 10),
-            child: Obx(() {
-              final videoDetail = introController.videoDetail.value;
-              final String title;
-              if (isFileSource || videoDetail.videos == 1) {
-                title = videoDetail.title!;
-              } else {
-                title =
-                    videoDetail.pages
-                        ?.firstWhereOrNull(
-                          (e) => e.cid == videoDetailCtr.cid.value,
-                        )
-                        ?.part ??
-                    videoDetail.title!;
-              }
-              return MarqueeText(
-                title,
-                spacing: 30,
-                velocity: 30,
-                strutStyle: const StrutStyle(fontSize: 16, leading: 0),
-                style: const TextStyle(color: Colors.white, fontSize: 16),
-                provider: effectiveProvider,
-              );
-            }),
+            child: SignalBuilder(
+              builder: (_) {
+                final videoDetail = introController.videoDetail.value;
+                final String title;
+                if (isFileSource || videoDetail.videos == 1) {
+                  title = videoDetail.title!;
+                } else {
+                  title =
+                      videoDetail.pages
+                          ?.firstWhereOrNull(
+                            (e) => e.cid == videoDetailCtr.cid.value,
+                          )
+                          ?.part ??
+                      videoDetail.title!;
+                }
+                return MarqueeText(
+                  title,
+                  spacing: 30,
+                  velocity: 30,
+                  strutStyle: const StrutStyle(fontSize: 16, leading: 0),
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                );
+              },
+            ),
           ),
           if (showOnline || showDmCount)
             Positioned(
@@ -2575,22 +1323,30 @@ class HeaderControlState extends State<HeaderControl>
               bottom: 0,
               child: FractionalTranslation(
                 translation: const Offset(0, 1),
-                child: Obx(() {
-                  final parts = <String>[
-                    if (showOnline)
-                      tr('pages.video.widgets.header_control.parts_417370d7', [
-                        introController.total.value,
-                      ]),
-                    if (showDmCount && videoDetailCtr.dmCount.value != null)
-                      tr('pages.video.widgets.header_control.parts_7905347c', [
-                        videoDetailCtr.dmCount.value,
-                      ]),
-                  ];
-                  return Text(
-                    parts.join('  '),
-                    style: const TextStyle(color: Colors.white, fontSize: 11),
-                  );
-                }),
+                child: SignalBuilder(
+                  builder: (_) {
+                    final parts = <String>[
+                      if (showOnline)
+                        tr(
+                          'pages.video.widgets.header_control.parts_417370d7',
+                          [
+                            introController.total.value,
+                          ],
+                        ),
+                      if (showDmCount && videoDetailCtr.dmCount.value != null)
+                        tr(
+                          'pages.video.widgets.header_control.parts_7905347c',
+                          [
+                            videoDetailCtr.dmCount.value,
+                          ],
+                        ),
+                    ];
+                    return Text(
+                      parts.join('  '),
+                      style: const TextStyle(color: Colors.white, fontSize: 11),
+                    );
+                  },
+                ),
               ),
             ),
         ],
@@ -2607,32 +1363,34 @@ class HeaderControlState extends State<HeaderControl>
               mainAxisSize: .min,
               children: [
                 SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
+                  width: playerBtnWidth,
+                  height: playerBtnHeight,
                   child: IconButton(
                     tooltip: tr(
                       'pages.video.widgets.header_control.tooltip_572cf45b',
                     ),
-                    style: btnStyle,
+                    style: playerBtnStyle,
                     icon: const Icon(
                       FontAwesomeIcons.arrowLeft,
                       size: 15,
                       color: Colors.white,
                     ),
-                    onPressed: () =>
-                        plPlayerController.onPopInvokedWithResult(false, null),
+                    onPressed: () => plPlayerController.onPopInvokedWithResult(
+                      false,
+                      close: () => dismissRoute(context),
+                    ),
                   ),
                 ),
                 if (!plPlayerController.isDesktopPip &&
                     (!isFullScreen || !isPortrait))
                   SizedBox(
-                    width: btnWidth,
-                    height: btnHeight,
+                    width: playerBtnWidth,
+                    height: playerBtnHeight,
                     child: IconButton(
                       tooltip: tr(
                         'pages.video.widgets.header_control.tooltip_5ff221f0',
                       ),
-                      style: btnStyle,
+                      style: playerBtnStyle,
                       icon: const Icon(
                         FontAwesomeIcons.house,
                         size: 15,
@@ -2658,13 +1416,13 @@ class HeaderControlState extends State<HeaderControl>
                   if (!isFSOrPip) ...[
                     if (videoDetailCtr.isUgc)
                       SizedBox(
-                        width: btnWidth,
-                        height: btnHeight,
+                        width: playerBtnWidth,
+                        height: playerBtnHeight,
                         child: IconButton(
                           tooltip: tr(
                             'pages.video.widgets.header_control.tooltip_093559db',
                           ),
-                          style: btnStyle,
+                          style: playerBtnStyle,
                           onPressed: videoDetailCtr.toAudioPage,
                           icon: const Icon(
                             Icons.headphones_outlined,
@@ -2674,13 +1432,13 @@ class HeaderControlState extends State<HeaderControl>
                         ),
                       ),
                     SizedBox(
-                      width: btnWidth,
-                      height: btnHeight,
+                      width: playerBtnWidth,
+                      height: playerBtnHeight,
                       child: IconButton(
                         tooltip: tr(
                           'pages.video.widgets.header_control.tooltip_f842e7a3',
                         ),
-                        style: btnStyle,
+                        style: playerBtnStyle,
                         onPressed: videoDetailCtr.onCast,
                         icon: const Icon(
                           Icons.cast,
@@ -2696,28 +1454,30 @@ class HeaderControlState extends State<HeaderControl>
                   ?headerWidgets[PlayerLayoutControl.sponsorInfo],
                 ],
                 if (!isPortrait || isFullScreen || PlatformUtils.isDesktop) ...[
-                  Obx(() {
-                    if (!plPlayerController.showPlayerLoudnessBtn.value) {
-                      return const SizedBox.shrink();
-                    }
-                    final enabled = plPlayerController.enableAudioNormalization;
-                    return SizedBox(
-                      width: btnWidth,
-                      height: btnHeight,
-                      child: IconButton(
-                        tooltip: tr(
-                          'pages.video.widgets.header_control.tooltip_5431dc7b',
+                  SignalBuilder(
+                    builder: (_) {
+                      if (!plPlayerController.sound.loudness.showButton) {
+                        return const SizedBox.shrink();
+                      }
+                      final enabled = plPlayerController.sound.loudness.enabled;
+                      return SizedBox(
+                        width: playerBtnWidth,
+                        height: playerBtnHeight,
+                        child: IconButton(
+                          tooltip: tr(
+                            'pages.video.widgets.header_control.tooltip_5431dc7b',
+                          ),
+                          style: playerBtnStyle,
+                          onPressed: showLoudnessBalanceSheet,
+                          icon: Icon(
+                            Icons.graphic_eq,
+                            size: 19,
+                            color: enabled ? Colors.white : Colors.white54,
+                          ),
                         ),
-                        style: btnStyle,
-                        onPressed: showLoudnessBalanceSheet,
-                        icon: Icon(
-                          Icons.graphic_eq,
-                          size: 19,
-                          color: enabled ? Colors.white : Colors.white54,
-                        ),
-                      ),
-                    );
-                  }),
+                      );
+                    },
+                  ),
                 ],
                 if (layout != null)
                   ...headerControls(
@@ -2726,13 +1486,13 @@ class HeaderControlState extends State<HeaderControl>
                 else
                   ?headerWidgets[PlayerLayoutControl.pip],
                 SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
+                  width: playerBtnWidth,
+                  height: playerBtnHeight,
                   child: IconButton(
                     tooltip: tr(
                       'pages.video.widgets.header_control.tooltip_86ffbbfc',
                     ),
-                    style: btnStyle,
+                    style: playerBtnStyle,
                     onPressed: showSettingSheet,
                     icon: const Icon(
                       Icons.more_vert_outlined,
@@ -2753,7 +1513,7 @@ class HeaderControlState extends State<HeaderControl>
                 for (final item
                     in layout?.items(PlayerLayoutRegion.actions) ??
                         actionWidgets.keys)
-                  if (layout?.shows(item) ?? true) actionWidgets[item]!,
+                  if (layout?.showInBar(item) ?? true) actionWidgets[item]!,
               ],
             ),
           // 计入人数行的高度，收起顶部控制栏时避免溢出内容残留。

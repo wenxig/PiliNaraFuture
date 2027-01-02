@@ -1,6 +1,8 @@
+import 'package:pilinarafuture/utils/parse_int.dart';
+
 class SpaceArchiveSeason {
-  dynamic mtime;
+  int? mtime;
 
   SpaceArchiveSeason.fromJson(Map<String, dynamic> json)
-    : mtime = json['mtime'];
+    : mtime = safeToInt(json['mtime']);
 }

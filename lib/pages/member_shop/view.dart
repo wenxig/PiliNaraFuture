@@ -1,27 +1,28 @@
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/skeleton/space_opus.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/item.dart';
 import 'package:pilinarafuture/pages/member_shop/controller.dart';
 import 'package:pilinarafuture/pages/member_shop/widgets/item.dart';
-import 'package:pilinarafuture/utils/grid.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberShop extends StatefulWidget {
   const MemberShop({
     super.key,
-    required this.heroTag,
+
     required this.mid,
   });
 
-  final String? heroTag;
   final int mid;
 
   @override
@@ -29,22 +30,19 @@ class MemberShop extends StatefulWidget {
 }
 
 class _MemberShopState extends State<MemberShop>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, ModelOwner {
   late final MemberShopController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      MemberShopController(widget.mid),
-      tag: widget.heroTag,
-    );
+    _controller = own(MemberShopController(widget.mid));
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return refreshIndicator(
+    return AppRefresh(
       isClampingScrollPhysics: true,
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(
@@ -57,7 +55,10 @@ class _MemberShopState extends State<MemberShop>
               right: Style.safeSpace,
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+            sliver: LoadView.sliver(
+              source: _controller.loadingState,
+              builder: (_, state) => _buildBody(state),
+            ),
           ),
         ],
       ),
@@ -111,7 +112,7 @@ class _MemberShopState extends State<MemberShop>
                             clickUrl,
                           ).queryParameters['url'];
                           if (url case final url?) {
-                            nav.open(
+                            nav.open<void>(
                               RouteId.webview,
                               parameters: {'url': url},
                             );
@@ -130,7 +131,7 @@ class _MemberShopState extends State<MemberShop>
           );
         }
         return sliver;
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(
           errMsg: errMsg,
           onReload: _controller.onReload,

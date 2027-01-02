@@ -1,25 +1,27 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
-import 'package:pilinarafuture/http/user.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/motion/publish_route.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
-import 'package:material_ui/material_ui.dart';
 
 const _iconSize = 20.0;
 
-void showPgcCover({
+void showPgcCover(
+  BuildContext context, {
   required String? title,
   required String? cover,
   dynamic aid,
   String? bvid,
 }) => imageSaveDialog(
+  context,
   title: title,
   cover: cover,
   aid: aid,
@@ -28,7 +30,8 @@ void showPgcCover({
   aspectRatio: Style.aspectRatio3x4,
 );
 
-void imageSaveDialog({
+void imageSaveDialog(
+  BuildContext context, {
   required String? title,
   required String? cover,
   dynamic aid,
@@ -36,8 +39,8 @@ void imageSaveDialog({
   Orientation orientation = .landscape,
   double aspectRatio = Style.aspectRatio16x9,
 }) {
-  Get.key.currentState!.push(
-    PublishRoute(
+  Navigator.of(context).push(
+    PublishRoute<void>(
       motion: PublishMotion.scale,
       pageBuilder: (context, animation, secondaryAnimation) {
         final colorScheme = ColorScheme.of(context);
@@ -52,99 +55,102 @@ void imageSaveDialog({
         }
 
         return Center(
-          child: Container(
-            width: width,
-            margin: const .symmetric(horizontal: Style.safeSpace),
-            decoration: _ImageDecoration(
-              imageHeight: height,
-              color: colorScheme.surface,
-              borderRadius: const .all(Style.imgRadius),
-            ),
-            child: Column(
-              mainAxisSize: .min,
-              children: [
-                IgnorePointer(
-                  child: NetworkImgLayer(
-                    src: cover,
-                    quality: 100,
-                    width: width,
-                    height: height,
-                    borderRadius: const .vertical(top: Style.imgRadius),
+          child: SingleChildScrollView(
+            child: Container(
+              width: width,
+              margin: const .symmetric(horizontal: Style.safeSpace),
+              decoration: _ImageDecoration(
+                imageHeight: height,
+                color: colorScheme.surface,
+                borderRadius: const .all(Style.imgRadius),
+              ),
+              child: Column(
+                mainAxisSize: .min,
+                children: [
+                  IgnorePointer(
+                    child: NetworkImgLayer(
+                      src: cover,
+                      quality: 100,
+                      width: width,
+                      height: height,
+                      borderRadius: const .vertical(top: Style.imgRadius),
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const .fromLTRB(12, 10, 8, 10),
-                  child: Row(
-                    children: [
-                      if (title != null)
-                        Expanded(
-                          child: SelectionText(
-                            title,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: colorScheme.onSurface,
+                  Padding(
+                    padding: const .fromLTRB(12, 10, 8, 10),
+                    child: Row(
+                      children: [
+                        if (title != null)
+                          Expanded(
+                            child: SelectionText(
+                              title,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: colorScheme.onSurface,
+                              ),
                             ),
-                          ),
-                        )
-                      else
-                        const Spacer(),
-                      if (aid != null || bvid != null)
-                        iconButton(
-                          iconSize: _iconSize,
-                          tooltip: tr(
-                            'common.widgets.image.image_save.tooltip_5d2cb017',
-                          ),
-                          onPressed: () => {
-                            Get.back(),
-                            UserHttp.toViewLater(aid: aid, bvid: bvid),
-                          },
-                          icon: const Icon(Icons.watch_later_outlined),
-                        ),
-                      if (cover != null && cover.isNotEmpty) ...[
-                        if (PlatformUtils.isMobile)
+                          )
+                        else
+                          const Spacer(),
+                        if (aid != null || bvid != null)
                           iconButton(
                             iconSize: _iconSize,
                             tooltip: tr(
-                              'common.widgets.image.image_save.tooltip_7e564575',
+                              'common.widgets.image.image_save.tooltip_5d2cb017',
                             ),
                             onPressed: () {
-                              Get.back();
-                              ImageUtils.onShareImg(cover);
+                              if (dismissRoute(context)) {
+                                addToWatchLater(aid: aid, bvid: bvid);
+                              }
                             },
-                            icon: const Icon(Icons.share),
-                          )
-                        else
+                            icon: const Icon(Icons.watch_later_outlined),
+                          ),
+                        if (cover != null && cover.isNotEmpty) ...[
+                          if (PlatformUtils.isMobile)
+                            iconButton(
+                              iconSize: _iconSize,
+                              tooltip: tr(
+                                'common.widgets.image.image_save.tooltip_7e564575',
+                              ),
+                              onPressed: () {
+                                if (!dismissRoute(context)) return;
+                                ImageUtils.onShareImg(cover);
+                              },
+                              icon: const Icon(Icons.share),
+                            )
+                          else
+                            iconButton(
+                              iconSize: 18,
+                              tooltip: tr(
+                                'common.widgets.image.image_save.tooltip_8e86f9b1',
+                              ),
+                              onPressed: () {
+                                if (!dismissRoute(context)) return;
+                                Utils.copyText(cover);
+                              },
+                              icon: const Icon(Icons.copy),
+                            ),
                           iconButton(
-                            iconSize: 18,
+                            iconSize: _iconSize,
                             tooltip: tr(
-                              'common.widgets.image.image_save.tooltip_8e86f9b1',
+                              'common.widgets.image.image_save.tooltip_527deafe',
                             ),
-                            onPressed: () {
-                              Get.back();
-                              Utils.copyText(cover);
+                            onPressed: () async {
+                              bool saveStatus = await ImageUtils.downloadImg([
+                                cover,
+                              ]);
+                              if (saveStatus && context.mounted) {
+                                dismissRoute(context);
+                              }
                             },
-                            icon: const Icon(Icons.copy),
+                            icon: const Icon(Icons.download),
                           ),
-                        iconButton(
-                          iconSize: _iconSize,
-                          tooltip: tr(
-                            'common.widgets.image.image_save.tooltip_527deafe',
-                          ),
-                          onPressed: () async {
-                            bool saveStatus = await ImageUtils.downloadImg([
-                              cover,
-                            ]);
-                            if (saveStatus) {
-                              Get.back();
-                            }
-                          },
-                          icon: const Icon(Icons.download),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

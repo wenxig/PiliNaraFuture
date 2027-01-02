@@ -1,22 +1,24 @@
 // The pinned mpv fork exposes its platform-independent state and events separately.
 // ignore_for_file: implementation_imports
-import 'package:pilinarafuture/http/browser_relay.dart';
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:ui' as ui;
 
 import 'package:media_kit/src/models/playable.dart';
+import 'package:media_kit/src/models/subtitle.dart';
 import 'package:media_kit/src/models/track.dart';
 import 'package:media_kit/src/models/video_params.dart';
 import 'package:media_kit/src/player/platform_player.dart';
 import 'package:web/web.dart' as web;
 
+import 'package:pilinarafuture/http/browser_relay.dart';
+
 export 'package:media_kit/src/models/playable.dart';
 export 'package:media_kit/src/models/player_log.dart';
 export 'package:media_kit/src/models/player_state.dart';
 export 'package:media_kit/src/models/track.dart';
+export 'package:media_kit/src/models/video_params.dart' show VideoParams;
 export 'package:media_kit/src/models/subtitle.dart' show Subtitle;
 export 'package:media_kit/src/player/platform_player.dart';
 
@@ -34,6 +36,7 @@ class Player extends PlatformPlayer {
   final events = web.AbortController();
   bool disposed = false;
   bool _split = false;
+  int _revision = 0;
   final current = <Media>[];
   final _tracks = <bool, web.HTMLTrackElement>{};
 
@@ -56,30 +59,40 @@ class Player extends PlatformPlayer {
 
     on('loadeddata', frameReady);
     on('playing', () {
+      if (current.isEmpty || video.paused) return;
       frameReady();
       bufferingController.add(state.buffering = false);
       playingController.add(state.playing = true);
       if (_split && audio.paused) _startAudio();
     });
     on('waiting', () {
+      if (current.isEmpty || video.paused) return;
       bufferingController.add(state.buffering = true);
       if (_split) audio.pause();
     });
     on('pause', () {
+      if (!video.paused) return;
       audio.pause();
       playingController.add(state.playing = false);
     });
     on('ended', () {
+      if (!video.ended || current.isEmpty) return;
       audio.pause();
       completedController.add(state.completed = true);
     });
-    on('timeupdate', () {
+    void reportPosition() {
+      if (current.isEmpty || video.readyState == 0) return;
       final seconds = video.currentTime;
       positionController.add(state.position = _time(seconds));
       if (_split && (audio.currentTime - seconds).abs() > 0.3) {
         audio.currentTime = seconds;
       }
-    });
+    }
+
+    // A paused video can sit at zero indefinitely without a timeupdate.
+    // Report the browser timeline as soon as its metadata is available.
+    on('loadedmetadata', reportPosition);
+    on('timeupdate', reportPosition);
     on(
       'durationchange',
       () => durationController.add(state.duration = _time(video.duration)),
@@ -112,10 +125,11 @@ class Player extends PlatformPlayer {
       : Duration.zero;
 
   Future<void> _startAudio() async {
+    final revision = _revision;
     try {
       await audio.play().toDart;
     } catch (error) {
-      if (!disposed && _split && !video.paused) {
+      if (revision == _revision && !disposed && _split && !video.paused) {
         errorController.add(error.toString());
       }
     }
@@ -127,21 +141,32 @@ class Player extends PlatformPlayer {
       Media() => playable,
       Playlist() => playable.medias[playable.index],
     };
-    await stop();
+    if (disposed) throw StateError('Player is disposed');
+    _reset(replacing: true);
+    final revision = _revision;
     current.add(media);
     playlistController.add(state.playlist = Playlist([media]));
     final separateAudio = media.extras?['audio'];
     _split = separateAudio != null;
     if (separateAudio != null) audio.src = BrowserRelay.media(separateAudio);
-    if (_firstFrame.isCompleted) _firstFrame = Completer<void>();
     video.src = BrowserRelay.media(media.uri);
     if (media.start case final start?) await seek(start);
-    if (play) await this.play();
+    if (play && revision == _revision) await this.play();
   }
 
   @override
   Future<void> play() async {
-    await Future.wait([video.play().toDart, if (_split) audio.play().toDart]);
+    final revision = _revision;
+    try {
+      await Future.wait([
+        video.play().toDart,
+        if (_split) audio.play().toDart,
+      ], eagerError: true);
+    } catch (_) {
+      if (revision != _revision || disposed) return;
+      await pause();
+      rethrow;
+    }
   }
 
   @override
@@ -153,15 +178,39 @@ class Player extends PlatformPlayer {
   @override
   Future<void> playOrPause() => video.paused ? play() : pause();
   @override
-  Future<void> stop() async {
+  Future<void> stop() async => _reset(replacing: false);
+
+  void _reset({required bool replacing}) {
+    _revision++;
     _split = false;
-    await pause();
+    video.pause();
+    audio.pause();
+    // An internal retry keeps the user's track selection. The subtitle
+    // session explicitly restores or replaces both tracks for a new part.
+    if (!replacing) {
+      for (final track in _tracks.values) {
+        track.track.oncuechange = null;
+        track.remove();
+      }
+      _tracks.clear();
+      playlistController.add(state.playlist = const Playlist([]));
+    }
+    if (_firstFrame.isCompleted) _firstFrame = Completer<void>();
     for (final element in <web.HTMLMediaElement>[video, audio]) {
       element
         ..removeAttribute('src')
         ..load();
     }
     current.clear();
+    state
+      ..width = 0
+      ..height = 0;
+    videoParamsController.add(state.videoParams = const VideoParams());
+    sizeController.add((0, 0));
+    playingController.add(state.playing = false);
+    bufferingController.add(state.buffering = false);
+    subtitleController.add(state.subtitle = const Subtitle.raw());
+    durationController.add(state.duration = Duration.zero);
     completedController.add(state.completed = false);
     positionController.add(state.position = Duration.zero);
     bufferController.add(state.buffer = Duration.zero);
@@ -175,6 +224,7 @@ class Player extends PlatformPlayer {
 
   @override
   Future<void> setRate(double rate) async {
+    video.defaultPlaybackRate = audio.defaultPlaybackRate = rate;
     video.playbackRate = audio.playbackRate = state.rate = rate;
   }
 
@@ -220,7 +270,7 @@ class Player extends PlatformPlayer {
     element.track.mode = 'hidden';
     element.track.oncuechange = ((web.Event _) {
       final cues = element.track.activeCues;
-      if (!disposed && _tracks[secondary] == element) {
+      if (!disposed && current.isNotEmpty && _tracks[secondary] == element) {
         update(
           cues == null
               ? ''
@@ -277,11 +327,6 @@ class Player extends PlatformPlayer {
     disposed = true;
     events.abort();
     await stop();
-    for (final track in _tracks.values) {
-      track.track.oncuechange = null;
-      track.remove();
-    }
-    _tracks.clear();
     video.remove();
     await super.dispose();
   }

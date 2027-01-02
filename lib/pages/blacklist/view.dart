@@ -1,27 +1,33 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
-import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
-import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
-import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
-import 'package:pilinarafuture/models_new/blacklist/list.dart';
-import 'package:pilinarafuture/pages/blacklist/controller.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
-import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
+import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
+import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
+import 'package:pilinarafuture/common/widgets/search_text.dart';
+import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
+import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/enum_with_label.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/blacklist/list.dart';
+import 'package:pilinarafuture/pages/blacklist/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 enum _BlockType implements EnumWithLabel {
   local('blacklist.mode.local'),
@@ -43,15 +49,15 @@ class BlackListPage extends StatefulWidget {
 }
 
 class _BlackListPageState extends State<BlackListPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ModelOwner {
   late final TabController _tabController;
-  final _blackListController = Get.put(BlackListController());
+  late final _blackListController = own(BlackListController());
   late EdgeInsets padding;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
+    _tabController = AppTabController(
       length: _BlockType.values.length,
       vsync: this,
     );
@@ -98,15 +104,16 @@ class _BlackListPageState extends State<BlackListPage>
   }
 
   Widget get _online {
-    return refreshIndicator(
+    return AppRefresh(
       onRefresh: _blackListController.onRefresh,
       child: CustomScrollView(
         key: const PageStorageKey(_BlockType.online),
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           ViewSliverSafeArea(
-            sliver: Obx(
-              () => _buildBody(_blackListController.loadingState.value),
+            sliver: LoadView.sliver(
+              source: _blackListController.loadingState,
+              builder: (_, state) => _buildBody(state),
             ),
           ),
         ],
@@ -114,7 +121,7 @@ class _BlackListPageState extends State<BlackListPage>
     );
   }
 
-  void _onAddMid(String mid) {
+  Future<void> _onAddMid(String mid) async {
     if (mid.isEmpty) return;
     int intMid;
     try {
@@ -123,7 +130,8 @@ class _BlackListPageState extends State<BlackListPage>
       SmartDialog.showToast(e.toString());
       return;
     }
-    _blackListController.blackMids.add(intMid);
+    if (!await saveLocalChange(() => people.block(intMid))) return;
+    if (!mounted) return;
     SmartDialog.showToast(tr('pages.blacklist.view.showtoast_e04041df'));
     setState(() {});
   }
@@ -133,19 +141,21 @@ class _BlackListPageState extends State<BlackListPage>
     showConfirmDialog(
       context: context,
       title: Text(tr('pages.blacklist.view.text_50808ea5')),
-      content: TextField(
-        autofocus: true,
-        textInputAction: .done,
-        keyboardType: .number,
-        onChanged: (value) => text = value,
-        onSubmitted: (value) {
-          Get.back();
-          _onAddMid(value);
-        },
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        decoration: InputDecoration(
-          labelText: tr('pages.blacklist.view.labeltext_f77523a8'),
-          border: const OutlineInputBorder(),
+      content: Builder(
+        builder: (dialog) => TextField(
+          autofocus: true,
+          textInputAction: .done,
+          keyboardType: .number,
+          onChanged: (value) => text = value,
+          onSubmitted: (value) {
+            text = value;
+            finishRoute(dialog, true);
+          },
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(
+            labelText: tr('pages.blacklist.view.labeltext_f77523a8'),
+            border: const OutlineInputBorder(),
+          ),
         ),
       ),
       onConfirm: () => _onAddMid(text),
@@ -153,21 +163,21 @@ class _BlackListPageState extends State<BlackListPage>
   }
 
   void _showImportExportDialog() {
-    showImportExportDialog<List>(
+    showImportExportDialog<List<Object?>>(
       context,
       title: tr('pages.blacklist.view.title_174ec5a4'),
       localFileName: () => 'blackMids',
-      onExport: () =>
-          Utils.jsonEncoder.convert(_blackListController.blackMids.toList()),
+      onExport: () => Utils.jsonEncoder.convert(people.blocked.toList()),
       onImport: (json) {
         final mids = Set<int>.from(json);
-        _blackListController.blackMids.addAll(mids);
+        people.mergeBlocked(mids);
         setState(() {});
       },
     );
   }
 
   Widget get _local {
+    final ids = people.blocked.toList(growable: false);
     return ScaffoldLayout(
       fab: Padding(
         padding: .only(
@@ -206,9 +216,9 @@ class _BlackListPageState extends State<BlackListPage>
                 delegate: SliverChildBuilderDelegate(
                   addAutomaticKeepAlives: false,
                   addRepaintBoundaries: false,
-                  childCount: _blackListController.blackMids.length,
+                  childCount: ids.length,
                   (context, index) {
-                    final mid = _blackListController.blackMids.elementAt(index);
+                    final mid = ids[index];
                     return SearchText(
                       text: mid.toString(),
                       onTap: nav.space,
@@ -216,7 +226,7 @@ class _BlackListPageState extends State<BlackListPage>
                         context: context,
                         title: Text(tr('pages.blacklist.view.text_571deb26')),
                         onConfirm: () {
-                          _blackListController.blackMids.remove(mid);
+                          people.unblock(mid);
                           setState(() {});
                         },
                       ),
@@ -285,14 +295,11 @@ class _BlackListPageState extends State<BlackListPage>
                       onPressed: () async {
                         final removed = await _blackListController.onRemove(
                           context,
-                          index,
                           item.uname,
                           item.mid,
                         );
                         if (mounted && removed) {
-                          if (_blackListController.blackMids.remove(item.mid)) {
-                            setState(() {});
-                          }
+                          setState(() {});
                         }
                       },
                       child: Text(tr('pages.blacklist.view.text_6135d415')),
@@ -301,7 +308,7 @@ class _BlackListPageState extends State<BlackListPage>
                 },
               )
             : HttpError(onReload: _blackListController.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _blackListController.onReload,
       ),

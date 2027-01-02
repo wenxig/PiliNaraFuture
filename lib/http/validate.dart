@@ -1,15 +1,19 @@
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:dio/dio.dart';
 
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
+
 abstract final class ValidateHttp {
-  static Future<LoadingState<Map?>> gaiaVgateRegister(String vVoucher) async {
-    final res = await Request().post(
+  static Future<LoadingState<Map<String, dynamic>?>> gaiaVgateRegister(
+    String vVoucher,
+  ) async {
+    final res = await biliHttp.post(
       Api.gaiaVgateRegister,
       queryParameters: {
-        if (Accounts.main.isLogin) 'csrf': Accounts.main.csrf,
+        if (activeAccounts.main.isLogin) 'csrf': activeAccounts.main.csrf,
       },
       data: {
         'v_voucher': vVoucher,
@@ -18,23 +22,19 @@ abstract final class ValidateHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.field();
   }
 
-  static Future<LoadingState<Map?>> gaiaVgateValidate({
+  static Future<LoadingState<Map<String, dynamic>?>> gaiaVgateValidate({
     required dynamic challenge,
     required dynamic seccode,
     required dynamic token,
     required dynamic validate,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.gaiaVgateValidate,
       queryParameters: {
-        if (Accounts.main.isLogin) 'csrf': Accounts.main.csrf,
+        if (activeAccounts.main.isLogin) 'csrf': activeAccounts.main.csrf,
       },
       data: {
         'challenge': challenge,
@@ -43,10 +43,6 @@ abstract final class ValidateHttp {
         'validate': validate,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.field();
   }
 }

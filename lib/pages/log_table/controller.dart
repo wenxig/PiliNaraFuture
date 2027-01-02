@@ -1,9 +1,9 @@
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
-abstract class LogController<R, T> extends CommonListController<R, T> {
+abstract class LogController<R, T> extends ListPageModel<R, T> {
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

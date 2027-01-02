@@ -1,7 +1,20 @@
+import angular from 'conventional-changelog-angular'
 import { createReleaseNameTemplate, defineConfig } from '@pilinarafuture/releaser'
 
 import pkg from './package.json' with { type: 'json' }
 export const releaseBranches = ['main', { name: 'next', channel: 'next', prerelease: 'next' }]
+
+const { writer } = angular() as {
+  writer: { transform: (commit: { type: string }, context: unknown) => NoteEntry | undefined }
+}
+const groupOrder = ['Features', 'Bug Fixes', 'Performance Improvements', 'Code Refactoring']
+
+function transformNote(commit: { type: string }, context: unknown) {
+  if (commit.type !== 'refactor') return writer.transform(commit, context)
+  // Reuse Angular's formatting without dropping non-breaking refactors.
+  const entry = writer.transform({ ...commit, type: 'feat' }, context)
+  return entry && { ...entry, type: 'Code Refactoring' }
+}
 
 interface NoteEntry {
   scope?: string
@@ -10,7 +23,12 @@ interface NoteEntry {
   references?: { owner?: string; repository?: string; prefix: string; issue: string }[]
 }
 
-function deduplicateNotes(context: { commitGroups: { commits: NoteEntry[] }[] }) {
+function finalizeNotes(context: { commitGroups: { title: string; commits: NoteEntry[] }[] }) {
+  const rank = ({ title }: { title: string }) => {
+    const index = groupOrder.indexOf(title)
+    return index < 0 ? groupOrder.length : index
+  }
+  context.commitGroups.sort((a, b) => rank(a) - rank(b))
   for (const group of context.commitGroups) {
     const seen = new Set<string>()
     group.commits = group.commits.filter(({ scope, subject, header, references }) => {
@@ -37,7 +55,7 @@ export default defineConfig({
     ['@semantic-release/commit-analyzer', { preset: 'angular' }],
     [
       '@semantic-release/release-notes-generator',
-      { preset: 'angular', writerOpts: { finalizeContext: deduplicateNotes } },
+      { preset: 'angular', writerOpts: { transform: transformNote, finalizeContext: finalizeNotes } },
     ],
     ['@semantic-release/changelog', { changelogFile: 'CHANGELOG.md' }],
     [

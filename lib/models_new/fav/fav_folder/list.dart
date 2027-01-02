@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 
 class FavFolderInfo {
@@ -32,9 +33,7 @@ class FavFolderInfo {
     attr: json['attr'] as int? ?? 0,
     title: json['title'] as String? ?? '',
     cover: json['cover'] as String? ?? '',
-    upper: json['upper'] == null
-        ? null
-        : Owner.fromJson(json['upper'] as Map<String, dynamic>),
+    upper: json.object('upper', Owner.fromJson),
     intro: json['intro'] as String?,
     favState: json['fav_state'] as int?,
     mediaCount: json['media_count'] as int? ?? 0,

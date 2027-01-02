@@ -1,16 +1,17 @@
+import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models_new/emote/data.dart';
 import 'package:pilinarafuture/models_new/emote/package.dart';
 import 'package:pilinarafuture/models_new/reply/data.dart';
 import 'package:pilinarafuture/models_new/reply2reply/data.dart';
 import 'package:pilinarafuture/models_new/reply_interaction/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 abstract final class ReplyHttp {
   static final Options options = Options(
@@ -27,7 +28,7 @@ abstract final class ReplyHttp {
     int sort = 1,
   }) async {
     final res = !isLogin
-        ? await Request().get(
+        ? await biliHttp.get(
             '${Api.replyList}/main',
             queryParameters: {
               'oid': oid,
@@ -38,7 +39,7 @@ abstract final class ReplyHttp {
             },
             options: !isLogin ? options : null,
           )
-        : await Request().get(
+        : await biliHttp.get(
             Api.replyList,
             queryParameters: {
               'oid': oid,
@@ -49,11 +50,7 @@ abstract final class ReplyHttp {
             },
             options: !isLogin ? options : null,
           );
-    if (res.data['code'] == 0) {
-      return Success(ReplyData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(ReplyData.fromJson);
   }
 
   static Future<LoadingState<ReplyReplyData>> replyReplyList({
@@ -62,9 +59,8 @@ abstract final class ReplyHttp {
     required int root,
     required int pageNum,
     required int type,
-    bool isCheck = false,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.replyReplyList,
       queryParameters: {
         'oid': oid,
@@ -72,148 +68,60 @@ abstract final class ReplyHttp {
         'pn': pageNum,
         'type': type,
         'sort': 1,
-        if (isLogin) 'csrf': Accounts.main.csrf,
+        if (isLogin) 'csrf': activeAccounts.main.csrf,
       },
       options: !isLogin ? options : null,
     );
-    if (res.data['code'] == 0) {
-      ReplyReplyData replyData = ReplyReplyData.fromJson(res.data['data']);
-      return Success(replyData);
-    } else {
-      return Error(
-        isCheck
-            ? '${res.data['code']}${res.data['message']}'
-            : res.data['message'],
-      );
-    }
+    return res.payload(ReplyReplyData.fromJson);
   }
 
-  static Future<LoadingState<void>> hateReply({
+  static Future<LoadingState<void>> reactToReply({
+    required bool positive,
     required int type,
-    required int action,
     required int oid,
     required int rpid,
+    required bool enabled,
   }) async {
-    final res = await Request().post(
-      Api.hateReply,
+    final actor = activeAccounts.main;
+    final res = await biliHttp.post(
+      positive ? Api.likeReply : Api.hateReply,
       data: {
         'type': type,
         'oid': oid,
         'rpid': rpid,
-        'action': action,
-        'csrf': Accounts.main.csrf,
+        'action': enabled ? 1 : 0,
+        'csrf': actor.csrf,
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  // 评论点赞
-  static Future<LoadingState<void>> likeReply({
-    required int type,
-    required int oid,
-    required int rpid,
-    required int action,
-  }) async {
-    final res = await Request().post(
-      Api.likeReply,
-      data: {
-        'type': type,
-        'oid': oid,
-        'rpid': rpid,
-        'action': action,
-        'csrf': Accounts.main.csrf,
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<List<Package>?>> getEmoteList({
     String? business,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.myEmote,
       queryParameters: {
         'business': business ?? 'reply',
         'web_location': '333.1245',
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(EmoteModelData.fromJson(res.data['data']).packages);
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  static Future<LoadingState<void>> replyTop({
-    required Object oid,
-    required Object type,
-    required Object rpid,
-    required bool isUpTop,
-  }) async {
-    final res = await Request().post(
-      Api.replyTop,
-      data: {
-        'oid': oid,
-        'type': type,
-        'rpid': rpid,
-        'action': isUpTop ? 0 : 1,
-        'csrf': Accounts.main.csrf,
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+    return res.mapEnvelope(
+      (body) =>
+          EmoteModelData.fromJson(body['data'] as Map<String, dynamic>)
+              .packages,
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  static Future<LoadingState<void>> report({
-    required Object rpid,
-    required Object oid,
-    required int reasonType,
-    bool banUid = true,
-    String? reasonDesc,
-  }) async {
-    final res = await Request().post(
-      Api.replyReport,
-      data: {
-        'add_blacklist': banUid,
-        'csrf': Accounts.main.csrf,
-        'gaia_source': 'main_h5',
-        'oid': oid,
-        'platform': 'android',
-        'reason': reasonType,
-        'rpid': rpid,
-        'scene': 'main',
-        'type': 1,
-        'content': ?reasonDesc,
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
   }
 
   static Future<LoadingState<ReplyInteractData>> replyInteraction({
     required Object oid,
     required Object type,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.replyInteraction,
       queryParameters: {
         'oid': oid,
@@ -221,40 +129,29 @@ abstract final class ReplyHttp {
         'web_location': 333.1369,
       },
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(ReplyInteractData.fromJson(res.data['data']));
-      } catch (e) {
-        return Error(e.toString());
-      }
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(ReplyInteractData.fromJson);
   }
 
-  static Future<LoadingState<void>> replySubjectModify({
+  static Future<LoadingState<String?>> replySubjectModify({
     required int oid,
     required int type,
     required int action,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.replySubjectModify,
       data: {
         'oid': oid,
         'type': type,
         'action': action,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      if (res.data['data']?['action_toast'] case final String toast) {
-        SmartDialog.showToast(toast);
-      }
-      return const Success(null);
-    } else {
-      SmartDialog.showToast(res.data['message'].toString());
-      return const Error(null);
-    }
+    return res.mapEnvelope(
+      (body) => switch (body['data']) {
+        {'action_toast': final String toast} => toast,
+        _ => null,
+      },
+    );
   }
 }

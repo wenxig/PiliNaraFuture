@@ -1,13 +1,13 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/features/people/presentation/medal_badge.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_medal_wall/data.dart';
-import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 
 class MedalWall extends StatelessWidget {
   const MedalWall({super.key, required this.mid, required this.response});
@@ -77,7 +77,7 @@ class MedalWall extends StatelessWidget {
               return ListTile(
                 onTap: () {
                   if (isLiving) {
-                    PiliScheme.routePushFromUrl(item.link!);
+                    nav.links.routeUrl(item.link!);
                   } else {
                     nav.space(uinfoMedal.ruid, preventDuplicates: false);
                   }

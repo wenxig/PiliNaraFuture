@@ -1,22 +1,24 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:io';
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/article/listen/settings.dart';
 import 'package:pilinarafuture/pages/article/listen/speech_cache.dart';
 import 'package:pilinarafuture/pages/article/listen/speech_text.dart';
 import 'package:pilinarafuture/pages/article/listen/synthesizer.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/services.dart';
-import 'package:audio_service/audio_service.dart';
-import 'package:audio_session/audio_session.dart';
-import 'package:flutter/foundation.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/sleep_timer.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/settings/playback.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/path_utils.dart';
 
 class ArticleListeningController extends ChangeNotifier {
   ArticleListeningController({
@@ -26,6 +28,7 @@ class ArticleListeningController extends ChangeNotifier {
     this.author,
     this.paragraphIndexes,
     this.sourceParagraphs,
+    this.transfer,
   }) : assert(
          paragraphIndexes == null || paragraphIndexes.length == chunks.length,
        );
@@ -35,6 +38,7 @@ class ArticleListeningController extends ChangeNotifier {
   final String? author;
   List<int>? paragraphIndexes;
   final List<String>? sourceParagraphs;
+  final SleepTransfer? transfer;
   bool _resumeAfterSettings = false;
   bool _settingsChanged = false;
   int _paragraphOf(int segment) => paragraphIndexes?[segment] ?? segment;
@@ -43,7 +47,7 @@ class ArticleListeningController extends ChangeNotifier {
   final _playerFuture = Player.create(
     configuration: PlayerConfiguration(
       options: {
-        if (PlatformUtils.isAndroid) 'ao': Pref.audioOutput,
+        if (PlatformUtils.isAndroid) 'ao': prefs.audioOutput,
         'volume': '100',
       },
     ),
@@ -193,7 +197,7 @@ class ArticleListeningController extends ChangeNotifier {
         const Duration(seconds: 10),
       );
       if (_closed) return;
-      await videoPlayerServiceHandler?.pause().timeout(
+      await mediaSystem?.controls.pause().timeout(
         const Duration(seconds: 3),
         onTimeout: () {},
       );
@@ -238,8 +242,7 @@ class ArticleListeningController extends ChangeNotifier {
         }),
         // The shared audio-session handler owns interruption events when
         // available; keep local listeners only for unsupported platforms.
-        if (audioSessionHandler == null ||
-            videoPlayerServiceHandler == null) ...[
+        if (mediaSystem == null) ...[
           _session!.interruptionEventStream.listen((event) {
             if (event.begin) {
               _interrupted = _wanted;
@@ -263,6 +266,7 @@ class ArticleListeningController extends ChangeNotifier {
         _publish();
       }
     } catch (failure) {
+      playbackTimer.abandon(transfer);
       if (!_closed) {
         loading = false;
         final reason = failure is TimeoutException
@@ -288,9 +292,8 @@ class ArticleListeningController extends ChangeNotifier {
         index != completedIndex) {
       return;
     }
-    if (shutdownTimerService.isWaiting) {
+    if (playbackTimer.complete(_mediaOwner)) {
       _wanted = false;
-      shutdownTimerService.handleWaiting();
       _publish();
     } else if (index + 1 < chunks.length) {
       await select(index + 1);
@@ -300,20 +303,35 @@ class ArticleListeningController extends ChangeNotifier {
     }
   }
 
+  late final _mediaOwner = MediaOwner.audio(
+    _tag,
+    transport: PlaybackTransport(
+      decoder: () => _player,
+      isPlaying: () => _wanted,
+      play: play,
+      pause: pause,
+      interrupt: () => pause(interruption: true),
+      stop: pause,
+      seek: seek,
+    ),
+    controls: (
+      previous: previous,
+      next: next,
+      hasEpisodes: () => chunks.length > 1,
+    ),
+  );
+
+  SleepTransfer? beginTimerTransfer() =>
+      playbackTimer.beginTransfer(_mediaOwner);
+
+  void cancelTimerTransfer(SleepTransfer? key) =>
+      playbackTimer.resumeTransfer(key, _mediaOwner, replaced: false);
+
   void _claimSession() {
-    shutdownTimerService
-      ..onPause = pause
-      ..isPlaying = (() => _wanted);
-    videoPlayerServiceHandler
-      ?..currentHeroTag = _tag
-      ..isPlaying = (() => _wanted)
-      ..onPlay = play
-      ..onPause = pause
-      ..onInterruptionPause = pause
-      ..onStop = pause
-      ..onSeek = seek
-      ..onSkipToNext = next
-      ..onSkipToPrevious = previous;
+    if (!identical(mediaSystem?.controls.owner, _mediaOwner)) {
+      _mediaIndex = null;
+    }
+    claimPlayback(_mediaOwner, transfer: transfer);
   }
 
   Future<void> select(int target, {Duration? startAt, bool play = true}) async {
@@ -326,7 +344,7 @@ class ArticleListeningController extends ChangeNotifier {
     final generation = ++_generation;
     _pendingSeek = startAt;
     _wanted = play;
-    shutdownTimerService.completeAudioHandoff();
+    playbackTimer.resumeTransfer(transfer, _mediaOwner);
     loading = true;
     _mediaLoaded = false;
     status = tr('speech.prepare', [_paragraphOf(target) + 1]);
@@ -406,6 +424,7 @@ class ArticleListeningController extends ChangeNotifier {
 
   Future<void> play() async {
     if (_closed) return;
+    _claimSession();
     _wanted = true;
     if (loading) {
       _publish();
@@ -419,18 +438,28 @@ class ArticleListeningController extends ChangeNotifier {
 
   Future<void> _startPlayback() async {
     if (_closed || !_mediaLoaded || error != null) return;
+    final generation = _generation;
+    final system = mediaSystem;
+    bool current() =>
+        !_closed &&
+        _wanted &&
+        generation == _generation &&
+        (system == null || identical(system.controls.owner, _mediaOwner));
     if (_player.state.completed) await _player.seek(Duration.zero);
-    _claimSession();
+    if (!current()) return;
     _publish();
-    if (await _session?.setActive(true) == false) {
+    final focus = system?.focus.prepare(_mediaOwner, active: true);
+    final activated = system == null
+        ? await _session?.setActive(true)
+        : await focus?.call();
+    if (!current()) return;
+    if (activated == false || (system != null && activated == null)) {
       _wanted = false;
       _publish();
       return;
     }
-    if (!_closed) {
-      await _player.play();
-      _preloadNext();
-    }
+    await _player.play();
+    if (current()) _preloadNext();
   }
 
   void _preloadNext() {
@@ -779,12 +808,12 @@ class ArticleListeningController extends ChangeNotifier {
 
   void _publish() {
     if (_closed) return;
-    final handler = videoPlayerServiceHandler;
-    if (handler?.currentHeroTag == _tag) {
+    final handler = mediaSystem?.controls;
+    if (handler != null && identical(handler.owner, _mediaOwner)) {
       if (_mediaIndex != index || _mediaDuration != totalDuration) {
         _mediaIndex = index;
         _mediaDuration = totalDuration;
-        handler!.mediaItem.add(
+        handler.mediaItem.add(
           MediaItem(
             id: _tag,
             title: title,
@@ -798,7 +827,7 @@ class ArticleListeningController extends ChangeNotifier {
           ),
         );
       }
-      handler!.playbackState.add(
+      handler.playbackState.add(
         PlaybackState(
           processingState: loading
               ? AudioProcessingState.buffering
@@ -834,24 +863,8 @@ class ArticleListeningController extends ChangeNotifier {
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }
-    final handler = videoPlayerServiceHandler;
-    final ownsSession = handler?.currentHeroTag == _tag;
-    if (ownsSession) {
-      handler!
-        ..isPlaying = null
-        ..onPlay = null
-        ..onPause = null
-        ..onInterruptionPause = null
-        ..onStop = null
-        ..onSeek = null
-        ..onSkipToNext = null
-        ..onSkipToPrevious = null
-        ..currentHeroTag = null;
-      handler.mediaItem.add(null);
-      handler.playbackState.add(
-        PlaybackState(processingState: AudioProcessingState.idle),
-      );
-    }
+    final ownsSession = releasePlayback(_mediaOwner);
+    playbackTimer.abandon(transfer);
     unawaited(_cleanup(ownsSession));
     super.dispose();
   }
@@ -861,7 +874,7 @@ class ArticleListeningController extends ChangeNotifier {
     await _initialization;
     await _queue;
     await (await _playerFuture).dispose();
-    if (ownsSession && videoPlayerServiceHandler?.currentHeroTag == null) {
+    if (ownsSession && mediaSystem?.controls.owner == null) {
       await _session?.setActive(false);
     }
     final directory = _directory;

@@ -1,15 +1,17 @@
-import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
-import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
-import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_html/flutter_html.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/models/common/image_preview_type.dart';
+import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 
 class _ReadingContrastExtension extends HtmlExtension {
   const _ReadingContrastExtension(this.background);
@@ -74,7 +76,7 @@ Widget htmlRender({
             return const SizedBox.shrink();
           }
 
-          String? clazz = attributes['class'];
+          String? clazz = attributes['class'] as String?;
           String? height = RegExp(
             r'max-height:(\d+)px',
           ).firstMatch('${attributes['style']}')?.group(1);
@@ -84,14 +86,14 @@ Widget htmlRender({
               gaplessPlayback: true,
               memCacheWidth: maxWidth.cacheSize(context),
               height: height != null ? double.parse(height) : null,
-              imageUrl: ImageUtils.thumbnailUrl(imgUrl),
+              imageUrl: thumbnailUrl(imgUrl),
               fit: BoxFit.contain,
               placeholder: (_, _) => const SizedBox.shrink(),
             );
           }
           final width = isEmote ? 22.0 : maxWidth;
-          return GestureDetector(
-            onTap: () => PageUtils.imageView(
+          return PressTarget(
+            onTap: () => showGallery(
               imgList: [SourceModel(url: imgUrl)],
               quality: 60,
             ),
@@ -102,7 +104,7 @@ Widget htmlRender({
                 gaplessPlayback: true,
                 height: isEmote ? 22.0 : null,
                 memCacheWidth: width.cacheSize(context),
-                imageUrl: ImageUtils.thumbnailUrl(imgUrl, 60),
+                imageUrl: thumbnailUrl(imgUrl, 60),
                 fadeInDuration: const Duration(milliseconds: 120),
                 fadeOutDuration: const Duration(milliseconds: 120),
                 placeholder: (context, url) => Image.asset(Assets.loading),

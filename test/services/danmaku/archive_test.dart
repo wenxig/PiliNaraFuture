@@ -7,14 +7,137 @@ import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:dio/dio.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
-    hide Response;
-import 'package:pilinarafuture/pages/danmaku/full_canvas.dart';
-import 'package:pilinarafuture/services/danmaku/archive.dart';
-import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:xml/xml.dart';
 
+import 'package:pilinarafuture/features/danmaku/data/archive_client.dart';
+import 'package:pilinarafuture/features/danmaku/domain/archive_request.dart';
+import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
+    hide Response;
+import 'package:pilinarafuture/models/danmaku/record.dart';
+import 'package:pilinarafuture/services/danmaku/archive.dart';
+import 'package:pilinarafuture/services/danmaku/download_queue.dart';
+
 void main() {
+  test('删除含多个弹幕包的任务会等待事务并保留同 ID 的其他分 P', () async {
+    final temp = Directory.systemTemp.createTempSync();
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final store = DanmakuArchive('${temp.path}/packs.sqlite');
+    final queue = DanmakuDownloadQueue(
+      store,
+      isLoggedIn: () => true,
+      fetch: (_) => fail('no fetch'),
+    );
+    for (final cid in [1, 2]) {
+      store.enqueue(cid, 'title', 'part', queue.today);
+      for (final url in ['a', 'b']) {
+        store.db.execute('INSERT INTO packs(cid,url) VALUES(?,?)', [cid, url]);
+        store.ingest(cid, [
+          DanmakuElem(idStr: 's', mode: 7, content: '[0,0,1,65,"text"]'),
+        ], pack: url);
+      }
+    }
+    await Future.wait([queue.remove(1), queue.close()]);
+    final check = DanmakuArchive(store.path);
+    addTearDown(check.db.close);
+    for (final table in [
+      'tasks',
+      'items',
+      'pack_items',
+      'packs',
+      'long_cues',
+    ]) {
+      final rows = check.db.select('SELECT cid FROM $table');
+      expect(rows, hasLength(table.contains('pack') ? 2 : 1));
+      expect(rows.every((row) => row['cid'] == 2), true);
+    }
+    expect(check.db.select('PRAGMA foreign_key_check'), isEmpty);
+  });
+
+  test('归档删除异常会回滚包关系和原始弹幕', () async {
+    final store = DanmakuArchive(':memory:');
+    addTearDown(store.db.close);
+    store
+      ..enqueue(7, 'a', 'b', '2026-03-01')
+      ..ingest(7, [DanmakuElem(idStr: 'd')], pack: 'p')
+      ..db.execute(
+        "CREATE TRIGGER test_stop BEFORE DELETE ON tasks BEGIN SELECT RAISE(ABORT,'stop'); END",
+      );
+    await expectLater(store.remove(7), throwsA(anything));
+    expect(store.db.select('SELECT id FROM pack_items').single['id'], 'd');
+    expect(store.window(7, 0, 1).single.idStr, 'd');
+    store.db.execute('DROP TRIGGER test_stop');
+    await store.remove(7);
+    expect(store.window(7, 0, 1), isEmpty);
+  });
+  test('退出会唤醒限流等待并保留服务端要求的恢复时间', () async {
+    final temp = Directory.systemTemp.createTempSync();
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final store = DanmakuArchive('${temp.path}/sleep.sqlite');
+    final queue = DanmakuDownloadQueue(
+      store,
+      isLoggedIn: () => true,
+      fetch: (_) => fail('限流中不应发起请求'),
+    );
+    final until = DateTime.now()
+        .add(const Duration(minutes: 5))
+        .millisecondsSinceEpoch;
+    store
+      ..enqueue(1, '标题', 'P1', queue.today)
+      ..db.execute('UPDATE scheduler SET until_ms=?', [until]);
+    final worker = queue.start();
+    final close = queue.close();
+    expect(queue.close(), same(close));
+    await Future.wait([worker, close]).timeout(const Duration(seconds: 2));
+    final opened = DanmakuArchive(store.path);
+    addTearDown(opened.db.close);
+    expect(
+      opened.db.select('SELECT until_ms FROM scheduler').single['until_ms'],
+      until,
+    );
+    expect(
+      opened.db.select('SELECT state FROM tasks').single['state'],
+      'queued',
+    );
+  });
+
+  for (final failed in [false, true]) {
+    test('退出时取消请求，迟到的${failed ? '异常' : '清单'}不改变游标或重试次数', () async {
+      final temp = Directory.systemTemp.createTempSync();
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final store = DanmakuArchive('${temp.path}/active.sqlite');
+      final pending = Completer<List<int>>();
+      var stops = 0;
+      final queue = DanmakuDownloadQueue(
+        store,
+        isLoggedIn: () => true,
+        fetch: (request) {
+          expect(request, isA<ArchiveManifest>());
+          return pending.future;
+        },
+        cancel: () {
+          stops++;
+          if (failed) {
+            pending.completeError(const ArchiveFailure(500, 'failed'));
+          } else {
+            pending.complete(DmWebViewReply().writeToBuffer());
+          }
+        },
+      );
+      store.enqueue(1, '标题', 'P1', queue.today);
+      final before = Map.of(queue.entries.single);
+      final worker = queue.start();
+      expect(queue.activeCid, 1);
+      await Future.wait([queue.close(), worker, queue.close()]);
+      expect(stops, 1);
+      queue.resumeAfterLogin();
+      await queue.start();
+      final opened = DanmakuArchive(store.path);
+      addTearDown(opened.db.close);
+      expect(opened.db.select('SELECT * FROM tasks').single, before);
+    });
+  }
+
   test('全弹幕按 2/3 绘制字号 18，禁用时与字号 25 一致', () async {
     Future<List<int>> pixels(int size, DanmakuOption options) async {
       final scene = FullDanmakuScene(options)
@@ -38,6 +161,71 @@ void main() {
     expect(small, isNot(equals(large)));
     expect(small, await pixels(25, option.copyWith(fontSize: 20)));
     expect(await pixels(18, option.copyWith(smallFontScale: 1)), large);
+  });
+
+  test('异步写入保持原子性，长弹幕跨窗可见，关库前完成待写数据', () async {
+    final temp = Directory.systemTemp.createTempSync();
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final store = DanmakuArchive('${temp.path}/writer.sqlite');
+    final queue = DanmakuDownloadQueue(
+      store,
+      isLoggedIn: () => false,
+      fetch: (_) => fail('unexpected fetch'),
+    );
+    store.enqueue(7, 'test', 'P1', queue.today);
+    final cues = [
+      for (var id = 1; id <= 1000; id++)
+        DanmakuElem(idStr: '$id', progress: id, content: 'same'),
+      DanmakuElem(
+        idStr: 'long',
+        progress: 500,
+        mode: 7,
+        content: '[0,0,1,65,"text"]',
+      ),
+    ];
+    final first = queue.collectSegment(7, cues);
+    final second = queue.collectSegment(7, cues);
+    await Future.wait([first, second]);
+    final result = await store.readWindow(7, 30000, 31000);
+    expect(result.single.idStr, 'long');
+    expect(queue.entries.single['count'], 1001);
+    expect(await store.readWindow(8, 0, 10000), isEmpty);
+    await expectLater(
+      store.saveSegment(7, [DanmakuElem(idStr: 'rollback'), DanmakuElem()]),
+      throwsFormatException,
+    );
+    final last = queue.collectSegment(7, [DanmakuElem(idStr: 'last')]);
+    await Future.wait([last, queue.close()]);
+    final check = DanmakuArchive(store.path);
+    addTearDown(check.db.close);
+    expect(
+      check.window(7, 0, 10000).map(danmakuId),
+      unorderedEquals([...cues.map(danmakuId), 'last']),
+    );
+  });
+
+  test('普通分段与任务移除共用同一写队列，不会复活已删除的任务', () async {
+    final temp = Directory.systemTemp.createTempSync();
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final store = DanmakuArchive('${temp.path}/remove.sqlite');
+    final queue = DanmakuDownloadQueue(
+      store,
+      isLoggedIn: () => false,
+      fetch: (_) => fail('unexpected fetch'),
+    );
+    addTearDown(queue.close);
+    store.enqueue(42, 'test', 'P1', queue.today);
+    final items = [
+      for (var id = 1; id <= 1000; id++)
+        DanmakuElem(idStr: '$id', content: 'same'),
+    ];
+    await Future.wait([
+      queue.collectSegment(42, items),
+      queue.remove(42),
+      queue.collectSegment(42, items),
+    ]);
+    expect(queue.entries, isEmpty);
+    expect(store.window(42, 0, 1), isEmpty);
   });
 
   test('跨来源同毫秒 100 条在归档、绘制、回看和 XML 中逐 ID 一致', () async {
@@ -176,7 +364,7 @@ void main() {
         sleeps.add(delay);
         time = time.add(delay);
       },
-      fetch: (path, {query, cdn = false}) async {
+      fetch: (request) async {
         attempts++;
         if (attempts == 1) {
           throw const ArchiveFailure(429, '限流', Duration(seconds: 90));
@@ -195,7 +383,7 @@ void main() {
     final run = queue.start();
     await inFlight.future;
     expect(time.difference(date).inSeconds, 90);
-    queue.change(10, 'paused');
+    queue.change(10, .paused);
     pending.complete([]);
     await run;
     expect(queue.entries.first['state'], 'paused');
@@ -244,10 +432,9 @@ void main() {
       sleep: (delay) async {
         time = time.add(delay);
       },
-      fetch: (path, {query, cdn = false}) async {
-        final cid = query!['oid'];
-        final day = query['date'];
-        if (day == null) return DmWebViewReply().writeToBuffer();
+      fetch: (request) async {
+        if (request is ArchiveManifest) return DmWebViewReply().writeToBuffer();
+        final ArchiveSnapshot(:cid, :day) = request as ArchiveSnapshot;
         calls.add('$cid/$day');
         if (cid == 1 && day == '2014-02-01') {
           if (offline) throw const SocketException('offline');
@@ -319,16 +506,19 @@ void main() {
     }
   });
   test('主客户端先解压弹幕和业务错误，CDN 已自动解压', () {
-    Response compressed(List<int> data, String encoding, String type) =>
-        Response(
-          requestOptions: RequestOptions(),
-          statusCode: 200,
-          data: data,
-          headers: Headers.fromMap({
-            'content-type': [type],
-            'content-encoding': [encoding],
-          }),
-        );
+    Response<dynamic> compressed(
+      List<int> data,
+      String encoding,
+      String type,
+    ) => Response(
+      requestOptions: RequestOptions(),
+      statusCode: 200,
+      data: data,
+      headers: Headers.fromMap({
+        'content-type': [type],
+        'content-encoding': [encoding],
+      }),
+    );
 
     const binary = 'application/octet-stream';
     final snapshot = DmSegMobileReply(
@@ -354,15 +544,16 @@ void main() {
   });
 
   test('空快照、业务错误与异常 protobuf 分开处理', () {
-    Response response(List<int> data, int status, String type) => Response(
-      requestOptions: RequestOptions(),
-      statusCode: status,
-      data: data,
-      headers: Headers.fromMap({
-        'content-type': [type],
-        'retry-after': ['90'],
-      }),
-    );
+    Response<dynamic> response(List<int> data, int status, String type) =>
+        Response(
+          requestOptions: RequestOptions(),
+          statusCode: status,
+          data: data,
+          headers: Headers.fromMap({
+            'content-type': [type],
+            'retry-after': ['90'],
+          }),
+        );
     expect(
       decodeSnapshot(
         archivePayload(response([], 200, 'application/octet-stream')),

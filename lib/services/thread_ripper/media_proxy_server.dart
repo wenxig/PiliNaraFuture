@@ -16,6 +16,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'package:pilinarafuture/domain/content_range.dart';
 import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 import 'package:pilinarafuture/services/thread_ripper/direct_fetcher.dart';
 import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';
@@ -36,8 +37,9 @@ class ThreadRipperProxy {
     MediaHttpClient? httpClient,
     SessionRegistry? registry,
     this.bindPort = 0,
-  })  : httpClient = httpClient ?? MediaHttpClient(),
-        registry = registry ?? SessionRegistry();
+    this.stallTimeout = const Duration(seconds: 5),
+  }) : httpClient = httpClient ?? MediaHttpClient(),
+       registry = registry ?? SessionRegistry();
 
   /// 应用级单例：懒启动；绑定失败后 [disabled] 为 true，本次运行内
   /// 不再重试，URL 保持直连。
@@ -48,13 +50,9 @@ class ThreadRipperProxy {
   factory ThreadRipperProxy.forTesting({
     MediaHttpClient? httpClient,
     SessionRegistry? registry,
-    int bindPort = 0,
-  }) =>
-      ThreadRipperProxy._(
-        httpClient: httpClient,
-        registry: registry,
-        bindPort: bindPort,
-      );
+    int bindPort,
+    Duration stallTimeout,
+  }) = ThreadRipperProxy._;
 
   /// 透传与调度器共用的媒体 HTTP 客户端形态。
   final MediaHttpClient httpClient;
@@ -67,6 +65,9 @@ class ThreadRipperProxy {
 
   /// 仅测试可覆盖的绑定端口；生产恒为 0（临时端口）。
   final int bindPort;
+
+  /// 分片长时间没有新字节时，切换到直连并从已交付的水位续传。
+  final Duration stallTimeout;
 
   HttpServer? _server;
   int? _port;
@@ -226,7 +227,7 @@ class ThreadRipperProxy {
       }
       // StreamIterator 等待下一个块时才计时，播放器暂停导致的 flush 背压不计入。
       final chunks = reader = StreamIterator(
-        source.stream.timeout(const Duration(seconds: 5)),
+        source.stream.timeout(stallTimeout),
       );
       var pending = 0;
       var lastFlushAt = 0;
@@ -307,7 +308,8 @@ class ThreadRipperProxy {
         // 未写出任何数据时保留上游的合法 HTTP 语义。续传时绝不能追加 200 整文件。
         if (!disconnected &&
             next == null &&
-            ((status == HttpStatus.requestedRangeNotSatisfiable && total == null) ||
+            ((status == HttpStatus.requestedRangeNotSatisfiable &&
+                    total == null) ||
                 (status == HttpStatus.ok &&
                     range.first == 0 &&
                     range.last == null))) {
@@ -327,7 +329,10 @@ class ThreadRipperProxy {
           total: part.total!,
           stream: upstream.stream,
         );
-        if (await relay(source, upstream.header(HttpHeaders.contentTypeHeader))) {
+        if (await relay(
+          source,
+          upstream.header(HttpHeaders.contentTypeHeader),
+        )) {
           return;
         }
       }

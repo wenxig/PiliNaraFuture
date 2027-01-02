@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 
 class ImUserInfosData {
@@ -14,15 +15,7 @@ class ImUserInfosData {
       name = json['name'] as String?,
       face = json['face'] as String?,
       sign = json['sign'] as String?,
-      vip = json['vip'] == null
-          ? null
-          : Vip.fromJson(json['vip'] as Map<String, dynamic>),
-      pendant = json['pendant'] == null
-          ? null
-          : Pendant.fromJson(json['pendant'] as Map<String, dynamic>),
-      official = json['official'] == null
-          ? null
-          : BaseOfficialVerify.fromJson(
-              json['official'] as Map<String, dynamic>,
-            );
+      vip = json.object('vip', Vip.fromJson),
+      pendant = json.object('pendant', Pendant.fromJson),
+      official = json.object('official', BaseOfficialVerify.fromJson);
 }

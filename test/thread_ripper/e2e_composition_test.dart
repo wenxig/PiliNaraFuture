@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 import 'package:pilinarafuture/services/thread_ripper/media_proxy_server.dart';
 import 'package:pilinarafuture/services/thread_ripper/media_transport_dio.dart';
@@ -10,10 +13,8 @@ import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';
 import 'package:pilinarafuture/services/thread_ripper/scheduler.dart';
 import 'package:pilinarafuture/services/thread_ripper/session_registry.dart';
 import 'package:pilinarafuture/services/thread_ripper/thread_ripper_manager.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_ce/hive.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 /// 端到端组合验证：真实回环代理 + 真实调度会话 + 本地 mock CDN。
 /// 模拟播放器（mpv）对代理 URL 的原始 HTTP 请求路径。
@@ -85,12 +86,12 @@ void main() {
       Uri.parse('http://127.0.0.1:${server.port}/$path');
 
   setUpAll(() async {
-    // Manager 用例需要 Pref（Hive）；其余用例不依赖
+    // Manager 用例需要本地设置（Hive）；其余用例不依赖
     final tempDir = await Directory.systemTemp.createTemp(
       'pili_thread_ripper_e2e',
     );
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('test_setting_tr_e2e');
+    localBoxes.setting = await Hive.openBox('test_setting_tr_e2e');
   });
   tearDownAll(() async {
     await Hive.deleteBoxFromDisk('test_setting_tr_e2e');
@@ -162,35 +163,48 @@ void main() {
     expect(watch.elapsed, lessThan(const Duration(seconds: 4)));
   });
 
-  test('cold audio and video requests with no DASH size use a working backup', () async {
-    final origin = await startFakeCdn('probe', probeOnly: true);
-    final backup = await startFakeCdn('backup');
-    addTearDown(() => origin.close(force: true));
-    addTearDown(() => backup.close(force: true));
-    Pref.enableThreadRipper = true;
-    final manager = ThreadRipperManager.I..beginVideo();
-    addTearDown(manager.endVideo);
-    await manager.warm();
-    final client = HttpClient();
-    addTearDown(client.close);
+  test(
+    'cold audio and video requests with no DASH size use a working backup',
+    () async {
+      final origin = await startFakeCdn('probe', probeOnly: true);
+      final backup = await startFakeCdn('backup');
+      addTearDown(() => origin.close(force: true));
+      addTearDown(() => backup.close(force: true));
+      await prefs.write(K.enableThreadRipper.to(true));
+      final manager = ThreadRipperManager.I..beginVideo();
+      addTearDown(manager.endVideo);
+      await manager.warm();
+      final client = HttpClient();
+      addTearDown(client.close);
 
-    await Future.wait([false, true].map((isAudio) async {
-      final path = isAudio ? 'audio.m4s' : 'video.m4s';
-      final source = fakeCdnUri(origin, path).toString();
-      final other = fakeCdnUri(backup, path).replace(host: 'localhost').toString();
-      final localUrl = manager.rewritePlayable(
-        candidateUrls: [source, other], fallback: source, isAudio: isAudio,
+      await Future.wait(
+        [false, true].map((isAudio) async {
+          final path = isAudio ? 'audio.m4s' : 'video.m4s';
+          final source = fakeCdnUri(origin, path).toString();
+          final other = fakeCdnUri(
+            backup,
+            path,
+          ).replace(host: 'localhost').toString();
+          final localUrl = manager.rewritePlayable(
+            candidateUrls: [source, other],
+            fallback: source,
+            isAudio: isAudio,
+          );
+          expect(localUrl, isNotNull);
+          final request = await client.getUrl(Uri.parse(localUrl!));
+          request.headers.set(HttpHeaders.rangeHeader, 'bytes=10-109');
+          final response = await request.close();
+          expect(response.statusCode, 206);
+          final bytes = await response.fold(
+            <int>[],
+            (List<int> out, chunk) => out..addAll(chunk),
+          );
+          expect(bytes, [for (var i = 10; i < 110; i++) byteAt(i)]);
+          expect(manager.totalFor(source), total);
+        }),
       );
-      expect(localUrl, isNotNull);
-      final request = await client.getUrl(Uri.parse(localUrl!));
-      request.headers.set(HttpHeaders.rangeHeader, 'bytes=10-109');
-      final response = await request.close();
-      expect(response.statusCode, 206);
-      final bytes = await response.fold(<int>[], (List<int> out, chunk) => out..addAll(chunk));
-      expect(bytes, [for (var i = 10; i < 110; i++) byteAt(i)]);
-      expect(manager.totalFor(source), total);
-    }));
-  });
+    },
+  );
 
   test('unknown token falls back to path URL pass-through', () async {
     final hostA = await startFakeCdn('A3');
@@ -203,8 +217,9 @@ void main() {
       await hostA.close(force: true);
     });
 
-    final encoded =
-        base64Url.encode(utf8.encode(urlA.toString())).replaceAll('=', '');
+    final encoded = base64Url
+        .encode(utf8.encode(urlA.toString()))
+        .replaceAll('=', '');
     final client = HttpClient();
     addTearDown(client.close);
     final request = await client.getUrl(

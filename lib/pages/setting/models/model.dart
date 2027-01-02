@@ -1,18 +1,20 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
-
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
-import 'package:pilinarafuture/pages/setting/widgets/normal_item.dart';
-import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
-import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
-import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide PopupMenuItemSelected;
+
+import 'package:pilinarafuture/design/list_editor_dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/menu/option_tile.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/slider_dialog.dart';
+import 'package:pilinarafuture/domain/enum_with_label.dart';
+import 'package:pilinarafuture/domain/keyword_patterns.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/setting/widgets/normal_item.dart';
+import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
+import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 @immutable
 sealed class SettingsModel {
@@ -83,8 +85,7 @@ class SplitModel extends SettingsModel {
   Widget get widget => SetSwitchItem(
     title: effectiveTitle,
     subtitle: effectiveSubtitle,
-    setKey: switchModel.setKey,
-    defaultVal: switchModel.defaultVal,
+    field: switchModel.field,
     onChanged: switchModel.onChanged,
     needReboot: switchModel.needReboot,
     leading: normalModel.leading,
@@ -139,6 +140,7 @@ class NormalModel extends SettingsModel {
   final String? title;
   final ValueGetter<String>? getTitle;
   final ValueGetter<String>? getSubtitle;
+  final String Function(BuildContext context)? subtitleOf;
   final Widget Function(ThemeData theme)? getTrailing;
   final void Function(BuildContext context, VoidCallback setState)? onTap;
 
@@ -151,6 +153,7 @@ class NormalModel extends SettingsModel {
     this.id,
     this.getTitle,
     this.getSubtitle,
+    this.subtitleOf,
     this.getTrailing,
     this.onTap,
   }) : assert(title != null || getTitle != null);
@@ -164,6 +167,7 @@ class NormalModel extends SettingsModel {
     this.id,
     this.getTitle,
     this.getSubtitle,
+    this.subtitleOf,
     this.getTrailing,
   }) : onTap = null,
        assert(title != null || getTitle != null);
@@ -179,6 +183,7 @@ class NormalModel extends SettingsModel {
     getTitle: getTitle,
     subtitle: subtitle,
     getSubtitle: getSubtitle,
+    subtitleOf: subtitleOf,
     leading: leading,
     getTrailing: getTrailing,
     onTap: onTap,
@@ -191,8 +196,7 @@ class SwitchModel extends SettingsModel {
   final bool inverted;
   @override
   final String? title;
-  final String setKey;
-  final bool defaultVal;
+  final BoolKey field;
   final ValueChanged<bool>? onChanged;
   final bool needReboot;
   final void Function(BuildContext context)? onTap;
@@ -203,17 +207,15 @@ class SwitchModel extends SettingsModel {
     super.contentPadding,
     super.titleStyle,
     required String this.title,
-    required this.setKey,
+    required this.field,
     this.inverted = false,
-    this.defaultVal = false,
     this.onChanged,
     this.needReboot = false,
     this.onTap,
   });
 
   const SwitchModel.split({
-    required this.setKey,
-    this.defaultVal = false,
+    required this.field,
     this.needReboot = false,
     this.onChanged,
     this.onTap,
@@ -230,8 +232,7 @@ class SwitchModel extends SettingsModel {
     inverted: inverted,
     title: title!,
     subtitle: subtitle,
-    setKey: setKey,
-    defaultVal: defaultVal,
+    field: field,
     onChanged: onChanged,
     needReboot: needReboot,
     leading: leading,
@@ -243,25 +244,25 @@ class SwitchModel extends SettingsModel {
 
 /// 使用 getListBanWordModel 替代了上游的 getBanWordModel
 ///
-/// 列表项逐个编译为独立正则（见 `Pref.compileBanWord`），不再拼接成一条
+/// 列表项逐个编译为独立正则（见 `KeywordPatterns.compile`），不再拼接成一条
 /// pattern，避免 `\N` 反向引用、具名组与非法项在列表项之间相互影响。
 SettingsModel getListBanWordModel({
   required String title,
   required TextKey key,
-  required ValueChanged<List<RegExp>> onChanged,
   String? banScope,
 }) {
-  String banWord = prefs.read(key);
+  String readWords() => prefs.read(key);
 
   return NormalModel(
     id: key.address,
     leading: const Icon(Icons.filter_alt_outlined),
     title: title,
     getSubtitle: () {
+      final banWord = readWords();
       if (banWord.isEmpty) {
         return tr('pages.setting.models.model.getsubtitle_934984ed');
       }
-      final items = Pref.parseBanWordItems(banWord);
+      final items = KeywordPatterns.parse(banWord);
       final subtitle = items.isEmpty
           ? tr('pages.setting.models.model.subtitle_934984ed')
           : tr('pages.setting.models.model.subtitle_d30f4d4d', [items.length]);
@@ -273,32 +274,34 @@ SettingsModel getListBanWordModel({
       ]);
     },
     onTap: (context, setState) async {
-      final result = await showDialog<List<String>>(
+      final result = await showAppDialog<List<String>>(
         context: context,
         builder: (context) {
           return ListEditorDialog(
             title: title,
-            initialItems: Pref.parseBanWordItems(banWord),
+            initialItems: KeywordPatterns.parse(readWords()),
             hintText: tr('pages.setting.models.model.hinttext_1d288988'),
             itemLabel: tr('pages.setting.models.model.itemlabel_1f7f0db9'),
             // 每项都是独立正则，非法项在编译时会被跳过，在源头拦下
-            validator: (value) => Pref.isBanWordPatternValid(value)
+            validator: (value) => KeywordPatterns.isValid(value)
                 ? null
                 : tr('pages.setting.models.model.validator_4c888103'),
             // 已存的历史项不经过 validator，打开时逐项标记
-            patternValidator: Pref.isBanWordPatternValid,
+            patternValidator: KeywordPatterns.isValid,
           );
         },
       );
 
       if (result != null) {
-        banWord = result.join('\n');
-        setState();
-        onChanged(Pref.compileBanWord(banWord));
+        if (!await saveLocalChange(
+          () => prefs.write(key.to(result.join('\n'))),
+        )) {
+          return;
+        }
+        if (context.mounted) setState();
         SmartDialog.showToast(
           tr('pages.setting.models.model.showtoast_1bd91a7d'),
         );
-        prefs.write(key.to(banWord));
       }
     },
   );
@@ -310,8 +313,7 @@ SettingsModel getListBanWordModel({
 SettingsModel getListUidWithNameModel({
   required String title,
   required Map<int, String> Function() getUidsMap,
-  required void Function(Map<int, String>) setUidsMap,
-  required void Function() onUpdate,
+  required Future<void> Function(Map<int, String>) setUidsMap,
   Widget? leading,
   String? emptySubtitle,
   String Function(int count)? countSubtitleBuilder,
@@ -336,7 +338,7 @@ SettingsModel getListUidWithNameModel({
         return '${e.value} (${e.key})';
       }).toList();
 
-      final result = await showDialog<List<String>>(
+      final result = await showAppDialog<List<String>>(
         context: context,
         builder: (context) {
           return ListEditorDialog(
@@ -387,8 +389,8 @@ SettingsModel getListUidWithNameModel({
           }
         }
 
-        setUidsMap(newMap);
-        onUpdate();
+        await setUidsMap(newMap);
+        if (!context.mounted) return;
         setState();
         SmartDialog.showToast(
           tr('pages.setting.models.model.showtoast_1bd91a7d'),
@@ -404,8 +406,7 @@ SettingsModel getListUidWithNameModel({
 SettingsModel getListUidModel({
   required String title,
   required Set<int> Function() getUids,
-  required void Function(Set<int>) setUids,
-  required void Function() onUpdate,
+  required Future<void> Function(Set<int>) setUids,
 }) {
   return NormalModel(
     leading: const Icon(Icons.person_off_outlined),
@@ -423,7 +424,7 @@ SettingsModel getListUidModel({
       final uids = getUids();
       final items = uids.map((e) => e.toString()).toList();
 
-      final result = await showDialog<List<String>>(
+      final result = await showAppDialog<List<String>>(
         context: context,
         builder: (context) {
           return ListEditorDialog(
@@ -458,8 +459,8 @@ SettingsModel getListUidModel({
             .where((e) => e != null)
             .cast<int>()
             .toSet();
-        setUids(newUids);
-        onUpdate();
+        await setUids(newUids);
+        if (!context.mounted) return;
         setState();
         SmartDialog.showToast(
           tr('pages.setting.models.model.showtoast_1bd91a7d'),
@@ -485,7 +486,6 @@ SettingsModel getVideoFilterSelectModel({
   String Function(int)? subtitleBuilder,
   String? Function(int)? customValueValidator,
 }) {
-  assert(!isFilter || onChanged != null);
   assert(
     (getValue == null) == (saveValue == null),
     'getValue 和 saveValue 必须成对提供',
@@ -531,7 +531,7 @@ SettingsModel getVideoFilterSelectModel({
           }
         : null,
     onTap: (context, setState) async {
-      var result = await showDialog<int>(
+      var result = await showAppDialog<int>(
         context: context,
         builder: (context) => SelectDialog<int>(
           title: tr('pages.setting.models.model.title_5bb1546d', [
@@ -540,9 +540,7 @@ SettingsModel getVideoFilterSelectModel({
           ]),
           value: value,
           values:
-              (List<int>.of(values)
-                    ..addIf(!values.contains(value), value)
-                    ..sort())
+              ([...values, if (!values.contains(value)) value]..sort())
                   .map(
                     (e) => (
                       e,
@@ -557,7 +555,7 @@ SettingsModel getVideoFilterSelectModel({
       if (result != null) {
         if (result == -1 && context.mounted) {
           String valueStr = '';
-          await showDialog(
+          await showAppDialog<void>(
             context: context,
             builder: (context) => AlertDialog(
               title: Text(
@@ -572,7 +570,7 @@ SettingsModel getVideoFilterSelectModel({
               ),
               actions: [
                 TextButton(
-                  onPressed: Get.back,
+                  onPressed: () => dismissRoute(context),
                   child: Text(
                     tr('pages.setting.models.model.text_2cd0f3be'),
                     style: TextStyle(color: ColorScheme.of(context).outline),
@@ -594,7 +592,7 @@ SettingsModel getVideoFilterSelectModel({
                         return;
                       }
                       result = parsed;
-                      Get.back();
+                      dismissRoute(context);
                     } catch (e) {
                       SmartDialog.showToast(e.toString());
                     }
@@ -644,7 +642,7 @@ SettingsModel sliderSetting({
         DoubleKey k => k.precision ?? 2,
         _ => isInt ? 0 : 1,
       };
-      final result = await showDialog<double>(
+      final result = await showAppDialog<double>(
         context: context,
         builder: (_) => SliderDialog(
           title: Text(title),

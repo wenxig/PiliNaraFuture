@@ -163,17 +163,19 @@
             "legacy": true
           },
           {
+            "key": "hideTopBar",
+            "type": "bool",
+            "default": "mobile",
             "address": "hideSearchBar",
-            "storageType": "bool",
             "backup": "standard",
-            "symbol": "hideTopBar",
             "legacy": true
           },
           {
+            "key": "hideBottomBar",
+            "type": "bool",
+            "default": "mobile",
             "address": "hideTabBar",
-            "storageType": "bool",
             "backup": "standard",
-            "symbol": "hideBottomBar",
             "legacy": true
           },
           {
@@ -329,7 +331,7 @@
         "children": [
           {
             "address": "pageTransition",
-            "enum": "Transition",
+            "enum": "PageMotion",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -567,8 +569,10 @@
             "legacy": true
           },
           {
+            "key": "dynamicsWaterfallFlow",
+            "type": "bool",
+            "defaultFrom": "horizontalScreen",
             "address": "dynamicsWaterfallFlow",
-            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
@@ -904,6 +908,18 @@
             "icon": "local_parking",
             "description": "settings.continuePlayingPart.help",
             "address": "continuePlayingPart",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "autoResumePart",
+            "type": "bool",
+            "default": true,
+            "title": "settings.autoResumePart.title",
+            "icon": "skip_next_outlined",
+            "description": "settings.autoResumePart.help",
+            "enabledBy": "continuePlayingPart",
+            "address": "autoResumePart",
             "backup": "standard",
             "legacy": true
           },
@@ -1307,8 +1323,10 @@
             "legacy": true
           },
           {
+            "key": "showBatteryLevel",
+            "type": "bool",
+            "default": "mobile",
             "address": "showBatteryLevel",
-            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
@@ -1411,6 +1429,7 @@
           },
           {
             "address": "dmChartSource",
+            "enum": "DmChartSource",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -1627,6 +1646,7 @@
             "backup": "standard",
             "type": "double",
             "key": "blockLimit",
+            "minimum": 0,
             "default": 0.0,
             "legacy": true
           },
@@ -1666,7 +1686,9 @@
           },
           {
             "address": "blockTrack",
-            "storageType": "bool",
+            "key": "blockTrack",
+            "type": "bool",
+            "default": "nonDebug",
             "backup": "standard",
             "legacy": true
           }
@@ -1753,7 +1775,7 @@
           {
             "key": "enableHA",
             "type": "bool",
-            "default": true,
+            "default": "videoHardware",
             "title": "pages.setting.models.video_settings.title_f80c7980",
             "icon": "flash_on_outlined",
             "description": "pages.setting.models.video_settings.subtitle_26a059d6",
@@ -1824,6 +1846,7 @@
           },
           {
             "address": "superResolutionType",
+            "enum": "SuperResolutionType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -1917,14 +1940,18 @@
         "title": "settings.group4_4",
         "children": [
           {
+            "key": "playerVolume",
+            "type": "double",
+            "default": 100.0,
             "address": "playerVolume",
-            "storageType": "num",
             "backup": "standard",
             "legacy": true
           },
           {
+            "key": "maxVolume",
+            "type": "double",
+            "default": 2.0,
             "address": "maxVolume",
-            "storageType": "num",
             "backup": "standard",
             "legacy": true
           },
@@ -2076,8 +2103,10 @@
             "legacy": true
           },
           {
+            "key": "fullDanmaku",
+            "type": "bool",
+            "default": false,
             "address": "fullDanmaku",
-            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
@@ -2274,6 +2303,11 @@
             "legacy": true
           },
           {
+            "address": "localCache.danmakuLocalSenders",
+            "storageType": "List<String>",
+            "backup": "device"
+          },
+          {
             "address": "localCache.danmakuFilterRules",
             "storageType": "RuleFilter",
             "backup": "device",
@@ -2299,6 +2333,8 @@
             "type": "int",
             "key": "mergeDanmakuWindowSeconds",
             "default": 20,
+            "minimum": 5,
+            "maximum": 40,
             "legacy": true
           },
           {
@@ -2323,6 +2359,8 @@
             "type": "int",
             "key": "mergeDanmakuRepresentativePercent",
             "default": 20,
+            "minimum": 0,
+            "maximum": 100,
             "legacy": true
           },
           {
@@ -2371,6 +2409,8 @@
             "type": "int",
             "key": "mergeDanmakuMarkPosition",
             "default": 2,
+            "minimum": 0,
+            "maximum": 2,
             "legacy": true
           },
           {
@@ -2379,6 +2419,8 @@
             "type": "int",
             "key": "mergeDanmakuMarkThreshold",
             "default": 1,
+            "minimum": 1,
+            "maximum": 20,
             "legacy": true
           }
         ]
@@ -2401,6 +2443,8 @@
             "type": "int",
             "key": "danmakuEnlargeThreshold",
             "default": 7,
+            "minimum": 2,
+            "maximum": 20,
             "legacy": true
           },
           {
@@ -2409,6 +2453,8 @@
             "type": "int",
             "key": "danmakuEnlargeLogBase",
             "default": 7,
+            "minimum": 3,
+            "maximum": 10,
             "legacy": true
           }
         ]
@@ -2497,7 +2543,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleFontScale",
-            "precision": 1,
+            "precision": 2,
             "default": 1.0,
             "title": "pages.setting.models.play_settings.title_70a8853b",
             "icon": "subtitles_outlined",
@@ -2511,7 +2557,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleFontScaleFS",
-            "precision": 1,
+            "precision": 2,
             "default": 1.5,
             "title": "pages.setting.models.play_settings.title_81e8114a",
             "icon": "subtitles_outlined",
@@ -2572,7 +2618,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleSecondaryFontScale",
-            "precision": 1,
+            "precision": 2,
             "default": 0.8,
             "title": "pages.setting.models.play_settings.title_a46c46c1",
             "icon": "subtitles_outlined",
@@ -2586,7 +2632,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleSecondaryFontScaleFS",
-            "precision": 1,
+            "precision": 2,
             "default": 1.1,
             "title": "pages.setting.models.play_settings.title_865cac1b",
             "icon": "subtitles_outlined",
@@ -2746,6 +2792,9 @@
             "type": "double",
             "key": "fullScreenSCOpacity",
             "default": 1.0,
+            "minimum": 0.1,
+            "maximum": 1.0,
+            "precision": 2,
             "legacy": true
           },
           {
@@ -2754,6 +2803,9 @@
             "type": "double",
             "key": "fullScreenSCScale",
             "default": 1.0,
+            "minimum": 0.1,
+            "maximum": 1.0,
+            "precision": 2,
             "legacy": true
           }
         ]
@@ -2842,8 +2894,10 @@
             "legacy": true
           },
           {
+            "key": "slideDismissReplyPage",
+            "type": "bool",
+            "default": "ios",
             "address": "slideDismissReplyPage",
-            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           }
@@ -2979,6 +3033,11 @@
             "address": "aiReplyFilter",
             "storageType": "Map<String,Object?>",
             "backup": "standard"
+          },
+          {
+            "address": "reviewModelsPrompted",
+            "storageType": "bool",
+            "backup": "device"
           }
         ]
       },
@@ -3334,8 +3393,10 @@
             "legacy": true
           },
           {
+            "key": "biliSendCommAntifraud",
+            "type": "bool",
+            "default": false,
             "address": "biliSendCommAntifraud",
-            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
@@ -3944,6 +4005,12 @@
         "title": "settings.open.about",
         "description": "settings.open.about.help",
         "icon": "info_outline"
+      },
+      {
+        "action": "performance",
+        "title": "settings.open.performance",
+        "description": "settings.open.performance.help",
+        "icon": "speed"
       },
       {
         "action": "playbackDiagnostics",

@@ -3,11 +3,11 @@ import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:io';
 
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 
@@ -129,7 +129,7 @@ class DownloadFolderCard extends StatelessWidget {
   Widget _buildCover(BuildContext context, double width, double height) {
     if (entry case final entry?) {
       final coverFile = File(
-        path.join(entry.entryDirPath, PathUtils.coverName),
+        path.join(entry.entryDirPath, MediaFiles.coverName),
       );
       if (coverFile.existsSync()) {
         return Image.file(

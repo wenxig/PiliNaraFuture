@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_one/config.dart';
 
@@ -7,13 +8,7 @@ class PopularSeriesOneData {
   List<HotVideoItemModel>? list;
 
   PopularSeriesOneData.fromJson(Map<String, dynamic> json)
-    : config = json['config'] == null
-          ? null
-          : PopularSeriesConfig.fromJson(
-              json['config'] as Map<String, dynamic>,
-            ),
+    : config = json.object('config', PopularSeriesConfig.fromJson),
       reminder = json['reminder'] as String?,
-      list = (json['list'] as List<dynamic>?)
-          ?.map((e) => HotVideoItemModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      list = json.objects('list', HotVideoItemModel.fromJson);
 }

@@ -1,15 +1,17 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/features/search/data/history.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/utils/default_settings.dart';
-import 'package:pilinarafuture/utils/config_archive.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 void showQuickNav(BuildContext context) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
@@ -63,7 +65,7 @@ class QuickNavSheet extends StatelessWidget {
                 child: ListView(
                   padding: EdgeInsets.zero,
                   children: [
-                    ListTile(
+                    AppListTile(
                       title: Text(tr('pages.quick_nav.view.text_909e8068')),
                       leading: const Icon(Icons.history_outlined),
                       subtitle: Text(
@@ -74,39 +76,39 @@ class QuickNavSheet extends StatelessWidget {
                         context,
                         title: tr('pages.quick_nav.view.title_72c1c6e2'),
                         localFileName: () => 'search_history',
-                        onExport: ConfigArchive.exportSearchArchive,
-                        onImport: ConfigArchive.importSearch,
+                        onExport: searchHistory.exportArchive,
+                        onImport: searchHistory.restore,
                       ),
                     ),
-                    ListTile(
+                    AppListTile(
                       title: Text(tr('pages.quick_nav.view.text_d44830a8')),
                       leading: const Icon(Icons.smart_display_outlined),
                       subtitle: Text(
                         tr('pages.quick_nav.view.text_e5f5e22a'),
                         style: const TextStyle(fontSize: 12),
                       ),
-                      onTap: () => nav.open(RouteId.shorts),
+                      onTap: () => nav.open<void>(RouteId.shorts),
                     ),
-                    ListTile(
+                    AppListTile(
                       title: Text(tr('pages.quick_nav.view.text_b8109e80')),
                       leading: const Icon(Icons.cloud_upload_outlined),
                       subtitle: Text(
                         tr('pages.quick_nav.view.text_0905b679'),
                         style: const TextStyle(fontSize: 12),
                       ),
-                      onTap: () => nav.open(RouteId.upload),
+                      onTap: () => nav.open<void>(RouteId.upload),
                     ),
-                    ListTile(
+                    AppListTile(
                       title: Text(tr('pages.quick_nav.view.text_3a161c6a')),
                       leading: const Icon(Icons.extension_outlined),
                       subtitle: Text(
                         tr('pages.quick_nav.view.text_cf912b06'),
                         style: const TextStyle(fontSize: 12),
                       ),
-                      onTap: () => nav.open(RouteId.customRules),
+                      onTap: () => nav.open<void>(RouteId.customRules),
                     ),
-                    ListTile(
-                      onTap: () => nav.open(RouteId.dualFont),
+                    AppListTile(
+                      onTap: () => nav.open<void>(RouteId.dualFont),
                       leading: const Icon(Icons.translate_outlined),
                       title: Text(tr('pages.quick_nav.view.text_29b95390')),
                       subtitle: Text(
@@ -119,7 +121,7 @@ class QuickNavSheet extends StatelessWidget {
                         color: outline,
                       ),
                     ),
-                    ListTile(
+                    AppListTile(
                       onTap: () async {
                         if (!await showConfirmDialog(
                           context: context,

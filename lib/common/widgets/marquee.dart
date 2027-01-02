@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -9,7 +8,6 @@ class MarqueeText extends StatelessWidget {
   final StrutStyle? strutStyle;
   final double spacing;
   final double velocity;
-  final ContextSingleTicker? provider;
 
   const MarqueeText(
     this.text, {
@@ -18,7 +16,6 @@ class MarqueeText extends StatelessWidget {
     this.strutStyle,
     this.spacing = 0,
     this.velocity = 25,
-    this.provider,
   });
 
   @override
@@ -26,7 +23,6 @@ class MarqueeText extends StatelessWidget {
     return NormalMarquee(
       velocity: velocity,
       spacing: spacing,
-      provider: provider,
       child: Text(
         text,
         style: style,
@@ -38,62 +34,49 @@ class MarqueeText extends StatelessWidget {
   }
 }
 
-abstract class Marquee extends SingleChildRenderObjectWidget {
-  final Axis direction;
-  final Clip clipBehavior;
-  final double spacing;
-  final double velocity;
-  final ContextSingleTicker? provider;
-
-  const Marquee({
+class NormalMarquee extends StatelessWidget {
+  const NormalMarquee({
     super.key,
     required this.velocity,
-    required super.child,
+    required this.child,
     this.direction = Axis.horizontal,
     this.clipBehavior = Clip.hardEdge,
     this.spacing = 0,
-    this.provider,
+    this.bounce = false,
   });
 
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    covariant MarqueeRender renderObject,
-  ) {
-    renderObject
-      ..direction = direction
-      ..clipBehavior = clipBehavior
-      ..velocity = velocity
-      ..spacing = spacing;
+  final bool bounce;
+  final Widget child;
+  final Axis direction;
+  final Clip clipBehavior;
+  final double velocity;
+  final double spacing;
 
-    if (provider != null) {
-      renderObject.provider = provider!;
+  @override
+  Widget build(BuildContext context) {
+    // All of the content remains reachable without automatic motion.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return SingleChildScrollView(
+        primary: false,
+        scrollDirection: direction,
+        clipBehavior: clipBehavior,
+        child: child,
+      );
     }
+    return _MarqueeViewport(
+      options: (
+        axis: direction,
+        clip: clipBehavior,
+        velocity: velocity,
+        spacing: spacing,
+        bounce: bounce,
+      ),
+      child: child,
+    );
   }
 }
 
-class NormalMarquee extends Marquee {
-  const NormalMarquee({
-    super.key,
-    required super.velocity,
-    required super.child,
-    super.direction,
-    super.clipBehavior,
-    super.spacing,
-    super.provider,
-  });
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _NormalMarqueeRender(
-    direction: direction,
-    velocity: velocity,
-    clipBehavior: clipBehavior,
-    spacing: spacing,
-    provider: provider ?? ContextSingleTicker(context),
-  );
-}
-
-class BounceMarquee extends Marquee {
+class BounceMarquee extends NormalMarquee {
   const BounceMarquee({
     super.key,
     required super.velocity,
@@ -101,391 +84,167 @@ class BounceMarquee extends Marquee {
     super.direction,
     super.clipBehavior,
     super.spacing,
-    super.provider,
-  });
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _BounceMarqueeRender(
-    direction: direction,
-    velocity: velocity,
-    clipBehavior: clipBehavior,
-    spacing: spacing,
-    provider: provider ?? ContextSingleTicker(context),
-  );
+  }) : super(bounce: true);
 }
 
-abstract class MarqueeRender extends RenderBox
-    with RenderObjectWithChildMixin<RenderBox> {
-  MarqueeRender({
-    required this._direction,
-    required this._velocity,
-    required double spacing,
-    required this.clipBehavior,
-    required ContextSingleTicker provider,
-  }) : _ticker = provider,
-       _spacing = spacing,
-       assert(spacing.isFinite && !spacing.isNaN);
+typedef _MarqueeOptions = ({
+  Axis axis,
+  Clip clip,
+  double velocity,
+  double spacing,
+  bool bounce,
+});
 
-  Clip clipBehavior;
+class _MarqueeViewport extends SingleChildRenderObjectWidget {
+  const _MarqueeViewport({required this.options, required super.child});
 
-  Axis _direction;
-  Axis get direction => _direction;
-  set direction(Axis value) {
-    if (_direction == value) return;
-    _direction = value;
+  final _MarqueeOptions options;
+
+  @override
+  _RenderMarquee createRenderObject(BuildContext context) =>
+      _RenderMarquee(options, TickerMode.valuesOf(context));
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMarquee renderObject) {
+    renderObject
+      ..options = options
+      ..mode = TickerMode.valuesOf(context);
+  }
+}
+
+/// One ticker per overflowing title. Track time spent visible, not the wall
+/// clock, so a hidden route can resume at the same character.
+class _RenderMarquee extends RenderShiftedBox {
+  _RenderMarquee(this._options, this._mode) : super(null);
+
+  _MarqueeOptions _options;
+  TickerModeData _mode;
+  Ticker? _ticker;
+  Duration? _elapsed;
+  double _phase = 0;
+  double _period = 0;
+  double _gap = 0;
+  double _overflow = 0;
+
+  bool get _horizontal => _options.axis == Axis.horizontal;
+  @override
+  bool get isRepaintBoundary => _overflow > 0;
+
+  set options(_MarqueeOptions value) {
+    if (value == _options) return;
+    if (value.axis != _options.axis || value.bounce != _options.bounce) {
+      _phase = 0;
+    }
+    _options = value;
     markNeedsLayout();
   }
 
-  ContextSingleTicker _ticker;
-  set provider(ContextSingleTicker value) {
-    if (_ticker == value) return;
-    if (_ticker._ticker != null) {
-      if (value._ticker != null) {
-        value._ticker!.absorbTicker(_ticker._ticker!);
-      } else {
-        value
-          ..createTicker(_onTick)
-          ..initStart();
-      }
+  set mode(TickerModeData mode) {
+    if (_mode == mode) return;
+    _mode = mode;
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    if (!attached ||
+        !_mode.enabled ||
+        _overflow <= 0 ||
+        _options.velocity == 0) {
+      _ticker?.stop();
+      _elapsed = null;
+      return;
     }
-    _ticker.cancel();
-    _ticker = value;
-  }
-
-  double _velocity;
-  set velocity(double value) {
-    if (_velocity == value) return;
-    _velocity = value;
-    _simulation = _simulation?.copyWith(initialValue: _delta, velocity: value);
-    _ticker.reset();
-  }
-
-  double _spacing;
-  set spacing(double value) {
-    if (value.isNegative) {
-      value *= _direction == Axis.horizontal ? -size.width : -size.height;
-    }
-    if (_spacing == value) return;
-
-    _simulation = _simulation?.copyWith(
-      initialValue: _delta,
-      addSize: value - _spacing,
-    );
-    _spacing = value;
-    _ticker.reset();
-  }
-
-  double _delta = 0;
-  set delta(double value) {
-    if (_delta == value) return;
-    _delta = value;
-    markNeedsPaint();
+    final ticker = (_ticker ??= Ticker(_tick))..forceFrames = _mode.forceFrames;
+    if (!ticker.isActive) ticker.start();
   }
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _ticker.updateTicker();
+    _syncTicker();
+  }
+
+  @override
+  void detach() {
+    super.detach();
+    _syncTicker();
   }
 
   @override
   void dispose() {
-    _ticker.cancel();
+    _ticker?.dispose();
     super.dispose();
   }
 
-  late double _distance;
+  BoxConstraints _constraints(BoxConstraints viewport) => _horizontal
+      ? BoxConstraints(maxHeight: viewport.maxHeight)
+      : BoxConstraints(maxWidth: viewport.maxWidth);
 
-  _MarqueeSimulation? _simulation;
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
+    child?.getDryLayout(_constraints(constraints)) ?? Size.zero,
+  );
 
   @override
   void performLayout() {
-    final child = this.child;
-    if (child == null) {
-      size = constraints.smallest;
+    final hadOverflow = isRepaintBoundary;
+    child?.layout(_constraints(constraints), parentUsesSize: true);
+    final content = child?.size ?? Size.zero;
+    size = constraints.constrain(content);
+    final extent = _horizontal ? content.width : content.height;
+    final viewport = _horizontal ? size.width : size.height;
+    _overflow = extent - viewport;
+    _gap = _options.spacing < 0
+        ? -_options.spacing * viewport
+        : _options.spacing;
+    _period = _options.bounce ? 2 * (_overflow + _gap) : extent + _gap;
+    _phase = _overflow > 0 ? _phase % _period : 0;
+    _positionChild();
+    _syncTicker();
+    if (hadOverflow != isRepaintBoundary) markNeedsCompositingBitsUpdate();
+  }
+
+  void _tick(Duration elapsed) {
+    final last = _elapsed;
+    _elapsed = elapsed;
+    if (last == null || child == null) return;
+    final step =
+        (elapsed - last).inMicroseconds / Duration.microsecondsPerSecond;
+    _phase = (_phase + step * _options.velocity) % _period;
+    _positionChild();
+    markNeedsPaint();
+  }
+
+  Offset _along(double d) => _horizontal ? Offset(d, 0) : Offset(0, d);
+
+  void _positionChild() {
+    final data = child?.parentData as BoxParentData?;
+    if (data == null) return;
+    var start = -_phase;
+    if (_options.bounce && _overflow > 0) {
+      start = _gap / 2 - (_phase < _period / 2 ? _phase : _period - _phase);
+    }
+    data.offset = _along(start);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_overflow <= 0) {
+      super.paint(context, offset);
       return;
     }
+    void draw() {
+      super.paint(context, offset);
+      if (!_options.bounce && _phase > _overflow + _gap) {
+        context.paintChild(child!, offset + _along(_period - _phase));
+      }
+    }
 
-    if (_direction == Axis.horizontal) {
-      child.layout(
-        BoxConstraints(maxHeight: constraints.maxHeight),
-        parentUsesSize: true,
-      );
-      size = constraints.constrain(child.size);
-      _distance = child.size.width - size.width;
-      if (_spacing.isNegative) _spacing *= -size.width;
+    if (_options.clip == Clip.none) {
+      draw();
     } else {
-      child.layout(
-        BoxConstraints(maxWidth: constraints.maxWidth),
-        parentUsesSize: true,
-      );
-      size = constraints.constrain(child.size);
-      _distance = child.size.height - size.height;
-      if (_spacing.isNegative) _spacing *= -size.height;
-    }
-
-    final hasTicker = this.hasTicker;
-    if (_distance > 0) {
-      updateSize();
-      _ticker.initIfNeeded(_onTick);
-      if (!hasTicker) {
-        markNeedsCompositingBitsUpdate();
-      }
-    } else {
-      _ticker.cancel();
-      if (hasTicker) {
-        markNeedsCompositingBitsUpdate();
-      }
+      final bounds = offset & size;
+      context.clipRectAndPaint(bounds, _options.clip, bounds, draw);
     }
   }
-
-  bool get hasTicker => _ticker._ticker != null;
-
-  @override
-  bool get isRepaintBoundary => hasTicker;
-
-  void paintCenter(PaintingContext context, Offset offset) {
-    if (_direction == Axis.horizontal) {
-      context.paintChild(child!, Offset(offset.dx - _distance / 2, offset.dy));
-    } else {
-      context.paintChild(child!, Offset(offset.dx, offset.dy - _distance / 2));
-    }
-  }
-
-  void _onTick(Duration elapsed) {
-    delta = _simulation!.x(
-      elapsed.inMicroseconds.toDouble() / Duration.microsecondsPerSecond,
-    );
-  }
-
-  void updateSize();
-}
-
-class _BounceMarqueeRender extends MarqueeRender {
-  _BounceMarqueeRender({
-    required super.direction,
-    required super.velocity,
-    required super.clipBehavior,
-    required super.spacing,
-    required super.provider,
-  });
-
-  @override
-  void updateSize() {
-    final size = _distance + _spacing;
-    if (size == _simulation?.size) return;
-    _simulation = _MarqueeSimulation(_delta, size, false, _velocity);
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (child == null) return;
-
-    if (_distance > 0) {
-      final delta = _spacing / 2.0 - _delta;
-      void paintChild() {
-        if (_direction == Axis.horizontal) {
-          context.paintChild(child!, Offset(offset.dx + delta, offset.dy));
-        } else {
-          context.paintChild(child!, Offset(offset.dx, offset.dy + delta));
-        }
-      }
-
-      if (clipBehavior == Clip.none) {
-        paintChild();
-      } else {
-        final rect = Rect.fromLTRB(0, 0, size.width, size.height);
-        context.clipRectAndPaint(rect, clipBehavior, rect, paintChild);
-      }
-    } else {
-      context.paintChild(child!, offset);
-    }
-  }
-}
-
-class _NormalMarqueeRender extends MarqueeRender {
-  _NormalMarqueeRender({
-    required super.direction,
-    required super.velocity,
-    required super.clipBehavior,
-    required super.spacing,
-    required super.provider,
-  });
-
-  @override
-  void updateSize() {
-    final size =
-        (_direction == Axis.horizontal
-            ? child!.size.width
-            : child!.size.height) +
-        _spacing;
-    if (size == _simulation?.size) return;
-    _simulation = _MarqueeSimulation(_delta, size, true, _velocity);
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    final child = this.child;
-    if (child == null) return;
-
-    if (_distance > 0) {
-      void paintChild() {
-        if (_direction == Axis.horizontal) {
-          final dx = _delta;
-          context.paintChild(child, Offset(offset.dx - dx, offset.dy));
-          if (dx > _distance) {
-            context.paintChild(
-              child,
-              Offset(offset.dx + _simulation!.size - dx, offset.dy),
-            );
-          }
-        } else {
-          final dy = _delta;
-          context.paintChild(child, Offset(offset.dx, offset.dy - dy));
-          if (dy > _distance) {
-            context.paintChild(
-              child,
-              Offset(offset.dx, offset.dy + _simulation!.size - dy),
-            );
-          }
-        }
-      }
-
-      if (clipBehavior == Clip.none) {
-        paintChild();
-      } else {
-        final rect = Rect.fromLTRB(0, 0, size.width, size.height);
-        context.clipRectAndPaint(rect, clipBehavior, rect, paintChild);
-      }
-    } else {
-      context.paintChild(child, offset);
-    }
-  }
-}
-
-class _MarqueeSimulation extends Simulation {
-  _MarqueeSimulation(
-    this.initialValue,
-    this.size,
-    this.notBounce,
-    this.velocity,
-  );
-
-  final double initialValue;
-  final double size;
-  final bool notBounce;
-  final double velocity;
-
-  @override
-  double x(double timeInSeconds) {
-    assert(timeInSeconds >= 0.0);
-    final totalX = initialValue + velocity * timeInSeconds;
-    if (notBounce) return totalX % size;
-
-    final doublePeriod = 2.0 * size;
-    final doubleX = totalX % doublePeriod;
-    return doubleX < size ? doubleX : doublePeriod - doubleX;
-  }
-
-  @override
-  double dx(double timeInSeconds) => velocity;
-
-  @override
-  bool isDone(double timeInSeconds) => false;
-
-  _MarqueeSimulation copyWith({
-    double? initialValue,
-    double? addSize,
-    bool? notBounce,
-    double? velocity,
-  }) => _MarqueeSimulation(
-    initialValue ?? this.initialValue,
-    addSize == null ? size : size + addSize,
-    notBounce ?? this.notBounce,
-    velocity ?? this.velocity,
-  );
-}
-
-class ContextSingleTicker implements TickerProvider {
-  Ticker? _ticker;
-  BuildContext context;
-  final ValueGetter<bool>? autoStart;
-
-  ContextSingleTicker(this.context, {this.autoStart});
-
-  void initStart() {
-    if (autoStart?.call() ?? true) {
-      _ticker?.start();
-    }
-  }
-
-  void startIfNeeded() {
-    if (_ticker case final ticker?) {
-      if (!ticker.isActive) {
-        ticker.start();
-      }
-    }
-  }
-
-  void initIfNeeded(TickerCallback onTick) {
-    if (_ticker == null) {
-      createTicker(onTick);
-      initStart();
-    }
-  }
-
-  @override
-  Ticker createTicker(TickerCallback onTick) {
-    assert(() {
-      if (_ticker == null) {
-        return true;
-      }
-      throw FlutterError.fromParts(<DiagnosticsNode>[
-        ErrorSummary(
-          '$runtimeType is a SingleTickerProviderStateMixin but multiple tickers were created.',
-        ),
-        ErrorDescription(
-          'A SingleTickerProviderStateMixin can only be used as a TickerProvider once.',
-        ),
-        ErrorHint(
-          'If a State is used for multiple AnimationController objects, or if it is passed to other '
-          'objects and those objects might use it more than one time in total, then instead of '
-          'mixing in a SingleTickerProviderStateMixin, use a regular TickerProviderStateMixin.',
-        ),
-      ]);
-    }());
-    _ticker = Ticker(
-      onTick,
-      debugLabel: kDebugMode ? 'created by ${describeIdentity(this)}' : null,
-    );
-    _tickerModeNotifier = TickerMode.getValuesNotifier(context)
-      ..addListener(updateTicker);
-    updateTicker(); // Sets _ticker.mute correctly.
-    return _ticker!;
-  }
-
-  void reset() {
-    _ticker
-      ?..stop()
-      ..start();
-  }
-
-  void cancel() {
-    _ticker?.dispose();
-    _ticker = null;
-    _tickerModeNotifier?.removeListener(updateTicker);
-    _tickerModeNotifier = null;
-  }
-
-  ValueListenable<TickerModeData>? _tickerModeNotifier;
-
-  void updateTicker() {
-    if (_tickerModeNotifier != null && _ticker != null) {
-      final TickerModeData values = _tickerModeNotifier!.value;
-      _ticker!.muted = !values.enabled;
-      _ticker!.forceFrames = values.forceFrames;
-    }
-  }
-
-  set muted(bool value) => _ticker?.muted = value;
 }

@@ -1,16 +1,20 @@
-import 'package:pilinarafuture/models_new/live/room_board.dart';
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
 import 'package:hashlib/hashlib.dart' show sha3_384, sha3_512, blake2b512;
+
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models/common/live/live_search_type.dart';
@@ -34,14 +38,14 @@ import 'package:pilinarafuture/models_new/live/live_room_play_info/data.dart';
 import 'package:pilinarafuture/models_new/live/live_search/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/data.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/models_new/live/room_board.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:dio/dio.dart';
 
 abstract final class LiveHttp {
-  static Account get recommend => Accounts.get(AccountType.recommend);
+  static Account get recommend => activeAccounts.get(AccountType.recommend);
 
   static Future<LoadingState<void>> sendLiveMsg({
     required Object roomId,
@@ -51,9 +55,11 @@ abstract final class LiveHttp {
     int replyMid = 0,
     String replayDmid = '',
   }) async {
-    String csrf = Accounts.main.csrf;
-    final res = await Request().post(
+    final actor = activeAccounts.main;
+    final csrf = actor.csrf;
+    final res = await biliHttp.post(
       Api.sendLiveMsg,
+      options: Options(extra: {'account': actor}),
       queryParameters: await WbiSign.makSign({'web_location': 444.8}),
       data: FormData.fromMap({
         'bubble': 0,
@@ -80,11 +86,7 @@ abstract final class LiveHttp {
         'csrf_token': csrf,
       }),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<RoomPlayInfoData>> liveRoomInfo({
@@ -92,7 +94,7 @@ abstract final class LiveHttp {
     int? qn,
     bool onlyAudio = false,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveRoomInfo,
       queryParameters: await WbiSign.makSign({
         'room_id': roomId,
@@ -108,36 +110,27 @@ abstract final class LiveHttp {
         'web_location': 444.8,
       }),
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(RoomPlayInfoData.fromJson(res.data['data']));
-      } catch (e) {
-        return Error(e.toString());
-      }
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(RoomPlayInfoData.fromJson);
   }
 
   static Future<LoadingState<RoomInfoH5Data>> liveRoomInfoH5({
     required Object roomId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveRoomInfoH5,
       queryParameters: {'room_id': roomId},
     );
-    if (res.data['code'] == 0) {
-      return Success(RoomInfoH5Data.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(RoomInfoH5Data.fromJson);
   }
 
   static Future<LoadingState<List<DanmakuMsg>?>> liveRoomDmPrefetch({
+    required bool showMedal,
     required Object roomId,
+    CancelToken? cancelToken,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveRoomDmPrefetch,
+      cancelToken: cancelToken,
       queryParameters: {'roomid': roomId},
       options: Options(
         headers: {
@@ -146,57 +139,47 @@ abstract final class LiveHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(
-          (res.data['data']?['room'] as List?)
-              ?.map((e) => DanmakuMsg.fromPrefetch(e))
-              .toList(),
-        );
-      } catch (e) {
-        return Error(e.toString());
-      }
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data']?['room'] as List?)
+          ?.map(
+            (e) => DanmakuMsg.fromPrefetch(
+              e as Map<String, dynamic>,
+              showMedal: showMedal,
+            ),
+          )
+          .toList(),
+    );
   }
 
   static Future<LoadingState<LiveDmInfoData>> liveRoomGetDanmakuToken({
     required Object roomId,
+    CancelToken? cancelToken,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveRoomDmToken,
+      cancelToken: cancelToken,
       queryParameters: await WbiSign.makSign({
         'id': roomId,
         'web_location': 444.8,
       }),
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(LiveDmInfoData.fromJson(res.data['data']));
-      } catch (e) {
-        return Error(e.toString());
-      }
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(LiveDmInfoData.fromJson);
   }
 
   static Future<LoadingState<List<LiveEmoteDatum>?>> getLiveEmoticons({
     required int roomId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.getLiveEmoticons,
       queryParameters: {
         'platform': 'pc',
         'room_id': roomId,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(LiveEmoteData.fromJson(res.data['data']).data);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) =>
+          LiveEmoteData.fromJson(body['data'] as Map<String, dynamic>).data,
+    );
   }
 
   static Future<LoadingState<LiveIndexData>> liveFeedIndex({
@@ -227,7 +210,7 @@ abstract final class LiveHttp {
       'statistics': Constants.statisticsApp,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveFeedIndex,
       queryParameters: params,
       options: Options(
@@ -246,15 +229,16 @@ abstract final class LiveHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(LiveIndexData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => LiveIndexData.fromJson(
+        body['data'] as Map<String, dynamic>,
+        visibility: people.visibility,
+      ),
+    );
   }
 
   static Future<LoadingState<LiveFollowData>> liveFollow(int page) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveFollow,
       queryParameters: {
         'page': page,
@@ -263,11 +247,7 @@ abstract final class LiveHttp {
         'hit_ab': true,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(LiveFollowData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(LiveFollowData.fromJson);
   }
 
   static Future<LoadingState<LiveSecondData>> liveSecondList({
@@ -305,7 +285,7 @@ abstract final class LiveHttp {
       'statistics': Constants.statisticsApp,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveSecondList,
       queryParameters: params,
       options: Options(
@@ -324,107 +304,97 @@ abstract final class LiveHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(LiveSecondData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => LiveSecondData.fromJson(
+        body['data'] as Map<String, dynamic>,
+        visibility: people.visibility,
+      ),
+    );
   }
 
-  static Future<LoadingState<List<AreaList>?>> liveAreaList() async {
+  static Map<String, dynamic> get _areaParams => {
+    'actionKey': 'appkey',
+    'build': 8430300,
+    'channel': 'master',
+    'version': '8.43.0',
+    'c_locale': 'zh_CN',
+    'device': 'android',
+    'disable_rcmd': 0,
+    'mobi_app': 'android',
+    'platform': 'android',
+    's_locale': 'zh_CN',
+    'statistics': Constants.statisticsApp,
+  };
+
+  static Future<LoadingState<List<AreaList>?>> liveAreaList({
+    CancelToken? cancelToken,
+  }) async {
     final params = {
       'access_key': ?recommend.accessKey,
-      'actionKey': 'appkey',
-      'build': 8430300,
-      'channel': 'master',
-      'version': '8.43.0',
-      'c_locale': 'zh_CN',
-      'device': 'android',
-      'disable_rcmd': 0,
-      'mobi_app': 'android',
-      'platform': 'android',
-      's_locale': 'zh_CN',
-      'statistics': Constants.statisticsApp,
+      ..._areaParams,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveAreaList,
+      cancelToken: cancelToken,
       queryParameters: params,
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data']?['list'] as List?)
-            ?.map((e) => AreaList.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data']?['list'] as List?)
+          ?.map((e) => AreaList.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
   }
 
-  static Future<LoadingState<List<AreaItem>>> getLiveFavTag() async {
+  static Future<LoadingState<List<AreaItem>>> getLiveFavTag({
+    CancelToken? cancelToken,
+  }) async {
+    final actor = activeAccounts.main;
     final params = {
-      'access_key': ?Accounts.main.accessKey,
-      'actionKey': 'appkey',
-      'build': 8430300,
-      'channel': 'master',
-      'version': '8.43.0',
-      'c_locale': 'zh_CN',
-      'device': 'android',
-      'disable_rcmd': 0,
-      'mobi_app': 'android',
-      'platform': 'android',
-      's_locale': 'zh_CN',
-      'statistics': Constants.statisticsApp,
+      'access_key': ?actor.accessKey,
+      ..._areaParams,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.getLiveFavTag,
+      cancelToken: cancelToken,
+      options: Options(extra: {'account': actor}),
       queryParameters: params,
     );
 
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data']?['tags'] as List?)
-                ?.map((e) => AreaItem.fromJson(e))
-                .toList() ??
-            <AreaItem>[],
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) =>
+          (body['data']?['tags'] as List?)
+              ?.map((e) => AreaItem.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          <AreaItem>[],
+    );
   }
 
   static Future<LoadingState<void>> setLiveFavTag({
     required String ids,
   }) async {
+    final actor = activeAccounts.main;
+    final access = actor.accessKey;
+    if (access == null || access.isEmpty) {
+      return Failure(tr('live.area.signIn'), kind: FailureKind.unavailable);
+    }
     final data = {
       'tags': ids,
-      'access_key': Accounts.main.accessKey,
-      'actionKey': 'appkey',
-      'build': 8430300,
-      'channel': 'master',
-      'version': '8.43.0',
-      'c_locale': 'zh_CN',
-      'device': 'android',
-      'disable_rcmd': 0,
-      'mobi_app': 'android',
-      'platform': 'android',
-      's_locale': 'zh_CN',
-      'statistics': Constants.statisticsApp,
+      'access_key': access,
+      ..._areaParams,
     };
     AppSign.appSign(data);
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.setLiveFavTag,
       data: data,
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        extra: {'account': actor},
+      ),
     );
 
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<List<AreaItem>?>> liveRoomAreaList({
@@ -448,17 +418,15 @@ abstract final class LiveHttp {
       'statistics': Constants.statisticsApp,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveRoomAreaList,
       queryParameters: params,
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data'] as List?)?.map((e) => AreaItem.fromJson(e)).toList(),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data'] as List?)
+          ?.map((e) => AreaItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
   }
 
   static Future<LoadingState<LiveSearchData>> liveSearch({
@@ -487,20 +455,16 @@ abstract final class LiveHttp {
     AppSign.appSign(params);
     // 绕过 Dio 的 queryParameters 编码（会把空格变成 +）
     // 复用 AppSign.makeQuery 保证排序、编码与签名计算完全一致（空格→%20）
-    final res = await Request().get(
+    final res = await biliHttp.get(
       '${Api.liveSearch}?${AppSign.makeQuery(params)}',
     );
-    if (res.data['code'] == 0) {
-      return Success(LiveSearchData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(LiveSearchData.fromJson);
   }
 
   static Future<LoadingState<LiveInfoByUserData>> getLiveInfoByUser(
     Object roomId,
   ) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.getLiveInfoByUser,
       queryParameters: await WbiSign.makSign({
         'room_id': roomId,
@@ -509,19 +473,15 @@ abstract final class LiveHttp {
         'web_location': 444.8,
       }),
     );
-    if (res.data['code'] == 0) {
-      return Success(LiveInfoByUserData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(LiveInfoByUserData.fromJson);
   }
 
   static Future<LoadingState<void>> liveSetSilent({
     required String type,
     required int level,
   }) async {
-    final csrf = Accounts.main.csrf;
-    final res = await Request().post(
+    final csrf = activeAccounts.main.csrf;
+    final res = await biliHttp.post(
       Api.liveSetSilent,
       data: {
         'type': type,
@@ -531,18 +491,14 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> addShieldKeyword({
     required String keyword,
   }) async {
-    final csrf = Accounts.main.csrf;
-    final res = await Request().post(
+    final csrf = activeAccounts.main.csrf;
+    final res = await biliHttp.post(
       Api.addShieldKeyword,
       data: {
         'keyword': keyword,
@@ -551,18 +507,14 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> delShieldKeyword({
     required String keyword,
   }) async {
-    final csrf = Accounts.main.csrf;
-    final res = await Request().post(
+    final csrf = activeAccounts.main.csrf;
+    final res = await biliHttp.post(
       Api.delShieldKeyword,
       data: {
         'keyword': keyword,
@@ -571,11 +523,7 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<ShieldUserList>> liveShieldUser({
@@ -583,8 +531,8 @@ abstract final class LiveHttp {
     required Object roomid,
     required int type,
   }) async {
-    final csrf = Accounts.main.csrf;
-    final res = await Request().post(
+    final csrf = activeAccounts.main.csrf;
+    final res = await biliHttp.post(
       Api.liveShieldUser,
       data: {
         'uid': uid,
@@ -595,11 +543,7 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(ShieldUserList.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(ShieldUserList.fromJson);
   }
 
   static Future<LoadingState<void>> liveLikeReport({
@@ -608,7 +552,7 @@ abstract final class LiveHttp {
     required Object uid,
     Object? anchorId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.liveLikeReport,
       data: await WbiSign.makSign({
         'click_time': clickTime,
@@ -616,36 +560,32 @@ abstract final class LiveHttp {
         'uid': uid,
         'anchor_id': ?anchorId,
         'web_location': 444.8,
-        'csrf': Accounts.heartbeat.csrf,
+        'csrf': activeAccounts.heartbeat.csrf,
       }),
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   @pragma('vm:notify-debugger-on-exception')
   static Future<LoadingState<SuperChatData>> superChatMsg(
-    int roomId,
-  ) async {
-    final res = await Request().get(
+    int roomId, {
+    CancelToken? cancelToken,
+  }) async {
+    final res = await biliHttp.get(
       Api.superChatMsg,
+      cancelToken: cancelToken,
       queryParameters: {
         'room_id': roomId,
       },
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(SuperChatData.fromJson(res.data['data'], roomId));
-      } catch (e, s) {
-        return Error('$e\n\n$s');
-      }
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => SuperChatData.fromJson(
+        body['data'] as Map<String, dynamic>,
+        roomId,
+        showMedal: prefs.read(K.showMedal),
+      ),
+    );
   }
 
   static Future<LoadingState<void>> liveDmReport({
@@ -659,7 +599,7 @@ abstract final class LiveHttp {
     required Object ts,
     required Object sign,
   }) async {
-    final csrf = Accounts.main.csrf;
+    final csrf = activeAccounts.main.csrf;
     final data = {
       'id': 0,
       'roomid': roomId,
@@ -676,16 +616,12 @@ abstract final class LiveHttp {
       'csrf': csrf,
       'visit_id': '',
     };
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.liveDmReport,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<RoomBoardData> roomBoard(
@@ -698,7 +634,7 @@ abstract final class LiveHttp {
       RoomBoard.popular => Api.livePopularRank,
       RoomBoard.views => Api.liveViews,
     };
-    final res = await Request().get(
+    final res = await biliHttp.get(
       url,
       queryParameters: {
         'ruid': ruid,
@@ -707,15 +643,22 @@ abstract final class LiveHttp {
           'platform': 'web',
           'sub_rank_type': board == RoomBoard.hot ? 1 : 2,
         } else
-          'uid': Accounts.main.mid,
+          'uid': activeAccounts.main.mid,
         if (board == RoomBoard.popular) ...{
           'clientType': 'web',
           'rank_type': 1,
         },
       },
     );
-    if (res.data['code'] != 0) throw Exception(res.data['message']);
-    return RoomBoardData.fromJson(res.data['data'], board, roomId);
+    return res
+        .mapEnvelope(
+          (body) => RoomBoardData.fromJson(
+            body['data'] as Map<String, dynamic>,
+            board,
+            roomId,
+          ),
+        )
+        .data;
   }
 
   static Future<LoadingState<LiveContributionRankData>> liveContributionRank({
@@ -724,7 +667,7 @@ abstract final class LiveHttp {
     required int page,
     required LiveContributionRankType type,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveContributionRank,
       queryParameters: await WbiSign.makSign({
         'ruid': ruid,
@@ -737,15 +680,7 @@ abstract final class LiveHttp {
         'web_location': 444.8,
       }),
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(LiveContributionRankData.fromJson(res.data['data']));
-      } catch (e, s) {
-        return Error('$e\n\n$s');
-      }
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(LiveContributionRankData.fromJson);
   }
 
   static Future<LoadingState<void>> superChatReport({
@@ -757,8 +692,8 @@ abstract final class LiveHttp {
     required int ts,
     required String token,
   }) async {
-    final csrf = Accounts.main.csrf;
-    final res = await Request().post(
+    final csrf = activeAccounts.main.csrf;
+    final res = await biliHttp.post(
       Api.superChatReport,
       data: {
         'id': id,
@@ -777,25 +712,17 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<MedalWallData>> liveMedalWall({
     required Object mid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveMedalWall,
       queryParameters: {'target_id': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(MedalWallData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(MedalWallData.fromJson);
   }
 
   // 直播心跳 - 使用 Constants 中的 appKey/appSec
@@ -808,7 +735,11 @@ abstract final class LiveHttp {
 
   static Object? _heartbeatOwner;
 
-  static void startLiveHeartbeat(int roomId, int upId, {required Object owner}) {
+  static void startLiveHeartbeat(
+    int roomId,
+    int upId, {
+    required Object owner,
+  }) {
     if (identical(_heartbeatOwner, owner) && _heartbeatTimer != null) return;
     _heartbeatTimer?.cancel();
     _heartbeatOwner = owner;
@@ -839,7 +770,10 @@ abstract final class LiveHttp {
   }
 
   static String _hex(Random random, int length) {
-    return List.generate(length, (_) => random.nextInt(16).toRadixString(16)).join();
+    return List.generate(
+      length,
+      (_) => random.nextInt(16).toRadixString(16),
+    ).join();
   }
 
   static String _hexVariant(Random random) {
@@ -847,9 +781,13 @@ abstract final class LiveHttp {
   }
 
   static String _randomString(int length) {
-    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    const chars =
+        'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     final random = Random();
-    return List.generate(length, (_) => chars[random.nextInt(chars.length)]).join();
+    return List.generate(
+      length,
+      (_) => chars[random.nextInt(chars.length)],
+    ).join();
   }
 
   static String _clientSign(Map<String, dynamic> data) {
@@ -869,7 +807,9 @@ abstract final class LiveHttp {
   }) async {
     final uuid = _hbUuid;
     final clickId = _hbClickId;
-    if (uuid == null || clickId == null) return const Error('heartbeat not initialized');
+    if (uuid == null || clickId == null) {
+      return const Failure('heartbeat not initialized');
+    }
 
     _hbSeqId++;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -908,7 +848,7 @@ abstract final class LiveHttp {
     data['client_sign'] = cs;
 
     // AppSign
-    final accessKey = Accounts.heartbeat.accessKey;
+    final accessKey = activeAccounts.heartbeat.accessKey;
     if (accessKey != null) {
       data['access_key'] = accessKey;
     }
@@ -916,21 +856,20 @@ abstract final class LiveHttp {
     AppSign.appSign(data);
 
     try {
-      final res = await Request().post(
+      final res = await biliHttp.post(
         Api.mobileHeartBeat,
         data: data,
         options: Options(
           contentType: Headers.formUrlEncodedContentType,
-          extra: {'account': Accounts.heartbeat},
+          extra: {'account': activeAccounts.heartbeat},
           headers: {'user-agent': Constants.userAgent},
         ),
       );
-      if (res.data?['code'] == 0) {
-        return const Success(null);
-      }
-      return Error(res.data?['message'] ?? 'heartbeat failed');
-    } catch (e) {
-      return Error(e.toString());
+      return res.acknowledge(fallback: 'heartbeat failed');
+    } on Failure catch (error) {
+      return error;
+    } catch (_) {
+      return malformedResponse();
     }
   }
 
@@ -960,31 +899,19 @@ abstract final class LiveHttp {
       'page': page,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveFeedback,
       queryParameters: params,
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<String?>> liveMedalName(Object uid) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveMasterInfo,
       queryParameters: {'uid': uid},
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(res.data['data']['medal_name'] as String);
-      } catch (e) {
-        return Error(e.toString());
-      }
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']['medal_name'] as String);
   }
 
   static Future<LoadingState<FansMedalData>> fansMedalPanel({
@@ -993,7 +920,7 @@ abstract final class LiveHttp {
     Object? roomId,
     Object? targetId, // ruid
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.fansMedalPanel,
       queryParameters: {
         'page': page,
@@ -1002,36 +929,29 @@ abstract final class LiveHttp {
         'target_id': ?targetId,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FansMedalData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FansMedalData.fromJson);
   }
 
   static Future<LoadingState<Medal>> userMedalInfo({
     required Object uid,
     required Object upId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.userMedalInfo,
       queryParameters: {
         'uid': uid,
         'up_uid': upId,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(Medal.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(Medal.fromJson);
   }
 
   static Future<LoadingState<void>> wearFansMedal({
     required Object medalId,
   }) async {
-    final csrf = Accounts.main.csrf;
-    final res = await Request().post(
+    final actor = activeAccounts.main;
+    final csrf = actor.csrf;
+    final res = await biliHttp.post(
       Api.wearFansMedal,
       data: {
         'medal_id': medalId,
@@ -1040,18 +960,18 @@ abstract final class LiveHttp {
         'csrf_token': csrf,
         'csrf': csrf,
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> takeOffFansMedal() async {
-    final csrf = Accounts.main.csrf;
-    final res = await Request().post(
+    final actor = activeAccounts.main;
+    final csrf = actor.csrf;
+    final res = await biliHttp.post(
       Api.takeOffFansMedal,
       data: {
         'target_id': 0,
@@ -1059,20 +979,19 @@ abstract final class LiveHttp {
         'csrf_token': csrf,
         'csrf': csrf,
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> delFansMedal({
     required Object medalId,
   }) async {
-    final csrf = Accounts.main.csrf;
-    final res = await Request().post(
+    final csrf = activeAccounts.main.csrf;
+    final res = await biliHttp.post(
       Api.delFansMedal,
       data: {
         'medal_id': medalId,
@@ -1081,28 +1000,21 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<ConfigPlusData>> liveConfigPlugs() async {
-    final res = await Request().get(Api.liveConfigPlugs);
-    if (res.data['code'] == 0) {
-      return Success(ConfigPlusData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    final res = await biliHttp.get(Api.liveConfigPlugs);
+    return res.payload(ConfigPlusData.fromJson);
   }
 
   static Future<LoadingState<void>> liveEditPlugs({
     required String key,
     required int status,
   }) async {
-    final csrf = Accounts.main.csrf;
-    final res = await Request().post(
+    final actor = activeAccounts.main;
+    final csrf = actor.csrf;
+    final res = await biliHttp.post(
       Api.liveEditPlugs,
       data: {
         'key': key,
@@ -1110,12 +1022,11 @@ abstract final class LiveHttp {
         'csrf_token': csrf,
         'csrf': csrf,
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 }

@@ -6,7 +6,7 @@ class CollectionPage {
   final CollectionCursor? next;
   final bool isPublic;
 
-  CollectionPage.fromJson(Map json)
+  CollectionPage.fromJson(Map<String, dynamic> json)
     : items = TopImage.parseList(json['result']),
       total = _integer(json['total']),
       isPublic = json['collection_public'] != false,
@@ -65,11 +65,11 @@ class TopImage {
 
   static List<TopImage> parseList(Object? entries) => [
     if (entries is List)
-      for (final entry in entries.whereType<Map>())
+      for (final entry in entries.whereType<Map<String, dynamic>>())
         ?_parse(entry),
   ];
 
-  static TopImage? _parse(Map json) {
+  static TopImage? _parse(Map<String, dynamic> json) {
     final extra = json['extra'];
     if (extra is Map && extra['hidden'] == true) return null;
     final item = json['item'];

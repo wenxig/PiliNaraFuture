@@ -1,7 +1,5 @@
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show MultiSelectData;
 
 /// 文件夹条目的类型：单条缓存、一个视频（分P 视频 / PGC 一季）、一个合集。
 enum DownloadFolderItemKind {
@@ -17,7 +15,7 @@ enum DownloadFolderItemKind {
 /// 新增的 P 也一样。`entry` 相反，永远指向固定的那一条缓存。
 ///
 /// 文件夹只有这一层：条目只能是这三类，结构上就不存在文件夹套文件夹。
-class DownloadFolderItem with MultiSelectData {
+class DownloadFolderItem {
   final DownloadFolderItemKind kind;
 
   /// `page` 记 pageId；`season` 记 DownloadSeasonInfo.playlistKey。
@@ -96,8 +94,10 @@ class DownloadFolder {
     title: json['title'] as String? ?? '',
     createdAt: json['createdAt'] as int? ?? 0,
     items: (json['items'] as List? ?? const <dynamic>[])
-        .whereType<Map>()
-        .map((item) => DownloadFolderItem.fromJson(item.cast<String, dynamic>()))
+        .whereType<Map<Object?, Object?>>()
+        .map(
+          (item) => DownloadFolderItem.fromJson(item.cast<String, dynamic>()),
+        )
         .whereType<DownloadFolderItem>()
         .toList(),
   );

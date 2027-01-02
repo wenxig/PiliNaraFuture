@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/models/common/stat_type.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:material_ui/material_ui.dart';
 

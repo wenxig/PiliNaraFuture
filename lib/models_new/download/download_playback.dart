@@ -57,7 +57,7 @@ class DownloadVideoPlayContext {
     'downloadFolderId': ?folderId,
   };
 
-  static DownloadVideoPlayContext? fromArguments(Map args) {
+  static DownloadVideoPlayContext? fromArguments(Map<Object?, Object?> args) {
     final scope = switch (args['downloadPlaylistScope']) {
       'all' => DownloadPlaylistScope.all,
       'season' => DownloadPlaylistScope.season,

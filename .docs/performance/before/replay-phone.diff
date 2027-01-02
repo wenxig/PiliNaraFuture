@@ -1,0 +1,79 @@
+--- a/tool/performance/scroll.dart
++++ b/tool/performance/scroll.dart
+@@ -20,4 +20,6 @@
+ const _distance = 6000.0;
+ const _width = 390.0;
++final _viewport = GlobalKey();
++late final Size _measuredSize;
+ const _height = 600.0;
+ final _body = ValueNotifier<Widget>(const SizedBox.shrink());
+@@ -37,4 +39,13 @@
+
+ Future<void> _run() async {
++  try {
++    await _runProfile();
++  } catch (e, s) {
++    debugPrintSynchronously('PNF_FAILURE $e\n$s');
++    exit(1);
++  }
++}
++
++Future<void> _runProfile() async {
+   if (!kProfileMode) throw StateError('Use a profile build for measurements.');
+   final binding = WidgetsFlutterBinding.ensureInitialized();
+@@ -53,4 +64,5 @@
+         body: Center(
+           child: SizedBox(
++            key: _viewport,
+             width: _width,
+             height: _height,
+@@ -65,11 +77,10 @@
+   );
+   await binding.endOfFrame;
+-  final view = binding.platformDispatcher.views.first;
+-  final size = view.physicalSize / view.devicePixelRatio;
+-  if (size.width < _width || size.height < _height) {
+-    throw StateError('Benchmark viewport too small: $size');
+-  }
++  _measuredSize = _viewport.currentContext!.size!;
++  if (_measuredSize.width < 320 || _measuredSize.height < _height) {
++    throw StateError('Benchmark viewport too small: $_measuredSize');
++  }
++  debugPrintSynchronously('PNF_VIEWPORT $_measuredSize');
+   final rows = <Map<String, Object?>>[];
+-  try {
+     // One excluded warm-up for each widget tree. Reverse case order in even
+     // passes so a consistently warm device does not favor the same last case.
+@@ -102,11 +113,13 @@
+     final out = Platform.environment['PNF_BENCH_OUTPUT'];
+     if (out != null) File(out).writeAsStringSync(jsonEncode(rows));
++    if (Platform.isAndroid) {
++      // Some OEMs filter profile logs. Save only completed, sanitized rows in
++      // the benchmark's own app cache. A previous run cannot satisfy this pid.
++      final file = File('${Directory.systemTemp.path}/pnf-scroll-$pid.json');
++      await file.writeAsString(jsonEncode(rows),flush:true);
++    }
+     debugPrintSynchronously('PNF_DONE ${rows.length}');
+     await stdout.flush();
+     exit(0);
+-  } catch (e, s) {
+-    debugPrintSynchronously('PNF_FAILURE $e\n$s');
+-    exit(1);
+-  }
+ }
+
+@@ -178,4 +191,7 @@
+     throw StateError('No valid samples for ${scene.name}');
+   }
++  if (_viewport.currentContext?.size != _measuredSize) {
++    throw StateError('Benchmark viewport changed');
++  }
+   final row = <String, Object?>{
+     'pass': run,
+@@ -186,5 +202,5 @@
+     'system': Platform.operatingSystem,
+     'dpr': view.devicePixelRatio,
+-    'viewport': [_width, _height],
++    'viewport': [_measuredSize.width, _measuredSize.height],
+     'distance': 2 * _distance,
+     'durationUs': elapsed.elapsedMicroseconds,

@@ -1,12 +1,13 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:convert';
 
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show rootBundle;
+
+import 'package:pilinarafuture/domain/in_flight.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
 
 /// CDN 节点列表（数据源自 CCB 项目，assets 快照保底，可手动刷新）。
 /// 结构与上游 cdn.json 一致：{ "地区": ["host", ...] }
@@ -46,35 +47,45 @@ abstract final class CdnNodeStore {
     'https://raw.githubusercontent.com/Kanda-Akihito-Kun/ccb/main/data/cdn.json',
   ];
 
-  static Map<String, List<String>>? _nodes;
-  static Future<Map<String, List<String>>>? _loading;
+  static final _directory = CdnDirectory(
+    load: _load,
+    fetch: _fetch,
+    persist: (nodes) => localBoxes.localCache.putAll({
+      LocalCacheKey.cdnNodeList: jsonEncode(nodes),
+      LocalCacheKey.cdnNodeListTime: DateTime.now().millisecondsSinceEpoch,
+    }),
+  );
 
-  static Map<String, List<String>>? get nodesOrNull => _nodes;
+  static CdnNodes? get nodesOrNull => _directory.nodes;
 
   static DateTime? get updateTime {
-    final ts = GStorage.localCache.get(LocalCacheKey.cdnNodeListTime);
-    return ts is int ? DateTime.fromMillisecondsSinceEpoch(ts) : null;
+    final ts = localBoxes.localCache.get(LocalCacheKey.cdnNodeListTime);
+    if (ts is! int || ts.abs() > 8640000000000000) return null;
+    return DateTime.fromMillisecondsSinceEpoch(ts);
   }
 
-  static Future<Map<String, List<String>>> load() => _loading ??= _load();
+  static Future<CdnNodes> load() => _directory.read();
 
-  static Future<Map<String, List<String>>> _load() async {
-    final cached = GStorage.localCache.get(LocalCacheKey.cdnNodeList);
+  static Future<CdnNodes> _load() async {
+    final cached = localBoxes.localCache.get(LocalCacheKey.cdnNodeList);
     if (cached is String) {
       try {
-        final parsed = parseNodes(jsonDecode(cached));
-        if (parsed != null) {
-          return _nodes = parsed;
-        }
-      } catch (_) {}
+        final nodes = parseNodes(jsonDecode(cached));
+        if (nodes != null) return nodes;
+      } on FormatException {
+        // A truncated cache must not invalidate the bundled directory.
+      }
     }
     final raw = await rootBundle.loadString('assets/cdn_nodes.json');
-    return _nodes = parseNodes(jsonDecode(raw))!;
+    return parseNodes(jsonDecode(raw))!;
   }
 
-  /// 多源回退拉取最新列表，校验通过才落缓存。返回 null 表示成功，否则为错误提示
-  static Future<String?> refresh() async {
-    // 拉取的是 GitHub 数据，不走带 B 站拦截器的 Request 单例
+  static Future<String?> refresh() async => await _directory.refresh()
+      ? null
+      : tr('utils.cdn_node_store.refresh_e5e652c6');
+
+  static Future<CdnNodes?> _fetch() async {
+    // Public mirrors do not inherit account or API request interceptors.
     final dio = Dio(
       BaseOptions(
         connectTimeout: const Duration(seconds: 10),
@@ -86,26 +97,14 @@ abstract final class CdnNodeStore {
     try {
       for (final url in _sources) {
         try {
-          final res = await dio.get(url);
-          final parsed = parseNodes(jsonDecode(res.data as String));
-          if (parsed == null) {
-            continue;
-          }
-          _nodes = parsed;
-          await GStorage.localCache.put(
-            LocalCacheKey.cdnNodeList,
-            jsonEncode(parsed),
-          );
-          await GStorage.localCache.put(
-            LocalCacheKey.cdnNodeListTime,
-            DateTime.now().millisecondsSinceEpoch,
-          );
-          return null;
+          final response = await dio.get<String>(url);
+          final next = parseNodes(jsonDecode(response.data!));
+          if (next != null) return next;
         } catch (_) {
           continue;
         }
       }
-      return tr('utils.cdn_node_store.refresh_e5e652c6');
+      return null;
     } finally {
       dio.close(force: true);
     }
@@ -123,15 +122,15 @@ abstract final class CdnNodeStore {
       if (region is! String || region.isEmpty || value is! List) {
         continue;
       }
-      final hosts = [
+      final hosts = <String>{
         for (final host in value)
           if (host is String && isValidNodeHost(host)) host,
-      ];
+      };
       if (hosts.isNotEmpty) {
-        out[region] = hosts;
+        out[region] = List.unmodifiable(hosts);
       }
     }
-    return out.isEmpty ? null : out;
+    return out.isEmpty ? null : Map.unmodifiable(out);
   }
 
   static final _hostRegex = RegExp(r'^[\w-]+(?:\.[\w-]+)+$');
@@ -187,30 +186,78 @@ abstract final class CdnNodeStore {
 
   /// 反查列表标注，如 上海·电信 01-01；列表未加载或不在列表中返回 null
   static String? labelOf(String host) {
-    final nodes = _nodes;
-    if (nodes == null) {
-      load();
+    if (nodesOrNull == null) {
+      _directory.preload();
       return null;
     }
-    for (final entry in nodes.entries) {
-      if (entry.value.contains(host)) {
-        return '${entry.key}·${nodeTitleOf(host)}';
-      }
-    }
-    return null;
+    final region = regionOf(host);
+    return region == null ? null : '$region·${nodeTitleOf(host)}';
   }
 
-  /// 该 host 所在地区，用于打开选择器时预选
-  static String? regionOf(String host) {
-    final nodes = _nodes;
-    if (nodes == null) {
-      return null;
-    }
-    for (final entry in nodes.entries) {
-      if (entry.value.contains(host)) {
-        return entry.key;
+  static String? regionOf(String host) => _directory.regionOf(host);
+}
+
+typedef CdnNodes = Map<String, List<String>>;
+
+/// Load and refresh share work independently. A late boot read cannot replace
+/// a directory already refreshed, and failures never poison subsequent reads.
+final class CdnDirectory {
+  CdnDirectory({
+    required this.load,
+    required this.fetch,
+    required this.persist,
+  });
+
+  final Future<CdnNodes> Function() load;
+  final Future<CdnNodes?> Function() fetch;
+  final Future<void> Function(CdnNodes) persist;
+  final _reads = InFlight<int, CdnNodes>();
+  final _refreshes = InFlight<int, bool>();
+  CdnNodes? _nodes;
+  CdnNodes? get nodes => _nodes;
+  final _regions = <String, String>{};
+  String? regionOf(String host) => _regions[host];
+
+  CdnNodes _publish(CdnNodes next) {
+    _regions.clear();
+    for (final region in next.entries) {
+      for (final host in region.value) {
+        _regions.putIfAbsent(host, () => region.key);
       }
     }
-    return null;
+    return _nodes = next;
   }
+
+  Future<CdnNodes> read() {
+    if (_nodes case final current?) return Future.value(current);
+    return _reads.run(0, () async {
+      try {
+        final value = await load();
+        return _nodes ?? _publish(value);
+      } catch (_) {
+        if (_nodes case final current?) return current;
+        rethrow;
+      }
+    });
+  }
+
+  Future<void> preload() async {
+    try {
+      await read();
+    } catch (_) {
+      // A label can fall back to the host. A later explicit read can retry.
+    }
+  }
+
+  Future<bool> refresh() => _refreshes.run(0, () async {
+    try {
+      final next = await fetch();
+      if (next == null || next.isEmpty) return false;
+      await persist(next);
+      _publish(next);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  });
 }

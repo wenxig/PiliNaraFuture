@@ -1,20 +1,18 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/member_guard/data.dart';
 import 'package:pilinarafuture/models_new/member_guard/guard_top_list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/get_navigation.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
-class MemberGuardController
-    extends CommonListController<MemberGuardData, GuardItem> {
+class MemberGuardController extends ListPageModel<MemberGuardData, GuardItem> {
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
-  final Object ruid = Get.arguments['ruid'];
+  MemberGuardController(this.ruid);
+  final Object ruid;
 
   late List<GuardItem> tops;
 

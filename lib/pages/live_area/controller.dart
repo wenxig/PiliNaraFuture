@@ -1,91 +1,59 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
-import 'package:pilinarafuture/models_new/live/live_area_list/area_list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' show TabController;
 
-class LiveAreaController extends CommonListController<List<AreaList>?, AreaList>
-    with GetSingleTickerProviderStateMixin {
-  late final isLogin = Accounts.main.isLogin;
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/live/application/area_tags.dart';
+import 'package:pilinarafuture/http/live.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/live/live_area_list/area_list.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
-  late final isEditing = false.obs;
-  late final favInfo = {};
-
-  TabController? tabController;
+class LiveAreaController extends ListPageModel<List<AreaList>?, AreaList> {
+  final _owner = activeAccounts.captureMain();
+  bool get isLogin => _owner.account.isLogin;
+  late final tags = AreaTags(
+    current: () => _owner.current && !disposed && isLogin,
+    read: (token) => LiveHttp.getLiveFavTag(cancelToken: token),
+    write: (ids) => LiveHttp.setLiveFavTag(ids: ids),
+  );
 
   @override
-  void onInit() {
-    super.onInit();
-    if (isLogin) {
-      queryFavTags();
-    }
+  void initialize() {
+    super.initialize();
+    if (isLogin) tags.refresh();
     queryData();
   }
 
   @override
   Future<void> onRefresh() {
-    if (isLogin) {
-      queryFavTags();
-    }
+    if (isLogin) tags.refresh();
     return super.onRefresh();
   }
 
   @override
-  bool customHandleResponse(bool isRefresh, Success<List<AreaList>?> response) {
-    assert(tabController == null);
-    final length = response.response?.length;
-    if (length != null && length != 0) {
-      tabController = TabController(length: length, vsync: this);
-    }
-    return super.customHandleResponse(isRefresh, response);
-  }
-
-  Rx<LoadingState<List<AreaItem>>> favState =
-      LoadingState<List<AreaItem>>.loading().obs;
-
-  @override
   Future<LoadingState<List<AreaList>?>> customGetData() =>
-      LiveHttp.liveAreaList();
+      LiveHttp.liveAreaList(cancelToken: pageRead.token);
 
-  Future<void> queryFavTags() async {
-    favState.value = await LiveHttp.getLiveFavTag();
-  }
-
-  Future<void> setFavTag() async {
-    if (favState.value case Success(:final response)) {
-      final res = await LiveHttp.setLiveFavTag(
-        ids: response.map((e) => e.id).join(','),
-      );
-      if (res.isSuccess) {
-        isEditing.toggle();
-        SmartDialog.showToast(
-          tr('pages.live_area.controller.showtoast_c48405ac'),
-        );
-      } else {
-        res.toast();
-      }
-    } else {
-      isEditing.toggle();
+  Future<void> onEdit() async {
+    if (!tags.editing) {
+      tags.edit();
+      return;
     }
-  }
-
-  void onEdit() {
-    if (isEditing.value) {
-      setFavTag();
+    final result = await tags.save();
+    if (result == null || !_owner.current || disposed) return;
+    if (result.isSuccess) {
+      SmartDialog.showToast(
+        tr('pages.live_area.controller.showtoast_c48405ac'),
+      );
     } else {
-      isEditing.toggle();
+      result.toast();
     }
   }
 
   @override
-  void onClose() {
-    tabController?.dispose();
-    tabController = null;
-    super.onClose();
+  void release() {
+    if (isLogin) tags.close();
+    super.release();
   }
 }

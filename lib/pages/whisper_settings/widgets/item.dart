@@ -1,47 +1,38 @@
 import 'dart:math';
 
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/list_tile.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show SelectItem, Setting, SettingSwitch;
-import 'package:material_ui/material_ui.dart';
 
 class ImSettingsItem extends StatelessWidget {
   const ImSettingsItem({
     super.key,
     required this.item,
     required this.onSet,
+    required this.saving,
     required this.onRedirect,
   });
 
   final Setting item;
-  final Future<bool> Function() onSet;
+  final ValueChanged<SelectItem?> onSet;
+  final bool saving;
   final VoidCallback onRedirect;
 
   @override
   Widget build(BuildContext context) {
-    void rebuild() {
-      if (context.mounted) {
-        (context as Element).markNeedsBuild();
-      }
-    }
-
     const titleStyle = TextStyle(fontSize: 14);
     final colorScheme = ColorScheme.of(context);
     final outline = colorScheme.outline;
     final subtitleStyle = TextStyle(fontSize: 13, color: outline);
 
     if (item.hasSwitch_1()) {
-      Future<void> onChanged() async {
-        item.switch_1.switchOn = !item.switch_1.switchOn;
-        rebuild();
-        if (!await onSet()) {
-          item.switch_1.switchOn = !item.switch_1.switchOn;
-          rebuild();
-        }
-      }
-
-      return ListTile(
+      return AppListTile(
         dense: true,
-        onTap: onChanged,
+        enabled: !saving,
+        onTap: saving ? null : () => onSet(null),
         title: Text(
           item.switch_1.title,
           style: titleStyle,
@@ -54,7 +45,7 @@ class ImSettingsItem extends StatelessWidget {
           scale: 0.8,
           child: Switch(
             value: item.switch_1.switchOn,
-            onChanged: (value) => onChanged(),
+            onChanged: saving ? null : (_) => onSet(null),
           ),
         ),
       );
@@ -80,9 +71,10 @@ class ImSettingsItem extends StatelessWidget {
           }
         }
       }
-      return ListTile(
+      return AppListTile(
         dense: true,
-        onTap: onRedirect,
+        enabled: !saving,
+        onTap: saving ? null : onRedirect,
         title: Text(
           item.redirect.title,
           style: titleStyle,
@@ -90,32 +82,31 @@ class ImSettingsItem extends StatelessWidget {
         subtitle: item.redirect.hasSubtitle()
             ? Text(item.redirect.subtitle, style: subtitleStyle)
             : null,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (selected != null)
-              Text(
-                selected.text,
-                style: TextStyle(fontSize: 13, color: outline),
-              )
-            else if (sw1tch != null)
-              Text(
-                sw1tch.title,
-                style: TextStyle(fontSize: 13, color: outline),
-              )
-            else if (item.redirect.hasSelectedSummary())
-              Text(
-                item.redirect.selectedSummary,
-                style: TextStyle(fontSize: 13, color: outline),
+        trailing: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * .38,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  selected?.text ??
+                      sw1tch?.title ??
+                      item.redirect.selectedSummary,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: subtitleStyle,
+                ),
               ),
-            Icon(color: outline, Icons.keyboard_arrow_right),
-          ],
+              Icon(color: outline, Icons.keyboard_arrow_right),
+            ],
+          ),
         ),
       );
     }
 
     if (item.hasSelect()) {
-      String? selected;
       late final divider = Divider(
         height: 1,
         indent: 16,
@@ -131,39 +122,29 @@ class ImSettingsItem extends StatelessWidget {
               return divider;
             }
             final e = item.select.item[index ~/ 2];
-            if (e.selected) {
-              selected ??= e.text;
-            }
-            return ListTile(
+            return AppListTile(
               dense: true,
-              onTap: () async {
-                if (!e.selected) {
-                  for (final i in item.select.item) {
-                    i.selected = false;
-                  }
-                  e.selected = true;
-                  rebuild();
-
-                  if (await onSet()) {
-                    selected = e.text;
-                  } else {
-                    for (final i in item.select.item) {
-                      i.selected = i.text == selected;
-                    }
-                    rebuild();
-                  }
-                }
-              },
+              enabled: !saving,
+              onTap: saving || e.selected ? null : () => onSet(e),
               title: Text(e.text, style: titleStyle),
-              trailing: e.selected
-                  ? Icon(size: 20, Icons.check, color: colorScheme.primary)
-                  : null,
+              trailing: AnimatedSwitcher(
+                duration: AppMotion.duration(context, AppMotion.press),
+                child: e.selected
+                    ? Icon(size: 20, Icons.check, color: colorScheme.primary)
+                    : const SizedBox.square(dimension: 20),
+              ),
             );
           },
         ),
       );
     }
 
+    if (item.hasText()) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Text(item.text.text, style: subtitleStyle),
+      );
+    }
     return const SizedBox.shrink();
   }
 }

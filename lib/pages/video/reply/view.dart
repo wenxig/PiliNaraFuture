@@ -1,35 +1,38 @@
-import 'package:pilinarafuture/pages/video/reply/locate.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/presentation/card.dart';
+import 'package:pilinarafuture/features/replies/presentation/filtered_replies.dart';
+import 'package:pilinarafuture/features/replies/presentation/reveal.dart';
+import 'package:pilinarafuture/features/replies/presentation/sort_button.dart';
+import 'package:pilinarafuture/features/replies/presentation/vote_card.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_item.dart';
+import 'package:pilinarafuture/pages/reply/footer.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class VideoReplyPanel extends StatefulWidget {
   const VideoReplyPanel({
     super.key,
     this.replyLevel = 1,
-    required this.heroTag,
+    required this.controller,
     required this.isNested,
   });
 
   final int replyLevel;
-  final String heroTag;
+  final VideoReplyController controller;
   final bool isNested;
 
   @override
@@ -46,9 +49,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
   @override
   late ColorScheme colorScheme;
   @override
-  late VideoReplyController controller;
-
-  String get heroTag => widget.heroTag;
+  VideoReplyController get controller => widget.controller;
 
   @override
   bool get wantKeepAlive => true;
@@ -56,7 +57,6 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
   @override
   void initState() {
     super.initState();
-    controller = Get.find<VideoReplyController>(tag: heroTag);
     if (controller.loadingState.value is Loading) {
       controller.queryData();
     }
@@ -65,7 +65,6 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    controller.didChangeDependencies(context);
     colorScheme = ColorScheme.of(context);
   }
 
@@ -73,7 +72,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
   Widget build(BuildContext context) {
     super.build(context);
     return fabAnimWrapper(
-      child: refreshIndicator(
+      child: AppRefresh(
         onRefresh: controller.onRefresh,
         isClampingScrollPhysics: widget.isNested,
         child: ScaffoldLayout(
@@ -86,35 +85,40 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                 backgroundColor: colorScheme.surface,
                 child: Padding(
                   padding: const .fromLTRB(12, 2.5, 6, 2.5),
-                  child: Obx(() {
-                    final sortType = controller.sortType.value;
-                    return Row(
-                      mainAxisAlignment: .spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            sortType.desc,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: .w600,
+                  child: SignalBuilder(
+                    builder: (_) {
+                      final sortType = controller.sortType.value;
+                      return Row(
+                        mainAxisAlignment: .spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              sortType.desc,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: .w600,
+                              ),
                             ),
                           ),
-                        ),
-                        Flexible(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: ReplySortButton(
-                              label: sortType.descShort,
-                              onPressed: controller.queryBySort,
+                          Flexible(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: ReplySortButton(
+                                label: sortType.descShort,
+                                onPressed: controller.queryBySort,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    );
-                  }),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
-              Obx(() => _buildBody(controller.loadingState.value)),
+              LoadView.sliver(
+                source: controller.loadingState,
+                builder: _buildBody,
+              ),
             ],
           ),
           fab: SlideTransition(
@@ -137,6 +141,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                     onPressed: () {
                       feedBack();
                       controller.onReply(
+                        context,
                         null,
                         oid: controller.aid,
                         replyType: controller.replyType,
@@ -155,31 +160,12 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
     );
   }
 
-  final _targetKey = GlobalKey();
-  bool _locating = false;
+  final _reveal = ReplyReveal();
 
-  void _locate(ScrollPosition position) {
-    final id = controller.targetRootRpId;
-    if (id == null || _locating) return;
-    _locating = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      bool active() =>
-          mounted && !controller.isClosed && controller.targetRootRpId == id;
-      try {
-        if (await revealVideoReply(position, _targetKey, active) && active()) {
-          await controller.colorAnimController.forward(from: 0);
-        }
-      } finally {
-        if (active()) {
-          controller.clearTargetRootRpId();
-          controller.loadingState.refresh();
-        }
-        _locating = false;
-      }
-    });
-  }
-
-  Widget _buildBody(LoadingState<List<ReplyInfo>?> loadingState) {
+  Widget _buildBody(
+    BuildContext context,
+    LoadingState<List<ReplyInfo>?> loadingState,
+  ) {
     switch (loadingState) {
       case Loading():
         return const SliverPrototypeExtentList(
@@ -201,11 +187,27 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
           final targetIndex = target == null
               ? -1
               : response.indexWhere((item) => item.id == target);
+          if (targetIndex >= 0) {
+            final selected = response[targetIndex];
+            _reveal.request(
+              position: Scrollable.of(context).position,
+              target: selected,
+              active: () =>
+                  mounted &&
+                  !controller.disposed &&
+                  controller.targetRootRpId == selected.id &&
+                  identical(
+                    response,
+                    controller.loadingState.peek().dataOrNull,
+                  ),
+              onEnd: () {
+                controller.clearTargetRootRpId();
+                controller.loadingState.notifyMutation();
+              },
+            );
+          }
           return SliverList.builder(
             itemBuilder: (context, index) {
-              if (targetIndex >= 0 && !_locating) {
-                _locate(Scrollable.of(context).position);
-              }
               if (hasVote) {
                 if (index == 0) {
                   return buildVoteCard(context, colorScheme, voteCard);
@@ -217,31 +219,20 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                 return buildFooter();
               } else {
                 final item = response[index];
-                final child = ReplyItemGrpc(
+                final child = ReplyCard(
                   replyItem: item,
                   replyLevel: widget.replyLevel,
                   replyReply: controller.replyReply,
-                  onReply: controller.onReply,
-                  onDelete: (item, subIndex) =>
-                      controller.onRemove(index, item, subIndex),
+                  onReply: (item) => controller.onReply(context, item),
+                  onDelete: controller.onRemove,
                   upMid: controller.upMid,
-                  getTag: () => heroTag,
-                  onCheckReply: controller.onCheckReply,
-                  onToggleTop: (item) => controller.onToggleTop(
-                    item,
-                    index,
-                    controller.aid,
-                    controller.replyType,
-                  ),
+                  playback: controller.playback,
+                  share: controller.shareReply,
+                  onCheckReply: (item) =>
+                      controller.onCheckReply(Navigator.of(context), item),
+                  onToggleTop: controller.onToggleTop,
                 );
-                if (index == targetIndex &&
-                    controller.targetRootRpId == target) {
-                  return KeyedSubtree(
-                    key: _targetKey,
-                    child: controller.colorAnimWrapper(colorScheme, child),
-                  );
-                }
-                return child;
+                return _reveal.row(item, child);
               }
             },
             itemCount: count,
@@ -260,7 +251,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
           );
         }
         return child;
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: controller.onReload);
     }
   }

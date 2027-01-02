@@ -1,7 +1,5 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 
-import 'package:pilinarafuture/utils/storage_pref.dart';
-
 enum MemberTabType {
   def('models.memberTabType.def'),
   home('models.memberTabType.home'),
@@ -12,9 +10,7 @@ enum MemberTabType {
   cheese('models.memberTabType.cheese'),
   shop('models.memberTabType.shop');
 
-  static bool showMemberShop = Pref.showMemberShop;
-
-  static bool contains(String type) {
+  static bool contains(String type, {required bool showMemberShop}) {
     if (type == shop.name && !showMemberShop) {
       return false;
     }

@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 import 'package:pilinarafuture/services/thread_ripper/media_proxy_server.dart';
 import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 /// 恒返回固定 AcceleratedResponse 的假加速器。
 class FakeAccelerator implements MediaAccelerator {
@@ -48,20 +49,23 @@ void main() {
     await upstream.close(force: true);
   });
 
-  Future<ThreadRipperProxy> startProxy([MediaAccelerator? accelerator]) async {
-    final proxy = ThreadRipperProxy.forTesting()..accelerator = accelerator;
+  Future<ThreadRipperProxy> startProxy([
+    MediaAccelerator? accelerator,
+    ThreadRipperProxy? instance,
+  ]) async {
+    final proxy = (instance ?? ThreadRipperProxy.forTesting())
+      ..accelerator = accelerator;
     final port = await proxy.start();
     expect(port, isNotNull, reason: '回环临时端口绑定不应失败');
     return proxy;
   }
 
-  MediaDescriptor descriptorOf(String url, {int? totalSize}) =>
-      MediaDescriptor(
-        originalUrl: url,
-        candidates: const [],
-        isAudio: false,
-        totalSize: totalSize,
-      );
+  MediaDescriptor descriptorOf(String url, {int? totalSize}) => MediaDescriptor(
+    originalUrl: url,
+    candidates: const [],
+    isAudio: false,
+    totalSize: totalSize,
+  );
 
   /// 向代理发请求并排空响应体。
   Future<({int status, String? contentRange, List<int> body})> request(
@@ -270,6 +274,10 @@ void main() {
     });
 
     test('起播短暂传输后静默，取消卡住的分片并按水位续传', () async {
+      expect(
+        ThreadRipperProxy.instance.stallTimeout,
+        const Duration(seconds: 5),
+      );
       final stalled = StreamController<List<int>>()..add([1, 2]);
       addTearDown(stalled.close);
       final proxy = await startProxy(
@@ -280,6 +288,9 @@ void main() {
             total: 4,
             stream: stalled.stream,
           ),
+        ),
+        ThreadRipperProxy.forTesting(
+          stallTimeout: const Duration(milliseconds: 80),
         ),
       );
       addTearDown(proxy.close);
@@ -447,8 +458,7 @@ void main() {
       final req = await testClient.openUrl('GET', Uri.parse(url));
       final resp = await req.close().timeout(const Duration(seconds: 10));
       var received = 0;
-      await for (final chunk
-          in resp.timeout(const Duration(seconds: 5))) {
+      await for (final chunk in resp.timeout(const Duration(seconds: 5))) {
         received += chunk.length;
         if (!firstChunkReceived.isCompleted) {
           expect(secondChunkWritten.isCompleted, isFalse);
@@ -472,69 +482,50 @@ void main() {
       expect(r.status, 502);
     });
 
-    // A7（spec: 发射与 flush 批量化）：累计 >=256KB 或距上次 flush >=16ms
-    // 才 flush。只有字节量条件时，慢速播放器永远攒不满 256KB，数据全卡在
-    // 代理缓冲区——起播/seek 后长时间无输出
-    test('A7: 小 chunk 慢速灌入时全部字节交付且 flush 上报了消费水位', () async {
-      const total = 64 * 1024;
-      final controller = StreamController<List<int>>();
-      var consumed = 0;
-      final consumedReports = <int>[];
-      final accelerator = FakeAccelerator((_, _) {
-        return AcceleratedResponse(
-          first: 0,
-          last: total - 1,
-          total: total,
-          stream: controller.stream,
-          onConsumed: (n) {
-            consumed = n;
-            consumedReports.add(n);
-          },
-        );
-      });
-      final proxy = await startProxy(accelerator);
+    test('小块流在时间阈值到达后、结束前交付，并保持全部字节及消费水位', () async {
+      const size = 1024;
+      const total = 64 * size;
+      final chunks = List.generate(64, (index) => List.filled(size, index));
+      final consumed = <int>[];
+      final firstFlush = Completer<void>();
+
+      // 首次交付后只跨一次 16 ms 阈值。全程不足 256 KiB，第二次交付
+      // 只能由时间触发，不能靠首块或响应收尾的强制 flush 通过。
+      Stream<List<int>> slowSource() async* {
+        yield chunks.first;
+        await firstFlush.future;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        yield* Stream.fromIterable(chunks.skip(1));
+      }
+
+      final proxy = await startProxy(
+        FakeAccelerator(
+          (_, _) => AcceleratedResponse(
+            first: 0,
+            last: total - 1,
+            total: total,
+            stream: slowSource(),
+            onConsumed: (n) {
+              consumed.add(n);
+              if (consumed.length == 1) firstFlush.complete();
+            },
+          ),
+        ),
+      );
       addTearDown(proxy.close);
-      final descriptor = descriptorOf('$originBase/video.m4s', totalSize: total);
+      final descriptor = descriptorOf(
+        '$originBase/video.m4s',
+        totalSize: total,
+      );
       final token = proxy.registry.register(descriptor);
       final url = buildProxyUrl(proxy.port!, descriptor, token);
-
-      final req = await testClient.openUrl('GET', Uri.parse(url));
-      req.headers.set('range', 'bytes=0-${total - 1}');
-
-      // 首块必须与 close() 并发入队：代理的首块要等 chunk 到达才写响应头
-      unawaited(Future<void>.delayed(const Duration(milliseconds: 5)).then((_) {
-        if (!controller.isClosed) {
-          controller.add(List.filled(1024, 1));
-        }
-      }));
-      final resp = await req.close().timeout(const Duration(seconds: 10));
-      expect(resp.statusCode, HttpStatus.partialContent);
-
-      var received = 0;
-      final drained = Completer<void>();
-      resp.listen(
-        (chunk) => received += chunk.length,
-        onDone: drained.complete,
-        onError: (_) => drained.complete(),
-      );
-
-      // 63 个小 chunk 慢速灌入（共 64KB，远小于 256KB 阈值）：
-      // 只有 16ms 时间下界能让它们及时下发，而不是攒满 256KB 才动
-      for (var i = 0; i < 63; i++) {
-        controller.add(List.filled(1024, i));
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-      await controller.close();
-      await drained.future.timeout(const Duration(seconds: 10));
-
-      expect(received, total, reason: '64KB 全部交付，一个字节不少');
-      // 16ms 时间下界的直接证据：63 个 chunk 每 10ms 一个，共 630ms，
-      // 期间约每 16ms flush 一次 → 上报次数远大于 1。若只有 256KB 字节
-      // 阈值（总 64KB 永远攒不满），流式过程中一次 flush 都不会有，
-      // 只有收尾的无条件 flush → 上报次数恰好 1
-      expect(consumedReports.length, greaterThan(1),
-          reason: '流式过程中有多次 flush 上报（实测 ${consumedReports.length} 次）');
-      expect(consumed, total, reason: '最终水位 = 全部交付量');
+      final response = await request(url, range: 'bytes=0-${total - 1}');
+      expect(response.status, HttpStatus.partialContent);
+      expect(response.body, orderedEquals(chunks.expand((part) => part)));
+      expect(consumed.take(2), [size, 2 * size]);
+      expect(consumed.last, total);
+      expect(consumed, orderedEquals(consumed.toSet().toList()..sort()));
+      expect(seenUpstream, isEmpty);
     });
   });
 }

@@ -1,17 +1,22 @@
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/media.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/pages/common/page_order/page_order_mixin.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/routes/_session/sub-detail/input.dart';
 
 class SubDetailController
-    extends CommonListController<SubDetailData, SubDetailItemModel>
+    extends ListPageModel<SubDetailData, SubDetailItemModel>
     with PageOrderMixin {
-  late int id;
-  String? heroTag;
+  SubDetailController(SubscriptionDetail input)
+    : id = input.id,
+      heroTag = input.heroTag,
+      subInfo = input.subInfo;
+
+  final int id;
+  final String? heroTag;
   SubItemModel? subInfo;
 
   @override
@@ -22,12 +27,8 @@ class SubDetailController
   static const _ps = 20;
 
   @override
-  void onInit() {
-    super.onInit();
-    final args = Get.arguments;
-    id = args['id'];
-    subInfo = args['subInfo'];
-    heroTag = args['heroTag'];
+  void initialize() {
+    super.initialize();
 
     if (count != 0) {
       updatePageOrderOnly(true);

@@ -1,23 +1,21 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/models_new/download/download_playback.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/pages/download/download_action_mixin.dart';
 import 'package:pilinarafuture/pages/download/search/controller.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 
 class DownloadSearchPage extends StatefulWidget {
-  const DownloadSearchPage({super.key, required this.progress});
-
-  final ChangeNotifier progress;
+  const DownloadSearchPage({super.key});
 
   @override
   State<DownloadSearchPage> createState() => _DownloadSearchPageState();
@@ -35,13 +33,21 @@ class _DownloadSearchPageState
         BaseDownloadActionMixin<DownloadSearchPage, BiliDownloadEntryInfo>,
         CommonDownloadActionMixin<DownloadSearchPage> {
   @override
-  DownloadSearchController controller = Get.put(DownloadSearchController());
+  late final DownloadSearchController controller = own(
+    DownloadSearchController(
+      context.downloads.library,
+      () => showConfirmDialog(
+        context: context,
+        title: Text(tr('pages.download.search.controller.text_410071c0')),
+      ),
+    ),
+  );
 
   @override
-  final downloadService = Get.find<DownloadService>();
+  late final downloadService = context.downloads.queue;
 
   @override
-  BaseMultiSelectMixin<BiliDownloadEntryInfo> get multiSelectCtr => controller;
+  MultiSelectMixin<BiliDownloadEntryInfo> get multiSelectCtr => controller;
 
   @override
   List<Widget>? get extraActions => [
@@ -73,10 +79,9 @@ class _DownloadSearchPageState
           final entry = list[index];
           return DetailItem(
             entry: entry,
-            progress: widget.progress,
             downloadService: downloadService,
             showTitle: true,
-            onDelete: () => controller.onRemoveSingle(index, entry),
+            onDelete: () => controller.onRemoveSingle(entry),
             controller: controller,
             playContext: const DownloadVideoPlayContext.all(),
           );

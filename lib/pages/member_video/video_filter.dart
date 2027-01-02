@@ -63,9 +63,9 @@ class MemberVideoFilter {
   // 由当前过滤条件得到滑块草稿端点（double，原始整数刻度）。
   // 未启用端点时取端点语义值：最小→0（不限制下限），最大→playSliderMax（不限制上限）。
   RangeValues toSliderValues() => RangeValues(
-        enableMinPlay ? minPlay.toDouble() : 0.0,
-        enableMaxPlay ? maxPlay.toDouble() : playSliderMax.toDouble(),
-      );
+    enableMinPlay ? minPlay.toDouble() : 0.0,
+    enableMaxPlay ? maxPlay.toDouble() : playSliderMax.toDouble(),
+  );
 
   // 把滑块草稿写回过滤条件：端点语义值 → 不启用对应阈值，中间值 → 启用并取整。
   void applySliderValues(RangeValues values) {

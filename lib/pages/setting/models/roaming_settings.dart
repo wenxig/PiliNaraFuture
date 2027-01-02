@@ -1,23 +1,25 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/http/bangumi_roaming.dart';
-import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/player/presentation/cdn_select_dialog.dart';
+import 'package:pilinarafuture/http/bangumi_roaming.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/cdn.dart';
+import 'package:pilinarafuture/settings/roaming.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 List<SettingsModel> get roamingSettings => [
   SwitchModel(
     title: tr('pages.setting.models.roaming_settings.title_c8dd008d'),
     subtitle: tr('pages.setting.models.roaming_settings.subtitle_effdec77'),
     leading: const Icon(Icons.lock_open_outlined),
-    setKey: SettingBoxKey.bangumiRoamingEnabled,
-    defaultVal: Pref.bangumiRoamingEnabled,
+    field: K.bangumiRoamingEnabled,
   ),
   NormalModel(
     title: tr('pages.setting.models.roaming_settings.title_7f771df2'),
@@ -28,7 +30,7 @@ List<SettingsModel> get roamingSettings => [
   NormalModel(
     title: tr('pages.setting.models.roaming_settings.title_4d3bab32'),
     getSubtitle: () =>
-        Pref.bangumiUpos?.desc ??
+        prefs.bangumiUpos?.desc ??
         tr('pages.setting.models.roaming_settings.getsubtitle_0f0aaedd'),
     leading: const Icon(Icons.cloud_outlined),
     onTap: (context, setState) =>
@@ -44,7 +46,7 @@ List<SettingsModel> get roamingSettings => [
     title: tr('pages.setting.models.roaming_settings.title_3bb0ab9e'),
     subtitle: tr('pages.setting.models.roaming_settings.subtitle_cb7c4ef9'),
     leading: const Icon(Icons.video_settings_outlined),
-    setKey: SettingBoxKey.bangumiUposForAll,
+    field: K.bangumiUposForAll,
   ),
   WidgetModel(
     searchTitle: tr(
@@ -53,7 +55,7 @@ List<SettingsModel> get roamingSettings => [
     child: StreamBuilder(
       stream: prefs.watchStored(K.bangumiRegionServers),
       builder: (context, _) {
-        final servers = Pref.bangumiRegionServers.values.toSet().join('、');
+        final servers = prefs.bangumiRegionServers.values.toSet().join('、');
         return SetSwitchItem(
           key: ValueKey(servers),
           title: tr('pages.setting.models.roaming_settings.title_dabf41f8'),
@@ -63,7 +65,7 @@ List<SettingsModel> get roamingSettings => [
                   servers,
                 ]),
           leading: const Icon(Icons.verified_user_outlined),
-          setKey: SettingBoxKey.bangumiAppAuth,
+          field: K.bangumiAppAuth,
         );
       },
     ),
@@ -72,11 +74,11 @@ List<SettingsModel> get roamingSettings => [
     title: tr('pages.setting.models.roaming_settings.title_806e72b0'),
     subtitle: tr('pages.setting.models.roaming_settings.subtitle_dd409f89'),
     leading: const Icon(Icons.receipt_long_outlined),
-    onTap: (context, setState) => nav.open(RouteId.playbackDiagnostics),
+    onTap: (context, setState) => nav.open<void>(RouteId.playbackDiagnostics),
   ),
   NormalModel(
     title: tr('pages.setting.models.roaming_settings.title_4dabbb68'),
-    getSubtitle: () => Pref.bangumiRoamingUrl.isEmpty
+    getSubtitle: () => prefs.read(K.bangumiRoamingUrl).isEmpty
         ? tr('pages.setting.models.roaming_settings.getsubtitle_80a57e03')
         : tr('pages.setting.models.roaming_settings.getsubtitle_54459f12'),
     leading: const Icon(Icons.public),
@@ -84,7 +86,7 @@ List<SettingsModel> get roamingSettings => [
   ),
   NormalModel(
     title: tr('pages.setting.models.roaming_settings.title_a2196125'),
-    getSubtitle: () => Pref.bangumiSearchUrl.isEmpty
+    getSubtitle: () => prefs.read(K.bangumiSearchUrl).isEmpty
         ? tr('pages.setting.models.roaming_settings.getsubtitle_2a8880d1')
         : tr('pages.setting.models.roaming_settings.getsubtitle_484ed9e7'),
     leading: const Icon(Icons.search),
@@ -98,16 +100,20 @@ Future<void> _showUpos(
   VoidCallback setState, {
   required bool speedTest,
 }) async {
-  final result = await showDialog<CdnSelectResult>(
+  final result = await showAppDialog<CdnSelectResult>(
     context: context,
     builder: (context) => CdnSelectDialog(uposOnly: true, speedTest: speedTest),
   );
-  if (result case CdnBuiltinResult(:final service)) {
-    await prefs.write(K.bangumiUpos.to(service.name));
-  } else if (result is CdnClearCustomResult) {
-    await prefs.remove(K.bangumiUpos);
+  final change = switch (result) {
+    CdnBuiltinResult(:final service) => K.bangumiUpos.to(service.name),
+    CdnClearCustomResult() => K.bangumiUpos.clear,
+    _ => null,
+  };
+  if (change != null &&
+      await saveLocalChange(() => prefs.write(change)) &&
+      context.mounted) {
+    setState();
   }
-  if (result != null && context.mounted) setState();
 }
 
 String _serverAddress(String value) {
@@ -121,10 +127,10 @@ Future<void> _showRegionServers(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final original = Pref.bangumiRegionServers;
+  final original = prefs.bangumiRegionServers;
   final values = Map<String, String>.of(original);
   final formKey = GlobalKey<FormState>();
-  final result = await showDialog<Map<String, String>>(
+  final result = await showAppDialog<Map<String, String>>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.roaming_settings.text_7f771df2')),
@@ -135,7 +141,7 @@ Future<void> _showRegionServers(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final MapEntry(key: area, value: label)
-                  in Pref.bangumiRegions.entries)
+                  in RoamingSettings.bangumiRegions.entries)
                 TextFormField(
                   initialValue: values[area],
                   keyboardType: TextInputType.url,
@@ -159,7 +165,7 @@ Future<void> _showRegionServers(
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.roaming_settings.text_2cd0f3be'),
           ),
@@ -179,7 +185,7 @@ Future<void> _showRegionServers(
           onPressed: () {
             if (formKey.currentState!.validate()) {
               values.removeWhere((area, address) => address.isEmpty);
-              Get.back(result: values);
+              finishRoute(context, values);
             }
           },
           child: Text(
@@ -190,7 +196,7 @@ Future<void> _showRegionServers(
     ),
   );
   if (result == null ||
-      Pref.bangumiRegions.keys.every(
+      RoamingSettings.bangumiRegions.keys.every(
         (area) => original[area] == result[area],
       )) {
     return;
@@ -205,9 +211,11 @@ Future<void> _showBangumiRoamingDialog(
   VoidCallback setState, {
   bool search = false,
 }) async {
-  var address = search ? Pref.bangumiSearchUrl : Pref.bangumiRoamingUrl;
+  var address = search
+      ? prefs.read(K.bangumiSearchUrl)
+      : prefs.read(K.bangumiRoamingUrl);
   final formKey = GlobalKey<FormState>();
-  final result = await showDialog<String>(
+  final result = await showAppDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(
@@ -247,14 +255,14 @@ Future<void> _showBangumiRoamingDialog(
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.roaming_settings.text_2cd0f3be'),
           ),
         ),
         TextButton(
           onPressed: () {
-            if (formKey.currentState!.validate()) Get.back(result: address);
+            if (formKey.currentState!.validate()) finishRoute(context, address);
           },
           child: Text(
             tr('pages.setting.models.roaming_settings.text_a3030bf8'),

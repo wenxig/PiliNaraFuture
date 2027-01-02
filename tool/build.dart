@@ -12,8 +12,8 @@ const targets = {
   'windows',
 };
 String get flutterVersion =>
-    jsonDecode(File('.fvmrc').readAsStringSync())['flutter'];
-String get flutterRevision => forks.pins()['framework-common']!['base'];
+    jsonDecode(File('.fvmrc').readAsStringSync())['flutter'] as String;
+String get flutterRevision => forks.pins()['framework-common']!.base;
 const windowsMediaKitRef = '965529ec4954a8915ea96e1bc4a7684d8cf520bd';
 const usage = '''
 dart tool/build.dart all
@@ -23,7 +23,7 @@ dart tool/build.dart <android|ios|web|linux|macos|windows>
 
 String git(List<String> args) {
   final result = Process.runSync('git', args, stdoutEncoding: utf8);
-  if (result.exitCode != 0) throw StateError(result.stderr);
+  if (result.exitCode != 0) throw StateError(result.stderr as String);
   return result.stdout as String;
 }
 
@@ -121,10 +121,12 @@ String nativeVersion(String target, String name) =>
 
 Map<String, Directory> packages(String cwd) {
   final config = File('$cwd/.dart_tool/package_config.json');
+  final packages =
+      jsonDecode(config.readAsStringSync())['packages'] as List<Object?>;
   return {
-    for (final p in jsonDecode(config.readAsStringSync())['packages'])
+    for (final p in packages.cast<Map<String, dynamic>>())
       p['name'] as String: Directory.fromUri(
-        config.absolute.uri.resolve(p['rootUri']),
+        config.absolute.uri.resolve(p['rootUri'] as String),
       ),
   };
 }
@@ -168,6 +170,13 @@ Future<void> build(String target, List<String> options) async {
     'hook',
     'packages/anti_deepseek',
     'packages/canvas_danmaku',
+    'tool/check_architecture.dart',
+    'tool/check_review_artifact.dart',
+    'tool/contracts',
+    'tool/performance',
+    'tool/full_danmaku_benchmark.dart',
+    'tool/test.sh',
+    'tool/testing',
     'tool/grpc',
     'tool/media_kit_audio_filters.rb',
     'tool/prefetch_android.sh',
@@ -249,6 +258,9 @@ Future<void> build(String target, List<String> options) async {
     '--packages=.dart_tool/package_config.json',
     'tool/grpc/generate.dart',
   ], cwd: cwd);
+  if (target == 'android') {
+    await run(dart, ['tool/check_architecture.dart'], cwd: cwd);
+  }
   stdout.writeln('Prepared $cwd');
   if (options.contains('--prepare')) return;
   if (options.contains('--test')) {
@@ -264,7 +276,7 @@ Future<void> build(String target, List<String> options) async {
     await run('bash', ['tool/prefetch_android.sh', plugin.path], cwd: cwd);
   }
   if (target == 'windows' && env['GITHUB_ACTIONS'] == 'true') {
-    return run(dart, [
+    await run(dart, [
       'pub',
       'global',
       'run',
@@ -277,26 +289,33 @@ Future<void> build(String target, List<String> options) async {
       '--flutter-build-args=dart-define-from-file=pili_release.json',
       '--skip-clean',
     ], cwd: cwd);
+  } else {
+    await invoke([
+      'build',
+      target == 'android' ? 'apk' : target,
+      '--release',
+      '--no-pub',
+      '--dart-define-from-file=pili_release.json',
+      if (target == 'android') ...[
+        '--split-per-abi',
+        '--target-platform',
+        'android-arm,android-arm64,android-x64',
+      ],
+      if (target == 'ios') '--no-codesign',
+      if (target == 'web') ...[
+        '--no-web-resources-cdn',
+        '--no-wasm-dry-run',
+        '--output',
+        Directory('build/web').absolute.path,
+      ],
+    ]);
   }
-  await invoke([
-    'build',
-    target == 'android' ? 'apk' : target,
-    '--release',
-    '--no-pub',
-    '--dart-define-from-file=pili_release.json',
-    if (target == 'android') ...[
-      '--split-per-abi',
-      '--target-platform',
-      'android-arm,android-arm64,android-x64',
-    ],
-    if (target == 'ios') '--no-codesign',
-    if (target == 'web') ...[
-      '--no-web-resources-cdn',
-      '--no-wasm-dry-run',
-      '--output',
-      Directory('build/web').absolute.path,
-    ],
-  ]);
+  await run(dart, [
+    '--packages=.dart_tool/package_config.json',
+    'tool/check_review_artifact.dart',
+    target,
+    if (target == 'web') Directory('build/web').absolute.path,
+  ], cwd: cwd);
 }
 
 Future<void> main(List<String> args) async {

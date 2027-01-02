@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/widgets/entry_fade.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/forward_seek.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/backward_seek.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/forward_seek.dart';
 
 void main() {
   for (final forward in [true, false]) {

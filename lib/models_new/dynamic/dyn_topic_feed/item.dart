@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/fold_card_item.dart';
 
@@ -7,15 +8,10 @@ class TopicCardItem {
   String? topicType;
 
   TopicCardItem.fromJson(Map<String, dynamic> json)
-    : dynamicCardItem = json['dynamic_card_item'] == null
-          ? null
-          : DynamicItemModel.fromJson(
-              json['dynamic_card_item'] as Map<String, dynamic>,
-            ),
-      foldCardItem = json['fold_card_item'] == null
-          ? null
-          : FoldCardItem.fromJson(
-              json['fold_card_item'] as Map<String, dynamic>,
-            ),
+    : dynamicCardItem = json.object(
+        'dynamic_card_item',
+        DynamicItemModel.fromJson,
+      ),
+      foldCardItem = json.object('fold_card_item', FoldCardItem.fromJson),
       topicType = json['topic_type'] as String?;
 }

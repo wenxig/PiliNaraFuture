@@ -1,13 +1,15 @@
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/common/page_order/page_order_mixin.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/common/page_order/page_order_mixin.dart';
 
 mixin PageOrderBtnMixin<S extends StatefulWidget, R, T> on State<S> {
   PageOrderMixin<R, T> get controller;
 
-  Widget get pageOrderBtn => Builder(
+  Widget get pageOrderBtn => SignalBuilder(
     builder: (context) => StaticPopupMenuButton<bool>(
       icon: controller.pageDesc
           ? const Icon(MdiIcons.sortNumericDescending)
@@ -16,10 +18,7 @@ mixin PageOrderBtnMixin<S extends StatefulWidget, R, T> on State<S> {
       tooltip: tr(
         'pages.common.page_order.page_order_btn_mixin.tooltip_3045f621',
       ),
-      onSelected: (value) {
-        controller.updatePageOrder(value);
-        (context as Element).markNeedsBuild();
-      },
+      onSelected: controller.updatePageOrder,
       itemBuilder: (context) => [
         PopupMenuItem(
           value: false,

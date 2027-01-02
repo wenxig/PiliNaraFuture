@@ -1,20 +1,19 @@
 // Wbi签名 用于生成 REST API 请求中的 w_rid 和 wts 字段
-// https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/misc/sign/wbi.md
-// import md5 from 'md5'
-// import axios from 'axios'
+// https://bacnext.apifox.cn/8131560m0.md
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:crypto/crypto.dart';
 import 'package:hive_ce/hive.dart';
 
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/utils/utils.dart';
+
 abstract final class WbiSign {
-  static Box get _localCache => GStorage.localCache;
+  static Box<dynamic> get _localCache => localBoxes.localCache;
   static final RegExp _chrFilter = RegExp(r"[!\'\(\)\*]");
   static const _mixinKeyEncTab = <int>[
     46,
@@ -75,13 +74,13 @@ abstract final class WbiSign {
   }
 
   static Future<String> _getWbiKeys() async {
-    final resp = await Request().get(Api.userInfo);
+    final resp = await biliHttp.get(Api.userInfo);
     try {
       final wbiUrls = resp.data['data']['wbi_img'];
 
       final mixinKey = getMixinKey(
-        Utils.getFileName(wbiUrls['img_url'], fileExt: false) +
-            Utils.getFileName(wbiUrls['sub_url'], fileExt: false),
+        Utils.getFileName(wbiUrls['img_url'] as String, fileExt: false) +
+            Utils.getFileName(wbiUrls['sub_url'] as String, fileExt: false),
       );
 
       _localCache.put(LocalCacheKey.mixinKey, mixinKey);
@@ -98,7 +97,8 @@ abstract final class WbiSign {
           _localCache.get(LocalCacheKey.timeStamp, defaultValue: 0) as int,
         ).day ==
         nowDate.day) {
-      final String? mixinKey = _localCache.get(LocalCacheKey.mixinKey);
+      final String? mixinKey =
+          _localCache.get(LocalCacheKey.mixinKey) as String?;
       if (mixinKey != null) return mixinKey;
       return _future ??= _getWbiKeys();
     } else {

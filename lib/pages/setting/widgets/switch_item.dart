@@ -1,18 +1,17 @@
 import 'dart:async';
 
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class SetSwitchItem extends StatefulWidget {
   final String title;
   final String? subtitle;
-  final String setKey;
-  final bool defaultVal;
+  final BoolKey field;
   final ValueChanged<bool>? onChanged;
   final bool needReboot;
   final Widget? leading;
@@ -20,6 +19,8 @@ class SetSwitchItem extends StatefulWidget {
   final EdgeInsetsGeometry? contentPadding;
   final TextStyle? titleStyle;
   final bool isSplit;
+  final bool? dense;
+  final TextStyle? subtitleStyle;
 
   /// Only invert the UI. Storage and onChanged keep the original value.
   final bool inverted;
@@ -28,8 +29,7 @@ class SetSwitchItem extends StatefulWidget {
     super.key,
     required this.title,
     this.subtitle,
-    required this.setKey,
-    this.defaultVal = false,
+    required this.field,
     this.onChanged,
     this.needReboot = false,
     this.leading,
@@ -37,6 +37,8 @@ class SetSwitchItem extends StatefulWidget {
     this.contentPadding,
     this.titleStyle,
     this.isSplit = false,
+    this.dense,
+    this.subtitleStyle,
     this.inverted = false,
   });
 
@@ -46,34 +48,25 @@ class SetSwitchItem extends StatefulWidget {
 
 class _SetSwitchItemState extends State<SetSwitchItem> {
   late bool val;
-
   StreamSubscription<bool>? _subscription;
-  bool _busy = false;
+  Object? _pending;
 
   void _bind() {
     _subscription?.cancel();
-    final key = registeredFields[widget.setKey];
-    if (key is BoolKey) {
-      val = prefs.read(key);
-      _subscription = prefs.watch(key).listen((value) {
-        if (mounted && val != value) setState(() => val = value);
-      });
-    } else {
-      final field = storedFields[widget.setKey] as StoredKey<bool>;
-      val = prefs.stored(field) ?? widget.defaultVal;
-      _subscription = prefs
-          .watchStored(field)
-          .map((v) => v ?? widget.defaultVal)
-          .listen((value) {
-            if (mounted && val != value) setState(() => val = value);
-          });
-    }
+    _pending = null;
+    final key = widget.field;
+    val = prefs.read(key);
+    _subscription = prefs.watch(key).listen((value) {
+      if (mounted && widget.field == key && val != value) {
+        setState(() => val = value);
+      }
+    });
   }
 
   @override
   void didUpdateWidget(SetSwitchItem oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.setKey != widget.setKey) _bind();
+    if (oldWidget.field != widget.field) _bind();
   }
 
   @override
@@ -89,28 +82,22 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
   }
 
   Future<void> switchChange([bool? value]) async {
-    if (_busy) return;
-    _busy = true;
+    if (_pending != null) return;
+    final pending = _pending = Object();
     final next = value == null ? !val : value != widget.inverted;
-    final address = widget.setKey;
+    final key = widget.field;
     final changed = widget.onChanged;
     final reboot = widget.needReboot;
     try {
-      if (next && address == SettingBoxKey.badCertificateCallback) {
+      if (next && key == K.badCertificateCallback) {
         final confirmed = await showConfirmDialog(
           context: context,
           title: Text(tr('pages.setting.widgets.switch_item.text_5f926ad1')),
           content: Text(tr('pages.setting.widgets.switch_item.text_863b8897')),
         );
-        if (!confirmed || !mounted) return;
+        if (!confirmed || !mounted || _pending != pending) return;
       }
-      final key = registeredFields[address];
-      if (key is BoolKey) {
-        await prefs.write(key.to(next));
-      } else {
-        await prefs.write((storedFields[address] as StoredKey<bool>).to(next));
-      }
-      if (mounted && widget.setKey == address) setState(() => val = next);
+      await prefs.write(key.to(next));
       changed?.call(next);
       if (reboot) {
         SmartDialog.showToast(
@@ -120,7 +107,7 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
     } catch (_) {
       SmartDialog.showToast(tr('settings.error'));
     } finally {
-      _busy = false;
+      if (_pending == pending) _pending = null;
     }
   }
 
@@ -135,9 +122,11 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
               ? theme.colorScheme.outline
               : null,
         );
-    final subTitleStyle = theme.textTheme.labelMedium!.copyWith(
-      color: theme.colorScheme.outline,
-    );
+    final subTitleStyle =
+        widget.subtitleStyle ??
+        theme.textTheme.labelMedium!.copyWith(
+          color: theme.colorScheme.outline,
+        );
 
     final switchBtn = Transform.scale(
       scale: 0.8,
@@ -145,7 +134,8 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
       child: Switch(value: selected, onChanged: switchChange),
     );
 
-    Widget child(Widget? trailing) => ListTile(
+    Widget child(Widget? trailing) => AppListTile(
+      dense: widget.dense,
       contentPadding: widget.contentPadding,
       enabled: widget.onTap == null || selected,
       onTap: widget.onTap == null ? switchChange : () => widget.onTap!(context),

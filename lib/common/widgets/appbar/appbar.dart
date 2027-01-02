@@ -1,11 +1,12 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 
 class MultiSelectAppBarWidget extends StatelessWidget
     implements PreferredSizeWidget {
-  final MultiSelectBase ctr;
+  final RemovableSelection<Object?> ctr;
   final bool? visible;
   final AppBar child;
   final List<Widget>? actions;
@@ -30,8 +31,8 @@ class MultiSelectAppBarWidget extends StatelessWidget
           onPressed: ctr.handleSelect,
           icon: const Icon(Icons.close_outlined),
         ),
-        title: Obx(
-          () => Text(
+        title: SignalBuilder(
+          builder: (_) => Text(
             tr('common.widgets.appbar.appbar.text_9ca731a4', [
               ctr.checkedCount,
             ]),

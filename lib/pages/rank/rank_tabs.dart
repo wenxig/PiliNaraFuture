@@ -2,6 +2,8 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/models/common/rank_type.dart';
 
 class RankTabs extends StatefulWidget {
@@ -63,10 +65,10 @@ class _RankTabsState extends State<RankTabs> {
       position.minScrollExtent,
       position.maxScrollExtent,
     );
-    if (animate) {
+    if (animate && !MediaQuery.disableAnimationsOf(context)) {
       _scroll.animateTo(
         offset,
-        duration: kTabScrollDuration,
+        duration: AppMotion.layout,
         curve: Curves.ease,
       );
     } else {

@@ -1,26 +1,29 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/select_mask.dart';
-import 'package:pilinarafuture/http/search.dart';
-import 'package:pilinarafuture/http/user.dart';
-import 'package:pilinarafuture/models_new/history/list.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/select_mask.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/common/widgets/video_card/watch_progress.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/history/list.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
+
 class HistoryItem extends StatelessWidget {
   final HistoryItemModel item;
-  final MultiSelectBase ctr;
-  final void Function(int kid, String business) onDelete;
+  final MultiSelectBase<HistoryItemModel> ctr;
+  final VoidCallback onDelete;
 
   const HistoryItem({
     super.key,
@@ -89,9 +92,10 @@ class HistoryItem extends StatelessWidget {
                             if (hasDuration)
                               ...item.progressIndicator(theme.colorScheme),
                             Positioned.fill(
-                              child: selectMask(
+                              child: selectedItemMask(
                                 theme.colorScheme,
-                                item.checked,
+                                ctr.selection,
+                                item,
                               ),
                             ),
                           ],
@@ -120,7 +124,7 @@ class HistoryItem extends StatelessWidget {
                 itemBuilder: (_) => [
                   if (item.authorMid != null &&
                       item.authorName?.isNotEmpty == true)
-                    PopupMenuItem(
+                    PopupMenuItem<void>(
                       onTap: () => nav.space(item.authorMid),
                       height: 38,
                       child: Row(
@@ -141,9 +145,8 @@ class HistoryItem extends StatelessWidget {
                       item.tagName?.contains('动画') != true &&
                       business != 'live' &&
                       business?.contains('article') != true)
-                    PopupMenuItem(
-                      onTap: () =>
-                          UserHttp.toViewLater(bvid: item.history.bvid),
+                    PopupMenuItem<void>(
+                      onTap: () => addToWatchLater(bvid: item.history.bvid),
                       height: 38,
                       child: Row(
                         children: [
@@ -156,8 +159,8 @@ class HistoryItem extends StatelessWidget {
                         ],
                       ),
                     ),
-                  PopupMenuItem(
-                    onTap: () => onDelete(item.kid!, business!),
+                  PopupMenuItem<void>(
+                    onTap: onDelete,
                     height: 38,
                     child: Row(
                       children: [
@@ -248,7 +251,7 @@ class HistoryItem extends StatelessWidget {
 Future<void> onPushHistory(HistoryItemModel item) async {
   final business = item.history.business;
   if (business?.contains('article') == true) {
-    PageUtils.toDupNamed(
+    nav.openAnother<void>(
       RouteId.articlePage,
       parameters: {
         'id': business == 'article-list'
@@ -261,12 +264,12 @@ Future<void> onPushHistory(HistoryItemModel item) async {
     );
   } else if (business == 'live') {
     // 未开播的直播间已降级为聊天室，可直接进入
-    PageUtils.toLiveRoom(item.history.oid);
+    nav.live(item.history.oid);
   } else if (business == 'pgc') {
-    PageUtils.viewPgc(epId: item.history.epid, progress: item.playbackProgress);
+    openSeries(epId: item.history.epid, progress: item.playbackProgress);
   } else if (business == 'cheese') {
     if (item.uri?.isNotEmpty == true) {
-      PageUtils.viewPgcFromUri(
+      openSeriesLink(
         item.uri!,
         isPgc: false,
         aid: item.history.oid,
@@ -279,7 +282,7 @@ Future<void> onPushHistory(HistoryItemModel item) async {
     int? cid = item.history.cid;
     Dimension? dimension;
     if (cid == null) {
-      if (await SearchHttp.ab2cWithDimension(
+      if (await resolveVideoPart(
             aid: aid,
             bvid: bvid,
             part: item.history.page,
@@ -291,7 +294,7 @@ Future<void> onPushHistory(HistoryItemModel item) async {
     }
     if (cid != null) {
       // TODO: dimension
-      PageUtils.toVideoPage(
+      openVideo(
         aid: aid,
         bvid: bvid,
         cid: cid,
@@ -302,4 +305,32 @@ Future<void> onPushHistory(HistoryItemModel item) async {
       );
     }
   }
+}
+
+extension on HistoryItemModel {
+  Widget? get label => isFav == 1
+      ? PBadge(
+          text: tr('models_new.history.list.text_471dd4d7'),
+          top: 6.0,
+          right: 6.0,
+          type: .gray,
+        )
+      : badge?.isNotEmpty == true
+      ? PBadge(
+          text: badge,
+          top: 6.0,
+          right: 6.0,
+          type: history.business == 'live' && liveStatus != 1
+              ? .gray
+              : .primary,
+        )
+      : null;
+
+  Iterable<Widget> progressIndicator(ColorScheme colorScheme) => watchProgress(
+    colors: colorScheme,
+    progress: progress,
+    duration: duration,
+    completed: tr('models_new.history.list.text_4715b1c2'),
+    showUnstarted: true,
+  );
 }

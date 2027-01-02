@@ -34,6 +34,9 @@ String replyReason(Object? raw) {
     '头像为空' => 'reply.reason.27',
     '未下载头像模型' => 'reply.reason.28',
     '评论已离开' => 'reply.reason.29',
+    '未下载正文模型' => 'reply.reason.30',
+    '未下载用户名模型' => 'reply.reason.31',
+    '模型推理失败' => 'reply.reason.32',
     _ => null,
   };
   return key == null ? value : tr(key);

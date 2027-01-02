@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/video/video_note_list/author.dart';
 
 class VideoNoteItemModel {
@@ -10,7 +11,5 @@ class VideoNoteItemModel {
     : cvid = json['cvid'] as int?,
       summary = json['summary'] as String?,
       pubtime = json['pubtime'] as String?,
-      author = json['author'] == null
-          ? null
-          : Author.fromJson(json['author'] as Map<String, dynamic>);
+      author = json.object('author', Author.fromJson);
 }

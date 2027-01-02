@@ -1,52 +1,66 @@
-import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
 import 'dart:io' show File;
 
+import 'package:fixnum/fixnum.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/composer/field.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/flutter/chat_list_view.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/menu/transition.dart';
+import 'package:pilinarafuture/design/menu_position.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/presentation/private_page.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/publisher.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg;
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/pages/whisper_detail/controller.dart';
 import 'package:pilinarafuture/pages/whisper_detail/widget/chat_item.dart';
 import 'package:pilinarafuture/pages/whisper_link_setting/view.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:material_ui/material_ui.dart' hide TextField;
-import 'package:mime/mime.dart';
 
 const _kMaxExtent = 625.0;
 const _kConstraints = BoxConstraints(maxWidth: _kMaxExtent);
 
-class WhisperDetailPage extends CommonRichTextPubPage {
-  const WhisperDetailPage({super.key, super.autofocus = false});
+class WhisperDetailPage extends RichTextComposer {
+  final Conversation input;
+
+  const WhisperDetailPage({
+    required this.input,
+    super.key,
+    super.autofocus = false,
+  });
 
   @override
   State<WhisperDetailPage> createState() => _WhisperDetailPageState();
 }
 
-class _WhisperDetailPageState
-    extends CommonRichTextPubPageState<WhisperDetailPage> {
+class _WhisperDetailPageState extends RichTextComposerState<WhisperDetailPage>
+    with ModelOwner {
   int _revision = 0;
   @override
   void onChanged(String value) {
@@ -54,9 +68,11 @@ class _WhisperDetailPageState
     super.onChanged(value);
   }
 
-  final _whisperDetailController = Get.put(
-    WhisperDetailController(),
-    tag: Utils.makeHeroTag(Get.parameters['talkerId']),
+  late final _whisperDetailController = own(
+    WhisperDetailController(
+      widget.input,
+      onReadFailed: (error) => error.toast(),
+    ),
   );
 
   @override
@@ -69,26 +85,26 @@ class _WhisperDetailPageState
     );
     return SimpleScaffold(
       appBar: AppBar(
-        title: GestureDetector(
+        title: PressTarget(
           behavior: HitTestBehavior.opaque,
           onTap: () {
-            if (_whisperDetailController.mid != null) {
+            if (widget.input.mid != null) {
               feedBack();
-              nav.space(_whisperDetailController.mid);
+              nav.space(widget.input.mid);
             }
           },
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               PendantAvatar(
-                _whisperDetailController.face,
+                widget.input.face,
                 size: 34,
-                mid: _whisperDetailController.mid,
+                mid: widget.input.mid,
               ),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  _whisperDetailController.name,
+                  widget.input.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(height: 1, fontSize: 16),
@@ -99,7 +115,7 @@ class _WhisperDetailPageState
                   ),
                 ),
               ),
-              if (_whisperDetailController.isLive) ...[
+              if (widget.input.isLive) ...[
                 const SizedBox(width: 10),
                 Image.asset(
                   Assets.livingRect,
@@ -114,9 +130,12 @@ class _WhisperDetailPageState
         actions: [
           IconButton(
             tooltip: tr('pages.whisper_detail.view.tooltip_df3d58c7'),
-            onPressed: () => Get.to(
-              WhisperLinkSettingPage(
-                talkerUid: _whisperDetailController.talkerId,
+            onPressed: () => openPage<void>(
+              context,
+              (_) => PrivatePage(
+                child: WhisperLinkSettingPage(
+                  talkerUid: widget.input.talkerId,
+                ),
               ),
             ),
             icon: Icon(
@@ -136,12 +155,13 @@ class _WhisperDetailPageState
               child: Listener(
                 onPointerDown: hidePanel,
                 behavior: .opaque,
-                child: Obx(
-                  () => _buildBody(_whisperDetailController.loadingState.value),
+                child: LoadView(
+                  source: _whisperDetailController.loadingState,
+                  builder: (_, state) => _buildBody(state),
                 ),
               ),
             ),
-            if (_whisperDetailController.mid != null) ...[
+            if (widget.input.mid != null) ...[
               ConstrainedBox(
                 constraints: _kConstraints,
                 child: _buildInputView(containerColor),
@@ -162,28 +182,41 @@ class _WhisperDetailPageState
     return switch (loadingState) {
       Loading() => m3eLoading,
       Success(:final response) =>
-        response != null && response.isNotEmpty
+        response != null &&
+                (response.isNotEmpty || _whisperDetailController.manual)
             ? ChatListView.separated(
                 maxExtent: _kMaxExtent,
-                itemCount: response.length,
+                itemCount:
+                    response.length + (_whisperDetailController.manual ? 1 : 0),
                 padding: const .all(kChatListPadding),
                 physics: platformAlwaysClampingPhysics,
                 controller: _whisperDetailController.scrollController,
                 itemBuilder: (context, int index) {
-                  if (index == response.length - 1) {
+                  if (index == response.length) {
+                    return Center(
+                      child: TextButton(
+                        onPressed: _whisperDetailController.onLoadMore,
+                        child: Text(tr('messages.retryEarlier')),
+                      ),
+                    );
+                  }
+                  if (!_whisperDetailController.manual &&
+                      index == response.length - 1) {
                     _whisperDetailController.onLoadMore();
                   }
                   final item = response[index];
                   final isOwner =
                       item.senderUid.toInt() ==
-                      _whisperDetailController.account.mid;
+                      _whisperDetailController.source.sender;
                   return ChatItem(
+                    key: item.msgKey != Int64.ZERO
+                        ? ValueKey(item.msgKey)
+                        : ObjectKey(item),
                     item: item,
-                    eInfos: _whisperDetailController.eInfos,
-                    onLongPress: () => onLongPress(index, item, isOwner),
+                    history: _whisperDetailController.history,
+                    onLongPress: () => onLongPress(item, isOwner),
                     onSecondaryTapUp: PlatformUtils.isDesktop
-                        ? (e) =>
-                              _showMenu(e.globalPosition, index, item, isOwner)
+                        ? (e) => _showMenu(e.globalPosition, item, isOwner)
                         : null,
                     isOwner: isOwner,
                   );
@@ -192,28 +225,27 @@ class _WhisperDetailPageState
                     const SizedBox(height: 12),
               )
             : scrollErrorWidget(onReload: _whisperDetailController.onReload),
-      Error(:final errMsg) => scrollErrorWidget(
+      Failure(:final errMsg) => scrollErrorWidget(
         errMsg: errMsg,
         onReload: _whisperDetailController.onReload,
       ),
     };
   }
 
-  void _showMenu(Offset offset, int index, Msg item, bool isOwner) {
+  void _showMenu(Offset offset, Msg item, bool isOwner) {
+    if (!ownsEditor ||
+        (isOwner && _whisperDetailController.history.recalled(item))) {
+      return;
+    }
     showMorphMenu(
       context: context,
-      position: PageUtils.menuPosition(offset),
+      position: menuPosition(offset),
       clipBehavior: Clip.antiAlias,
       items: [
         if (isOwner)
           CustomPopupMenuItem<void>(
             height: 42,
-            onTap: () => _whisperDetailController.sendMsg(
-              message: '${item.msgKey}',
-
-              msgType: .EN_MSG_TYPE_DRAW_BACK,
-              index: index,
-            ),
+            onTap: () => _recall(item),
             child: Text(
               tr('pages.whisper_detail.view.text_6b581989'),
               style: const TextStyle(fontSize: 14),
@@ -233,6 +265,7 @@ class _WhisperDetailPageState
   }
 
   void onReport(Msg item) {
+    if (!ownsEditor) return;
     autoWrapReportDialog(
       context,
       ReportOptions.imMsgReport,
@@ -244,9 +277,13 @@ class _WhisperDetailPageState
     );
   }
 
-  void onLongPress(int index, Msg item, bool isOwner) {
+  void onLongPress(Msg item, bool isOwner) {
+    if (!ownsEditor ||
+        (isOwner && _whisperDetailController.history.recalled(item))) {
+      return;
+    }
     Feedback.forLongPress(context);
-    showDialog(
+    showAppDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         clipBehavior: Clip.hardEdge,
@@ -254,13 +291,8 @@ class _WhisperDetailPageState
         content: isOwner
             ? ListTile(
                 onTap: () {
-                  Get.back();
-                  _whisperDetailController.sendMsg(
-                    message: '${item.msgKey}',
-
-                    msgType: .EN_MSG_TYPE_DRAW_BACK,
-                    index: index,
-                  );
+                  dismissRoute(context);
+                  _recall(item);
                 },
                 dense: true,
                 title: Text(
@@ -270,7 +302,7 @@ class _WhisperDetailPageState
               )
             : ListTile(
                 onTap: () {
-                  Get.back();
+                  dismissRoute(context);
                   onReport(item);
                 },
                 dense: true,
@@ -323,95 +355,40 @@ class _WhisperDetailPageState
               // inputFormatters: [LengthLimitingTextInputFormatter(500)],
             ),
           ),
-          Obx(() {
-            if (_whisperDetailController.sending.value) {
-              return const SizedBox.square(
-                dimension: 48,
-                child: Padding(
-                  padding: EdgeInsets.all(14),
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
+          SignalBuilder(
+            builder: (_) {
+              final phase = _whisperDetailController.phase.value;
+              final enabled = enablePublish.value;
+              return AnimatedSwitcher(
+                duration: AppMotion.duration(context),
+                child: phase != null
+                    ? SizedBox.square(
+                        dimension: 48,
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            semanticsLabel: phase == SendPhase.uploading
+                                ? tr('pages.whisper_detail.view.msg_ac3831f6')
+                                : tr('pages.whisper_detail.view.msg_2d88d503'),
+                          ),
+                        ),
+                      )
+                    : IconButton(
+                        key: ValueKey(enabled),
+                        onPressed: enabled ? submit : _photo,
+                        icon: Icon(
+                          enabled
+                              ? Icons.send
+                              : Icons.add_photo_alternate_outlined,
+                        ),
+                        tooltip: enabled
+                            ? tr('pages.whisper_detail.view.tooltip_edecf0ae')
+                            : tr('pages.whisper_detail.view.tooltip_d24c10d3'),
+                      ),
               );
-            }
-            final enablePublish = this.enablePublish.value;
-            return IconButton(
-              onPressed: () async {
-                if (enablePublish) {
-                  final sent = editController.rawText;
-                  final revision = _revision;
-                  _whisperDetailController.sendMsg(
-                    message: sent,
-                    onClearText: () {
-                      if (!mounted ||
-                          revision != _revision ||
-                          editController.rawText != sent) {
-                        return;
-                      }
-                      editController.clear();
-                      this.enablePublish.value = false;
-                    },
-                  );
-                } else {
-                  try {
-                    final pickedFile = await imagePicker.pickImage(
-                      source: ImageSource.gallery,
-                      imageQuality: 100,
-                      requestFullMetadata: false,
-                    );
-                    if (pickedFile != null) {
-                      final path = pickedFile.path;
-                      SmartDialog.showLoading(
-                        msg: tr('pages.whisper_detail.view.msg_ac3831f6'),
-                      );
-                      final result = await MsgHttp.uploadBfs(
-                        path: path,
-                        biz: 'im',
-                      );
-                      if (result case Success(:final response)) {
-                        final mimeType =
-                            lookupMimeType(path)
-                                ?.split('/')
-                                .elementAtOrNull(1) ??
-                            'jpg';
-                        final picMsg = {
-                          'url': response.imageUrl,
-                          'height': response.imageHeight,
-                          'width': response.imageWidth,
-                          'imageType': mimeType,
-                          'original': 1,
-                          'size': response.imgSize,
-                        };
-                        SmartDialog.showLoading(
-                          msg: tr('pages.whisper_detail.view.msg_2d88d503'),
-                        );
-                        await _whisperDetailController
-                            .sendMsg(
-                              picMsg: picMsg,
-                            )
-                            .whenComplete(() {
-                              if (PlatformUtils.isMobile) {
-                                File(path).tryDel();
-                              }
-                            });
-                      } else {
-                        SmartDialog.dismiss();
-                        result.toast();
-                        return;
-                      }
-                    }
-                  } catch (e) {
-                    SmartDialog.showToast(e.toString());
-                  }
-                }
-              },
-              icon: Icon(
-                enablePublish ? Icons.send : Icons.add_photo_alternate_outlined,
-              ),
-              tooltip: enablePublish
-                  ? tr('pages.whisper_detail.view.tooltip_edecf0ae')
-                  : tr('pages.whisper_detail.view.tooltip_d24c10d3'),
-            );
-          }),
+            },
+          ),
         ],
       ),
     );
@@ -420,9 +397,61 @@ class _WhisperDetailPageState
   @override
   Widget? get customPanel => EmotePanel(onChoose: onChooseEmote);
 
+  void _feedback(LoadingState<void> result, {bool recall = false}) {
+    if (!ownsEditor) return;
+    if (result.isSuccess) {
+      SmartDialog.showToast(
+        tr(
+          recall
+              ? 'pages.whisper_detail.controller.showtoast_80784c04'
+              : 'pages.whisper_detail.controller.showtoast_34c680fe',
+        ),
+      );
+    } else {
+      result.toast();
+    }
+  }
+
+  Future<void> _recall(Msg row) async {
+    if (!confirmAuthor()) return;
+    feedBack();
+    _feedback(await _whisperDetailController.recall(row), recall: true);
+  }
+
+  Future<void> _photo() async {
+    if (!confirmAuthor() || enablePublish.peek()) return;
+    feedBack();
+    final result = await _whisperDetailController.sendImage(() async {
+      final image = await imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 100,
+        requestFullMetadata: false,
+      );
+      if (image == null) return null;
+      return (
+        path: image.path,
+        release: PlatformUtils.isMobile
+            ? () => File(image.path).tryDel()
+            : null,
+      );
+    });
+    _feedback(result);
+  }
+
   @override
-  Future<void> onCustomPublish({List? pictures}) {
-    throw UnimplementedError();
+  Future<void> onCustomPublish({List<Map<String, dynamic>>? pictures}) async {
+    if (!ownsEditor || !enablePublish.peek()) return;
+    final sent = editController.rawText;
+    final revision = _revision;
+    final result = await _whisperDetailController.sendText(sent);
+    if (!ownsEditor) return;
+    if (result.isSuccess &&
+        revision == _revision &&
+        editController.rawText == sent) {
+      editController.clear();
+      enablePublish.value = false;
+    }
+    _feedback(result);
   }
 
   @override

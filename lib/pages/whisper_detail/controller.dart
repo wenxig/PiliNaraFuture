@@ -1,163 +1,181 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:pilinarafuture/grpc/bilibili/im/interfaces/v1.pb.dart'
-    show EmotionInfo, RspSessionMsg;
-import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg, MsgType;
-import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/feed_back.dart';
+import 'package:dio/dio.dart';
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
-class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
-  late final account = Accounts.main;
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/messages/application/history.dart';
+import 'package:pilinarafuture/features/messages/data/thread.dart';
+import 'package:pilinarafuture/grpc/bilibili/im/interfaces/v1.pb.dart';
+import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart';
+import 'package:pilinarafuture/http/observe_load.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/observability/report.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
-  late final int talkerId;
-  late final String name;
-  late final String face;
-  late final int? mid;
-  late final bool isLive;
+enum SendPhase { picking, uploading, sending }
 
-  Int64? msgSeqno;
+typedef SelectedPhoto = ({String path, Future<void> Function()? release});
 
-  //表情转换图片规则
-  List<EmotionInfo>? eInfos;
+/// Read requests are owned by the page. A send owns the complete sequence
+/// from picking an image through delivery, including temporary-file cleanup.
+final class WhisperDetailController extends ListPageModel<RspSessionMsg, Msg> {
+  WhisperDetailController(this.input, {ThreadSource? source, this.onReadFailed})
+    : source = source ?? ThreadRequests(input.talkerId);
+
+  final Conversation input;
+  final ThreadSource source;
+  final void Function(Failure error)? onReadFailed;
+  final history = MessageHistory();
+  final phase = signal<SendPhase?>(null);
+  CancelToken? _upload;
+  bool manual = false;
+  bool get current => !disposed && source.current;
+  static const _cancelled = Failure(null, kind: FailureKind.cancelled);
 
   @override
-  void onInit() {
-    super.onInit();
-    final args = Get.arguments;
-    talkerId = args['talkerId'];
-    name = args['name'];
-    face = args['face'];
-    mid = args['mid'];
-    isLive = args['isLive'] ?? false;
-    queryData();
-  }
-
-  @override
-  bool customHandleResponse(bool isRefresh, Success<RspSessionMsg> response) {
-    List<Msg> msgs = response.response.messages;
-    if (msgs.isNotEmpty) {
-      msgSeqno = msgs.last.msgSeqno;
-      if (msgs.length == 1 &&
-          msgs.last.msgType == 18 &&
-          msgs.last.msgSource == 18) {
-        //{content: [{"text":"对方主动回复或关注你前，最多发送1条消息","color_day":"#9499A0","color_nig":"#9499A0"}]}
-      } else {
-        ackSessionMsg(msgs.last.msgSeqno.toInt());
-      }
-      msgs.removeWhere((e) => e.msgType == MsgType.EN_MSG_TYPE_DRAW_BACK.value);
-      eInfos ??= <EmotionInfo>[];
-      eInfos!.addAll(response.response.eInfos);
-    }
-    return false;
-  }
-
-  // 消息标记已读
-  Future<void> ackSessionMsg(int msgSeqno) async {
-    final res = await MsgHttp.ackSessionMsg(
-      talkerId: talkerId,
-      ackSeqno: msgSeqno,
-    );
-    if (!res.isSuccess) {
-      res.toast();
-    }
-  }
-
-  final sending = false.obs;
-  Future<void> sendMsg({
-    String? message,
-    Map? picMsg,
-    VoidCallback? onClearText,
-    MsgType? msgType,
-    int? index,
-  }) async {
-    assert((message != null) ^ (picMsg != null));
-    if (sending.value) return;
-    sending.value = true;
-    try {
-      feedBack();
-      SmartDialog.dismiss();
-      if (!account.isLogin) {
-        SmartDialog.showToast(
-          tr('pages.whisper_detail.controller.showtoast_48144f96'),
-        );
-        return;
-      }
-      final res = await ImGrpc.sendMsg(
-        senderUid: account.mid,
-        receiverId: mid!,
-        content: msgType == .EN_MSG_TYPE_DRAW_BACK
-            ? message!
-            : jsonEncode(picMsg ?? {"content": message!}),
-        msgType:
-            msgType ?? (picMsg != null ? .EN_MSG_TYPE_PIC : .EN_MSG_TYPE_TEXT),
-      );
-      SmartDialog.dismiss();
-      if (res.isSuccess) {
-        if (msgType == .EN_MSG_TYPE_DRAW_BACK) {
-          loadingState
-            ..value.data![index!].msgStatus = 1
-            ..refresh();
-          SmartDialog.showToast(
-            tr('pages.whisper_detail.controller.showtoast_80784c04'),
-          );
-        } else {
-          onRefresh();
-          onClearText?.call();
-          SmartDialog.showToast(
-            tr('pages.whisper_detail.controller.showtoast_34c680fe'),
-          );
-        }
-      } else {
-        res.toast();
-      }
-    } finally {
-      sending.value = false;
-    }
+  void initialize() {
+    super.initialize();
+    unawaited(queryData());
   }
 
   @override
-  List<Msg>? getDataList(RspSessionMsg response) {
-    if (response.hasMore == 0) {
-      isEnd = true;
+  void release() {
+    _upload?.cancel();
+    super.release();
+  }
+
+  @override
+  Future<LoadingState<RspSessionMsg>> customGetData() async {
+    if (!current) return _cancelled;
+    final result = await source.read(page == 1 ? null : history.cursor);
+    return current ? result : _cancelled;
+  }
+
+  @override
+  List<Msg> getDataList(RspSessionMsg response) {
+    final items = history.append(response, refresh: page == 1);
+    isEnd = history.ended;
+    manual = !isEnd && items.isEmpty;
+    if (MessageHistory.acknowledgement(response) case final seq?) {
+      unawaited(_acknowledge(seq));
     }
-    return response.messages;
+    return items;
+  }
+
+  @override
+  bool consumeFilteredPage(RspSessionMsg response) => !isEnd;
+
+  @override
+  bool get hasFooter => true;
+
+  @override
+  void onPaginationFailure(Failure error) {
+    manual = true;
+    loadingState.notifyMutation();
+  }
+
+  Future<void> _acknowledge(Int64 seq) async {
+    if (!current) return;
+    final result = await source.acknowledge(seq);
+    if (current && result is Failure) onReadFailed?.call(result);
   }
 
   @override
   Future<void> onRefresh() {
-    msgSeqno = null;
-    eInfos = null;
+    if (!current) return Future.value();
     scrollController.jumpToTop();
     return super.onRefresh();
   }
 
-  @override
-  Future<LoadingState<RspSessionMsg>> customGetData() =>
-      ImGrpc.syncFetchSessionMsgs(
-        talkerId: talkerId,
-        beginSeqno: msgSeqno != null ? Int64.ZERO : null,
-        endSeqno: msgSeqno,
-      );
+  Future<LoadingState<void>> onReport(
+    Msg row,
+    int reason,
+    String description,
+  ) => current
+      ? source.report(row, reason, description)
+      : Future.value(_cancelled);
 
-  Future<LoadingState> onReport(Msg item, int reasonType, String reasonDesc) {
-    return MsgHttp.imMsgReport(
-      accusedUid: item.senderUid.toInt(),
-      reasonType: reasonType,
-      reasonDesc: reasonDesc,
-      comment: {'group_id': 0, 'msg_key': item.msgKey.toString()},
-      extra: {"msg_keys": []},
+  Future<LoadingState<void>> sendText(String message) => _send(
+    () async => (
+      type: MsgType.EN_MSG_TYPE_TEXT,
+      body: jsonEncode({'content': message}),
+    ),
+  );
+
+  Future<LoadingState<void>> recall(Msg row) {
+    if (row.msgKey == Int64.ZERO ||
+        row.senderUid.toInt() != source.sender ||
+        history.recalled(row)) {
+      return Future.value(_cancelled);
+    }
+    return _send(
+      () async => (
+        type: MsgType.EN_MSG_TYPE_DRAW_BACK,
+        body: row.msgKey.toString(),
+      ),
+      recallKey: row.msgKey,
     );
+  }
+
+  Future<LoadingState<void>> sendImage(
+    Future<SelectedPhoto?> Function() pick,
+  ) => _send(() async {
+    final image = await pick();
+    if (image == null) throw _cancelled;
+    try {
+      if (!current) throw _cancelled;
+      final token = _upload = CancelToken();
+      phase.value = .uploading;
+      final response = await source.photo(image.path, token);
+      return response.data;
+    } finally {
+      _upload = null;
+      await image.release?.call();
+    }
+  }, picking: true);
+
+  Future<LoadingState<void>> _send(
+    Future<OutgoingMessage> Function() prepare, {
+    bool picking = false,
+    Int64? recallKey,
+  }) async {
+    final receiver = input.mid;
+    if (!current || receiver == null || phase.peek() != null) return _cancelled;
+    if (source.sender == null) {
+      return Failure(tr('pages.whisper_detail.controller.showtoast_48144f96'));
+    }
+    phase.value = picking ? .picking : .sending;
+    try {
+      final message = await prepare();
+      if (!current) return _cancelled;
+      phase.value = .sending;
+      final result = await observeLoad(
+        Operation.messageSend,
+        () => source.post(receiver, message),
+      );
+      if (!current) return _cancelled;
+      if (result.isSuccess) {
+        if (recallKey != null) {
+          history.confirmRecall(recallKey);
+          loadingState.notifyMutation();
+        } else {
+          unawaited(onRefresh());
+        }
+      }
+      return result;
+    } on Failure catch (error) {
+      return current ? error : _cancelled;
+    } catch (_) {
+      return current
+          ? Failure(tr('messages.failed'), kind: FailureKind.unavailable)
+          : _cancelled;
+    } finally {
+      if (!disposed) phase.value = null;
+    }
   }
 }

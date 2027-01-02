@@ -1,38 +1,61 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/history_scroll.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/presentation/session.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/pagination.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/router/history_scroll.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
-abstract class CommonSearchPanel extends StatefulWidget {
+typedef SearchPanelFactory<M> = M Function({
+  required SearchResultController session,
+  required SearchType searchType,
+});
+
+abstract class CommonSearchPanel<M extends ViewModel> extends StatefulWidget {
   const CommonSearchPanel({
     super.key,
-    required this.keyword,
+    required this.session,
     required this.searchType,
-    required this.tag,
+    required this.create,
   });
-
-  final String keyword;
+  final SearchResultController session;
   final SearchType searchType;
-  final String tag;
+  final SearchPanelFactory<M> create;
 }
 
 abstract class CommonSearchPanelState<
-  S extends CommonSearchPanel,
+  S extends CommonSearchPanel<M>,
   R extends SearchNumData<T>,
-  T
+  T,
+  M extends SearchPanelController<R, T>
 >
     extends State<S>
-    with AutomaticKeepAliveClientMixin {
-  SearchPanelController<R, T> get controller;
+    with AutomaticKeepAliveClientMixin, ModelOwner {
+  late final M controller;
 
-  bool _isLoadingMore = false;
+  @override
+  void initState() {
+    super.initState();
+    controller = own(
+      widget.create(session: widget.session, searchType: widget.searchType),
+    );
+  }
+
+  late final _tail = PageTail(
+    controller,
+    enabled: () => mounted && !controller.requiresManual,
+  );
+
+  @protected
+  void requestNextPage() => _tail.schedule();
 
   late ColorScheme colorScheme;
 
@@ -46,17 +69,9 @@ abstract class CommonSearchPanelState<
   bool get wantKeepAlive => true;
 
   @override
-  void dispose() {
-    controller.cancelListener();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     super.build(context);
-    final owner = ModalRoute.of(context)?.settings;
-    final tab = widget.searchType.name;
-    final list = refreshIndicator(
+    final list = AppRefresh(
       onRefresh: controller.onRefresh,
       child: CustomScrollView(
         controller: controller.scrollController,
@@ -67,17 +82,19 @@ abstract class CommonSearchPanelState<
             padding: EdgeInsets.only(
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: Obx(() => _buildBody(controller.loadingState.value)),
+            sliver: LoadView.sliver(
+              source: controller.loadingState,
+              builder: (_, state) => _buildBody(state),
+            ),
           ),
         ],
       ),
     );
-    return Obx(
-      () => HistoryScroll(
+    return SignalBuilder(
+      builder: (_) => HistoryScroll(
         controller: controller.scrollController,
         ready: controller.loadingState.value is Success,
-        read: () => nav.scrollOffset(owner, tab),
-        save: (offset) => nav.saveOffset(owner, tab, offset),
+        tab: widget.searchType.name,
         loadMore: () async {
           if (controller.isEnd || controller.isLoading) return false;
           final before = controller.page;
@@ -95,7 +112,7 @@ abstract class CommonSearchPanelState<
     return switch (loadingState) {
       Loading() => buildLoading,
       Success(:final response) => buildSuccess(response),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: controller.onReload,
       ),
@@ -105,6 +122,7 @@ abstract class CommonSearchPanelState<
   @protected
   Widget buildSuccess(List<T>? response) {
     if (response == null || response.isEmpty) {
+      if (controller.hadFilteredPage) return _buildFilteredOut();
       return HttpError(onReload: controller.onReload);
     }
     return buildResults(
@@ -116,7 +134,8 @@ abstract class CommonSearchPanelState<
   Widget buildResults(List<T> list, {List<Widget> leading = const []}) {
     if (list.isEmpty && leading.isEmpty) return _buildFilteredOut();
     final showLoadMore =
-        controller.hasKeywordFilter && !controller.isEnd && list.length <= 5;
+        !controller.isEnd &&
+        (controller.requiresManual || controller.hasKeywordFilter);
     if (leading.isEmpty && !showLoadMore) return buildList(list);
     return SliverMainAxisGroup(
       slivers: [
@@ -127,15 +146,13 @@ abstract class CommonSearchPanelState<
     );
   }
 
-  Future<void> _loadMoreManually() async {
-    if (_isLoadingMore || controller.isLoading || controller.isEnd) return;
-    setState(() => _isLoadingMore = true);
-    try {
-      await controller.loadMoreManually();
-    } finally {
-      if (mounted) setState(() => _isLoadingMore = false);
-    }
-  }
+  Widget _moreButton() => SignalBuilder(
+    builder: (_) => PaginationButton(
+      busy: controller.loadingNext.value,
+      retry: controller.needsRetry,
+      onPressed: controller.loadMoreManually,
+    ),
+  );
 
   Widget _buildFilteredOut() {
     return SliverFillRemaining(
@@ -149,7 +166,9 @@ abstract class CommonSearchPanelState<
               Icon(Icons.filter_list_off, size: 48, color: colorScheme.outline),
               const SizedBox(height: 12),
               Text(
-                tr('pages.search_panel.view.text_8bbfd8a1'),
+                controller.hadFilteredPage
+                    ? tr('search.rulesHidden')
+                    : tr('pages.search_panel.view.text_8bbfd8a1'),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
@@ -159,28 +178,16 @@ abstract class CommonSearchPanelState<
               const SizedBox(height: 6),
               Text(
                 controller.isEnd
-                    ? tr('pages.search_panel.view.text_926d1844')
+                    ? controller.hadFilteredPage
+                          ? tr('search.rulesEnd')
+                          : tr('pages.search_panel.view.text_926d1844')
                     : tr('pages.search_panel.view.text_c44b46f3'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: colorScheme.outline),
               ),
               if (!controller.isEnd) ...[
                 const SizedBox(height: 16),
-                FilledButton.tonalIcon(
-                  onPressed: _isLoadingMore ? null : _loadMoreManually,
-                  icon: _isLoadingMore
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.keyboard_double_arrow_down, size: 18),
-                  label: Text(
-                    _isLoadingMore
-                        ? tr('pages.search_panel.view.text_9dc0825f')
-                        : tr('pages.search_panel.view.text_31274b7a'),
-                  ),
-                ),
+                _moreButton(),
                 const SizedBox(height: 8),
                 Text(
                   tr('pages.search_panel.view.text_a7b63721'),
@@ -201,23 +208,7 @@ abstract class CommonSearchPanelState<
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Center(
-          child: FilledButton.tonalIcon(
-            onPressed: _isLoadingMore ? null : _loadMoreManually,
-            icon: _isLoadingMore
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.keyboard_double_arrow_down, size: 18),
-            label: Text(
-              _isLoadingMore
-                  ? tr('pages.search_panel.view.text_9dc0825f')
-                  : tr('pages.search_panel.view.text_31274b7a'),
-            ),
-          ),
-        ),
+        child: Center(child: _moreButton()),
       ),
     );
   }

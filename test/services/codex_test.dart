@@ -6,10 +6,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/pages/setting/ai_setting/controller.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/ai_profiles.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 class _Server implements HttpClientAdapter {
   int polls = 0;
@@ -22,13 +24,14 @@ class _Server implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    ResponseBody json(Map data, [int status = 200]) => ResponseBody.fromString(
-      jsonEncode(data),
-      status,
-      headers: {
-        'content-type': ['application/json'],
-      },
-    );
+    ResponseBody json(Map<String, dynamic> data, [int status = 200]) =>
+        ResponseBody.fromString(
+          jsonEncode(data),
+          status,
+          headers: {
+            'content-type': ['application/json'],
+          },
+        );
     final path = options.uri.path;
     if (options.uri.host == 'auth.openai.com') {
       expect(options.headers.containsKey('Authorization'), isFalse);
@@ -119,7 +122,7 @@ void main() {
     () async {
       final temp = await Directory.systemTemp.createTemp('codex-profile-');
       Hive.init(temp.path);
-      GStorage.setting = await Hive.openBox('settings');
+      localBoxes.setting = await Hive.openBox('settings');
       addTearDown(() async {
         await Hive.close();
         await temp.delete(recursive: true);
@@ -129,19 +132,19 @@ void main() {
         'url': 'https://example.org',
         'key': 'local-key',
       };
-      Pref.saveAiApiProfiles([original], 0);
-      final settings = AiSettingController()..onInit();
-      addTearDown(settings.onClose);
+      await prefs.saveAiApiProfiles([original], 0);
+      final settings = AiSettingController()..start();
+      addTearDown(settings.dispose);
       settings.selectCodex();
       expect(settings.isCodex, isTrue);
-      expect(Pref.aiApiKey, isEmpty);
-      expect(Pref.aiApiUrl, Codex.base);
+      expect((prefs.aiProfiles.selected['key'] ?? ''), isEmpty);
+      expect((prefs.aiProfiles.selected['url'] ?? ''), Codex.base);
       settings.selectProfile(0);
-      expect(Pref.aiApiKey, 'local-key');
+      expect((prefs.aiProfiles.selected['key'] ?? ''), 'local-key');
       settings.selectCodex();
-      expect(Pref.aiApiProfiles, hasLength(2));
+      expect(prefs.aiProfiles.items, hasLength(2));
       await settings.deleteProfile();
-      expect(Pref.aiApiProfiles.single, original);
+      expect(prefs.aiProfiles.items.single, original);
     },
   );
   test(

@@ -1,111 +1,98 @@
-import 'package:pilinarafuture/models/video_reply_preview.dart';
-import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
-import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
+import 'package:flutter/widgets.dart' show BoxConstraints, WidgetsBinding;
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/lists.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
+import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo;
-import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
+import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
-import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
-import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_mixin.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
+import 'package:pilinarafuture/pages/reply/controller.dart';
+import 'package:pilinarafuture/pages/reply/fold.dart';
+import 'package:pilinarafuture/pages/reply/thread/view.dart';
+import 'package:pilinarafuture/pages/reply/vote.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/widgets.dart'
-    show BoxConstraints, GlobalKey, WidgetsBinding;
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:get/get.dart';
 
 class VideoReplyController extends ReplyController<MainListReply>
     with
         ReplyVoteMixin,
-        GetSingleTickerProviderStateMixin,
-        ReplyLocateMixin,
         MainReplyLocateMixin,
         BaseReplyFoldMixin<MainListReply>,
         ReplyFoldMixin {
-  VideoReplyController({
-    required this.heroTag,
-    this.standalone,
-  });
-  // 独立面板没有详情页播放器，楼中楼由面板自己的 MiniScaffold 承载。
-  final ({int aid, GlobalKey<MiniScaffoldState> sheetKey})? standalone;
-  int get aid => standalone?.aid ?? videoCtr.aid;
-  VideoType get videoType => standalone == null ? videoCtr.videoType : .ugc;
-  late final isPugv = videoType == .pugv;
+  VideoReplyController(this.discussion, {super.startAt});
+  final VideoDiscussion discussion;
+  int get aid => discussion.aid;
+  @override
+  int get oid => discussion.subject;
+
+  // Course moderation still uses the original video endpoint subject.
+  @override
+  int get pinSubject => aid;
 
   @override
-  int get oid => isPugv ? videoCtr.epId! : aid;
+  int get replyType => discussion.videoType.replyType;
+
+  MentionItem? get mentionItem => discussion.mentionItem;
 
   @override
-  int get replyType => videoType.replyType;
+  String get sourceId => IdUtils.av2bv(aid);
 
-  final String heroTag;
-  late final videoCtr = Get.find<VideoDetailController>(tag: heroTag);
+  late VideoReplyPreview? _preview = startAt.preview;
+  int _revision = 0;
+  @override
+  Int64? get rootRpId => _revision == 0 ? super.rootRpId : null;
 
-  // 是否正在进入应用内小窗
-  bool isEnteringPip = false;
-  bool _resourcesDisposed = false;
-  int _pendingStaleRouteDeletes = 0;
-
-  /// Pop 收起动画未结束即被新页面复用时，标记即将到达的旧路由延迟删除。
-  void expectStaleRouteDelete() {
-    _pendingStaleRouteDeletes++;
-  }
-
-  /// 退休小窗保活的旧评论 controller：路由 pop 时 onClose 因 isEnteringPip
-  /// 跳过了清理，小窗关闭或被抢占后在此补执行资源释放。
-  void disposeAfterPip() {
-    isEnteringPip = false;
-    _pendingStaleRouteDeletes = 0;
-    if (_resourcesDisposed) return;
-    _resourcesDisposed = true;
-    super.onClose();
-  }
-
-  MentionItem? get mentionItem {
-    if (standalone == null && videoCtr.isUgc) {
-      try {
-        return videoCtr.ugcIntroCtr.videoDetail.value.owner?.mentionItem;
-      } catch (_) {
-        if (kDebugMode) rethrow;
-      }
-    }
-    return null;
+  /// A pending request is not an unopened tab. Replace the former and keep
+  /// the latter lazy. Navigation anchors belong only to the initial video.
+  Future<void> switchSubject() async {
+    if (disposed) return;
+    final loaded = isLoading || loadingState.peek() is! Loading;
+    _revision++;
+    _preview = null;
+    clearTargetRootRpId();
+    hasUpTop = false;
+    upMid = null;
+    intro = null;
+    count.value = -1;
+    if (loaded) await onReload();
   }
 
   @override
-  dynamic get sourceId => IdUtils.av2bv(aid);
-
-  @override
-  ReplySortType get prefSortType => args[replyPreviewKey] is VideoReplyPreview
-      ? ReplySortType.hot
-      : super.prefSortType;
+  ReplySortType get prefSortType =>
+      _preview != null ? ReplySortType.hot : super.prefSortType;
 
   @override
   Future<void> queryData([bool isRefresh = true]) async {
-    if (isLoading) return;
-    final preview = isRefresh ? args[replyPreviewKey] : null;
+    if (isLoading) return pageRead.pending!;
+    final revision = _revision;
+    final preview = isRefresh ? _preview : null;
     await super.queryData(isRefresh);
-    if (preview is! VideoReplyPreview || isClosed) return;
-    args.remove(replyPreviewKey);
+    if (preview == null ||
+        disposed ||
+        revision != _revision ||
+        !identical(preview, _preview)) {
+      return;
+    }
+    _preview = null;
     if (preview.mid == null || preview.text.trim().isEmpty) return;
 
     // 无评论 ID 时先展示首屏，再最多补查两页热评。
     final video = aid;
     for (var attempt = 0; attempt < 3; attempt++) {
-      if (isClosed || aid != video || isLoading) return;
+      if (disposed || revision != _revision || aid != video || isLoading) {
+        return;
+      }
       final rows = loadingState.value.dataOrNull;
       if (rows == null) return;
       final match = preview.locate(rows);
       if (match != null) {
         onAnimRootReply(match);
-        loadingState.refresh();
+        loadingState.notifyMutation();
         return;
       }
       if (isEnd || attempt == 2 || nextOffset == null || foldCard != null) {
@@ -119,41 +106,52 @@ class VideoReplyController extends ReplyController<MainListReply>
 
   @override
   void onAnimRootReply(ReplyInfo rootReply) {
-    if (commentId(args[secondRpIdKey]?.toString()) case final secondRpId?) {
+    final revision = _revision;
+    if (startAt.secondary case final secondRpId? when revision == 0) {
       clearTargetRootRpId();
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _openReply(rootReply, secondRpId),
+        (_) {
+          if (!disposed && revision == _revision) {
+            _openReply(rootReply, secondRpId);
+          }
+        },
       );
     } else {
       targetRootRpId = rootReply.id;
     }
   }
 
+  @override
+  ReplyPlayback? get playback => disposed ? null : discussion.playback;
+  ReplyShare shareReply() =>
+      disposed ? const ReplyShare(video: true) : discussion.share();
+
   void replyReply(ReplyInfo replyItem, int? id) =>
       _openReply(replyItem, id == null ? null : Int64(id));
 
   void _openReply(ReplyInfo replyItem, Int64? id) {
-    EasyThrottle.throttle('replyReply', const Duration(milliseconds: 500), () {
-      (standalone?.sheetKey ?? videoCtr.childKey).currentState?.showBottomSheet(
+    openThread(
+      () => discussion.sheetKey.currentState?.showBottomSheet(
         constraints: const BoxConstraints(),
-        (context) => VideoReplyReplyPanel(
+        (context) => ReplyThreadPanel(
           id: id,
           oid: replyItem.oid.toInt(),
           rpid: replyItem.id,
           firstFloor: replyItem.replyControl.isNote ? null : replyItem,
-          replyType: videoType.replyType,
+          replyType: replyType,
           isVideoDetail: true,
-          isNested:
-              standalone == null && videoCtr.scrollKey.currentContext != null,
-          heroTag: heroTag,
+          isNested: discussion.nested,
+          playback: playback,
+          share: shareReply,
           upMid: upMid,
         ),
-      );
-    });
+      ),
+    );
   }
 
   @override
-  Future<LoadingState<MainListReply>> customGetData() => ReplyGrpc.mainList(
+  Future<LoadingState<MainListReply>> customGetData() => replyLists.mainList(
+    token: pageRead.token,
     oid: oid,
     rpid: rootRpId,
     type: replyType,
@@ -161,23 +159,4 @@ class VideoReplyController extends ReplyController<MainListReply>
     offset: nextOffset,
     intro: () => intro,
   );
-
-  @override
-  void onClose() {
-    if (kDebugMode) {
-      print(
-        '[PiliNaraFuture] VideoReplyController onClose called, isEnteringPip: $isEnteringPip',
-      );
-    }
-    if (_pendingStaleRouteDeletes > 0) {
-      _pendingStaleRouteDeletes--;
-      $reopenLifeCycle();
-      return;
-    }
-    if (isEnteringPip || _resourcesDisposed) {
-      return;
-    }
-    _resourcesDisposed = true;
-    super.onClose();
-  }
 }

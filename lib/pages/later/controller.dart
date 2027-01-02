@@ -1,52 +1,47 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/presentation/media_actions.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/later_view_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/later/data.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart'
-    show CommonListController;
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
 import 'package:pilinarafuture/pages/later/base_controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 稍后再看移除接口的 aids 参数：跳过没有 aid 的条目，避免把 null 拼成字面量
 String laterRemoveAids(Iterable<LaterItemModel> items) =>
-    items.map((item) => item.aid).nonNulls.join(',');
+    items.map((item) => item.aid).nonNulls.toSet().join(',');
 
-mixin BaseLaterController
-    on
-        CommonListController<LaterData, LaterItemModel>,
-        CommonMultiSelectMixin<LaterItemModel>,
-        DeleteItemMixin<LaterData, LaterItemModel> {
-  ValueChanged<int>? updateCount;
+mixin BaseLaterController on MediaActions<LaterData, LaterItemModel> {
+  int get mid;
+  @override
+  int get transferMid => mid;
+  @override
+  String? resourceCode(LaterItemModel item) => item.aid?.toString();
 
-  Future<void> _removeItems(Set<LaterItemModel> removeList) async {
-    if (removeList.isEmpty) {
-      return;
-    }
-    final aids = laterRemoveAids(removeList);
-    if (aids.isEmpty) {
-      return;
-    }
-    SmartDialog.showLoading(msg: tr('pages.later.controller.msg_7af78bc8'));
-    final res = await UserHttp.toViewDel(aids: aids);
-    SmartDialog.dismiss();
-    if (res.isSuccess) {
-      updateCount?.call(removeList.length);
-      await afterDelete(removeList);
-      return;
-    }
-    res.toast();
-  }
+  Future<void> _removeItems(Set<LaterItemModel> removeList) =>
+      runAction(() async {
+        final resources = removeList.map(resourceCode).nonNulls.toSet();
+        if (resources.isEmpty) return;
+        SmartDialog.showLoading<void>(
+          msg: tr('pages.later.controller.msg_7af78bc8'),
+        );
+        try {
+          final res = await removeFromWatchLater(
+            aids: laterRemoveAids(removeList),
+          );
+          if (res.isSuccess) reconcileResources(resources);
+        } finally {
+          SmartDialog.dismiss<void>();
+        }
+      });
 
   @override
   void onRemove() {
@@ -59,22 +54,17 @@ mixin BaseLaterController
   }
 }
 
-class LaterController extends MultiSelectController<LaterData, LaterItemModel>
-    with BaseLaterController {
-  LaterController(this.laterViewType);
+class LaterController extends SelectionPageModel<LaterData, LaterItemModel>
+    with MediaActions, BaseLaterController {
+  LaterController(this.laterViewType, this.baseCtr);
   final LaterViewType laterViewType;
 
-  late final mid = Accounts.main.mid;
-
-  final RxBool asc = false.obs;
-
-  final LaterBaseController baseCtr = Get.put(LaterBaseController());
-
   @override
-  RxBool get enableMultiSelect => baseCtr.enableMultiSelect;
+  int get mid => account.mid;
 
-  @override
-  RxInt get rxCount => baseCtr.checkedCount;
+  final Signal<bool> asc = signal(false);
+
+  final LaterSession baseCtr;
 
   @override
   Future<LoadingState<LaterData>> customGetData() => UserHttp.seeYouLater(
@@ -84,8 +74,8 @@ class LaterController extends MultiSelectController<LaterData, LaterItemModel>
   );
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -102,38 +92,6 @@ class LaterController extends MultiSelectController<LaterData, LaterItemModel>
     }
   }
 
-  // 一键清空
-  void toViewClear(BuildContext context, [int? cleanType]) {
-    String content = switch (cleanType) {
-      1 => tr('pages.later.controller.content_60f1fb48'),
-      2 => tr('pages.later.controller.content_f80d3a4f'),
-      _ => tr('pages.later.controller.content_4c6c5658'),
-    };
-    showConfirmDialog(
-      context: context,
-      title: Text(tr('pages.later.controller.text_36f33ada')),
-      content: Text(content),
-      onConfirm: () async {
-        final res = await UserHttp.toViewClear(cleanType);
-        if (res.isSuccess) {
-          onReload();
-          final restTypes = List<LaterViewType>.from(LaterViewType.values)
-            ..remove(laterViewType);
-          for (final item in restTypes) {
-            try {
-              Get.find<LaterController>(tag: item.type.toString()).onReload();
-            } catch (_) {}
-          }
-          SmartDialog.showToast(
-            tr('pages.later.controller.showtoast_9790c6e7'),
-          );
-        } else {
-          res.toast();
-        }
-      },
-    );
-  }
-
   // 稍后再看播放全部
   void toViewPlayAll() {
     if (loadingState.value case Success(:final response)) {
@@ -143,7 +101,7 @@ class LaterController extends MultiSelectController<LaterData, LaterItemModel>
         if (item.cid == null || item.pgcLabel?.isNotEmpty == true) {
           continue;
         } else {
-          PageUtils.toVideoPage(
+          openVideo(
             bvid: item.bvid,
             cid: item.cid!,
             cover: item.pic,
@@ -164,8 +122,10 @@ class LaterController extends MultiSelectController<LaterData, LaterItemModel>
   }
 
   @override
-  ValueChanged<int>? get updateCount =>
-      (count) => baseCtr.counts[laterViewType.index] -= count;
+  void updateCount(int removed) {
+    final i = laterViewType.index;
+    baseCtr.counts[i] = (baseCtr.counts[i] - removed).clamp(0, 1 << 31);
+  }
 
   @override
   Future<void> onReload() {

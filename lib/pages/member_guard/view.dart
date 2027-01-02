@@ -1,23 +1,30 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/member_guard/guard_top_list.dart';
 import 'package:pilinarafuture/pages/member_guard/controller.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/member-guard/input.dart';
+import 'package:pilinarafuture/routes/_session/members.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class MemberGuard extends StatefulWidget {
-  const MemberGuard({super.key});
+  final MemberRanking input;
+
+  const MemberGuard({required this.input, super.key});
 
   @override
   State<MemberGuard> createState() => _MemberGuardState();
@@ -27,28 +34,19 @@ class MemberGuard extends StatefulWidget {
     required String name,
     required Object? count,
   }) {
-    return nav.open(
-      RouteId.memberGuard,
-      arguments: {'ruid': mid, 'name': name, 'count': count},
-    );
+    return nav.push(memberGuardTarget((mid: mid, name: name, count: count)));
   }
 }
 
-class _MemberGuardState extends State<MemberGuard> {
-  late final String _userName;
-  late final Object? _count;
+class _MemberGuardState extends State<MemberGuard> with ModelOwner {
+  String get _userName => widget.input.name;
+  Object? get _count => widget.input.count;
   late final MemberGuardController _controller;
 
   @override
   void initState() {
     super.initState();
-    final args = Get.arguments;
-    _userName = args['name'];
-    _count = args['count'];
-    _controller = Get.put(
-      MemberGuardController(),
-      tag: args['ruid'].toString(),
-    );
+    _controller = own(MemberGuardController(widget.input.mid));
   }
 
   @override
@@ -62,12 +60,15 @@ class _MemberGuardState extends State<MemberGuard> {
           ]),
         ),
       ),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: LoadView.sliver(
+                source: _controller.loadingState,
+                builder: (_, state) => _buildBody(state),
+              ),
             ),
           ],
         ),
@@ -94,7 +95,7 @@ class _MemberGuardState extends State<MemberGuard> {
                     }
 
                     final item = response[index];
-                    return ListTile(
+                    return AppListTile(
                       safeArea: false,
                       visualDensity: .comfortable,
                       onTap: () => nav.space(item.uid),
@@ -115,13 +116,13 @@ class _MemberGuardState extends State<MemberGuard> {
               ),
           ],
         );
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }
 
   Widget _buildTopItem(GuardItem item, double size) {
-    final child = GestureDetector(
+    final child = PressTarget(
       behavior: .opaque,
       onTap: () => nav.space(item.uid),
       child: Padding(

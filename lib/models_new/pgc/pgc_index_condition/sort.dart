@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/value.dart';
 
 class PgcCondition {
@@ -19,9 +20,7 @@ class PgcConditionFilter extends PgcCondition {
       PgcConditionFilter(
         field: json['field'] as String?,
         name: json['name'] as String?,
-        values: (json['values'] as List<dynamic>?)
-            ?.map((e) => PgcConditionValue.fromJson(e as Map<String, dynamic>))
-            .toList(),
+        values: json.objects('values', PgcConditionValue.fromJson),
       );
 }
 

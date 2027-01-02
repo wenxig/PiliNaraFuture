@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/utils/parse_string.dart';
+
 class DanmakuBlockDataModel {
   late List<SimpleRule> rule;
   late List<SimpleRule> rule1;
@@ -10,9 +12,9 @@ class DanmakuBlockDataModel {
     rule = <SimpleRule>[];
     rule1 = <SimpleRule>[];
     rule2 = <SimpleRule>[];
-    if (json['rule'] case List list) {
+    if (json['rule'] case List<dynamic> list) {
       for (final e in list) {
-        SimpleRule item = SimpleRule.fromJson(e);
+        SimpleRule item = SimpleRule.fromJson(e as Map<String, dynamic>);
         switch (item.type) {
           case 0:
             rule.add(item);
@@ -23,9 +25,9 @@ class DanmakuBlockDataModel {
         }
       }
     }
-    toast = json['toast'] == '' ? null : json['toast'];
-    valid = json['valid'];
-    ver = json['ver'];
+    toast = nonNullOrEmptyString(json['toast'] as String?);
+    valid = json['valid'] as int?;
+    ver = json['ver'] as int?;
   }
 }
 
@@ -35,8 +37,8 @@ class SimpleRule {
   late final String filter;
 
   SimpleRule.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    type = json['type'];
-    filter = json['filter'];
+    id = json['id'] as int;
+    type = json['type'] as int;
+    filter = json['filter'] as String;
   }
 }

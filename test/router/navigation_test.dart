@@ -1,19 +1,22 @@
-import 'package:pilinarafuture/main.dart' show configureNavigation;
-import 'package:pilinarafuture/utils/id_utils.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/pages/search_result/view.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/app/pages.dart';
+import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
+import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/pages/member/view.dart';
+import 'package:pilinarafuture/pages/search_result/view.dart';
 import 'package:pilinarafuture/pages/video/view.dart';
 import 'package:pilinarafuture/router/history_scroll.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/router/app_pages.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/router/route_input.dart';
+import 'package:pilinarafuture/routes/search/results/params.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
+
+Widget _noView(RouteInput _) => throw StateError('Headless navigation');
 
 int visitNumber(AppNavigation router) {
   final state = router.currentConfiguration.state;
@@ -21,6 +24,43 @@ int visitNumber(AppNavigation router) {
 }
 
 void main() {
+  testWidgets(
+    'same routes on sibling navigators keep independent results and stacks',
+    (tester) async {
+      AppNavigation navigation(String name) => AppNavigation(
+        builder: (input) => Text('$name-${input.id.name}'),
+      )..observers = [];
+      final left = navigation('left');
+      final right = navigation('right');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Row(
+            children: [
+              for (final navigation in [left, right])
+                Expanded(
+                  child: Router<RouteInformation>(routerDelegate: navigation),
+                ),
+            ],
+          ),
+        ),
+      );
+      final one = left.open<int>(RouteId.search);
+      final two = right.open<int>(RouteId.search);
+      await tester.pumpAndSettle();
+      expect(find.text('left-search'), findsOneWidget);
+      expect(find.text('right-search'), findsOneWidget);
+      left.navigatorKey.currentState!.pop(1);
+      await tester.pumpAndSettle();
+      expect(await one, 1);
+      expect(find.text('left-root'), findsOneWidget);
+      expect(find.text('right-search'), findsOneWidget);
+      right.navigatorKey.currentState!.pop(2);
+      await tester.pumpAndSettle();
+      expect(await two, 2);
+      expect(find.text('right-root'), findsOneWidget);
+    },
+  );
+
   testWidgets('video back and home animate the destination with the player', (
     t,
   ) async {
@@ -29,8 +69,7 @@ void main() {
     );
     configureNavigation(router);
     await t.pumpWidget(
-      GetMaterialApp.router(
-        defaultTransition: Transition.native,
+      MaterialApp.router(
         routerDelegate: router,
         routeInformationParser: const AddressParser(),
       ),
@@ -43,7 +82,7 @@ void main() {
     await t.pumpAndSettle();
     final member = route('member');
     expect(root.secondaryAnimation!.value, 1);
-    Get.back();
+    router.navigatorKey.currentState!.pop();
     await t.pump();
     await t.pump(const Duration(milliseconds: 80));
     expect(member.animation!.value, inExclusiveRange(0, 1));
@@ -56,7 +95,7 @@ void main() {
     await t.pumpAndSettle();
     final restored = route('member');
     for (final home in [false, true]) {
-      router.open(
+      router.open<void>(
         RouteId.videoV,
         arguments: {'bvid': 'BV17x411w7KC', 'aid': 170001, 'cid': 1},
       );
@@ -67,7 +106,7 @@ void main() {
       if (home) {
         router.videoToHome();
       } else {
-        Get.back();
+        router.navigatorKey.currentState!.pop();
       }
       await t.pump();
       await t.pump(const Duration(milliseconds: 100));
@@ -91,7 +130,7 @@ void main() {
     );
     configureNavigation(router);
     await t.pumpWidget(
-      GetMaterialApp.router(
+      MaterialApp.router(
         routerDelegate: router,
         routeInformationParser: const AddressParser(),
       ),
@@ -111,7 +150,7 @@ void main() {
     dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
       disableAnimations: true,
     );
-    Get.back();
+    router.navigatorKey.currentState!.pop();
     await t.pump();
     expect(find.text('member', skipOffstage: false), findsNothing);
     await t.pumpAndSettle();
@@ -138,6 +177,25 @@ void main() {
       expect(locationOf(input).toString(), url);
     }
   });
+  test('search input ownership is per visit and never persists in the URL', () {
+    final origin = SearchOrigin();
+    for (final (index, type) in SearchType.actives.indexed) {
+      origin.tab = index;
+      final input = searchResults('A&B', origin: origin).input;
+      final uri = locationOf(input)!;
+      expect(uri.queryParameters, {
+        'q': 'A&B',
+        if (index > 0) 'tab': type.name,
+      });
+      final live = pageFactories[input.id]!(input) as SearchResultPage;
+      expect(live.origin, same(origin));
+      final cold =
+          pageFactories[input.id]!(parseLocation(uri)) as SearchResultPage;
+      expect(cold.origin, isNull);
+      expect(cold.initialIndex, index);
+    }
+  });
+
   test(
     'cold search, space and playback use real factories without a source page',
     () {
@@ -150,7 +208,7 @@ void main() {
           page('/search/results?q=A%26B&tab=bili_user') as SearchResultPage;
       expect(result.keyword, 'A&B');
       expect(result.initialIndex, 4);
-      expect(result.sourceTag, isNull);
+      expect(result.origin, isNull);
       expect((page('/space/42') as MemberPage).mid, 42);
       final player = page('/video/BV17x411w7KC?cid=2&t=3') as VideoDetailPageV;
       expect(player.args['cid'], 2);
@@ -162,7 +220,10 @@ void main() {
     'late resource loads and disposed players cannot overwrite replay',
     () async {
       final pending = Completer<RouteInput>();
-      final router = AppNavigation(resolve: (input) => pending.future);
+      final router = AppNavigation(
+        builder: _noView,
+        resolve: (input) => pending.future,
+      );
       final root = router.currentConfiguration;
       final lateLoad = router.setNewRoutePath(
         RouteInformation(uri: Uri.parse('/opus/42')),
@@ -174,9 +235,12 @@ void main() {
       await lateLoad;
       expect(router.currentConfiguration.uri.path, '/space/7');
       await router.setNewRoutePath(root);
-      final replay = AppNavigation(resolve: (input) async => input);
+      final replay = AppNavigation(
+        builder: _noView,
+        resolve: (input) async => input,
+      );
       final args = {'bvid': 'BV17x411w7KC', 'aid': 170001, 'cid': 1};
-      replay.open(RouteId.videoV, arguments: args);
+      replay.open<void>(RouteId.videoV, arguments: args);
       final saved = replay.currentConfiguration;
       final oldId = visitNumber(replay);
       await replay.setNewRoutePath(root);
@@ -298,20 +362,28 @@ void main() {
     );
     const longId = '$video?comment_root_id=987654321098765432';
     expect(canonical(longId), longId);
-    final args = parseLocation(Uri.parse(
-      '$longId&comment_secondary_id=987654321098765433',
-    )).arguments as Map;
+    final args =
+        parseLocation(
+              Uri.parse(
+                '$longId&comment_secondary_id=987654321098765433',
+              ),
+            ).arguments
+            as Map;
     expect(args['comment_root_id'].toString(), '987654321098765432');
     expect(args['comment_secondary_id'].toString(), '987654321098765433');
     expect(() => canonical('/bangumi%2Fplay/ep123'), throwsFormatException);
   });
 
   test('only the active visit can update playback and restored addresses', () {
-    final router = AppNavigation();
+    final router = AppNavigation(builder: _noView);
     final args = {'bvid': 'BV17x411w7KC', 'aid': 170001, 'cid': 1};
-    router.open(RouteId.videoV, arguments: args);
+    router.open<void>(RouteId.videoV, arguments: args);
     final first = visitNumber(router);
-    router.open(RouteId.videoV, arguments: args, preventDuplicates: false);
+    router.open<void>(
+      RouteId.videoV,
+      arguments: args,
+      preventDuplicates: false,
+    );
     final second = visitNumber(router);
     router.videoChanged(first, args, aid: 170001, cid: 2);
     expect(router.currentConfiguration.uri.queryParameters['cid'], '1');
@@ -331,31 +403,24 @@ void main() {
       router = AppNavigation(
         builder: (input) {
           if (input.id != RouteId.searchResult) return const SizedBox();
-          return Builder(
-            builder: (context) {
-              final owner = ModalRoute.of(context)!.settings;
-              return ValueListenableBuilder<bool>(
-                valueListenable: ready,
-                builder: (context, loaded, _) => HistoryScroll(
-                  controller: scroll,
-                  ready: loaded,
-                  read: () => router.scrollOffset(owner, 'bili_user'),
-                  save: (offset) =>
-                      router.saveOffset(owner, 'bili_user', offset),
-                  child: ListView.builder(
-                    controller: scroll,
-                    itemExtent: 50,
-                    itemCount: loaded ? 100 : 1,
-                    itemBuilder: (_, i) => Text('row $i'),
-                  ),
-                ),
-              );
-            },
+          return ValueListenableBuilder<bool>(
+            valueListenable: ready,
+            builder: (context, loaded, _) => HistoryScroll(
+              controller: scroll,
+              ready: loaded,
+              tab: 'bili_user',
+              child: ListView.builder(
+                controller: scroll,
+                itemExtent: 50,
+                itemCount: loaded ? 100 : 1,
+                itemBuilder: (_, i) => Text('row $i'),
+              ),
+            ),
           );
         },
       )..observers = [];
       await tester.pumpWidget(
-        GetMaterialApp.router(
+        MaterialApp.router(
           routerDelegate: router,
           routeInformationParser: const AddressParser(),
         ),
@@ -389,12 +454,19 @@ void main() {
     'root delegate keeps page arguments, results and back/forward separate',
     (tester) async {
       final router = AppNavigation(
-        builder: (input) => Scaffold(body: Text(input.id.name)),
+        builder: (input) => Scaffold(
+          body: Text(switch (input.id) {
+            RouteId.searchResult =>
+              'search ${input.params['keyword']} tab ${input.tab}',
+            RouteId.member => 'member ${input.params['mid']}',
+            _ => input.id.name,
+          }),
+        ),
       );
       configureNavigation(router);
       expect(router.onAddressChanged, isNotNull);
       await tester.pumpWidget(
-        GetMaterialApp.router(
+        MaterialApp.router(
           routerDelegate: router,
           routeInformationParser: const AddressParser(),
         ),
@@ -408,22 +480,26 @@ void main() {
       );
       await tester.pumpAndSettle();
       final search = router.currentConfiguration;
-      expect(Get.arguments['initIndex'], 4);
+      expect(find.text('search A&B tab 4'), findsOneWidget);
       router.open<void>(RouteId.member, parameters: {'mid': '42'});
       await tester.pumpAndSettle();
       final space = router.currentConfiguration;
-      expect(Get.parameters['mid'], '42');
+      expect(find.text('member 42'), findsOneWidget);
+      expect(
+        find.text('search A&B tab 4', skipOffstage: false),
+        findsOneWidget,
+      );
       await router.setNewRoutePath(search);
       router.notifyListeners();
       await tester.pumpAndSettle();
-      expect(Get.parameters['keyword'], 'A&B');
+      expect(find.text('search A&B tab 4'), findsOneWidget);
       await router.setNewRoutePath(space);
       router.notifyListeners();
       await tester.pumpAndSettle();
-      expect(find.text('member'), findsOneWidget);
-      Get.back();
+      expect(find.text('member 42'), findsOneWidget);
+      router.navigatorKey.currentState!.pop();
       await tester.pumpAndSettle();
-      Get.back(result: true);
+      router.navigatorKey.currentState!.pop(true);
       await tester.pumpAndSettle();
       expect(await pending, true);
       expect(router.currentConfiguration.uri.path, '/');

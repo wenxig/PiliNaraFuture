@@ -1,12 +1,13 @@
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/stat/stat.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
-    show OpusFlowItem;
-import 'package:pilinarafuture/models/common/stat_type.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/stat/stat.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
+    show OpusFlowItem;
 
 class SpaceOpusItemGrpc extends StatelessWidget {
   const SpaceOpusItemGrpc({
@@ -26,7 +27,7 @@ class SpaceOpusItemGrpc extends StatelessWidget {
     return Card(
       shape: const RoundedRectangleBorder(borderRadius: Style.borderRadius6),
       child: InkWell(
-        onTap: () => PageUtils.pushDynFromId(id: item.oid.toString()),
+        onTap: () => openDynamicById(id: item.oid.toString()),
         borderRadius: Style.borderRadius6,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

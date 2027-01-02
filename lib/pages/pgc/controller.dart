@@ -1,22 +1,20 @@
+import 'package:flutter/widgets.dart' show ScrollController;
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/presentation/profile_listener.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/pgc.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/result.dart';
-import 'package:pilinarafuture/pages/common/common_controller.dart'
-    show RefreshImplMixin;
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/services/account_service.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/widgets.dart' show ScrollController;
-import 'package:get/get.dart';
 
-class PgcController
-    extends CommonListController<List<PgcIndexItem>?, PgcIndexItem>
-    with AccountMixin, RefreshImplMixin {
+class PgcController extends ListPageModel<List<PgcIndexItem>?, PgcIndexItem>
+    with ProfileBinding {
   PgcController({required this.tabType})
     : indexType = tabType == HomeTabType.cinema ? 102 : null;
 
@@ -24,14 +22,11 @@ class PgcController
   final int? indexType;
 
   late final showPgcTimeline =
-      tabType == HomeTabType.bangumi && Pref.showPgcTimeline;
+      tabType == HomeTabType.bangumi && prefs.read(K.showPgcTimeline);
 
   @override
-  final accountService = Get.find<AccountService>();
-
-  @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
 
     queryData();
     queryPgcFollow();
@@ -42,7 +37,7 @@ class PgcController
 
   @override
   Future<void> onRefresh() {
-    if (accountService.isLogin.value) {
+    if (profile.isLogin.value) {
       _refreshPgcFollow();
     }
     if (showPgcTimeline) {
@@ -59,16 +54,18 @@ class PgcController
 
   // follow
   late int followPage = 1;
-  late RxInt followCount = (-1).obs;
+  late Signal<int> followCount = signal(-1);
   late bool followLoading = false;
   late bool followEnd = false;
-  late Rx<LoadingState<List<FavPgcItemModel>?>> followState =
-      LoadingState<List<FavPgcItemModel>?>.loading().obs;
+  late Signal<LoadingState<List<FavPgcItemModel>?>> followState = signal(
+    LoadingState<List<FavPgcItemModel>?>.loading(),
+  );
   final followController = ScrollController();
 
   // timeline
-  late Rx<LoadingState<List<TimelineResult>?>> timelineState =
-      LoadingState<List<TimelineResult>?>.loading().obs;
+  late Signal<LoadingState<List<TimelineResult>?>> timelineState = signal(
+    LoadingState<List<TimelineResult>?>.loading(),
+  );
 
   Future<void> queryPgcTimeline() async {
     final res = await Future.wait([
@@ -90,9 +87,7 @@ class PgcController
 
   // 我的订阅
   Future<void> queryPgcFollow([bool isRefresh = true]) async {
-    if (!accountService.isLogin.value ||
-        followLoading ||
-        (!isRefresh && followEnd)) {
+    if (!profile.isLogin.value || followLoading || (!isRefresh && followEnd)) {
       return;
     }
     followLoading = true;
@@ -125,11 +120,11 @@ class PgcController
         if (currentList.length >= followCount.value) {
           followEnd = true;
         }
-        followState.refresh();
+        followState.notifyMutation();
       }
       followPage++;
     } else if (isRefresh) {
-      followState.value = res as Error;
+      followState.value = res as Failure;
     }
     followLoading = false;
   }
@@ -141,9 +136,9 @@ class PgcController
   );
 
   @override
-  void onClose() {
+  void release() {
     followController.dispose();
-    super.onClose();
+    super.release();
   }
 
   @override

@@ -1,23 +1,24 @@
-import 'package:pilinarafuture/common/widgets/pair.dart';
+import 'package:flutter/widgets.dart' show ScrollController;
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/features/accounts/presentation/profile_listener.dart';
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_list.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/tag.dart';
-import 'package:pilinarafuture/pages/common/common_controller.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/services/account_service.dart';
+import 'package:pilinarafuture/models_new/live/rooms.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:flutter/widgets.dart' show ScrollController;
-import 'package:get/get.dart';
 
-class LiveController extends CommonListController
-    with AccountMixin, RefreshImplMixin {
+class LiveController extends ListPageModel<LiveRoomPage, CardLiveItem>
+    with ProfileBinding {
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -27,10 +28,10 @@ class LiveController extends CommonListController
   int? areaId;
   String? sortType;
   int? parentAreaId;
-  final RxInt areaIndex = 0.obs;
+  final Signal<int> areaIndex = signal(0);
 
   // tag
-  final RxInt tagIndex = 0.obs;
+  final Signal<int> tagIndex = signal(0);
   List<LiveSecondTag>? newTags;
 
   double _topHeight = 0.0;
@@ -38,8 +39,9 @@ class LiveController extends CommonListController
     _topHeight = value;
   }
 
-  final Rx<Pair<LiveCardList?, LiveCardList?>> topState =
-      Pair<LiveCardList?, LiveCardList?>(first: null, second: null).obs;
+  final Signal<Pair<LiveCardList?, LiveCardList?>> topState = signal(
+    Pair<LiveCardList?, LiveCardList?>(first: null, second: null),
+  );
 
   final followController = ScrollController();
 
@@ -53,12 +55,10 @@ class LiveController extends CommonListController
   }
 
   @override
-  List? getDataList(response) {
-    return response.cardList;
-  }
+  List<CardLiveItem>? getDataList(LiveRoomPage response) => response.cardList;
 
   @override
-  bool customHandleResponse(bool isRefresh, Success response) {
+  bool customHandleResponse(bool isRefresh, Success<LiveRoomPage> response) {
     if (isRefresh) {
       final res = response.response;
       if (res is LiveIndexData) {
@@ -82,7 +82,7 @@ class LiveController extends CommonListController
   }
 
   @override
-  Future<LoadingState> customGetData() {
+  Future<LoadingState<LiveRoomPage>> customGetData() {
     if (areaIndex.value != 0) {
       return LiveHttp.liveSecondList(
         pn: page,
@@ -167,8 +167,8 @@ class LiveController extends CommonListController
   void onChangeAccount(bool isLogin) => onReload();
 
   @override
-  void onClose() {
+  void release() {
     followController.dispose();
-    super.onClose();
+    super.release();
   }
 }

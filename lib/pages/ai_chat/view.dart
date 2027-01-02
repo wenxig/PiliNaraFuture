@@ -1,58 +1,62 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/expandable.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-
-import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
-import 'package:pilinarafuture/pages/ai_chat/controller.dart';
-import 'package:pilinarafuture/pages/ai_chat/models.dart';
-import 'package:pilinarafuture/pages/ai_chat/timestamp_parser.dart';
-import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
-import 'package:material_ui/material_ui.dart' hide TextField;
-import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/gestures.dart'
     show PointerScrollEvent, PointerSignalEvent;
-import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_markdown_plus_latex/flutter_markdown_plus_latex.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:markdown/markdown.dart' as md;
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/expandable.dart';
+import 'package:pilinarafuture/common/widgets/gesture/slide.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/bars.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/reveal.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/chat/application/message.dart';
+import 'package:pilinarafuture/features/chat/application/playback.dart';
+import 'package:pilinarafuture/features/chat/presentation/answer.dart';
+import 'package:pilinarafuture/features/chat/presentation/conversation.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
+import 'package:pilinarafuture/pages/ai_chat/controller.dart';
+import 'package:pilinarafuture/pages/ai_chat/timestamp_parser.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
+import 'package:pilinarafuture/settings/ai_profiles.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/duration_utils.dart';
 
 class AiChatPage extends CommonSlidePage {
-  const AiChatPage({super.key, required this.heroTag});
+  const AiChatPage({super.key, required this.controller});
 
-  final String heroTag;
+  final AiChatController controller;
 
   @override
   State<AiChatPage> createState() => _AiChatPageState();
 }
 
-class _AiChatPageState extends State<AiChatPage>
-    with SingleTickerProviderStateMixin, CommonSlideMixin {
-  late final AiChatController chatCtl;
-  final _inputCtl = RichTextEditingController();
+class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
+  AiChatController get chatCtl => widget.controller;
+  final _inputCtl = TextEditingController();
   final _focusNode = FocusNode(onKeyEvent: _handleKeyEvent);
-  final _scrollCtl = ScrollController();
+  final _scrollCtl = ConversationScroll(
+    automatic: () => prefs.read(K.aiAutoScroll),
+  );
   final _ribbonScrollCtl = ScrollController();
   late List<AiPromptTemplate> _templates;
   int _selectedPromptIndex = 0;
-  bool _isAtBottom = true;
-  bool _scrollScheduled = false;
   bool _ribbonShowRightFade = false;
   int _lastLoadedPartCount = 0;
 
   /// 手指拖拽中，此时不自动滚动，避免和手指抢滚动位置
-  bool _userDragging = false;
 
   /// 思考框限高档是否已消费本次滚轮事件
   bool _reasoningWheelConsumed = false;
@@ -99,9 +103,7 @@ class _AiChatPageState extends State<AiChatPage>
   @override
   void initState() {
     super.initState();
-    chatCtl = Get.find<AiChatController>(tag: widget.heroTag);
     _templates = AiChatService.getTemplates();
-    _scrollCtl.addListener(_onScroll);
     _ribbonScrollCtl.addListener(_updateRibbonFadeMask);
     _focusNode.addListener(_onFocusChanged);
     _lastLoadedPartCount = chatCtl.loadedParts.length;
@@ -114,9 +116,7 @@ class _AiChatPageState extends State<AiChatPage>
     _focusNode
       ..removeListener(_onFocusChanged)
       ..dispose();
-    _scrollCtl
-      ..removeListener(_onScroll)
-      ..dispose();
+    _scrollCtl.dispose();
     _ribbonScrollCtl
       ..removeListener(_updateRibbonFadeMask)
       ..dispose();
@@ -142,35 +142,19 @@ class _AiChatPageState extends State<AiChatPage>
       if (grew) {
         final maxExtent = _ribbonScrollCtl.position.maxScrollExtent;
         if (maxExtent > 0) {
-          _ribbonScrollCtl.animateTo(
-            maxExtent,
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-          );
+          if (MediaQuery.disableAnimationsOf(context)) {
+            _ribbonScrollCtl.jumpTo(maxExtent);
+          } else {
+            _ribbonScrollCtl.animateTo(
+              maxExtent,
+              duration: AppMotion.layout,
+              curve: AppMotion.out,
+            );
+          }
         }
       }
       _updateRibbonFadeMask();
     });
-  }
-
-  void _onScroll() {
-    if (!_scrollCtl.hasClients) return;
-    _syncFollowState(_scrollCtl.position.userScrollDirection);
-  }
-
-  /// 跟随开关：回看历史停跟随，滚向最新且贴底 100px 内恢复。
-  ///
-  /// 用 userScrollDirection 而非比较位移：程序滚动只会产生 idle，
-  /// 不会把自动跟随或控制栏补偿误判成「用户回到最新」
-  void _syncFollowState(ScrollDirection direction) {
-    if (direction == ScrollDirection.forward) {
-      if (_isAtBottom) setState(() => _isAtBottom = false);
-    } else if (direction == ScrollDirection.reverse && !_isAtBottom) {
-      final position = _scrollCtl.position;
-      if (position.maxScrollExtent - position.pixels <= 100) {
-        setState(() => _isAtBottom = true);
-      }
-    }
   }
 
   void _onFocusChanged() {
@@ -180,9 +164,7 @@ class _AiChatPageState extends State<AiChatPage>
     final height = _promptBarHeight;
     _barCollapse.value = 0;
     // 控制栏弹回会把列表上边缘压下同样高度，补偿滚动位置避免消息跳动
-    if (_scrollCtl.hasClients) {
-      _scrollCtl.position.correctBy(value * height);
-    }
+    _scrollCtl.shiftOrigin(value * height);
   }
 
   /// 只有用户手势滚动才收放控制栏。
@@ -195,17 +177,7 @@ class _AiChatPageState extends State<AiChatPage>
     if (notification.metrics.axis != Axis.vertical) return false;
     // 思考框限高档的内层滚动不参与顶栏收放与列表贴底判定
     if (notification.depth != 0) return false;
-    if (notification is ScrollStartNotification) {
-      if (notification.dragDetails != null) _userDragging = true;
-    } else if (notification is ScrollEndNotification) {
-      // 程序滚动（correctBy 等）也会发 ScrollEnd，只有拖拽结束才复位
-      if (notification.dragDetails != null) _userDragging = false;
-    } else if (notification is UserScrollNotification) {
-      // 拖拽接惯性时上面那次来自 ballistic，用 idle 兜底复位
-      if (notification.direction == ScrollDirection.idle) {
-        _userDragging = false;
-      }
-    } else if (notification is ScrollUpdateNotification) {
+    if (notification is ScrollUpdateNotification) {
       if (notification.dragDetails == null) return false;
       _handleUserScroll(notification.scrollDelta ?? 0);
     } else if (notification is OverscrollNotification &&
@@ -245,9 +217,7 @@ class _AiChatPageState extends State<AiChatPage>
     final value = _barCollapse.value;
     if (!_updateBarCollapse(scrollDelta, height)) return;
     // 顶栏收起会让列表上边缘上移同样高度，补偿滚动位置以保证内容跟手 1:1
-    if (_scrollCtl.hasClients) {
-      _scrollCtl.position.correctBy((value - _barCollapse.value) * height);
-    }
+    _scrollCtl.shiftOrigin((value - _barCollapse.value) * height);
   }
 
   /// 按滚动量更新控制栏进度，返回进度是否发生变化。
@@ -263,68 +233,6 @@ class _AiChatPageState extends State<AiChatPage>
     if (next == _barCollapse.value) return false;
     _barCollapse.value = next;
     return true;
-  }
-
-  void _jumpToLatest() {
-    if (!_scrollCtl.hasClients) return;
-    if (!_isAtBottom) {
-      setState(() => _isAtBottom = true);
-    }
-    _scrollCtl.animateTo(
-      _scrollCtl.position.maxScrollExtent,
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-    );
-  }
-
-  /// 思考框限高档内层滚到顶/底后，把剩余位移交给外层对话列表
-  void _scrollOuterBy(double delta) {
-    if (!_scrollCtl.hasClients || delta == 0) return;
-    final position = _scrollCtl.position;
-    final target = clampDouble(
-      position.pixels + delta,
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
-    if (target == position.pixels) return;
-    position.jumpTo(target);
-    // jumpTo 不产生 forward/reverse，按交接方向补一次跟随判定
-    _syncFollowState(
-      delta > 0 ? ScrollDirection.reverse : ScrollDirection.forward,
-    );
-  }
-
-  void _scrollToBottom() {
-    // 手指还按在屏幕上时不抢滚动位置，松手后由下一次刷新接着跟随
-    if (_userDragging) return;
-    if (!_scrollCtl.hasClients || !_isAtBottom || _scrollScheduled) {
-      return;
-    }
-    if (!Pref.aiAutoScroll) {
-      _scrollScheduled = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _scrollScheduled = false;
-        if (mounted &&
-            _scrollCtl.hasClients &&
-            _isAtBottom &&
-            _scrollCtl.position.maxScrollExtent - _scrollCtl.position.pixels >
-                100) {
-          setState(() => _isAtBottom = false);
-        }
-      });
-      return;
-    }
-    _scrollScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _scrollScheduled = false;
-      if (_scrollCtl.hasClients && _isAtBottom) {
-        _scrollCtl.animateTo(
-          _scrollCtl.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-        );
-      }
-    });
   }
 
   void _sendSelectedPrompt() {
@@ -348,7 +256,7 @@ class _AiChatPageState extends State<AiChatPage>
   }
 
   void _copyMessage(ChatMessage msg) {
-    if (msg.content.isEmpty) return;
+    if (!msg.hasContent) return;
     Clipboard.setData(ClipboardData(text: msg.content));
     SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_cce28dd1'));
   }
@@ -366,7 +274,7 @@ class _AiChatPageState extends State<AiChatPage>
           children: [
             // Drag handle
             GestureDetector(
-              onTap: Get.back,
+              onTap: () => dismissRoute(context),
               child: SizedBox(
                 height: _isCompact ? 24 : 35,
                 child: Center(
@@ -403,29 +311,32 @@ class _AiChatPageState extends State<AiChatPage>
                   ),
                   _buildCollapsedPartPill(theme),
                   const Spacer(),
-                  Obx(() {
-                    if (chatCtl.messages.isNotEmpty) {
-                      return TextButton.icon(
-                        onPressed: () async {
-                          if (await showConfirmDialog(
-                                context: context,
-                                title: Text(tr('aiChat.confirmClear')),
-                              ) &&
-                              mounted) {
-                            chatCtl.clearMessages();
-                          }
-                        },
-                        style: _isCompact
-                            ? TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                              )
-                            : null,
-                        icon: const Icon(Icons.delete_outline, size: 18),
-                        label: Text(tr('pages.ai_chat.view.text_cb5d682b')),
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  }),
+                  SignalBuilder(
+                    builder: (_) {
+                      if (chatCtl.messages.isNotEmpty) {
+                        return TextButton.icon(
+                          onPressed: () async {
+                            if (await showConfirmDialog(
+                                  context: context,
+                                  title: Text(tr('aiChat.confirmClear')),
+                                ) &&
+                                mounted) {
+                              _scrollCtl.reset();
+                              chatCtl.clearMessages();
+                            }
+                          },
+                          style: _isCompact
+                              ? TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                )
+                              : null,
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: Text(tr('pages.ai_chat.view.text_cb5d682b')),
+                        );
+                      }
+                      return const SizedBox.shrink();
+                    },
+                  ),
                 ],
               ),
             ),
@@ -439,46 +350,48 @@ class _AiChatPageState extends State<AiChatPage>
                 children: [
                   _buildModelPicker(),
                   _buildPromptBar(theme),
-                  Obx(
-                    () => chatCtl.isMultiPart
+                  SignalBuilder(
+                    builder: (_) => chatCtl.isMultiPart
                         ? _buildPartContextRibbon(theme)
                         : const SizedBox.shrink(),
                   ),
                   Divider(height: 1, color: colorScheme.outlineVariant),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
+                  MotionSize(
+                    duration: AppMotion.layout,
+                    curve: AppMotion.out,
                     alignment: Alignment.topCenter,
-                    child: Obx(() {
-                      if (!chatCtl.subtitleWarning.value) {
-                        return const SizedBox.shrink();
-                      }
-                      return Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 6,
-                        ),
-                        color: colorScheme.errorContainer,
-                        child: Text(
-                          tr('pages.ai_chat.view.text_bdeac850'),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: colorScheme.onErrorContainer,
+                    child: SignalBuilder(
+                      builder: (_) {
+                        if (!chatCtl.subtitleWarning.value) {
+                          return const SizedBox.shrink();
+                        }
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 6,
                           ),
-                        ),
-                      );
-                    }),
+                          color: colorScheme.errorContainer,
+                          child: Text(
+                            tr('pages.ai_chat.view.text_bdeac850'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colorScheme.onErrorContainer,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),
             ),
             // Content area (slideable)
-            Expanded(child: enableSlide ? slideList() : buildList()),
+            Expanded(child: buildList()),
 
             // Input bar
-            Obx(
-              () => _collapsibleBar(
+            SignalBuilder(
+              builder: (_) => _collapsibleBar(
                 slideUp: false,
                 keepVisible: chatCtl.isRequesting.value,
                 child: _buildInputBar(theme),
@@ -490,16 +403,7 @@ class _AiChatPageState extends State<AiChatPage>
     );
   }
 
-  /// 让控制栏随 [_barCollapse] 连续平移收起与展开。
-  ///
-  /// [slideUp] 为 true（顶部提示词栏）时内容贴住容器下边缘向上平移滑出，
-  /// 与首页顶栏的 CustomHeightWidget（高度减少 + 向上平移）等价；
-  /// 为 false（底部输入栏）时内容贴住容器上边缘向下平移滑出，
-  /// 被裁掉的是输入栏底部的留白。两者都是平移加高度减少，
-  /// 高度减少腾出的空间由消息列表接管。
-  ///
-  /// 用 [SizeTransition] 而非 CustomHeightWidget：这里需要裁剪溢出内容，
-  /// 提示词栏上方还有标题栏，不裁剪会画到标题栏上。
+  /// Align the clipped edge away from the conversation as the list takes over.
   Widget _collapsibleBar({
     required bool slideUp,
     required Widget child,
@@ -508,10 +412,10 @@ class _AiChatPageState extends State<AiChatPage>
     return ValueListenableBuilder<double>(
       valueListenable: _barCollapse,
       child: child,
-      builder: (context, progress, child) => SizeTransition(
-        sizeFactor: AlwaysStoppedAnimation(keepVisible ? 1.0 : 1 - progress),
-        alignment: slideUp ? Alignment.bottomLeft : Alignment.topLeft,
-        child: child,
+      builder: (_, progress, child) => SlidingBar(
+        hiddenFraction: keepVisible ? 0 : progress,
+        slideUp: slideUp,
+        child: child!,
       ),
     );
   }
@@ -526,7 +430,7 @@ class _AiChatPageState extends State<AiChatPage>
   }
 
   Future<void> _selectModel() async {
-    final profiles = Pref.aiApiProfiles
+    final profiles = prefs.aiProfiles.items
         .where((profile) => (profile['url'] ?? '').trim().isNotEmpty)
         .toList();
     if (profiles.isEmpty) {
@@ -534,7 +438,7 @@ class _AiChatPageState extends State<AiChatPage>
       return;
     }
 
-    final selected = await showDialog<Map<String, String>>(
+    final selected = await showAppDialog<Map<String, String>>(
       context: context,
       builder: (context) =>
           _AiModelDialog(profiles: profiles, current: chatCtl.currentProfile),
@@ -545,24 +449,26 @@ class _AiChatPageState extends State<AiChatPage>
   }
 
   Widget _buildModelPicker() {
-    return Obx(() {
-      final profile = chatCtl.currentProfile;
-      final model = profile['model'] ?? '';
-      final label = model.isEmpty
-          ? tr('pages.ai_chat.view.label_1afed6a8')
-          : model;
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextButton.icon(
-            onPressed: chatCtl.isRequesting.value ? null : _selectModel,
-            icon: const Icon(Icons.smart_toy_outlined, size: 18),
-            label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    return SignalBuilder(
+      builder: (_) {
+        final profile = chatCtl.currentProfile;
+        final model = profile['model'] ?? '';
+        final label = model.isEmpty
+            ? tr('pages.ai_chat.view.label_1afed6a8')
+            : model;
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextButton.icon(
+              onPressed: chatCtl.isRequesting.value ? null : _selectModel,
+              icon: const Icon(Icons.smart_toy_outlined, size: 18),
+              label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   Widget _buildPromptBar(ThemeData theme) {
@@ -583,38 +489,40 @@ class _AiChatPageState extends State<AiChatPage>
                 : _buildTemplateSelector(theme),
           ),
           const SizedBox(width: 12),
-          Obx(() {
-            final requesting = chatCtl.isRequesting.value;
-            final hasContext = chatCtl.hasVideoContext.value;
-            final hasSubs = chatCtl.hasSubtitles;
-            final multiPart = chatCtl.isMultiPart;
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!multiPart && (!hasContext || !hasSubs))
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: IconButton(
-                      onPressed: (requesting || hasContext)
-                          ? null
-                          : () => chatCtl.loadVideoContext(),
-                      icon: Icon(Icons.post_add, size: _isCompact ? 18 : 22),
-                      tooltip: tr('pages.ai_chat.view.tooltip_6e6da479'),
+          SignalBuilder(
+            builder: (_) {
+              final requesting = chatCtl.isRequesting.value;
+              final hasContext = chatCtl.hasVideoContext.value;
+              final hasSubs = chatCtl.hasSubtitles;
+              final multiPart = chatCtl.isMultiPart;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!multiPart && (!hasContext || !hasSubs))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: IconButton(
+                        onPressed: (requesting || hasContext)
+                            ? null
+                            : () => chatCtl.loadVideoContext(),
+                        icon: Icon(Icons.post_add, size: _isCompact ? 18 : 22),
+                        tooltip: tr('pages.ai_chat.view.tooltip_6e6da479'),
+                      ),
                     ),
+                  FilledButton.icon(
+                    onPressed: requesting ? null : _sendSelectedPrompt,
+                    style: _isCompact
+                        ? FilledButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          )
+                        : null,
+                    icon: const Icon(Icons.play_arrow, size: 20),
+                    label: Text(tr('pages.ai_chat.view.text_2af437d3')),
                   ),
-                FilledButton.icon(
-                  onPressed: requesting ? null : _sendSelectedPrompt,
-                  style: _isCompact
-                      ? FilledButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                        )
-                      : null,
-                  icon: const Icon(Icons.play_arrow, size: 20),
-                  label: Text(tr('pages.ai_chat.view.text_2af437d3')),
-                ),
-              ],
-            );
-          }),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
@@ -711,48 +619,56 @@ class _AiChatPageState extends State<AiChatPage>
 
   Widget _buildContent(ThemeData theme) {
     final colorScheme = theme.colorScheme;
-    return Obx(() {
-      final msgs = chatCtl.messages;
+    return SignalBuilder(
+      builder: (_) {
+        final msgs = chatCtl.messages;
 
-      // Empty state
-      if (msgs.isEmpty) {
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.auto_awesome, size: 48, color: colorScheme.outline),
-                const SizedBox(height: 16),
-                Text(
-                  chatCtl.isMultiPart
-                      ? tr('sync.partStatus', [
-                          chatCtl.currentPartPage,
-                          chatCtl.videoParts.length,
-                        ])
-                      : chatCtl.hasVideoContext.value
-                      ? tr('pages.ai_chat.view.text_fd514172')
-                      : chatCtl.hasSubtitles
-                      ? tr('pages.ai_chat.view.text_c5836bd5')
-                      : tr('pages.ai_chat.view.text_a2514ada'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: colorScheme.outline, height: 1.5),
-                ),
-              ],
+        // Empty state
+        if (msgs.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.auto_awesome,
+                    size: 48,
+                    color: colorScheme.outline,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    chatCtl.isMultiPart
+                        ? tr('sync.partStatus', [
+                            chatCtl.currentPartPage,
+                            chatCtl.videoParts.length,
+                          ])
+                        : chatCtl.hasVideoContext.value
+                        ? tr('pages.ai_chat.view.text_fd514172')
+                        : chatCtl.hasSubtitles
+                        ? tr('pages.ai_chat.view.text_c5836bd5')
+                        : tr('pages.ai_chat.view.text_a2514ada'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: colorScheme.outline, height: 1.5),
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      }
+          );
+        }
 
-      _scrollToBottom();
-
-      return NotificationListener<ScrollNotification>(
-        onNotification: _onScrollNotification,
-        child: Stack(
-          children: [
-            ListView.builder(
+        return NotificationListener<ScrollNotification>(
+          onNotification: _onScrollNotification,
+          child: ConversationList(
+            scroll: _scrollCtl,
+            tooltip: tr('pages.ai_chat.view.tooltip_1c59875d'),
+            child: ListView.builder(
               controller: _scrollCtl,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              physics: _scrollCtl.physics,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
               itemCount: msgs.length,
               itemBuilder: (context, index) {
                 final msg = msgs[index];
@@ -763,24 +679,17 @@ class _AiChatPageState extends State<AiChatPage>
                       : msg.content;
                   return _buildUserMessage(displayText, theme);
                 }
-                return _buildAssistantMessage(msg, theme);
+                return AnswerBuilder(
+                  key: ObjectKey(msg),
+                  message: msg,
+                  builder: (answer) => _buildAssistantMessage(answer, theme),
+                );
               },
             ),
-            if (!_isAtBottom)
-              Positioned(
-                right: 16,
-                bottom: 16,
-                child: FloatingActionButton.small(
-                  heroTag: null,
-                  tooltip: tr('pages.ai_chat.view.tooltip_1c59875d'),
-                  onPressed: _jumpToLatest,
-                  child: const Icon(Icons.keyboard_arrow_down_rounded),
-                ),
-              ),
-          ],
-        ),
-      );
-    });
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildDivider(ChatMessage msg, ThemeData theme) {
@@ -819,72 +728,64 @@ class _AiChatPageState extends State<AiChatPage>
       valueListenable: _barCollapse,
       builder: (context, progress, _) {
         final visible = progress > 0.55;
-        return Obx(() {
-          if (!chatCtl.isMultiPart) return const SizedBox.shrink();
-          final total = chatCtl.videoParts.length;
-          final loadedCount = chatCtl.loadedParts.length;
-          final curUnloaded = !chatCtl.isCurrentPartLoaded;
-          final requesting = chatCtl.isRequesting.value;
-          return IgnorePointer(
-            ignoring: !visible,
-            child: AnimatedOpacity(
-              opacity: visible ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
-              child: AnimatedScale(
-                scale: visible ? 1.0 : 0.9,
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutBack,
-                child: Material(
-                  color: curUnloaded
-                      ? colorScheme.primaryContainer
-                      : colorScheme.secondaryContainer,
+        return SignalBuilder(
+          builder: (_) {
+            if (!chatCtl.isMultiPart) return const SizedBox.shrink();
+            final total = chatCtl.videoParts.length;
+            final loadedCount = chatCtl.loadedParts.length;
+            final curUnloaded = !chatCtl.isCurrentPartLoaded;
+            final requesting = chatCtl.isRequesting.value;
+            return Reveal(
+              visible: visible,
+              child: Material(
+                color: curUnloaded
+                    ? colorScheme.primaryContainer
+                    : colorScheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(99),
+                child: InkWell(
+                  onTap: requesting ? null : _showPartPickerSheet,
                   borderRadius: BorderRadius.circular(99),
-                  child: InkWell(
-                    onTap: requesting ? null : _showPartPickerSheet,
-                    borderRadius: BorderRadius.circular(99),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(9, 4, 5, 4),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (curUnloaded) ...[
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: colorScheme.primary,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                          ],
-                          Text(
-                            tr('sync.partCount', [loadedCount, total]),
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: curUnloaded
-                                  ? colorScheme.onPrimaryContainer
-                                  : colorScheme.onSecondaryContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(9, 4, 5, 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (curUnloaded) ...[
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary,
+                              shape: BoxShape.circle,
                             ),
                           ),
-                          Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 16,
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          tr('sync.partCount', [loadedCount, total]),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
                             color: curUnloaded
                                 ? colorScheme.onPrimaryContainer
                                 : colorScheme.onSecondaryContainer,
                           ),
-                        ],
-                      ),
+                        ),
+                        Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 16,
+                          color: curUnloaded
+                              ? colorScheme.onPrimaryContainer
+                              : colorScheme.onSecondaryContainer,
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        });
+            );
+          },
+        );
       },
     );
   }
@@ -977,8 +878,10 @@ class _AiChatPageState extends State<AiChatPage>
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOutCubic,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : AppMotion.standard,
+                  curve: AppMotion.out,
                   height: 28,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
@@ -1098,7 +1001,7 @@ class _AiChatPageState extends State<AiChatPage>
     final parts = chatCtl.videoParts;
     if (parts.isEmpty) return;
 
-    final selected = await showModalBottomSheet<List<Part>>(
+    final selected = await showAppSheet<List<Part>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -1143,7 +1046,7 @@ class _AiChatPageState extends State<AiChatPage>
   Widget _buildAssistantMessage(ChatMessage msg, ThemeData theme) {
     final colorScheme = theme.colorScheme;
     // 既无思考（含只收到空白/标签）也无正文且已停流时不渲染空气泡
-    if (!msg.hasReasoning && msg.content.isEmpty && !msg.isStreaming) {
+    if (!msg.hasReasoning && !msg.hasContent && !msg.isStreaming) {
       return const SizedBox.shrink();
     }
     return Align(
@@ -1175,14 +1078,14 @@ class _AiChatPageState extends State<AiChatPage>
                 if (msg.hasReasoning) ...[
                   _ReasoningBlock(
                     msg: msg,
-                    onChanged: chatCtl.messages.refresh,
-                    onOuterScrollBy: _scrollOuterBy,
-                    isOuterAtBottom: () => _isAtBottom,
+                    onChanged: msg.changed,
+                    onOuterScrollBy: _scrollCtl.scrollBy,
+                    isOuterAtBottom: () => _scrollCtl.following,
                     onInnerWheelConsumed: () => _reasoningWheelConsumed = true,
                   ),
-                  if (msg.content.isNotEmpty) const SizedBox(height: 8),
+                  if (msg.hasContent) const SizedBox(height: 8),
                 ],
-                if (msg.content.isNotEmpty)
+                if (msg.hasContent)
                   Builder(
                     builder: (context) {
                       final tracker = chatCtl.isMultiPart
@@ -1367,7 +1270,7 @@ class _AiChatPageState extends State<AiChatPage>
             ),
           ),
           // Copy button at bottom-right of bubble, after streaming ends
-          if (!msg.isStreaming && msg.content.isNotEmpty)
+          if (!msg.isStreaming && msg.hasContent)
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 4),
               child: Material(
@@ -1393,60 +1296,27 @@ class _AiChatPageState extends State<AiChatPage>
     );
   }
 
-  String _formatSeekTime(int seconds) {
-    final h = seconds ~/ 3600;
-    final m = (seconds % 3600) ~/ 60;
-    final s = seconds % 60;
-    if (h > 0) {
-      return '${h.toString().padLeft(2, '0')}:'
-          '${m.toString().padLeft(2, '0')}:'
-          '${s.toString().padLeft(2, '0')}';
-    }
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-  }
-
   Future<void> _seekToTimestamp(int seconds, {int? partPage}) async {
     try {
-      final videoCtl = Get.find<VideoDetailController>(tag: widget.heroTag);
-      if (partPage != null && chatCtl.isMultiPart) {
-        final targetPart = chatCtl.findPartByPage(partPage);
-        if (targetPart == null) {
-          SmartDialog.showToast(tr('sync.partMissing', [partPage]));
-          return;
-        }
-        if (targetPart.cid != null && targetPart.cid != videoCtl.cid.value) {
-          final partDuration = targetPart.duration;
-          if (partDuration != null &&
-              partDuration > 0 &&
-              seconds > partDuration) {
-            SmartDialog.showToast(tr('sync.partTime', [partPage]));
-            return;
-          }
-          final ugcIntroCtr = Get.find<UgcIntroController>(tag: widget.heroTag);
-          final ok = await ugcIntroCtr.onChangeEpisode(
-            targetPart,
-            manual: true,
-            seekTo: Duration(seconds: seconds),
-          );
-          if (ok) {
-            SmartDialog.showToast(
-              tr('sync.partJump', [partPage, _formatSeekTime(seconds)]),
-            );
-          } else {
-            SmartDialog.showToast(tr('sync.partFailed'));
-          }
-          return;
-        }
-      }
-
-      final duration = videoCtl.plPlayerController.duration.value;
-      if (duration > 0 && seconds > duration) {
-        SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_214e94ce'));
-        return;
-      }
-      videoCtl.plPlayerController.seekTo(Duration(seconds: seconds));
+      final result = await chatCtl.jump(seconds, page: partPage);
+      if (!mounted) return;
+      final notice = switch (result) {
+        ChatJump.moved => null,
+        ChatJump.changedPart => tr('sync.partJump', [
+          partPage,
+          DurationUtils.formatDuration(seconds),
+        ]),
+        ChatJump.missingPart => tr('sync.partMissing', [partPage]),
+        ChatJump.outsidePart => tr('sync.partTime', [partPage]),
+        ChatJump.outsideVideo => tr('pages.ai_chat.view.showtoast_214e94ce'),
+        ChatJump.unableToSwitch => tr('sync.partFailed'),
+        ChatJump.unavailable => tr('pages.ai_chat.view.showtoast_eda742d0'),
+      };
+      if (notice != null) SmartDialog.showToast(notice);
     } catch (_) {
-      SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_eda742d0'));
+      if (mounted) {
+        SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_eda742d0'));
+      }
     }
   }
 
@@ -1466,7 +1336,7 @@ class _AiChatPageState extends State<AiChatPage>
       child: Row(
         children: [
           Expanded(
-            child: RichTextField(
+            child: TextField(
               controller: _inputCtl,
               focusNode: _focusNode,
               maxLines: 3,
@@ -1488,32 +1358,36 @@ class _AiChatPageState extends State<AiChatPage>
             ),
           ),
           const SizedBox(width: 8),
-          Obx(() {
-            final requesting = chatCtl.isRequesting.value;
-            return IconButton.filled(
-              onPressed: requesting ? chatCtl.cancelRequest : _sendCustomPrompt,
-              tooltip: requesting
-                  ? tr('pages.ai_chat.view.tooltip_9ad0aac3')
-                  : tr('pages.ai_chat.view.tooltip_edecf0ae'),
-              icon: requesting
-                  ? SizedBox.square(
-                      dimension: 24,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Positioned.fill(
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colorScheme.onPrimary,
+          SignalBuilder(
+            builder: (_) {
+              final requesting = chatCtl.isRequesting.value;
+              return IconButton.filled(
+                onPressed: requesting
+                    ? chatCtl.cancelRequest
+                    : _sendCustomPrompt,
+                tooltip: requesting
+                    ? tr('pages.ai_chat.view.tooltip_9ad0aac3')
+                    : tr('pages.ai_chat.view.tooltip_edecf0ae'),
+                icon: requesting
+                    ? SizedBox.square(
+                        dimension: 24,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned.fill(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: colorScheme.onPrimary,
+                              ),
                             ),
-                          ),
-                          const Icon(Icons.stop_rounded, size: 16),
-                        ],
-                      ),
-                    )
-                  : const Icon(Icons.send),
-            );
-          }),
+                            const Icon(Icons.stop_rounded, size: 16),
+                          ],
+                        ),
+                      )
+                    : const Icon(Icons.send),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -1540,7 +1414,7 @@ class TimestampBuilder extends MarkdownElementBuilder {
       color: Theme.of(context).colorScheme.primary,
     );
 
-    return GestureDetector(
+    return PressTarget(
       onTap: () => onTap(seconds, partPage: partPage),
       child: Text(text, style: style),
     );
@@ -1605,11 +1479,11 @@ class _LoadedPartChip extends StatelessWidget {
       ),
     );
 
-    if (!animatePopIn) return chip;
+    if (!animatePopIn || MediaQuery.disableAnimationsOf(context)) return chip;
     return TweenAnimationBuilder<double>(
       key: ValueKey('part_pop_${item.cid}'),
       tween: Tween(begin: 0.78, end: 1.0),
-      duration: const Duration(milliseconds: 300),
+      duration: AppMotion.layout,
       curve: Curves.easeOutBack,
       builder: (context, value, child) => Transform.scale(
         scale: value,
@@ -1640,19 +1514,6 @@ class _PartPickerSheetState extends State<_PartPickerSheet> {
     if (cur?.cid != null && !widget.chatCtl.isPartLoaded(cur!.cid)) {
       _selectedCids.add(cur.cid!);
     }
-  }
-
-  String _formatDuration(int? seconds) {
-    if (seconds == null || seconds <= 0) return '';
-    final h = seconds ~/ 3600;
-    final m = (seconds % 3600) ~/ 60;
-    final s = seconds % 60;
-    if (h > 0) {
-      return '${h.toString().padLeft(2, '0')}:'
-          '${m.toString().padLeft(2, '0')}:'
-          '${s.toString().padLeft(2, '0')}';
-    }
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
   @override
@@ -1790,10 +1651,12 @@ class _PartPickerSheetState extends State<_PartPickerSheet> {
                   final isLoaded = loadedCtx != null;
                   final isSelected = cid != null && _selectedCids.contains(cid);
                   final isPlaying = cid != null && cid == curCid;
-                  final title = (part.part?.trim().isNotEmpty ?? false)
-                      ? part.part!.trim()
-                      : tr('parts.number', [page]);
-                  final dur = _formatDuration(part.duration);
+                  final title = partTitle(
+                    part,
+                    page,
+                    fallback: tr('parts.number', [page]),
+                  );
+                  final dur = partDuration(part.duration);
 
                   return Material(
                     color: isLoaded
@@ -2048,87 +1911,17 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
   /// 限高档高度（逻辑像素），紧凑布局同样使用 120
   static const double _limitedHeight = 120;
 
-  /// 贴底判定，复用 P0 的 100 像素阈值
-  static const double _bottomThreshold = 100;
-
-  final _innerCtl = ScrollController();
-
-  /// 内层是否贴着底部：贴着时新字到达后内层自动滚到最新
-  bool _innerFollowing = true;
-
-  /// 待执行的内层定位：落到最新 / 回到顶部
-  bool _jumpInnerToLatest = false;
-  bool _resetInnerToTop = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _innerCtl.addListener(_onInnerScroll);
-  }
+  final _innerCtl = ConversationScroll(automatic: () => true);
 
   @override
   void dispose() {
-    _innerCtl
-      ..removeListener(_onInnerScroll)
-      ..dispose();
+    _innerCtl.dispose();
     super.dispose();
   }
 
-  void _onInnerScroll() {
-    if (!_innerCtl.hasClients) return;
-    final position = _innerCtl.position;
-    _innerFollowing =
-        position.maxScrollExtent - position.pixels <= _bottomThreshold;
-  }
-
-  @override
-  void didUpdateWidget(covariant _ReasoningBlock oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!widget.msg.isReasoningExpanded) {
-      _jumpInnerToLatest = false;
-      _resetInnerToTop = false;
-      return;
-    }
-    if (widget.msg.isReasoningFullHeight &&
-        !_jumpInnerToLatest &&
-        !_resetInnerToTop) {
-      return;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncInnerScroll());
-  }
-
-  /// 限高档流式跟随与点击切换后的内层定位，只在限高档生效
-  void _syncInnerScroll() {
-    if (!mounted || !_innerCtl.hasClients) return;
-    if (!widget.msg.isReasoningExpanded || widget.msg.isReasoningFullHeight) {
-      return;
-    }
-    if (_jumpInnerToLatest || _resetInnerToTop) {
-      final toLatest = _jumpInnerToLatest;
-      _jumpInnerToLatest = false;
-      _resetInnerToTop = false;
-      final position = _innerCtl.position;
-      final target = toLatest
-          ? position.maxScrollExtent
-          : position.minScrollExtent;
-      if (target != position.pixels) _innerCtl.jumpTo(target);
-      return;
-    }
-    // 贴着内层底部才跟随新字，用户上滑后暂停，回到底部附近后恢复
-    if (!_innerFollowing) return;
-    final position = _innerCtl.position;
-    if (position.pixels < position.maxScrollExtent) {
-      _innerCtl.jumpTo(position.maxScrollExtent);
-    }
-  }
-
-  /// Header 点击：
-  /// - 思考中且正文仍空：只切换高度档，不收成胶囊
-  /// - 正文已出现：收成胶囊，回看结束后再点即收起
-  /// - 流已结束且始终没有正文：放开高度档时收成胶囊，限高时先放开
   void _onHeaderTap() {
     final msg = widget.msg;
-    if (msg.content.isNotEmpty) {
+    if (msg.hasContent) {
       _collapseToCapsule();
     } else if (msg.isStreaming) {
       _toggleHeight();
@@ -2145,22 +1938,22 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
     if (msg.isReasoningFullHeight) {
       // 外层贴底才让内层落到最新
       msg.isReasoningFullHeight = false;
-      if (widget.isOuterAtBottom()) {
-        _jumpInnerToLatest = true;
-      } else {
-        _jumpInnerToLatest = false;
-        _resetInnerToTop = false;
-      }
+      _innerCtl.reset(following: widget.isOuterAtBottom());
     } else {
       // 切换前内层贴底才补偿一次滚动，把最新思考滚进可见区
-      final wasAtBottom = _innerCtl.hasClients && _innerFollowing;
+      final wasAtBottom = _innerCtl.hasClients && _innerCtl.following;
       final growth = _innerCtl.hasClients
           ? _innerCtl.position.maxScrollExtent
           : 0.0;
       msg.isReasoningFullHeight = true;
       if (wasAtBottom && growth > 0) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) widget.onOuterScrollBy(growth);
+          if (mounted &&
+              msg == widget.msg &&
+              msg.isReasoningFullHeight &&
+              msg.isReasoningExpanded) {
+            widget.onOuterScrollBy(growth);
+          }
         });
       }
     }
@@ -2170,8 +1963,6 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
   /// 收成胶囊：只改形态，不改高度档
   void _collapseToCapsule() {
     widget.msg.isReasoningExpanded = false;
-    _jumpInnerToLatest = false;
-    _resetInnerToTop = false;
     widget.onChanged();
   }
 
@@ -2180,8 +1971,6 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
     widget.msg
       ..isReasoningExpanded = true
       ..isReasoningFullHeight = true;
-    _resetInnerToTop = true;
-    _jumpInnerToLatest = false;
     widget.onChanged();
   }
 
@@ -2207,9 +1996,13 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
     return false;
   }
 
-  String get _title => tr('pages.ai_chat.view.title_ef7436e9', [
-    widget.msg.reasoningSeconds.toStringAsFixed(1),
-  ]);
+  Widget _title(ColorScheme colors) => ReasoningTime(
+    message: widget.msg,
+    builder: (seconds) => Text(
+      tr('pages.ai_chat.view.title_ef7436e9', [seconds.toStringAsFixed(1)]),
+      style: TextStyle(fontSize: 13, color: colors.outline),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -2218,11 +2011,7 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
     return ExpandablePanel(
       expand: widget.msg.isReasoningExpanded,
       collapsed: _buildCapsule(colorScheme),
-      expanded: AnimatedSize(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : AppMotion.standard,
-        curve: AppMotion.out,
+      expanded: MotionSize(
         alignment: Alignment.topLeft,
         child: _buildCard(theme, colorScheme),
       ),
@@ -2251,10 +2040,7 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
                     color: colorScheme.outline,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    _title,
-                    style: TextStyle(fontSize: 13, color: colorScheme.outline),
-                  ),
+                  _title(colorScheme),
                   const SizedBox(width: 2),
                   Icon(
                     Icons.keyboard_arrow_down_rounded,
@@ -2297,13 +2083,7 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      _title,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: colorScheme.outline,
-                      ),
-                    ),
+                    child: _title(colorScheme),
                   ),
                   Icon(
                     fullHeight
@@ -2350,10 +2130,13 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
         onPointerSignal: _onInnerPointerSignal,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: _limitedHeight),
-          child: SingleChildScrollView(
-            controller: _innerCtl,
-            physics: const ClampingScrollPhysics(),
-            child: text,
+          child: ConversationList(
+            scroll: _innerCtl,
+            child: SingleChildScrollView(
+              controller: _innerCtl,
+              physics: const ClampingScrollPhysics(),
+              child: text,
+            ),
           ),
         ),
       ),

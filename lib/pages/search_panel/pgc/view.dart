@@ -1,19 +1,22 @@
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/skeleton/media_bangumi.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/pgc/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:pilinarafuture/presentation/card_grid.dart';
 
-class SearchPgcPanel extends CommonSearchPanel {
+class SearchPgcPanel
+    extends
+        CommonSearchPanel<
+          SearchPanelController<SearchPgcData, SearchPgcItemModel>
+        > {
   const SearchPgcPanel({
     super.key,
-    required super.keyword,
-    required super.tag,
+    required super.session,
+    super.create = SearchPanelController<SearchPgcData, SearchPgcItemModel>.new,
     required super.searchType,
   });
 
@@ -26,25 +29,9 @@ class _SearchPgcPanelState
         CommonSearchPanelState<
           SearchPgcPanel,
           SearchPgcData,
-          SearchPgcItemModel
+          SearchPgcItemModel,
+          SearchPanelController<SearchPgcData, SearchPgcItemModel>
         > {
-  @override
-  late final SearchPanelController<SearchPgcData, SearchPgcItemModel>
-  controller;
-
-  @override
-  void initState() {
-    super.initState();
-    controller = Get.put(
-      SearchPanelController<SearchPgcData, SearchPgcItemModel>(
-        keyword: widget.keyword,
-        searchType: widget.searchType,
-        tag: widget.tag,
-      ),
-      tag: widget.searchType.name + widget.tag,
-    );
-  }
-
   late final gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
     maxCrossAxisExtent: Grid.smallCardWidth * 2,
     mainAxisExtent: 158,
@@ -56,7 +43,7 @@ class _SearchPgcPanelState
       gridDelegate: gridDelegate,
       itemBuilder: (BuildContext context, int index) {
         if (index == list.length - 1) {
-          controller.onLoadMore();
+          requestNextPage();
         }
         return SearchPgcItem(item: list[index]);
       },

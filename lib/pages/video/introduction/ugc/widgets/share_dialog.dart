@@ -1,17 +1,19 @@
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/utils/video_utils.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
-import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
+import 'package:pilinarafuture/pages/share/view.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
+import 'package:pilinarafuture/utils/share_utils.dart';
+import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/utils/video_utils.dart';
 
 void showVideoShareDialog(
   BuildContext context, {
@@ -32,9 +34,9 @@ void showVideoShareDialog(
   final canRepost = isLogin && detail != null;
   final videoUrl =
       '${HttpString.baseUrl}/video/$bvid/${addIndex ? '?p=${partIndex + 1}' : ''}';
-  showDialog(
+  showAppDialog<void>(
     context: context,
-    builder: (_) => SimpleDialog(
+    builder: (dialogContext) => SimpleDialog(
       clipBehavior: Clip.hardEdge,
       contentPadding: const EdgeInsets.symmetric(vertical: 12),
       children: [
@@ -45,7 +47,7 @@ void showVideoShareDialog(
             style: const TextStyle(fontSize: 14),
           ),
           onTap: () {
-            Get.back();
+            dismissRoute(dialogContext);
             Utils.copyText(videoUrl);
             onShared?.call();
           },
@@ -56,7 +58,7 @@ void showVideoShareDialog(
                   ),
                   icon: const Icon(Icons.timer_outlined),
                   onPressed: () {
-                    Get.back();
+                    dismissRoute(dialogContext);
                     Utils.copyText('$videoUrl$playedTimePos');
                     onShared?.call();
                   },
@@ -70,7 +72,7 @@ void showVideoShareDialog(
             style: const TextStyle(fontSize: 14),
           ),
           onTap: () {
-            Get.back();
+            dismissRoute(dialogContext);
             PiliAndroidHelper.openUrl(videoUrl);
           },
         ),
@@ -81,7 +83,7 @@ void showVideoShareDialog(
             style: const TextStyle(fontSize: 14),
           ),
           onTap: () {
-            Get.back();
+            dismissRoute(dialogContext);
             ShareUtils.shareText(
               author == null || author.isEmpty
                   ? '$title $videoUrl'
@@ -98,7 +100,7 @@ void showVideoShareDialog(
               style: const TextStyle(fontSize: 14),
             ),
             onTap: () {
-              Get.back();
+              dismissRoute(dialogContext);
               onOpenDetail();
             },
           ),
@@ -110,8 +112,8 @@ void showVideoShareDialog(
               style: const TextStyle(fontSize: 14),
             ),
             onTap: () {
-              Get.back();
-              showModalBottomSheet(
+              dismissRoute(dialogContext);
+              showAppSheet<void>(
                 context: context,
                 isScrollControlled: true,
                 useSafeArea: true,
@@ -142,9 +144,9 @@ void showVideoShareDialog(
               style: const TextStyle(fontSize: 14),
             ),
             onTap: () {
-              Get.back();
+              dismissRoute(dialogContext);
               try {
-                PageUtils.pmShare(
+                showPrivateShare(
                   context,
                   content: {
                     "id": aid.toString(),

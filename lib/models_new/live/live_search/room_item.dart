@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/watched_show.dart';
 
 class LiveSearchRoomItemModel {
@@ -14,9 +15,5 @@ class LiveSearchRoomItemModel {
       title = json['title'] as String?,
       name = json['name'] as String?,
       face = json['face'] as String?,
-      watchedShow = json['watched_show'] == null
-          ? null
-          : WatchedShow.fromJson(
-              json['watched_show'] as Map<String, dynamic>,
-            );
+      watchedShow = json.object('watched_show', WatchedShow.fromJson);
 }

@@ -1,36 +1,36 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/download/page/view.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/pages/download/widgets/entry_actions.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 
 /// 合集卡片：一个 UGC 合集就是一个合集，PGC 一季走 [PageInfoItem]。
 ///
 /// 多选对象由 [selectable] 给出：在缓存首页就是这张卡片对应的
 /// [DownloadSeasonInfo]，在手动文件夹里则是那张卡片的替身条目。
-class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
+class SeasonInfoItem<T> extends StatelessWidget {
   const SeasonInfoItem({
     super.key,
     required this.controller,
-    required this.downloadService,
     required this.season,
     required this.seasonInfo,
     required this.selectable,
     required this.enableMultiSelect,
-    required this.progress,
     required this.updateSeasonDm,
     required this.updateSeasonSeg,
     required this.updateSeasonVolume,
@@ -38,15 +38,13 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
     required this.updateSeasonSeasonInfo,
   });
 
-  final BaseMultiSelectMixin<T> controller;
-  final DownloadService downloadService;
+  final MultiSelectMixin<T> controller;
   final DownloadSeasonInfo season;
   final SeasonInfo seasonInfo;
 
   /// 多选时被勾选的对象。
   final T selectable;
   final bool enableMultiSelect;
-  final ChangeNotifier progress;
   final ValueChanged<DownloadSeasonInfo> updateSeasonDm;
   final ValueChanged<DownloadSeasonInfo> updateSeasonSeg;
   final ValueChanged<DownloadSeasonInfo> updateSeasonVolume;
@@ -62,7 +60,7 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
         return;
       }
       final menuContext = context;
-      showDialog(
+      showAppDialog<void>(
         context: context,
         builder: (context) => SimpleDialog(
           clipBehavior: Clip.hardEdge,
@@ -70,10 +68,9 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
           children: [
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 confirmDeletePages(
                   context: menuContext,
-                  downloadService: downloadService,
                   pages: season.pages,
                   title: tr(
                     'pages.download.download.widgets.season.title_9ee5b504',
@@ -87,7 +84,7 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 updateSeasonDm(season);
               },
               child: Text(
@@ -97,7 +94,7 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 updateSeasonSeg(season);
               },
               child: Text(
@@ -106,7 +103,7 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 updateSeasonSeasonInfo(season);
               },
               child: Text(
@@ -115,7 +112,7 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 updateSeasonVolume(season);
               },
               child: Text(
@@ -124,7 +121,7 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 updateSeasonPlayInfo(season);
               },
               child: Text(
@@ -144,8 +141,9 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
             controller.onSelect(selectable);
             return;
           }
-          Get.to(
-            DownloadPagePage(seasonKey: season.playlistKey, progress: progress),
+          openPage<void>(
+            context,
+            (_) => DownloadPagePage(seasonKey: season.playlistKey),
           );
         },
         onLongPress: onLongPress,
@@ -194,7 +192,11 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
                     type: .gray,
                   ),
                   Positioned.fill(
-                    child: selectMask(colorScheme, selectable.checked),
+                    child: selectedItemMask(
+                      colorScheme,
+                      controller.selection,
+                      selectable,
+                    ),
                   ),
                 ],
               ),

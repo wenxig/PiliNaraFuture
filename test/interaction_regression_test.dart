@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
-import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/design/settings_slider.dart';
 
 void main() {
   testWidgets('semantic seeks use milliseconds and clamp to the media', (

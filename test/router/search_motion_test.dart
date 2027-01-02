@@ -1,27 +1,27 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/main.dart' show configureNavigation;
+
+import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
 import 'package:pilinarafuture/pages/search/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 void main() {
   setUpAll(() async {
-    GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
-    GStorage.historyWord = await Hive.openBox(
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.historyWord = await Hive.openBox(
       'historyWord',
       bytes: Uint8List(0),
     );
-    await GStorage.setting.putAll({
+    await localBoxes.setting.putAll({
       'enableHotKey': false,
       'enableSearchRcmd': false,
       'searchSuggestion': false,
     });
-    await GStorage.historyWord.put('cacheList', ['test query']);
+    await localBoxes.historyWord.put('cacheList', ['test query']);
   });
   tearDownAll(Hive.close);
 
@@ -34,14 +34,13 @@ void main() {
     );
     configureNavigation(router);
     await t.pumpWidget(
-      GetMaterialApp.router(
-        defaultTransition: Transition.native,
+      MaterialApp.router(
         routerDelegate: router,
         routeInformationParser: const AddressParser(),
       ),
     );
     await t.pumpAndSettle();
-    router.open(RouteId.search);
+    router.open<void>(RouteId.search);
     await t.pump();
     await t.pump();
     final field = find.byType(TextField);
@@ -67,7 +66,7 @@ void main() {
     expect(height(), size.height);
     expect(t.widget<TextField>(field).focusNode!.hasFocus, isTrue);
     expect(find.text('test query'), findsOneWidget);
-    Get.back();
+    router.navigatorKey.currentState!.pop();
     await t.pump();
     await t.pump(route.reverseTransitionDuration ~/ 2);
     expect(height(), inExclusiveRange(0, size.height));

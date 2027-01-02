@@ -21,6 +21,33 @@
 
 追加 `--prepare` 只生成独立工程，之后可进入该目录运行 Flutter 命令。追加 `--test test/fullscreen_layout_test.dart` 可执行指定测试，Web 使用 Chrome。首次构建需联网下载 Fork。后续可用 `--offline` 复用源码并让 Pub 离线解析，原生工具仍可能需要网络。
 
+## 本地构建验收
+
+2027 年 1 月 2 日，Intel Mac，Flutter 3.50.2。以应用源码 `9ce5bdf33` 为准，后续提交只包含测试和文档。各产物的构建号随生成时的提交而变。本文记录本地编译与包内容核对，未触发托管 CI、上架、发布或覆盖安装。
+
+### 已生成的产物
+
+- **Android Release**　`dart tool/build.dart android --offline` 成功，版本 `2.4.0-9ce5bdf33+7279`。输出到 `.dart_tool/pili/android/build/app/outputs/flutter-apk/`。arm64-v8a 为 53.6 MB，armeabi-v7a 为 53.1 MB，x86_64 为 56.1 MB。三包均通过资源清单检查、ZIP 完整性检查和 `apksigner verify`，各自仅含目标 ABI 的原生库。**这批 APK 使用本机 Android 调试证书签名**，无法直接覆盖证书不同的发行版。Gradle 将部分插件的 compileSdk 提升到 36，并提示 flutter_tts 和 flutter_volume_controller 仍依赖 Kotlin Gradle Plugin。Android 构建过程中媒体插件自行获取了对应架构的 libmpv 依赖。
+- **Web Release**　`dart tool/build.dart web --offline` 成功，版本 `2.4.0+7282`。在 `build/web` 核对应用资源，之后用 `RELEASE_VERSION=2.4.0 version=2.4.0+7282 bash tool/package-web.sh` 生成 `dist/release/` 下的网页、Chrome、Firefox 三个 ZIP 与油猴脚本。三个压缩包都通过完整性检查，分别与网页端的 117 个文件逐字节比对一致。扩展清单分别为 MV3 和 MV2。脚本经语法解析，解码并解压了 97 项内嵌资源，按[打包时的本地字体配置](../packages/tampermonkey/vite.config.mts)核对内容一致。Chrome 测试见[测试记录](testing.md)。没有实际安装扩展或脚本。
+- **macOS Profile**　复用工作区已有的 Pods 和缓存，运行 `flutter build macos --profile --no-pub -t lib/main.dart`，针对正常应用入口生成 `build/macos/Build/Products/Profile/PiliNaraFuture.app`（301.2 MB）。主程序和 App.framework 均含 x86_64 与 arm64。使用 `dart tool/check_review_artifact.dart macos <应用目录.app>` 核对产物通过。部分插件仍依赖 CocoaPods，Flutter 已提示需要迁移到 Swift Package Manager。这里仅验证本地 Profile 包，未验证独立 Release 构建、分发签名和公证。
+
+### 当前环境的限制
+
+- **iOS**　`dart tool/build.dart ios --offline` 完成工程准备。Xcode 读取构建设置时找不到目标设备，`xcodebuild -showBuildSettings` 确认缺少 iOS 26.2 平台组件。本次未另行安装，没有生成 iPhone 应用。
+- **Linux 和 Windows**　各自执行 `dart tool/build.dart <目标> --prepare --offline`，依赖解析、锁定的源码校验和工程生成通过。仅在 macOS 主机准备了独立工程，两个平台的原生编译、安装和运行均未验证。
+
+[工程检查与测试](testing.md) · [架构与兼容性](architecture.md) · [手机性能对照和版本范围](performance.md)
+
+## 本地评论推理
+
+除 Web 外，构建机需要安装 Rustup、curl 和目标平台的编译工具链。无需预装模型。在项目根目录执行原有构建命令，Flutter 原生资源钩子自动使用 [Rust 工具链声明](../packages/anti_deepseek/rust/rust-toolchain.toml) 的版本和目标，Cargo 按锁文件构建应用自带的推理代码。首次使用会下载编译工具、依赖和通用运行时。Web 沿用普通屏蔽规则，不加载原生库或弹出模型下载询问。
+
+[构建钩子](../packages/anti_deepseek/hook/runtime.dart) 按平台下载官方 CPU 版 ONNX Runtime，校验 SHA-256 后提取当前架构，缓存也要通过校验。Android 使用 Maven 的 AAR，iOS 链接 NuGet 中的静态框架，桌面端使用官方发布归档。为保留原来的最低系统版本，macOS 使用 1.19.2，iOS 使用 1.20.1，其他平台使用 1.23.2。所有平台统一使用 API 19。发版前还需核对运行时更新、支持的系统版本和上游许可。
+
+本地构建入口会在打包后[检查实际产物](../tool/check_review_artifact.dart)，拒绝模型文件、旧推理框架，以及原生清单与文件不对应的包。Android 按 APK 中的实际 ABI 分别检查。直接用 Flutter 做增量构建时也可以运行 `dart tool/check_review_artifact.dart macos <应用目录.app>` 或 `dart tool/check_review_artifact.dart android <文件.apk>`。如果从自带权重的旧版升级开发环境，Xcode 可能在应用目录里保留已从清单移除的框架。可使用标准构建入口的独立输出目录重建。
+
+应用包中没有评论模型权重。版本、文件名、大小和摘要见[下载清单](../lib/features/replies/domain/model_catalog.dart)。应用只在用户选择下载或检查更新时请求上游资源，不复用登录客户端。测试文件准备和检查入口见[测试说明](testing.md)。
+
 ## 依赖来源
 
 `tool/forks/lock.json` 记录四个 GitHub Fork 的完整提交、上游基线和包路径。构建按提交稀疏检出到 `.dart_tool/pili-forks/`，校验工作区和许可证，再通过独立工程的 dependency_overrides 引用。首次构建后可用 `dart tool/check_build.dart --sources --offline` 检查已缓存的全部变体，缺失时去掉 `--offline`。缓存被改动时构建会停止。

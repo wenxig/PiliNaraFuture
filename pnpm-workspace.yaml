@@ -13,6 +13,7 @@ catalog:
   '@commitlint/config-conventional': ^21.3.0
   '@types/node': 26.6.11
   commitlint-plugin-cspell: ^0.9.5
+  conventional-changelog-angular: ^9.4.0
   cspell: ^10.7.0
   tsrs: 7.1.0
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000

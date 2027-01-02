@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 让一块区域支持键盘滚动（tab 驱动）。
 ///
@@ -14,15 +14,11 @@ class KeyboardScrollable extends StatefulWidget {
     super.key,
     required this.controller,
     this.focusNode,
-    this.position,
     required this.child,
   });
 
   /// 按当前状态返回滚动目标（如按激活 tab 解析）
   final ScrollController? Function() controller;
-
-  /// 同一 controller 管理多个列表时，指定当前列表的 position。
-  final ScrollPosition? Function()? position;
 
   /// 外部焦点节点（页面持有，切 tab 时主动 requestFocus 实现免点击）
   final FocusNode? focusNode;
@@ -66,11 +62,8 @@ class _KeyboardScrollableState extends State<KeyboardScrollable> {
   }
 
   ScrollPosition? get _position {
-    if (widget.position != null) return widget.position!();
-    final controller = widget.controller();
-    return controller != null && controller.hasClients
-        ? controller.position
-        : null;
+    final position = widget.controller()?.positions.singleOrNull;
+    return position?.hasContentDimensions == true ? position : null;
   }
 
   void _scrollBy(double delta) {

@@ -1,25 +1,29 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:collection';
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
-
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/main.dart' show webViewEnvironment;
-import 'package:pilinarafuture/pages/login/controller.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:get/get.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:url_launcher/url_launcher.dart';
+
+import 'package:pilinarafuture/common/widgets/browser_ready.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/data/cookie_login.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/platform/web_cookies.dart';
+import 'package:pilinarafuture/platform/webview.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class WebLoginView extends StatefulWidget {
   const WebLoginView({
     super.key,
-    required this.controller,
     required this.padding,
   });
 
-  final LoginPageController controller;
   final EdgeInsets padding;
 
   @override
@@ -111,7 +115,7 @@ class _WebLoginViewState extends State<WebLoginView>
     'sinaweibo',
   };
 
-  final RxDouble _progress = 0.0.obs;
+  final Signal<double> _progress = signal(0.0);
 
   @override
   void initState() {
@@ -132,14 +136,36 @@ class _WebLoginViewState extends State<WebLoginView>
     }
   }
 
+  bool _checking = false;
+  bool _report = false;
+
   Future<void> _detectLoginStatus({bool showResultToast = false}) async {
-    final isLoggedIn = await widget.controller.importWebLoginAccount(
-      showResultToast: showResultToast,
-    );
-    if (!mounted || !isLoggedIn) {
-      return;
+    if (!mounted || !PlatformUtils.isAndroid) return;
+    _report |= showResultToast;
+    if (_checking) return;
+    _checking = true;
+    try {
+      final cookies = await WebCookies.readLogin();
+      if (!mounted) return;
+      final result = await const CookieLogin().verify(cookies);
+      if (!mounted) return;
+      if (result case Success(:final response)) {
+        finishRoute(context, response);
+      } else if (_report) {
+        SmartDialog.showToast(
+          tr('pages.login.controller.invalidtoast_581c5bfa'),
+        );
+      }
+    } catch (_) {
+      if (mounted && _report) {
+        SmartDialog.showToast(
+          tr('pages.login.controller.requesterrortoast_e4343921'),
+        );
+      }
+    } finally {
+      _checking = false;
+      _report = false;
     }
-    Navigator.of(context).pop(true);
   }
 
   @override
@@ -155,60 +181,65 @@ class _WebLoginViewState extends State<WebLoginView>
         Expanded(
           child: Stack(
             children: [
-              InAppWebView(
-                webViewEnvironment: webViewEnvironment,
-                initialUserScripts: _desktopUserScripts,
-                initialSettings: InAppWebViewSettings(
-                  javaScriptEnabled: true,
-                  domStorageEnabled: true,
-                  databaseEnabled: true,
-                  thirdPartyCookiesEnabled: true,
-                  supportMultipleWindows: true,
-                  javaScriptCanOpenWindowsAutomatically: true,
-                  useShouldOverrideUrlLoading: true,
-                  forceDark: ForceDark.AUTO,
-                  algorithmicDarkeningAllowed: true,
-                  mixedContentMode: MixedContentMode.MIXED_CONTENT_ALWAYS_ALLOW,
-                  userAgent: _desktopUserAgent,
-                  useWideViewPort: true,
-                  loadWithOverviewMode: true,
-                  supportZoom: true,
-                  builtInZoomControls: true,
-                  displayZoomControls: false,
-                  textZoom: 100,
-                ),
-                initialUrlRequest: URLRequest(url: _loginUri),
-                onProgressChanged: (_, progress) {
-                  _progress.value = progress / 100;
-                },
-                onLoadStop: (_, _) {
-                  _progress.value = 1;
-                  _detectLoginStatus();
-                },
-                onUpdateVisitedHistory: (_, _, _) {
-                  _detectLoginStatus();
-                },
-                onCreateWindow: (controller, createWindowAction) async {
-                  final url = createWindowAction.request.url;
-                  if (url != null) {
-                    await controller.loadUrl(urlRequest: URLRequest(url: url));
-                  }
-                  return true;
-                },
-                shouldOverrideUrlLoading: (_, navigationAction) async {
-                  final uri = navigationAction.request.url;
-                  if (uri == null) {
+              BrowserReady(
+                builder: (context) => InAppWebView(
+                  webViewEnvironment: webViewEnvironment,
+                  initialUserScripts: _desktopUserScripts,
+                  initialSettings: InAppWebViewSettings(
+                    javaScriptEnabled: true,
+                    domStorageEnabled: true,
+                    databaseEnabled: true,
+                    thirdPartyCookiesEnabled: true,
+                    supportMultipleWindows: true,
+                    javaScriptCanOpenWindowsAutomatically: true,
+                    useShouldOverrideUrlLoading: true,
+                    forceDark: ForceDark.AUTO,
+                    algorithmicDarkeningAllowed: true,
+                    mixedContentMode:
+                        MixedContentMode.MIXED_CONTENT_ALWAYS_ALLOW,
+                    userAgent: _desktopUserAgent,
+                    useWideViewPort: true,
+                    loadWithOverviewMode: true,
+                    supportZoom: true,
+                    builtInZoomControls: true,
+                    displayZoomControls: false,
+                    textZoom: 100,
+                  ),
+                  initialUrlRequest: URLRequest(url: _loginUri),
+                  onProgressChanged: (_, progress) {
+                    _progress.value = progress / 100;
+                  },
+                  onLoadStop: (_, _) {
+                    _progress.value = 1;
+                    _detectLoginStatus();
+                  },
+                  onUpdateVisitedHistory: (_, _, _) {
+                    _detectLoginStatus();
+                  },
+                  onCreateWindow: (controller, createWindowAction) async {
+                    final url = createWindowAction.request.url;
+                    if (url != null) {
+                      await controller.loadUrl(
+                        urlRequest: URLRequest(url: url),
+                      );
+                    }
+                    return true;
+                  },
+                  shouldOverrideUrlLoading: (_, navigationAction) async {
+                    final uri = navigationAction.request.url;
+                    if (uri == null) {
+                      return NavigationActionPolicy.ALLOW;
+                    }
+                    if (_externalSchemes.contains(uri.scheme.toLowerCase())) {
+                      await _openExternalUri(uri);
+                      return NavigationActionPolicy.CANCEL;
+                    }
                     return NavigationActionPolicy.ALLOW;
-                  }
-                  if (_externalSchemes.contains(uri.scheme.toLowerCase())) {
-                    await _openExternalUri(uri);
-                    return NavigationActionPolicy.CANCEL;
-                  }
-                  return NavigationActionPolicy.ALLOW;
-                },
+                  },
+                ),
               ),
-              Obx(
-                () => _progress.value < 1
+              SignalBuilder(
+                builder: (_) => _progress.value < 1
                     ? LinearProgressIndicator(value: _progress.value)
                     : const SizedBox.shrink(),
               ),
@@ -235,7 +266,7 @@ class _WebLoginViewState extends State<WebLoginView>
       return;
     }
     final target = uri.uriValue;
-    final open = await showDialog<bool>(
+    final open = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('pages.login.web_login_view.text_7a44fe4d')),

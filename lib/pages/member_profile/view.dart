@@ -1,39 +1,35 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
-import 'dart:async';
 import 'dart:io' show File;
 
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/member/profile_type.dart';
-import 'package:pilinarafuture/models/user/info.dart';
-import 'package:pilinarafuture/models_new/account_myinfo/data.dart';
-import 'package:pilinarafuture/pages/mine/controller.dart';
-import 'package:pilinarafuture/services/account_service.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:dio/dio.dart';
-import 'package:easy_debounce/easy_throttle.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mime/mime.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/profile.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/data/profile_requests.dart';
+import 'package:pilinarafuture/features/accounts/presentation/editor.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/member/profile_type.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
+import 'package:pilinarafuture/utils/extension/file_ext.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
@@ -42,31 +38,24 @@ class EditProfilePage extends StatefulWidget {
   State<EditProfilePage> createState() => _EditProfilePageState();
 }
 
-class _EditProfilePageState extends State<EditProfilePage> {
-  LoadingState<AccountMyInfoData> _loadingState =
-      LoadingState<AccountMyInfoData>.loading();
-  late final TextEditingController _textController;
+class _EditProfilePageState extends State<EditProfilePage> with ModelOwner {
   late final _imagePicker = ImagePicker();
-  AccountService accountService = Get.find<AccountService>();
-  late ThemeData theme;
+  late final ProfileRequests _requests;
+  late final ProfileEditor _editor;
+  ThemeData get theme => Theme.of(context);
 
   @override
   void initState() {
     super.initState();
-    _textController = TextEditingController();
-    _getInfo();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    theme = Theme.of(context);
-  }
-
-  @override
-  void dispose() {
-    _textController.dispose();
-    super.dispose();
+    _requests = ProfileRequests(activeAccounts.main);
+    _editor = own(
+      ProfileEditor(
+        profile: mainProfile,
+        accounts: activeAccounts,
+        read: _requests.load,
+        save: _requests.update,
+      ),
+    );
   }
 
   @override
@@ -75,52 +64,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
       appBar: AppBar(
         title: Text(tr('pages.member_profile.view.text_adcaa05b')),
       ),
-      body: _buildBody(),
+      body: SignalBuilder(builder: (_) => _buildBody()),
     );
-  }
-
-  Future<void> _getInfo() async {
-    Map<String, String> data = {
-      'build': '2001100',
-      'c_locale': 'zh_CN',
-      'channel': 'master',
-      'mobi_app': 'android_hd',
-      'platform': 'android',
-      's_locale': 'zh_CN',
-      'statistics': Constants.statistics,
-    };
-    Request()
-        .get(
-          '${HttpString.appBaseUrl}/x/v2/account/myinfo',
-          queryParameters: data,
-        )
-        .then((res) {
-          if (mounted) {
-            setState(() {
-              if (res.data['code'] == 0) {
-                AccountMyInfoData data = AccountMyInfoData.fromJson(
-                  res.data['data'],
-                );
-                _loadingState = Success(data);
-                accountService.face.value = data.face!;
-                try {
-                  UserInfoData userInfo = Pref.userInfoCache!
-                    ..uname = data.name
-                    ..face = data.face;
-                  GStorage.userInfo.put('userInfoCache', userInfo);
-                } catch (_) {}
-                try {
-                  Get.find<MineController>().userInfo
-                    ..value.uname = data.name
-                    ..value.face = data.face
-                    ..refresh();
-                } catch (_) {}
-              } else {
-                _loadingState = Error(res.data['message']);
-              }
-            });
-          }
-        });
   }
 
   Widget _buildBody() {
@@ -134,7 +79,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       color: theme.dividerColor.withValues(alpha: 0.1),
     );
 
-    return switch (_loadingState) {
+    return switch (_editor.state.value) {
       Loading() => m3eLoading,
       Success(:final response) => ListView(
         padding: EdgeInsets.only(
@@ -152,18 +97,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 mid: response.mid,
               ),
             ),
-            onTap: () => EasyThrottle.throttle(
-              'imagePicker',
-              const Duration(milliseconds: 500),
-              _pickImg,
-            ),
+            onTap: () => _submit(_editor.avatar(_pickImg)),
           ),
           divider,
           _item(
             title: tr('pages.member_profile.view.title_7a1e2b96'),
             text: response.name,
             onTap: () {
-              if (response.coins! < 6) {
+              if (!response.canRename) {
                 SmartDialog.showToast(
                   tr('pages.member_profile.view.showtoast_54e5e114'),
                 );
@@ -171,7 +112,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 _editDialog(
                   type: ProfileType.uname,
                   title: tr('pages.member_profile.view.title_7a1e2b96'),
-                  text: response.name!,
+                  text: response.name ?? '',
                 );
               }
             },
@@ -179,30 +120,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
           divider,
           _item(
             title: tr('pages.member_profile.view.title_a752a7d8'),
-            text: _sex(response.sex!),
-            onTap: () => showDialog(
-              context: context,
-              builder: (context_) => _sexDialog(response.sex!),
-            ),
+            text: _sex(response.sex),
+            onTap: () => _chooseSex(response.sex),
           ),
           divider,
           _item(
             title: tr('pages.member_profile.view.title_e05ac109'),
             text: response.birthday,
-            onTap: () =>
-                showDatePicker(
-                  context: context,
-                  initialDate: DateTime.parse(response.birthday!),
-                  firstDate: DateTime(0001, 1, 1),
-                  lastDate: DateTime.now(),
-                ).then((res) {
-                  if (res != null) {
-                    _update(
-                      type: ProfileType.birthday,
-                      datum: DateFormatUtils.longFormat.format(res),
-                    );
-                  }
-                }),
+            onTap: () => _chooseBirthday(response.birthday),
           ),
           divider,
           _item(
@@ -217,7 +142,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           divider1,
           _item(
             title: tr('pages.member_profile.view.title_0c932d09'),
-            onTap: () => PageUtils.inAppWebview(
+            onTap: () => nav.links.web(
               'https://www.bilibili.com/h5/mall/pendant/home',
             ),
           ),
@@ -225,64 +150,73 @@ class _EditProfilePageState extends State<EditProfilePage> {
           _item(
             title: 'UID',
             needIcon: false,
-            text: response.mid.toString(),
-            onTap: () => Utils.copyText(response.mid.toString()),
+            text: response.mid?.toString(),
+            onTap: response.mid == null
+                ? null
+                : () => Utils.copyText(response.mid.toString()),
           ),
           divider1,
           _item(
             title: tr('pages.member_profile.view.title_18acba72'),
-            onTap: () => PageUtils.inAppWebview(
+            onTap: () => nav.links.web(
               'https://account.bilibili.com/official/mobile/home',
             ),
           ),
           divider1,
         ],
       ),
-      Error(:final errMsg) => scrollErrorWidget(
+      Failure(:final errMsg) => scrollErrorWidget(
         errMsg: errMsg,
-        onReload: _getInfo,
+        onReload: _editor.load,
       ),
     };
   }
 
-  Widget _sexDialog(int current) {
-    return SimpleDialog(
-      clipBehavior: Clip.hardEdge,
-      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-      children: [
-        _sexDialogItem(
-          1,
-          current,
-          tr('pages.member_profile.view.sexdialogitem_4e79758a'),
-        ),
-        _sexDialogItem(
-          0,
-          current,
-          tr('pages.member_profile.view.sexdialogitem_d97ca182'),
-        ),
-        _sexDialogItem(
-          2,
-          current,
-          tr('pages.member_profile.view.sexdialogitem_0ab4610b'),
-        ),
-      ],
+  Future<void> _chooseBirthday(String? current) async {
+    final date = DateTime.tryParse(current ?? '');
+    final first = DateTime(1);
+    final last = DateTime.now();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: date != null && !date.isBefore(first) && !date.isAfter(last)
+          ? date
+          : last,
+      firstDate: first,
+      lastDate: last,
     );
+    if (selected != null && mounted) {
+      await _submit(
+        _editor.edit(.birthday, DateFormatUtils.longFormat.format(selected)),
+      );
+    }
   }
 
-  Widget _sexDialogItem(int sex, int current, String text) {
-    return ListTile(
-      dense: true,
-      enabled: current != sex,
-      title: Padding(
-        padding: const EdgeInsets.only(left: 10),
-        child: Text(text, style: const TextStyle(fontSize: 14)),
+  Future<void> _chooseSex(int? current) async {
+    final selected = await showAppDialog<int>(
+      context: context,
+      builder: (dialog) => SimpleDialog(
+        clipBehavior: Clip.hardEdge,
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        children: [
+          for (final sex in const [1, 0, 2])
+            ListTile(
+              dense: true,
+              enabled: current != sex,
+              title: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: Text(_sex(sex), style: const TextStyle(fontSize: 14)),
+              ),
+              trailing: current == sex
+                  ? const Icon(size: 22, Icons.check)
+                  : null,
+              onTap: () => finishRoute(dialog, sex),
+            ),
+        ],
       ),
-      trailing: current == sex ? const Icon(size: 22, Icons.check) : null,
-      onTap: () {
-        Get.back();
-        _update(type: ProfileType.sex, datum: sex);
-      },
     );
+    if (selected != null && mounted) {
+      await _submit(_editor.edit(.sex, selected.toString()));
+    }
   }
 
   void _editDialog({
@@ -290,16 +224,17 @@ class _EditProfilePageState extends State<EditProfilePage> {
     required String title,
     required String text,
   }) {
-    _textController.text = text;
+    var draft = text;
     final lines = type == ProfileType.uname ? 1 : 4;
-    showDialog(
+    showAppDialog<void>(
       context: context,
       builder: (BuildContext context) {
         final theme = Theme.of(context);
         return AlertDialog(
           title: Text(tr('pages.member_profile.view.text_d609b484', [title])),
-          content: TextField(
-            controller: _textController,
+          content: TextFormField(
+            initialValue: text,
+            onChanged: (value) => draft = value,
             minLines: lines,
             maxLines: lines,
             autofocus: true,
@@ -322,101 +257,49 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
           actions: [
             TextButton(
-              onPressed: Get.back,
+              onPressed: () => dismissRoute(context),
               child: Text(
                 tr('pages.member_profile.view.text_2cd0f3be'),
                 style: TextStyle(color: theme.colorScheme.outline),
               ),
             ),
-            TextButton(
-              onPressed: () {
-                if (_textController.text == text) {
-                  SmartDialog.showToast(
-                    tr('pages.member_profile.view.showtoast_329e3605', [title]),
-                  );
-                } else {
-                  _update(type: type);
-                }
-              },
-              child: Text(tr('pages.member_profile.view.text_fac2a67a')),
+            SignalBuilder(
+              builder: (_) => TextButton(
+                onPressed: _editor.busy.value
+                    ? null
+                    : () async {
+                        if (draft == text) {
+                          SmartDialog.showToast(
+                            tr('pages.member_profile.view.showtoast_329e3605', [
+                              title,
+                            ]),
+                          );
+                        } else if (await _submit(_editor.edit(type, draft)) &&
+                            context.mounted) {
+                          dismissRoute(context);
+                        }
+                      },
+                child: Text(tr('pages.member_profile.view.text_fac2a67a')),
+              ),
             ),
           ],
         );
       },
-    ).whenComplete(_textController.clear);
+    );
   }
 
-  Future<void> _update({required ProfileType type, dynamic datum}) async {
-    final accessKey = Accounts.main.accessKey;
-    if (accessKey == null || accessKey.isEmpty) {
-      SmartDialog.showToast(tr('pages.member_profile.view.showtoast_4b746560'));
-      return;
+  Future<bool> _submit(Future<LoadingState<void>> pending) async {
+    final result = await pending;
+    if (!mounted) return false;
+    if (!result.isSuccess) {
+      result.toast();
+      return false;
     }
-    final data = <String, String>{
-      'access_key': accessKey,
-      'build': '2001100',
-      'c_locale': 'zh_CN',
-      'channel': 'master',
-      'mobi_app': 'android_hd',
-      'platform': 'android',
-      's_locale': 'zh_CN',
-      'statistics': Constants.statistics,
-      if (type == ProfileType.uname)
-        'uname': _textController.text
-      else if (type == ProfileType.sign)
-        'user_sign': _textController.text
-      else if (type == ProfileType.birthday)
-        'birthday': datum
-      else if (type == ProfileType.sex)
-        'sex': datum.toString(),
-    };
-    AppSign.appSign(data);
-    Request()
-        .post(
-          '/x/member/app/${type.name}/update',
-          data: data,
-          options: Options(contentType: Headers.formUrlEncodedContentType),
-        )
-        .then((res) {
-          if (res.data['code'] == 0) {
-            AccountMyInfoData data = _loadingState.data;
-            if (type == ProfileType.uname) {
-              data
-                ..name = _textController.text
-                ..coins = data.coins! - 6;
-              try {
-                UserInfoData userInfo = Pref.userInfoCache!
-                  ..uname = _textController.text;
-                GStorage.userInfo.put('userInfoCache', userInfo);
-              } catch (_) {}
-              try {
-                Get.find<MineController>().userInfo
-                  ..value.uname = _textController.text
-                  ..refresh();
-              } catch (_) {}
-            } else if (type == ProfileType.sign) {
-              data.sign = _textController.text;
-            } else if (type == ProfileType.birthday) {
-              data.birthday = datum;
-            } else if (type == ProfileType.sex) {
-              data.sex = datum;
-            }
-            SmartDialog.showToast(
-              tr('pages.member_profile.view.showtoast_3602152b'),
-            );
-            if (mounted) {
-              setState(() {});
-            }
-            if (type == ProfileType.uname || type == ProfileType.sign) {
-              Get.back();
-            }
-          } else {
-            SmartDialog.showToast(res.data['message']);
-          }
-        });
+    SmartDialog.showToast(tr('pages.member_profile.view.showtoast_3602152b'));
+    return true;
   }
 
-  String _sex(int sex) {
+  String _sex(int? sex) {
     return switch (sex) {
       0 => tr('pages.member_profile.view.sex_d97ca182'),
       1 => tr('pages.member_profile.view.sex_4e79758a'),
@@ -433,8 +316,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
     bool needIcon = true,
   }) {
     return ListTile(
-      onTap: onTap,
-      dense: title != '头像',
+      onTap: _editor.busy.value ? null : onTap,
+      dense: widget == null,
       leading: Text(
         title,
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.normal),
@@ -466,23 +349,26 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  Future<void> _pickImg() async {
+  Future<LoadingState<void>?> _pickImg(bool Function() active) async {
+    File? temporary;
+
     try {
       final pickedFile = await _imagePicker.pickImage(
         source: ImageSource.gallery,
         imageQuality: 100,
         requestFullMetadata: false,
       );
-      if (pickedFile != null && mounted) {
-        String? imagePath = pickedFile.path;
-        String? mimeType = (pickedFile.mimeType ?? lookupMimeType(imagePath))
-            ?.split('/')
-            .elementAtOrNull(1);
-        if (mimeType == 'gif') {
+      if (pickedFile != null && active()) {
+        var imagePath = pickedFile.path;
+        String? mimeType =
+            (pickedFile.mimeType ?? lookupMimeType(pickedFile.name))
+                ?.split('/')
+                .elementAtOrNull(1);
+        if (mimeType?.toLowerCase() == 'gif') {
           SmartDialog.showToast(
             tr('pages.member_profile.view.showtoast_5ae32087'),
           );
-          return;
+          return null;
         }
         if (PlatformUtils.isMobile) {
           final croppedFile = await ImageCropper.platform.cropImage(
@@ -511,41 +397,25 @@ class _EditProfilePageState extends State<EditProfilePage> {
               ),
             ],
           );
-          File(imagePath).tryDel();
-          imagePath = croppedFile?.path;
+          if (croppedFile == null) return null;
+          imagePath = croppedFile.path;
+          if (imagePath != pickedFile.path) temporary = File(imagePath);
         }
-        if (imagePath != null) {
-          Request()
-              .post(
-                '/x/member/web/face/update',
-                queryParameters: {'csrf': Accounts.main.csrf},
-                data: FormData.fromMap({
-                  'dopost': 'save',
-                  'DisplayRank': 10000,
-                  'face': await MultipartFile.fromFile(imagePath),
-                }),
+        if (!active()) return null;
+        final image = kIsWeb
+            ? MultipartFile.fromBytes(
+                await pickedFile.readAsBytes(),
+                filename: pickedFile.name,
               )
-              .then((res) {
-                if (res.data['code'] == 0) {
-                  SmartDialog.showToast(
-                    tr('pages.member_profile.view.showtoast_3602152b'),
-                  );
-                  Timer(const Duration(milliseconds: 500), () {
-                    if (mounted) {
-                      _getInfo();
-                    }
-                  });
-                } else {
-                  SmartDialog.showToast(res.data['message']);
-                }
-                if (PlatformUtils.isMobile && imagePath != null) {
-                  File(imagePath).tryDel();
-                }
-              });
-        }
+            : await MultipartFile.fromFile(imagePath);
+        if (!active()) return null;
+        return await _requests.upload(image);
       }
-    } catch (e) {
-      SmartDialog.showToast(e.toString());
+      return null;
+    } catch (_) {
+      return Failure(tr('settings.error'));
+    } finally {
+      await temporary?.tryDel();
     }
   }
 }

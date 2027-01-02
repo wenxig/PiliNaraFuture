@@ -1,30 +1,32 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
-import 'package:pilinarafuture/models/common/stat_type.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_rank/pgc_rank_item_model.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 
 class PgcRankItem extends StatelessWidget {
   const PgcRankItem({super.key, required this.item});
 
   final PgcRankItemModel item;
 
-  void onLongPress() => showPgcCover(title: item.title, cover: item.cover);
-
   @override
   Widget build(BuildContext context) {
+    void onLongPress() =>
+        showPgcCover(context, title: item.title, cover: item.cover);
+
     final flight = VideoCardFlight(context, item.cover);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
         onTap: flight.tap(() {
           if (item.url != null) {
-            PiliScheme.routePushFromUrl(item.url!);
+            nav.links.routeUrl(item.url!);
           }
         }),
         onLongPress: onLongPress,

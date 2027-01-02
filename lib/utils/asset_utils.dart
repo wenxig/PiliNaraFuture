@@ -1,7 +1,7 @@
 import 'dart:async' show FutureOr;
 import 'dart:io' show Platform, Directory, File;
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as path;
 

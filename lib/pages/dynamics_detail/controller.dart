@@ -1,75 +1,83 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueChanged;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/in_flight.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/dynamics/application/feed_session.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
+import 'package:pilinarafuture/http/transport/request_slot.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
+import 'package:pilinarafuture/pages/reply/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class DynamicDetailController extends CommonDynController
-    with
-        ReloadMixin,
-        GetSingleTickerProviderStateMixin,
-        ReplyLocateMixin,
-        MainReplyLocateMixin,
-        DynReplyLocateMixin {
+    with ReloadMixin, MainReplyLocateMixin, DynReplyLocateMixin {
   static const String _kWebLinkPlaceholder = '网页链接';
-  DynamicDetailController({super.count});
+  DynamicDetailController({
+    required this.dynItem,
+    this._onUpdate,
+    super.count,
+    super.startAt,
+  });
 
   @override
-  late int oid;
+  int oid = 0;
   @override
-  late int replyType;
-  late DynamicItemModel dynItem;
-  final RxInt detailVersion = 0.obs;
-  ValueChanged<DynamicItemModel>? _onUpdate;
+  int replyType = 0;
+  DynamicItemModel dynItem;
+  final _details = RequestSlot();
+  final _visibility = InFlight<(int, String), LoadingState<void>>();
+  Timer? _edited;
+  Timer? _replyReload;
+  bool get hasSubject => oid > 0 && replyType > 0;
+  final Signal<int> detailVersion = signal(0);
+  final ValueChanged<DynamicItemModel>? _onUpdate;
 
   @override
   MentionItem? get mentionItem => dynItem.modules.moduleAuthor?.mentionItem;
 
   @override
-  dynamic get sourceId => replyType == 1 ? IdUtils.av2bv(oid) : oid;
+  String get sourceId => replyType == 1 ? IdUtils.av2bv(oid) : oid.toString();
 
   @override
-  void onInit() {
-    super.onInit();
-    dynItem = args['item'];
-    _onUpdate = args['onUpdate'];
-    final commentType = dynItem.basic?.commentType;
-    final commentIdStr = dynItem.basic?.commentIdStr;
-    if (commentType != null &&
-        commentType != 0 &&
-        commentIdStr != null &&
-        commentIdStr.isNotEmpty) {
-      _init(commentIdStr, commentType);
-      _tryFetchFullDynamicDetail();
+  void initialize() {
+    super.initialize();
+    final subject = dynItem.basic?.replyInfo;
+    if (subject != null) {
+      _init(subject.oid, subject.replyType);
+      if (_shouldFetchFullDetail()) _readDetails();
     } else {
-      DynamicsHttp.dynamicDetail(id: dynItem.idStr).then((res) {
-        if (res case Success(:final response)) {
-          _replaceDynItem(response);
-          _init(response.basic!.commentIdStr!, response.basic!.commentType!);
-        } else {
-          res.toast();
-        }
-      });
+      _readDetails();
     }
   }
 
-  void _init(String commentIdStr, int commentType) {
-    oid = int.parse(commentIdStr);
+  void _init(int id, int commentType) {
+    if (oid == id && replyType == commentType) return;
+    final changed = hasSubject;
+    oid = id;
     replyType = commentType;
-    queryData();
+    if (changed) {
+      onRefresh();
+    } else {
+      queryData();
+    }
   }
+
+  @override
+  Future<void> queryData([bool isRefresh = true]) =>
+      hasSubject ? super.queryData(isRefresh) : _readDetails();
 
   void _replaceDynItem(DynamicItemModel item) {
     dynItem = item;
@@ -102,62 +110,115 @@ class DynamicDetailController extends CommonDynController
     return false;
   }
 
-  void _tryFetchFullDynamicDetail() {
-    if (!_shouldFetchFullDetail()) {
+  Future<void> _readDetails() => _details.run((attempt) async {
+    final before = dynItem;
+    final id = postId(before.idStr);
+    if (id == null) {
+      if (!hasSubject) loadingState.value = malformedResponse();
       return;
     }
-    DynamicsHttp.dynamicDetail(id: dynItem.idStr).then((res) {
-      if (isClosed) {
-        return;
+    final owner = activeAccounts.captureMain();
+    final stats = before.modules.moduleStat;
+    final liked = stats?.like?.status;
+    final forwards = stats?.forward?.count;
+    final visibility = before.modules.moduleAuthor?.badgeText;
+    final result = await DynamicsHttp.dynamicDetail(id: id);
+    if (!attempt.current || !owner.current || !identical(dynItem, before)) {
+      return;
+    }
+    if (result case Success(:final response)
+        when postId(response.idStr) == id) {
+      final fresh = response.modules.moduleStat;
+      if (fresh != null && stats != null) {
+        if (liked != stats.like?.status) fresh.like = stats.like;
+        if (forwards != stats.forward?.count) fresh.forward = stats.forward;
       }
-      if (res case Success(:final response)) {
-        _replaceDynItem(response);
-        final nextCommentType = response.basic?.commentType;
-        final nextCommentIdStr = response.basic?.commentIdStr;
-        if (nextCommentType != null &&
-            nextCommentType != 0 &&
-            nextCommentIdStr != null &&
-            nextCommentIdStr.isNotEmpty) {
-          final nextOid = int.tryParse(nextCommentIdStr);
-          if (nextOid != null &&
-              (nextOid != oid || nextCommentType != replyType)) {
-            _init(nextCommentIdStr, nextCommentType);
-          }
-        }
+      if (visibility != before.modules.moduleAuthor?.badgeText) {
+        response.modules.moduleAuthor?.badgeText =
+            before.modules.moduleAuthor?.badgeText;
       }
+      final target = response.basic?.replyInfo;
+      if (target != null) {
+        _init(target.oid, target.replyType);
+      } else if (!hasSubject) {
+        loadingState.value = malformedResponse();
+      }
+      _replaceDynItem(response);
+    } else if (!hasSubject) {
+      loadingState.value = result is Failure ? result : malformedResponse();
+    }
+  });
+
+  void refreshAfterEdit(DynamicItemModel source, MainSession owner) {
+    if (disposed || !owner.current || !identical(dynItem, source)) return;
+    _details.invalidate();
+    _edited?.cancel();
+    _edited = Timer(const Duration(milliseconds: 500), () {
+      if (owner.current && identical(dynItem, source)) _readDetails();
     });
   }
 
-  Future<LoadingState> onSetPubSetting(bool isPrivate, Object dynId) async {
-    final res = await DynamicsHttp.dynPrivatePubSetting(
-      dynId: dynId,
-      action: isPrivate ? 'public_pub' : 'private_pub',
-    );
-    if (res.isSuccess) {
-      dynItem.modules.moduleAuthor?.badgeText = isPrivate ? null : '仅自己可见';
-      detailVersion.value++;
-      SmartDialog.showToast(
-        tr('pages.dynamics_detail.controller.showtoast_c48405ac'),
-      );
-    } else {
-      res.toast();
+  Future<LoadingState<void>> onSetPubSetting(bool isPrivate, Object dynId) {
+    const stale = Failure(null, kind: FailureKind.cancelled);
+    final id = postId(dynId);
+    if (disposed || id == null || id != postId(dynItem.idStr)) {
+      return Future.value(stale);
     }
-    return res;
+    final owner = activeAccounts.captureMain();
+    return _visibility.run((activeAccounts.mainRevision.value, id), () async {
+      final res = await DynamicsHttp.dynPrivatePubSetting(
+        dynId: dynId,
+        action: isPrivate ? 'public_pub' : 'private_pub',
+      );
+      if (disposed || !owner.current || id != postId(dynItem.idStr)) {
+        return stale;
+      }
+      if (res.isSuccess) {
+        dynItem.modules.moduleAuthor?.badgeText = isPrivate
+            ? null
+            : tr('pages.dynamics.widgets.author_panel.text_33c7823a');
+        detailVersion.value++;
+        _onUpdate?.call(dynItem);
+        SmartDialog.showToast(
+          tr('pages.dynamics_detail.controller.showtoast_c48405ac'),
+        );
+      } else {
+        res.toast();
+      }
+      return res;
+    });
   }
 
   Future<void> onSetReplySubject(int action) async {
+    if (disposed || !hasSubject) return;
+    final owner = activeAccounts.captureMain();
+    final target = (oid, replyType);
+    bool active() => !disposed && owner.current && target == (oid, replyType);
     final res = await ReplyHttp.replySubjectModify(
       oid: oid,
       type: replyType,
       action: action,
     );
-    if (res.isSuccess) {
-      Timer(const Duration(milliseconds: 500), () {
-        if (!isClosed) {
+    if (!active()) return;
+    if (res case Success(:final response)) {
+      if (response != null) SmartDialog.showToast(response);
+      _replyReload?.cancel();
+      _replyReload = Timer(const Duration(milliseconds: 500), () {
+        if (active()) {
           onReload();
         }
       });
+    } else {
+      res.toast();
     }
+  }
+
+  @override
+  void release() {
+    _edited?.cancel();
+    _replyReload?.cancel();
+    _details.close();
+    super.release();
   }
 
   @override

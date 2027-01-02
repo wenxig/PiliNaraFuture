@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pilinarafuture/services/ai_reply/text_input.dart';
+
+import 'package:pilinarafuture/features/replies/domain/text_input.dart';
 
 void main() {
   test(

@@ -1,10 +1,12 @@
-import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/desktop/window_bounds.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/rendering.dart' show Offset;
 import 'package:nativeapi/nativeapi.dart' as nativeapi;
 import 'package:screen_retriever/screen_retriever.dart';
+
+import 'package:pilinarafuture/settings/display.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/desktop/window_bounds.dart';
+import 'package:pilinarafuture/utils/device_utils.dart';
 
 const _displayManager = nativeapi.DisplayManager.instance;
 
@@ -25,13 +27,13 @@ nativeapi.Display? _currentDisplay() {
 /// 状态栏下面。尺寸接近整屏时改由合成器 maximize，按面板排除区排版。
 ({nativeapi.Rectangle bounds, nativeapi.Size minSize, bool shouldMaximize})
 calcWindowBounds() {
-  final savedSize = Pref.windowSize;
+  final savedSize = prefs.windowSize;
   final display = _currentDisplay();
   final area = display?.workArea.toRect();
   final windowSize = area == null
       ? savedSize
       : fitWindowSizeToWorkArea(savedSize, area);
-  final position = Pref.windowPosition;
+  final position = prefs.windowPosition;
   final offset = area == null
       ? Offset.zero
       : calcWindowOffset(

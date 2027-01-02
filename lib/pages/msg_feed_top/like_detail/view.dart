@@ -1,32 +1,34 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like_detail/card.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like_detail/item.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/like_detail/controller.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/msg-like-detail/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LikeDetailPage extends StatefulWidget {
-  const LikeDetailPage({super.key});
+  final LikeDetail input;
+
+  const LikeDetailPage({required this.input, super.key});
 
   @override
   State<LikeDetailPage> createState() => _LikeDetailPageState();
 }
 
-class _LikeDetailPageState extends State<LikeDetailPage> {
-  final LikeDetailController _controller = Get.put(
-    LikeDetailController(),
-    tag: Utils.generateRandomString(8),
+class _LikeDetailPageState extends State<LikeDetailPage> with ModelOwner {
+  late final LikeDetailController _controller = own(
+    LikeDetailController(widget.input),
   );
 
   @override
@@ -36,7 +38,7 @@ class _LikeDetailPageState extends State<LikeDetailPage> {
       appBar: AppBar(
         title: Text(tr('pages.msg_feed_top.like_detail.view.text_1a11d442')),
       ),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -45,8 +47,9 @@ class _LikeDetailPageState extends State<LikeDetailPage> {
               padding: EdgeInsets.only(
                 bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
               ),
-              sliver: Obx(
-                () => _buildBody(theme, _controller.loadingState.value),
+              sliver: LoadView.sliver(
+                source: _controller.loadingState,
+                builder: (_, state) => _buildBody(theme, state),
               ),
             ),
           ],
@@ -98,7 +101,7 @@ class _LikeDetailPageState extends State<LikeDetailPage> {
             ),
           ],
         );
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }
@@ -108,7 +111,7 @@ class _LikeDetailPageState extends State<LikeDetailPage> {
       child: ListTile(
         onTap: () {
           if (_controller.uri != null) {
-            PiliScheme.routePushFromUrl(_controller.uri!);
+            nav.links.routeUrl(_controller.uri!);
           }
         },
         title: Text('${card.business}: ${card.title}'),

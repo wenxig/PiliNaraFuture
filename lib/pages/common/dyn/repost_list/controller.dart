@@ -1,17 +1,16 @@
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show RepostListRsp, DynamicItem;
 import 'package:pilinarafuture/grpc/dyn.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
-class DynRepostController
-    extends CommonListController<RepostListRsp, DynamicItem> {
-  DynRepostController(this.id, {int count = -1}) : count = RxInt(count);
+class DynRepostController extends ListPageModel<RepostListRsp, DynamicItem> {
+  DynRepostController(this.id, {int count = -1}) : count = Signal<int>(count);
   final String id;
 
   String? _offset;
-  final RxInt count;
+  final Signal<int> count;
 
   @override
   List<DynamicItem>? getDataList(RepostListRsp response) {

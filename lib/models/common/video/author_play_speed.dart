@@ -9,7 +9,16 @@ class AuthorPlaySpeed {
   final String name;
   final double speed;
 
-  factory AuthorPlaySpeed.fromJson(Map json) {
+  @override
+  bool operator ==(Object other) =>
+      other is AuthorPlaySpeed &&
+      other.mid == mid &&
+      other.name == name &&
+      other.speed == speed;
+  @override
+  int get hashCode => Object.hash(mid, name, speed);
+
+  factory AuthorPlaySpeed.fromJson(Map<Object?, Object?> json) {
     final midRaw = json['mid'];
     final mid = midRaw is int ? midRaw : int.tryParse(midRaw?.toString() ?? '');
     if (mid == null) {
@@ -19,6 +28,9 @@ class AuthorPlaySpeed {
     final speed = speedRaw is num
         ? speedRaw.toDouble()
         : double.tryParse(speedRaw?.toString() ?? '') ?? 1.0;
+    if (!speed.isFinite || speed <= 0) {
+      throw const FormatException('invalid speed');
+    }
     final name = (json['name'] as String?)?.trim();
     return AuthorPlaySpeed(
       mid: mid,
@@ -28,10 +40,10 @@ class AuthorPlaySpeed {
   }
 
   Map<String, dynamic> toJson() => {
-        'mid': mid,
-        'name': name,
-        'speed': speed,
-      };
+    'mid': mid,
+    'name': name,
+    'speed': speed,
+  };
 
   AuthorPlaySpeed copyWith({String? name, double? speed}) {
     return AuthorPlaySpeed(

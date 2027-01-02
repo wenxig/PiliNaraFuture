@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/media_list_response.dart';
 
 class SpaceFavData {
@@ -10,10 +11,9 @@ class SpaceFavData {
   factory SpaceFavData.fromJson(Map<String, dynamic> json) => SpaceFavData(
     id: json['id'] as int?,
     name: json['name'] as String?,
-    mediaListResponse: json['mediaListResponse'] == null
-        ? null
-        : MediaListResponse.fromJson(
-            json['mediaListResponse'] as Map<String, dynamic>,
-          ),
+    mediaListResponse: json.object(
+      'mediaListResponse',
+      MediaListResponse.fromJson,
+    ),
   );
 }

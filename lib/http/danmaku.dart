@@ -1,9 +1,11 @@
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models_new/danmaku/post.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:dio/dio.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:pilinarafuture/models_new/danmaku/post.dart';
 
 abstract final class DanmakuHttp {
   static Future<LoadingState<void>> grade({
@@ -14,10 +16,10 @@ abstract final class DanmakuHttp {
     required int score,
   }) async {
     if (score < 2 || score > 10 || score.isOdd) {
-      return const Error('评分必须为 2 到 10 的偶数');
+      return const Failure('评分必须为 2 到 10 的偶数');
     }
 
-    final response = await Request().post(
+    final response = await biliHttp.post(
       Api.gradeDanmaku,
       data: {
         'aid': aid,
@@ -29,25 +31,15 @@ abstract final class DanmakuHttp {
         'polaris_platform': 5,
         'spmid': '333.788.0.0',
         'from_spmid': '333.788.0.0',
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
-        extra: {'account': Accounts.main},
+        extra: {'account': activeAccounts.main},
       ),
     );
 
-    if (response.data is Map && response.data['code'] == 0) {
-      return const Success(null);
-    }
-    return Error(
-      response.data is Map
-          ? response.data['message']?.toString() ?? '评分失败'
-          : '评分失败',
-      code: response.data is Map && response.data['code'] is int
-          ? response.data['code'] as int
-          : null,
-    );
+    return response.acknowledge(fallback: '评分失败');
   }
 
   static Future<LoadingState<DanmakuPost>> shootDanmaku({
@@ -87,34 +79,33 @@ abstract final class DanmakuHttp {
       'rnd': DateTime.now().microsecondsSinceEpoch,
       'colorful': ?colorful ? 60001 : null,
       'checkbox_type': ?checkboxType,
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
       // 'access_key': access_key,
     };
 
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.shootDanmaku,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
 
-    if (res.data['code'] == 0) {
-      return Success(DanmakuPost.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message'], code: res.data['code']);
-    }
+    return res.payload(DanmakuPost.fromJson);
   }
 
   static Future<Map<int, ({bool liked, int count})>> likeStats(
     int cid,
     Iterable<int> ids,
   ) async {
-    final response = await Request().get(
+    final response = await biliHttp.get(
       Api.danmakuLikeStats,
       queryParameters: {'oid': cid, 'ids': ids.join(',')},
-      options: Options(extra: {'account': Accounts.main}),
+      options: Options(extra: {'account': activeAccounts.main}),
     );
     final result = <int, ({bool liked, int count})>{};
-    if (response.data case {'code': 0, 'data': final Map data}) {
+    if (response.data case {
+      'code': 0,
+      'data': final Map<String, dynamic> data,
+    }) {
       for (final entry in data.entries) {
         final id = int.tryParse(entry.key.toString());
         if (id == null) continue;
@@ -144,18 +135,14 @@ abstract final class DanmakuHttp {
       'spmid': '333.788.0.0',
       'from_spmid': '333.788.0.0',
       'statistics': '{"appId":100,"platform":5,"abtest":"","version":""}',
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
     };
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.danmakuLike,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message'], code: res.data['code']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> danmakuReport({
@@ -177,19 +164,15 @@ abstract final class DanmakuHttp {
       'spmid': '333.788.0.0',
       'from_spmid': '333.788.0.0',
       'statistics': '{"appId":100,"platform":5,"abtest":"","version":""}',
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
     };
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.danmakuReport,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
 
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
 
     /// res.data['data']['block']
     /// {
@@ -211,17 +194,13 @@ abstract final class DanmakuHttp {
       'dmid': id,
       'cid': cid,
       'type': 1,
-      'csrf': Accounts.main.csrf,
+      'csrf': activeAccounts.main.csrf,
     };
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.danmakuRecall,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['message']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['message'] as String?);
   }
 }

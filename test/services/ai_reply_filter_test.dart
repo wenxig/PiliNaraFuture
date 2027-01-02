@@ -5,30 +5,45 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart'
     show DefaultCacheManager;
-import 'package:pilinarafuture/utils/cache_manager.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:crypto/crypto.dart';
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
-import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
-import 'package:pilinarafuture/services/ai_reply/feedback.dart';
-import 'package:pilinarafuture/services/ai_reply/filter.dart';
-import 'package:pilinarafuture/services/ai_reply/worker.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/features/replies/application/filter.dart';
+import 'package:pilinarafuture/features/replies/application/review.dart';
+import 'package:pilinarafuture/features/replies/data/feedback.dart';
+import 'package:pilinarafuture/features/replies/data/model_store.dart';
+import 'package:pilinarafuture/features/replies/data/worker.dart';
+import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
+import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
+import 'package:pilinarafuture/features/replies/presentation/ai_reply_filter.dart';
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
+    as pb;
 import 'package:pilinarafuture/models_new/reply/reply.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/cache_manager.dart';
+import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+
+import '../support/review_models.dart';
 
 void main() {
   late Directory directory;
+  late Map<ReviewStage, InstalledModel> weights;
   setUpAll(() async {
     directory = await Directory.systemTemp.createTemp('ai-reply-test');
     appSupportDirPath = directory.path;
+    weights = await installReviewFixtures(directory);
     Hive.init(directory.path);
-    GStorage.setting = await Hive.openBox('setting');
-    GStorage.localCache = await Hive.openBox('localCache');
+    localBoxes.setting = await Hive.openBox('setting');
+    localBoxes.localCache = await Hive.openBox('localCache');
     await ReplyFeedback.records;
   });
   tearDownAll(() async {
+    await ReplyFilter.shutdown();
     await Hive.close();
     await directory.delete(recursive: true);
   });
@@ -42,6 +57,65 @@ void main() {
     '具体来说，这个问题没有标准答案。关键是找到适合自己的方式。',
     [],
   );
+  test(
+    'goods links are filtered before pinned owner retention only when enabled',
+    () async {
+      const short = 'https://b23.tv/example';
+      const target = 'https://gaoneng.bilibili.com/tetris/page';
+      ReplySample grpc(pb.Url url) => ReplySample.grpc(
+        pb.ReplyInfo(
+          mid: Int64(42),
+          ctime: Int64(1744675200),
+          replyControl: pb.ReplyControl(isUpTop: true),
+          content: pb.Content(message: short, urls: [MapEntry(short, url)]),
+        ),
+        upMid: 42,
+      );
+      ReplySample http(Map<String, dynamic> url) => ReplySample.http(
+        ReplyItemModel.fromJson({
+          'mid': 42,
+          'content': {
+            'message': short,
+            'jump_url': {short: url},
+          },
+        }),
+        upMid: 42,
+        pinned: true,
+      );
+      final ads = [
+        grpc(pb.Url(extra: pb.Url_Extra(goodsItemId: Int64(123)))),
+        grpc(
+          pb.Url(
+            appUrlSchema:
+                'bilibili://browser?url=${Uri.encodeComponent(target)}',
+          ),
+        ),
+        grpc(pb.Url(extra: pb.Url_Extra(goodsClickReport: 'report'))),
+        http({'pc_url': target}),
+        http({
+          'extra': {'goods_cm_control': '1'},
+        }),
+      ];
+      final ordinary = [
+        grpc(pb.Url(appUrlSchema: 'bilibili://video/123')),
+        http({
+          'extra': {'is_word_search': true},
+        }),
+      ];
+      addTearDown(
+        () => localBoxes.setting.delete(SettingBoxKey.antiGoodsReply),
+      );
+      for (final enabled in [true, false]) {
+        await localBoxes.setting.put(SettingBoxKey.antiGoodsReply, enabled);
+        final filter = ReplyFilter();
+        addTearDown(filter.dispose);
+        final rows = [...ads, ...ordinary];
+        filter.prune(rows, (r) => r);
+        expect(rows, [if (!enabled) ...ads, ...ordinary]);
+      }
+    },
+  );
+
   test(
     'runs the model review and preserves its captured configuration and log',
     () async {
@@ -92,15 +166,15 @@ void main() {
   );
 
   test('defaults on but preserves an explicit AI filter opt-out', () async {
-    await GStorage.setting.delete('aiReplyFilter');
+    await localBoxes.setting.delete('aiReplyFilter');
     final defaults = ReplyFilter();
     addTearDown(defaults.dispose);
     expect(defaults.config['enabled'], true);
     expect(defaults.config['preset'], '发送者先行');
     expect(defaults.config['baselineDate'], '2026-09-01');
-    expect(GStorage.setting.containsKey('aiReplyFilter'), false);
+    expect(localBoxes.setting.containsKey('aiReplyFilter'), false);
 
-    await GStorage.setting.put('aiReplyFilter', {
+    await localBoxes.setting.put('aiReplyFilter', {
       'enabled': false,
       'baselineDate': '2026-07-01',
     });
@@ -108,44 +182,54 @@ void main() {
     addTearDown(optedOut.dispose);
     expect(optedOut.config['enabled'], false);
     expect(optedOut.config['baselineDate'], '2026-07-01');
-    await GStorage.setting.delete('aiReplyFilter');
+    await localBoxes.setting.delete('aiReplyFilter');
   });
 
-  test('baseline uses local midnight before every blocking rule', () async {
-    await GStorage.setting.put('aiReplyFilter', {
-      'enabled': true,
-      'baselineDate': '2026-02-31',
-    });
-    await GStorage.setting.put(SettingBoxKey.banWordForReply, 'keyword');
-    final filter = ReplyFilter();
-    addTearDown(filter.dispose);
-    expect(filter.config['baselineEnabled'], true);
-    expect(filter.config['baselineDate'], '2026-09-01');
-    final boundary = DateTime(2026, 9).millisecondsSinceEpoch ~/ 1000;
-    ReplySample at(int? seconds) =>
-        ReplySample('1', '2', '3', '', '', 'keyword', [], ctime: seconds);
-    final before = at(boundary - 1);
-    final exact = at(boundary);
-    final rows = [before, exact, at(null), at(0)];
-    await filter.prune(rows, (r) => r);
-    expect(rows, [before]);
-    expect(
-      (await filter.evaluate(before))['confidence'],
-      isA<double>(),
-    );
-    expect((await filter.evaluate(exact))['filtered'], true);
-    await filter.update({'baselineDate': '2026-09-02'});
-    expect((await filter.evaluate(exact))['filtered'], false);
-    await filter.update({'baselineEnabled': false});
-    expect((await filter.evaluate(before))['filtered'], true);
-    await GStorage.setting.delete(SettingBoxKey.banWordForReply);
-  });
+  test(
+    'baseline skips only automatic AI checks before local midnight',
+    () async {
+      await localBoxes.setting.put('aiReplyFilter', {
+        'enabled': true,
+        'baselineDate': '2026-02-31',
+      });
+      await localBoxes.setting.put(SettingBoxKey.banWordForReply, 'keyword');
+      final filter = ReplyFilter();
+      addTearDown(filter.dispose);
+      expect(filter.config['baselineEnabled'], true);
+      expect(filter.config['baselineDate'], '2026-09-01');
+      final boundary = DateTime(2026, 9).millisecondsSinceEpoch ~/ 1000;
+      ReplySample at(int? seconds) =>
+          ReplySample('1', '2', '3', '', '', 'keyword', [], ctime: seconds);
+      final before = at(boundary - 1);
+      final exact = at(boundary);
+      final rows = [before, exact, at(null), at(0)];
+      filter.prune(rows, (r) => r);
+      expect(rows, isEmpty);
+      expect((await filter.evaluate(before))['reason'], '命中评论关键词');
+      expect((await filter.evaluate(exact))['filtered'], true);
+      ReplySample normal(int time) =>
+          ReplySample('4', '2', '3', '', '', sample.text, [], ctime: time);
+      final old = normal(boundary - 1);
+      final result = await filter.evaluate(old);
+      expect(result['reason'], '早于时间基线');
+      expect(result['filtered'], false);
+      expect(result['confidence'], isNull);
+      expect(result['decisions']['text']['skipped'], '早于时间基线');
+      expect((await filter.evaluate(normal(boundary)))['origin'], 'ai');
+      await filter.update({'baselineDate': '2026-09-02'});
+      expect((await filter.evaluate(normal(boundary)))['reason'], '早于时间基线');
+      expect((await filter.evaluate(exact))['filtered'], true);
+      await filter.update({'baselineEnabled': false});
+      expect((await filter.evaluate(old))['origin'], 'ai');
+      await localBoxes.setting.delete(SettingBoxKey.banWordForReply);
+    },
+  );
 
   test(
     'external retention skips model stages and respects higher priority blocks',
     () async {
-      await GStorage.setting.put('aiReplyFilter', {'enabled': true});
-      await GStorage.setting.putAll({
+      await localBoxes.setting.put('aiReplyFilter', {'enabled': true});
+      await localBoxes.setting.putAll({
         SettingBoxKey.keepUpLikeReply: true,
         SettingBoxKey.keepUpReplyReply: true,
       });
@@ -170,21 +254,96 @@ void main() {
         expect(decision['filtered'], false);
         expect(decision['decisions']['text']['skipped'], reason);
       }
-      await GStorage.localCache.put(LocalCacheKey.whitelistMids, {789: '保留'});
+      await localBoxes.localCache.put(LocalCacheKey.whitelistMids, {789: '保留'});
       expect((await filter.evaluate(sample))['reason'], '评论白名单');
       await filter.update({'followRetention': false});
       expect(
         (await filter.evaluate(sample))['decisions']['text']['likeDeepSeek'],
         true,
       );
-      await GStorage.localCache.put(LocalCacheKey.replyBlockedMids, {
+      await localBoxes.localCache.put(LocalCacheKey.replyBlockedMids, {
         789: '屏蔽',
       });
       expect((await filter.evaluate(sample))['reason'], '评论屏蔽用户');
-      await GStorage.localCache.deleteAll([
+      await localBoxes.localCache.deleteAll([
         LocalCacheKey.whitelistMids,
         LocalCacheKey.replyBlockedMids,
       ]);
+    },
+  );
+
+  test(
+    'restoring and clearing saved AI settings invalidates existing reviews',
+    () async {
+      final filter = ReplyFilter();
+      addTearDown(filter.dispose);
+      await filter.update({'enabled': false, 'logging': false});
+      bool visible() => true;
+      final original = filter.watch(sample, visible);
+      await original.decision;
+      await localBoxes.setting.put('aiReplyFilter', {
+        'enabled': false,
+        'customRules': [1, 'image', 'text'],
+      });
+      expect(filter.config['logging'], isTrue);
+      final replacement = filter.watch(sample, visible);
+      expect(replacement, isNot(same(original)));
+      await replacement.decision;
+      filter
+        ..release(original, visible)
+        ..release(replacement, visible);
+      await localBoxes.setting.delete('aiReplyFilter');
+      expect(filter.config, ReplyFilter.defaults);
+    },
+  );
+  test(
+    'review reuse accounts for all sample fields and the description',
+    () async {
+      final filter = ReplyFilter();
+      addTearDown(filter.dispose);
+      await filter.update({'enabled': false});
+      bool visible() => true;
+      ReplySample row([String? diff]) => ReplySample(
+        diff == 'rpid' ? '11' : '1',
+        diff == 'oid' ? '22' : '2',
+        diff == 'mid' ? '33' : '3',
+        diff == 'username' ? 'another' : 'name',
+        diff == 'avatar' ? 'another' : 'face',
+        diff == 'text' ? 'edited' : 'body',
+        [if (diff == 'pictures') 'img'],
+        ctime: diff == 'ctime' ? 10 : 20,
+        level: diff == 'level' ? 3 : 4,
+        replyType: diff == 'replyType' ? 2 : 1,
+        rootId: diff == 'rootId' ? '10' : null,
+        owner: diff == 'owner',
+        pinned: diff == 'pinned',
+        upLiked: diff == 'upLiked',
+        upReplied: diff == 'upReplied',
+        goods: diff == 'goods',
+        nested: diff == 'nested',
+        hasEmotes: diff == 'hasEmotes',
+        mentions: diff == 'mentions' ? {'a'} : {'a', 'b'},
+      );
+      final sample = row();
+      appPerformance.start();
+      addTearDown(appPerformance.clear);
+      final initial = filter.watch(sample, visible, intro: 'abc');
+      expect(filter.watch(row(), visible, intro: 'abc'), same(initial));
+      await initial.decision;
+      expect(filter.watch(row(), visible, intro: 'abc'), same(initial));
+      await appPerformance.stop();
+      final stats = appPerformance.report!.caches[CacheKind.replyReview]!;
+      expect((stats.hits, stats.shared, stats.misses), (1, 1, 1));
+      final changed = [
+        filter.watch(row(), visible),
+        for (final field in sample.toJson().keys)
+          filter.watch(row(field), visible, intro: 'abc'),
+      ];
+      expect({initial, ...changed}, hasLength(changed.length + 1));
+      for (final review in [initial, ...changed]) {
+        await review.decision;
+        filter.release(review, visible);
+      }
     },
   );
 
@@ -207,18 +366,36 @@ void main() {
     filter.release(second, visible);
   });
 
+  test('reset between worker requests preserves both replies and close drains once', () async {
+    final worker = ReplyInferenceWorker();
+    final first = worker.predict(models: weights, username: '鲸鱼');
+    final reset = worker.reset();
+    final second = worker.predict(models: weights, text: sample.text);
+    final close = worker.close();
+    expect(worker.close(), same(close));
+    await expectLater(
+      worker.predict(models: weights, text: 'after'),
+      throwsStateError,
+    );
+    expect((await first)['username']?['label'], 'control');
+    await reset;
+    expect((await second)['text']?['score'], isA<num>());
+    await close;
+  });
+
   test('concurrent worker requests keep their responses separate', () async {
     final worker = ReplyInferenceWorker();
+    addTearDown(worker.close);
     final results = await Future.wait([
-      worker.predict(text: '你好'),
-      worker.predict(username: '鲸鱼'),
-      worker.predict(text: sample.text),
+      worker.predict(models: weights, text: '你好'),
+      worker.predict(models: weights, username: '鲸鱼'),
+      worker.predict(models: weights, text: sample.text),
     ]);
     expect(results[0]['text']?['score'], isA<num>());
     expect(results[1]['username']?['label'], 'control');
     expect(
       results[2]['text']?['threshold'],
-      lessThan(results[0]['text']!['threshold']),
+      lessThan(results[0]['text']!['threshold'] as num),
     );
   });
 
@@ -234,17 +411,16 @@ void main() {
         final result = await filter.evaluate(
           ReplySample(text, '2', '3', '', '', text, []),
         );
-        final Json decision = result['decisions']['text'];
+        final decision = result['decisions']['text'] as Json;
+        final score = decision['score'] as double;
+        final threshold = decision['threshold'] as double;
         expect(
           result['confidence'],
-          ReplyFilter.textConfidence(
-            decision['score'],
-            decision['threshold'],
-          ),
+          textConfidence(score, threshold),
         );
         expect(
           decision['likeDeepSeek'],
-          decision['score'] >= decision['threshold'],
+          score >= threshold,
         );
         return decision;
       }
@@ -253,7 +429,7 @@ void main() {
       final longDecision = await predict('$short好');
       expect(
         shortDecision['threshold'],
-        greaterThan(longDecision['threshold']),
+        greaterThan(longDecision['threshold'] as num),
       );
       expect(
         (await predict('首先，我建议你试试！'))['threshold'],
@@ -266,8 +442,8 @@ void main() {
     expect(ReplyFilter.defaults['textLowThreshold'], 50);
     expect(ReplyFilter.defaults['textHighThreshold'], 75);
     expect(ReplyFilter.defaults['imageThreshold'], 50);
-    expect(ReplyFilter.textConfidence(-0.65, -0.65), 50);
-    expect(ReplyFilter.textConfidence(0.35, -0.65), closeTo(73.1, 0.2));
+    expect(textConfidence(-0.65, -0.65), 50);
+    expect(textConfidence(0.35, -0.65), closeTo(73.1, 0.2));
   });
 
   test('retention keeps a comment with its real text confidence', () async {
@@ -282,7 +458,7 @@ void main() {
     });
     final ordinary = await filter.evaluate(sample);
     expect(ordinary['filtered'], true);
-    await GStorage.localCache.put(LocalCacheKey.whitelistMids, {789: '保留'});
+    await localBoxes.localCache.put(LocalCacheKey.whitelistMids, {789: '保留'});
     final retained = await filter.evaluate(sample);
     expect(retained['retained'], true);
     expect(retained['reason'], '评论白名单');
@@ -295,7 +471,7 @@ void main() {
     expect((await filter.evaluate(sample))['filtered'], true);
     await filter.update({'enabled': false});
     expect((await filter.evaluate(sample))['confidence'], isNull);
-    await GStorage.localCache.delete(LocalCacheKey.whitelistMids);
+    await localBoxes.localCache.delete(LocalCacheKey.whitelistMids);
   });
 
   testWidgets('marking a comment shows a saved state and stores the comment', (
@@ -310,9 +486,13 @@ void main() {
       '',
       [],
     );
-    await tester.runAsync(
-      () => ReplyFilter.instance.update({'enabled': true}),
-    );
+    await tester.runAsync(() async {
+      final filter = ReplyFilter.instance;
+      await filter.update({'enabled': true});
+      // File verification and the worker's request chain use the real event
+      // loop, independent of Flutter's simulated frame clock.
+      await filter.models.open();
+    });
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -347,7 +527,9 @@ void main() {
       await filter.update({'enabled': true, 'preset': '纯正文'});
       // Seed the cached decision so formatting can be checked independently
       // of the inference model's score for this sample.
-      final decision = await filter.evaluate(sample);
+      final decision = await filter
+          .evaluate(sample)
+          .timeout(const Duration(seconds: 15));
       decision['filtered'] = false;
       decision['confidence'] = 12.345;
     });
@@ -366,12 +548,15 @@ void main() {
 
     await tester.runAsync(() => filter.update({'enabled': false}));
     await tester.pumpAndSettle();
-    expect(find.byType(IconButton), findsNothing);
+    expect(find.byTooltip('标记为 AI 评论'), findsNothing);
+    expect(find.byTooltip('已标记为 AI 评论'), findsNothing);
     expect(find.text('12.3%'), findsNothing);
 
     await tester.runAsync(() async {
       await filter.update({'enabled': true});
-      final decision = await filter.evaluate(sample);
+      final decision = await filter
+          .evaluate(sample)
+          .timeout(const Duration(seconds: 15));
       decision['filtered'] = false;
       decision['confidence'] = null;
     });
@@ -381,7 +566,9 @@ void main() {
 
     await tester.runAsync(() async {
       await filter.update({'textHighThreshold': 99});
-      final decision = await filter.evaluate(sample);
+      final decision = await filter
+          .evaluate(sample)
+          .timeout(const Duration(seconds: 15));
       decision['filtered'] = false;
       decision['retained'] = true;
       decision['confidence'] = 98.765;
@@ -448,7 +635,7 @@ void main() {
   testWidgets(
     'aggressive preset shows text while avatar is pending and updates the open menu',
     (tester) async {
-      final filter = ReplyFilter.instance;
+      late ReplyFilter filter;
       late _DelayedCache cache;
       const row = ReplySample(
         'delay',
@@ -461,11 +648,32 @@ void main() {
       );
       late Future<Json> verdict;
       await tester.runAsync(() async {
+        await ReplyFilter.shutdown();
+        // Exercise real on-disk discovery. The failing avatar fetch never
+        // reaches inference, so this test doesn't need the large encoder.
+        final store = ModelStore(
+          Directory.fromUri(directory.uri.resolve('anti-deepseek/')),
+        );
+        final bytes = [1, 2, 3];
+        final digest = sha256.convert(bytes).toString();
+        final package = ModelPackage.fromRelease({
+          'tag_name': 'v1.3.0',
+          'assets': [
+            for (final asset in [ModelAsset.encoder, ModelAsset.imageHead])
+              ModelBlob(asset, bytes.length, digest).toJson(),
+          ],
+        })[ReviewStage.image]!;
+        await store.write(
+          .image,
+          package.graph,
+          (file) => file.writeAsBytes(bytes),
+        );
+        await store.activate(package);
+        filter = ReplyFilter.instance;
         cache = _DelayedCache();
         CacheManager.manager = cache;
         await filter.update({'enabled': true});
         await filter.selectPreset('激进');
-        filter.model.installed.value = true;
         verdict = filter.evaluate(row);
         await cache.started.future.timeout(const Duration(seconds: 10));
       });
@@ -494,15 +702,72 @@ void main() {
       expect(find.text('检测失败'), findsOneWidget);
       expect(find.text('21.8%'), findsNWidgets(2));
       await tester.pumpWidget(const SizedBox());
-      filter.model.installed.value = false;
+      await tester.runAsync(() async {
+        cache.nextRequest();
+        final before = filter.logs.value.length;
+        final pending = filter.evaluate(
+          const ReplySample(
+            'pending',
+            '123',
+            '1',
+            '鲸鱼',
+            'https://example.org/b.jpg',
+            '这个问题没有标准答案。',
+            [],
+          ),
+        );
+        await cache.started.future.timeout(const Duration(seconds: 10));
+        await filter.models.remove(.image);
+        cache.release.complete();
+        expect((await pending)['cancelled'], isTrue);
+        expect(filter.logs.value, hasLength(before));
+        expect(cache.calls, 1);
+      });
     },
   );
 
-  final encoder = Platform.environment['ANTI_DEEPSEEK_TEST_ENCODER'];
-  if (encoder != null) {
+  test(
+    'removal invalidates cached verdicts, not ordinary keyword rules',
+    () async {
+      await ReplyFilter.shutdown();
+      final filter = ReplyFilter.instance;
+      await filter.update({
+        'enabled': true,
+        'preset': '纯正文',
+        'textHighThreshold': 55,
+      });
+      await filter.models.open();
+      expect(filter.textEnabled, isTrue);
+      final first = await filter.evaluate(sample);
+      expect(first['origin'], 'ai');
+      expect(first['filtered'], isTrue);
+      expect(filter.logs.value, hasLength(1));
+      try {
+        await filter.models.remove(.text);
+        expect(filter.textEnabled, isFalse);
+        final next = await filter.evaluate(sample);
+        expect(next.containsKey('origin'), isFalse);
+        expect(next['filtered'], isFalse);
+        expect(next['decisions']['text']['skipped'], ReviewStage.text.missing);
+        await localBoxes.setting.put(SettingBoxKey.banWordForReply, '标准答案');
+        final rows = [sample];
+        filter.prune(rows, (row) => row);
+        expect(rows, isEmpty);
+        expect(filter.logs.value, hasLength(1));
+      } finally {
+        await localBoxes.setting.delete(SettingBoxKey.banWordForReply);
+        await ReplyFilter.shutdown();
+        weights = await installReviewFixtures(directory);
+      }
+    },
+  );
+
+  if (Platform.environment['PILI_MODEL_TEST_AVATAR'] == '1') {
     test('release avatar model returns probability', () async {
-      final result = await ReplyInferenceWorker().predict(
-        encoder: encoder,
+      final worker = ReplyInferenceWorker();
+      addTearDown(worker.close);
+      final result = await worker.predict(
+        models: {ReviewStage.image: await releaseFixture(.image)},
         avatar: File('assets/images/logo/logo_2.png').absolute.path,
       );
       expect(result['image']?['present'], inInclusiveRange(0, 1));
@@ -511,9 +776,15 @@ void main() {
 }
 
 class _DelayedCache implements DefaultCacheManager {
-  final started = Completer<void>();
-  final release = Completer<void>();
+  var started = Completer<void>();
+  var release = Completer<void>();
   int calls = 0;
+
+  void nextRequest() {
+    started = Completer<void>();
+    release = Completer<void>();
+    calls = 0;
+  }
 
   @override
   Future<File> getSingleFile(

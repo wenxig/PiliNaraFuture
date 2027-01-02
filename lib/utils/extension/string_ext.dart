@@ -36,3 +36,8 @@ extension StringExt on String {
     return substring(start, end);
   }
 }
+
+final _numericLabel = RegExp(r'^[\d\.]+$');
+bool isNumericLabel(String str) {
+  return _numericLabel.hasMatch(str);
+}

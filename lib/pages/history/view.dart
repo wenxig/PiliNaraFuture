@@ -1,153 +1,221 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/history/data/source.dart';
+import 'package:pilinarafuture/features/history/presentation/rows.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
-import 'package:pilinarafuture/pages/history/base_controller.dart';
+import 'package:pilinarafuture/models_new/history/tab.dart';
 import 'package:pilinarafuture/pages/history/controller.dart';
 import 'package:pilinarafuture/pages/history/widgets/item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/page_tabs.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class HistoryPage extends StatefulWidget {
-  const HistoryPage({super.key, this.type});
-
-  final String? type;
+  const HistoryPage({super.key});
 
   @override
   State<HistoryPage> createState() => _HistoryPageState();
 }
 
 class _HistoryPageState extends State<HistoryPage>
-    with AutomaticKeepAliveClientMixin, GridMixin {
-  late final HistoryController _historyController;
+    with
+        SingleTickerProviderStateMixin,
+        ModelOwner,
+        PageTabs<HistoryPage, HistoryController>,
+        GridMixin {
+  late final _source = activeHistory;
+  List<HistoryTab> _tabs = const [];
+  bool _confirming = false;
 
   @override
   void initState() {
     super.initState();
-    _historyController = Get.put(
-      HistoryController(widget.type),
-      tag: widget.type ?? 'all',
-    );
+    _source.session.synchronize().then((result) {
+      if (mounted && result is Failure) result.toast();
+    });
   }
 
-  HistoryController currCtr([int? index]) {
+  void _installTabs(List<HistoryTab> values) {
+    if (!mounted || _tabs.isNotEmpty) return;
+    final seen = {'all'};
+    final unique = values
+        .where((tab) {
+          final type = tab.type;
+          return type != null && type.isNotEmpty && seen.add(type);
+        })
+        .toList(growable: false);
+    if (unique.isEmpty) return;
+    configureTabs(vsync: this, length: unique.length + 1);
+    setState(() => _tabs = unique);
+  }
+
+  @override
+  HistoryController createPage(int index) => HistoryController(
+    _source,
+    index == 0 ? 'all' : _tabs[index - 1].type!,
+    () => confirmHistoryDeletion(context),
+    onTabs: index == 0 ? _installTabs : null,
+  );
+
+  @override
+  void leavePage(HistoryController model) {
+    if (model.enableMultiSelect.peek()) model.handleSelect();
+  }
+
+  Future<void> _confirmChange({bool clear = false}) async {
+    if (_confirming) return;
+    _confirming = true;
+    final session = _source.session;
+    final pause = !session.paused.peek();
     try {
-      index ??= _historyController.tabController!.index;
-      if (index != 0) {
-        return Get.find<HistoryController>(
-          tag: _historyController.tabs[index - 1].type,
+      final confirmed = await showConfirmDialog(
+        context: context,
+        title: Text(tr('pages.history.base_controller.text_f56c6c82')),
+        content: Text(
+          clear
+              ? tr('pages.history.base_controller.text_b794d2c1')
+              : pause
+              ? tr('pages.history.base_controller.text_2904c4b1')
+              : tr('pages.history.base_controller.text_b1383248'),
+        ),
+        confirmLabel: clear
+            ? tr('pages.history.base_controller.text_3c7a4fb3')
+            : pause
+            ? tr('pages.history.base_controller.text_18bdaa1f')
+            : tr('pages.history.base_controller.text_51e44d56'),
+      );
+      if (!confirmed || !mounted) return;
+      SmartDialog.showLoading<void>(
+        msg: tr('pages.history.base_controller.msg_7af78bc8'),
+      );
+      final result = await (clear ? session.clear() : session.setPaused(pause))
+          .whenComplete(SmartDialog.dismiss<void>);
+      if (!mounted) return;
+      if (result.isSuccess) {
+        SmartDialog.showToast(
+          clear
+              ? tr('pages.history.base_controller.showtoast_2167d316')
+              : pause
+              ? tr('pages.history.base_controller.showtoast_a97d275c')
+              : tr('pages.history.base_controller.showtoast_c49c11ce'),
         );
+      } else {
+        result.toast();
       }
-    } catch (_) {}
-    return _historyController;
+    } finally {
+      _confirming = false;
+    }
   }
 
-  @override
-  void dispose() {
-    Get.delete<HistoryBaseController>();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    final padding = MediaQuery.viewPaddingOf(context);
-    Widget child = refreshIndicator(
-      onRefresh: _historyController.onRefresh,
+  Widget _list(HistoryController model, EdgeInsets padding) {
+    return AppRefresh(
+      onRefresh: model.onRefresh,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        controller: _historyController.scrollController,
+        controller: model.scrollController,
         slivers: [
           SliverPadding(
             padding: EdgeInsets.only(top: 7, bottom: padding.bottom + 100),
-            sliver: Obx(
-              () => _buildBody(_historyController.loadingState.value),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(model, model.loadingState.value),
             ),
           ),
         ],
       ),
     );
-    if (widget.type != null) {
-      return child;
-    }
-    return Obx(() {
-      final enableMultiSelect =
-          _historyController.baseCtr.enableMultiSelect.value;
-      return popScope(
-        canPop: !enableMultiSelect,
-        onPopInvokedWithResult: (didPop, result) {
-          if (enableMultiSelect) {
-            currCtr().handleSelect();
-          }
-        },
-        child: SimpleScaffold(
-          appBar: MultiSelectAppBarWidget(
-            visible: enableMultiSelect,
-            ctr: currCtr(),
-            child: _buildAppBar,
-          ),
-          body: Padding(
-            padding: .only(left: padding.left, right: padding.right),
-            child: Obx(() {
-              final tabs = _historyController.tabs;
-              if (tabs.isEmpty) {
-                return child;
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ?_buildPauseTip,
-                  TabBar(
-                    controller: _historyController.tabController,
-                    onTap: (index) {
-                      if (!_historyController.tabController!.indexIsChanging) {
-                        currCtr().scrollController.animToTop();
-                      } else {
-                        if (enableMultiSelect) {
-                          currCtr(
-                            _historyController.tabController!.previousIndex,
-                          ).handleSelect();
-                        }
-                      }
-                    },
-                    tabs: [
-                      Tab(text: tr('pages.history.view.text_5c55a679')),
-                      ...tabs.map((item) => Tab(text: item.name)),
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = MediaQuery.viewPaddingOf(context);
+    final child = _list(pageAt(0), padding);
+    return SignalBuilder(
+      builder: (_) {
+        final enableMultiSelect = activePage.enableMultiSelect.value;
+        return popScope(
+          canPop: !enableMultiSelect,
+          onPopInvokedWithResult: (didPop, result) {
+            if (enableMultiSelect) {
+              activePage.handleSelect();
+            }
+          },
+          child: SimpleScaffold(
+            appBar: MultiSelectAppBarWidget(
+              visible: enableMultiSelect,
+              ctr: activePage,
+              child: _buildAppBar,
+            ),
+            body: Padding(
+              padding: .only(left: padding.left, right: padding.right),
+              child: SignalBuilder(
+                builder: (_) {
+                  final tabs = _tabs;
+                  if (tabs.isEmpty) {
+                    return child;
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ?_buildPauseTip,
+                      TabBar(
+                        controller: tabsController,
+                        onTap: (index) {
+                          if (!tabsController.indexIsChanging) {
+                            activePage.scrollController.animToTop();
+                          }
+                        },
+                        tabs: [
+                          Tab(text: tr('pages.history.view.text_5c55a679')),
+                          ...tabs.map((item) => Tab(text: item.name)),
+                        ],
+                      ),
+                      Expanded(
+                        child: TabBarView(
+                          physics: enableMultiSelect
+                              ? const NeverScrollableScrollPhysics()
+                              : tabBarScrollPhysics,
+                          controller: tabsController,
+                          horizontalDragGestureRecognizer:
+                              CustomHorizontalDragGestureRecognizer.new,
+                          children: [
+                            KeepAliveWrapper(child: child),
+                            for (int i = 1; i <= tabs.length; i++)
+                              KeepAliveWrapper(
+                                child: Builder(
+                                  builder: (_) => _list(pageAt(i), padding),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ],
-                  ),
-                  Expanded(
-                    child: TabBarView(
-                      physics: enableMultiSelect
-                          ? const NeverScrollableScrollPhysics()
-                          : tabBarScrollPhysics,
-                      controller: _historyController.tabController,
-                      horizontalDragGestureRecognizer:
-                          CustomHorizontalDragGestureRecognizer.new,
-                      children: [
-                        KeepAliveWrapper(child: child),
-                        ...tabs.map((item) => HistoryPage(type: item.type)),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            }),
+                  );
+                },
+              ),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   AppBar get _buildAppBar => AppBar(
@@ -155,38 +223,25 @@ class _HistoryPageState extends State<HistoryPage>
     actions: [
       IconButton(
         tooltip: tr('pages.history.view.tooltip_44ce7ae9'),
-        onPressed: () => nav.open(RouteId.historySearch),
+        onPressed: () => nav.open<void>(RouteId.historySearch),
         icon: const Icon(Icons.search_outlined),
       ),
       StaticPopupMenuButton(
         itemBuilder: (_) => [
-          PopupMenuItem(
-            onTap: () => _historyController.baseCtr.onPauseHistory(context),
+          PopupMenuItem<void>(
+            onTap: _confirmChange,
             child: Text(
-              !_historyController.baseCtr.pauseStatus.value
+              !_source.session.paused.value
                   ? tr('pages.history.view.text_5a40fcba')
                   : tr('pages.history.view.text_3dab75cc'),
             ),
           ),
-          PopupMenuItem(
-            onTap: () => _historyController.baseCtr.onClearHistory(context, () {
-              _historyController.loadingState.value = const Success(null);
-              if (_historyController.tabController != null) {
-                for (final item in _historyController.tabs) {
-                  try {
-                    Get.find<HistoryController>(tag: item.type)
-                        .loadingState
-                        .value = const Success(
-                      null,
-                    );
-                  } catch (_) {}
-                }
-              }
-            }),
+          PopupMenuItem<void>(
+            onTap: () => _confirmChange(clear: true),
             child: Text(tr('pages.history.view.text_25c47dee')),
           ),
-          PopupMenuItem(
-            onTap: currCtr().onDelViewedHistory,
+          PopupMenuItem<void>(
+            onTap: activePage.onDelViewedHistory,
             child: Text(tr('pages.history.view.text_28edde7d')),
           ),
         ],
@@ -195,37 +250,32 @@ class _HistoryPageState extends State<HistoryPage>
     ],
   );
 
-  Widget _buildBody(LoadingState<List<HistoryItemModel>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    _historyController.onLoadMore();
-                  }
-                  final item = response[index];
-                  return HistoryItem(
-                    item: item,
-                    ctr: _historyController,
-                    onDelete: (kid, business) =>
-                        _historyController.delHistory(item),
-                  );
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: _historyController.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: _historyController.onReload,
-      ),
-    };
-  }
+  Widget _buildBody(
+    HistoryController model,
+    LoadingState<List<HistoryItemModel>?> loadingState,
+  ) => resultsSliver(
+    loadingState,
+    onReload: model.onReload,
+    loading: () => gridSkeleton,
+    content: (response) => SliverGrid.builder(
+      gridDelegate: gridDelegate,
+      itemBuilder: (context, index) {
+        if (index == response.length - 1) {
+          model.onLoadMore();
+        }
+        final item = response[index];
+        return HistoryItem(
+          item: item,
+          ctr: model,
+          onDelete: () => model.deleteHistory([item]),
+        );
+      },
+      itemCount: response.length,
+    ),
+  );
 
   PreferredSizeWidget? get _buildPauseTip {
-    if (_historyController.baseCtr.pauseStatus.value) {
+    if (_source.session.paused.value) {
       final theme = Theme.of(context).colorScheme;
       return PreferredSize(
         preferredSize: const Size.fromHeight(38),
@@ -257,9 +307,9 @@ class _HistoryPageState extends State<HistoryPage>
                   ),
                 ),
               ),
-              GestureDetector(
+              PressTarget(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => _historyController.baseCtr.onPauseHistory(context),
+                onTap: _confirmChange,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     vertical: 6,
@@ -280,7 +330,4 @@ class _HistoryPageState extends State<HistoryPage>
 
     return null;
   }
-
-  @override
-  bool get wantKeepAlive => widget.type != null;
 }

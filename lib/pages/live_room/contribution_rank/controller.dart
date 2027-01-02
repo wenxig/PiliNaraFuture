@@ -1,16 +1,12 @@
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models_new/live/live_contribution_rank/data.dart';
 import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
 class ContributionRankController
-    extends
-        CommonListController<
-          LiveContributionRankData,
-          LiveContributionRankItem
-        > {
+    extends ListPageModel<LiveContributionRankData, LiveContributionRankItem> {
   final Object ruid;
   final Object roomId;
   final LiveContributionRankType type;
@@ -22,8 +18,8 @@ class ContributionRankController
   });
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

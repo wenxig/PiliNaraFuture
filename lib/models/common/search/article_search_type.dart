@@ -1,6 +1,7 @@
+import 'package:pilinarafuture/domain/enum_with_label.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
-enum ArticleOrderType {
+enum ArticleOrderType implements EnumWithLabel {
   totalrank('models.articleOrderType.totalrank'),
   pubdate('models.articleOrderType.pubdate'),
   click('models.articleOrderType.click'),
@@ -8,12 +9,13 @@ enum ArticleOrderType {
   scores('models.articleOrderType.scores');
 
   String get order => name;
+  @override
   String get label => tr(_labelKey);
   final String _labelKey;
   const ArticleOrderType(this._labelKey);
 }
 
-enum ArticleZoneType {
+enum ArticleZoneType implements EnumWithLabel {
   all('models.articleZoneType.all', 0),
   douga('models.articleZoneType.douga', 2),
   game('models.articleZoneType.game', 1),
@@ -24,6 +26,7 @@ enum ArticleZoneType {
   tech('models.articleZoneType.tech', 17),
   note('models.articleZoneType.note', 41);
 
+  @override
   String get label => tr(_labelKey);
   final String _labelKey;
   final int categoryId;

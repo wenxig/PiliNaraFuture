@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/bubble/dyn_list.dart';
 
 class Content {
@@ -8,8 +9,6 @@ class Content {
 
   factory Content.fromJson(Map<String, dynamic> json) => Content(
     count: json['count'] as String?,
-    dynList: (json['dyn_list'] as List<dynamic>?)
-        ?.map((e) => DynList.fromJson(e as Map<String, dynamic>))
-        .toList(),
+    dynList: json.objects('dyn_list', DynList.fromJson),
   );
 }

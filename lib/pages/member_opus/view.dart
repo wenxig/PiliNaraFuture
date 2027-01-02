@@ -1,32 +1,40 @@
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/space_opus.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show OpusFlowItem;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/member_opus/controller.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/collection_item.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/space_opus_item_grpc.dart';
-import 'package:pilinarafuture/utils/grid.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberOpus extends StatefulWidget {
   const MemberOpus({
     super.key,
     this.isSingle = false,
-    required this.heroTag,
+    required this.filter,
+    required this.onCollapse,
     required this.mid,
   });
 
   final bool isSingle;
-  final String? heroTag;
+  final List<SpaceTabFilter>? filter;
+  final VoidCallback onCollapse;
   final int mid;
 
   @override
@@ -38,19 +46,18 @@ class _MemberOpusState extends State<MemberOpus>
         AutomaticKeepAliveClientMixin,
         SingleTickerProviderStateMixin,
         BaseFabMixin,
-        LazyFabMixin {
+        LazyFabMixin,
+        ModelOwner {
   late final MemberOpusController _controller;
   late ColorScheme colorScheme;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
+    _controller = own(
       MemberOpusController(
         mid: widget.mid,
-        heroTag: widget.heroTag,
       ),
-      tag: widget.heroTag,
     );
   }
 
@@ -65,7 +72,7 @@ class _MemberOpusState extends State<MemberOpus>
     super.build(context);
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
     return ScaffoldLayout(
-      body: refreshIndicator(
+      body: AppRefresh(
         isClampingScrollPhysics: true,
         onRefresh: _controller.onRefresh,
         child: fabAnimWrapper(
@@ -79,13 +86,16 @@ class _MemberOpusState extends State<MemberOpus>
                   right: Style.safeSpace,
                   bottom: bottom + 100,
                 ),
-                sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+                sliver: LoadView.sliver(
+                  source: _controller.loadingState,
+                  builder: (_, state) => _buildBody(state),
+                ),
               ),
             ],
           ),
         ),
       ),
-      fab: _controller.filter?.isNotEmpty == true
+      fab: widget.filter?.isNotEmpty == true
           ? SlideTransition(
               position: fabAnimation,
               child: Padding(
@@ -94,14 +104,14 @@ class _MemberOpusState extends State<MemberOpus>
                   bottom: kFloatingActionButtonMargin + bottom,
                 ),
                 child: FloatingActionButton.extended(
-                  onPressed: () => showDialog(
+                  onPressed: () => showAppDialog<void>(
                     context: context,
                     builder: (context) => SimpleDialog(
                       clipBehavior: Clip.hardEdge,
                       contentPadding: const EdgeInsets.symmetric(
                         vertical: 12,
                       ),
-                      children: _controller.filter!
+                      children: widget.filter!
                           .map(
                             (e) => ListTile(
                               dense: true,
@@ -109,7 +119,7 @@ class _MemberOpusState extends State<MemberOpus>
                                 if (e == _controller.type.value) {
                                   return;
                                 }
-                                Get.back();
+                                dismissRoute(context);
                                 _controller
                                   ..type.value = e
                                   ..onReload();
@@ -127,8 +137,8 @@ class _MemberOpusState extends State<MemberOpus>
                     ),
                   ),
                   icon: const Icon(size: 20, Icons.sort),
-                  label: Obx(
-                    () {
+                  label: SignalBuilder(
+                    builder: (_) {
                       final type = _controller.type.value;
                       return Text(type.text ?? type.tabName!);
                     },
@@ -188,7 +198,7 @@ class _MemberOpusState extends State<MemberOpus>
                 SliverToBoxAdapter(
                   child: CollectionSection(
                     collection: collection,
-                    onCollapse: _controller.onCollapseCollection,
+                    onCollapse: widget.onCollapse,
                   ),
                 ),
                 child,
@@ -198,7 +208,7 @@ class _MemberOpusState extends State<MemberOpus>
           return child;
         }
         return HttpError(onReload: _controller.onReload);
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(
           errMsg: errMsg,
           onReload: _controller.onReload,

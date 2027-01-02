@@ -7,6 +7,19 @@ void main(List<String> args) {
   final roots = jsonDecode(
     File('settings/schema/catalog.json').readAsStringSync(),
   ) as List;
+  final spec = jsonDecode(File('settings/schema-spec.json').readAsStringSync());
+  final properties = spec[r'$defs']['node']['properties'] as Map;
+  final actions = (properties['action']['enum'] as List).cast<String>();
+  final domains = (properties['enum']['enum'] as List).cast<String>().toSet();
+  if (domains.isEmpty ||
+      domains.any((name) => !RegExp(r'^[A-Z][A-Za-z0-9]*$').hasMatch(name))) {
+    throw const FormatException('设置枚举必须是 Dart 类型名');
+  }
+  if (actions.isEmpty ||
+      actions.toSet().length != actions.length ||
+      actions.any((name) => !RegExp(r'^[a-z][a-zA-Z0-9]*$').hasMatch(name))) {
+    throw const FormatException('设置操作必须是唯一的 Dart 标识符');
+  }
   final symbols = {
     for (final name in ['SettingBoxKey', 'VideoBoxKey', 'LocalCacheKey'])
       name: <String, String>{},
@@ -19,6 +32,7 @@ void main(List<String> args) {
   final ids = <String>{};
   final addresses = <String>{};
   final dependencies = <String, String>{};
+  final defaults = <String, String>{};
   final switches = <String>{};
   final names = <String>{};
   String literal(Object? v) {
@@ -28,10 +42,10 @@ void main(List<String> args) {
     return "'$v'";
   }
 
-  final built = Map<Map, String?>.identity();
+  final built = Map<Map<String, dynamic>, String?>.identity();
   final groups = StringBuffer();
   var groupCount = 0;
-  String? build(Map n) {
+  String? build(Map<String, dynamic> n) {
     final id = n['id'] ?? n['action'] ?? n['address'];
     if (n.containsKey('action') && n['title'] == null ||
         n.containsKey('children') && n['title'] == null ||
@@ -48,6 +62,17 @@ void main(List<String> args) {
     if (!ids.add(id as String)) throw FormatException('重复节点 $id');
     if (n['platform'] != null && n['platform'] != 'mobile') {
       throw FormatException('未知平台 $id');
+    }
+    if (n.containsKey('defaultFrom')) {
+      final source = n['defaultFrom'];
+      if (n['type'] != 'bool' ||
+          n['key'] is! String ||
+          n.containsKey('default') ||
+          source is! String ||
+          !RegExp(r'^[a-zA-Z]\w*$').hasMatch(source)) {
+        throw FormatException('非法开关默认来源 $id');
+      }
+      defaults[n['key'] as String] = source;
     }
     if (n['enabledBy'] != null) {
       if (n['key'] == null) throw FormatException('条件缺少字段 $id');
@@ -66,7 +91,7 @@ void main(List<String> args) {
       throw FormatException('该类型需要专用编辑器 $id');
     }
     final children = (n['children'] as List? ?? [])
-        .cast<Map>()
+        .cast<Map<String, dynamic>>()
         .map((child) => built[child])
         .whereType<String>()
         .toList();
@@ -135,31 +160,7 @@ void main(List<String> args) {
         };
         final domain = n['enum'];
         if (domain != null &&
-            (!const {
-                  'BarHideType',
-                  'BtmProgressBehavior',
-                  'CDNService',
-                  'DanmakuFontSyncMode',
-                  'DynamicBadgeMode',
-                  'DynamicsTabType',
-                  'FlexSchemeVariant',
-                  'FloatingNavBarStyle',
-                  'FollowOrderType',
-                  'FullScreenMode',
-                  'MemberTabType',
-                  'MsgUnReadType',
-                  'NavigationBarType',
-                  'PlayRepeat',
-                  'ReplySortType',
-                  'SkipType',
-                  'SubtitlePrefType',
-                  'SuperChatTimeType',
-                  'SuperChatType',
-                  'ThemeType',
-                  'Transition',
-                  'UpPanelPosition',
-                  'VideoDecodeFormatType',
-                }.contains(domain) ||
+            (!domains.contains(domain) ||
                 !const {
                   'int',
                   'String',
@@ -174,9 +175,11 @@ void main(List<String> args) {
           _ => ', $domain.values',
         };
         storedFields.writeln('  $address: K.$name,');
-        slots.writeln(
-          '  static const $name = StoredKey<$type>._($address, $decode$domainArg);',
-        );
+        final constructor =
+            type == 'int' && domain != null && decode == '_scalar<int>'
+            ? 'ChoiceKey<$domain>._($address$domainArg)'
+            : 'StoredKey<$type>._($address, $decode$domainArg)';
+        slots.writeln('  static const $name = $constructor;');
       }
       if (n['key'] != null) {
         final key = n['key'] as String;
@@ -218,6 +221,12 @@ void main(List<String> args) {
             'DoubleKey._($address, ${value.toDouble()}, $min, $max${precision == null ? '' : ', $precision'})',
           'String' when value is String =>
             'TextKey._($address, ${jsonEncode(value).replaceAll(r"$", r"\$")})',
+          'bool' when defaults.containsKey(key) =>
+            'BoolKey._inherit($address, K.${defaults[key]})',
+          'bool' when value == 'nonDebug' => 'BoolKey._($address, !kDebugMode)',
+          'bool'
+              when const {'mobile', 'ios', 'videoHardware'}.contains(value) =>
+            'BoolKey._forDevice($address, _DeviceDefault.$value)',
           'bool' when value is bool => 'BoolKey._($address, $value)',
           'ShortsBackgroundMode'
               when ['blurredCover', 'black'].contains(value) =>
@@ -243,31 +252,7 @@ void main(List<String> args) {
       if (children.isNotEmpty) 'children: [\n${children.join(",\n")}\n]',
     ];
     if (n['action'] != null &&
-        (![
-              'networkProxy',
-              'clearCache',
-              'extraSetting',
-              'playSpeedSet',
-              'reading',
-              'speech',
-              'aiReplies',
-              'styleSetting',
-              'recommendSetting',
-              'dynamicsSetting',
-              'playSetting',
-              'videoSetting',
-              'loudnessSetting',
-              'dmSetting',
-              'fullscreenSetting',
-              'replySetting',
-              'aiSetting',
-              'privacySetting',
-              'roamingSetting',
-              'customRules',
-              'webdavSetting',
-              'about',
-              'playbackDiagnostics',
-            ].contains(n['action']) ||
+        (!actions.contains(n['action']) ||
             n['address'] != null ||
             n['action'] == 'clearCache' && n['confirm'] == null)) {
       throw FormatException('无效操作 $id');
@@ -281,7 +266,10 @@ void main(List<String> args) {
   }
 
   // Post-order traversal also keeps generated Dart expression depth bounded.
-  final stack = [for (final root in roots.reversed.cast<Map>()) (root, false)];
+  final stack = [
+    for (final root in roots.reversed.cast<Map<String, dynamic>>())
+      (root, false),
+  ];
   while (stack.isNotEmpty) {
     final (node, visited) = stack.removeLast();
     if (visited) {
@@ -289,7 +277,8 @@ void main(List<String> args) {
     } else {
       stack.add((node, true));
       for (final child
-          in (node['children'] as List? ?? []).reversed.cast<Map>()) {
+          in (node['children'] as List? ?? []).reversed
+              .cast<Map<String, dynamic>>()) {
         stack.add((child, false));
       }
     }
@@ -298,11 +287,13 @@ void main(List<String> args) {
       .map((root) => built[root])
       .whereType<String>()
       .join(',\n');
-  for (final name in dependencies.keys) {
-    final visited = <String>{name};
-    for (var dep = dependencies[name]; dep != null; dep = dependencies[dep]) {
-      if (!switches.contains(dep)) throw FormatException('未知开关 $dep');
-      if (!visited.add(dep)) throw FormatException('循环依赖 $name');
+  for (final graph in [dependencies, defaults]) {
+    for (final name in graph.keys) {
+      final visited = <String>{name};
+      for (var dep = graph[name]; dep != null; dep = graph[dep]) {
+        if (!switches.contains(dep)) throw FormatException('未知开关 $dep');
+        if (!visited.add(dep)) throw FormatException('循环依赖 $name');
+      }
     }
   }
   if (args.contains('--check')) {
@@ -314,7 +305,7 @@ void main(List<String> args) {
               file.uri.pathSegments.last == 'settings.dart') {
         continue;
       }
-      if (RegExp(r'GStorage\s*\.\s*(setting|video)\b')
+      if (RegExp(r'localBoxes\s*\.\s*(setting|video)\b')
           .hasMatch(file.readAsStringSync())) {
         throw StateError('请通过 prefs 访问配置 ${file.path}');
       }
@@ -323,6 +314,10 @@ void main(List<String> args) {
   final output =
       """// Generated by tool/settings/generate.dart. Do not edit.
 part of 'settings.dart';
+
+enum SettingAction {
+  ${actions.join(',\n  ')},
+}
 
 abstract final class K {
 $keys$slots}

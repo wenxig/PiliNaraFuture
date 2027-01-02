@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/live/live_room_play_info/playurl_info.dart';
 
 class RoomPlayInfoData {
@@ -16,9 +17,5 @@ class RoomPlayInfoData {
       isPortrait = json['is_portrait'] as bool?,
       liveStatus = json['live_status'] as int?,
       liveTime = json['live_time'] as int?,
-      playurlInfo = json['playurl_info'] == null
-          ? null
-          : PlayurlInfo.fromJson(
-              json['playurl_info'] as Map<String, dynamic>,
-            );
+      playurlInfo = json.object('playurl_info', PlayurlInfo.fromJson);
 }

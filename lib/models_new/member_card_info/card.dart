@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 
 class Card {
@@ -25,13 +26,7 @@ class Card {
       final Map<String, dynamic> data => Pendant.fromJson(data),
       _ => null,
     },
-    official: json['Official'] == null
-        ? null
-        : BaseOfficialVerify.fromJson(
-            json['Official'] as Map<String, dynamic>,
-          ),
-    vip: json['vip'] == null
-        ? null
-        : Vip.fromJson(json['vip'] as Map<String, dynamic>),
+    official: json.object('Official', BaseOfficialVerify.fromJson),
+    vip: json.object('vip', Vip.fromJson),
   );
 }

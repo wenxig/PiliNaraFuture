@@ -2,6 +2,28 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 
 abstract final class ApiType {
+  static AccountType? forPath(String path, {bool anonymous = false}) {
+    if (anonymous && _search.contains(path)) return null;
+    if (loginApi.contains(path)) return null;
+    return AccountType.values.firstWhere(
+      (type) => apiTypeSet[type]?.contains(path) == true,
+      orElse: () => AccountType.main,
+    );
+  }
+
+  static const _search = {
+    Api.searchTrending,
+    Api.searchRecommend,
+    Api.hotSearchList,
+    Api.searchDefault,
+    Api.searchSuggest,
+    Api.searchByType,
+    Api.searchAll,
+    Api.dynSearch,
+    Api.searchArchive,
+    Api.liveSearch,
+  };
+
   // TODO: grpc api type
   static const Map<AccountType, Set<String>> apiTypeSet = {
     AccountType.heartbeat: {
@@ -67,8 +89,6 @@ abstract final class ApiType {
       Api.hotList,
       Api.relatedList,
       Api.liveList,
-      Api.searchTrending,
-      Api.searchRecommend,
       Api.getRankApi,
       Api.pgcRank,
       Api.pgcSeasonRank,
@@ -85,15 +105,7 @@ abstract final class ApiType {
       Api.topicFeed,
       Api.topicTop,
       Api.liveFeedback,
-      // 不同账号搜索结果可能不一样
-      Api.hotSearchList,
-      Api.searchDefault,
-      Api.searchSuggest,
-      Api.searchByType,
-      Api.searchAll,
-      Api.dynSearch,
-      Api.searchArchive,
-      Api.liveSearch,
+      ..._search,
     },
     // progress
     AccountType.video: {

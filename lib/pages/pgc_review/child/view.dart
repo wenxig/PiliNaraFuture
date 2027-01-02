@@ -1,33 +1,46 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/reviews/data/source.dart';
+import 'package:pilinarafuture/features/reviews/presentation/stars.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
+import 'package:pilinarafuture/models_new/pgc/pgc_review/author.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/list.dart';
 import 'package:pilinarafuture/pages/pgc_review/child/controller.dart';
 import 'package:pilinarafuture/pages/pgc_review/post/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class PgcReviewChildPage extends StatefulWidget {
+  final TabChildren<PgcReviewType, PgcReviewController> links;
   const PgcReviewChildPage({
     super.key,
+    required this.links,
     required this.type,
     required this.name,
     required this.mediaId,
@@ -35,39 +48,31 @@ class PgcReviewChildPage extends StatefulWidget {
 
   final PgcReviewType type;
   final String name;
-  final dynamic mediaId;
+  final int mediaId;
 
   @override
   State<PgcReviewChildPage> createState() => _PgcReviewChildPageState();
 }
 
 class _PgcReviewChildPageState extends State<PgcReviewChildPage>
-    with AutomaticKeepAliveClientMixin {
-  late final String _tag;
+    with AutomaticKeepAliveClientMixin, ModelOwner {
   late final PgcReviewController _controller;
   late final isLongReview = widget.type == PgcReviewType.long;
 
   @override
   void initState() {
     super.initState();
-    _tag = '${widget.mediaId}${widget.type.name}';
-    _controller = Get.put(
+    _controller = own(
       PgcReviewController(type: widget.type, mediaId: widget.mediaId),
-      tag: _tag,
     );
-  }
-
-  @override
-  void dispose() {
-    Get.delete<PgcReviewController>(tag: _tag);
-    super.dispose();
+    onDispose(widget.links.attach(widget.type, _controller));
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final theme = Theme.of(context);
-    return refreshIndicator(
+    return AppRefresh(
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(
         controller: _controller.scrollController,
@@ -78,8 +83,9 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
             padding: EdgeInsets.only(
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: Obx(
-              () => _buildBody(theme, _controller.loadingState.value),
+            sliver: LoadView.sliver(
+              source: _controller.loadingState,
+              builder: (_, state) => _buildBody(theme, state),
             ),
           ),
         ],
@@ -111,48 +117,57 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
               if (index == response.length - 1) {
                 _controller.onLoadMore();
               }
-              return _itemWidget(theme, index, response[index]);
+              return _itemWidget(theme, response[index]);
             },
             itemCount: response.length,
             separatorBuilder: (context, index) => divider,
           );
         }
         return HttpError(onReload: _controller.onReload);
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }
 
-  Widget _itemWidget(ThemeData theme, int index, PgcReviewItemModel item) {
-    final author = item.author!;
-    void showMore() => showDialog(
+  Widget _itemWidget(ThemeData theme, PgcReviewItemModel item) {
+    final author = item.author ?? Author();
+    Future<void> change(ReviewAction action) async {
+      final result = await _controller.change(item, action);
+      if (!mounted || result == null) return;
+      if (!result.isSuccess) {
+        result.toast();
+      } else if (action == ReviewAction.delete) {
+        SmartDialog.showToast(
+          tr('pages.pgc_review.child.controller.showtoast_5223f91b'),
+        );
+      }
+    }
+
+    void showMore() => showAppDialog<void>(
       context: context,
-      builder: (context) => SimpleDialog(
+      builder: (dialog) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
-          if (author.mid == Accounts.main.mid) ...[
+          if (item.reviewId != null &&
+              author.mid == activeAccounts.main.mid) ...[
             DialogOption(
               child: Text(
                 tr('pages.pgc_review.child.view.text_05183656'),
                 style: const TextStyle(fontSize: 14),
               ),
-              onPressed: () {
-                Get.back();
-                showModalBottomSheet(
-                  context: context,
-                  useSafeArea: true,
-                  isScrollControlled: true,
-                  builder: (context) {
-                    return PgcReviewPostPanel(
-                      name: widget.name,
-                      mediaId: widget.mediaId,
-                      reviewId: item.reviewId,
-                      content: item.content,
-                      score: item.score,
-                    );
-                  },
+              onPressed: () async {
+                if (!dismissRoute(dialog)) return;
+                final saved = await editReview(
+                  context,
+                  name: widget.name,
+                  mediaId: widget.mediaId,
+                  reviewId: item.reviewId,
+                  content: item.content,
+                  stars: item.score,
+                  source: _controller.source,
                 );
+                if (mounted && saved) _controller.onRefresh();
               },
             ),
             DialogOption(
@@ -161,11 +176,11 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(dialog)) return;
                 showConfirmDialog(
                   context: context,
                   title: Text(tr('pages.pgc_review.child.view.text_aa1be1f4')),
-                  onConfirm: () => _controller.onDel(index, item.reviewId!),
+                  onConfirm: () => change(.delete),
                 );
               },
             ),
@@ -176,8 +191,8 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
-              nav.open(
+              if (!dismissRoute(dialog)) return;
+              nav.open<void>(
                 RouteId.webview,
                 parameters: {
                   'url':
@@ -193,8 +208,8 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: isLongReview
-            ? () => nav.open(
+        onTap: isLongReview && item.articleId != null
+            ? () => nav.open<void>(
                 RouteId.articlePage,
                 parameters: {'id': item.articleId!.toString(), 'type': 'read'},
               )
@@ -208,9 +223,9 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
+              PressTarget(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => nav.space(author.mid),
+                onTap: author.mid == null ? null : () => nav.space(author.mid),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -220,67 +235,65 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                       mid: author.mid,
                     ),
                     const SizedBox(width: 10),
-                    Column(
-                      spacing: 2,
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          spacing: 6,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              author.uname!,
-                              style: TextStyle(
-                                color:
-                                    author.vip != null &&
-                                        author.vip!.status > 0 &&
-                                        author.vip!.type == 2
-                                    ? theme.colorScheme.vipColor
-                                    : theme.colorScheme.outline,
-                                fontSize: 13,
-                              ),
-                            ),
-                            BiliUtils.levelPicture(author.level!, height: 11),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            if (item.pushTimeStr != null) ...[
-                              Text(
-                                item.pushTimeStr!,
-                                style: TextStyle(
-                                  color: theme.colorScheme.outline,
-                                  fontSize: 12,
+                    Flexible(
+                      child: Column(
+                        spacing: 2,
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            spacing: 6,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  author.uname ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color:
+                                        author.vip != null &&
+                                            author.vip!.status > 0 &&
+                                            author.vip!.type == 2
+                                        ? theme.colorScheme.vipColor
+                                        : theme.colorScheme.outline,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              if (author.level case final level?)
+                                BiliUtils.levelPicture(level, height: 11),
                             ],
-                            ...List.generate(5, (index) {
-                              if (index <= item.score - 1) {
-                                return const Icon(
-                                  CustomIcons.star_favorite_solid,
-                                  size: 13,
-                                  color: Color(0xFFFFAD35),
-                                );
-                              }
-                              return const Icon(
-                                CustomIcons.star_favorite_line,
-                                size: 14,
-                                color: Colors.grey,
-                              );
-                            }),
-                          ],
-                        ),
-                      ],
+                          ),
+                          Row(
+                            children: [
+                              if (item.pushTimeStr != null) ...[
+                                Flexible(
+                                  child: Text(
+                                    item.pushTimeStr!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: theme.colorScheme.outline,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                              ],
+                              ReviewStars(stars: item.score),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 5),
-              if (item.title != null)
+              if (item.title case final title?)
                 Text(
-                  item.title!,
+                  title,
                   style: const TextStyle(
                     height: 1.75,
                     fontSize: 15,
@@ -288,10 +301,10 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                   ),
                 ),
               if (isLongReview)
-                Text(item.content!, style: const TextStyle(height: 1.75))
+                Text(item.content ?? '', style: const TextStyle(height: 1.75))
               else
                 SelectionText(
-                  item.content!,
+                  item.content ?? '',
                   style: const TextStyle(height: 1.75),
                 ),
               Builder(
@@ -318,11 +331,9 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                               padding: WidgetStatePropertyAll(.zero),
                               minimumSize: WidgetStatePropertyAll(.square(40)),
                             ),
-                            onPressed: () => _controller.onDislike(
-                              item,
-                              isDislike,
-                              item.reviewId,
-                            ),
+                            onPressed: item.reviewId == null
+                                ? null
+                                : () => change(.dislike),
                             child: Icon(
                               isDislike
                                   ? FontAwesomeIcons.solidThumbsDown
@@ -336,13 +347,9 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                         height: 32,
                         child: TextButton(
                           style: style,
-                          onPressed: isLongReview
+                          onPressed: isLongReview || item.reviewId == null
                               ? null
-                              : () => _controller.onLike(
-                                  item,
-                                  isLike,
-                                  item.reviewId,
-                                ),
+                              : () => change(.like),
                           child: Row(
                             spacing: 4,
                             children: [
@@ -382,17 +389,19 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
       child: Row(
         mainAxisAlignment: .spaceBetween,
         children: [
-          Obx(() {
-            final count = _controller.count.value;
-            return count == null
-                ? const SizedBox.shrink()
-                : Text(
-                    tr('pages.pgc_review.child.view.text_43e89816', [
-                      NumUtils.numFormat(count),
-                    ]),
-                    style: const TextStyle(fontSize: 13),
-                  );
-          }),
+          SignalBuilder(
+            builder: (_) {
+              final count = _controller.count.value;
+              return count == null
+                  ? const SizedBox.shrink()
+                  : Text(
+                      tr('pages.pgc_review.child.view.text_43e89816', [
+                        NumUtils.numFormat(count),
+                      ]),
+                      style: const TextStyle(fontSize: 13),
+                    );
+            },
+          ),
           TextButton.icon(
             style: Style.buttonStyle,
             onPressed: _controller.queryBySort,
@@ -401,8 +410,8 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
               size: 16,
               color: theme.colorScheme.secondary,
             ),
-            label: Obx(
-              () => Text(
+            label: SignalBuilder(
+              builder: (_) => Text(
                 _controller.sortType.value.label,
                 style: TextStyle(
                   fontSize: 13,

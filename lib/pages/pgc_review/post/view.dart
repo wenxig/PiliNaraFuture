@@ -1,15 +1,47 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
-import 'package:pilinarafuture/http/pgc.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-class PgcReviewPostPanel extends StatefulWidget {
-  const PgcReviewPostPanel({
-    super.key,
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/view_insets.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/reviews/data/source.dart';
+import 'package:pilinarafuture/features/reviews/presentation/stars.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/state/signals.dart';
+
+Future<bool> editReview(
+  BuildContext context, {
+  required String name,
+  required int mediaId,
+  int? reviewId,
+  int? stars,
+  String? content,
+  ReviewSource? source,
+}) async {
+  final session = source ?? MediaReviews();
+  final saved = await showAppSheet<bool>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (_) => _ReviewEditor(
+      name: name,
+      mediaId: mediaId,
+      reviewId: reviewId,
+      score: stars,
+      content: content,
+      source: session,
+    ),
+  );
+  return saved == true;
+}
+
+class _ReviewEditor extends StatefulWidget {
+  const _ReviewEditor({
+    required this.source,
     required this.name,
     required this.mediaId,
     this.reviewId,
@@ -18,21 +50,22 @@ class PgcReviewPostPanel extends StatefulWidget {
   });
 
   final String name;
-  final dynamic mediaId;
+  final int mediaId;
+  final ReviewSource source;
   // modify
-  final dynamic reviewId;
+  final int? reviewId;
   final int? score;
   final String? content;
 
   @override
-  State<PgcReviewPostPanel> createState() => _PgcReviewPostPanelState();
+  State<_ReviewEditor> createState() => _ReviewEditorState();
 }
 
-class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
+class _ReviewEditorState extends State<_ReviewEditor> {
   late final TextEditingController _controller;
-  late final RxInt _score = (widget.score ?? 0).obs;
-  late final RxBool _shareFeed = false.obs;
-  late final RxBool _enablePost = _isMod.obs;
+  late final Signal<int> _score = signal((widget.score ?? 0).clamp(0, 5));
+  late final Signal<bool> _shareFeed = signal(false);
+  final _saving = signal(false);
   late final _isMod = widget.reviewId != null;
 
   @override
@@ -47,14 +80,19 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
     super.dispose();
   }
 
-  final _preview = RxnInt();
+  final _preview = Signal<int?>(null);
   void _onScore(int stars) {
-    _enablePost.value = true;
+    if (_saving.peek()) return;
     _score.value = stars;
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SignalBuilder(
+    builder: (_) =>
+        AbsorbPointer(absorbing: _saving.value, child: _form(context)),
+  );
+
+  Widget _form(BuildContext context) {
     final theme = Theme.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -71,7 +109,7 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
             actions: [
               IconButton(
                 icon: const Icon(Icons.clear, size: 20),
-                onPressed: Get.back,
+                onPressed: () => dismissRoute(context),
               ),
               const SizedBox(width: 2),
             ],
@@ -85,62 +123,37 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
         Center(
           child: Padding(
             padding: const EdgeInsets.only(top: 10, bottom: 8),
-            child: Listener(
-              onPointerCancel: (_) => _preview.value = null,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onHorizontalDragUpdate: (details) => _preview.value =
-                    (details.localPosition.dx ~/ 50).clamp(0, 4) + 1,
-                onHorizontalDragCancel: () => _preview.value = null,
-                onHorizontalDragEnd: (_) {
-                  final stars = _preview.value;
-                  _preview.value = null;
-                  if (stars != null) _onScore(stars);
-                },
-                onTapUp: (details) =>
-                    _onScore((details.localPosition.dx ~/ 50).clamp(0, 4) + 1),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: List.generate(5, (index) {
-                    return Obx(
-                      () => index < (_preview.value ?? _score.value)
-                          ? const Icon(
-                              CustomIcons.star_favorite_solid,
-                              size: 50,
-                              color: Color(0xFFFFAD35),
-                            )
-                          : const Icon(
-                              CustomIcons.star_favorite_line,
-                              size: 50,
-                              color: Colors.grey,
-                            ),
-                    );
-                  }),
-                ),
+            child: SignalBuilder(
+              builder: (_) => ReviewStars(
+                stars: _preview.value ?? _score.value,
+                onChanged: _onScore,
+                onPreview: (value) => _preview.value = value,
               ),
             ),
           ),
         ),
         Center(
-          child: Obx(() {
-            final score = _preview.value ?? _score.value;
-            return Text(
-              switch (score) {
-                1 => tr('pages.pgc_review.post.view.text_00856ed4'),
-                2 => tr('pages.pgc_review.post.view.text_895dcef3'),
-                3 => tr('pages.pgc_review.post.view.text_a3d27cb3'),
-                4 => tr('pages.pgc_review.post.view.text_38e5b024'),
-                5 => tr('pages.pgc_review.post.view.text_2ea731cc'),
-                _ => tr('pages.pgc_review.post.view.text_8ab77ce4'),
-              },
-              style: TextStyle(
-                fontSize: 16,
-                color: score == 0
-                    ? theme.colorScheme.outline
-                    : const Color(0xFFFFAD35),
-              ),
-            );
-          }),
+          child: SignalBuilder(
+            builder: (_) {
+              final score = _preview.value ?? _score.value;
+              return Text(
+                switch (score) {
+                  1 => tr('pages.pgc_review.post.view.text_00856ed4'),
+                  2 => tr('pages.pgc_review.post.view.text_895dcef3'),
+                  3 => tr('pages.pgc_review.post.view.text_a3d27cb3'),
+                  4 => tr('pages.pgc_review.post.view.text_38e5b024'),
+                  5 => tr('pages.pgc_review.post.view.text_2ea731cc'),
+                  _ => tr('pages.pgc_review.post.view.text_8ab77ce4'),
+                },
+                style: TextStyle(
+                  fontSize: 16,
+                  color: score == 0
+                      ? theme.colorScheme.outline
+                      : const Color(0xFFFFAD35),
+                ),
+              );
+            },
+          ),
         ),
         Flexible(
           child: Padding(
@@ -158,31 +171,33 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
         if (!_isMod)
           Padding(
             padding: const EdgeInsets.only(left: 12, right: 12, bottom: 12),
-            child: GestureDetector(
+            child: PressTarget(
               behavior: .opaque,
-              onTap: _shareFeed.toggle,
-              child: Obx(() {
-                final shareFeed = _shareFeed.value;
-                Color color = shareFeed
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.outline;
-                return Row(
-                  mainAxisSize: .min,
-                  children: [
-                    Icon(
-                      size: 22,
-                      shareFeed
-                          ? Icons.check_box_outlined
-                          : Icons.check_box_outline_blank_outlined,
-                      color: color,
-                    ),
-                    Text(
-                      tr('pages.pgc_review.post.view.text_7d9a3ea0'),
-                      style: TextStyle(color: color),
-                    ),
-                  ],
-                );
-              }),
+              onTap: _shareFeed.invert,
+              child: SignalBuilder(
+                builder: (_) {
+                  final shareFeed = _shareFeed.value;
+                  Color color = shareFeed
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outline;
+                  return Row(
+                    mainAxisSize: .min,
+                    children: [
+                      Icon(
+                        size: 22,
+                        shareFeed
+                            ? Icons.check_box_outlined
+                            : Icons.check_box_outline_blank_outlined,
+                        color: color,
+                      ),
+                      Text(
+                        tr('pages.pgc_review.post.view.text_7d9a3ea0'),
+                        style: TextStyle(color: color),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ViewInsetsSafeArea(
@@ -203,8 +218,8 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
                 ),
               ),
             ),
-            child: Obx(
-              () => FilledButton.tonal(
+            child: SignalBuilder(
+              builder: (_) => FilledButton.tonal(
                 style: FilledButton.styleFrom(
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   padding: EdgeInsets.zero,
@@ -212,7 +227,7 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
                     borderRadius: BorderRadius.all(Radius.circular(6)),
                   ),
                 ),
-                onPressed: _enablePost.value ? _onPost : null,
+                onPressed: !_saving.value && _score.value > 0 ? _onPost : null,
                 child: _isMod
                     ? Text(tr('pages.pgc_review.post.view.text_05183656'))
                     : Text(tr('pages.pgc_review.post.view.text_b61f333b')),
@@ -225,42 +240,40 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
   }
 
   Future<void> _onPost() async {
-    if (_isMod) {
-      final res = await PgcHttp.pgcReviewMod(
-        mediaId: widget.mediaId,
-        score: _score.value * 2,
-        content: _controller.text,
-        reviewId: widget.reviewId,
-      );
-      if (res.isSuccess) {
-        Get.back();
-        SmartDialog.showToast(
-          tr('pages.pgc_review.post.view.showtoast_42195ba2'),
-        );
-      } else {
-        res.toast();
-      }
+    if (_saving.peek() ||
+        _score.peek() == 0 ||
+        ModalRoute.isCurrentOf(context) != true) {
       return;
     }
-    if (!Accounts.main.isLogin) {
+    if (!widget.source.current || !activeAccounts.main.isLogin) {
       SmartDialog.showToast(
         tr('pages.pgc_review.post.view.showtoast_14a2c5dc'),
       );
       return;
     }
-    final res = await PgcHttp.pgcReviewPost(
+    final draft = ShortReview(
       mediaId: widget.mediaId,
-      score: _score.value * 2,
+      reviewId: widget.reviewId,
+      stars: _score.peek(),
       content: _controller.text,
-      shareFeed: _isMod ? false : _shareFeed.value,
+      shareFeed: _shareFeed.peek(),
     );
-    if (res.isSuccess) {
-      Get.back();
-      SmartDialog.showToast(
-        tr('pages.pgc_review.post.view.showtoast_5538c20e'),
-      );
-    } else {
-      res.toast();
+    _saving.value = true;
+    try {
+      final result = await widget.source.save(draft);
+      if (!mounted || !widget.source.current) return;
+      if (result.isSuccess) {
+        finishRoute(context, true);
+        SmartDialog.showToast(
+          _isMod
+              ? tr('pages.pgc_review.post.view.showtoast_42195ba2')
+              : tr('pages.pgc_review.post.view.showtoast_5538c20e'),
+        );
+      } else {
+        result.toast();
+      }
+    } finally {
+      if (mounted) _saving.value = false;
     }
   }
 }

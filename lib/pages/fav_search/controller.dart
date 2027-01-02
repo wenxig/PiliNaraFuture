@@ -1,41 +1,42 @@
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/presentation/folder_media.dart';
+import 'package:pilinarafuture/features/favorites/presentation/media_actions.dart';
+import 'package:pilinarafuture/features/search/presentation/results.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
-import 'package:pilinarafuture/pages/fav_detail/controller.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
+import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class FavSearchController
-    extends CommonSearchController<FavDetailData, FavDetailItemModel>
+    extends SearchResults<FavDetailData, FavDetailItemModel>
     with
-        CommonMultiSelectMixin<FavDetailItemModel>,
+        MultiSelectMixin<FavDetailItemModel>,
         DeleteItemMixin,
-        BaseFavController {
-  late int type;
-  @override
-  late int mediaId;
-  @override
-  late bool isOwner;
-  late dynamic count;
-  late dynamic title;
+        MediaActions,
+        FolderMedia {
+  FavSearchController(FavoriteSearch input, {required this.confirmRemoval})
+    : type = input.type,
+      mediaId = input.mediaId,
+      isOwner = input.isOwner,
+      count = input.count,
+      title = input.title;
 
   @override
-  void onInit() {
-    final args = Get.arguments;
-    type = args['type'];
-    mediaId = args['mediaId'];
-    isOwner = args['isOwner'];
-    count = args['count'];
-    title = args['title'];
-    super.onInit();
-  }
+  final Future<bool> Function() confirmRemoval;
+  final int type;
+  @override
+  final int mediaId;
+  @override
+  final bool isOwner;
+  final int count;
+  final String title;
 
-  final Rx<FavOrderType> order = FavOrderType.mtime.obs;
+  final Signal<FavOrderType> order = signal(FavOrderType.mtime);
 
   @override
   Future<LoadingState<FavDetailData>> customGetData() =>
@@ -43,7 +44,7 @@ class FavSearchController
         pn: page,
         ps: 20,
         mediaId: mediaId,
-        keyword: editController.text,
+        keyword: keyword,
         type: type,
         order: order.value,
       );
@@ -58,7 +59,7 @@ class FavSearchController
 
   @override
   // TODO: dimension
-  void onViewFav(FavDetailItemModel item, int? index) => PageUtils.toVideoPage(
+  void onViewFav(FavDetailItemModel item, int? index) => openVideo(
     bvid: item.bvid,
     cid: item.ugc!.firstCid!,
     cover: item.cover,

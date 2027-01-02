@@ -1,48 +1,40 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/models/common/account_type.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/accounts/grpc_headers.dart';
-import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'dart:async';
+
 import 'package:cookie_jar/cookie_jar.dart';
-import 'package:dio/dio.dart' show Options;
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
+import 'package:pilinarafuture/models/common/account_type.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/accounts/grpc_headers.dart';
 
 sealed class Account {
   Map<String, dynamic>? toJson() => null;
 
-  Future<void>? onChange() => null;
+  Set<AccountType> get type;
 
-  Set<AccountType> get type => const {};
+  String? get accessKey;
 
-  bool get activated => false;
+  DefaultCookieJar get cookieJar;
 
-  set activated(bool value) => throw UnimplementedError();
+  String get csrf;
 
-  String? get accessKey => throw UnimplementedError();
+  Map<String, String> get headers;
 
-  DefaultCookieJar get cookieJar => throw UnimplementedError();
+  Map<String, String>? _grpc;
+  Map<String, String> get grpcHeaders =>
+      _grpc ??= GrpcHeaders.newHeaders(buvid: buvid, accessKey: accessKey);
 
-  String get csrf => throw UnimplementedError();
+  bool get isLogin;
 
-  Future<void> delete() => throw UnimplementedError();
+  int get mid;
 
-  Map<String, String> get headers => throw UnimplementedError();
+  String? get refresh;
 
-  Map<String, String> get grpcHeaders => throw UnimplementedError();
-
-  bool get isLogin => throw UnimplementedError();
-
-  int get mid => throw UnimplementedError();
-
-  String? get refresh => throw UnimplementedError();
-
-  set buvid(String value) => throw UnimplementedError();
-  String get buvid => throw UnimplementedError();
-
-  const Account();
+  set buvid(String value);
+  String get buvid;
 }
 
 @HiveType(typeId: 9)
@@ -70,12 +62,8 @@ class LoginAccount extends Account {
   set buvid(String value) {
     if (_buvid == value) return;
     _buvid = value;
-    grpcHeaders.addAll(GrpcHeaders.newHeaders(this));
-    onChange();
+    _grpc = null;
   }
-
-  @override
-  bool activated = false;
 
   bool get isValid {
     final cookies = cookieJar.domainCookies['bilibili.com']?['/'];
@@ -93,29 +81,14 @@ class LoginAccount extends Account {
   late final Map<String, String> headers = {
     ...Constants.baseHeaders,
     'x-bili-mid': _midStr,
-    'x-bili-aurora-eid': IdUtils.genAuroraEid(mid),
+    'x-bili-aurora-eid': ClientIds.genAuroraEid(mid),
   };
-
-  @override
-  late final Map<String, String> grpcHeaders = GrpcHeaders.newHeaders(this);
 
   @override
   late final String csrf =
       cookieJar.domainCookies['bilibili.com']!['/']!['bili_jct']!.cookie.value;
 
-  bool _hasDelete = false;
-
-  @override
-  Future<void> delete() {
-    _hasDelete = true;
-    return Future.wait([cookieJar.deleteAll(), _box.delete(_midStr)]);
-  }
-
-  @override
-  Future<void>? onChange() {
-    if (_hasDelete) return null;
-    return _box.put(_midStr, this);
-  }
+  String get storageKey => _midStr;
 
   @override
   Map<String, dynamic>? toJson() => {
@@ -131,8 +104,6 @@ class LoginAccount extends Account {
       .cookie
       .value;
 
-  late final Box<LoginAccount> _box = Accounts.account;
-
   LoginAccount(
     this.cookieJar,
     this.accessKey,
@@ -144,12 +115,28 @@ class LoginAccount extends Account {
     cookieJar.setBuvid3();
   }
 
-  factory LoginAccount.fromJson(Map json) => LoginAccount(
-    BiliCookieJar.fromJson(json['cookies']),
-    json['accessKey'],
-    json['refresh'],
-    (json['type'] as Iterable?)?.map((i) => AccountType.values[i]).toSet(),
-    json['buvid'],
+  factory LoginAccount.fromSession(
+    Map<Object?, Object?> tokens,
+    List<dynamic> cookies,
+  ) {
+    final account = LoginAccount(
+      BiliCookieJar.fromList(cookies),
+      tokens['access_token'] as String?,
+      tokens['refresh_token'] as String?,
+    );
+    if (!account.isValid) throw const FormatException('登录信息不完整');
+    return account;
+  }
+
+  factory LoginAccount.fromJson(Map<Object?, Object?> json) => LoginAccount(
+    BiliCookieJar.fromJson(json['cookies'] as Map<Object?, Object?>),
+    json['accessKey'] as String?,
+    json['refresh'] as String?,
+    (json['type'] as Iterable<Object?>?)
+        ?.cast<int>()
+        .map((i) => AccountType.values[i])
+        .toSet(),
+    json['buvid'] as String?,
   );
 
   @override
@@ -178,66 +165,42 @@ class AnonymousAccount extends Account {
   @override
   final Map<String, String> headers = Constants.baseHeaders;
 
-  @override
-  late final Map<String, String> grpcHeaders = GrpcHeaders.newHeaders(this);
+  late String _buvid = _loadId();
 
-  @override
-  bool activated = true;
+  static String _loadId() {
+    final current = prefs.stored(K.buvid);
+    if (current != null) return current;
+    final cached = localBoxes.localCache.get(K.buvid.address);
+    final value = cached is String ? cached : ClientIds.generateBuvid();
+    unawaited(_storeId(value, migrating: cached is String));
+    return value;
+  }
 
-  late String _buvid = Pref.buvid;
+  static Future<void> _storeId(String value, {required bool migrating}) async {
+    await prefs.write(K.buvid.to(value));
+    if (migrating && localBoxes.localCache.get(K.buvid.address) == value) {
+      await localBoxes.localCache.delete(K.buvid.address);
+    }
+  }
+
   @override
   String get buvid => _buvid;
   @override
   set buvid(String value) {
     if (_buvid == value) return;
     _buvid = value;
-    grpcHeaders.addAll(GrpcHeaders.newHeaders(this));
+    _grpc = null;
     prefs.write(K.buvid.to(value));
   }
 
-  @override
-  Future<void> delete() {
-    grpcHeaders['x-bili-fawkes-req-bin'] = GrpcHeaders.fawkes;
-    return cookieJar.deleteAll().whenComplete(_getBuvid);
+  Future<void> clearCookies() {
+    _grpc = null;
+    return cookieJar.deleteAll();
   }
 
   static final _instance = AnonymousAccount._();
 
-  AnonymousAccount._() {
-    _getBuvid();
-  }
-
-  Future<void> _getBuvid() async {
-    try {
-      final res = await Request().get(
-        '/x/frontend/finger/spi',
-        options: Options(extra: {'account': const NoAccount()}),
-      );
-      final resData = res.data;
-      if (resData['code'] == 0) {
-        final data = resData['data'];
-        final String b3 = data['b_3'];
-        final String b4 = data['b_4'];
-        final bnut = (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
-        (cookieJar.domainCookies['bilibili.com'] ??= {
-            '/': {},
-          })['/']!
-          ..['buvid3'] = SerializableCookie(
-            Cookie('buvid3', b3)..setBiliDomain(),
-          )
-          ..['b_nut'] = SerializableCookie(
-            Cookie('b_nut', bnut)..setBiliDomain(),
-          )
-          ..['buvid4'] = SerializableCookie(
-            Cookie('buvid4', b4)..setBiliDomain(),
-          );
-      } else {
-        throw resData;
-      }
-    } catch (_) {
-      cookieJar.setBuvid3();
-    }
-  }
+  AnonymousAccount._();
 
   factory AnonymousAccount() => _instance;
 
@@ -270,37 +233,53 @@ extension BiliCookieJar on DefaultCookieJar {
           .toList() ??
       [];
 
+  Map<String, SerializableCookie> get _root =>
+      (domainCookies['bilibili.com'] ??= {})['/'] ??= {};
+
+  void replaceDeviceCookies(String b3, String b4, DateTime now) {
+    final cookies = _root;
+    for (final entry in {
+      'buvid3': b3,
+      'buvid4': b4,
+      'b_nut': (now.millisecondsSinceEpoch ~/ 1000).toString(),
+    }.entries) {
+      cookies[entry.key] = SerializableCookie(
+        Cookie(entry.key, entry.value)..setBiliDomain(),
+      );
+    }
+  }
+
   void setBuvid3() {
-    (domainCookies['bilibili.com'] ??= {
-      '/': {},
-    })['/']!['buvid3'] ??= SerializableCookie(
-      Cookie('buvid3', IdUtils.genBuvid3())..setBiliDomain(),
+    _root['buvid3'] ??= SerializableCookie(
+      Cookie('buvid3', ClientIds.genBuvid3())..setBiliDomain(),
     );
   }
 
-  static DefaultCookieJar fromJson(Map json) =>
+  static DefaultCookieJar fromJson(Map<Object?, Object?> json) =>
       DefaultCookieJar(ignoreExpires: true)
         ..domainCookies['bilibili.com'] = {
           '/': {
-            for (final i in json.entries)
+            for (final i in json.cast<String, String>().entries)
               i.key: SerializableCookie(
                 Cookie(i.key, i.value)..setBiliDomain(),
               ),
           },
         };
 
-  static DefaultCookieJar fromList(List cookies) =>
+  static DefaultCookieJar fromList(List<dynamic> cookies) =>
       DefaultCookieJar(ignoreExpires: true)
         ..domainCookies['bilibili.com'] = {
           '/': {
-            for (final i in cookies)
-              i['name']!: SerializableCookie(
-                Cookie(i['name']!, i['value']!)..setBiliDomain(),
+            for (final i in cookies.cast<Map<Object?, Object?>>())
+              i['name'] as String: SerializableCookie(
+                Cookie(i['name'] as String, i['value'] as String)
+                  ..setBiliDomain(),
               ),
           },
         };
 }
 
-final class NoAccount extends Account {
+/// Opt this request out of every account and cookie store.
+final class NoAccount {
   const NoAccount();
 }

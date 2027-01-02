@@ -1,11 +1,11 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
 class MemberComicController
-    extends CommonListController<SpaceArchiveData, SpaceArchiveItem> {
+    extends ListPageModel<SpaceArchiveData, SpaceArchiveItem> {
   MemberComicController(this.mid);
 
   final int mid;
@@ -13,8 +13,8 @@ class MemberComicController
   int? count;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

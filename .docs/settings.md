@@ -9,7 +9,7 @@
 
 ## 添加字段
 
-`double` 字段可声明 `precision`（0 到 3）。例如 `"precision": 1` 让滑块按 0.1 调节，手动输入 1.26 保存为 1.3。默认值和上下界必须符合该精度。旧值在读取时四舍五入，下次写入时保存新精度。省略该属性时保留原始精度。
+`double` 字段可声明 `precision`（0 到 3）。例如 `"precision": 1` 让滑块按 0.1 调节，手动输入 1.26 保存为 1.3。默认值和上下界必须符合该精度。旧值在读取时四舍五入，下次写入时保存新精度。省略该属性时保留原始精度。声明了上下界的数值读到越界旧值时只使用默认值，保留原始数据。主副字幕的普通与全屏字号保留两位小数，在播放器和设置里均以 1% 为步长。播放器的临时避让只影响显示，设置面板关闭时只提交改动的参数。
 
 将下面的对象放入目标组的 `children`，并在 `assets/i18n/zh-CN.json` 补上标题和描述。目录可继续嵌套。标题、分组和显示顺序可以改变，存储地址应保持稳定。短组平铺或展开，长组与包含子组的目录进入下一页。
 
@@ -37,7 +37,17 @@ final Stream<int> updates = prefs.watch(K.exampleCount);
 await prefs.reset(K.exampleCount);
 ```
 
-同一存储区多项修改使用 `prefs.writeAll([K.exampleCount.to(5), K.autoPlayEnable.to(true)])`。只提交变化值可用 `writeChanged`。对于由专页决定运行时默认值或需要区分缺失值的字段，声明 `storageType`，通过 `prefs.stored(K.themeMode)` 读取可空值，`K.themeMode.setOrRemove(null)` 可清除覆盖。枚举编码使用 `enum` 指定允许的枚举域。运行时生效、权限和复杂排序由对应专页处理。
+同一存储区多项修改使用 `prefs.writeAll([K.exampleCount.to(5), K.autoPlayEnable.to(true)])`。只提交变化值可用 `writeChanged`。对于由专页决定运行时默认值或需要区分缺失值的字段，声明 `storageType`，通过 `prefs.stored(K.themeMode)` 读取可空值，`K.themeMode.clear` 可清除覆盖。枚举编码使用 `enum` 指定允许的枚举域。运行时生效、权限和复杂排序由对应专页处理。
+
+整数枚举会生成带类型的 `ChoiceKey<E>`，例如 `prefs.choice(K.themeMode, ThemeType.system)` 和 `await prefs.write(K.themeMode.select(ThemeType.dark))`。旧备份继续存序号，新写入会检查枚举范围。已经发布的序号不可调换。
+
+简单字段直接使用生成的键。多字段联动、旧值回退和设备默认值放在 `lib/settings` 中各自业务的 `Settings` 扩展里。读取设置时避免写盘，清理旧字段应随显式保存或迁移完成。测试可为同一个存储实例注入不同的设备参数，验证平台差异。
+
+## 开关与平台默认值
+
+在内置设置页和搜索结果中直接传入生成的布尔键，例如 `SwitchModel(field: K.fullDanmaku, ...)`。声明里的 `default` 支持布尔值，也支持 `"mobile"` 和 `"ios"` 两种设备条件，以及仅在非调试构建默认开启的 `"nonDebug"`。跟随其他开关时改用 `"defaultFrom": "horizontalScreen"`。生成器检查来源类型、互斥和循环。已写入的 true 或 false 始终优先，重置后才恢复跟随。观察者只接收生效值的变化。
+
+原来的 `hideTabBar` 与 `hideSearchBar` 存储地址保持不变，分别对应 `K.hideBottomBar` 和 `K.hideTopBar`。移动端音量百分数与桌面音量上限继续允许旧备份中的整数，读取结果统一为双精度数。
 
 ## 按钮和备份
 

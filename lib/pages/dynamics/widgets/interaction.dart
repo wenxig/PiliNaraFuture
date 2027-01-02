@@ -1,24 +1,25 @@
-import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/dynamics/result.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 Widget dynInteraction({
+  required TextLinks links,
   required ThemeData theme,
   required List<ModuleInteractionItem> items,
   required int? aid,
 }) {
   try {
     Widget row(ModuleInteractionItem item) {
-      final child = _item(theme, item);
+      final child = _item(links, theme, item);
       final preview = item.preview;
       if (aid == null || aid <= 0 || preview == null) return child;
       return InkWell(
-        onTap: () => PiliScheme.videoPush(
+        onTap: () => nav.links.video(
           aid,
           null,
           rootRpId: preview.id,
@@ -63,7 +64,7 @@ Widget dynInteraction({
   }
 }
 
-Widget _item(ThemeData theme, ModuleInteractionItem item) {
+Widget _item(TextLinks links, ThemeData theme, ModuleInteractionItem item) {
   return Text.rich(
     style: const TextStyle(fontSize: 13, height: 1.3),
     strutStyle: const StrutStyle(fontSize: 13, height: 1.3, leading: 0),
@@ -91,8 +92,7 @@ Widget _item(ThemeData theme, ModuleInteractionItem item) {
                 ? null
                 : TextStyle(color: theme.colorScheme.onSurfaceVariant),
             recognizer: isAt
-                ? (NoDeadlineTapGestureRecognizer()
-                    ..onTap = () => nav.space(e.rid))
+                ? (links.tap()..onTap = () => nav.space(e.rid))
                 : null,
           );
         }),

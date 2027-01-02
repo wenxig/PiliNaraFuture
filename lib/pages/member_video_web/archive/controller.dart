@@ -1,11 +1,12 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_web.dart';
 import 'package:pilinarafuture/models_new/member/search_archive/data.dart';
 import 'package:pilinarafuture/models_new/member/search_archive/slist.dart';
 import 'package:pilinarafuture/models_new/member/search_archive/vlist.dart';
 import 'package:pilinarafuture/pages/member_video_web/base/controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class MemberVideoWebCtr
     extends
@@ -14,9 +15,10 @@ class MemberVideoWebCtr
           VListItemModel,
           ArchiveOrderTypeWeb
         > {
+  MemberVideoWebCtr(super.mid);
   int? _totalCount;
   @override
-  final Rx<ArchiveOrderTypeWeb> order = Rx(.pubdate);
+  final Signal<ArchiveOrderTypeWeb> order = Signal(.pubdate);
 
   int tid = 0;
   String? specialType;
@@ -43,8 +45,14 @@ class MemberVideoWebCtr
       }
       final tags = data.list?.tags;
       if (tags?.isNotEmpty ?? false) {
-        this.tags = tags!
-          ..insert(0, ListTag(tid: 0, name: '全部类型', count: _totalCount));
+        this.tags = [
+          ListTag(
+            tid: 0,
+            name: tr('pages.member_video_web.allTypes'),
+            count: _totalCount,
+          ),
+          ...tags!,
+        ];
       }
     }
     return false;

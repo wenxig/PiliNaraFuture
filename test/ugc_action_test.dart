@@ -1,28 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/ugc_action.dart';
 
-class _Intro extends Fake implements UgcIntroController {
+import 'package:pilinarafuture/features/video/presentation/action_item.dart';
+import 'package:pilinarafuture/features/video/presentation/triple_press.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/ugc_action.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
+import 'package:pilinarafuture/state/signals.dart';
+
+class _Intro extends Fake implements UgcIntroController, TripleInput {
   @override
-  final hasLike = false.obs;
+  final hasLike = signal(false);
   @override
-  final hasFav = false.obs;
-  final coin = false.obs;
+  final hasFav = signal(false);
+  final coin = signal(false);
   @override
   bool get hasCoin => coin.value;
   @override
-  Animation<double> get tripleAnimation => const AlwaysStoppedAnimation(0);
+  Animation<double> get progress => const AlwaysStoppedAnimation(0);
   final events = <String>[];
   @override
-  void onStartTriple() => events.add('start');
+  void start() => events.add('start');
   @override
-  void onCancelTriple([bool isTapUp = false]) => events.add('up=$isTapUp');
+  void end([bool isTapUp = false]) => events.add('up=$isTapUp');
   @override
-  void actionCoinVideo() => events.add('coin');
+  void actionCoinVideo(BuildContext context) => events.add('coin');
   @override
   void showFavBottomSheet(BuildContext context, {bool isLongPress = false}) =>
       events.add('favorite=$isLongPress');
@@ -38,16 +41,19 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
-              body: Row(
-                children: [
-                  for (final type in UgcActionType.values)
-                    UgcAction(
-                      type: type,
-                      intro: intro,
-                      overlay: overlay,
-                      count: () => count.toString(),
-                    ),
-                ],
+              body: FeatureScope<TripleInput>(
+                value: intro,
+                child: Row(
+                  children: [
+                    for (final type in UgcActionType.values)
+                      UgcAction(
+                        type: type,
+                        intro: intro,
+                        overlay: overlay,
+                        count: () => count,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -89,7 +95,7 @@ void main() {
           find.byType(ActionItem),
         )) {
           expect(action.selectStatus, isTrue);
-          expect(action.animation, same(intro.tripleAnimation));
+          expect(action.animation, same(intro.progress));
           expect(action.text, overlay ? action.semanticsLabel : '11');
         }
       },

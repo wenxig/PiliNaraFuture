@@ -1,8 +1,8 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
-mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
+mixin _LiveLikeMixin on ViewModel, _LiveDataMixin {
   Timer? _likeClickTimer;
-  final RxInt likeClickTime = 0.obs;
+  final Signal<int> likeClickTime = signal(0);
 
   void _stopLiveLikeTimer() {
     _likeClickTimer?.cancel();
@@ -24,13 +24,14 @@ mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
     final count = likeClickTime.value;
     likeClickTime.value = 0;
     if (!isMainLogin || count == 0) return;
+    final owner = _mainRevision;
     final res = await LiveHttp.liveLikeReport(
       clickTime: count,
       roomId: roomId,
       uid: mid,
       anchorId: roomInfoH5.value?.roomInfo?.uid,
     );
-    if (silent || isClosed) return;
+    if (silent || disposed || owner != _mainRevision) return;
     if (res.isSuccess) {
       SmartDialog.showToast(
         tr('pages.live_room.controller_mixin.like.showtoast_1b3f994b'),
@@ -41,10 +42,8 @@ mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
   }
 
   @override
-  void onClose() {
-    if (!isInPipMode.value) {
-      _flushLikes();
-    }
-    super.onClose();
+  void release() {
+    _flushLikes();
+    super.release();
   }
 }

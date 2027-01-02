@@ -1,17 +1,20 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/search_text.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/http/live.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/feedback.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 // 视频卡片 - 垂直布局
 class LiveCardVApp extends StatelessWidget {
@@ -28,6 +31,7 @@ class LiveCardVApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     void onLongPress() => imageSaveDialog(
+      context,
       title: item.title,
       cover: showFirstFrame ? item.systemCover : item.cover,
     );
@@ -35,7 +39,7 @@ class LiveCardVApp extends StatelessWidget {
       children: [
         Card(
           child: InkWell(
-            onTap: () => PageUtils.toLiveRoom(item.roomid),
+            onTap: () => nav.live(item.roomid),
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
             borderRadius: const .all(.circular(12)),
@@ -78,11 +82,14 @@ class LiveCardVApp extends StatelessWidget {
             child: IconButton(
               padding: .zero,
               onPressed: () {
-                Widget actionButton(Reason r) => SearchText(
+                Widget actionButton(
+                  BuildContext dialog,
+                  Reason r,
+                ) => SearchText(
                   text: r.name!,
                   onTap: (_) async {
-                    Get.back();
-                    SmartDialog.showLoading(
+                    if (!dismissRoute(dialog)) return;
+                    SmartDialog.showLoading<void>(
                       msg: tr('pages.live.widgets.live_item_app.msg_6b70462d'),
                     );
                     final res = await LiveHttp.liveFeedback(
@@ -90,7 +97,7 @@ class LiveCardVApp extends StatelessWidget {
                       r.id!,
                       r.idType!,
                     );
-                    SmartDialog.dismiss();
+                    SmartDialog.dismiss<void>();
                     if (res.isSuccess) {
                       SmartDialog.showToast(
                         tr(
@@ -104,7 +111,7 @@ class LiveCardVApp extends StatelessWidget {
                 );
 
                 final feedback = item.feedback!;
-                showDialog(
+                showAppDialog<void>(
                   context: context,
                   builder: (context) {
                     return SimpleDialog(
@@ -132,13 +139,15 @@ class LiveCardVApp extends StatelessWidget {
                           Wrap(
                             spacing: 8.0,
                             runSpacing: 8.0,
-                            children: i.reasons!.map(actionButton).toList(),
+                            children: i.reasons!
+                                .map((reason) => actionButton(context, reason))
+                                .toList(),
                           ),
                         ],
                         const Divider(),
                         Center(
                           child: FilledButton.tonal(
-                            onPressed: Get.back,
+                            onPressed: () => dismissRoute(context),
                             style: FilledButton.styleFrom(
                               visualDensity: VisualDensity.compact,
                             ),

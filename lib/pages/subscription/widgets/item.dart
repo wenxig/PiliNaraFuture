@@ -1,26 +1,26 @@
-import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/favorites/presentation/navigation.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
-import 'package:pilinarafuture/pages/subscription_detail/view.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SubItem extends StatelessWidget {
   final SubItemModel item;
   final VoidCallback cancelSub;
   const SubItem({super.key, required this.item, required this.cancelSub});
 
-  void onLongPress() => imageSaveDialog(title: item.title, cover: item.cover);
-
   @override
   Widget build(BuildContext context) {
+    void onLongPress() =>
+        imageSaveDialog(context, title: item.title, cover: item.cover);
+
     String heroTag = Utils.makeHeroTag(item.id);
     final label = item.type2Label;
     return Material(
@@ -126,27 +126,6 @@ class SubItem extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-Future<void>? onPushSub(String label, String heroTag, SubItemModel item) {
-  if (item.state == 1) {
-    SmartDialog.showToast(
-      tr('pages.subscription.widgets.item.showtoast_6a54c69d', [label]),
-    );
-    return null;
-  }
-  if (item.type == 11) {
-    return nav.open(
-      RouteId.favDetail,
-      parameters: {'mediaId': item.id!.toString(), 'heroTag': heroTag},
-    );
-  } else {
-    return SubDetailPage.toSubDetailPage(
-      item.id!,
-      heroTag: heroTag,
-      subInfo: item,
     );
   }
 }

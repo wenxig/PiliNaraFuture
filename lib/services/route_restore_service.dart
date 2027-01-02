@@ -1,20 +1,19 @@
-import 'package:pilinarafuture/router/location.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
-
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:get/get.dart';
+
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/location.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/services/route_stack_observer.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class RouteRestoreService extends NavigatorObserver {
@@ -28,7 +27,9 @@ class RouteRestoreService extends NavigatorObserver {
   PageRoute<dynamic>? _topPage;
 
   Future<void> load() async {
-    if (!PlatformUtils.isAndroid || !Pref.enableAndroidRouteRestore) return;
+    if (!PlatformUtils.isAndroid || !prefs.read(K.enableAndroidRouteRestore)) {
+      return;
+    }
     try {
       final raw = await _channel.invokeMethod<String>('getSavedNavigation');
       if (raw == null) return;
@@ -87,14 +88,16 @@ class RouteRestoreService extends NavigatorObserver {
     if (pending != null && topRoute.settings.name == '/') {
       _page = pending;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (Get.currentRoute == '/' && Pref.enableAndroidRouteRestore) {
+        if (identical(_topPage, topRoute) &&
+            topRoute.isCurrent &&
+            prefs.read(K.enableAndroidRouteRestore)) {
           _restore(pending);
         }
       });
     } else {
       _page = snapshot(
         topRoute.settings,
-        parameters: topRoute is GetPageRoute ? topRoute.parameter : null,
+        parameters: RouteStackObserver.inputOf(topRoute.settings)?.params,
       );
     }
     unawaited(_save());
@@ -120,9 +123,10 @@ class RouteRestoreService extends NavigatorObserver {
     required int cid,
     int? epId,
   }) {
+    // Detached playback (audio, PiP or preloading) does not own an address.
+    if (visitId == null) return;
     nav.videoChanged(visitId, args, aid: aid, cid: cid, epId: epId);
     if (!PlatformUtils.isAndroid ||
-        visitId == null ||
         nav.visitIdFor(_topPage?.settings) != visitId) {
       return;
     }
@@ -152,7 +156,7 @@ class RouteRestoreService extends NavigatorObserver {
       final useUri = uri != null && decodeAddress(uri) != null;
       await _channel.invokeMethod<void>(
         'setNavigation',
-        Pref.enableAndroidRouteRestore
+        prefs.read(K.enableAndroidRouteRestore)
             ? jsonEncode({
                 'version': useUri ? 2 : 1,
                 'mainTab': ?mainTab,
@@ -177,18 +181,20 @@ class RouteRestoreService extends NavigatorObserver {
     final uri = Uri.tryParse(settings.name ?? '');
     if (uri == null) return null;
     final args = settings.arguments;
-    final map = args is Map ? args : const {};
+    final map = args is Map ? args : const <Object?, Object?>{};
     parameters = {...uri.queryParameters, ...?parameters};
+    final aid = map['aid'];
+    final cid = map['cid'];
     final data = switch (uri.path) {
       '/videoV'
           when map['sourceType'] != SourceType.file &&
-              map['aid'] is int &&
-              map['aid'] > 0 &&
-              map['cid'] is int &&
-              map['cid'] > 0 =>
+              aid is int &&
+              aid > 0 &&
+              cid is int &&
+              cid > 0 =>
         {
-          'aid': map['aid'],
-          'cid': map['cid'],
+          'aid': aid,
+          'cid': cid,
           'type': map['videoType'] is VideoType
               ? (map['videoType'] as VideoType).name
               : null,
@@ -223,39 +229,37 @@ class RouteRestoreService extends NavigatorObserver {
     switch (page) {
       case {'route': '/videoV', 'type': 'pgc' || 'pugv'}
           when page['aid'] == null:
-        if (page['type'] == 'pgc') {
-          unawaited(
-            PageUtils.viewPgc(epId: page['epId'], seasonId: page['seasonId']),
-          );
-        } else {
-          unawaited(
-            PageUtils.viewPugv(epId: page['epId'], seasonId: page['seasonId']),
-          );
-        }
+        unawaited(
+          openSeries(
+            course: page['type'] == 'pugv',
+            epId: page['epId'] as int?,
+            seasonId: page['seasonId'],
+          ),
+        );
       case {'route': '/videoV', 'aid': final int aid, 'cid': final int cid}
           when aid > 0 && cid > 0:
         switch (page['type']) {
           case 'pgc':
             if (page['epId'] case final int epId) {
-              unawaited(PageUtils.viewPgc(epId: epId));
+              unawaited(openSeries(epId: epId));
             } else if (page['seasonId'] case final int seasonId) {
-              unawaited(PageUtils.viewPgc(seasonId: seasonId));
+              unawaited(openSeries(seasonId: seasonId));
             }
           case 'pugv':
             if (page['epId'] case final int epId) {
-              unawaited(PageUtils.viewPugv(epId: epId, aid: aid));
+              unawaited(openSeries(course: true, epId: epId, aid: aid));
             } else if (page['seasonId'] case final int seasonId) {
-              unawaited(PageUtils.viewPugv(seasonId: seasonId, aid: aid));
+              unawaited(openSeries(course: true, seasonId: seasonId, aid: aid));
             }
           case 'ugc' || null:
-            PageUtils.toVideoPage(
+            openVideo(
               aid: aid,
               cid: cid,
               isVertical: page['isVertical'] == true,
             );
         }
       case {'route': '/liveRoom', 'roomId': final int id} when id > 0:
-        PageUtils.toLiveRoom(id);
+        nav.live(id);
       case {'route': '/member', 'mid': final String mid}
           when (int.tryParse(mid) ?? 0) > 0:
         nav.space(mid);

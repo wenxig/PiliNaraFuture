@@ -1,29 +1,3 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
-    show platformAlwaysClampingPhysics;
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models_new/space/space/data.dart';
-import 'package:pilinarafuture/models_new/space/space/tab2.dart';
-import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
-import 'package:pilinarafuture/models_new/space/space_article/item.dart';
-import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
-import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
-import 'package:pilinarafuture/pages/member/controller.dart';
-import 'package:pilinarafuture/pages/member_article/widget/item.dart';
-import 'package:pilinarafuture/pages/member_audio/widgets/item.dart';
-import 'package:pilinarafuture/pages/member_coin_arc/controller.dart';
-import 'package:pilinarafuture/pages/member_coin_arc/view.dart';
-import 'package:pilinarafuture/pages/member_comic/widgets/item.dart';
-import 'package:pilinarafuture/pages/member_contribute/controller.dart';
-import 'package:pilinarafuture/pages/member_home/widgets/fav_item.dart';
-import 'package:pilinarafuture/pages/member_home/widgets/video_card_v_member_home.dart';
-import 'package:pilinarafuture/pages/member_opus/widgets/opus_grid.dart';
-import 'package:pilinarafuture/pages/member_pgc/widgets/pgc_card_v_member_pgc.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:flutter/rendering.dart'
     show BoxHitTestEntry, BoxHitTestResult, RenderObjectWithChildMixin;
 import 'package:flutter/services.dart'
@@ -32,15 +6,43 @@ import 'package:flutter/services.dart'
         PointerEnterEventListener,
         PointerExitEventListener;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show platformAlwaysClampingPhysics;
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/presentation/profile_card.dart';
+import 'package:pilinarafuture/features/people/presentation/space.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/space/space/data.dart';
+import 'package:pilinarafuture/models_new/space/space/setting.dart';
+import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
+import 'package:pilinarafuture/models_new/space/space_article/item.dart';
+import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
+import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
+import 'package:pilinarafuture/pages/member_article/widget/item.dart';
+import 'package:pilinarafuture/pages/member_audio/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_coin_arc/controller.dart';
+import 'package:pilinarafuture/pages/member_coin_arc/view.dart';
+import 'package:pilinarafuture/pages/member_comic/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_home/widgets/video_card_v_member_home.dart';
+import 'package:pilinarafuture/pages/member_opus/widgets/opus_grid.dart';
+import 'package:pilinarafuture/pages/member_pgc/widgets/pgc_card_v_member_pgc.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 
 part 'package:pilinarafuture/pages/member_home/widgets/live_item.dart';
 
 class MemberHome extends StatefulWidget {
-  const MemberHome({super.key, this.heroTag});
+  const MemberHome({super.key, required this.controller});
 
-  final String? heroTag;
+  final MemberController controller;
 
   @override
   State<MemberHome> createState() => _MemberHomeState();
@@ -51,9 +53,9 @@ class _MemberHomeState extends State<MemberHome>
   @override
   bool get wantKeepAlive => true;
 
-  late final setting = _ctr.spaceSetting;
+  SpaceSetting? get setting => _ctr.spaceSetting;
   late final isOwner = setting != null;
-  late final _ctr = Get.find<MemberController>(tag: widget.heroTag);
+  MemberController get _ctr => widget.controller;
 
   late bool isVertical;
   late ColorScheme colorScheme;
@@ -68,7 +70,10 @@ class _MemberHomeState extends State<MemberHome>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return _buildBody(_ctr.loadingState.value);
+    return LoadView(
+      source: _ctr.loadingState,
+      builder: (_, state) => _buildBody(state),
+    );
   }
 
   late final gridDelegateV = OpusGridDelegate(
@@ -136,7 +141,7 @@ class _MemberHomeState extends State<MemberHome>
             ),
           ],
         );
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return scrollErrorWidget(errMsg: errMsg);
     }
   }
@@ -149,9 +154,9 @@ class _MemberHomeState extends State<MemberHome>
           padding: const .only(top: 20),
           child: _LiveItem(
             color: colorScheme.surfaceContainerHigh,
-            child: GestureDetector(
+            child: PressTarget(
               behavior: .opaque,
-              onTap: () => PageUtils.toLiveRoom(live.roomid),
+              onTap: () => nav.live(live.roomid),
               child: Padding(
                 padding: const .symmetric(vertical: 11),
                 child: Text.rich(
@@ -221,43 +226,11 @@ class _MemberHomeState extends State<MemberHome>
             ),
             moreTextButton(
               onTap: () {
-                int index = _ctr.tab2!.indexWhere(
-                  (item) => item.param == param,
-                );
-                if (index != -1) {
-                  if (const [
-                    'video',
-                    'opus',
-                    'audio',
-                    'comic',
-                  ].contains(param1)) {
-                    List<SpaceTab2Item> items = _ctr.tab2!
-                        .firstWhere((item) => item.param == param)
-                        .items!;
-                    int index1 = items.indexWhere(
-                      (item) => item.param == param1,
-                    );
-                    if (index1 != -1) {
-                      try {
-                        final contributeCtr = Get.find<MemberContributeCtr>(
-                          tag: widget.heroTag,
-                        );
-                        // contributeCtr.tabController?.animateTo(index1);
-                        if (contributeCtr.tabController?.index != index1) {
-                          contributeCtr.tabController?.index = index1;
-                        }
-                        // if (kDebugMode) debugPrint('initialized');
-                      } catch (e) {
-                        _ctr.contributeInitialIndex.value = index1;
-                        // if (kDebugMode) debugPrint('not initialized');
-                      }
-                    }
-                  }
-                  _ctr.tabController?.animateTo(index);
-                } else {
+                if (!_ctr.navigation.select(param, contribution: param1)) {
                   if (param == 'coinArchive' || param == 'likeArchive') {
-                    Get.to(
-                      MemberArcPage(
+                    openPage<void>(
+                      context,
+                      (_) => MemberArcPage(
                         type: param == 'coinArchive'
                             ? MemberArcType.coins
                             : MemberArcType.likes,
@@ -325,7 +298,7 @@ class _MemberHomeState extends State<MemberHome>
         gridDelegate: gridDelegateH,
         builder: (context, opusGridInfo) => favourites
             .take(opusGridInfo.crossAxisCount)
-            .map(MemberFavItem.new)
+            .map(ProfileFolderCard.summary)
             .toList(),
       ),
     );

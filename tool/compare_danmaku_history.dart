@@ -1,15 +1,19 @@
-// dart run tool/compare_danmaku_history.dart CID YYYY-MM-DD YYYY-MM-DD DIR
+// dart run tool/compare_danmaku_history.dart CID YYYY-MM-DD YYYY-MM-DD DIR [--session-stdin]
 // DIR contains the target video's frozen segment-*.pb. Successful responses
 // are cached per CID and date so both strategies read exactly the same bytes.
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
 
 Future<void> main(List<String> args) async {
-  if (args.length != 4) throw const FormatException('CID 起始日期 结束日期 分段目录');
-  final [rawCid, first, last, path] = args;
+  final pipe = args.length == 5 && args.last == '--session-stdin';
+  if (!pipe && args.length != 4) {
+    throw const FormatException('CID 起始日期 结束日期 分段目录 [--session-stdin]');
+  }
+  final [rawCid, first, last, path] = args.take(4).toList();
   final cid = int.parse(rawCid);
   DateTime parse(String day) {
     final date = DateTime.parse('${day}T00:00:00Z');
@@ -21,6 +25,7 @@ Future<void> main(List<String> args) async {
 
   final days = parse(last).difference(parse(first)).inDays;
   if (days < 0 || days > 30) throw const FormatException('日期范围须在一个月内');
+  final cookie = pipe ? _readSession() : Platform.environment['BILI_COOKIE'];
   final dir = Directory('$path/history-$cid')..createSync(recursive: true);
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
   var transfers = 0;
@@ -29,8 +34,9 @@ Future<void> main(List<String> args) async {
     if (cached.existsSync()) return cached.readAsBytes();
     if (transfers++ > 0) await Future<void>.delayed(const Duration(seconds: 2));
     final req = await client.getUrl(uri);
+    req.followRedirects = false;
     req.headers.set('referer', 'https://www.bilibili.com/');
-    if (Platform.environment['BILI_COOKIE'] case final cookie?) {
+    if (cookie != null) {
       req.headers.set('cookie', cookie);
     }
     final res = await req.close();
@@ -38,13 +44,12 @@ Future<void> main(List<String> args) async {
     if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
     if (file.endsWith('.pb')) {
       if (res.headers.contentType?.mimeType != 'application/octet-stream') {
-        throw FormatException(
-          '历史接口响应 ${utf8.decode(bytes, allowMalformed: true).split('').take(80).join()}',
-        );
+        throw FormatException('历史弹幕接口返回了非快照数据，业务状态 ${_code(bytes)}');
       }
       decodeSnapshot(bytes);
-    } else if (jsonDecode(utf8.decode(bytes))['code'] != 0) {
-      throw StateError('历史索引失败 ${jsonDecode(utf8.decode(bytes))['code']}');
+    } else {
+      final code = _code(bytes);
+      if (code != 0) throw StateError('历史索引失败 $code');
     }
     final tmp = File('${cached.path}.tmp');
     await tmp.writeAsBytes(bytes);
@@ -152,4 +157,28 @@ Future<void> main(List<String> args) async {
   } finally {
     client.close(force: true);
   }
+}
+
+String _readSession() {
+  if (stdin.hasTerminal) {
+    throw const FormatException('请通过标准输入管道传入会话，避免终端回显');
+  }
+  final value = stdin.readLineSync();
+  if (value == null ||
+      value.isEmpty ||
+      value.contains(RegExp(r'[;\s\x00-\x1f\x7f]'))) {
+    throw const FormatException('会话格式无效');
+  }
+  return 'SESSDATA=$value';
+}
+
+int? _code(List<int> bytes) {
+  try {
+    if (jsonDecode(utf8.decode(bytes)) case {'code': final int value}) {
+      return value;
+    }
+  } on FormatException {
+    // Never echo raw response content into diagnostics.
+  }
+  return null;
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_avatar.dart' show Vip;
 
 class Author {
@@ -20,8 +21,6 @@ class Author {
     level: json['level'] as int?,
     mid: json['mid'] as int?,
     uname: json['uname'] as String?,
-    vip: json['vip'] == null
-        ? null
-        : Vip.fromJson(json['vip'] as Map<String, dynamic>),
+    vip: json.object('vip', Vip.fromJson),
   );
 }

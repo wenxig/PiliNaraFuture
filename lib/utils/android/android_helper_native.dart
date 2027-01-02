@@ -1,16 +1,16 @@
 import 'dart:convert';
 import 'dart:ui';
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
-import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:jni/jni.dart';
 
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/utils/android/bindings.g.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
+
 abstract final class PiliAndroidHelper {
   static bool get isPipMode => AndroidHelper.isPipMode;
-  static int get sdkInt => AndroidHelper.sdkInt();
+  static final sdkInt = AndroidHelper.sdkInt();
   static bool get isChromeOS => AndroidHelper.isChromeOS;
   static void back() => AndroidHelper.back();
   static void openLinkVerifySettings() =>
@@ -52,7 +52,7 @@ abstract final class PiliAndroidHelper {
     int parent,
     int ctime,
     String commentText,
-    List pictures,
+    List<Object?> pictures,
     String sourceId,
     int uid,
     String cookie,
@@ -148,8 +148,8 @@ abstract final class PiliAndroidHelper {
   }
 
   static void openUrl(String url, {String domain = '*.bilibili.com'}) {
-    if (!PlatformUtils.isAndroid || DeviceUtils.sdkInt < 31) {
-      PageUtils.launchURL(url);
+    if (!PlatformUtils.isAndroid || sdkInt < 31) {
+      LinkOpener.open(url);
       return;
     }
     final jDomain = domain.toJString();
@@ -162,7 +162,7 @@ abstract final class PiliAndroidHelper {
           SmartDialog.showToast(jStr.toDartString(releaseOriginal: true));
         }
       } else {
-        PageUtils.launchURL(url);
+        LinkOpener.open(url);
       }
     } finally {
       jDomain.release();

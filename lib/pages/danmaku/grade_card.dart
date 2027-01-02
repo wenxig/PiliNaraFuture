@@ -1,29 +1,8 @@
 part of 'featured_overlay.dart';
 
-class _GradeCue extends FeaturedDanmakuCue {
-  _GradeCue(super.start, super.data, this.submit)
-    : id = data['grade_id'] as int,
-      title = data['msg'] as String,
-      count = data['count'] as int,
-      average = (data['avg_score'] as num).toDouble(),
-      score = data['mid_score'] as int? ?? 0,
-      summaryDuration = data['summary_duration'] as int? ?? 5000;
-
-  final Future<LoadingState<void>> Function(int id, int score) submit;
-  final int id, summaryDuration;
-  final String title;
-  int count, score;
-  double average;
-  bool pending = false;
-
-  @override
-  Widget build(VoidCallback onClose) =>
-      _GradeCard(key: ObjectKey(this), cue: this, onClose: onClose);
-}
-
 class _GradeCard extends StatefulWidget {
   const _GradeCard({super.key, required this.cue, required this.onClose});
-  final _GradeCue cue;
+  final GradeCue cue;
   final VoidCallback onClose;
   @override
   State<_GradeCard> createState() => _GradeCardState();
@@ -42,28 +21,38 @@ class _GradeCardState extends State<_GradeCard>
   Future<void> rate(int score) async {
     final cue = widget.cue;
     if (cue.pending || cue.score > 0) return;
-    cue.pending = true;
-    final oldEnd = cue.end;
-    cue.end += cue.summaryDuration;
     setState(() => tentative = score);
     final hold = Future<void>.delayed(const Duration(milliseconds: 500));
     try {
-      final result = await cue.submit(cue.id, score);
-      if (result is Success<void>) {
-        cue.average = (cue.average * cue.count + score) / (cue.count + 1);
-        cue.count++;
-        cue.score = score;
+      final result = await cue.rate(score);
+      if (!mounted) return;
+      if (result.isSuccess) {
         await hold;
-        if (mounted) animation.forward(from: 0);
+        if (!mounted) return;
+        if (MediaQuery.disableAnimationsOf(context)) {
+          animation.value = 1;
+        } else {
+          animation.forward(from: 0);
+        }
       } else {
         result.toast();
       }
     } catch (_) {
-      SmartDialog.showToast(tr('pages.danmaku.grade_card.showtoast_cc98097b'));
+      if (mounted) {
+        SmartDialog.showToast(
+          tr('pages.danmaku.grade_card.showtoast_cc98097b'),
+        );
+      }
     } finally {
-      cue.pending = false;
-      if (cue.score == 0) cue.end = oldEnd;
       if (mounted) setState(() => tentative = 0);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) && animation.isAnimating) {
+      animation.value = 1;
     }
   }
 
@@ -77,7 +66,7 @@ class _GradeCardState extends State<_GradeCard>
   Widget build(BuildContext context) {
     final cue = widget.cue;
     final selected = tentative > 0 ? tentative : cue.score;
-    final count = cue.count >= 10000
+    final count = appLocale == chineseLocale && cue.count >= 10000
         ? '${(cue.count / 10000).toStringAsFixed(1)}万'
         : '${cue.count}';
     return DefaultTextStyle(
@@ -101,11 +90,17 @@ class _GradeCardState extends State<_GradeCard>
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Text(
-                  tr('pages.danmaku.grade_card.text_9d9ec405', [count]),
-                  style: const TextStyle(color: Colors.white70),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      tr('pages.danmaku.grade_card.text_9d9ec405', [count]),
+                      maxLines: 1,
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  ),
                 ),
-                GestureDetector(
+                PressTarget(
                   onTap: widget.onClose,
                   child: const Padding(
                     padding: EdgeInsets.all(3),
@@ -175,7 +170,7 @@ class _GradeCardState extends State<_GradeCard>
       child: Semantics(
         button: true,
         label: tr('pages.danmaku.grade_card.label_17e211ec', [index + 1]),
-        child: GestureDetector(
+        child: PressTarget(
           behavior: HitTestBehavior.opaque,
           onTap: selected == 0 ? () => rate((index + 1) * 2) : null,
           child: SizedBox(

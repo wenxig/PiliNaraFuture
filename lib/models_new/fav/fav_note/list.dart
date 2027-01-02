@@ -1,6 +1,4 @@
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-
-class FavNoteItemModel with MultiSelectData {
+class FavNoteItemModel {
   FavNoteItemModel({
     this.webUrl,
     this.title,
@@ -19,12 +17,12 @@ class FavNoteItemModel with MultiSelectData {
   dynamic cvid;
   dynamic noteId;
 
-  FavNoteItemModel.fromJson(Map json) {
-    webUrl = json['web_url'];
-    title = json['title'];
-    summary = json['summary'];
-    message = json['message'];
-    pic = json['arc']?['pic'];
+  FavNoteItemModel.fromJson(Map<String, dynamic> json) {
+    webUrl = json['web_url'] as String?;
+    title = json['title'] as String?;
+    summary = json['summary'] as String?;
+    message = json['message'] as String?;
+    pic = json['arc']?['pic'] as String?;
     cvid = json['cvid'];
     noteId = json['note_id'];
   }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like/item.dart';
 
 class Latest {
@@ -5,8 +6,6 @@ class Latest {
   int? lastViewAt;
 
   Latest.fromJson(Map<String, dynamic> json)
-    : items = (json['items'] as List<dynamic>?)
-          ?.map((e) => MsgLikeItem.fromJson(e))
-          .toList(),
+    : items = json.objects('items', MsgLikeItem.fromJson),
       lastViewAt = json['last_view_at'] as int?;
 }

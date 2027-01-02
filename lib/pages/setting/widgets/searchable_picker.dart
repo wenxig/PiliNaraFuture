@@ -1,9 +1,10 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 
 /// 可搜索虚拟化选择器的单条选项。
 class SearchablePickerItem<T> {
@@ -76,7 +77,7 @@ Future<T?> showSearchablePicker<T>({
       useDialogOverride ?? (PlatformUtils.isDesktop || size.width >= 600);
 
   if (useDialog) {
-    return showDialog<T>(
+    return showAppDialog<T>(
       context: context,
       builder: (context) => _SearchablePickerDialog<T>(
         title: title,
@@ -93,7 +94,7 @@ Future<T?> showSearchablePicker<T>({
     );
   }
 
-  return showModalBottomSheet<T>(
+  return showAppSheet<T>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
@@ -666,7 +667,7 @@ class _SearchablePickerBodyState<T> extends State<_SearchablePickerBody<T>> {
             suffixIcon: _trimmedQuery.isNotEmpty
                 ? IconButton(
                     tooltip: tr(
-                      'pages.video.reply_search_item.view.tooltip_1ef3de06',
+                      'pages.common.search.common_search_page.tooltip_1ef3de06',
                     ),
                     icon: const Icon(Icons.clear, size: 16),
                     padding: EdgeInsets.zero,

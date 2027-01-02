@@ -1,30 +1,44 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
-mixin _LiveSCMixin on GetxController, _LiveDataMixin {
-  late final fsSC = Rxn<SuperChatItem>();
-  late final enableFSSC = Pref.enableFullScreenSC;
-  late final fsSCScale = Pref.fullScreenSCScale;
-  late final fsSCOpacity = Pref.fullScreenSCOpacity;
+mixin _LiveSCMixin on ViewModel, _LiveDataMixin {
+  late final fsSC = Signal<SuperChatItem?>(null);
+  bool get enableFSSC => prefs.read(K.enableFullScreenSC);
 
-  final superChatType = Pref.superChatType;
+  final superChatType = prefs.superChatType;
   late final showSuperChat = superChatType != SuperChatType.disable;
-  final superChatTimeType = Pref.superChatTimeType;
-  late final RxList<SuperChatItem> superChatMsg = <SuperChatItem>[].obs;
+  final superChatTimeType = prefs.superChatTimeType;
+  late final ListSignal<SuperChatItem> superChatMsg = ListSignal(
+    <SuperChatItem>[],
+  );
 
-  late final RxInt pageIndex = 0.obs;
+  late final Signal<int> pageIndex = signal(0);
   PageController? pageController;
+  void Function()? _stopChatPreference;
 
   @override
-  void onInit() {
-    if (showSuperChat) pageController = PageController();
-    super.onInit();
+  void initialize() {
+    if (showSuperChat) {
+      pageController = PageController();
+      _stopChatPreference = prefs.observe({
+        K.enableFullScreenSC: () {
+          if (!enableFSSC) fsSC.value = null;
+        },
+      });
+    }
+    super.initialize();
   }
 
-  Future<void> getSuperChatMsg() async {
-    final res = await LiveHttp.superChatMsg(roomId);
-    if (isClosed) return;
+  Future<void> getSuperChatMsg(
+    bool Function() current,
+    CancelToken token,
+  ) async {
+    final res = await LiveHttp.superChatMsg(roomId, cancelToken: token);
+    if (disposed || !current()) return;
     if (res.dataOrNull?.list case final list? when list.isNotEmpty) {
-      superChatMsg.addAll(list);
+      final known = {for (final item in superChatMsg.peek()) item.id};
+      superChatMsg.addAll(
+        list.where((item) => item.id <= 0 || known.add(item.id)),
+      );
     }
   }
 
@@ -33,15 +47,14 @@ mixin _LiveSCMixin on GetxController, _LiveDataMixin {
   }
 
   @override
-  void onClose() {
-    if (!isInPipMode.value) {
-      pageController?.dispose();
-      pageController = null;
-      if (showSuperChat) {
-        superChatMsg.clear();
-        if (enableFSSC) fsSC.value = null;
-      }
+  void release() {
+    _stopChatPreference?.call();
+    pageController?.dispose();
+    pageController = null;
+    if (showSuperChat) {
+      superChatMsg.clear();
+      fsSC.value = null;
     }
-    super.onClose();
+    super.release();
   }
 }

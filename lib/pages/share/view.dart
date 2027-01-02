@@ -1,56 +1,58 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
-import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
-import 'package:pilinarafuture/pages/contact/view.dart';
-import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-class UserModel {
-  UserModel({
-    required this.mid,
-    required this.name,
-    required this.avatar,
-    this.selected = false,
-  });
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/motion/press.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/view_insets.dart';
+import 'package:pilinarafuture/features/messages/application/sharing.dart';
+import 'package:pilinarafuture/features/messages/data/sharing.dart';
+import 'package:pilinarafuture/features/people/domain/contact.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/contact/view.dart';
+import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
-  final int mid;
-  final String name;
-  final String avatar;
-  bool selected;
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) {
-      return true;
-    }
-    if (other is UserModel) {
-      return mid == other.mid;
-    }
-    return false;
+Future<void> showPrivateShare(
+  BuildContext context, {
+  required Map<Object?, Object?> content,
+}) async {
+  final source = PrivateShare(content);
+  final draft = ShareDraft(source);
+  await draft.load();
+  if (!context.mounted || !source.current) return;
+  if (draft.contacts.isEmpty) {
+    final recipient = await _chooseContact(context);
+    if (recipient != null) draft.choose(recipient);
   }
-
-  @override
-  int get hashCode => mid.hashCode;
+  if (!context.mounted || !source.current) return;
+  await showAppSheet<void>(
+    context: context,
+    builder: (_) => _SharePanel(draft: draft),
+    useSafeArea: true,
+    enableDrag: false,
+    isScrollControlled: true,
+  );
 }
 
-class SharePanel extends StatefulWidget {
-  const SharePanel({super.key, required this.content, this.userList});
+Future<Contact?> _chooseContact(BuildContext context) =>
+    openPage<Contact>(context, (_) => const ContactPage());
 
-  final Map content;
-  final List<UserModel>? userList;
-
+class _SharePanel extends StatefulWidget {
+  const _SharePanel({required this.draft});
+  final ShareDraft draft;
   @override
-  State<SharePanel> createState() => _SharePanelState();
+  State<_SharePanel> createState() => _SharePanelState();
 }
 
-class _SharePanelState extends State<SharePanel> {
-  final List<UserModel> _userList = <UserModel>[];
+class _SharePanelState extends State<_SharePanel> {
+  ShareDraft get _draft => widget.draft;
   final ScrollController _scrollController = ScrollController();
   final FocusNode _focusNode = FocusNode();
   final TextEditingController _controller = TextEditingController();
@@ -64,16 +66,9 @@ class _SharePanelState extends State<SharePanel> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.userList?.isNotEmpty == true) {
-      _userList.addAll(widget.userList!);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final contacts = _draft.contacts;
     return Padding(
       padding: const EdgeInsets.all(12) + MediaQuery.paddingOf(context),
       child: ViewInsetsSafeArea(
@@ -90,7 +85,7 @@ class _SharePanelState extends State<SharePanel> {
                   iconSize: 18,
                   tooltip: tr('pages.share.view.tooltip_3fd47edc'),
                   icon: const Icon(Icons.clear),
-                  onPressed: Get.back,
+                  onPressed: () => dismissRoute(context),
                 ),
               ],
             ),
@@ -100,85 +95,38 @@ class _SharePanelState extends State<SharePanel> {
                 Expanded(
                   child: SelfSizedHorizontalList(
                     padding: .zero,
-                    itemCount: _userList.length,
+                    itemCount: contacts.length,
                     controller: _scrollController,
                     separatorBuilder: (_, _) => const SizedBox(width: 10),
                     itemBuilder: (context, index) {
-                      final item = _userList[index];
-                      return Builder(
-                        builder: (context) {
-                          return GestureDetector(
-                            onTap: () {
-                              item.selected = !item.selected;
-                              (context as Element).markNeedsBuild();
-                            },
-                            behavior: HitTestBehavior.opaque,
-                            child: SizedBox(
-                              width: 65,
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                alignment: Alignment.topCenter,
-                                children: [
-                                  Column(
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.all(5),
-                                        child: PendantAvatar(
-                                          item.avatar,
-                                          size: 40,
-                                          mid: item.mid,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        item.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontSize: 12),
-                                      ),
-                                    ],
-                                  ),
-                                  if (item.selected)
-                                    Container(
-                                      width: 50,
-                                      height: 50,
-                                      decoration: BoxDecoration(
-                                        color: theme.colorScheme.primary
-                                            .withValues(alpha: 0.3),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          width: 1.5,
-                                          color: theme.colorScheme.primary,
-                                        ),
-                                      ),
-                                      child: const Icon(
-                                        Icons.check,
-                                        size: 20,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
+                      final item = contacts[index];
+                      return _Recipient(
+                        key: ValueKey(item.mid),
+                        contact: item,
+                        selected: _draft.selected(item.mid),
+                        onTap: _draft.sending
+                            ? null
+                            : () => setState(() => _draft.toggle(item.mid)),
                       );
                     },
                   ),
                 ),
-                GestureDetector(
-                  onTap: () async {
-                    _focusNode.unfocus();
-                    final UserModel? userModel = await Navigator.of(context)
-                        .push(GetPageRoute(page: () => const ContactPage()));
-                    if (userModel != null) {
-                      _userList
-                        ..remove(userModel)
-                        ..insert(0, userModel);
-                      _scrollController.jumpToTop();
-                      setState(() {});
-                    }
-                  },
+                PressTarget(
+                  onTap: _draft.sending
+                      ? null
+                      : () async {
+                          _focusNode.unfocus();
+                          final selected = await _chooseContact(context);
+                          if (!mounted ||
+                              selected == null ||
+                              !_draft.source.current) {
+                            return;
+                          }
+                          setState(() => _draft.choose(selected));
+                          if (_scrollController.hasClients) {
+                            _scrollController.jumpToTop();
+                          }
+                        },
                   behavior: HitTestBehavior.opaque,
                   child: SizedBox(
                     width: 65,
@@ -219,6 +167,7 @@ class _SharePanelState extends State<SharePanel> {
                   child: TextField(
                     controller: _controller,
                     focusNode: _focusNode,
+                    readOnly: _draft.sending,
                     minLines: 1,
                     maxLines: 2,
                     textInputAction: TextInputAction.newline,
@@ -243,7 +192,7 @@ class _SharePanelState extends State<SharePanel> {
                 ),
                 const SizedBox(width: 12),
                 FilledButton.tonal(
-                  onPressed: _onSend,
+                  onPressed: _draft.sending ? null : _onSend,
                   style: FilledButton.styleFrom(
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     visualDensity: const VisualDensity(
@@ -262,29 +211,98 @@ class _SharePanelState extends State<SharePanel> {
   }
 
   Future<void> _onSend() async {
-    final list = _userList.where((user) => user.selected);
-    if (list.isEmpty) {
-      SmartDialog.showToast(tr('pages.share.view.showtoast_4fa3108c'));
-      return;
+    if (_draft.sending) return;
+    final result = _draft.send(_controller.text);
+    if (_draft.sending) setState(() {});
+    final outcome = await result;
+    if (!mounted || outcome == ShareResult.busy) return;
+    if (outcome == ShareResult.sent) {
+      dismissRoute(context);
+    } else {
+      setState(() {});
     }
-    SmartDialog.showLoading();
-    final res = await Future.wait(
-      list.map(
-        (user) => RequestUtils.pmShare(
-          receiverId: user.mid,
-          content: widget.content,
-          message: _controller.text,
+    SmartDialog.showToast(switch (outcome) {
+      ShareResult.sent => tr('pages.share.view.showtoast_0b94eb5e'),
+      ShareResult.partial => tr('pages.share.view.showtoast_1b188617'),
+      ShareResult.empty => tr('pages.share.view.showtoast_4fa3108c'),
+      _ => tr('pages.share.view.showtoast_9063bb4e'),
+    });
+  }
+}
+
+class _Recipient extends StatelessWidget {
+  const _Recipient({
+    super.key,
+    required this.contact,
+    required this.selected,
+    required this.onTap,
+  });
+  final Contact contact;
+  final bool selected;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final color = ColorScheme.of(context).primary;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: PressFeedback(
+          enabled: onTap != null,
+          child: SizedBox(
+            width: 65,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: 50,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      PendantAvatar(contact.avatar, size: 40, mid: contact.mid),
+                      Positioned.fill(
+                        child: DisclosureMotion(
+                          open: selected,
+                          builder: (context, p, child) => p <= 0
+                              ? const SizedBox.shrink()
+                              : Transform.scale(
+                                  scale: 0.76 + 0.24 * p,
+                                  child: Opacity(
+                                    opacity: p.clamp(0, 1),
+                                    child: child,
+                                  ),
+                                ),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: .3),
+                              shape: BoxShape.circle,
+                              border: Border.all(width: 1.5, color: color),
+                            ),
+                            child: const Icon(
+                              Icons.check,
+                              size: 20,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  contact.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
-    SmartDialog.dismiss();
-    if (res.every((e) => e)) {
-      Get.back();
-      SmartDialog.showToast(tr('pages.share.view.showtoast_0b94eb5e'));
-    } else if (res.every((e) => !e)) {
-      SmartDialog.showToast(tr('pages.share.view.showtoast_9063bb4e'));
-    } else {
-      SmartDialog.showToast(tr('pages.share.view.showtoast_1b188617'));
-    }
   }
 }

@@ -1,20 +1,24 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/theme/colors.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/live/presentation/medal_settings.dart';
+import 'package:pilinarafuture/features/people/presentation/medal_badge.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/item.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
-import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
-import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
-import 'package:pilinarafuture/utils/bili_colors.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 const _kMedalAlign = Alignment(-0.7, 0);
 const _kBtnBorderRadius = BorderRadius.all(.circular(4));
@@ -27,20 +31,9 @@ class FansMedalPage extends StatefulWidget {
   State<FansMedalPage> createState() => _FansMedalPageState();
 }
 
-class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
-  late final FansMedalController _controller;
-  @override
-  FansMedalController get medalController => _controller;
+class _FansMedalPageState extends State<FansMedalPage> with ModelOwner {
+  late final _controller = own(FansMedalController());
   late ColorScheme colorScheme;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = Get.putOrFind(FansMedalController.new);
-    if (_controller.loadingState.value is Loading) {
-      _controller.queryData();
-    }
-  }
 
   @override
   void didChangeDependencies() {
@@ -52,29 +45,33 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Obx(() {
-          final count = _controller.count.value;
-          return Text(
-            tr('pages.fans_medal.view.text_4648f6ee', [
-              count != null ? '($count)' : '',
-            ]),
-          );
-        }),
+        title: SignalBuilder(
+          builder: (_) {
+            final count = _controller.count.value;
+            return Text(
+              tr('pages.fans_medal.view.text_4648f6ee', [
+                count != null ? '($count)' : '',
+              ]),
+            );
+          },
+        ),
         actions: [
           IconButton(
             tooltip: tr('pages.fans_medal.view.tooltip_7ce72c08'),
-            onPressed: showMedalSettingDialog,
+            onPressed: () => showMedalSettings(context),
             icon: const Icon(Icons.settings),
           ),
           const SizedBox(width: 16),
         ],
       ),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(_controller.loadingState.value),
+              ),
             ),
           ],
         ),
@@ -82,33 +79,26 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
     );
   }
 
-  Widget _buildBody(LoadingState<List<FansMedalItem>?> state) {
-    return switch (state) {
-      Loading() => linearLoading,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverList.builder(
-                itemCount: response.length + 1,
-                itemBuilder: (context, index) {
-                  if (index == 0) {
-                    return _header();
-                  }
+  Widget _buildBody(LoadingState<List<FansMedalItem>?> state) => resultsSliver(
+    state,
+    onReload: _controller.onReload,
+    loading: () => linearLoading,
+    content: (response) => SliverList.builder(
+      itemCount: response.length + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return _header();
+        }
 
-                  if (index == response.length) {
-                    _controller.onLoadMore();
-                  }
+        if (index == response.length) {
+          _controller.onLoadMore();
+        }
 
-                  final item = response[index - 1];
-                  return _buildItem(index, item);
-                },
-              )
-            : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: _controller.onReload,
-      ),
-    };
-  }
+        final item = response[index - 1];
+        return _buildItem(index, item);
+      },
+    ),
+  );
 
   Widget _buildItem(int index, FansMedalItem item) {
     final medal = item.medal;
@@ -128,7 +118,7 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
           ),
           Expanded(
             flex: 6,
-            child: GestureDetector(
+            child: PressTarget(
               behavior: .translucent,
               onTap: () => nav.space(item.uinfoMedal.ruid),
               child: Padding(
@@ -161,8 +151,8 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
             child: isWearing
                 ? Align(
                     alignment: .centerLeft,
-                    child: GestureDetector(
-                      onTap: () => _controller.onTakeOff(item),
+                    child: PressTarget(
+                      onTap: () => _controller.toggle(item),
                       behavior: .translucent,
                       child: Container(
                         padding: _kBtnPadding,
@@ -188,8 +178,8 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
                     spacing: 8,
                     mainAxisSize: .min,
                     children: [
-                      GestureDetector(
-                        onTap: () => _controller.onWear(item),
+                      PressTarget(
+                        onTap: () => _controller.toggle(item),
                         behavior: .translucent,
                         child: Container(
                           padding: _kBtnPadding,
@@ -212,7 +202,7 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
                           ),
                         ),
                       ),
-                      GestureDetector(
+                      PressTarget(
                         onTap: () => _onDel(item, medalWidget),
                         behavior: .translucent,
                         child: Container(
@@ -291,82 +281,92 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
 
   void _onDel(FansMedalItem item, MedalWidget medalWidget) {
     bool checked = false;
-    showDialog(
+    showAppDialog<void>(
       context: context,
-      builder: (context) {
-        final colorScheme = ColorScheme.of(context);
-        final descStyle = TextStyle(
-          fontSize: 13,
-          color: colorScheme.onSurfaceVariant,
-        );
-        final color = checked ? colorScheme.primary : colorScheme.outline;
-        return AlertDialog(
-          title: Text(tr('pages.fans_medal.view.text_03b507ab')),
-          content: Column(
-            spacing: 10,
-            mainAxisSize: .min,
-            crossAxisAlignment: .start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    tr('pages.fans_medal.view.text_d2fbc84c'),
-                    style: descStyle,
-                  ),
-                  medalWidget,
-                  const SizedBox(width: 12),
-                  Text(
-                    tr('pages.fans_medal.view.text_34d5c1e2'),
-                    style: descStyle,
-                  ),
-                  Text(
-                    item.anchorInfo.nickName,
-                    style: const TextStyle(fontWeight: .bold),
-                  ),
-                ],
-              ),
-              Text(tr('pages.fans_medal.view.text_aa138c8e'), style: descStyle),
-              GestureDetector(
-                behavior: .translucent,
-                onTap: () {
-                  checked = !checked;
-                  (context as Element).markNeedsBuild();
-                },
-                child: Row(
-                  spacing: 4,
-                  mainAxisSize: .min,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) {
+          final colorScheme = ColorScheme.of(context);
+          final descStyle = TextStyle(
+            fontSize: 13,
+            color: colorScheme.onSurfaceVariant,
+          );
+          final color = checked ? colorScheme.primary : colorScheme.outline;
+          return AlertDialog(
+            scrollable: true,
+            title: Text(tr('pages.fans_medal.view.text_03b507ab')),
+            content: Column(
+              spacing: 10,
+              mainAxisSize: .min,
+              crossAxisAlignment: .start,
+              children: [
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Icon(
-                      size: 20,
-                      color: color,
-                      checked ? Icons.check_box : Icons.check_box_outline_blank,
+                    Text(
+                      tr('pages.fans_medal.view.text_d2fbc84c'),
+                      style: descStyle,
+                    ),
+                    medalWidget,
+                    const SizedBox(width: 12),
+                    Text(
+                      tr('pages.fans_medal.view.text_34d5c1e2'),
+                      style: descStyle,
                     ),
                     Text(
-                      tr('pages.fans_medal.view.text_2fd7bd21'),
-                      style: TextStyle(color: color),
+                      item.anchorInfo.nickName,
+                      style: const TextStyle(fontWeight: .bold),
                     ),
                   ],
                 ),
+                Text(
+                  tr('pages.fans_medal.view.text_aa138c8e'),
+                  style: descStyle,
+                ),
+                PressTarget(
+                  behavior: .translucent,
+                  onTap: () {
+                    update(() => checked = !checked);
+                  },
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 4,
+                    children: [
+                      Icon(
+                        size: 20,
+                        color: color,
+                        checked
+                            ? Icons.check_box
+                            : Icons.check_box_outline_blank,
+                      ),
+                      Text(
+                        tr('pages.fans_medal.view.text_2fd7bd21'),
+                        style: TextStyle(color: color),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => dismissRoute(context),
+                child: Text(
+                  tr('pages.fans_medal.view.text_2cd0f3be'),
+                  style: TextStyle(color: colorScheme.outline),
+                ),
+              ),
+              TextButton(
+                onPressed: checked
+                    ? () {
+                        if (dismissRoute(context)) _showDelSnackbar(item);
+                      }
+                    : null,
+                child: Text(tr('pages.fans_medal.view.text_a3ea3c17')),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: Get.back,
-              child: Text(
-                tr('pages.fans_medal.view.text_2cd0f3be'),
-                style: TextStyle(color: colorScheme.outline),
-              ),
-            ),
-            TextButton(
-              onPressed: checked
-                  ? () => {Get.back(), _showDelSnackbar(item)}
-                  : null,
-              child: Text(tr('pages.fans_medal.view.text_a3ea3c17')),
-            ),
-          ],
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -391,7 +391,7 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
       ),
     );
     ctr.completer.future.whenComplete(() {
-      if (cancelled) return;
+      if (cancelled || !mounted) return;
       _controller.onDel(item);
     });
   }

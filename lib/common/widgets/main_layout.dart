@@ -1,35 +1,12 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/widgets/slotted_layout_helper.dart';
 import 'package:flutter/rendering.dart'
     show ChildLayoutHelper, RenderObjectVisitor;
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/common/widgets/slotted_layout_helper.dart';
+
 enum MainType { sideBar, bottomNav, body }
-
-/// 动画的进度由 MainLayout 同时用于底栏位置和正文占位。
-class BottomNavHideTransition extends StatelessWidget {
-  const BottomNavHideTransition({
-    super.key,
-    required this.shown,
-    required this.builder,
-  });
-
-  final bool shown;
-  final ValueWidgetBuilder<double> builder;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(end: shown ? 0.0 : 1.0),
-    duration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : AppMotion.layout,
-    curve: AppMotion.move,
-    builder: builder,
-  );
-}
 
 class MainLayout
     extends SlottedMultiChildRenderObjectWidget<MainType, RenderBox> {

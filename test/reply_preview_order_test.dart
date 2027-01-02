@@ -1,8 +1,9 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pilinarafuture/features/replies/application/preview_order.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:pilinarafuture/pages/video/reply/preview_order.dart';
 
 void main() {
   ReplyInfo row(int id, [int parent = 0]) =>

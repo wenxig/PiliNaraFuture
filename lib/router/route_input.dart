@@ -1,5 +1,15 @@
 import 'package:pilinarafuture/router/route_id.dart';
 
+/// Page metadata remains available to observers without depending on the page
+/// factory, a navigation singleton, or a particular transition implementation.
+abstract interface class AppPageSettings {
+  RouteInput get input;
+}
+
+extension PlaybackDestination on RouteId? {
+  bool get isPlayback => this == RouteId.videoV || this == RouteId.liveRoom;
+}
+
 class RouteInput {
   const RouteInput(
     this.id, {

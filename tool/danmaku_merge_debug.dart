@@ -1,14 +1,15 @@
+import 'package:pilinarafuture/features/danmaku/data/merge/records.dart';
 // Inspired by the local danmaku merge pipeline.
 // Quick manual debugger for sentence comparison and danmaku file merging.
 
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:pilinarafuture/features/danmaku/domain/merge/clusterer.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/models.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/pinyin_encoder.dart';
+import 'package:pilinarafuture/features/danmaku/domain/merge/similarity_matcher.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/clusterer.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/pinyin_encoder.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/similarity_matcher.dart';
 
 Future<void> main(List<String> args) async {
   if (args.isEmpty) {
@@ -45,24 +46,15 @@ Future<void> main(List<String> args) async {
 
 void _compare(String left, String right) {
   final config = _defaultConfig();
-  final encoder = DanmakuPinyinEncoder.fromFileSystem();
+  final encoder = DanmakuPinyinEncoder.withDictionaryContent(
+    File(DanmakuPinyinEncoder.assetPath).readAsStringSync(),
+  );
   final matcher = DanmakuSimilarityMatcher(config: config);
 
   final leftPrepared = DanmakuClusterer.prepareText(left, encoder);
   final rightPrepared = DanmakuClusterer.prepareText(right, encoder);
 
-  final result = matcher.match(
-    DanmakuMergeCandidate(
-      element: _fakeElem(content: left, progress: 0),
-      segmentIndex: 0,
-      prepared: leftPrepared,
-    ),
-    DanmakuMergeCandidate(
-      element: _fakeElem(content: right, progress: 0),
-      segmentIndex: 0,
-      prepared: rightPrepared,
-    ),
-  );
+  final result = matcher.matchPrepared(leftPrepared, rightPrepared);
 
   final charDistance = matcher.charDistance(leftPrepared, rightPrepared);
   final pinyinDistance = matcher.pinyinDistance(leftPrepared, rightPrepared);
@@ -96,10 +88,11 @@ Future<void> _mergeFile(String inputPath) async {
   final elements = await _readElements(file);
   final clusterer = DanmakuClusterer(
     config: _defaultConfig(),
-    pinyinEncoder: DanmakuPinyinEncoder.fromFileSystem(),
+    pinyinEncoder: DanmakuPinyinEncoder.withDictionaryContent(
+      File(DanmakuPinyinEncoder.assetPath).readAsStringSync(),
+    ),
   );
   final merged = clusterer.mergeSegment(
-    segmentIndex: 0,
     currentSegment: elements,
     nextSegmentPrefix: const <DanmakuElem>[],
   );

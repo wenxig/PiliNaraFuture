@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
 /*
  * This file is part of PiliPlus
  *
@@ -18,10 +18,6 @@ import 'package:pilinarafuture/common/app_motion.dart';
 
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart'
-    show touchSlopH;
-import 'package:pilinarafuture/common/widgets/gesture/image_horizontal_drag_gesture_recognizer.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/gestures.dart'
     show
@@ -30,12 +26,14 @@ import 'package:flutter/gestures.dart'
         ScaleGestureRecognizer,
         PointerPanZoomStartEvent,
         PointerSignalEvent,
-        PointerScrollEvent,
-        DeviceGestureSettings;
+        PointerScrollEvent;
 import 'package:flutter/physics.dart' show FrictionSimulation;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/gesture/image_horizontal_drag_gesture_recognizer.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
 
 ///
 /// created by dom on 2026/02/14
@@ -106,9 +104,6 @@ class _ViewerState extends State<Viewer> with SingleTickerProviderStateMixin {
 
   late Size _imageSize;
 
-  late final DoubleTapGestureRecognizer _doubleTapGestureRecognizer;
-  late final ImageHorizontalDragGestureRecognizer
-  _horizontalDragGestureRecognizer;
   late final ScaleGestureRecognizer _scaleGestureRecognizer;
 
   late final AnimationController _animationController;
@@ -156,15 +151,13 @@ class _ViewerState extends State<Viewer> with SingleTickerProviderStateMixin {
       duration: AppMotion.layout,
     )..addListener(_listener);
 
-    _doubleTapGestureRecognizer = widget.doubleTapGestureRecognizer;
-    _horizontalDragGestureRecognizer = widget.horizontalDragGestureRecognizer;
-
     _scaleGestureRecognizer = ScaleGestureRecognizer(debugOwner: this)
       ..dragStartBehavior = .start
       ..onStart = _onScaleStart
       ..onUpdate = _onScaleUpdate
       ..onEnd = _onScaleEnd
-      ..gestureSettings = DeviceGestureSettings(touchSlop: touchSlopH);
+      ..gestureSettings =
+          widget.horizontalDragGestureRecognizer.gestureSettings;
   }
 
   @override
@@ -179,6 +172,11 @@ class _ViewerState extends State<Viewer> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(Viewer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.horizontalDragGestureRecognizer !=
+        widget.horizontalDragGestureRecognizer) {
+      _scaleGestureRecognizer.gestureSettings =
+          widget.horizontalDragGestureRecognizer.gestureSettings;
+    }
     if (oldWidget.containerSize != widget.containerSize ||
         oldWidget.childSize != widget.childSize) {
       _initSize();
@@ -490,8 +488,8 @@ class _ViewerState extends State<Viewer> with SingleTickerProviderStateMixin {
   void _onPointerDown(PointerDownEvent event) {
     _stopFling();
     _downPos = event.localPosition;
-    _doubleTapGestureRecognizer.onDoubleTap = _onDoubleTap;
-    _horizontalDragGestureRecognizer.addPointer(
+    widget.doubleTapGestureRecognizer.onDoubleTap = _onDoubleTap;
+    widget.horizontalDragGestureRecognizer.addPointer(
       event,
       isPointerAllowed: _isAtEdge(event.localPosition),
     );
@@ -500,7 +498,7 @@ class _ViewerState extends State<Viewer> with SingleTickerProviderStateMixin {
 
   void _onPointerPanZoomStart(PointerPanZoomStartEvent event) {
     _stopFling();
-    _horizontalDragGestureRecognizer.addPointerPanZoom(
+    widget.horizontalDragGestureRecognizer.addPointerPanZoom(
       event,
       isPointerAllowed: _isAtEdge(event.localPosition),
     );
@@ -509,23 +507,23 @@ class _ViewerState extends State<Viewer> with SingleTickerProviderStateMixin {
 
   bool _isAtEdge(Offset position) {
     if (_scale <= widget.minScale) {
-      _horizontalDragGestureRecognizer.setAtBothEdges();
+      widget.horizontalDragGestureRecognizer.setAtBothEdges();
       return true;
     }
     final containerWidth = widget.containerSize.width;
     final imageWidth = _imageSize.width * _scale;
     if (imageWidth <= containerWidth) {
-      _horizontalDragGestureRecognizer.setAtBothEdges();
+      widget.horizontalDragGestureRecognizer.setAtBothEdges();
       return true;
     }
     final dx = (1 - _scale) * containerWidth / 2;
     final dxOffset = (imageWidth - containerWidth) / 2;
     if (_position.dx.equals(dx + dxOffset, 1e-6)) {
-      _horizontalDragGestureRecognizer.isAtLeftEdge = true;
+      widget.horizontalDragGestureRecognizer.isAtLeftEdge = true;
       return true;
     }
     if (_position.dx.equals(dx - dxOffset, 1e-6)) {
-      _horizontalDragGestureRecognizer.isAtRightEdge = true;
+      widget.horizontalDragGestureRecognizer.isAtRightEdge = true;
       return true;
     }
     return false;

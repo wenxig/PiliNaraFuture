@@ -1,6 +1,7 @@
-import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/double_tap_type.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pilinarafuture/features/player/domain/double_tap_seek_layout.dart';
+import 'package:pilinarafuture/features/player/domain/double_tap_type.dart';
 
 void main() {
   group('DoubleTapSeekLayout', () {
@@ -27,10 +28,7 @@ void main() {
     });
 
     test('resolves left center right zones from tap position', () {
-      const layout = DoubleTapSeekLayout(
-        backwardPercent: 25,
-        forwardPercent: 25,
-      );
+      const layout = DoubleTapSeekLayout.defaults;
 
       expect(
         layout.resolveType(tapPosition: 10, width: 100),
@@ -73,10 +71,7 @@ void main() {
     });
 
     test('falls back to center when width is invalid', () {
-      const layout = DoubleTapSeekLayout(
-        backwardPercent: 25,
-        forwardPercent: 25,
-      );
+      const layout = DoubleTapSeekLayout.defaults;
 
       expect(
         layout.resolveType(tapPosition: 5, width: 0),

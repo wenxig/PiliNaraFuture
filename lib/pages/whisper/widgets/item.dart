@@ -1,71 +1,46 @@
-import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
-import 'package:pilinarafuture/models/avatar_layers.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/menu/transition.dart';
+import 'package:pilinarafuture/design/menu_position.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/features/messages/data/inbox.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
-    show Session, SessionId, SessionPageType;
-import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/pages/whisper_secondary/view.dart';
+    show Session, SessionPageType;
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/avatar_layers.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:fixnum/fixnum.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class WhisperSessionItem extends StatelessWidget {
   const WhisperSessionItem({
     super.key,
     required this.item,
-    required this.onSetTop,
-    required this.onSetMute,
-    required this.onRemove,
+    required this.onAction,
+    required this.onOpen,
+    required this.openFolder,
   });
 
   final Session item;
-  final Function(bool isTop, SessionId id) onSetTop;
-  final Function(bool isMuted, Int64 talkerUid) onSetMute;
-  final ValueChanged<int> onRemove;
-
-  Future<void> _updateAck(BuildContext context) async {
-    final talkerUid = item.id.privateId.talkerUid;
-    final res = await ImGrpc.sessionDetail(talkerId: talkerUid, sessionType: 1);
-    if (res case Success(:final response)) {
-      final res = await MsgHttp.ackSessionMsg(
-        talkerId: talkerUid.toInt(),
-        ackSeqno: response.ackSeqno.toInt(),
-      );
-      if (res.isSuccess) {
-        SmartDialog.showToast(
-          tr('pages.whisper.widgets.item.showtoast_3816daaa'),
-        );
-        item.clearUnread();
-        if (context.mounted) {
-          (context as Element).markNeedsBuild();
-        }
-      } else {
-        res.toast();
-      }
-    } else {
-      res.toast();
-    }
-  }
+  final ValueChanged<InboxAction> onAction;
+  final VoidCallback onOpen;
+  final ValueChanged<SessionPageType> openFolder;
 
   @override
   Widget build(BuildContext context) {
@@ -78,29 +53,30 @@ class WhisperSessionItem extends StatelessWidget {
         : resource.hasResAnimation()
         ? resource.resAnimation.webpSrc.remote.url
         : resource.resNativeDraw.drawSrc.remote.url;
-    Map? vipInfo = item.sessionInfo.hasVipInfo()
-        ? jsonDecode(item.sessionInfo.vipInfo)
+    final vipInfo = item.sessionInfo.hasVipInfo()
+        ? jsonDecode(item.sessionInfo.vipInfo) as Map<String, dynamic>?
         : null;
+    final vipStatus = vipInfo?['status'] as int?;
 
     final theme = Theme.of(context);
 
-    return ListTile(
+    return AppListTile(
       safeArea: true,
       tileColor: item.isPinned
           ? theme.colorScheme.onInverseSurface.withValues(
               alpha: theme.isDark ? 0.4 : 0.8,
             )
           : null,
-      onLongPress: () => showDialog(
+      onLongPress: () => showAppDialog<void>(
         context: context,
-        builder: (_) => SimpleDialog(
+        builder: (dialogContext) => SimpleDialog(
           clipBehavior: .hardEdge,
           contentPadding: const .symmetric(vertical: 12),
           children: [
             DialogOption(
               onPressed: () {
-                Get.back();
-                onSetTop(item.isPinned, item.id);
+                dismissRoute(dialogContext);
+                onAction(item.isPinned ? .unpin : .pin);
               },
               child: Text(
                 item.isPinned
@@ -112,15 +88,15 @@ class WhisperSessionItem extends StatelessWidget {
               if (kDebugMode || item.hasUnread())
                 DialogOption(
                   onPressed: () {
-                    Get.back();
-                    _updateAck(context);
+                    dismissRoute(dialogContext);
+                    onAction(.acknowledge);
                   },
                   child: Text(tr('pages.whisper.widgets.item.text_82f35d89')),
                 ),
               DialogOption(
                 onPressed: () {
-                  Get.back();
-                  onSetMute(item.isMuted, item.id.privateId.talkerUid);
+                  dismissRoute(dialogContext);
+                  onAction(item.isMuted ? .unmute : .mute);
                 },
                 child: Text(
                   tr('pages.whisper.widgets.item.text_ae6453ed', [
@@ -132,12 +108,11 @@ class WhisperSessionItem extends StatelessWidget {
               ),
               DialogOption(
                 onPressed: () {
-                  Get.back();
+                  dismissRoute(dialogContext);
                   showConfirmDialog(
                     context: context,
                     title: Text(tr('pages.whisper.widgets.item.text_6a23a130')),
-                    onConfirm: () =>
-                        onRemove(item.id.privateId.talkerUid.toInt()),
+                    onConfirm: () => onAction(.remove),
                   );
                 },
                 child: Text(tr('pages.whisper.widgets.item.text_2f9daa82')),
@@ -149,12 +124,12 @@ class WhisperSessionItem extends StatelessWidget {
       onSecondaryTapUp: PlatformUtils.isDesktop
           ? (details) => showMorphMenu(
               context: context,
-              position: PageUtils.menuPosition(details.globalPosition),
+              position: menuPosition(details.globalPosition),
               clipBehavior: Clip.antiAlias,
               items: <PopupMenuEntry<void>>[
                 CustomPopupMenuItem<void>(
                   height: 42,
-                  onTap: () => onSetTop(item.isPinned, item.id),
+                  onTap: () => onAction(item.isPinned ? .unpin : .pin),
                   child: Text(
                     item.isPinned
                         ? tr('pages.whisper.widgets.item.text_2db480c4')
@@ -165,27 +140,14 @@ class WhisperSessionItem extends StatelessWidget {
                   if (kDebugMode || item.hasUnread())
                     CustomPopupMenuItem<void>(
                       height: 42,
-                      onTap: () => _updateAck(context),
+                      onTap: () => onAction(.acknowledge),
                       child: Text(
                         tr('pages.whisper.widgets.item.text_82f35d89'),
                       ),
                     ),
-                  // if (kDebugMode)
-                  //   CustomPopupMenuItem<void>(
-                  //     height: 42,
-                  //     onTap: () {
-                  //       item.unread = Unread(
-                  //         style: .UNREAD_STYLE_NUMBER,
-                  //         number: .ONE,
-                  //       );
-                  //       (context as Element).markNeedsBuild();
-                  //     },
-                  //     child: const Text('标为未读'),
-                  //   ),
                   CustomPopupMenuItem<void>(
                     height: 42,
-                    onTap: () =>
-                        onSetMute(item.isMuted, item.id.privateId.talkerUid),
+                    onTap: () => onAction(item.isMuted ? .unmute : .mute),
                     child: Text(
                       tr('pages.whisper.widgets.item.text_ae6453ed', [
                         item.isMuted
@@ -204,8 +166,7 @@ class WhisperSessionItem extends StatelessWidget {
                       title: Text(
                         tr('pages.whisper.widgets.item.text_6a23a130'),
                       ),
-                      onConfirm: () =>
-                          onRemove(item.id.privateId.talkerUid.toInt()),
+                      onConfirm: () => onAction(.remove),
                     ),
                     child: Text(
                       tr('pages.whisper.widgets.item.text_2f9daa82'),
@@ -217,23 +178,18 @@ class WhisperSessionItem extends StatelessWidget {
             )
           : null,
       onTap: () {
-        if (item.hasUnread()) {
-          item.clearUnread();
-          if (context.mounted) {
-            (context as Element).markNeedsBuild();
-          }
-        }
+        onOpen();
         if (item.id.privateId.hasTalkerUid()) {
-          nav.open(
-            RouteId.whisperDetail,
-            arguments: {
-              'talkerId': item.id.privateId.talkerUid.toInt(),
-              'name': item.sessionInfo.sessionName,
-              'face': avatar,
-              if (item.sessionInfo.avatar.hasMid())
-                'mid': item.sessionInfo.avatar.mid.toInt(),
-              'isLive': item.sessionInfo.isLive,
-            },
+          nav.push(
+            whisperDetailTarget((
+              talkerId: item.id.privateId.talkerUid.toInt(),
+              name: item.sessionInfo.sessionName,
+              face: avatar,
+              mid: item.sessionInfo.avatar.hasMid()
+                  ? item.sessionInfo.avatar.mid.toInt()
+                  : null,
+              isLive: item.sessionInfo.isLive,
+            )),
           );
           return;
         }
@@ -252,12 +208,7 @@ class WhisperSessionItem extends StatelessWidget {
             _ => null,
           };
           if (sessionPageType != null) {
-            Get.to(
-              WhisperSecPage(
-                name: item.sessionInfo.sessionName,
-                sessionPageType: sessionPageType,
-              ),
-            );
+            openFolder(sessionPageType);
           } else {
             SmartDialog.showToast(item.id.foldId.type.name);
           }
@@ -267,7 +218,7 @@ class WhisperSessionItem extends StatelessWidget {
         if (item.id.hasSystemId()) {
           switch (item.id.systemId.type) {
             case .SESSION_TYPE_SYSTEM:
-              nav.open(RouteId.sysMsg);
+              nav.open<void>(RouteId.sysMsg);
             case .SESSION_TYPE_AI_FOLD:
             case .SESSION_TYPE_CUSTOMER_ACCOUNT:
             case .SESSION_TYPE_CUSTOMER_FOLD:
@@ -294,7 +245,7 @@ class WhisperSessionItem extends StatelessWidget {
               .resImage
               .imageSrc;
 
-          return GestureDetector(
+          return PressTarget(
             onTap: item.sessionInfo.avatar.hasMid()
                 ? () => nav.space(item.sessionInfo.avatar.mid)
                 : null,
@@ -304,7 +255,7 @@ class WhisperSessionItem extends StatelessWidget {
               badgeSize: 14,
               mid: item.sessionInfo.avatar.mid,
               pendantImage: item.sessionInfo.avatar.pendantUrl,
-              vipStatus: vipInfo?['status'],
+              vipStatus: vipStatus,
               officialType: official?.hasLocalValue() == true
                   ? switch (official!.localValue) {
                       3 => 0,
@@ -330,10 +281,7 @@ class WhisperSessionItem extends StatelessWidget {
                     overflow: .ellipsis,
                     style: TextStyle(
                       fontSize: 15,
-                      color:
-                          vipInfo?['status'] != null &&
-                              vipInfo!['status'] > 0 &&
-                              vipInfo['type'] == 2
+                      color: (vipStatus ?? 0) > 0 && vipInfo?['type'] == 2
                           ? theme.colorScheme.vipColor
                           : null,
                     ),

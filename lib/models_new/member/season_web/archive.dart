@@ -3,27 +3,27 @@ import 'package:pilinarafuture/models/model_video.dart';
 
 class SeasonArchive extends HorizontalVideoModel {
   SeasonArchive.fromJson(Map<String, dynamic> json) {
-    aid = json['aid'];
-    bvid = json['bvid'];
-    cover = json['pic'];
-    title = json['title'];
-    pubdate = json['pubdate'];
-    duration = json['duration'];
-    stat = ArchiveStat.fromJson(json['stat']);
+    aid = json['aid'] as int?;
+    bvid = json['bvid'] as String?;
+    cover = json['pic'] as String?;
+    title = json['title'] as String;
+    pubdate = json['pubdate'] as int?;
+    duration = json['duration'] as int;
+    stat = ArchiveStat.fromJson(json['stat'] as Map<String, dynamic>);
     owner = ArchiveOwner.fromJson(json);
   }
 }
 
 class ArchiveOwner extends BaseOwner {
   ArchiveOwner.fromJson(Map<String, dynamic> json) {
-    mid = json['upMid'];
+    mid = json['upMid'] as int?;
     name = '';
   }
 }
 
 class ArchiveStat extends BaseStat {
   ArchiveStat.fromJson(Map<String, dynamic> json) {
-    view = json['view'];
-    danmu = json['danmaku'];
+    view = json['view'] as int?;
+    danmu = json['danmaku'] as int?;
   }
 }

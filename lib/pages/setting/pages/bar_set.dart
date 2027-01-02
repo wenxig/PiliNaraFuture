@@ -1,39 +1,34 @@
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/pair.dart';
-import 'package:pilinarafuture/common/widgets/reorder_mixin.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/common/widgets/reorder_mixin.dart';
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/enum_with_label.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/settings/bar_order.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+
 class BarSetPage extends StatefulWidget {
-  const BarSetPage({super.key});
+  const BarSetPage({super.key, required this.layout});
+
+  final BarLayout layout;
 
   @override
   State<BarSetPage> createState() => _BarSetPageState();
 }
 
 class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
-  late final StoredKey<List<int>> key;
-  late final String title;
+  StoredKey<List<int>> get key => widget.layout.setting;
   late final List<Pair<EnumWithLabel, bool>> list;
   late EdgeInsets padding;
 
   @override
   void initState() {
     super.initState();
-    final Map<String, dynamic> args = Get.arguments;
-    key = switch (args['key']) {
-      SettingBoxKey.tabBarSort => K.tabBarSort,
-      SettingBoxKey.navBarSort => K.navBarSort,
-      _ => throw ArgumentError('未知导航栏'),
-    };
-    title = args['title'];
-    final List? cache = prefs.stored(key);
-    list = (args['defaultBars'] as List<EnumWithLabel>)
+    final List<int>? cache = prefs.stored(key);
+    list = widget.layout.options
         .map((e) => Pair(first: e, second: cache?.contains(e.index) ?? true))
         .toList();
     if (cache != null && cache.isNotEmpty) {
@@ -63,7 +58,7 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
   }
 
   void onReset() {
-    Get.back();
+    if (!dismissRoute(context)) return;
     prefs.remove(key);
     SmartDialog.showToast(tr('pages.setting.pages.bar_set.showtoast_75d1ba66'));
   }
@@ -77,7 +72,11 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: Text(tr('pages.setting.pages.bar_set.text_239d0755', [title])),
+        title: Text(
+          tr('pages.setting.pages.bar_set.text_239d0755', [
+            widget.layout.title,
+          ]),
+        ),
         actions: [
           TextButton(
             onPressed: onReset,
@@ -103,7 +102,7 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
         children: list
             .map(
               (e) => CheckboxListTile(
-                key: ValueKey(e.hashCode),
+                key: ValueKey(e.first),
                 value: e.second,
                 onChanged: (bool? value) {
                   e.second = value!;

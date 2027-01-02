@@ -1,17 +1,19 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/popular_precious/controller.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class PopularPreciousPage extends StatefulWidget {
   const PopularPreciousPage({super.key});
@@ -21,8 +23,8 @@ class PopularPreciousPage extends StatefulWidget {
 }
 
 class _PopularPreciousPageState extends State<PopularPreciousPage>
-    with GridMixin {
-  final _controller = Get.put(PopularPreciousController());
+    with GridMixin, ModelOwner {
+  late final _controller = own(PopularPreciousController());
 
   @override
   Widget build(BuildContext context) {
@@ -30,13 +32,16 @@ class _PopularPreciousPageState extends State<PopularPreciousPage>
       appBar: AppBar(
         title: Text(tr('pages.popular_precious.view.text_ecf9a0a8')),
       ),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: LoadView.sliver(
+                source: _controller.loadingState,
+                builder: (_, state) => _buildBody(state),
+              ),
             ),
           ],
         ),
@@ -57,7 +62,7 @@ class _PopularPreciousPageState extends State<PopularPreciousPage>
             return VideoCardH(
               videoItem: item,
               onTap: () {
-                PageUtils.toVideoPage(
+                openVideo(
                   bvid: item.bvid,
                   cover: item.cover,
                   cid: item.cid!,
@@ -75,7 +80,7 @@ class _PopularPreciousPageState extends State<PopularPreciousPage>
             );
           },
         );
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }

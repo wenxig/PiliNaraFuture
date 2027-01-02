@@ -18,6 +18,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'package:pilinarafuture/domain/content_range.dart';
 import 'package:pilinarafuture/services/thread_ripper/classify.dart';
 import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 import 'package:pilinarafuture/services/thread_ripper/host_model.dart';
@@ -150,10 +151,12 @@ const List<int> deadlineMs = [0, 1500, 5000];
 double _clamp(double value, double lo, double hi) =>
     value < lo ? lo : (value > hi ? hi : value);
 
-int _clampInt(int value, int lo, int hi) => value < lo ? lo : (value > hi ? hi : value);
+int _clampInt(int value, int lo, int hi) =>
+    value < lo ? lo : (value > hi ? hi : value);
 
 /// Which job's waiting piece goes first: the more urgent, then the older
-bool before(Job a, Job b) => a.cls < b.cls || (a.cls == b.cls && a.createdAt < b.createdAt);
+bool before(Job a, Job b) =>
+    a.cls < b.cls || (a.cls == b.cls && a.createdAt < b.createdAt);
 
 ///
 /// How many pieces a range is split into. A range whose transfer takes less
@@ -161,11 +164,15 @@ bool before(Job a, Job b) => a.cls < b.cls || (a.cls == b.cls && a.createdAt < b
 /// request busy for a good part of a second, with no more than
 /// `piecesPerHost` per host that may carry one
 int pieceCount(int length, double rate, double ttfb, int hosts) {
-  if (length < _clamp(2 * rate * ttfb, 128 * kKiB.toDouble(), kMiB.toDouble())) {
+  if (length <
+      _clamp(2 * rate * ttfb, 128 * kKiB.toDouble(), kMiB.toDouble())) {
     return 1;
   }
-  final pieceSize =
-      _clamp(rate * _clamp(4 * ttfb, 600, 1500), minPiece.toDouble(), maxPiece.toDouble());
+  final pieceSize = _clamp(
+    rate * _clamp(4 * ttfb, 600, 1500),
+    minPiece.toDouble(),
+    maxPiece.toDouble(),
+  );
   return _clampInt(
     (length / pieceSize).ceil(),
     1,
@@ -182,10 +189,16 @@ int? splitPoint(Segment seg, double r, HostEstimate estimate) {
     return null;
   }
   final remaining = seg.end + 1 - seg.frontier;
-  final m = seg.frontier + (r * (estimate.ttfb + remaining / estimate.rate) / (1 + r / estimate.rate)).ceil();
+  final m =
+      seg.frontier +
+      (r *
+              (estimate.ttfb + remaining / estimate.rate) /
+              (1 + r / estimate.rate))
+          .ceil();
   // The running attempt must still have work while the new one waits for its
   // first byte
-  return seg.end + 1 - m < stealMin || m - seg.frontier < math.max(stealMin, r * estimate.ttfb)
+  return seg.end + 1 - m < stealMin ||
+          m - seg.frontier < math.max(stealMin, r * estimate.ttfb)
       ? null
       : m;
 }
@@ -216,7 +229,7 @@ double recentRate(Attempt att, int now) {
       return (last.$2 - bytes) / math.max(1, now - time);
     }
   }
-  return att.firstByteAt == 0 || now <= att.firstByteAt
+  return !att.receivedBytes || now <= att.firstByteAt
       ? 0
       : (att.bytes - att.firstChunkBytes) / (now - att.firstByteAt);
 }
@@ -244,14 +257,18 @@ ReliefKind? needsRelief(
   if (eta <= job.deadline - slack) {
     return null;
   }
-  if (eta >= job.deadline && rate < 0.5 * typicalRate && eta - now >= 500 && job.rescuesStraggler > 0) {
+  if (eta >= job.deadline &&
+      rate < 0.5 * typicalRate &&
+      eta - now >= 500 &&
+      job.rescuesStraggler > 0) {
     return ReliefKind.straggler;
   }
   if (rate < 0.6 * typicalRate) {
     return ReliefKind.help;
   }
   final alternative = alternativeOf();
-  if (alternative != null && (!alternative.measured || alternative.rate > 1.5 * rate)) {
+  if (alternative != null &&
+      (!alternative.measured || alternative.rate > 1.5 * rate)) {
     return ReliefKind.help;
   }
   return eta > job.deadline && job.rescuesStale > 0 ? ReliefKind.stale : null;
@@ -268,7 +285,9 @@ bool mayDuplicate(Job job, int now, double baselineRate) {
   final rate = deliveredRate(job, now);
   final last = job.lastDuplicate;
   final baseline = job.requiredRate > 0 ? job.requiredRate : baselineRate;
-  if (job.saturated || rate >= hedgeHeadroom * baseline || (last != null && now - last.$1 < rateWindowMs)) {
+  if (job.saturated ||
+      rate >= hedgeHeadroom * baseline ||
+      (last != null && now - last.$1 < rateWindowMs)) {
     return false;
   }
   if (last != null && last.$2 > 0 && rate <= last.$2) {
@@ -296,14 +315,15 @@ enum JobState { running, done, failed }
 /// [MediaCandidate].
 class ResolvedCandidate {
   ResolvedCandidate(MediaCandidate listed)
-      : listed = listed,
-        href = listed.url,
-        hostname = listed.host,
-        key = _addressKey(Uri.parse(listed.url)),
-        family = signatureFamilyOf(Uri.parse(listed.url)),
-        deadline = signatureDeadlineOf(Uri.parse(listed.url)) {
+    : listed = listed,
+      href = listed.url,
+      hostname = listed.host,
+      key = _addressKey(Uri.parse(listed.url)),
+      family = signatureFamilyOf(Uri.parse(listed.url)),
+      deadline = signatureDeadlineOf(Uri.parse(listed.url)) {
     final cls = classifyCdnUrl(Uri.parse(listed.url));
-    p2p = isP2PCdnDomain(hostname) ||
+    p2p =
+        isP2PCdnDomain(hostname) ||
         cls == CdnUrlClass.mcdnUpgcxcode ||
         cls == CdnUrlClass.mcdnTf ||
         cls == CdnUrlClass.szbdyd;
@@ -316,9 +336,13 @@ class ResolvedCandidate {
     } else if (_proxyHostRe.hasMatch(hostname)) {
       tier = CandidateTier.proxy;
     } else if (cls == CdnUrlClass.bcache) {
-      tier = listed.fromPlayInfo ? CandidateTier.listedBcache : CandidateTier.bcache;
+      tier = listed.fromPlayInfo
+          ? CandidateTier.listedBcache
+          : CandidateTier.bcache;
     } else {
-      tier = listed.fromPlayInfo ? CandidateTier.listedMirror : CandidateTier.mirror;
+      tier = listed.fromPlayInfo
+          ? CandidateTier.listedMirror
+          : CandidateTier.mirror;
     }
   }
 
@@ -360,13 +384,13 @@ enum CandidateTier {
 /// One piece of a job's range (engine.ts `Segment`).
 class Segment {
   Segment(this.start, this.end)
-      : frontier = start,
-        attempts = {},
-        tries = 0,
-        tried = {},
-        extra = 0,
-        queued = false,
-        isFinal = false;
+    : frontier = start,
+      attempts = {},
+      tries = 0,
+      tried = {},
+      extra = 0,
+      queued = false,
+      isFinal = false;
 
   /// Inclusive first offset (kept for contiguous-progress tracking; upstream
   /// infers it from `frontier`, which moves).
@@ -399,7 +423,7 @@ class Segment {
 }
 
 /// One ranged fetch of (the rest of) a piece from one host (engine.ts
-/// `Attempt`). Times are session-clock ms, `0` = not yet.
+/// `Attempt`). Times use the session clock. Zero is a valid timestamp.
 class Attempt {
   Attempt({
     required this.job,
@@ -412,15 +436,14 @@ class Attempt {
     required this.stallSoft,
     required this.startedAt,
     required this.probe,
-  })  : abortReason = null,
-        headersAt = 0,
-        firstByteAt = 0,
-        firstChunkBytes = 0,
-        lastByteAt = 0,
-        bytes = 0,
-        pos = seg.frontier,
-        meter = [],
-        gaps = [];
+  }) : abortReason = null,
+       firstByteAt = 0,
+       firstChunkBytes = 0,
+       lastByteAt = 0,
+       bytes = 0,
+       pos = seg.frontier,
+       meter = [],
+       gaps = [];
 
   final Job job;
   final Segment seg;
@@ -440,7 +463,7 @@ class Attempt {
   final int startedAt;
 
   /// A validated response arrived
-  int headersAt;
+  int? headersAt;
   int firstByteAt;
 
   /// Left out of speed measurements: it arrives with the first byte
@@ -449,6 +472,7 @@ class Attempt {
 
   /// Received so far, bytes other attempts already wrote included
   int bytes;
+  bool get receivedBytes => bytes > 0;
 
   /// Absolute offset of the next byte it receives
   int pos;
@@ -469,10 +493,13 @@ class Attempt {
 /// handed the page the whole buffer once complete, the proxy consumes the
 /// same bytes as a stream (same contents, earlier availability).
 class ResponseSink {
-  ResponseSink() {
+  ResponseSink(this._now) {
     _controller = StreamController<List<int>>(
       onCancel: () {
+        _cancelFlush();
+        _finished = true;
         _onCancel?.call();
+        _job = null;
       },
     );
   }
@@ -484,7 +511,11 @@ class ResponseSink {
   /// 请求起点为基准绝对计算
   int _requestFirst = 0;
   int _emitted = 0;
-  int _lastEmitAt = 0;
+  static const _windowMs = 16;
+  static const _batchBytes = 256 * kKiB;
+  final int Function() _now;
+  int? _lastEmitAt;
+  Timer? _pending;
   bool _finished = false;
 
   /// Set by the scheduler: the consumer went away before the job ended.
@@ -493,7 +524,10 @@ class ResponseSink {
   Stream<List<int>> get stream => _controller.stream;
 
   /// The job's contiguous progress advanced.
-  void progress() => _emitAvailable();
+  void progress() {
+    final job = _job;
+    if (job != null) _emitFromJob(job, batch: true);
+  }
 
   /// 冲刷指定 Job 已写入但尚未发射的字节（_complete 的调用点在最后一次
   /// 写入之后、跳过了末次 progress，续棒/挂起前必须先冲刷）。
@@ -513,7 +547,9 @@ class ResponseSink {
 
   /// The job is done: everything is there.
   void done() {
-    _emitAvailable();
+    final job = _job;
+    if (job != null) flush(job);
+    _cancelFlush();
     _finished = true;
     _controller.close();
   }
@@ -523,57 +559,51 @@ class ResponseSink {
     if (_finished) {
       return;
     }
+    _cancelFlush();
     _finished = true;
     _controller
       ..addError(cause ?? StateError('thread-ripper: job failed'))
       ..close();
   }
 
-  void _emitAvailable() {
-    if (_finished) {
-      return;
-    }
-    final job = _job;
-    if (job == null) {
-      return;
-    }
-    // 批量化（spec: 发射与 flush 批量化）：距上次发射不足 16ms 且累计
-    // 不足 256KB 时暂缓发射——高频小 chunk 全速下载时保护 UI isolate。
-    // done/attach 路径绕过本节流（必须即时冲刷/切换）。
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final contiguous = _contiguous(job);
-    final pendingBytes = job.range.first - _requestFirst + contiguous - _emitted;
-    if (pendingBytes == 0) {
-      return;
-    }
-    if (pendingBytes < 256 * 1024 &&
-        now - _lastEmitAt < 16 &&
-        contiguous < job.length) {
-      return;
-    }
-    _lastEmitAt = now;
-    _emitFromJob(job);
+  void _cancelFlush() {
+    _pending?.cancel();
+    _pending = null;
   }
 
-  void _emitFromJob(Job job) {
-    if (_finished) {
-      return;
-    }
+  /// Send the first bytes immediately. A partial batch must also reach the
+  /// player if the next network packet is delayed or never arrives.
+  void _emitFromJob(Job job, {bool batch = false}) {
+    if (_finished) return;
     final contiguous = _contiguous(job);
-    final jobStartOffset = job.range.first - _requestFirst;
-    final absoluteEnd = jobStartOffset + contiguous;
-    if (absoluteEnd > _emitted) {
-      final startRel = _emitted - jobStartOffset;
-      if (startRel < 0) {
-        // 续棒前上一棒已冲刷，理论上不可达；宁可断言也不跨棒错位
-        throw StateError(
-          'thread-ripper: sink emission gap (emitted=$_emitted, job starts at ${job.range.first})',
-        );
+    final offset = job.range.first - _requestFirst;
+    final end = offset + contiguous;
+    if (end <= _emitted) return;
+    final now = _now();
+    final last = _lastEmitAt;
+    if (batch &&
+        last != null &&
+        end - _emitted < _batchBytes &&
+        contiguous < job.length) {
+      final elapsed = now - last;
+      if (elapsed >= 0 && elapsed < _windowMs) {
+        _pending ??= Timer(Duration(milliseconds: _windowMs - elapsed), () {
+          _pending = null;
+          if (identical(_job, job)) flush(job);
+        });
+        return;
       }
-      final chunk = Uint8List.sublistView(job.bytes, startRel, contiguous);
-      _emitted = absoluteEnd;
-      _controller.add(chunk);
     }
+    _cancelFlush();
+    final start = _emitted - offset;
+    if (start < 0) {
+      throw StateError(
+        'thread-ripper: sink emission gap (emitted=$_emitted, job starts at $offset)',
+      );
+    }
+    _emitted = end;
+    _lastEmitAt = now;
+    _controller.add(Uint8List.sublistView(job.bytes, start, contiguous));
   }
 
   /// Offset relative to the range start (exclusive) of the byte run written
@@ -610,18 +640,23 @@ class Job {
     this.chainRequestLast,
     this.timeout = 0,
     this.sink,
-  })  : deadline = createdAt + math.max(deadlineMs[cls], requiredRate > 0 ? length ~/ requiredRate : 0),
-        rescuesStraggler = 0,
-        rescuesStale = 0,
-        bytes = Uint8List(length),
-        state = JobState.running,
-        committed = false,
-        total = null,
-        covered = 0,
-        lastProgressAt = createdAt,
-        meter = [(createdAt, 0)],
-        lastDuplicate = null,
-        saturated = false;
+  }) : deadline =
+           createdAt +
+           math.max(
+             deadlineMs[cls],
+             requiredRate > 0 ? length ~/ requiredRate : 0,
+           ),
+       rescuesStraggler = 0,
+       rescuesStale = 0,
+       bytes = Uint8List(length),
+       state = JobState.running,
+       committed = false,
+       total = null,
+       covered = 0,
+       lastProgressAt = createdAt,
+       meter = [(createdAt, 0)],
+       lastDuplicate = null,
+       saturated = false;
 
   final String fileKey;
   final ({int first, int last}) range;
@@ -708,7 +743,11 @@ class HostOption {
 /// `SegmentBase` from playinfos it sees; here the session creator supplies
 /// them through [ThreadRipperSession.registerPreload].
 class PreloadSpec {
-  const PreloadSpec({required this.key, required this.descriptor, required this.indexEnd});
+  const PreloadSpec({
+    required this.key,
+    required this.descriptor,
+    required this.indexEnd,
+  });
 
   /// The file key (the descriptor's original URL).
   final String key;
@@ -755,8 +794,9 @@ class ThreadRipperSession implements MediaAccelerator {
     @visibleForTesting void Function(void Function())? onTickRegistered,
     @visibleForTesting Future<void> Function(int ms)? delay,
     @visibleForTesting math.Random? random,
-  })  : _delay = delay ?? ((ms) => Future<void>.delayed(Duration(milliseconds: ms))),
-        _random = random ?? math.Random() {
+  }) : _delay =
+           delay ?? ((ms) => Future<void>.delayed(Duration(milliseconds: ms))),
+       _random = random ?? math.Random() {
     _tickerHook = onTickRegistered;
   }
 
@@ -775,7 +815,7 @@ class ThreadRipperSession implements MediaAccelerator {
   /// Per-video host model (upstream: module-global per page). Late so it can
   /// use the injected clock.
   late final HostEstimateModel _model = HostEstimateModel(
-    nowMs: _nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
+    nowMs: _now,
   );
 
   final Set<Job> _jobs = {};
@@ -851,12 +891,14 @@ class ThreadRipperSession implements MediaAccelerator {
     if (_disposed) return;
     for (final entry in _pendingSuccessors.entries.toList()) {
       final params = entry.value;
-      if ((_consumedByFile[params.fileKey] ?? 0) + consumptionLookaheadBytes >= params.range.first) {
+      if ((_consumedByFile[params.fileKey] ?? 0) + consumptionLookaheadBytes >=
+          params.range.first) {
         _pendingSuccessors.remove(entry.key);
         _continueChain(params, entry.key);
       }
     }
   }
+
   final List<int> _recentFailures = [];
   int _offUntil = 0;
   bool _integrityFailed = false;
@@ -882,7 +924,9 @@ class ThreadRipperSession implements MediaAccelerator {
 
   void Function()? _cancelTicker;
 
-  int _now() => _nowMs?.call() ?? DateTime.now().millisecondsSinceEpoch;
+  late final _elapsed = Stopwatch()..start();
+
+  int _now() => _nowMs?.call() ?? _elapsed.elapsedMilliseconds;
 
   int _wall() => _wallMs?.call() ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -937,9 +981,14 @@ class ThreadRipperSession implements MediaAccelerator {
           // mpv 对点播发的是开放末端/超长 Range：不整单拒绝，按棒长分棒
           // 服务；本棒完成后由 _complete 按播放消费水位无缝续棒
           // （spec: 消费驱动预取），预取量始终有界
-          resolved = (first: resolved.first, last: resolved.first + openEndedLegBytes - 1);
+          resolved = (
+            first: resolved.first,
+            last: resolved.first + openEndedLegBytes - 1,
+          );
         }
-        if ((_nativeRetry['${descriptor.originalUrl}:${resolved.first}-${resolved.last}'] ?? 0) > now) {
+        if ((_nativeRetry['${descriptor.originalUrl}:${resolved.first}-${resolved.last}'] ??
+                0) >
+            now) {
           reason = 'it failed just now';
         }
       }
@@ -958,7 +1007,9 @@ class ThreadRipperSession implements MediaAccelerator {
     // 保留对齐是为了维持「水位 ≥ 当前请求起点」的不变式，让 _continueChain
     // 的绝对比较不会看到低于请求起点的值
     final staleConsumed = _consumedByFile[fileKey];
-    if (staleConsumed == null || resolved.first > staleConsumed || resolved.first < staleConsumed - consumptionLookaheadBytes) {
+    if (staleConsumed == null ||
+        resolved.first > staleConsumed ||
+        resolved.first < staleConsumed - consumptionLookaheadBytes) {
       _consumedByFile[fileKey] = resolved.first;
     }
     final indexEnd = _indexEndOf?.call(descriptor);
@@ -966,6 +1017,7 @@ class ThreadRipperSession implements MediaAccelerator {
       fileKey: fileKey,
       descriptor: descriptor,
       range: resolved,
+      chainRequestLast: requestLast,
       cls: indexEnd != null && resolved.last <= indexEnd ? critical : urgent,
       timeout: 0,
       candidates: descriptor.candidates,
@@ -979,41 +1031,30 @@ class ThreadRipperSession implements MediaAccelerator {
       return _serveFromHeader(header, params, total);
     }
 
-    final sink = ResponseSink();
-    final job = _start(params, sink);
-    sink
-      .._job = job
-      .._requestFirst = resolved.first
-      .._onCancel = () {
-        final active = sink._job;
-        if (active != null && active.state == JobState.running) _stop(active, false);
-        _pendingSuccessors.remove(sink);
-      };
-    if (requestLast != null && requestLast > resolved.last) {
-      // 记录下一棒参数（一棒长）：本棒完成后由 _complete 按消费水位续接
-      // 同一响应流，逐棒推进到请求末端
-      _successorParams[job] = _jobParams(
-        fileKey: fileKey,
-        descriptor: descriptor,
-        range: (
-          first: resolved.last + 1,
-          last: math.min(requestLast, resolved.last + openEndedLegBytes),
-        ),
-        cls: params.cls,
-        timeout: 0,
-        candidates: descriptor.candidates,
-        requestedUrl: descriptor.originalUrl,
-        chainRequestLast: requestLast,
-      );
-    }
+    final sink = _serveJob(params);
     return AcceleratedResponse(
       first: resolved.first,
       last: requestLast ?? resolved.last,
       total: total,
       stream: sink.stream,
-      onConsumed: (consumedAbsolute) =>
-          noteConsumed(fileKey, consumedAbsolute),
+      onConsumed: (consumedAbsolute) => noteConsumed(fileKey, consumedAbsolute),
     );
+  }
+
+  ResponseSink _serveJob(JobParams params) {
+    final sink = ResponseSink(_now);
+    sink
+      .._requestFirst = params.range.first
+      .._job = _start(params, sink)
+      .._onCancel = () {
+        final active = sink._job;
+        if (active != null && active.state == JobState.running) {
+          _stop(active, false);
+        }
+        _pendingSuccessors.remove(sink);
+      };
+    _registerFollowingLeg(sink._job!);
+    return sink;
   }
 
   JobParams _jobParams({
@@ -1039,7 +1080,9 @@ class ThreadRipperSession implements MediaAccelerator {
       }
     }
     if (requested == null) {
-      requested = ResolvedCandidate(MediaCandidate(url: requestedUrl, host: Uri.parse(requestedUrl).host));
+      requested = ResolvedCandidate(
+        MediaCandidate(url: requestedUrl, host: Uri.parse(requestedUrl).host),
+      );
       resolved.add(requested);
     }
     return JobParams(
@@ -1082,7 +1125,12 @@ class ThreadRipperSession implements MediaAccelerator {
     // No more pieces than the hosts that may carry one alone can take
     final typical = _model.typicalSpeed(params.fileKey);
     final owners = _ownersOf(job, math.min(length, kMiB), now);
-    final count = pieceCount(length, typical.rate, typical.ttfb, owners?.length ?? 1);
+    final count = pieceCount(
+      length,
+      typical.rate,
+      typical.ttfb,
+      owners?.length ?? 1,
+    );
     // One rescue of each kind per four pieces, up to four
     job.rescuesStraggler = math.min(4, (count / 4).ceil());
     job.rescuesStale = job.rescuesStraggler;
@@ -1182,7 +1230,8 @@ class ThreadRipperSession implements MediaAccelerator {
       _offUntil = now + 30 * 1000;
       _recentFailures.clear();
     }
-    _nativeRetry['${job.fileKey}:${job.range.first}-${job.range.last}'] = now + nativeRetryMs;
+    _nativeRetry['${job.fileKey}:${job.range.first}-${job.range.last}'] =
+        now + nativeRetryMs;
     _pendingSuccessors.remove(job.sink);
     job.sink!.error(_integrityFailed ? MediaIntegrityError() : null);
   }
@@ -1246,13 +1295,16 @@ class ThreadRipperSession implements MediaAccelerator {
       status: response.statusCode,
       redirected: response.redirected,
       finalUrl: response.finalUrl,
-      contentRange: parseContentRange(response.headers['content-range']?.firstOrNull),
+      contentRange: parseContentRange(
+        response.headers['content-range']?.firstOrNull,
+      ),
       expected: (
         start: start,
         end: end,
         total: att.job.total,
         addressExpired:
-            att.candidate.deadline != 0 && att.candidate.deadline * 1000 <= _wall(),
+            att.candidate.deadline != 0 &&
+            att.candidate.deadline * 1000 <= _wall(),
       ),
     );
     if (verdict.outcome != MediaOutcome.ok) {
@@ -1266,8 +1318,9 @@ class ThreadRipperSession implements MediaAccelerator {
 
     try {
       await for (final chunk in response.body) {
+        if (chunk.isEmpty) continue;
         final now = _now();
-        if (att.firstByteAt == 0) {
+        if (!att.receivedBytes) {
           att
             ..firstByteAt = now
             ..firstChunkBytes = chunk.length;
@@ -1291,7 +1344,9 @@ class ThreadRipperSession implements MediaAccelerator {
         // or all asked for is here
         if (written == WriteVerdict.overrun || att.pos > att.seg.end) {
           att.abortReason ??= MediaOutcome.canceled;
-          return att.pos > att.seg.end ? MediaOutcome.ok : MediaOutcome.canceled;
+          return att.pos > att.seg.end
+              ? MediaOutcome.ok
+              : MediaOutcome.canceled;
         }
       }
     } catch (e) {
@@ -1372,10 +1427,17 @@ class ThreadRipperSession implements MediaAccelerator {
   /// - `overrun`: the attempt is past its piece's end (the piece is done or
   ///   shrunk), stop it
   /// - `mismatch`: two responses disagree about the file's content
-  static WriteVerdict writeChunk(Job job, Attempt att, List<int> chunk, int now) {
+  static WriteVerdict writeChunk(
+    Job job,
+    Attempt att,
+    List<int> chunk,
+    int now,
+  ) {
     final seg = att.seg;
     final pos = att.pos;
-    final usable = job.state == JobState.running ? math.min(chunk.length, seg.end + 1 - pos) : 0;
+    final usable = job.state == JobState.running
+        ? math.min(chunk.length, seg.end + 1 - pos)
+        : 0;
     if (usable <= 0) {
       return WriteVerdict.overrun;
     }
@@ -1388,16 +1450,21 @@ class ThreadRipperSession implements MediaAccelerator {
     }
     if (pos + usable > seg.frontier) {
       final freshLen = pos + usable - seg.frontier;
-      job.bytes.setRange(seg.frontier - base, seg.frontier - base + freshLen, chunk, seg.frontier - pos);
+      job.bytes.setRange(
+        seg.frontier - base,
+        seg.frontier - base + freshLen,
+        chunk,
+        seg.frontier - pos,
+      );
       job.covered += freshLen;
       seg.frontier = pos + usable;
       seg.tried.clear();
       job.lastProgressAt = now;
       // One sample at or before the window's start stays, see `deliveredRate`
-      final meter = job.meter
-        ..add((now, job.covered));
+      final meter = job.meter..add((now, job.covered));
       var stale = 0;
-      while (stale < meter.length - 1 && meter[stale + 1].$1 <= now - rateWindowMs) {
+      while (stale < meter.length - 1 &&
+          meter[stale + 1].$1 <= now - rateWindowMs) {
         stale++;
       }
       meter.removeRange(0, stale);
@@ -1423,7 +1490,10 @@ class ThreadRipperSession implements MediaAccelerator {
       // A racer is still on the piece. It covers a lost race, but not a
       // failed primary: left to a racer on a worse host, the piece would
       // crawl. A fresh primary joins, settling keeps the one ahead
-      if (att.role == 'primary' && isRetryable(outcome) && !seg.isFinal && ++seg.tries < maxTries) {
+      if (att.role == 'primary' &&
+          isRetryable(outcome) &&
+          !seg.isFinal &&
+          ++seg.tries < maxTries) {
         _enqueue(job, seg);
       }
       return;
@@ -1443,7 +1513,10 @@ class ThreadRipperSession implements MediaAccelerator {
     }
     if (seg.tries >= maxTries) {
       if (!job.committed) {
-        _giveUp(job, 'a piece failed ${seg.tries} times, last: ${outcome.wire}');
+        _giveUp(
+          job,
+          'a piece failed ${seg.tries} times, last: ${outcome.wire}',
+        );
         return;
       }
       seg.isFinal = true;
@@ -1465,12 +1538,15 @@ class ThreadRipperSession implements MediaAccelerator {
       family: att.candidate.family,
       outcome: outcome,
       now: now,
-      alive: now - (_lastDelivery[hostname] ?? double.negativeInfinity) < aliveMs,
+      alive:
+          now - (_lastDelivery[hostname] ?? double.negativeInfinity) < aliveMs,
     );
 
     final received = att.bytes - att.firstChunkBytes;
-    final delivered = outcome == MediaOutcome.ok || outcome == MediaOutcome.canceled;
-    final rate = delivered && received >= minSample && att.lastByteAt > att.firstByteAt
+    final delivered =
+        outcome == MediaOutcome.ok || outcome == MediaOutcome.canceled;
+    final rate =
+        delivered && received >= minSample && att.lastByteAt > att.firstByteAt
         ? received / (att.lastByteAt - att.firstByteAt)
         : null;
 
@@ -1478,8 +1554,13 @@ class ThreadRipperSession implements MediaAccelerator {
     // byte. A racer canceled before it waited as long as requests usually
     // take says nothing
     final waited = now - att.startedAt;
-    double? ttfb = att.headersAt == 0 ? null : (att.headersAt - att.startedAt).toDouble();
-    if (ttfb == null && outcome == MediaOutcome.canceled && waited > _model.typicalSpeed(job.fileKey).ttfb) {
+    final headers = att.headersAt;
+    double? ttfb = headers == null
+        ? null
+        : (headers - att.startedAt).toDouble();
+    if (ttfb == null &&
+        outcome == MediaOutcome.canceled &&
+        waited > _model.typicalSpeed(job.fileKey).ttfb) {
       ttfb = waited.toDouble();
     }
     _model.recordSpeed(
@@ -1488,7 +1569,9 @@ class ThreadRipperSession implements MediaAccelerator {
       ttfb: ttfb,
       rate: rate,
       partial: outcome != MediaOutcome.ok || att.bytes < fullSample,
-      gap: att.gaps.isEmpty ? null : percentile([for (final g in att.gaps) g.toDouble()], 90),
+      gap: att.gaps.isEmpty
+          ? null
+          : percentile([for (final g in att.gaps) g.toDouble()], 90),
     );
   }
 
@@ -1514,7 +1597,8 @@ class ThreadRipperSession implements MediaAccelerator {
       for (;;) {
         var next = -1;
         for (var i = 0; i < _queue.length; i++) {
-          if (!blocked.contains(_queue[i].$2) && (next == -1 || before(_queue[i].$1, _queue[next].$1))) {
+          if (!blocked.contains(_queue[i].$2) &&
+              (next == -1 || before(_queue[i].$1, _queue[next].$1))) {
             next = i;
           }
         }
@@ -1593,8 +1677,9 @@ class ThreadRipperSession implements MediaAccelerator {
   /// a host never measured first; else (a rescue) the fastest measured one
   /// first
   bool _duplicate(Job job, Segment seg, bool explore) {
-    final target =
-        seg.extra < maxExtra && _hasSlot(job) ? _pickHost(job, seg, explore ? RacerKind.explore : RacerKind.rescue) : null;
+    final target = seg.extra < maxExtra && _hasSlot(job)
+        ? _pickHost(job, seg, explore ? RacerKind.explore : RacerKind.rescue)
+        : null;
     if (target != null) {
       seg.extra++;
       _launch(job, seg, 'dup', target);
@@ -1612,7 +1697,9 @@ class ThreadRipperSession implements MediaAccelerator {
       controller: MediaAbortHandle(),
       // A few times what the host usually takes
       ttfbSoft: _clamp(2 * target.estimate.ttfb, 250, 1200),
-      stallSoft: target.estimate.gap == null ? 600 : _clamp(4 * target.estimate.gap!, 300, 1000),
+      stallSoft: target.estimate.gap == null
+          ? 600
+          : _clamp(4 * target.estimate.gap!, 300, 1000),
       startedAt: _now(),
       probe: !target.estimate.measured,
     );
@@ -1659,26 +1746,34 @@ class ThreadRipperSession implements MediaAccelerator {
       // TTFB 挂起逃生（upstream 无此形态：MSE 请求有浏览器连接层超时兜底，
       // mpv 的流没有）：首字节超过 ttfbSoft×紧急系数×2 且该片存在替代主机
       // 时中止，由替代主机接管；无替代则保留等待（不打死唯一可达主机）。
-      // 必须在 firstByteAt==0 的早退之前判断——那正是本条要救的形态：
+      // 必须在首字节尚未到达的早退之前判断——那正是本条要救的形态：
       // 上游对应位置显式跳过未收首字节的 attempt（"A slow first byte is
       // never given up on"），那里有浏览器兜底，mpv 流没有。
       final job = att.job;
       final seg = att.seg;
       final factor = urgencyFactor[job.cls];
       final silence = 2 * att.stallSoft * factor;
-      final ttfbOver = att.firstByteAt == 0 && now - att.startedAt > att.ttfbSoft * factor * 2;
+      final ttfbOver =
+          !att.receivedBytes && now - att.startedAt > att.ttfbSoft * factor * 2;
       // Gone silent after bytes flowed, and so has its host: one silent
       // while the host delivers to its other requests only waits its turn on
       // their shared connection, and its racer takes over (`settleRace`).
       // Only when something else can carry its bytes, else the piece would
       // only go to whatever racer is on it, there because it was the worse
       // choice
-      final silentAfterBytes = att.firstByteAt != 0 &&
+      final silentAfterBytes =
+          att.receivedBytes &&
           now - att.lastByteAt > silence &&
-          now - (_lastDelivery[att.hostname] ?? double.negativeInfinity) > silence;
+          now - (_lastDelivery[att.hostname] ?? double.negativeInfinity) >
+              silence;
       if ((ttfbOver || silentAfterBytes) &&
-          (seg.attempts.length > 1 || _hasAlternative(job, seg, now) || now - att.startedAt > jobStallMs)) {
-        _abortAttempt(att, ttfbOver ? MediaOutcome.connectFail : MediaOutcome.stall);
+          (seg.attempts.length > 1 ||
+              _hasAlternative(job, seg, now) ||
+              now - att.startedAt > jobStallMs)) {
+        _abortAttempt(
+          att,
+          ttfbOver ? MediaOutcome.connectFail : MediaOutcome.stall,
+        );
       }
     }
 
@@ -1687,7 +1782,8 @@ class ThreadRipperSession implements MediaAccelerator {
       for (final job in _jobs.toList()) {
         _tickJob(job, now);
       }
-      if (_running.length < globalCap && _queue.every((unit) => _pieceGated(unit.$1, unit.$2))) {
+      if (_running.length < globalCap &&
+          _queue.every((unit) => _pieceGated(unit.$1, unit.$2))) {
         _endgame(now);
       }
     } catch (_) {
@@ -1706,14 +1802,17 @@ class ThreadRipperSession implements MediaAccelerator {
     if (!job.committed) {
       // Never hand back while a host is left to try, except to leave the
       // other half of the player's own timeout
-      if (now - job.createdAt > (job.timeout > 0 ? job.timeout / 2 : commitTimeoutMs)) {
+      if (now - job.createdAt >
+          (job.timeout > 0 ? job.timeout / 2 : commitTimeoutMs)) {
         _giveUp(job, 'no CDN host answered in time');
         return;
       }
     } else if (now - job.lastProgressAt > jobStallMs) {
       // Unfinished pieces go to the player's own URL; if they went there
       // already, the job fails
-      final stuck = job.segments.where((seg) => seg.frontier <= seg.end && !seg.isFinal).toList();
+      final stuck = job.segments
+          .where((seg) => seg.frontier <= seg.end && !seg.isFinal)
+          .toList();
       if (stuck.isEmpty) {
         _giveUp(job, 'no progress');
         return;
@@ -1732,14 +1831,20 @@ class ThreadRipperSession implements MediaAccelerator {
     // Overall throughput counts out-of-order tail bytes. Independently cover
     // the first gap if its only sender cannot sustain the playback bitrate.
     final gap = job.segments.where((s) => s.frontier <= s.end).firstOrNull;
-    if (job.sink != null && gap != null && gap.attempts.length == 1 && !gap.isFinal) {
+    if (job.sink != null &&
+        gap != null &&
+        gap.attempts.length == 1 &&
+        !gap.isFinal) {
       final sender = gap.attempts.first;
       final sampleAge = now - sender.firstByteAt;
-      final behind = sender.firstByteAt != 0 && sampleAge >= rateWindowMs &&
+      final behind =
+          sender.receivedBytes &&
+          sampleAge >= rateWindowMs &&
           recentRate(sender, now) < job.requiredRate;
       if ((_isStuck(sender, now) || behind) &&
           now - (gap.lastPlaybackRescue ?? -rateWindowMs) >= rateWindowMs &&
-          sender.abortReason == null && _hasSlot(job)) {
+          sender.abortReason == null &&
+          _hasSlot(job)) {
         final target = _pickHost(job, gap, RacerKind.rescue);
         if (target != null) {
           gap.lastPlaybackRescue = now;
@@ -1762,12 +1867,15 @@ class ThreadRipperSession implements MediaAccelerator {
         Attempt? newest;
         var waiting = true;
         for (final att in seg.attempts) {
-          waiting = waiting && att.firstByteAt == 0 && att.abortReason == null;
+          waiting = waiting && !att.receivedBytes && att.abortReason == null;
           if (newest == null || att.startedAt > newest.startedAt) {
             newest = att;
           }
         }
-        if (waiting && newest != null && job.cls != relaxed && _isStuck(newest, now)) {
+        if (waiting &&
+            newest != null &&
+            job.cls != relaxed &&
+            _isStuck(newest, now)) {
           _rescue(newest, now);
         }
         continue;
@@ -1780,7 +1888,13 @@ class ThreadRipperSession implements MediaAccelerator {
       if (job.cls != relaxed && _isStuck(att, now)) {
         _rescue(att, now);
       } else {
-        final relief = needsRelief(att, now, typical.rate, () => _alternativeOf(job, seg), slack);
+        final relief = needsRelief(
+          att,
+          now,
+          typical.rate,
+          () => _alternativeOf(job, seg),
+          slack,
+        );
         final started = relief != null && _relieve(att, now);
         if (started && relief != ReliefKind.help) {
           if (relief == ReliefKind.straggler) {
@@ -1796,7 +1910,7 @@ class ThreadRipperSession implements MediaAccelerator {
   /// No first byte, or silent after bytes flowed, past its soft threshold
   bool _isStuck(Attempt att, int now) {
     final factor = urgencyFactor[att.job.cls];
-    return att.firstByteAt == 0
+    return !att.receivedBytes
         ? now - att.startedAt >= att.ttfbSoft * factor
         : now - att.lastByteAt >= att.stallSoft * factor;
   }
@@ -1821,7 +1935,9 @@ class ThreadRipperSession implements MediaAccelerator {
     for (final att in seg.attempts.toList()) {
       if (att != leader &&
           (!att.probe || att.bytes >= probeBytes) &&
-          (att.firstByteAt == 0 ? leader!.bytes >= laggardBytes : att.pos < leader!.pos)) {
+          (!att.receivedBytes
+              ? leader!.bytes >= laggardBytes
+              : att.pos < leader!.pos)) {
         _abortAttempt(att, MediaOutcome.canceled);
       }
     }
@@ -1834,12 +1950,16 @@ class ThreadRipperSession implements MediaAccelerator {
     double longest = -1;
     for (final job in _jobs) {
       if (job.cls == relaxed || job.state != JobState.running) continue;
-      final gap = job.segments.where((seg) => seg.frontier <= seg.end).firstOrNull;
+      final gap = job.segments
+          .where((seg) => seg.frontier <= seg.end)
+          .firstOrNull;
       if (gap == null || gap.attempts.length != 1) continue;
       final att = gap.attempts.first;
       if (att.abortReason != null) continue;
       final rate = recentRate(att, now);
-      final eta = rate > 0 ? (gap.end + 1 - gap.frontier) / rate : double.infinity;
+      final eta = rate > 0
+          ? (gap.end + 1 - gap.frontier) / rate
+          : double.infinity;
       if (eta > longest) {
         longest = eta;
         blocking = att;
@@ -1858,9 +1978,12 @@ class ThreadRipperSession implements MediaAccelerator {
   bool _relieve(Attempt att, int now) {
     final job = att.job;
     final seg = att.seg;
-    final target =
-        seg.end - seg.frontier + 1 >= 2 * stealMin && _hasSlot(job) ? _pickHost(job, seg, null) : null;
-    final at = target != null ? splitPoint(seg, recentRate(att, now), target.estimate) : null;
+    final target = seg.end - seg.frontier + 1 >= 2 * stealMin && _hasSlot(job)
+        ? _pickHost(job, seg, null)
+        : null;
+    final at = target != null
+        ? splitPoint(seg, recentRate(att, now), target.estimate)
+        : null;
     if (target != null && at != null && target.hostname != att.hostname) {
       final tail = Segment(at, seg.end);
       seg.end = at - 1;
@@ -1868,7 +1991,8 @@ class ThreadRipperSession implements MediaAccelerator {
       _launch(job, tail, 'primary', target);
       return true;
     }
-    if (mayDuplicate(job, now, _model.typicalSpeed(job.fileKey).rate) && _duplicate(job, seg, true)) {
+    if (mayDuplicate(job, now, _model.typicalSpeed(job.fileKey).rate) &&
+        _duplicate(job, seg, true)) {
       job.lastDuplicate = (now, deliveredRate(job, now));
       return true;
     }
@@ -1885,14 +2009,20 @@ class ThreadRipperSession implements MediaAccelerator {
   HostOption? _pickHost(Job job, Segment seg, RacerKind? racer) {
     final bytes = seg.end - seg.frontier + 1;
     final dup = racer != null;
-    final owners = dup || job.cls == relaxed ? null : _ownersOf(job, bytes, _now());
+    final owners = dup || job.cls == relaxed
+        ? null
+        : _ownersOf(job, bytes, _now());
     final all = _eligible(job, seg, dup, bytes, owners);
-    final untried = all.where((option) => !seg.tried.contains(option.hostname)).toList();
+    final untried = all
+        .where((option) => !seg.tried.contains(option.hostname))
+        .toList();
     final options = untried.isEmpty ? all : untried;
     if (options.isEmpty) {
       return null;
     }
-    final chosen = racer == null ? _choosePrimary(options, job, bytes) : _chooseRacer(options, racer == RacerKind.explore);
+    final chosen = racer == null
+        ? _choosePrimary(options, job, bytes)
+        : _chooseRacer(options, racer == RacerKind.explore);
     if (seg.tried.contains(chosen.hostname)) {
       // Every usable host was tried: a new round starts with this one
       seg.tried.clear();
@@ -1907,7 +2037,14 @@ class ThreadRipperSession implements MediaAccelerator {
   }
 
   bool _hasAlternative(Job job, Segment seg, int now) {
-    return _eligible(job, seg, true, seg.end - seg.frontier + 1, null, now).isNotEmpty;
+    return _eligible(
+      job,
+      seg,
+      true,
+      seg.end - seg.frontier + 1,
+      null,
+      now,
+    ).isNotEmpty;
   }
 
   /// Hosts with room that could take the piece now, of `only` if given, not
@@ -1937,13 +2074,19 @@ class ThreadRipperSession implements MediaAccelerator {
       for (final att in seg.attempts) {
         onPiece = onPiece || att.hostname == hostname;
       }
-      final candidate = avoidPiece && onPiece ? null : _pickCandidate(hostname, listed, job.fileKey, now, nowSec);
+      final candidate = avoidPiece && onPiece
+          ? null
+          : _pickCandidate(hostname, listed, job.fileKey, now, nowSec);
       if (candidate != null) {
         options.add(
           HostOption(
             hostname: hostname,
             candidate: candidate,
-            estimate: withLoad(_model.estimate(hostname, job.fileKey, bytes), loads[hostname], bytes),
+            estimate: withLoad(
+              _model.estimate(hostname, job.fileKey, bytes),
+              loads[hostname],
+              bytes,
+            ),
             active: active,
           ),
         );
@@ -1963,11 +2106,15 @@ class ThreadRipperSession implements MediaAccelerator {
     var best = double.infinity;
     for (final entry in job.candidates.entries) {
       if (_model.isCoolingDown(entry.key, now) ||
-          _pickCandidate(entry.key, entry.value, job.fileKey, now, nowSec) == null) {
+          _pickCandidate(entry.key, entry.value, job.fileKey, now, nowSec) ==
+              null) {
         continue;
       }
-      final estimate =
-          withLoad(_model.estimate(entry.key, job.fileKey, bytes), loads[entry.key], bytes);
+      final estimate = withLoad(
+        _model.estimate(entry.key, job.fileKey, bytes),
+        loads[entry.key],
+        bytes,
+      );
       if (estimate.measured) {
         measured.add((entry.key, estimate.eta));
         best = math.min(best, estimate.eta);
@@ -1986,7 +2133,7 @@ class ThreadRipperSession implements MediaAccelerator {
   Map<String, (int, double)> _hostLoads(int now) {
     final loads = <String, (int, double)>{};
     for (final att in _running) {
-      if (att.firstByteAt != 0 && att.abortReason == null) {
+      if (att.receivedBytes && att.abortReason == null) {
         final load = loads[att.hostname] ?? (0, 0.0);
         loads[att.hostname] = (load.$1 + 1, load.$2 + recentRate(att, now));
       }
@@ -1996,7 +2143,13 @@ class ThreadRipperSession implements MediaAccelerator {
 
   /// For one host: the signature it served last, else one of a family it
   /// accepts, else any, in turn
-  ResolvedCandidate? _pickCandidate(String hostname, List<ResolvedCandidate> listed, String fileKey, int now, double nowSec) {
+  ResolvedCandidate? _pickCandidate(
+    String hostname,
+    List<ResolvedCandidate> listed,
+    String fileKey,
+    int now,
+    double nowSec,
+  ) {
     final proven = _model.provenAddress(hostname);
     final usable = <ResolvedCandidate>[];
     for (var i = 0; i < listed.length; i++) {
@@ -2007,16 +2160,24 @@ class ThreadRipperSession implements MediaAccelerator {
         usable.add(listed[i]);
       }
     }
-    final accepted = usable.where((candidate) => _model.acceptsFamily(hostname, candidate.family)).toList();
+    final accepted = usable
+        .where((candidate) => _model.acceptsFamily(hostname, candidate.family))
+        .toList();
     final list = accepted.isNotEmpty ? accepted : usable;
     return list.isNotEmpty ? list[_rotation % list.length] : null;
   }
 
   /// Not banned, not about to expire, and this host neither refuses its
   /// signature nor lacks the file (candidates.ts `isCandidateUsable`)
-  bool _isCandidateUsable(ResolvedCandidate candidate, String fileKey, int now, double nowSec) {
+  bool _isCandidateUsable(
+    ResolvedCandidate candidate,
+    String fileKey,
+    int now,
+    double nowSec,
+  ) {
     return !_model.isAddressBanned(candidate.key) &&
-        (candidate.deadline == 0 || (candidate.deadline - nowSec) * 1000 > deadlineMarginMs) &&
+        (candidate.deadline == 0 ||
+            (candidate.deadline - nowSec) * 1000 > deadlineMarginMs) &&
         !_model.isFamilyRefused(candidate.hostname, candidate.family, now) &&
         !_model.isExcluded(candidate.hostname, fileKey, now);
   }
@@ -2027,11 +2188,16 @@ class ThreadRipperSession implements MediaAccelerator {
   /// piece, or a request in one piece, to the one expected to finish first;
   /// otherwise the least busy
   HostOption _choosePrimary(List<HostOption> options, Job job, int bytes) {
-    final unmeasured = options.where((option) => !option.estimate.measured).toList();
-    if (unmeasured.length == options.length || (job.cls == relaxed && unmeasured.isNotEmpty)) {
+    final unmeasured = options
+        .where((option) => !option.estimate.measured)
+        .toList();
+    if (unmeasured.length == options.length ||
+        (job.cls == relaxed && unmeasured.isNotEmpty)) {
       return _leastBusy(_preferred(unmeasured));
     }
-    return bytes < smallPiece || job.segments.length == 1 ? _fastest(options) : _leastBusy(options);
+    return bytes < smallPiece || job.segments.length == 1
+        ? _fastest(options)
+        : _leastBusy(options);
   }
 
   ///
@@ -2040,11 +2206,20 @@ class ThreadRipperSession implements MediaAccelerator {
   /// listed bcache), then the signatures moved onto other hosts, last the
   /// rest. Mirror and bcache hosts are peers at every step
   List<HostOption> _preferred(List<HostOption> options) {
-    final listed = options.where((option) => option.candidate.tier.rank <= CandidateTier.listedBcache.rank).toList();
+    final listed = options
+        .where(
+          (option) =>
+              option.candidate.tier.rank <= CandidateTier.listedBcache.rank,
+        )
+        .toList();
     if (listed.isNotEmpty) {
       return listed;
     }
-    final moved = options.where((option) => option.candidate.tier.rank <= CandidateTier.bcache.rank).toList();
+    final moved = options
+        .where(
+          (option) => option.candidate.tier.rank <= CandidateTier.bcache.rank,
+        )
+        .toList();
     return moved.isNotEmpty ? moved : options;
   }
 
@@ -2055,8 +2230,12 @@ class ThreadRipperSession implements MediaAccelerator {
   /// playinfo listed, then the least busy); else the fastest measured one
   /// first
   HostOption _chooseRacer(List<HostOption> options, bool explore) {
-    final untested = options.where((option) => !option.estimate.measured).toList();
-    final measured = options.where((option) => option.estimate.measured).toList();
+    final untested = options
+        .where((option) => !option.estimate.measured)
+        .toList();
+    final measured = options
+        .where((option) => option.estimate.measured)
+        .toList();
     if (untested.isNotEmpty && (explore || measured.isEmpty)) {
       return _leastBusy(_preferred(untested));
     }
@@ -2066,14 +2245,18 @@ class ThreadRipperSession implements MediaAccelerator {
   HostOption _leastBusy(List<HostOption> options) {
     return options.reduce(
       (best, option) =>
-          option.active < best.active || (option.active == best.active && option.estimate.eta < best.estimate.eta)
-              ? option
-              : best,
+          option.active < best.active ||
+              (option.active == best.active &&
+                  option.estimate.eta < best.estimate.eta)
+          ? option
+          : best,
     );
   }
 
   HostOption _fastest(List<HostOption> options) {
-    return options.reduce((best, option) => option.estimate.eta < best.estimate.eta ? option : best);
+    return options.reduce(
+      (best, option) => option.estimate.eta < best.estimate.eta ? option : best,
+    );
   }
 
   /// The player's own URL, the last resort, within its host's slots
@@ -2101,7 +2284,10 @@ class ThreadRipperSession implements MediaAccelerator {
     }
     _pendingWarmups.addAll(specs);
     if (_pendingWarmups.length > maxPendingWarmups) {
-      _pendingWarmups.removeRange(0, _pendingWarmups.length - maxPendingWarmups);
+      _pendingWarmups.removeRange(
+        0,
+        _pendingWarmups.length - maxPendingWarmups,
+      );
     }
   }
 
@@ -2116,7 +2302,10 @@ class ThreadRipperSession implements MediaAccelerator {
     final alike = <PreloadSpec>[];
     final rest = <PreloadSpec>[];
     for (var i = 0; i < _pendingWarmups.length; i++) {
-      (_pendingWarmups[i].descriptor.isAudio == descriptor.isAudio ? alike : rest).add(_pendingWarmups[i]);
+      (_pendingWarmups[i].descriptor.isAudio == descriptor.isAudio
+              ? alike
+              : rest)
+          .add(_pendingWarmups[i]);
     }
     _pendingWarmups
       ..clear()
@@ -2174,10 +2363,18 @@ class ThreadRipperSession implements MediaAccelerator {
   /// A usable candidate of the lowest tier, at random, on a host not cooling
   /// down if there is one: what the player fetches when the requested URL is
   /// not acceptable (candidates.ts `defaultCandidate`)
-  ResolvedCandidate? _defaultCandidate(List<ResolvedCandidate> candidates, String fileKey, int now) {
+  ResolvedCandidate? _defaultCandidate(
+    List<ResolvedCandidate> candidates,
+    String fileKey,
+    int now,
+  ) {
     final nowSec = _wall() / 1000;
-    final usable = candidates.where((c) => _isCandidateUsable(c, fileKey, now, nowSec)).toList();
-    final available = usable.where((c) => !_model.isCoolingDown(c.hostname, now)).toList();
+    final usable = candidates
+        .where((c) => _isCandidateUsable(c, fileKey, now, nowSec))
+        .toList();
+    final available = usable
+        .where((c) => !_model.isCoolingDown(c.hostname, now))
+        .toList();
     final options = available.isNotEmpty ? available : usable;
     if (options.isEmpty) {
       return null;
@@ -2194,7 +2391,11 @@ class ThreadRipperSession implements MediaAccelerator {
 
   /// A request inside the init and index fetched ahead: served from them, as
   /// a copy
-  AcceleratedResponse _serveFromHeader(_CachedHeader header, JobParams params, int total) {
+  AcceleratedResponse _serveFromHeader(
+    _CachedHeader header,
+    JobParams params,
+    int total,
+  ) {
     final length = params.range.last - params.range.first + 1;
     var aborted = false;
     final controller = StreamController<List<int>>(
@@ -2220,16 +2421,11 @@ class ThreadRipperSession implements MediaAccelerator {
           return;
         }
         if (!ok) {
-          final sink = ResponseSink();
-          final fresh = _start(params, sink);
-          sink
-            .._requestFirst = params.range.first
-            .._job = fresh
-            .._onCancel = () {
-              if (fresh.state == JobState.running) {
-                _stop(fresh, false);
-              }
-            };
+          if (_disposed) {
+            await controller.close();
+            return;
+          }
+          final sink = _serveJob(params);
           await controller.addStream(sink.stream);
           // addStream 不负责关闭：这里必须显式收口，否则代理侧请求悬挂
           if (!controller.isClosed) {
@@ -2246,7 +2442,9 @@ class ThreadRipperSession implements MediaAccelerator {
         await controller.close();
       } catch (_) {
         if (!aborted && !controller.isClosed) {
-          controller.addError(StateError('thread-ripper: failed to serve from the warm-up'));
+          controller.addError(
+            StateError('thread-ripper: failed to serve from the warm-up'),
+          );
           await controller.close();
         }
       }
@@ -2279,7 +2477,9 @@ class ThreadRipperSession implements MediaAccelerator {
     return c.future;
   }
 
-  Map<String, List<ResolvedCandidate>> _byHost(List<ResolvedCandidate> candidates) {
+  Map<String, List<ResolvedCandidate>> _byHost(
+    List<ResolvedCandidate> candidates,
+  ) {
     final grouped = <String, List<ResolvedCandidate>>{};
     for (var i = 0; i < candidates.length; i++) {
       grouped.putIfAbsent(candidates[i].hostname, () => []).add(candidates[i]);
@@ -2295,7 +2495,10 @@ class ThreadRipperSession implements MediaAccelerator {
       if (hook != null) {
         hook(_tick);
       } else {
-        final timer = Timer.periodic(const Duration(milliseconds: tickMs), (_) => _tick());
+        final timer = Timer.periodic(
+          const Duration(milliseconds: tickMs),
+          (_) => _tick(),
+        );
         _cancelTicker = timer.cancel;
       }
     }

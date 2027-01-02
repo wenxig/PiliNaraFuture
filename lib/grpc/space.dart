@@ -4,7 +4,7 @@ import 'package:pilinarafuture/grpc/bilibili/app/interfaces/v1.pb.dart'
 import 'package:pilinarafuture/grpc/bilibili/pagination.pb.dart';
 import 'package:pilinarafuture/grpc/grpc_req.dart';
 import 'package:pilinarafuture/grpc/url.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:fixnum/fixnum.dart';
 
 abstract final class SpaceGrpc {

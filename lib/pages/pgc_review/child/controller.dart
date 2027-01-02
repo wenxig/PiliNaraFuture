@@ -1,33 +1,38 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/pgc.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/reviews/data/source.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/models_new/pgc/pgc_review/stat.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class PgcReviewController
-    extends CommonListController<PgcReviewData, PgcReviewItemModel> {
-  PgcReviewController({required this.type, required this.mediaId});
+    extends ListPageModel<PgcReviewData, PgcReviewItemModel> {
+  PgcReviewController({
+    required this.type,
+    required this.mediaId,
+    ReviewSource? source,
+  }) : source = source ?? MediaReviews();
+  final ReviewSource source;
 
   final PgcReviewType type;
-  final dynamic mediaId;
+  final int mediaId;
 
-  final count = RxnInt();
+  final count = Signal<int?>(null);
   String? next;
-  final sortType = PgcReviewSortType.def.obs;
+  final sortType = signal(PgcReviewSortType.def);
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
   @override
   Future<void> onRefresh() {
     next = null;
+    _deleted.clear();
     return super.onRefresh();
   }
 
@@ -47,83 +52,88 @@ class PgcReviewController
     } else {
       count.value = response.count;
     }
-    next = response.next;
-
-    return response.list;
+    final cursor = response.next;
+    if (cursor != null && cursor == next) isEnd = true;
+    next = cursor;
+    if (_deleted.isEmpty) return response.list;
+    return response.list?.where((e) => !_deleted.contains(e.reviewId)).toList();
   }
+
+  final _pending = <int>{};
+  final _deleted = <int>{};
 
   @override
-  Future<LoadingState<PgcReviewData>> customGetData() => PgcHttp.pgcReview(
-    type: type,
-    mediaId: mediaId,
-    next: next,
-    sort: sortType.value.sort,
-  );
-
-  Future<void> onLike(PgcReviewItemModel item, bool isLike, reviewId) async {
-    final res = await PgcHttp.pgcReviewLike(
-      mediaId: mediaId,
-      reviewId: reviewId,
-    );
-    if (res.isSuccess) {
-      int likes = item.stat?.likes ?? 0;
-      item.stat
-        ?..liked = isLike ? 0 : 1
-        ..likes = isLike ? likes - 1 : likes + 1;
-      if (!isLike) {
-        item.stat?.disliked = 0;
-      }
-      loadingState.refresh();
-    } else {
-      res.toast();
+  Future<LoadingState<PgcReviewData>> customGetData() async {
+    if (!source.current) {
+      return const Failure(null, kind: FailureKind.cancelled);
     }
+    final res = await source.read(mediaId, type, sortType.peek(), next);
+    return source.current
+        ? res
+        : const Failure(null, kind: FailureKind.cancelled);
   }
 
-  Future<void> onDislike(
+  /// A refresh can replace the original row while the request is in flight.
+  /// Apply the intended state once, even if the new row includes our vote.
+  Future<LoadingState<void>?> change(
     PgcReviewItemModel item,
-    bool isDislike,
-    reviewId,
+    ReviewAction action,
   ) async {
-    final res = await PgcHttp.pgcReviewDislike(
-      mediaId: mediaId,
-      reviewId: reviewId,
-    );
-    if (res.isSuccess) {
-      item.stat?.disliked = isDislike ? 0 : 1;
-      if (!isDislike) {
-        if (item.stat?.liked == 1) {
-          item.stat!.likes = item.stat!.likes! - 1;
-        }
-        item.stat?.liked = 0;
-      }
-      loadingState.refresh();
-    } else {
-      res.toast();
+    final id = item.reviewId;
+    if (id == null ||
+        disposed ||
+        !source.current ||
+        _deleted.contains(id) ||
+        !_pending.add(id)) {
+      return null;
     }
-  }
-
-  Future<void> onDel(int index, int reviewId) async {
-    final res = await PgcHttp.pgcReviewDel(
-      mediaId: mediaId,
-      reviewId: reviewId,
-    );
-    if (res.isSuccess) {
-      loadingState
-        ..value.data!.removeAt(index)
-        ..refresh();
-      SmartDialog.showToast(
-        tr('pages.pgc_review.child.controller.showtoast_5223f91b'),
-      );
-    } else {
-      res.toast();
+    final enable = switch (action) {
+      .like => item.stat?.liked != 1,
+      .dislike => item.stat?.disliked != 1,
+      .delete => false,
+    };
+    try {
+      final result = await source.change(mediaId, id, action);
+      if (disposed || !source.current) return null;
+      if (!result.isSuccess) return result;
+      if (action == ReviewAction.delete) {
+        _deleted.add(id);
+        if (removeRows((row) => row.reviewId == id) > 0) {
+          if (count.peek() case final value? when value > 0) {
+            count.value = value - 1;
+          }
+        }
+      } else {
+        for (final row
+            in loadingState.peek().dataOrNull ?? const <PgcReviewItemModel>[]) {
+          if (row.reviewId != id) continue;
+          final stat = row.stat ??= Stat();
+          final liked = stat.liked == 1;
+          final nextLike = action == ReviewAction.like
+              ? enable
+              : !enable && liked;
+          final dislike = action == ReviewAction.dislike
+              ? enable
+              : !enable && stat.disliked == 1;
+          final likes =
+              (stat.likes ?? 0) + (nextLike ? 1 : 0) - (liked ? 1 : 0);
+          stat
+            ..likes = likes < 0 ? 0 : likes
+            ..liked = nextLike ? 1 : 0
+            ..disliked = dislike ? 1 : 0;
+        }
+        loadingState.notifyMutation();
+      }
+      return result;
+    } finally {
+      _pending.remove(id);
     }
   }
 
   void queryBySort() {
-    if (isLoading) return;
-    sortType.value = sortType.value == PgcReviewSortType.def
+    sortType.value = sortType.peek() == PgcReviewSortType.def
         ? PgcReviewSortType.latest
         : PgcReviewSortType.def;
-    onReload();
+    replaceQuery();
   }
 }

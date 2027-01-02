@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/widgets/pip_window.dart';
+import 'package:pilinarafuture/features/player/presentation/window.dart';
 
 void main() {
   testWidgets('hidden controls immediately pass taps through the fade', (

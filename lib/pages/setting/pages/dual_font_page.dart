@@ -1,15 +1,16 @@
-import 'package:pilinarafuture/settings/settings.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 /// 中英文分别指定全局字体。
 ///
-/// 实现原理见 theme_utils.dart：拉丁字体作为 fontFamily 首选，
+/// 拉丁字体作为 fontFamily 首选，
 /// 中文字体作为 fontFamilyFallback，Flutter 按字形缺字逐字符回退。
 class DualFontPage extends StatefulWidget {
   const DualFontPage({super.key});
@@ -19,8 +20,8 @@ class DualFontPage extends StatefulWidget {
 }
 
 class _DualFontPageState extends State<DualFontPage> {
-  String? _cjk = Pref.cjkFontFamily;
-  String? _latin = Pref.latinFontFamily;
+  String? _cjk = prefs.stored(K.cjkFontFamily);
+  String? _latin = prefs.stored(K.latinFontFamily);
   late final List<String> _fonts = FontUtils.getFont().toList();
 
   String _label(String? v) => v == null || v.isEmpty
@@ -28,7 +29,7 @@ class _DualFontPageState extends State<DualFontPage> {
       : (FontUtils.isCustomFont(v) ? FontUtils.displayName(v) : v);
 
   Future<void> _pick(bool forCjk) async {
-    final chosen = await showDialog<String>(
+    final chosen = await showAppDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
         title: Text(
@@ -38,18 +39,18 @@ class _DualFontPageState extends State<DualFontPage> {
         ),
         children: [
           SimpleDialogOption(
-            onPressed: () => Get.back(result: ''),
+            onPressed: () => finishRoute(context, ''),
             child: Text(tr('pages.setting.pages.dual_font_page.text_04b77083')),
           ),
           ...FontUtils.customFonts.keys.map(
             (f) => SimpleDialogOption(
-              onPressed: () => Get.back(result: f),
+              onPressed: () => finishRoute(context, f),
               child: Text(FontUtils.displayName(f)),
             ),
           ),
           ..._fonts.map(
             (f) => SimpleDialogOption(
-              onPressed: () => Get.back(result: f),
+              onPressed: () => finishRoute(context, f),
               child: Text(f, style: TextStyle(fontFamily: f)),
             ),
           ),
@@ -73,14 +74,14 @@ class _DualFontPageState extends State<DualFontPage> {
   }
 
   void _save() {
-    K.cjkFontFamily.setOrRemove(_cjk);
-    K.latinFontFamily.setOrRemove(_latin);
+    prefs.writeAll([
+      K.cjkFontFamily.optional(_cjk),
+      K.latinFontFamily.optional(_latin),
+    ]);
     SmartDialog.showToast(
       tr('pages.setting.pages.dual_font_page.showtoast_0d2dbbfa'),
     );
-    try {
-      Get.back();
-    } catch (_) {}
+    dismissRoute(context);
   }
 
   Widget _row(String title, String? value, VoidCallback onTap) {
@@ -153,7 +154,7 @@ class _DualFontPageState extends State<DualFontPage> {
           ListTile(
             title: Text(tr('pages.setting.pages.dual_font_page.text_ae76471b')),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => nav.open(RouteId.fontSetting),
+            onTap: () => nav.open<void>(RouteId.fontSetting),
           ),
           Padding(
             padding: const EdgeInsets.all(16),

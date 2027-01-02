@@ -1,15 +1,18 @@
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/page_pacing.dart';
+import 'package:pilinarafuture/features/discovery/data/feed.dart';
+import 'package:pilinarafuture/features/discovery/data/preferences.dart';
+import 'package:pilinarafuture/features/discovery/domain/pages.dart';
+import 'package:pilinarafuture/features/discovery/presentation/session.dart';
+import 'package:pilinarafuture/http/observe_load.dart';
+import 'package:pilinarafuture/http/transport/request_slot.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
-import 'package:pilinarafuture/pages/common/common_controller.dart'
-    show RefreshImplMixin;
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
-class HotController
-    extends CommonListController<HotVideoListData, HotVideoItemModel>
-    with RefreshImplMixin {
+class HotController extends ListPageModel<HotVideoListData, HotVideoItemModel>
+    with RecommendationSession {
   /// 开启过滤时，单轮无人工干预的最大请求页数（1 次初始请求 + 最多 2 次自动续拉）。
   static const int maxFilteredRequestsPerRound = 3;
 
@@ -19,39 +22,38 @@ class HotController
   HotController({
     Duration? requestInterval,
     int? maxRequestsPerRound,
-    Future<void> Function(Duration)? delay,
+    this._delay,
     DateTime Function()? now,
     this.isFilterActive,
-  }) : _requestInterval = requestInterval ?? minFilterRequestInterval,
-       _maxRequestsPerRound =
+  }) : _maxRequestsPerRound =
            maxRequestsPerRound ?? maxFilteredRequestsPerRound,
-       _delay = delay ?? Future.delayed,
-       _now = now ?? DateTime.now;
+       _pacing = PagePacing(
+         requestInterval ?? minFilterRequestInterval,
+         elapsed: now == null
+             ? null
+             : () => Duration(microseconds: now().microsecondsSinceEpoch),
+       );
 
-  final Duration _requestInterval;
   final int _maxRequestsPerRound;
-  final Future<void> Function(Duration) _delay;
-  final DateTime Function() _now;
+  final Future<void> Function(Duration)? _delay;
+  final PagePacing _pacing;
   final bool Function()? isFilterActive;
 
-  final RxBool isLoadingMore = false.obs;
+  final Signal<bool> isLoadingMore = signal(false);
   bool hasFilteredOut = false;
   bool hitAutoLoadCap = false;
 
-  int _requestGeneration = 0;
   int _roundFetchCount = 0;
-  DateTime? _lastRequestFinishedAt;
 
   bool get hasActiveFilter =>
-      isFilterActive?.call() ??
-      (VideoHttp.enableFilter || RecommendFilter.applyFilterToHotVideos);
+      isFilterActive?.call() ?? discoveryPreferences.popularCanFilter;
 
   @override
   bool get endIfNullOrEmpty => false;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -61,126 +63,94 @@ class HotController
 
   @override
   Future<LoadingState<HotVideoListData>> customGetData() =>
-      VideoHttp.hotVideoList(
+      DiscoveryFeed.popular(
+        token: pageRead.token,
         pn: page,
         ps: 20,
       );
 
-  Future<bool> _waitRequestCooldown(int generation) async {
-    final lastFinished = _lastRequestFinishedAt;
-    if (lastFinished == null) return true;
-    final elapsed = _now().difference(lastFinished);
-    if (elapsed < _requestInterval) {
-      await _delay(_requestInterval - elapsed);
+  @override
+  Future<void> queryData([bool isRefresh = true]) {
+    if (disposed || !isRefresh && (isEnd || hitAutoLoadCap)) {
+      return Future.value();
     }
-    return !isClosed && generation == _requestGeneration;
+    return pageRead.run(
+      (attempt) => _load(attempt, isRefresh),
+      replace: isRefresh,
+    );
   }
 
-  @override
-  Future<void> queryData([bool isRefresh = true]) async {
-    if (isClosed) return;
-    if (!isRefresh && (isLoading || isEnd || hitAutoLoadCap)) return;
-    if (isRefresh) {
-      _requestGeneration++;
+  Future<void> _load(ReadAttempt attempt, bool refresh) async {
+    if (refresh) {
+      _pacing.reset();
       page = 1;
       isEnd = false;
       hasFilteredOut = false;
       hitAutoLoadCap = false;
       _roundFetchCount = 0;
     }
-
-    final generation = _requestGeneration;
+    isLoadingMore.value = !refresh;
     try {
-      isLoading = true;
-      if (!isRefresh) {
-        isLoadingMore.value = true;
-      }
-      while (true) {
-        final filterActive = hasActiveFilter;
-        if (filterActive) {
+      while (attempt.current && !disposed) {
+        final filter = hasActiveFilter;
+        if (filter) {
           if (_roundFetchCount >= _maxRequestsPerRound) {
             hitAutoLoadCap = true;
-            if (!isRefresh) {
-              loadingState.refresh();
-            }
-            break;
-          }
-          // 节奏：刷新起手第 1 页与本轮第 2 页（含首次 onLoadMore / 首次空页补拉）立即发出；
-          // 本轮第 3 页起，以及非刷新起手（防连点）需满足最小请求间隔。
-          final shouldPace =
-              _roundFetchCount >= 2 || (_roundFetchCount == 0 && !isRefresh);
-          if (shouldPace && !await _waitRequestCooldown(generation)) {
+            loadingState.notifyMutation();
             return;
           }
-        }
-
-        final res = await customGetData();
-        _lastRequestFinishedAt = _now();
-        if (isClosed || generation != _requestGeneration) return;
-
-        if (res case Success(:final response)) {
-          final dataList = response.list;
-          if (response.rawCount > dataList.length) {
-            hasFilteredOut = true;
+          // The first page and its immediate continuation can run back to
+          // back. Subsequent requests and manual continuations are paced.
+          final paced =
+              _roundFetchCount >= 2 || _roundFetchCount == 0 && !refresh;
+          if (paced && _pacing.remaining > Duration.zero) {
+            await (_delay?.call(_pacing.remaining) ?? _pacing.wait());
+            if (!attempt.current || disposed) return;
           }
+        }
+        final state = await observeLoad(
+          refresh && page == 1 ? Operation.page : Operation.pagination,
+          customGetData,
+        );
+        if (!attempt.current || disposed) return;
+        _pacing.mark();
+        if (state case Success(:final response)) {
+          final rows = response.list;
+          hasFilteredOut |= response.rawCount > rows.length;
           isEnd = response.noMore;
           page++;
-          if (filterActive) {
-            _roundFetchCount++;
-          }
-
-          if (dataList.isEmpty) {
-            if (!isEnd &&
-                filterActive &&
-                _roundFetchCount < _maxRequestsPerRound) {
-              continue;
-            }
-            if (!isEnd &&
-                filterActive &&
-                _roundFetchCount >= _maxRequestsPerRound) {
-              hitAutoLoadCap = true;
-            }
-            if (isRefresh) {
-              loadingState.value = Success(
-                List<HotVideoItemModel>.of(dataList),
-              );
-            } else {
-              loadingState.refresh();
-            }
-            break;
-          }
-
+          if (filter) _roundFetchCount++;
           hitAutoLoadCap =
-              !isEnd &&
-              filterActive &&
-              _roundFetchCount >= _maxRequestsPerRound;
-          handleListResponse(dataList);
-          if (isRefresh) {
-            loadingState.value = Success(List<HotVideoItemModel>.of(dataList));
-          } else if (loadingState.value case Success(:final response)
-              when response != null && response.isNotEmpty) {
-            response.addAll(dataList);
-            loadingState.refresh();
+              !isEnd && filter && _roundFetchCount >= _maxRequestsPerRound;
+          if (rows.isEmpty && !isEnd && filter && !hitAutoLoadCap) continue;
+          if (rows.isNotEmpty) handleListResponse(rows);
+          final current = loadingState.peek().dataOrNull;
+          if (refresh || current == null) {
+            loadingState.value = Success(List.of(rows));
           } else {
-            loadingState.value = Success(List<HotVideoItemModel>.of(dataList));
+            current.addAll(rows);
+            loadingState.notifyMutation();
           }
-          break;
-        } else {
-          if (isRefresh && !handleError(res is Error ? res.errMsg : null)) {
-            loadingState.value = res as Error;
-          } else if (!isRefresh && filterActive) {
+        } else if (state case Failure failure
+            when failure.kind != FailureKind.cancelled) {
+          if (refresh) {
+            if (!handleError(failure.errMsg)) loadingState.value = failure;
+          } else {
             hitAutoLoadCap = true;
-            loadingState.refresh();
+            loadingState.notifyMutation();
           }
-          break;
         }
+        return;
       }
     } finally {
-      if (generation == _requestGeneration) {
-        isLoading = false;
-        isLoadingMore.value = false;
-      }
+      if (attempt.current && !disposed) isLoadingMore.value = false;
     }
+  }
+
+  @override
+  void release() {
+    super.release();
+    _pacing.interrupt();
   }
 
   @override
@@ -205,13 +175,6 @@ class HotController
     return true;
   }
 
-  void removeItem(HotVideoItemModel item) {
-    if (loadingState.value case Success(:final response)
-        when response != null) {
-      if (response.remove(item)) {
-        hasFilteredOut = true;
-        loadingState.refresh();
-      }
-    }
-  }
+  void removeItem(HotVideoItemModel item) =>
+      removeRow(item, beforeRemove: (_) => hasFilteredOut = true);
 }

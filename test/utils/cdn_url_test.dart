@@ -1,22 +1,14 @@
-import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:pilinarafuture/models/common/video/cdn_type.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
+import 'package:pilinarafuture/models/common/video/cdn_type.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/video_utils.dart';
+
 void main() {
-  // VideoUtils 的 cdnService / customCDNUrl 等静态字段在类加载时读 Pref，
-  // fork 的测试基设必须先开出 GStorage.setting（与其余 fork 测试一致）
-  setUpAll(() async {
-    final tempDir = await Directory.systemTemp.createTemp('pili_cdn_url_test');
-    Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('test_setting_cdn_url');
-  });
-  tearDownAll(() async {
-    await Hive.deleteBoxFromDisk('test_setting_cdn_url');
-  });
   const cosov =
       'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/01/video.m4s'
       '?os=cosovbv&upsig=cosov-signature';
@@ -25,10 +17,18 @@ void main() {
       '?os=akam&upsig=akamai-signature&hdnts=exp%3D123~hmac%3Dabc&x=one%2btwo';
   const mcdn = 'https://example.mcdn.bilivideo.cn:4483/v1/resource/video.m4s';
 
-  setUp(() {
-    VideoUtils.cdnService = CDNService.akamai;
-    VideoUtils.customCDNUrl = null;
-    VideoUtils.disableAudioCDN = false;
+  setUpAll(() async {
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.localCache = await Hive.openBox(
+      'localCache',
+      bytes: Uint8List(0),
+    );
+    addTearDown(Hive.close);
+  });
+  setUp(() async {
+    await prefs.write(K.CDNService.to(CDNService.akamai.name));
+    await prefs.remove(K.customCDNUrl);
+    await prefs.write(K.disableAudioCDN.to(false));
   });
 
   test('Akamai selects its signed backup without changing any bytes', () {
@@ -52,8 +52,8 @@ void main() {
     expect(VideoUtils.getCdnUrl([cosov, akamai], isAudio: true), akamai);
   });
 
-  test('disabled audio CDN still keeps the original audio mirror', () {
-    VideoUtils.disableAudioCDN = true;
+  test('disabled audio CDN still keeps the original audio mirror', () async {
+    await prefs.write(K.disableAudioCDN.to(true));
     expect(VideoUtils.getCdnUrl([cosov, akamai], isAudio: true), cosov);
     expect(VideoUtils.getCdnUrl([cosov, akamai]), akamai);
   });

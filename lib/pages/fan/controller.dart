@@ -1,49 +1,39 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/http/fan.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/pages/follow_type/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class FansController extends FollowTypeController {
-  FansController(this.showName, this.userId, this.userName);
-  final int? userId;
-  final String? userName;
+  FansController(this.showName, super.userId, super.userName);
   final bool showName;
-  late final bool isOwner;
 
   @override
-  void init() {
-    final ownerMid = Accounts.main.mid;
-    final int? mid = userId;
-    this.mid = mid ?? ownerMid;
-    isOwner = ownerMid == this.mid;
-    if (showName && !isOwner) {
-      final String? name = userName;
-      this.name = RxnString(name);
-      if (name == null) {
-        queryUserName();
-      }
-    }
-    queryData();
-  }
+  bool get loadName => showName && !isOwner;
 
   @override
   Future<LoadingState<FollowData>> customGetData() =>
       FanHttp.fans(vmid: mid, pn: page, orderType: 'attention');
 
-  Future<void> onRemoveFan(int index, int mid) async {
-    final res = await VideoHttp.relationMod(mid: mid, act: 7, reSrc: 11);
-    if (res.isSuccess) {
-      loadingState
-        ..value.data!.removeAt(index)
-        ..refresh();
-      SmartDialog.showToast(tr('pages.fan.controller.showtoast_1ca489cc'));
-    } else {
-      res.toast();
+  final _pending = <int>{};
+  Future<void> onRemoveFan(int mid) async {
+    if (!isOwner || !current || !_pending.add(mid)) return;
+    try {
+      final res = await activeRelationships.change(mid, .removeFan);
+      if (!current) return;
+      if (res.isSuccess) {
+        final removed = removeRows((item) => item.mid == mid);
+        if (removed > 0 && total.peek() > 0) total.value = total.peek() - 1;
+        SmartDialog.showToast(tr('pages.fan.controller.showtoast_1ca489cc'));
+      } else {
+        res.toast();
+      }
+    } finally {
+      _pending.remove(mid);
     }
   }
 }

@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:webview_all_linux/webview_all_linux.dart';
 

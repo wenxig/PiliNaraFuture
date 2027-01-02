@@ -1,18 +1,21 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/search/article_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/article/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/article/widgets/item.dart';
+import 'package:pilinarafuture/pages/search_panel/filters.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 
-class SearchArticlePanel extends CommonSearchPanel {
+class SearchArticlePanel extends CommonSearchPanel<SearchArticleController> {
   const SearchArticlePanel({
     super.key,
-    required super.keyword,
-    required super.tag,
+    required super.session,
+    super.create = SearchArticleController.new,
     required super.searchType,
   });
 
@@ -25,28 +28,13 @@ class _SearchArticlePanelState
         CommonSearchPanelState<
           SearchArticlePanel,
           SearchArticleData,
-          SearchArticleItemModel
+          SearchArticleItemModel,
+          SearchArticleController
         >
     with GridMixin {
   @override
-  late final SearchArticleController controller;
-
-  @override
   String? getTitle(SearchArticleItemModel item) =>
-      item.title.map((e) => e.text).join();
-
-  @override
-  void initState() {
-    super.initState();
-    controller = Get.put(
-      SearchArticleController(
-        keyword: widget.keyword,
-        searchType: widget.searchType,
-        tag: widget.tag,
-      ),
-      tag: widget.searchType.name + widget.tag,
-    );
-  }
+      item.subTitle ?? item.title.map((e) => e.text).join();
 
   @override
   Widget buildHeader() {
@@ -56,20 +44,22 @@ class _SearchArticlePanelState
         padding: const .fromLTRB(25, 0, 12, 4),
         child: Row(
           children: [
-            Obx(
-              () => Text(
+            SignalBuilder(
+              builder: (_) => Text(
                 tr('pages.search_panel.article.view.text_82bb152f', [
-                  controller.articleOrderType.value.label,
+                  (controller.articleOrderType.value ??
+                          ArticleOrderType.totalrank)
+                      .label,
                 ]),
                 maxLines: 1,
                 style: TextStyle(color: colorScheme.outline),
               ),
             ),
             const Spacer(),
-            Obx(
-              () => Text(
+            SignalBuilder(
+              builder: (_) => Text(
                 tr('pages.search_panel.article.view.text_0b4d4ff4', [
-                  controller.articleZoneType!.value.label,
+                  controller.articleZoneType.value.label,
                 ]),
                 maxLines: 1,
                 style: TextStyle(color: colorScheme.outline),
@@ -84,11 +74,10 @@ class _SearchArticlePanelState
                 style: const ButtonStyle(
                   padding: WidgetStatePropertyAll(EdgeInsets.zero),
                 ),
-                onPressed: () => controller.onShowFilterDialog(context),
-                icon: Obx(
-                  () => Icon(
-                    controller.includeKeywords.isNotEmpty ||
-                            controller.excludeKeywords.isNotEmpty
+                onPressed: () => showSearchFilters(context, controller),
+                icon: SignalBuilder(
+                  builder: (_) => Icon(
+                    controller.hasKeywordFilter
                         ? Icons.filter_list
                         : Icons.filter_list_off,
                     size: 18,
@@ -109,7 +98,7 @@ class _SearchArticlePanelState
       gridDelegate: gridDelegate,
       itemBuilder: (context, index) {
         if (index == list.length - 1) {
-          controller.onLoadMore();
+          requestNextPage();
         }
         return SearchArticleItem(item: list[index]);
       },

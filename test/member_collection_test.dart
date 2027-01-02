@@ -2,15 +2,15 @@ import 'dart:async';
 
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/pages/member/collection/art.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/collapsing_app_bar.dart';
 import 'package:pilinarafuture/models_new/space/space/collection_top_simple.dart';
-import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
 import 'package:pilinarafuture/models_new/space/space/top.dart';
+import 'package:pilinarafuture/pages/member/collection/art.dart';
 import 'package:pilinarafuture/pages/member/collection/header.dart';
 import 'package:pilinarafuture/pages/member/collection/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 
 class _Images extends Fake implements BaseCacheManager {
   @override
@@ -49,7 +49,7 @@ void main() {
     final page = CollectionPage.fromJson({
       'result': [
         null,
-        {},
+        <String, dynamic>{},
         {'item': 1},
         _card(1),
         {
@@ -136,7 +136,7 @@ void main() {
                   child: CustomScrollView(
                     physics: const ClampingScrollPhysics(),
                     slivers: [
-                      DynamicSliverAppBar.medium(
+                      CollapsingAppBar(
                         title: const Text('member'),
                         flexibleSpace: CollectionHeader(
                           images: _args().collection.images,
@@ -256,7 +256,7 @@ void main() {
             body: CollectionPull(
               height: 240,
               atTop: () => true,
-              onOpen: (speed) => router.open(
+              onOpen: (speed) => router.open<void>(
                 RouteId.memberCollection,
                 fade: true,
                 arguments: CollectionArgs(
@@ -284,7 +284,7 @@ void main() {
         },
       )..observers = [];
       await t.pumpWidget(
-        GetMaterialApp.router(
+        MaterialApp.router(
           routerDelegate: router,
           routeInformationParser: const AddressParser(),
         ),

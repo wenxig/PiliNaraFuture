@@ -1,28 +1,30 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-
-import 'package:pilinarafuture/models/common/video/base_quality.dart';
-import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
-import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/pages/setting/widgets/cdn_node_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/ordered_multi_select_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/hwdec_type.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
-import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/multi_select_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/player/presentation/cdn_node_dialog.dart';
+import 'package:pilinarafuture/features/player/presentation/cdn_select_dialog.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/video/base_quality.dart';
+import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/hwdec_type.dart';
+import 'package:pilinarafuture/settings/cdn.dart';
+import 'package:pilinarafuture/settings/playback.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/streams.dart';
+import 'package:pilinarafuture/utils/filtering_text.dart';
+import 'package:pilinarafuture/utils/video_utils.dart';
 
 NormalModel get videoCdnSetting => NormalModel(
   title: tr('pages.setting.models.video_settings.title_7121f01e'),
@@ -30,7 +32,7 @@ NormalModel get videoCdnSetting => NormalModel(
   getSubtitle: () {
     final base = tr('cdn.current', [VideoUtils.effectiveCdnDesc()]);
     // Thread Ripper 开启时节点偏好旁路（互斥语义）
-    return Pref.enableThreadRipper
+    return prefs.read(K.enableThreadRipper)
         ? tr('pages.setting.models.video_settings.getsubtitle_0a4f816d', [base])
         : base;
   },
@@ -41,8 +43,7 @@ final cdnSpeedTestSetting = SwitchModel(
   title: tr('pages.setting.models.video_settings.title_e79933a0'),
   leading: const Icon(Icons.speed),
   subtitle: tr('pages.setting.models.video_settings.subtitle_8ca12374'),
-  setKey: SettingBoxKey.cdnSpeedTest,
-  defaultVal: true,
+  field: K.cdnSpeedTest,
 );
 
 List<SettingsModel> get videoSettings => [
@@ -50,15 +51,13 @@ List<SettingsModel> get videoSettings => [
     title: tr('pages.setting.models.video_settings.title_f80c7980'),
     subtitle: tr('pages.setting.models.video_settings.subtitle_26a059d6'),
     leading: const Icon(Icons.flash_on_outlined),
-    setKey: SettingBoxKey.enableHA,
-    defaultVal: true,
+    field: K.enableHA,
   ),
   SwitchModel(
     title: tr('pages.setting.models.video_settings.title_ec3f4049'),
     subtitle: tr('pages.setting.models.video_settings.subtitle_2f3e9b7d'),
     leading: const Icon(Icons.hd_outlined),
-    setKey: SettingBoxKey.p1080,
-    defaultVal: true,
+    field: K.p1080,
   ),
   NormalModel(
     title: tr('pages.setting.models.video_settings.title_ea2964ae'),
@@ -84,7 +83,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(MdiIcons.cloudPlusOutline),
     getSubtitle: () =>
         tr('pages.setting.models.video_settings.getsubtitle_99e02600', [
-          Pref.liveCdnUrl ??
+          prefs.stored(K.liveCdnUrl) ??
               tr('pages.setting.models.video_settings.argument_844b8cc8'),
         ]),
     onTap: _showLiveCDNDialog,
@@ -94,48 +93,44 @@ List<SettingsModel> get videoSettings => [
     title: tr('pages.setting.models.video_settings.title_e079cda7'),
     subtitle: tr('pages.setting.models.video_settings.subtitle_9e5199e6'),
     leading: const Icon(MdiIcons.musicNotePlus),
-    setKey: SettingBoxKey.disableAudioCDN,
-    defaultVal: false,
-    onChanged: (value) => VideoUtils.disableAudioCDN = value,
+    field: K.disableAudioCDN,
   ),
   SwitchModel(
     title: tr('pages.setting.models.video_settings.title_f4af27ba'),
     leading: const Icon(Icons.radar),
     subtitle: tr('pages.setting.models.video_settings.subtitle_c0de6ea3'),
-    setKey: SettingBoxKey.enableThreadRipper,
-    defaultVal: true,
+    field: K.enableThreadRipper,
   ),
   SwitchModel(
     title: tr('pages.setting.models.video_settings.title_9d9f4948'),
     leading: const Icon(Icons.block),
     subtitle: tr('pages.setting.models.video_settings.subtitle_45ebb654'),
-    setKey: SettingBoxKey.threadRipperBlockPcdn,
-    defaultVal: true,
+    field: K.threadRipperBlockPcdn,
   ),
   if (PlatformUtils.isAndroid || PlatformUtils.isIOS)
     NormalModel(
       title: tr('pages.setting.models.video_settings.title_6ee257b2'),
       leading: const Icon(Icons.video_settings_outlined),
       getSubtitle: () {
-        final qa = Pref.defaultVideoQaHalfScreen;
+        final qa = prefs.defaultVideoQaHalfScreen;
         if (qa == null) {
           return tr(
             'pages.setting.models.video_settings.getsubtitle_f7afe4d5',
             [
-              VideoQuality.fromCode(Pref.defaultVideoQa).desc,
-              VideoQuality.fromCode(Pref.defaultVideoQaCellular).desc,
+              VideoQuality.fromCode(prefs.defaultVideoQa).desc,
+              VideoQuality.fromCode(prefs.defaultVideoQaCellular).desc,
             ],
           );
         }
         // 半屏实际画质 = min(半屏设置, 当前网络的全屏画质)，被夹持时提示实际值
         final clamped = [
-          if (Pref.defaultVideoQa < qa)
+          if (prefs.defaultVideoQa < qa)
             tr('pages.setting.models.video_settings.clamped_fdff9e87', [
-              VideoQuality.fromCode(Pref.defaultVideoQa).desc,
+              VideoQuality.fromCode(prefs.defaultVideoQa).desc,
             ]),
-          if (Pref.defaultVideoQaCellular < qa)
+          if (prefs.defaultVideoQaCellular < qa)
             tr('pages.setting.models.video_settings.clamped_0664edc2', [
-              VideoQuality.fromCode(Pref.defaultVideoQaCellular).desc,
+              VideoQuality.fromCode(prefs.defaultVideoQaCellular).desc,
             ]),
         ];
         final desc = VideoQuality.fromCode(qa).desc;
@@ -155,7 +150,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.video_settings_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_f3549697',
-      [VideoQuality.fromCode(Pref.defaultVideoQa).desc],
+      [VideoQuality.fromCode(prefs.defaultVideoQa).desc],
     ),
     onTap: _showVideoQaDialog,
   ),
@@ -164,7 +159,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.video_settings_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_f3549697',
-      [VideoQuality.fromCode(Pref.defaultVideoQaCellular).desc],
+      [VideoQuality.fromCode(prefs.defaultVideoQaCellular).desc],
     ),
     onTap: _showVideoCellularQaDialog,
   ),
@@ -172,7 +167,7 @@ List<SettingsModel> get videoSettings => [
     title: tr('pages.setting.models.video_settings.title_d91d1e07'),
     leading: const Icon(MdiIcons.eyeOffOutline),
     getSubtitle: () {
-      final blocked = Pref.blockedVideoQualities;
+      final blocked = prefs.blockedVideoQualities;
       if (blocked.isEmpty) {
         return tr('pages.setting.models.video_settings.getsubtitle_f82ce5da');
       }
@@ -191,7 +186,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.music_video_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_c26d09d6',
-      [AudioQuality.fromCode(Pref.defaultAudioQa).desc],
+      [AudioQuality.fromCode(prefs.defaultAudioQa).desc],
     ),
     onTap: _showAudioQaDialog,
   ),
@@ -200,7 +195,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.music_video_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_c26d09d6',
-      [AudioQuality.fromCode(Pref.defaultAudioQaCellular).desc],
+      [AudioQuality.fromCode(prefs.defaultAudioQaCellular).desc],
     ),
     onTap: _showAudioCellularQaDialog,
   ),
@@ -209,7 +204,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.video_settings_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_f3549697',
-      [LiveQuality.fromCode(Pref.liveQuality).desc],
+      [LiveQuality.fromCode(prefs.liveQuality).desc],
     ),
     onTap: _showLiveQaDialog,
   ),
@@ -218,7 +213,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.video_settings_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_f3549697',
-      [LiveQuality.fromCode(Pref.liveQualityCellular).desc],
+      [LiveQuality.fromCode(prefs.liveQualityCellular).desc],
     ),
     onTap: _showLiveCellularQaDialog,
   ),
@@ -227,7 +222,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.movie_creation_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_f25b1896',
-      [(Pref.preferCodecs.map((i) => i.name).join(","))],
+      [(prefs.preferCodecs.map((i) => i.name).join(","))],
     ),
     onTap: _showCodecsDialog,
   ),
@@ -236,7 +231,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.movie_creation_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_f25b1896',
-      [(Pref.preferCodecsCellular.map((i) => i.name).join(","))],
+      [(prefs.preferCodecsCellular.map((i) => i.name).join(","))],
     ),
     onTap: _showCellularCodecsDialog,
   ),
@@ -246,7 +241,7 @@ List<SettingsModel> get videoSettings => [
       leading: const Icon(Icons.speaker_outlined),
       getSubtitle: () => tr(
         'pages.setting.models.video_settings.getsubtitle_4c0a929b',
-        [Pref.audioOutput],
+        [prefs.audioOutput],
       ),
       onTap: _showAudioOutputDialog,
     ),
@@ -258,10 +253,9 @@ List<SettingsModel> get videoSettings => [
           : '',
     ]),
     leading: const Icon(Icons.compare_arrows_outlined),
-    setKey: SettingBoxKey.mixWithOthers,
-    defaultVal: true,
+    field: K.mixWithOthers,
     onChanged: (value) {
-      audioSessionHandler?.reconfigure();
+      mediaSystem?.focus.reconfigure();
     },
   ),
   NormalModel(
@@ -269,7 +263,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.storage_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_b70a0afc',
-      [Pref.bufferSize],
+      [prefs.read(K.bufferSize)],
     ),
     onTap: _showBufferSizeDialog,
   ),
@@ -278,7 +272,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.av_timer),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_08779b34',
-      [Pref.bufferSec],
+      [prefs.read(K.bufferSec)],
     ),
     onTap: _showBufferSecDialog,
   ),
@@ -287,10 +281,10 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.storage_outlined),
     getSubtitle: () =>
         tr('pages.setting.models.video_settings.getsubtitle_5a18e443', [
-          Pref.liveBufferSize > 0
-              ? '${Pref.liveBufferSize}MB'
+          prefs.read(K.liveBufferSize) > 0
+              ? '${prefs.read(K.liveBufferSize)}MB'
               : tr('pages.setting.models.video_settings.argument_5546da80', [
-                  (Pref.bufferSize * 2).toStringAsFixed(0),
+                  (prefs.read(K.bufferSize) * 2).toStringAsFixed(0),
                 ]),
         ]),
     onTap: _showLiveBufferSizeDialog,
@@ -300,8 +294,8 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.av_timer),
     getSubtitle: () =>
         tr('pages.setting.models.video_settings.getsubtitle_d3c69e30', [
-          Pref.liveBufferSec > 0
-              ? '${Pref.liveBufferSec}s'
+          prefs.read(K.liveBufferSec) > 0
+              ? '${prefs.read(K.liveBufferSec)}s'
               : tr('pages.setting.models.video_settings.argument_65feea2c'),
         ]),
     onTap: _showLiveBufferSecDialog,
@@ -311,7 +305,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.sync_rounded),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_36cecd59',
-      [Pref.autosync],
+      [prefs.autosync],
     ),
     onTap: _showAutoSyncDialog,
   ),
@@ -320,7 +314,7 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.view_timeline_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_9f75042d',
-      [Pref.videoSync],
+      [prefs.read(K.videoSync)],
     ),
     onTap: _showVideoSyncDialog,
   ),
@@ -329,19 +323,18 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.memory_outlined),
     getSubtitle: () => tr(
       'pages.setting.models.video_settings.getsubtitle_2d1ee087',
-      [Pref.hardwareDecoding],
+      [prefs.hardwareDecoding],
     ),
     onTap: _showHwDecDialog,
   ),
 ];
 
 Future<void> _showCDNDialog(BuildContext context, VoidCallback setState) async {
-  final res = await showDialog<CdnSelectResult>(
+  final res = await showAppDialog<CdnSelectResult>(
     context: context,
     builder: (context) => const CdnSelectDialog(),
   );
-  if (res != null) {
-    await applyCdnSelectResult(res);
+  if (res != null && await applyCdnSelectResult(res) && context.mounted) {
     setState();
   }
 }
@@ -350,8 +343,8 @@ Future<void> _showLiveCDNDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  String host = Pref.liveCdnUrl ?? '';
-  String? res = await showDialog<String>(
+  String host = prefs.stored(K.liveCdnUrl) ?? '';
+  String? res = await showAppDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.video_settings.text_1c208e16')),
@@ -371,12 +364,12 @@ Future<void> _showLiveCDNDialog(
               tr('pages.setting.models.video_settings.text_c1449dae'),
             ),
             onPressed: () async {
-              final node = await showDialog<String>(
+              final node = await showAppDialog<String>(
                 context: context,
                 builder: (context) => const CdnNodeDialog(isLive: true),
               );
               if (node != null && context.mounted) {
-                Navigator.pop(context, node);
+                finishRoute(context, node);
               }
             },
           ),
@@ -384,30 +377,28 @@ Future<void> _showLiveCDNDialog(
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.video_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
           ),
         ),
         TextButton(
-          onPressed: () => Get.back(result: host),
+          onPressed: () => finishRoute(context, host),
           child: Text(tr('pages.setting.models.video_settings.text_fac2a67a')),
         ),
       ],
     ),
   );
-  if (res != null) {
-    if (res.isEmpty) {
-      res = null;
-      await prefs.remove(K.liveCdnUrl);
-    } else {
-      if (!res.startsWith('http')) {
-        res = 'https://$res';
-      }
-      await prefs.write(K.liveCdnUrl.to(res));
-    }
-    VideoUtils.liveCdnUrl = res;
+  if (res == null) return;
+  final source = res.trim();
+  final value = source.isEmpty
+      ? null
+      : source.startsWith('http')
+      ? source
+      : 'https://$source';
+  if (await saveLocalChange(() => prefs.write(K.liveCdnUrl.optional(value))) &&
+      context.mounted) {
     setState();
   }
 }
@@ -416,11 +407,11 @@ Future<void> _showVideoQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_58df37d0'),
-      value: Pref.defaultVideoQa,
+      value: prefs.defaultVideoQa,
       values: VideoQuality.values.map((e) => (e.code, e.desc)).toList(),
     ),
   );
@@ -434,8 +425,8 @@ Future<void> _showVideoQaHalfScreenDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final currentQa = Pref.defaultVideoQaHalfScreen;
-  final res = await showDialog<int>(
+  final currentQa = prefs.defaultVideoQaHalfScreen;
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_6ee257b2'),
@@ -456,11 +447,11 @@ Future<void> _showVideoCellularQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_5de68a42'),
-      value: Pref.defaultVideoQaCellular,
+      value: prefs.defaultVideoQaCellular,
       values: VideoQuality.values.map((e) => (e.code, e.desc)).toList(),
     ),
   );
@@ -474,11 +465,11 @@ Future<void> _showBlockedVideoQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<Set<int>>(
+  final res = await showAppDialog<Set<int>>(
     context: context,
     builder: (context) => MultiSelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_d91d1e07'),
-      initValues: Pref.blockedVideoQualities,
+      initValues: prefs.blockedVideoQualities,
       values: {for (final e in VideoQuality.values) e.code: e.desc},
     ),
   );
@@ -495,11 +486,11 @@ Future<void> _showAudioQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_58bc6b23'),
-      value: Pref.defaultAudioQa,
+      value: prefs.defaultAudioQa,
       values: AudioQuality.values.map((e) => (e.code, e.desc)).toList(),
     ),
   );
@@ -513,11 +504,11 @@ Future<void> _showAudioCellularQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_53e3f533'),
-      value: Pref.defaultAudioQaCellular,
+      value: prefs.defaultAudioQaCellular,
       values: AudioQuality.values.map((e) => (e.code, e.desc)).toList(),
     ),
   );
@@ -531,11 +522,11 @@ Future<void> _showLiveQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_41fb1b55'),
-      value: Pref.liveQuality,
+      value: prefs.liveQuality,
       values: LiveQuality.values.map((e) => (e.code, e.desc)).toList(),
     ),
   );
@@ -549,11 +540,11 @@ Future<void> _showLiveCellularQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showAppDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: tr('pages.setting.models.video_settings.title_01b46797'),
-      value: Pref.liveQualityCellular,
+      value: prefs.liveQualityCellular,
       values: LiveQuality.values.map((e) => (e.code, e.desc)).toList(),
     ),
   );
@@ -567,11 +558,11 @@ Future<void> _showCodecsDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<List<VideoDecodeFormatType>>(
+  final res = await showAppDialog<List<VideoDecodeFormatType>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<VideoDecodeFormatType>(
       title: Text(tr('pages.setting.models.video_settings.text_1cd1e9e3')),
-      initValues: Pref.preferCodecs,
+      initValues: prefs.preferCodecs,
       values: {for (final e in VideoDecodeFormatType.values) e: e.name},
     ),
   );
@@ -585,11 +576,11 @@ Future<void> _showCellularCodecsDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<List<VideoDecodeFormatType>>(
+  final res = await showAppDialog<List<VideoDecodeFormatType>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<VideoDecodeFormatType>(
       title: Text(tr('pages.setting.models.video_settings.text_19d86f9e')),
-      initValues: Pref.preferCodecsCellular,
+      initValues: prefs.preferCodecsCellular,
       values: {for (final e in VideoDecodeFormatType.values) e: e.name},
     ),
   );
@@ -605,11 +596,11 @@ Future<void> _showAudioOutputDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<List<String>>(
+  final res = await showAppDialog<List<String>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<String>(
       title: Text(tr('pages.setting.models.video_settings.text_0ac93aa7')),
-      initValues: Pref.audioOutput.split(','),
+      initValues: prefs.audioOutput.split(','),
       values: {for (final e in AudioOutput.values) e.name: e.label},
     ),
   );
@@ -623,11 +614,11 @@ Future<void> _showVideoSyncDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<String>(
+  final res = await showAppDialog<String>(
     context: context,
     builder: (context) => SelectDialog<String>(
       title: tr('pages.setting.models.video_settings.title_795dd7d2'),
-      value: Pref.videoSync,
+      value: prefs.read(K.videoSync),
       values: const [
         'audio',
         'display-resample',
@@ -651,11 +642,11 @@ Future<void> _showHwDecDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<List<String>>(
+  final res = await showAppDialog<List<String>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<String>(
       title: Text(tr('pages.setting.models.video_settings.text_01f8ad68')),
-      initValues: Pref.hardwareDecoding.split(','),
+      initValues: prefs.hardwareDecoding.split(','),
       values: {
         for (final e in HwDecType.values) e.hwdec: '${e.hwdec}\n${e.desc}',
       },
@@ -668,8 +659,8 @@ Future<void> _showHwDecDialog(
 }
 
 void _showAutoSyncDialog(BuildContext context, VoidCallback setState) {
-  String autosync = Pref.autosync.toString();
-  showDialog(
+  String autosync = prefs.autosync.toString();
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.video_settings.text_6e9adb42')),
@@ -682,7 +673,7 @@ void _showAutoSyncDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.video_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -693,7 +684,7 @@ void _showAutoSyncDialog(BuildContext context, VoidCallback setState) {
             try {
               // validate
               int.parse(autosync);
-              Get.back();
+              dismissRoute(context);
               await prefs.write(K.autosync.to(autosync));
               setState();
             } catch (e) {
@@ -716,7 +707,7 @@ void _showDecimalDialog(
   required String? suffix,
 }) {
   String value = prefs.read(key).toString();
-  showDialog(
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),
@@ -730,7 +721,7 @@ void _showDecimalDialog(
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.video_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -740,7 +731,7 @@ void _showDecimalDialog(
           onPressed: () async {
             try {
               final val = double.parse(value);
-              Get.back();
+              dismissRoute(context);
               await prefs.write(key.to(val));
               setState();
             } catch (e) {

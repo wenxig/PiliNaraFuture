@@ -1,15 +1,21 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/common/widgets/pair.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
+import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
 import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
-import 'package:pilinarafuture/models/common/reply/reply_option_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
@@ -26,67 +32,120 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/topic_card_list
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/top_details.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/models_new/followee_votes/vote.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:dio/dio.dart';
 
 abstract final class DynamicsHttp {
+  // 用户动态
+  @pragma('vm:notify-debugger-on-exception')
+  static Future<LoadingState<DynamicsDataModel>> memberDynamic({
+    String? offset,
+    required int mid,
+  }) {
+    final visibility = dynamicPreferences.snapshot();
+    return loadDynamicPages(offset, (offset) async {
+      String dmImgStr = ClientIds.imageParameter(16, 64);
+      String dmCoverImgStr = ClientIds.imageParameter(32, 128);
+      final params = await WbiSign.makSign({
+        'offset': offset ?? '',
+        'host_mid': mid,
+        'timezone_offset': '-480',
+        'features': Constants.dynFeatures,
+        'platform': 'web',
+        'web_location': '333.1387',
+        'dm_img_list': '[]',
+        'dm_img_str': dmImgStr,
+        'dm_cover_img_str': dmCoverImgStr,
+        'dm_img_inter': '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
+        'x-bili-device-req-json':
+            '{"platform":"web","device":"pc","spmid":"333.1387"}',
+      });
+      final res = await biliHttp.get(
+        Api.memberDynamic,
+        queryParameters: params,
+        options: Options(
+          headers: {
+            'user-agent': BrowserUa.pc,
+            'origin': 'https://space.bilibili.com',
+            'referer': 'https://space.bilibili.com/$mid/dynamic',
+          },
+        ),
+      );
+      return res.mapEnvelope(
+        (body) => DynamicsDataModel.fromJson(
+          body['data'] as Map<String, dynamic>,
+          include: visibility.allows,
+        ),
+        messages: errorMsg,
+      );
+    });
+  }
+
+  static Future<LoadingState<DynamicsDataModel>> dynSearch({
+    required int pn,
+    required dynamic mid,
+    required dynamic offset,
+    required String keyword,
+  }) async {
+    final res = await biliHttp.get(
+      Api.dynSearch,
+      queryParameters: {
+        'host_mid': mid,
+        'page': pn,
+        'offset': offset,
+        'keyword': keyword,
+        'features': Constants.dynFeatures,
+        'web_location': 333.1387,
+      },
+    );
+    return res.mapEnvelope(
+      (body) => DynamicsDataModel.fromJson(
+        body['data'] as Map<String, dynamic>,
+        include: dynamicPreferences.snapshot().allows,
+      ),
+    );
+  }
+
   @pragma('vm:notify-debugger-on-exception')
   static Future<LoadingState<DynamicsDataModel>> followDynamic({
     int? hostMid,
     String? offset,
     Set<int>? tempBannedList,
     DynamicsTabType type = .all,
-  }) async {
-    Map<String, dynamic> data = {
-      if (type == .up) 'host_mid': hostMid else 'type': type.name,
-      'offset': ?offset,
-      'features': Constants.dynFeatures,
-    };
-    final res = await Request().get(Api.followDynamic, queryParameters: data);
-    final code = res.data['code'];
-    if (code == 0) {
-      try {
-        DynamicsDataModel data = DynamicsDataModel.fromJson(
-          res.data['data'],
-          type: type,
-          tempBannedList: tempBannedList,
-        );
-        if (data.loadNext == true) {
-          return await followDynamic(
-            type: type,
-            offset: data.offset,
-            hostMid: hostMid,
-            tempBannedList: tempBannedList,
-          );
-        }
-        return Success(data);
-      } catch (e, s) {
-        return Error('$e\n\n$s');
-      }
-    } else {
-      return Error(code == 4101132 ? '没有数据' : res.data['message']);
-    }
+  }) {
+    final visibility = dynamicPreferences.snapshot(
+      authorChannel: type == .up,
+      temporary: tempBannedList,
+    );
+    return loadDynamicPages(offset, (offset) async {
+      Map<String, dynamic> data = {
+        if (type == .up) 'host_mid': hostMid else 'type': type.name,
+        'offset': ?offset,
+        'features': Constants.dynFeatures,
+      };
+      final res = await biliHttp.get(Api.followDynamic, queryParameters: data);
+      return res.mapEnvelope(
+        (body) => DynamicsDataModel.fromJson(
+          body['data'] as Map<String, dynamic>,
+          include: visibility.allows,
+        ),
+        messages: const {4101132: '没有数据'},
+      );
+    });
   }
 
   static Future<LoadingState<FollowUpModel>> followUp() async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.followUp,
       queryParameters: {
         'up_list_more': 1,
         'web_location': 333.1365,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowUpModel.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FollowUpModel.fromJson);
   }
 
   static Future<LoadingState<FollowUpModel>> dynUpList(String? offset) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.dynUplist,
       queryParameters: {
         'offset': ?offset,
@@ -94,11 +153,7 @@ abstract final class DynamicsHttp {
         'web_location': 333.1365,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowUpModel.fromUpList(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FollowUpModel.fromUpList);
   }
 
   static Future<LoadingState<FollowUpModel>> followings({
@@ -107,7 +162,7 @@ abstract final class DynamicsHttp {
     int ps = 20,
     String orderType = '', // ''=>最近关注，'attention'=>最常访问
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.followings,
       queryParameters: {
         'vmid': vmid,
@@ -117,11 +172,7 @@ abstract final class DynamicsHttp {
         'order_type': orderType,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowUpModel.fromFollowList(res.data['data']));
-    } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
-    }
+    return res.payload(FollowUpModel.fromFollowList, messages: errorMsg);
   }
 
   // 动态点赞
@@ -129,10 +180,11 @@ abstract final class DynamicsHttp {
     required String? dynamicId,
     required int? up,
   }) async {
-    final res = await Request().post(
+    final actor = activeAccounts.main;
+    final res = await biliHttp.post(
       Api.thumbDynamic,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': actor.csrf,
       },
       data: {
         'dyn_id_str': dynamicId,
@@ -140,105 +192,15 @@ abstract final class DynamicsHttp {
         'spmid': '333.1365.0.0',
       },
       options: Options(
+        extra: {'account': actor},
         headers: {
           'referer': HttpString.dynamicShareBaseUrl,
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
-  static Future<LoadingState<Map?>> createDynamic({
-    dynamic mid,
-    dynamic dynIdStr, // repost dyn
-    dynamic rid, // repost video
-    dynamic dynType,
-    dynamic rawText,
-    List? pics,
-    int? publishTime,
-    ReplyOptionType? replyOption,
-    int? privatePub,
-    List<Map<String, dynamic>>? extraContent,
-    Pair<int, String>? topic,
-    String? title,
-    Map? attachCard,
-  }) async {
-    final res = await Request().post(
-      Api.createDynamic,
-      queryParameters: {
-        'platform': 'web',
-        'csrf': Accounts.main.csrf,
-        'x-bili-device-req-json': '{"platform": "web", "device": "pc"}',
-        'x-bili-web-req-json': '{"spm_id": "333.999"}',
-      },
-      data: {
-        "dyn_req": {
-          "content": {
-            "contents": [
-              if (rawText != null)
-                {
-                  "raw_text": rawText,
-                  "type": 1,
-                  "biz_id": "",
-                },
-              ...?extraContent,
-            ],
-            if (title != null && title.isNotEmpty) 'title': title,
-          },
-          if (privatePub != null || replyOption != null || publishTime != null)
-            "option": {
-              'private_pub': ?privatePub,
-              "timer_pub_time": ?publishTime,
-              if (replyOption == ReplyOptionType.close)
-                "close_comment": 1
-              else if (replyOption == ReplyOptionType.choose)
-                "up_choose_comment": 1,
-            },
-          "scene": rid != null
-              ? 5
-              : dynIdStr != null
-              ? 4
-              : pics != null
-              ? 2
-              : 1,
-          'pics': ?pics,
-          "attach_card": attachCard,
-          "upload_id":
-              "${rid != null ? 0 : mid}_${DateTime.now().millisecondsSinceEpoch ~/ 1000}_${Utils.random.nextInt(9000) + 1000}",
-          "meta": {
-            "app_meta": {"from": "create.dynamic.web", "mobi_app": "web"},
-          },
-          if (topic != null)
-            "topic": {
-              "id": topic.first,
-              "name": topic.second,
-              "from_source": "dyn.web.list",
-              "from_topic_id": 0,
-            },
-        },
-        if (dynIdStr != null || rid != null)
-          "web_repost_src": {
-            "dyn_id_str": ?dynIdStr,
-            if (rid != null)
-              "revs_id": {
-                "dyn_type": dynType,
-                "rid": rid,
-              },
-          },
-      },
-    );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']);
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  //
   @pragma('vm:notify-debugger-on-exception')
   static Future<LoadingState<DynamicItemModel>> dynamicDetail({
     dynamic id,
@@ -246,7 +208,7 @@ abstract final class DynamicsHttp {
     dynamic type,
     bool clearCookie = false,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.dynamicDetail,
       queryParameters: {
         'timezone_offset': -480,
@@ -258,63 +220,52 @@ abstract final class DynamicsHttp {
         'web_location': '333.1330',
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1330"}',
-        if (!clearCookie && Accounts.main.isLogin) 'csrf': Accounts.main.csrf,
+        if (!clearCookie && activeAccounts.main.isLogin)
+          'csrf': activeAccounts.main.csrf,
       },
       options: clearCookie ? ReplyHttp.options : null,
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(DynamicItemModel.fromJson(res.data['data']['item']));
-      } catch (e, s) {
-        return Error('$e\n\n$s');
-      }
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => DynamicItemModel.fromJson(
+        body['data']['item'] as Map<String, dynamic>,
+      ),
+    );
   }
 
   static Future<LoadingState<void>> setTop({
     required Object dynamicId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.setTopDyn,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       data: {
         'dyn_str': dynamicId,
       },
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> rmTop({
     required Object dynamicId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.rmTopDyn,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       data: {
         'dyn_str': dynamicId,
       },
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<ArticleInfoData>> articleInfo({
     required Object cvId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.articleInfo,
       queryParameters: await WbiSign.makSign({
         'id': cvId,
@@ -323,17 +274,13 @@ abstract final class DynamicsHttp {
         'gaia_source': 'main_web',
       }),
     );
-    if (res.data['code'] == 0) {
-      return Success(ArticleInfoData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(ArticleInfoData.fromJson);
   }
 
   static Future<LoadingState<ArticleViewData>> articleView({
-    required dynamic cvId,
+    required Object cvId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.articleView,
       queryParameters: await WbiSign.makSign({
         'id': cvId,
@@ -341,17 +288,13 @@ abstract final class DynamicsHttp {
         'web_location': '333.976',
       }),
     );
-    if (res.data['code'] == 0) {
-      return Success(ArticleViewData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(ArticleViewData.fromJson);
   }
 
   static Future<LoadingState<DynamicItemModel>> opusDetail({
-    required dynamic opusId,
+    required Object opusId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.opusDetail,
       queryParameters: await WbiSign.makSign({
         'timezone_offset': '-480',
@@ -359,26 +302,22 @@ abstract final class DynamicsHttp {
         'id': opusId,
       }),
     );
-    if (res.data['code'] == 0) {
-      return Success(DynamicItemModel.fromOpusJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(DynamicItemModel.fromOpusJson);
   }
 
   static Future<LoadingState<VoteInfo>> voteInfo(dynamic voteId) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.voteInfo,
+      options: Options(extra: {'account': activeAccounts.main}),
       queryParameters: {'vote_id': voteId},
     );
-    if (res.data['code'] == 0) {
-      final voteInfo = VoteInfo.fromSeparatedJson(res.data['data']);
-      return voteInfo.voteId == null
-          ? const Error('无效的投票id')
-          : Success(voteInfo);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) {
+      final vote = VoteInfo.fromSeparatedJson(
+        body['data'] as Map<String, dynamic>,
+      );
+      if (vote.voteId == null) throw const Failure('无效的投票id');
+      return vote;
+    });
   }
 
   static Future<LoadingState<VoteInfo>> doVote({
@@ -387,57 +326,69 @@ abstract final class DynamicsHttp {
     bool anonymous = false,
     int? dynamicId,
   }) async {
-    final csrf = Accounts.main.csrf;
+    final actor = activeAccounts.main;
+    final csrf = actor.csrf;
     final data = {
       'vote_id': voteId,
       'votes': votes,
-      'voter_uid': Accounts.main.mid,
+      'voter_uid': actor.mid,
       'status': anonymous ? 1 : 0,
       'op_bit': 0,
       'dynamic_id': dynamicId ?? 0,
       'csrf_token': csrf,
       'csrf': csrf,
     };
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.doVote,
       queryParameters: {'csrf': csrf},
       data: data,
-      options: Options(contentType: Headers.jsonContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.jsonContentType,
+      ),
     );
-    if (res.data['code'] == 0) {
-      return Success(VoteInfo.fromJson(res.data['data']['vote_info']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) =>
+          VoteInfo.fromJson(body['data']['vote_info'] as Map<String, dynamic>),
+    );
   }
 
   static Future<LoadingState<TopDetails?>> topicTop({
+    CancelToken? cancelToken,
     required Object topicId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.topicTop,
+      cancelToken: cancelToken,
       queryParameters: {
         'topic_id': topicId,
         'source': 'Web',
       },
     );
-    if (res.data['code'] == 0) {
-      TopDetails? data = res.data['data']?['top_details'] == null
+    return res.mapEnvelope((body) {
+      final top = body['data']?['top_details'];
+      return top == null
           ? null
-          : TopDetails.fromJson(res.data['data']['top_details']);
-      return Success(data);
-    } else {
-      return Error(res.data['message']);
-    }
+          : TopDetails.fromJson(top as Map<String, dynamic>);
+    });
+  }
+
+  static TopicCardList? _topicCards(Map<String, dynamic> body) {
+    final cards = body['data']?['topic_card_list'];
+    return cards == null
+        ? null
+        : TopicCardList.fromJson(cards as Map<String, dynamic>);
   }
 
   static Future<LoadingState<TopicCardList?>> topicFeed({
+    CancelToken? cancelToken,
     required Object topicId,
     String? offset,
     required int sortBy,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.topicFeed,
+      cancelToken: cancelToken,
       queryParameters: {
         'topic_id': topicId,
         'sort_by': sortBy,
@@ -447,56 +398,36 @@ abstract final class DynamicsHttp {
         'features': Constants.dynFeatures,
       },
     );
-    if (res.data['code'] == 0) {
-      final list = res.data['data']?['topic_card_list'];
-      if (list == null) {
-        return const Success(null);
-      } else {
-        return Success(TopicCardList.fromJson(list));
-      }
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(_topicCards);
   }
 
   static Future<LoadingState<TopicCardList?>> topicFold({
+    CancelToken? cancelToken,
     required Object topicId,
     required int sortBy,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.topicFold,
+      cancelToken: cancelToken,
       queryParameters: {
         'topic_id': topicId,
         'sort_by': sortBy,
       },
     );
-    if (res.data['code'] == 0) {
-      final list = res.data['data']?['topic_card_list'];
-      if (list == null) {
-        return const Success(null);
-      } else {
-        return Success(TopicCardList.fromJson(list));
-      }
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(_topicCards);
   }
 
   static Future<LoadingState<ArticleListData>> articleList({
     required Object id,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.articleList,
       queryParameters: {
         'id': id,
         'web_location': 333.1400,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(ArticleListData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(ArticleListData.fromJson);
   }
 
   static Future<LoadingState<DynReserveData>> dynReserve({
@@ -505,10 +436,12 @@ abstract final class DynamicsHttp {
     required Object dynamicIdStr,
     required Object? reserveTotal,
   }) async {
-    final res = await Request().post(
+    final actor = activeAccounts.main;
+    final res = await biliHttp.post(
       Api.dynReserve,
+      options: Options(extra: {'account': actor}),
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': actor.csrf,
       },
       data: {
         'reserve_id': ?reserveId,
@@ -517,17 +450,13 @@ abstract final class DynamicsHttp {
         'reserve_total': ?reserveTotal,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(DynReserveData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(DynReserveData.fromJson);
   }
 
   static Future<LoadingState<List<TopicItem>?>> dynTopicRcmd({
     int ps = 25,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.dynTopicRcmd,
       queryParameters: {
         'source': 'Web',
@@ -535,79 +464,62 @@ abstract final class DynamicsHttp {
         'web_location': 333.1365,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data']?['topic_items'] as List?)
-            ?.map((e) => TopicItem.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data']?['topic_items'] as List?)
+          ?.map((e) => TopicItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
   }
 
   static Future<LoadingState<List<OpusPicModel>?>> dynPic(dynamic id) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.dynPic,
       queryParameters: {
         'id': id,
         'web_location': 333.1368,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data'] as List?)
-            ?.map((e) => OpusPicModel.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data'] as List?)
+          ?.map((e) => OpusPicModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
   }
 
   static Future<LoadingState<List<MentionGroup>?>> dynMention({
+    CancelToken? cancelToken,
     String? keyword,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.dynMention,
+      cancelToken: cancelToken,
       queryParameters: {
         if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
         'web_location': 333.1365,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        DynMentionData.fromJson(res.data['data']).groups,
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) =>
+          DynMentionData.fromJson(body['data'] as Map<String, dynamic>).groups,
+    );
   }
 
   static Future<LoadingState<int?>> createVote(VoteInfo voteInfo) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.createVote,
-      queryParameters: {'csrf': Accounts.main.csrf},
+      queryParameters: {'csrf': activeAccounts.main.csrf},
       data: {'vote_info': voteInfo.toJson()},
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']?['vote_id']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']?['vote_id'] as int?);
   }
 
   static Future<LoadingState<int?>> updateVote(VoteInfo voteInfo) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.updateVote,
-      queryParameters: {'csrf': Accounts.main.csrf},
+      queryParameters: {'csrf': activeAccounts.main.csrf},
       data: {'vote_info': voteInfo.toJson()},
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']?['vote_id']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']?['vote_id'] as int?);
   }
 
   static Future<LoadingState<int?>> createReserve({
@@ -615,7 +527,7 @@ abstract final class DynamicsHttp {
     required String title,
     required int livePlanStartTime,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.createReserve,
       data: {
         'type': 2,
@@ -623,15 +535,11 @@ abstract final class DynamicsHttp {
         'from': 1,
         'title': title,
         'live_plan_start_time': livePlanStartTime,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']?['sid']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']?['sid'] as int?);
   }
 
   static Future<LoadingState<int?>> updateReserve({
@@ -640,7 +548,7 @@ abstract final class DynamicsHttp {
     required int livePlanStartTime,
     required int sid,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.updateReserve,
       data: {
         'type': 2,
@@ -649,21 +557,17 @@ abstract final class DynamicsHttp {
         'title': title,
         'live_plan_start_time': livePlanStartTime,
         'id': sid,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']?['sid']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']?['sid'] as int?);
   }
 
   static Future<LoadingState<ReserveInfoData>> reserveInfo({
     required dynamic sid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.reserveInfo,
       queryParameters: {
         'from': 1,
@@ -671,31 +575,24 @@ abstract final class DynamicsHttp {
         'web_location': 333.1365,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(ReserveInfoData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(ReserveInfoData.fromJson);
   }
 
   static Future<LoadingState<List<FolloweeVote>?>> followeeVotes({
     required dynamic voteId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.followeeVotes,
+      options: Options(extra: {'account': activeAccounts.main}),
       queryParameters: {
         'vote_id': voteId,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data']?['votes'] as List?)
-            ?.map((e) => FolloweeVote.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data']?['votes'] as List?)
+          ?.map((e) => FolloweeVote.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
   }
 
   static Future<LoadingState<void>> dynPrivatePubSetting({
@@ -703,11 +600,12 @@ abstract final class DynamicsHttp {
     int? dynType,
     required String action,
   }) async {
-    final res = await Request().post(
+    final actor = activeAccounts.main;
+    final res = await biliHttp.post(
       Api.dynPrivatePubSetting,
       queryParameters: {
         'platform': 'web',
-        'csrf': Accounts.main.csrf,
+        'csrf': actor.csrf,
       },
       data: {
         "object_id": jsonEncode({
@@ -716,92 +614,12 @@ abstract final class DynamicsHttp {
         }),
         "action": action,
       },
-      options: Options(contentType: Headers.jsonContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.jsonContentType,
+      ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  static Future<LoadingState<void>> editDyn({
-    required Object dynId,
-    Object? repostDynId,
-    dynamic rawText,
-    List? pics,
-    ReplyOptionType? replyOption,
-    int? privatePub,
-    List<Map<String, dynamic>>? extraContent,
-    Pair<int, String>? topic,
-    String? title,
-    Map? attachCard,
-  }) async {
-    final uploadId =
-        "${Accounts.main.mid}_${DateTime.now().millisecondsSinceEpoch ~/ 1000}_${Utils.random.nextInt(9000) + 1000}";
-    final res = await Request().post(
-      Api.editDyn,
-      queryParameters: await WbiSign.makSign({
-        'platform': 'web',
-        'csrf': Accounts.main.csrf,
-        'x-bili-device-req-json':
-            '{"platform":"web","device":"pc","spmid":"333.1368"}',
-        'w_dyn_req.upload_id': uploadId,
-        'w_dyn_req.meta':
-            '{"app_meta":{"from":"create.dynamic.web","mobi_app":"web"}}',
-      }),
-      data: {
-        "dyn_req": {
-          "content": {
-            "contents": [
-              if (rawText != null)
-                {
-                  "raw_text": rawText,
-                  "type": 1,
-                  "biz_id": "",
-                },
-              ...?extraContent,
-            ],
-            if (title != null && title.isNotEmpty) 'title': title,
-          },
-          if (privatePub != null || replyOption != null)
-            "option": {
-              'private_pub': ?privatePub,
-              if (replyOption == ReplyOptionType.close)
-                "close_comment": 1
-              else if (replyOption == ReplyOptionType.choose)
-                "up_choose_comment": 1,
-            },
-          "scene": repostDynId != null
-              ? 4
-              : pics != null
-              ? 2
-              : 1,
-          'pics': ?pics,
-          "attach_card": attachCard,
-          "upload_id": uploadId,
-          "meta": {
-            "app_meta": {"from": "create.dynamic.web", "mobi_app": "web"},
-          },
-          if (topic != null)
-            "topic": {
-              "id": topic.first,
-              "name": topic.second,
-              "from_source": "dyn.web.list",
-              "from_topic_id": 0,
-            },
-        },
-        "dyn_id_str": dynId.toString(),
-        if (repostDynId != null)
-          "web_repost_src": {"dyn_id_str": repostDynId.toString()},
-      },
-      options: Options(contentType: Headers.jsonContentType),
-    );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<BubbleData>> bubble({
@@ -810,7 +628,7 @@ abstract final class DynamicsHttp {
     int? sortType,
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.bubble,
       queryParameters: {
         'tribee_id': tribeId,
@@ -823,18 +641,14 @@ abstract final class DynamicsHttp {
             '{"platform":"web","device":"pc","spmid":"333.40165"}',
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(BubbleData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(BubbleData.fromJson);
   }
 
   static Future<LoadingState<DynReactionData>> dynReaction({
     required Object id,
     String? offset,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.dynReaction,
       queryParameters: {
         'id': id,
@@ -842,10 +656,6 @@ abstract final class DynamicsHttp {
         'web_location': 333.1369,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(DynReactionData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(DynReactionData.fromJson);
   }
 }

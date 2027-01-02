@@ -1,21 +1,24 @@
 import 'dart:io';
 
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
-import 'package:pilinarafuture/pages/video/introduction/local/controller.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/features/video/presentation/episode_offsets.dart';
+import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
+import 'package:pilinarafuture/pages/download/widgets/entry_actions.dart';
+import 'package:pilinarafuture/pages/video/introduction/local/controller.dart';
+import 'package:pilinarafuture/utils/duration_utils.dart';
 
 class LocalIntroPanel extends StatefulWidget {
-  const LocalIntroPanel({super.key, required this.heroTag});
+  const LocalIntroPanel({super.key, required this.controller});
 
-  final String heroTag;
+  final LocalIntroController controller;
 
   @override
   State<LocalIntroPanel> createState() => _LocalIntroPanelState();
@@ -26,23 +29,25 @@ class _LocalIntroPanelState extends State<LocalIntroPanel>
   @override
   bool get wantKeepAlive => true;
 
-  late final _controller = Get.find<LocalIntroController>(tag: widget.heroTag);
+  LocalIntroController get _controller => widget.controller;
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final theme = Theme.of(context);
-    return Obx(() {
-      final currIndex = _controller.index.value;
-      return SliverFixedExtentList.builder(
-        itemCount: _controller.list.length,
-        itemBuilder: (context, index) {
-          final item = _controller.list[index];
-          return _buildItem(theme, currIndex == index, index, item);
-        },
-        itemExtent: 112,
-      );
-    });
+    return SignalBuilder(
+      builder: (_) {
+        final currIndex = _controller.index.value;
+        return SliverFixedExtentList.builder(
+          itemCount: _controller.list.length,
+          itemBuilder: (context, index) {
+            final item = _controller.list[index];
+            return _buildItem(theme, currIndex == index, index, item);
+          },
+          itemExtent: EpisodeLayout.single,
+        );
+      },
+    );
   }
 
   Widget _buildItem(
@@ -52,7 +57,7 @@ class _LocalIntroPanelState extends State<LocalIntroPanel>
     BiliDownloadEntryInfo entry,
   ) {
     final outline = theme.colorScheme.outline;
-    final cover = File(path.join(entry.entryDirPath, PathUtils.coverName));
+    final cover = File(path.join(entry.entryDirPath, MediaFiles.coverName));
     final cacheWidth = entry.pageData?.cacheWidth ?? false;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),

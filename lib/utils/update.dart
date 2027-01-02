@@ -1,24 +1,22 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:io' show Platform;
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:collection/collection.dart';
-import 'package:pilinarafuture/build_config.dart';
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/build_config.dart';
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 
 class UpdateVersionInfo {
   const UpdateVersionInfo({
@@ -48,7 +46,11 @@ abstract final class Update {
     return UpdateVersionInfo(versionCode: versionCode, releaseTag: releaseTag);
   }
 
-  static int? extractVersionCodeFromAssets(List assets) {
+  static Iterable<Map<String, dynamic>> _assets(Map<String, dynamic> release) =>
+      (release['assets'] as List<Object?>? ?? const [])
+          .whereType<Map<String, dynamic>>();
+
+  static int? extractVersionCodeFromAssets(Iterable<Object?> assets) {
     for (final item in assets) {
       final name = item is Map ? item['name']?.toString() : null;
       if (name == null || name.isEmpty) continue;
@@ -69,13 +71,13 @@ abstract final class Update {
   }) => remoteVersionCode > localVersionCode;
 
   static UpdateVersionInfo? resolveRemoteVersionInfo(
-    Map release, {
+    Map<String, dynamic> release, {
     Map<String, dynamic>? manifest,
   }) {
     final manifestInfo = parseReleaseManifest(manifest);
     if (manifestInfo != null) return manifestInfo;
 
-    final versionCode = extractVersionCodeFromAssets(release['assets'] ?? []);
+    final versionCode = extractVersionCodeFromAssets(_assets(release));
     final releaseTag = release['tag_name']?.toString();
     if (versionCode == null || releaseTag == null || releaseTag.isEmpty) {
       return null;
@@ -85,18 +87,18 @@ abstract final class Update {
   }
 
   static Future<Map<String, dynamic>?> _fetchReleaseManifest(
-    Map release,
+    Map<String, dynamic> release,
   ) async {
-    final List assets = release['assets'] ?? [];
+    final assets = _assets(release);
     final manifestAsset = assets.firstWhereOrNull(
-      (item) => item is Map && item['name'] == _releaseManifestName,
+      (item) => item['name'] == _releaseManifestName,
     );
-    if (manifestAsset is! Map) return null;
+    if (manifestAsset == null) return null;
 
     final String? url = manifestAsset['browser_download_url']?.toString();
     if (url == null || url.isEmpty) return null;
 
-    final manifestRes = await Request().get(
+    final manifestRes = await biliHttp.get(
       url,
       options: Options(
         headers: {'user-agent': BrowserUa.mob},
@@ -104,14 +106,12 @@ abstract final class Update {
       ),
     );
 
-    return manifestRes.data is Map<String, dynamic>
-        ? manifestRes.data as Map<String, dynamic>
-        : manifestRes.data is Map
-        ? Map<String, dynamic>.from(manifestRes.data)
-        : null;
+    final data = manifestRes.data;
+    if (data is Map<String, dynamic>) return data;
+    return data is Map ? Map<String, dynamic>.from(data) : null;
   }
 
-  static Map? selectRelease(
+  static Map<String, dynamic>? selectRelease(
     Object? response, {
     required bool includePreRelease,
   }) {
@@ -119,7 +119,7 @@ abstract final class Update {
       response = [response];
     }
     if (response is! List) return null;
-    return response.whereType<Map>().firstWhereOrNull(
+    return response.whereType<Map<String, dynamic>>().firstWhereOrNull(
       (release) =>
           release['draft'] != true &&
           (includePreRelease || release['prerelease'] != true),
@@ -129,11 +129,13 @@ abstract final class Update {
   // 检查更新
   static Future<void> checkUpdate([bool isAuto = true]) async {
     if (kDebugMode) return;
-    SmartDialog.dismiss();
+    SmartDialog.dismiss<void>();
     try {
       final includePreRelease = prefs.read(K.preReleaseUpdate);
-      final res = await Request().get(
-        includePreRelease ? Api.latestApp : '${Api.latestApp}/latest',
+      final res = await biliHttp.get(
+        includePreRelease
+            ? Constants.releasesApi
+            : '${Constants.releasesApi}/latest',
         options: Options(
           headers: {'user-agent': BrowserUa.mob},
           extra: {'account': const NoAccount()},
@@ -155,12 +157,13 @@ abstract final class Update {
       final bool useCachedInfo =
           remoteTag != null &&
           remoteTag.isNotEmpty &&
-          remoteTag == Pref.updateCheckTag &&
-          Pref.updateCheckLocalVersionCode == BuildConfig.versionCode &&
-          Pref.updateCheckRemoteVersionCode > 0;
+          remoteTag == prefs.read(K.updateCheckTag) &&
+          prefs.read(K.updateCheckLocalVersionCode) ==
+              BuildConfig.versionCode &&
+          prefs.read(K.updateCheckRemoteVersionCode) > 0;
       final UpdateVersionInfo? remoteVersionInfo = useCachedInfo
           ? UpdateVersionInfo(
-              versionCode: Pref.updateCheckRemoteVersionCode,
+              versionCode: prefs.read(K.updateCheckRemoteVersionCode),
               releaseTag: remoteTag,
             )
           : resolveRemoteVersionInfo(
@@ -175,9 +178,11 @@ abstract final class Update {
       }
 
       if (!useCachedInfo && remoteTag != null && remoteTag.isNotEmpty) {
-        Pref.updateCheckTag = remoteTag;
-        Pref.updateCheckLocalVersionCode = BuildConfig.versionCode;
-        Pref.updateCheckRemoteVersionCode = remoteVersionInfo.versionCode;
+        await prefs.writeAll([
+          K.updateCheckTag.to(remoteTag),
+          K.updateCheckLocalVersionCode.to(BuildConfig.versionCode),
+          K.updateCheckRemoteVersionCode.to(remoteVersionInfo.versionCode),
+        ]);
       }
 
       if (!shouldNotifyUpdate(
@@ -187,14 +192,15 @@ abstract final class Update {
         if (!isAuto) {
           SmartDialog.showToast(tr('utils.update.showtoast_bc310480'));
         }
-      } else if (isAuto && Pref.skipVersion == remoteVersionInfo.releaseTag) {
+      } else if (isAuto &&
+          prefs.read(K.skipVersion) == remoteVersionInfo.releaseTag) {
         // 用户已选择跳过此版本，静默忽略
       } else {
         Map<String, dynamic>? bestAsset;
         if (PlatformUtils.isAndroid) {
           bestAsset = await _findBestAsset(data);
         }
-        SmartDialog.show(
+        SmartDialog.show<void>(
           animationType: SmartAnimationType.centerFade_otherSlide,
           builder: (context) {
             final colorScheme = ColorScheme.of(context);
@@ -210,7 +216,7 @@ abstract final class Update {
                 if (isAuto)
                   TextButton(
                     onPressed: () {
-                      SmartDialog.dismiss();
+                      SmartDialog.dismiss<void>();
                       prefs.write(
                         K.skipVersion.to(remoteVersionInfo.releaseTag),
                       );
@@ -221,7 +227,7 @@ abstract final class Update {
                     ),
                   ),
                 TextButton(
-                  onPressed: SmartDialog.dismiss,
+                  onPressed: SmartDialog.dismiss<void>,
                   child: Text(
                     tr('utils.update.text_2cd0f3be'),
                     style: TextStyle(color: colorScheme.onSurfaceVariant),
@@ -238,7 +244,7 @@ abstract final class Update {
                   if (bestAsset != null)
                     downloadBtn(
                       tr('utils.update.downloadApk'),
-                      url: bestAsset['browser_download_url'],
+                      url: bestAsset['browser_download_url'] as String?,
                     )
                   else
                     downloadBtn('Github'),
@@ -255,25 +261,30 @@ abstract final class Update {
   }
 
   // 下载适用于当前系统的安装包
-  static Future<void> onDownload(Map data, {String? ext, String? url}) async {
-    SmartDialog.dismiss();
+  static Future<void> onDownload(
+    Map<String, dynamic> data, {
+    String? ext,
+    String? url,
+  }) async {
+    SmartDialog.dismiss<void>();
     if (url != null) {
-      PageUtils.launchURL(url);
+      LinkOpener.open(url);
       return;
     }
     try {
       void download(String plat) {
-        if (data['assets'].isNotEmpty) {
-          for (Map<String, dynamic> i in data['assets']) {
-            final String name = i['name'];
-            if (name.contains(plat) &&
-                (ext == null || ext.isEmpty ? true : name.endsWith(ext))) {
-              PageUtils.launchURL(i['browser_download_url']);
-              return;
-            }
+        for (final asset in _assets(data)) {
+          final name = asset['name'];
+          final link = asset['browser_download_url'];
+          if (name is String &&
+              link is String &&
+              name.contains(plat) &&
+              (ext == null || ext.isEmpty || name.endsWith(ext))) {
+            LinkOpener.open(link);
+            return;
           }
-          throw UnsupportedError('platform not found: $plat');
         }
+        throw UnsupportedError('platform not found: $plat');
       }
 
       if (PlatformUtils.isAndroid) {
@@ -286,14 +297,16 @@ abstract final class Update {
       }
     } catch (e) {
       if (kDebugMode) debugPrint('download error: $e');
-      PageUtils.launchURL(
-        data['html_url'] ?? '${Constants.sourceCodeUrl}/releases',
+      LinkOpener.open(
+        data['html_url'] as String? ?? '${Constants.sourceCodeUrl}/releases',
       );
     }
   }
 
-  static Future<Map<String, dynamic>?> _findBestAsset(Map data) async {
-    final List assets = data['assets'] ?? [];
+  static Future<Map<String, dynamic>?> _findBestAsset(
+    Map<String, dynamic> data,
+  ) async {
+    final assets = _assets(data);
     if (assets.isEmpty) return null;
 
     if (PlatformUtils.isAndroid) {
@@ -384,7 +397,7 @@ class UpdateDialog extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         TextButton.icon(
-                          onPressed: () => PageUtils.launchURL(
+                          onPressed: () => LinkOpener.open(
                             '${Constants.sourceCodeUrl}/commits/main',
                           ),
                           icon: const Icon(Icons.open_in_new, size: 16),
@@ -466,7 +479,7 @@ class UpdateNotes extends StatelessWidget {
         if (uri != null &&
             uri.host.isNotEmpty &&
             (uri.scheme == 'https' || uri.scheme == 'http')) {
-          PageUtils.launchURL(href);
+          LinkOpener.open(href);
         }
       },
     );

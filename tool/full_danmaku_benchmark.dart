@@ -1,19 +1,28 @@
 // Run the profile executable with DM_BENCH_DIR, DM_RENDERER and DM_SAMPLE.
 // The fixture directory contains segment-*.pb and the matching local video.mp4.
-import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:canvas_danmaku/base_danmaku_painter.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:flutter/scheduler.dart';
+import 'package:flutter/foundation.dart' show debugPrintSynchronously;
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+
+import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/pages/danmaku/full_canvas.dart';
-import 'package:pilinarafuture/services/danmaku/archive.dart';
+import 'package:pilinarafuture/models/danmaku/record.dart';
+import 'package:pilinarafuture/observability/performance.dart' as perf;
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
+    show PlaybackCommands;
+
+import 'performance/video_corpus.dart';
+import 'performance/video_output.dart';
+import 'performance/video_workload.dart';
+import 'performance/window.dart';
 
 const options = DanmakuOption(
   fontSize: 15,
@@ -21,26 +30,150 @@ const options = DanmakuOption(
   massiveMode: true,
   duration: 10,
 );
-final directory = Directory(Platform.environment['DM_BENCH_DIR']!);
-final renderer = Platform.environment['DM_RENDERER'] ?? 'full';
-final baseline = renderer == 'baseline';
-final sample = Platform.environment['DM_SAMPLE'] ?? 'real-1000';
+final _body = ValueNotifier<Widget>(const SizedBox.shrink());
+int _errors = 0;
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
+void _error(Object error) {
+  _errors++;
+  if (_errors == 1) {
+    debugPrintSynchronously('Video profile exception ${error.runtimeType}');
+  }
+}
+
+typedef ClipMeasurement = ({
+  Map<String, Object?> data,
+  Future<void> Function() release,
+});
+
+Future<void> main() => runVideo();
+
+Future<void> runVideo({VideoSchedule? schedule}) async {
+  try {
+    await HttpOverrides.runZoned(
+      () => _run(schedule),
+      createHttpClient: (_) {
+        _errors++;
+        throw StateError('Network access from an offline video profile');
+      },
+    );
+    await stdout.flush();
+    exit(0);
+  } catch (e) {
+    debugPrintSynchronously('PNF_VIDEO_FAILURE ${e.runtimeType}');
+    if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
+      stderr.writeln(e);
+    }
+    await stdout.flush();
+    exit(1);
+  }
+}
+
+Future<void> _run(VideoSchedule? schedule) async {
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) => _error(details.exception);
+  PlatformDispatcher.instance.onError = (e, stack) {
+    _error(e);
+    return true;
+  };
+  await prepareBenchmarkWindow();
   MediaKit.ensureInitialized();
-  runApp(
-    const Directionality(textDirection: TextDirection.ltr, child: Bench()),
-  );
+  final run = await VideoWorkload.open(schedule: schedule);
+  var index = 0;
+  try {
+    runApp(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: ValueListenableBuilder(
+          valueListenable: _body,
+          builder: (_, child, _) => child,
+        ),
+      ),
+    );
+    await binding.endOfFrame;
+    for (var round = 0; round < run.rounds; round++) {
+      final order = round.isEven ? run.samples : run.samples.reversed;
+      for (final sample in order) {
+        final before = ProcessInfo.currentRss;
+        final result = Completer<ClipMeasurement>();
+        final key = GlobalKey<_BenchState>();
+        _body.value = Bench(run, sample, result, key: key);
+        const limit = Duration(seconds: 65);
+        final measured = await result.future.timeout(
+          limit,
+          onTimeout: () {
+            final snapshot = key.currentState?.snapshot ?? 'not-mounted';
+            debugPrintSynchronously(
+              'PNF_VIDEO_STALL sample=$sample clip=${index + 1} '
+              'lifecycle=${binding.lifecycleState?.name} '
+              'framesEnabled=${binding.framesEnabled} $snapshot',
+            );
+            throw TimeoutException('Video clip did not finish', limit);
+          },
+        );
+        _body.value = const SizedBox.shrink();
+        await binding.endOfFrame;
+        await measured.release();
+        perf.appPerformance.clear();
+        if (run.pauseMs > 0) {
+          await Future<void>.delayed(Duration(milliseconds: run.pauseMs));
+        }
+        final disposedRss = ProcessInfo.currentRss;
+        final settle =
+            (index + 1) % run.samples.length == 0 &&
+            settleAfterPass(
+              round + 1,
+              every: run.settleEvery,
+              total: run.rounds,
+            );
+        if (settle) {
+          await Future<void>.delayed(
+            const Duration(milliseconds: videoSettleMs),
+          );
+        }
+        if (_errors > 0) {
+          throw StateError('Unexpected Flutter errors: $_errors');
+        }
+        await run.save(++index, sample, {
+          ...measured.data,
+          'pass': round + 1,
+          'system': Platform.operatingSystem,
+          'pauseMs': run.pauseMs,
+          'fixture': 2,
+          'startRss': before,
+          'afterDisposeRss': disposedRss,
+          if (run.settleEvery > 0) ...{
+            'settleEvery': run.settleEvery,
+            'settleMs': videoSettleMs,
+            if (settle) 'settledRss': ProcessInfo.currentRss,
+          },
+        });
+      }
+    }
+  } finally {
+    await run.close();
+  }
+  if (_errors > 0) {
+    throw StateError('Errors while releasing offline video');
+  }
+  debugPrintSynchronously('PNF_VIDEO_DONE $index');
 }
 
 class Bench extends StatefulWidget {
-  const Bench({super.key});
+  const Bench(this.run, this.sample, this.result, {super.key});
+  final VideoWorkload run;
+  final String sample;
+  final Completer<ClipMeasurement> result;
   @override
   State<Bench> createState() => _BenchState();
 }
 
 class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
+  String get sample => widget.sample;
+  String get renderer => widget.run.renderer;
+  bool get baseline => renderer == 'baseline';
+  int get leadMs => widget.run.leadMs;
+  static const _software = bool.fromEnvironment('DM_SOFTWARE_DECODE');
+  Directory get directory => widget.run.directory;
   late final Player player;
   VideoController? video;
   late final scene = FullDanmakuScene(
@@ -52,12 +185,27 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
   late final ticker = createTicker(_tick);
   late final List<DanmakuElem> items;
   final labels = <int, String>{};
-  final timings = <FrameTiming>[];
+  final _seekPaint = Stopwatch();
+  int? _seekOffset, _seekCommandUs, _seekPositionUs;
+
   final drawn = <String, Set<String>>{};
   final calls = <String, int>{}, paintFrames = <String, Set<int>>{};
   final rss = <String, int>{};
   var start = 0, cursor = 0, leg = 0, ready = false;
   String phase = '';
+  Duration? _lastTick;
+  String _step = 'mount';
+  String get snapshot {
+    final current = video == null ? null : player.state;
+    return 'step=$_step phase=$phase leg=$leg '
+        'tickMs=${_lastTick?.inMilliseconds} '
+        'ticksMuted=${ticker.muted} frame=$frame painted=${labels.length} '
+        'positionMs=${current?.position.inMilliseconds} observedMs=$lastMedia '
+        'playing=${current?.playing} buffering=${current?.buffering} '
+        'completed=${current?.completed} '
+        'width=${current?.width} height=${current?.height}';
+  }
+
   final perFrame = <String, Map<int, int>>{};
   final lastDrawFrame = <String, int>{};
   int get frame => PlatformDispatcher.instance.frameData.frameNumber;
@@ -77,17 +225,39 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    SchedulerBinding.instance.addTimingsCallback(timings.addAll);
     BaseDanmakuPainter.benchmarkDraw = (item) =>
         observe(item.content.extra as String);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_guard(_start));
+    });
+  }
+
+  Future<void> _guard(Future<void> Function() task) async {
+    try {
+      await task();
+    } catch (e, stack) {
+      if (mounted && !widget.result.isCompleted) {
+        widget.result.completeError(e, stack);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    BaseDanmakuPainter.benchmarkDraw = null;
+    ticker.dispose();
+    clock.dispose();
+    scene.dispose();
+    super.dispose();
   }
 
   Future<void> _start() async {
+    _step = 'parse';
+    perf.appPerformance
+      ..scene = perf.Scene.video
+      ..start();
     final pool = <String, DanmakuElem>{};
-    for (final f in directory.listSync().whereType<File>().where(
-      (f) => f.path.endsWith('.pb'),
-    )) {
+    for (final f in widget.run.segments) {
       for (final e in DmSegMobileReply.fromBuffer(f.readAsBytesSync()).elems) {
         pool[danmakuId(e)] = e;
       }
@@ -118,43 +288,69 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
           ),
       ];
     }
-    player = await Player.create();
-    video = await VideoController.create(player);
+    _step = 'create';
+    final output = await createBenchmarkOutput(software: _software);
+    player = output.$1;
+    video = output.$2;
     setState(() {});
+    _step = 'open';
     await player.setVolume(0);
-    await player.open(Media('${directory.path}/video.mp4'), play: false);
-    await player.seek(Duration(milliseconds: start));
-    await player.play();
+    await perf.appPerformance.measure(perf.Operation.firstPicture, () async {
+      await player.openMedia(
+        Media(
+          '${directory.path}/video.mp4',
+          start: Duration(milliseconds: start - leadMs - 1000),
+        ),
+      );
+      _step = 'firstFrame';
+      await video!.waitUntilFirstFrameRendered.timeout(
+        const Duration(seconds: 8),
+      );
+    });
+    _step = 'play';
     ready = true;
     ticker.start();
   }
 
-  int beginFrame = -1;
+  bool indexed = false;
   void _tick(Duration elapsed) {
+    _lastTick = elapsed;
     if (!ready) return;
     final ms = player.state.position.inMilliseconds;
     final dt = ms - start;
-    if (dt < 0 || dt > 15000) return;
+    if (dt < -leadMs || dt > 15000) return;
     if (leg == 0 && dt >= 4200) {
       ready = false;
-      _seek();
+      unawaited(_guard(_seek));
       return;
     }
     if (leg == 1 && dt >= 3200) {
       ready = false;
       ticker.stop();
-      _finish();
+      unawaited(_guard(_finish));
       return;
     }
-    phase = leg == 1
+    phase = dt < 0
+        ? 'preload'
+        : leg == 1
         ? 'seek'
         : dt < 1200
         ? 'cold'
         : 'steady';
-    labels[frame] = phase;
+    // The engine publishes the current frame number after transient callbacks
+    // (including this ticker). Read it only once this frame has been painted.
+    final label = phase;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      labels[frame] = label;
+      if (_seekPaint.isRunning &&
+          label == 'seek' &&
+          perFrame[label]?[frame] == items.length) {
+        _seekPaint.stop();
+      }
+    });
     rss[phase] = math.max(rss[phase] ?? 0, ProcessInfo.currentRss);
-    if (beginFrame < 0) {
-      beginFrame = frame;
+    if (!indexed) {
+      indexed = true;
       if (!baseline) scene.replace(items);
     }
     if (baseline) {
@@ -187,68 +383,125 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     controller?.clear();
     cursor = 0;
     leg = 1;
-    await player.seek(Duration(milliseconds: start + 1500));
-    await player.stream.position
+    _seekPaint.start();
+    _step = 'seek';
+    await player.seekMedia(Duration(milliseconds: start + 1500));
+    _seekCommandUs = _seekPaint.elapsedMicroseconds;
+    _step = 'landing';
+    final landed = await player.stream.position
         .firstWhere((p) => (p.inMilliseconds - start - 1500).abs() < 700)
         .timeout(
           const Duration(seconds: 2),
           onTimeout: () => player.state.position,
         );
+    _seekPositionUs = _seekPaint.elapsedMicroseconds;
+    _step = 'replay';
+    _seekOffset = landed.inMilliseconds - start - 1500;
     ready = true;
   }
 
   Future<void> _finish() async {
+    _step = 'pause';
     await player.pause();
-    await Future<void>.delayed(const Duration(milliseconds: 1400));
+    _step = 'flush';
+    await perf.appPerformance.stop();
+    final report = perf.appPerformance.report!;
     final view = PlatformDispatcher.instance.views.first;
+    final phases = {
+      for (final label in ['cold', 'steady', 'seek'])
+        label: _stats(label, report),
+    };
+    final preload = leadMs > 0 ? _stats('preload', report) : null;
+    final complete =
+        !view.physicalSize.isEmpty &&
+        player.state.width > 0 &&
+        _seekOffset != null &&
+        _seekOffset!.abs() < 700 &&
+        !_seekPaint.isRunning &&
+        report.unreportedFrames == 0 &&
+        report.omittedFrames == 0 &&
+        report.omittedSpans == 0 &&
+        (preload == null ||
+            preload['frames'] != 0 &&
+                preload['frames'] == preload['expectedTimings']) &&
+        phases.values.every(
+          (p) =>
+              p['frames'] != 0 &&
+              p['frames'] == p['expectedTimings'] &&
+              p['paintFrames'] != 0 &&
+              p['ids'] == items.length &&
+              p['minPerPaint'] == items.length &&
+              p['maxPerPaint'] == items.length,
+        );
+    // Keep diagnostic counts for a missed phase and never report it as
+    // a valid timing. A failed stress case must not hide smaller cases.
+
     final result = <String, Object?>{
       'renderer': renderer,
+      if (Platform.isAndroid) 'decoding': _software ? 'software' : 'auto',
+      'complete': complete,
+      'profile': true,
+      'seekErrorMs': _seekOffset,
+      'seekCommandUs': _seekCommandUs,
+      'seekPositionUs': _seekPositionUs,
+      'seekToPaintUs': _seekPaint.isRunning
+          ? null
+          : _seekPaint.elapsedMicroseconds,
+      // Relative labels make it possible to independently reproduce every
+      // percentile without storing engine frame numbers or timestamps.
+      'phaseOrder': [
+        for (final f in report.frames)
+          switch (labels[f.number]) {
+            'preload' => 'p',
+            'cold' => 'c',
+            'steady' => 's',
+            'seek' => 'r',
+            _ => '-',
+          },
+      ].join(),
       'atlasBytes': scene.atlasBytes,
+      if (!baseline) 'rendering': scene.renderingStats,
       'sample': sample,
       'startMs': start,
+      if (preload != null) ...{
+        'leadMs': leadMs,
+        'preload': preload,
+      },
       'expected': items.length,
       'view': [view.physicalSize.width, view.physicalSize.height],
       'dpr': view.devicePixelRatio,
-      'hz': view.display.refreshRate,
+      'hz': perf.displayRefreshRate(PlatformDispatcher.instance),
       'video': player.state.width,
-      'phases': {
-        for (final label in ['cold', 'steady', 'seek'])
-          label: _stats(label, view.display.refreshRate),
-      },
+      'report': report,
+      'phases': phases,
     };
-    File('${directory.path}/$renderer-$sample.json')
-        .writeAsStringSync(jsonEncode(result));
-    exit(0);
+    widget.result.complete((data: result, release: player.dispose));
   }
 
-  Map<String, Object?> _stats(String p, double hz) {
-    final frames = timings.where((t) => labels[t.frameNumber] == p).toList();
-    final ui = [for (final f in frames) f.buildDuration.inMicroseconds]..sort();
-    final raster = [for (final f in frames) f.rasterDuration.inMicroseconds]
-      ..sort();
-    double percentile(List<int> a, double q) =>
-        a.isEmpty ? 0 : a[(a.length * q).ceil() - 1] / 1000;
+  Map<String, Object?> _stats(String p, perf.PerformanceReport report) {
+    final stats = perf.FrameStats([
+      for (final f in report.frames)
+        if (labels[f.number] == p) f,
+    ]);
+    double? ms(perf.Distribution values, int percentile) {
+      final us = values.percentile(percentile);
+      return us == null ? null : us / 1000;
+    }
+
     return {
-      'frames': frames.length,
+      'frames': stats.count,
+      'expectedTimings': labels.values.where((label) => label == p).length,
+      'timings': stats,
       'ids': drawn[p]?.length ?? 0,
       'draws': calls[p] ?? 0,
       'paintFrames': paintFrames[p]?.length ?? 0,
       'minPerPaint': perFrame[p]?.values.reduce(math.min) ?? 0,
       'maxPerPaint': perFrame[p]?.values.reduce(math.max) ?? 0,
-      'ui95': percentile(ui, .95),
-      'ui99': percentile(ui, .99),
-      'raster95': percentile(raster, .95),
-      'raster99': percentile(raster, .99),
-      'over': frames
-          .where(
-            (f) =>
-                math.max(
-                  f.buildDuration.inMicroseconds,
-                  f.rasterDuration.inMicroseconds,
-                ) >
-                1000000 / hz,
-          )
-          .length,
+      'ui95': ms(stats.build, 95),
+      'ui99': ms(stats.build, 99),
+      'raster95': ms(stats.raster, 95),
+      'raster99': ms(stats.raster, 99),
+      'over': stats.overBudget,
       'rssMiB': (rss[p] ?? 0) / 1048576,
     };
   }

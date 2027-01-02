@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/list.dart';
 
 class PgcReviewData {
@@ -6,9 +7,7 @@ class PgcReviewData {
   int? count;
 
   PgcReviewData.fromJson(Map<String, dynamic> json)
-    : list = (json['list'] as List<dynamic>?)
-          ?.map((e) => PgcReviewItemModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
+    : list = json.objects('list', PgcReviewItemModel.fromJson),
       next = json['next'] as String?,
-      count = json['count'] ?? json['total'];
+      count = (json['count'] ?? json['total']) as int?;
 }

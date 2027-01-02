@@ -1,53 +1,45 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/media.dart';
 import 'package:pilinarafuture/pages/common/page_order/page_order_btn_mixin.dart';
 import 'package:pilinarafuture/pages/subscription_detail/controller.dart';
 import 'package:pilinarafuture/pages/subscription_detail/widget/sub_video_card.dart';
-import 'package:pilinarafuture/utils/grid.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/sub-detail/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SubDetailPage extends StatefulWidget {
-  const SubDetailPage({super.key});
+  final SubscriptionDetail input;
+
+  const SubDetailPage({required this.input, super.key});
 
   @override
   State<SubDetailPage> createState() => _SubDetailPageState();
-
-  static Future<void>? toSubDetailPage(
-    int id, {
-    String? heroTag,
-    SubItemModel? subInfo,
-  }) {
-    return nav.open(
-      RouteId.subDetail,
-      arguments: {'id': id, 'subInfo': subInfo, 'heroTag': heroTag},
-    );
-  }
 }
 
 class _SubDetailPageState extends State<SubDetailPage>
     with
         GridMixin,
-        PageOrderBtnMixin<SubDetailPage, SubDetailData, SubDetailItemModel> {
+        PageOrderBtnMixin<SubDetailPage, SubDetailData, SubDetailItemModel>,
+        ModelOwner {
   @override
   late final SubDetailController controller;
 
   @override
   void initState() {
     super.initState();
-    controller = Get.put(
-      SubDetailController(),
-      tag: Utils.makeHeroTag(Get.parameters['id']),
-    );
+    controller = own(SubDetailController(widget.input));
   }
 
   @override
@@ -56,7 +48,7 @@ class _SubDetailPageState extends State<SubDetailPage>
     final padding = MediaQuery.viewPaddingOf(context);
     return Material(
       color: theme.colorScheme.surface,
-      child: refreshIndicator(
+      child: AppRefresh(
         onRefresh: controller.onRefresh,
         child: CustomScrollView(
           controller: controller.scrollController,
@@ -70,7 +62,9 @@ class _SubDetailPageState extends State<SubDetailPage>
                 right: padding.right,
                 bottom: padding.bottom + 100,
               ),
-              sliver: Obx(() => _buildBody(controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(controller.loadingState.value),
+              ),
             ),
           ],
         ),
@@ -78,38 +72,34 @@ class _SubDetailPageState extends State<SubDetailPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<SubDetailItemModel>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    controller.onLoadMore();
-                  }
-                  return SubVideoCardH(videoItem: response[index]);
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<SubDetailItemModel>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: controller.onReload,
-      ),
-    };
-  }
+        loading: () => gridSkeleton,
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              controller.onLoadMore();
+            }
+            return SubVideoCardH(videoItem: response[index]);
+          },
+          itemCount: response.length,
+        ),
+      );
 
   Widget _appBar(ThemeData theme, EdgeInsets padding) {
     final info = controller.subInfo;
     if (info != null) return _buildAppBar(theme, padding, info);
-    return Obx(() {
-      return switch (controller.loadingState.value) {
-        Loading() || Error() => const SliverAppBar(),
-        Success() => _buildAppBar(theme, padding, controller.subInfo!),
-      };
-    });
+    return SignalBuilder(
+      builder: (_) {
+        return switch (controller.loadingState.value) {
+          Loading() || Failure() => const SliverAppBar(),
+          Success() => _buildAppBar(theme, padding, controller.subInfo!),
+        };
+      },
+    );
   }
 
   Widget _buildAppBar(ThemeData theme, EdgeInsets padding, SubItemModel info) {
@@ -177,7 +167,7 @@ class _SubDetailPageState extends State<SubDetailPage>
                         ),
                       ),
                     ),
-                    GestureDetector(
+                    PressTarget(
                       onTap: () => nav.space(info.upper!.mid),
                       child: Text(
                         info.upper!.name!,

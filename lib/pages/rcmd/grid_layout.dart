@@ -1,19 +1,20 @@
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/caption_grid.dart';
+import 'package:pilinarafuture/design/style.dart';
 
 abstract final class RcmdGridLayout {
   static const horizontalSpacing = Style.cardSpace / 2;
   static const margin = EdgeInsets.symmetric(horizontal: horizontalSpacing);
 
-  static SliverGridDelegateWithExtentAndRatio delegate({
+  static CaptionGridDelegate delegate({
     required double cardWidth,
     required TextScaler textScaler,
-  }) => SliverGridDelegateWithExtentAndRatio(
+  }) => CaptionGridDelegate(
     mainAxisSpacing: Style.cardSpace,
     crossAxisSpacing: horizontalSpacing,
     maxCrossAxisExtent: cardWidth,
     childAspectRatio: Style.aspectRatio,
-    mainAxisExtent: textScaler.scale(90),
+    captionExtent: textScaler.scale(90),
   );
 }

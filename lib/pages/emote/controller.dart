@@ -1,26 +1,30 @@
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/reply.dart';
-import 'package:pilinarafuture/models_new/emote/package.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-class EmotePanelController extends CommonListController<List<Package>?, Package>
-    with GetSingleTickerProviderStateMixin {
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/reply.dart';
+import 'package:pilinarafuture/models_new/emote/package.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+
+class EmotePanelController extends ListPageModel<List<Package>?, Package> {
+  EmotePanelController(this.vsync);
+  final TickerProvider vsync;
   TabController? tabController;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
   @override
   bool customHandleResponse(bool isRefresh, Success<List<Package>?> response) {
+    tabController?.dispose();
+    tabController = null;
     if (response.response?.isNotEmpty == true) {
-      tabController = TabController(
+      tabController = AppTabController(
         length: response.response!.length,
-        vsync: this,
+        vsync: vsync,
       );
     }
     loadingState.value = response;
@@ -32,8 +36,8 @@ class EmotePanelController extends CommonListController<List<Package>?, Package>
       ReplyHttp.getEmoteList(business: 'reply');
 
   @override
-  void onClose() {
+  void release() {
     tabController?.dispose();
-    super.onClose();
+    super.release();
   }
 }

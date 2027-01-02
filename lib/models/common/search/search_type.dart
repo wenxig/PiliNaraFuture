@@ -1,11 +1,10 @@
 // ignore_for_file: constant_identifier_names
 
+import 'package:pilinarafuture/domain/enum_with_label.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 enum SearchType implements EnumWithLabel {
-  all('models.searchType.all', api: Api.searchAll),
+  all('models.searchType.all'),
   // 番剧：media_bangumi,
   media_bangumi('models.searchType.media_bangumi'),
   // 影视：media_ft
@@ -33,8 +32,7 @@ enum SearchType implements EnumWithLabel {
   @override
   String get label => tr(_labelKey);
   final String _labelKey;
-  final String api;
-  const SearchType(this._labelKey, {this.api = Api.searchByType});
+  const SearchType(this._labelKey);
 
   static const List<SearchType> actives = [
     .all,

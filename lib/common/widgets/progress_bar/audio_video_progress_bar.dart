@@ -1,5 +1,3 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -11,6 +9,8 @@ import 'package:flutter/services.dart'
         PointerEnterEventListener,
         PointerExitEventListener;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/i18n/strings.dart';
 
 /// https://github.com/suragch/audio_video_progress_bar
 
@@ -36,6 +36,7 @@ class ProgressBar extends LeafRenderObjectWidget {
     this.onDragStart,
     this.onDragUpdate,
     this.onDragEnd,
+    this.onDragCancel,
     this.onHoverStart,
     this.onHoverUpdate,
     this.onHoverEnd,
@@ -122,6 +123,9 @@ class ProgressBar extends LeafRenderObjectWidget {
   /// This method is called directly before [onSeek].
   final VoidCallback? onDragEnd;
 
+  /// A pointer was lost after a drag began, without a seek.
+  final VoidCallback? onDragCancel;
+
   /// A callback when a mouse pointer enters the progress bar.
   final ThumbHoverCallback? onHoverStart;
 
@@ -201,6 +205,7 @@ class ProgressBar extends LeafRenderObjectWidget {
       onDragStart: onDragStart,
       onDragUpdate: onDragUpdate,
       onDragEnd: onDragEnd,
+      onDragCancel: onDragCancel,
       onHoverStart: onHoverStart,
       onHoverUpdate: onHoverUpdate,
       onHoverEnd: onHoverEnd,
@@ -230,6 +235,7 @@ class ProgressBar extends LeafRenderObjectWidget {
       ..onDragStart = onDragStart
       ..onDragUpdate = onDragUpdate
       ..onDragEnd = onDragEnd
+      ..onDragCancel = onDragCancel
       ..onHoverStart = onHoverStart
       ..onHoverUpdate = onHoverUpdate
       ..onHoverEnd = onHoverEnd
@@ -334,6 +340,7 @@ typedef ThumbHoverCallback = void Function(ThumbDragDetails details);
 class ThumbDragDetails {
   const ThumbDragDetails({
     this.seconds = 0,
+    this.milliseconds,
     this.globalPosition = Offset.zero,
     this.localPosition = Offset.zero,
   });
@@ -341,7 +348,9 @@ class ThumbDragDetails {
   /// The duration position of the thumb on the progress bar
   final int seconds;
 
-  Duration get timeStamp => Duration(seconds: seconds);
+  final int? milliseconds;
+  Duration get timeStamp =>
+      Duration(milliseconds: milliseconds ?? seconds * 1000);
 
   /// The global position of the drag event moving the thumb on the progress bar.
   final Offset globalPosition;
@@ -381,6 +390,7 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
     ThumbDragStartCallback? onDragStart,
     ThumbDragUpdateCallback? onDragUpdate,
     VoidCallback? onDragEnd,
+    this.onDragCancel,
     ThumbHoverCallback? onHoverStart,
     ThumbHoverCallback? onHoverUpdate,
     VoidCallback? onHoverEnd,
@@ -409,7 +419,7 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
       ..onStart = _onDragStart
       ..onUpdate = _onDragUpdate
       ..onEnd = _onDragEnd
-      ..onCancel = _finishDrag;
+      ..onCancel = _cancelDrag;
     if (!_userIsDraggingThumb) {
       _thumbValue = _proportionOfTotal(_progress);
     }
@@ -434,13 +444,17 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
   // track of that so that while the user is dragging the thumb at the same
   // time as a [progress] update there won't be a conflict.
   bool _userIsDraggingThumb = false;
+  int _dragOrigin = 0;
+  int? _pointer;
 
   void _onDragStart(DragStartDetails details) {
+    _dragOrigin = _progress;
     _userIsDraggingThumb = true;
     _updateThumbPosition(details.localPosition);
     onDragStart?.call(
       ThumbDragDetails(
         seconds: _currentThumbDuration(),
+        milliseconds: _currentThumbDurationInMilliseconds(),
         globalPosition: details.globalPosition,
         localPosition: details.localPosition,
       ),
@@ -452,6 +466,7 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
     onDragUpdate?.call(
       ThumbDragDetails(
         seconds: _currentThumbDuration(),
+        milliseconds: _currentThumbDurationInMilliseconds(),
         globalPosition: details.globalPosition,
         localPosition: details.localPosition,
       ),
@@ -459,6 +474,8 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
   }
 
   void _onDragEnd(DragEndDetails details) {
+    // An accepted HorizontalDragGestureRecognizer ends on PointerCancel too.
+    if (!_userIsDraggingThumb) return;
     onDragEnd?.call();
     onSeek?.call(_currentThumbDurationInMilliseconds());
     _finishDrag();
@@ -486,9 +503,21 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
     final value = _thumbValueFromLocalPosition(localPosition);
     return ThumbDragDetails(
       seconds: _durationFromValue(value),
+      milliseconds: _millisecondsFromValue(value),
       globalPosition: localToGlobal(localPosition),
       localPosition: localPosition,
     );
+  }
+
+  VoidCallback? onDragCancel;
+  void _cancelDrag() {
+    if (_userIsDraggingThumb) {
+      _progress = _clampDuration(_dragOrigin);
+      _thumbValue = _proportionOfTotal(_progress);
+      onDragCancel?.call();
+      markNeedsSemanticsUpdate();
+    }
+    _finishDrag();
   }
 
   void _finishDrag() {
@@ -504,9 +533,10 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
     return (value * total).round();
   }
 
-  int _currentThumbDurationInMilliseconds() {
-    return (_thumbValue * total * 1000).round();
-  }
+  int _currentThumbDurationInMilliseconds() =>
+      _millisecondsFromValue(_thumbValue);
+
+  int _millisecondsFromValue(double value) => (value * total * 1000).round();
 
   // This needs to stay in sync with the layout. This could be a potential
   // source of bugs if there is a layout change but we forget to update this.
@@ -773,7 +803,14 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
   void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
     assert(debugHandleEvent(event, entry));
     if (event is PointerDownEvent && (onSeek != null || onDragStart != null)) {
+      if (_pointer != null) return;
+      _pointer = event.pointer;
       _drag?.addPointer(event);
+    } else if (event is PointerCancelEvent && event.pointer == _pointer) {
+      _pointer = null;
+      _cancelDrag();
+    } else if (event is PointerUpEvent && event.pointer == _pointer) {
+      _pointer = null;
     } else if (event is PointerHoverEvent) {
       _onHoverUpdate(event);
     }

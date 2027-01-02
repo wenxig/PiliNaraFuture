@@ -1,32 +1,33 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-
-import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
-import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
-import 'package:pilinarafuture/common/widgets/color_palette.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/main.dart' show MyApp;
-import 'package:pilinarafuture/models/common/home_tab_type.dart';
-import 'package:pilinarafuture/models/common/nav_bar_config.dart';
-import 'package:pilinarafuture/models/common/theme/theme_color_type.dart';
-import 'package:pilinarafuture/models/common/theme/theme_type.dart';
-import 'package:pilinarafuture/pages/mine/controller.dart';
-import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
-import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
-import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
-import 'package:collection/collection.dart';
 import 'package:flex_seed_scheme/flex_seed_scheme.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
+import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
+import 'package:pilinarafuture/common/widgets/color_palette.dart';
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/color_picker.dart';
+import 'package:pilinarafuture/design/menu/option_tile.dart';
+import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/design/theme/seeds.dart';
+import 'package:pilinarafuture/features/shell/presentation/destination_icons.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/home_tab_type.dart';
+import 'package:pilinarafuture/models/common/nav_bar_config.dart';
+import 'package:pilinarafuture/models/common/theme/theme_type.dart';
+import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/visuals.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class ColorSelectPage extends StatefulWidget {
   const ColorSelectPage({super.key});
@@ -35,25 +36,21 @@ class ColorSelectPage extends StatefulWidget {
   State<ColorSelectPage> createState() => _ColorSelectPageState();
 }
 
-class Item {
-  Item({
-    required this.expandedValue,
-    required this.headerValue,
-    this.isExpanded = false,
-  });
-
-  String expandedValue;
-  String headerValue;
-  bool isExpanded;
-}
-
 class _ColorSelectPageState extends State<ColorSelectPage> {
-  final ctr = Get.put(_ColorSelectController());
-  FlexSchemeVariant _dynamicSchemeVariant = Pref.schemeVariant;
+  final _dynamic = signal(prefs.dynamicColor);
+  final _color = signal(prefs.read(K.customColor));
+  int _request = 0;
+  bool? _pending;
+  FlexSchemeVariant _dynamicSchemeVariant = prefs.schemeVariant;
 
   Future<void> _onChanged([bool? val]) async {
-    val ??= !ctr.dynamicColor.value;
-    if (val && !await MyApp.initPlatformState()) {
+    final target = val ?? !(_pending ?? _dynamic.peek());
+    final request = ++_request;
+    _pending = target;
+    final available = !target || await appTheme.prepareSystemPalette();
+    if (!mounted || request != _request) return;
+    _pending = null;
+    if (!available) {
       SmartDialog.showToast(
         tr('pages.setting.pages.color_select.showtoast_2dabd824'),
       );
@@ -61,9 +58,16 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
         return;
       }
     }
-    ctr.dynamicColor.value = val;
-    await prefs.write(K.dynamicColor.to(val));
-    Get.updateMyAppTheme();
+    if (target == _dynamic.peek()) return;
+    _dynamic.value = target;
+    await prefs.write(K.dynamicColor.to(target));
+    appTheme.refresh();
+  }
+
+  void _selectColor(int value) {
+    if (!mounted || _color.peek() == value) return;
+    _color.value = value;
+    prefs.write(K.customColor.to(value)).whenComplete(appTheme.refresh);
   }
 
   late ThemeData theme;
@@ -91,40 +95,34 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
         children: [
           ListTile(
             onTap: () async {
-              final result = await showDialog<ThemeType>(
+              final result = await showAppDialog<ThemeType>(
                 context: context,
                 builder: (context) => SelectDialog<ThemeType>(
                   title: tr('pages.setting.pages.color_select.title_44fb814b'),
-                  value: ctr.themeType.value,
+                  value: activeTheme,
                   values: ThemeType.values.map((e) => (e, e.label)).toList(),
                 ),
               );
-              if (result != null) {
-                try {
-                  Get.find<MineController>().themeType.value = result;
-                } catch (_) {}
-                ctr.themeType.value = result;
-                prefs.write(K.themeMode.to(result.index));
-                Get.changeThemeMode(ThemeUtils.themeMode = result.toThemeMode);
-              }
+              if (result != null) selectTheme(result);
             },
             leading: const Icon(Icons.flashlight_on_outlined),
             title: Text(
               tr('pages.setting.pages.color_select.text_44fb814b'),
               style: titleStyle,
             ),
-            subtitle: Obx(
-              () => Text(
+            subtitle: ListenableBuilder(
+              listenable: appTheme,
+              builder: (_, _) => Text(
                 tr('pages.setting.pages.color_select.text_304f1135', [
-                  ctr.themeType.value.label,
+                  activeTheme.label,
                 ]),
                 style: subTitleStyle,
               ),
             ),
           ),
-          Obx(
-            () => PopupListTile<FlexSchemeVariant>(
-              enabled: !ctr.dynamicColor.value,
+          SignalBuilder(
+            builder: (_) => PopupListTile<FlexSchemeVariant>(
+              enabled: !_dynamic.value,
               leading: const Icon(Icons.palette_outlined),
               title: Text(tr('pages.setting.pages.color_select.text_33806efd')),
               value: () =>
@@ -137,20 +135,20 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               onSelected: (value, setState) {
                 _dynamicSchemeVariant = value;
                 prefs
-                    .write(K.schemeVariant.to(value.index))
-                    .whenComplete(Get.updateMyAppTheme);
+                    .write(K.schemeVariant.select(value))
+                    .whenComplete(appTheme.refresh);
               },
             ),
           ),
           if (!PlatformUtils.isIOS)
-            Obx(
-              () => ListTile(
+            SignalBuilder(
+              builder: (_) => ListTile(
                 title: Text(
                   tr('pages.setting.pages.color_select.text_f4fc70f4'),
                 ),
                 leading: ExcludeFocus(
                   child: Checkbox(
-                    value: ctr.dynamicColor.value,
+                    value: _dynamic.value,
                     onChanged: _onChanged,
                     materialTapTargetSize: .shrinkWrap,
                     visualDensity: const .new(horizontal: -4, vertical: -4),
@@ -161,7 +159,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
             ),
           Padding(
             padding: padding + const .all(12),
-            child: Obx(_buildColorPanel),
+            child: SignalBuilder(builder: (_) => _buildColorPanel()),
           ),
           Padding(padding: padding, child: const _Preview()),
         ],
@@ -170,9 +168,9 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
   }
 
   Widget _buildColorPanel() {
-    final currentColor = ctr.currentColor.value;
+    final seed = ThemeSeed(_color.value);
     return ListMorph(
-      open: !ctr.dynamicColor.value,
+      open: !_dynamic.value,
       origin: Alignment.topLeft,
       child: Wrap(
         spacing: 22,
@@ -181,14 +179,12 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
         children: [
           Builder(
             builder: (context) {
-              final isCurr = currentColor > colorThemeTypes.length;
-              final color = isCurr
-                  ? Color(currentColor)
-                  : colorThemeTypes[currentColor].color;
-              return GestureDetector(
+              final isCurr = seed.custom;
+              final color = seed.color;
+              return PressTarget(
                 behavior: .opaque,
                 onTap: () {
-                  showDialog(
+                  showAppDialog<void>(
                     context: context,
                     builder: (context) => AlertDialog(
                       clipBehavior: .hardEdge,
@@ -199,13 +195,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
                       content: SlideColorPicker(
                         color: color,
                         onChanged: (Color? color) {
-                          if (color != null) {
-                            final res = color.toARGB32();
-                            ctr.currentColor.value = res;
-                            prefs
-                                .write(K.customColor.to(res))
-                                .whenComplete(Get.updateMyAppTheme);
-                          }
+                          if (color != null) _selectColor(color.toARGB32());
                         },
                       ),
                     ),
@@ -235,17 +225,12 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               );
             },
           ),
-          ...colorThemeTypes.mapIndexed((i, e) {
+          ...SeedPreset.values.map((e) {
             final color = e.color;
-            final isCurr = currentColor == i;
-            return GestureDetector(
+            final isCurr = seed.stored == e.index;
+            return PressTarget(
               behavior: .opaque,
-              onTap: () {
-                ctr.currentColor.value = i;
-                prefs
-                    .write(K.customColor.to(i))
-                    .whenComplete(Get.updateMyAppTheme);
-              },
+              onTap: () => _selectColor(e.index),
               child: Column(
                 spacing: 3,
                 children: [
@@ -271,12 +256,6 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
       ),
     );
   }
-}
-
-class _ColorSelectController extends GetxController {
-  final RxBool dynamicColor = Pref.dynamicColor.obs;
-  final RxInt currentColor = Pref.customColor.obs;
-  final Rx<ThemeType> themeType = Pref.themeType.obs;
 }
 
 class _Preview extends StatelessWidget {
@@ -346,7 +325,7 @@ class _Preview extends StatelessWidget {
             ],
           ),
         ),
-        DefaultTabController(
+        AppTabs(
           initialIndex: 1,
           length: HomeTabType.values.length,
           child: SizedBox(

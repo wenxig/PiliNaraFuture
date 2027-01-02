@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 
@@ -39,9 +40,7 @@ class SpaceFavItemModel extends SubItemModel {
         attr: json['attr'] as int?,
         title: json['title'] as String?,
         cover: json['cover'] as String?,
-        upper: json['upper'] == null
-            ? null
-            : Owner.fromJson(json['upper'] as Map<String, dynamic>),
+        upper: json.object('upper', Owner.fromJson),
         coverType: json['cover_type'] as int?,
         intro: json['intro'] as String?,
         ctime: json['ctime'] as int?,

@@ -1,16 +1,17 @@
-import 'package:flutter/widgets.dart' show BuildContext;
-import 'package:pilinarafuture/pages/setting/import_preview.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:convert';
 
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/common/widgets/pair.dart';
-import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:webdav_client/webdav_client.dart' as webdav;
+
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/import_cancelled.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/features/settings/presentation/import_preview.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
+import 'package:pilinarafuture/utils/device_utils.dart';
 
 typedef _WebDavConfig = ({
   String uri,
@@ -28,14 +29,14 @@ class WebDav {
   factory WebDav() => _instance;
 
   _WebDavConfig _getConfig() {
-    String directory = Pref.webdavDirectory;
+    String directory = prefs.read(K.webdavDirectory);
     if (!directory.endsWith('/')) {
       directory += '/';
     }
     return (
-      uri: Pref.webdavUri,
-      username: Pref.webdavUsername,
-      password: Pref.webdavPassword,
+      uri: prefs.read(K.webdavUri),
+      username: prefs.read(K.webdavUsername),
+      password: prefs.stored(K.webdavPassword) ?? '',
       directory: '$directory${Constants.appName}',
     );
   }
@@ -82,7 +83,7 @@ class WebDav {
   Future<void> backup() async {
     // Keep the payload bound to the same settings snapshot as the connection.
     final config = _getConfig();
-    final data = GStorage.exportAllSettings();
+    final data = appStorage.exportAllSettings();
     final webdav.Client client;
     try {
       client = await _connect(config);
@@ -133,7 +134,7 @@ class WebDav {
           context,
           jsonDecode(utf8.decode(data)) as Map<String, dynamic>,
         );
-      } on SettingsImportCancelled {
+      } on ImportCancelled {
         return;
       }
       SmartDialog.showToast(tr('pages.webdav.webdav.showtoast_9161dcfa'));

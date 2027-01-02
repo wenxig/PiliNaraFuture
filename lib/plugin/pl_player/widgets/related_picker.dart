@@ -1,11 +1,12 @@
-import 'package:flutter/physics.dart' show SpringSimulation;
-
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
+import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
@@ -280,7 +281,7 @@ class RelatedStrip extends StatelessWidget {
           separatorBuilder: (_, _) => SizedBox(width: detailed ? 14 : 8),
           itemBuilder: (_, i) {
             final item = items[i];
-            return GestureDetector(
+            return PressTarget(
               behavior: HitTestBehavior.opaque,
               onTap: () => onSelect(item),
               child: !detailed

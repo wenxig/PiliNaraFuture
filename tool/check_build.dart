@@ -24,6 +24,17 @@ void main(List<String> args) {
   }
   const release = '2.4.0-next.4';
   for (final target in build.targets) {
+    final variant = Directory('tool/variants/$target/lib');
+    if (variant.existsSync()) {
+      for (final file in variant.listSync(recursive: true).whereType<File>()) {
+        if (!file.path.endsWith('.dart')) continue;
+        final base = File('lib${file.path.substring(variant.path.length)}');
+        check(
+          base.existsSync(),
+          'Missing default for platform override: ${file.path}',
+        );
+      }
+    }
     final numeric = {
       'ios',
       'macos',
@@ -52,10 +63,7 @@ void main(List<String> args) {
     'Missing or unused pins',
   );
   for (final target in build.targets) {
-    final names = forks
-        .branches(target)
-        .map((b) => pins[b]!['package'])
-        .toList();
+    final names = forks.branches(target).map((b) => pins[b]!.package).toList();
     check(
       names.join(',') ==
           [
@@ -69,12 +77,12 @@ void main(List<String> args) {
   }
   for (final entry in pins.entries) {
     final pin = entry.value;
-    for (final key in ['base', 'sha']) {
-      check(RegExp(r'^[a-f0-9]{40}$').hasMatch(pin[key]), '${entry.key} $key');
+    for (final (key, value) in [('base', pin.base), ('sha', pin.sha)]) {
+      check(RegExp(r'^[a-f0-9]{40}$').hasMatch(value), '${entry.key} $key');
     }
-    if (pin['package'] == 'flutter') {
+    if (pin.package == 'flutter') {
       check(
-        pin['base'] == build.flutterRevision,
+        pin.base == build.flutterRevision,
         'Flutter framework and engine mismatch',
       );
     }

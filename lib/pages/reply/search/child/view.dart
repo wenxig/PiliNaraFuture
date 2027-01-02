@@ -1,0 +1,74 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
+    show SearchItem;
+import 'package:pilinarafuture/pages/reply/search/child/controller.dart';
+import 'package:pilinarafuture/pages/reply/search/child/widgets/item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+
+class ReplySearchChildPage extends StatefulWidget {
+  const ReplySearchChildPage({
+    super.key,
+    required this.controller,
+  });
+
+  final ReplySearchChildController controller;
+
+  @override
+  State<ReplySearchChildPage> createState() => _ReplySearchChildPageState();
+}
+
+class _ReplySearchChildPageState extends State<ReplySearchChildPage>
+    with AutomaticKeepAliveClientMixin, GridMixin {
+  ReplySearchChildController get _controller => widget.controller;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return AppRefresh(
+      onRefresh: _controller.onRefresh,
+      child: CustomScrollView(
+        controller: _controller.scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.only(
+              top: 7,
+              bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
+            ),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(_controller.loadingState.value),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(LoadingState<List<SearchItem>?> loadingState) =>
+      resultsSliver(
+        loadingState,
+        onReload: _controller.onReload,
+        loading: () => gridSkeleton,
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              _controller.onLoadMore();
+            }
+            return ReplySearchItem(
+              item: response[index],
+              type: _controller.searchType,
+            );
+          },
+          itemCount: response.length,
+        ),
+      );
+
+  @override
+  bool get wantKeepAlive => true;
+}

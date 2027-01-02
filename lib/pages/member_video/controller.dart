@@ -1,25 +1,5 @@
 import 'dart:math' show max;
 
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show ReloadMixin;
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/member.dart';
-import 'package:pilinarafuture/http/search.dart';
-import 'package:pilinarafuture/models/common/member/archive_order_type_app.dart';
-import 'package:pilinarafuture/models/common/member/archive_sort_type_app.dart';
-import 'package:pilinarafuture/models/common/member/contribute_type.dart';
-import 'package:pilinarafuture/models/common/video/source_type.dart';
-import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
-import 'package:pilinarafuture/models_new/space/space_archive/episodic_button.dart';
-import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/pages/member/controller.dart';
-import 'package:pilinarafuture/pages/member_video/video_filter.dart';
-import 'package:pilinarafuture/utils/extension/dimension_ext.dart';
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get.dart';
 import 'package:flutter/rendering.dart'
     show
         AxisDirection,
@@ -30,11 +10,32 @@ import 'package:flutter/rendering.dart'
         SliverGridRegularTileLayout;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 
-class MemberVideoCtr
-    extends CommonListController<SpaceArchiveData, SpaceArchiveItem>
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show ReloadMixin;
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
+import 'package:pilinarafuture/http/member.dart';
+import 'package:pilinarafuture/models/common/member/archive_order_type_app.dart';
+import 'package:pilinarafuture/models/common/member/archive_sort_type_app.dart';
+import 'package:pilinarafuture/models/common/member/contribute_type.dart';
+import 'package:pilinarafuture/models/common/video/source_type.dart';
+import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
+import 'package:pilinarafuture/models_new/space/space_archive/episodic_button.dart';
+import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
+import 'package:pilinarafuture/pages/member_video/video_filter.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/page_fill.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/extension/dimension_ext.dart';
+import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
+
+class MemberVideoCtr extends ListPageModel<SpaceArchiveData, SpaceArchiveItem>
     with ReloadMixin {
   MemberVideoCtr({
-    required this.heroTag,
+    this.setInnerScroll,
     required this.type,
     required this.mid,
     required this.seasonId,
@@ -60,7 +61,7 @@ class MemberVideoCtr
        _archiveLoader = archiveLoader ?? MemberHttp.spaceArchive,
        gridDelegate = gridDelegate ?? Grid.videoCardHDelegate();
 
-  final String? heroTag;
+  final void Function(bool)? setInnerScroll;
   final ContributeType type;
   final bool isVideo;
   int? seasonId;
@@ -96,7 +97,7 @@ class MemberVideoCtr
   String? firstAid;
   String? lastAid;
   final String? fromViewAid;
-  final RxBool _isLocating = false.obs;
+  final Signal<bool> _isLocating = signal(false);
   bool get isLocating => _isLocating.value;
   void setIsLocating(bool value, {bool isOnlyInnerScroll = true}) {
     _isLocating.value = value;
@@ -105,13 +106,24 @@ class MemberVideoCtr
     }
   }
 
-  set onlyInnerScroll(bool value) {
-    final state = Get.find<MemberController>(tag: heroTag)
-        .scrollKey
-        .currentState;
-    if (state != null && state.mounted) {
-      state.onlyInnerScroll = value;
-    }
+  set onlyInnerScroll(bool value) => setInnerScroll?.call(value);
+
+  /// Targeting an aid invalidates the previous cursor, even when another
+  /// pagination request has not returned yet.
+  Future<void> locatePreviousVideo() {
+    if (disposed || fromViewAid == null) return Future.value();
+    _fill.reset();
+    pageRead.invalidate();
+    setIsLocating(true);
+    firstAid = null;
+    lastAid = fromViewAid;
+    next = null;
+    isLoadPrevious = false;
+    isEnd = false;
+    reload = true;
+    page = 0;
+    loadingState.value = LoadingState.loading();
+    return queryData();
   }
 
   bool isLoadPrevious = false;
@@ -119,15 +131,16 @@ class MemberVideoCtr
 
   // 客户端本地过滤：播放量区间 + 已观看状态，页面生命周期内有效
   final MemberVideoFilter filter = MemberVideoFilter();
-  final RxList<SpaceArchiveItem> filteredList = <SpaceArchiveItem>[].obs;
-  final RxBool isAutoLoading = false.obs;
-  // 自动补载因达到连续翻页上限而暂停：区别于「请求失败 / 无进展」的普通停止，
-  // 供列表给出可理解的提示；用户手动上拉后续页后清除
-  final RxBool autoLoadPaused = false.obs;
-  // 一次自动补载允许连续请求的页数上限，防止接口异常或超长列表时无限请求
+  final ListSignal<SpaceArchiveItem> filteredList = ListSignal(
+    <SpaceArchiveItem>[],
+  );
+  final _fill = PageFill(interval: const Duration(milliseconds: 600));
+  ReadonlySignal<bool> get isAutoLoading => _fill.running;
+  ReadonlySignal<bool> get autoLoadPaused => _fill.paused;
+
   static const int autoLoadMaxPages = 50;
-  // 过滤是否激活的响应式标记，供 FAB 等 Obx 依赖；与 filter.hasActiveFilter 保持同步
-  final RxBool filterActive = false.obs;
+  // 过滤是否激活的响应式标记，供 FAB 等 订阅组件 依赖；与 filter.hasActiveFilter 保持同步
+  final Signal<bool> filterActive = signal(false);
   bool get hasActiveFilter => filter.hasActiveFilter;
 
   List<SpaceArchiveItem> applyFilter() {
@@ -148,12 +161,12 @@ class MemberVideoCtr
   // 手动上拉是用户主动继续，清除「已达上限」暂停态，允许后续再次触发自动补载
   int _lastManualLoadTime = 0;
   void manualLoadMore() {
-    if (isAutoLoading.value || isLocating) return;
+    if (disposed || isAutoLoading.value || isLocating) return;
     if (isLoading || isEnd) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - _lastManualLoadTime < 1200) return;
     _lastManualLoadTime = now;
-    autoLoadPaused.value = false;
+    _fill.reset();
     onLoadMore();
   }
 
@@ -187,14 +200,7 @@ class MemberVideoCtr
     );
     final tile = layout as SliverGridRegularTileLayout;
     final crossAxisCount = max(1, tile.crossAxisCount);
-    final mainAxisSpacing = switch (grid) {
-      SliverGridDelegateWithExtentAndRatio(:final mainAxisSpacing) =>
-        mainAxisSpacing,
-      SliverGridDelegateWithMaxCrossAxisExtent(:final mainAxisSpacing) =>
-        mainAxisSpacing,
-      _ => 0.0,
-    };
-    final rowStride = tile.childMainAxisExtent + mainAxisSpacing;
+    final rowStride = tile.mainAxisStride;
     if (rowStride <= 0) return true;
     // 头部（计数 / 播放全部 / 筛选 / 排序）占去约一行的高度
     const headerExtent = 48.0;
@@ -205,87 +211,39 @@ class MemberVideoCtr
     return (visibleCount / crossAxisCount).ceil() >= rowsPerViewport;
   }
 
-  Future<void>? _autoLoadTask;
-
-  // 开启过滤后，只要过滤结果不足以铺满当前页面且未到底，就自动补载下一页，
-  // 直到铺满、到底、请求失败、无进展或达到连续翻页上限；避免请求风暴。
-  // 返回本次补载的 Future，重复触发时返回正在进行的那次。
   Future<void> _autoLoadMoreLoop({
     double? viewportHeight,
     double crossAxisExtent = 0,
     int? maxPages,
-  }) {
-    final running = _autoLoadTask;
-    if (running != null) return running;
-    final task = _runAutoLoadMore(
-      viewportHeight: viewportHeight,
-      crossAxisExtent: crossAxisExtent,
-      maxPages: maxPages,
-    );
-    _autoLoadTask = task;
-    return task.whenComplete(() {
-      if (identical(_autoLoadTask, task)) _autoLoadTask = null;
-    });
-  }
+  }) => _fill.start(
+    pending: pageRead.pending,
+    limit: maxPages ?? autoLoadMaxPages,
+    needsMore: () =>
+        !disposed &&
+        hasActiveFilter &&
+        !isEnd &&
+        !isLocating &&
+        (isLoading || loadingState.peek() is Success) &&
+        !filteredContentFillsViewport(
+          visibleCount: filteredList.length,
+          viewportHeight: viewportHeight,
+          crossAxisExtent: crossAxisExtent,
+        ),
+    advance: () async {
+      final before = loadingState.peek().dataOrNull?.length ?? 0;
+      await onLoadMore();
+      return (loadingState.peek().dataOrNull?.length ?? 0) > before;
+    },
+  );
 
-  Future<void> _runAutoLoadMore({
-    double? viewportHeight,
-    double crossAxisExtent = 0,
-    int? maxPages,
-  }) async {
-    if (isAutoLoading.value) return;
-    isAutoLoading.value = true;
-    autoLoadPaused.value = false;
-    var pagesLoaded = 0;
-    final pageLimit = maxPages ?? autoLoadMaxPages;
-    try {
-      while (hasActiveFilter &&
-          !isEnd &&
-          !isLocating &&
-          pagesLoaded < pageLimit &&
-          !filteredContentFillsViewport(
-            visibleCount: filteredList.length,
-            viewportHeight: viewportHeight,
-            crossAxisExtent: crossAxisExtent,
-          )) {
-        if (isLoading) {
-          await Future<void>.delayed(const Duration(milliseconds: 600));
-          continue;
-        }
-        final prevLength = loadingState.value.dataOrNull?.length ?? 0;
-        await onLoadMore();
-        final newLength = loadingState.value.dataOrNull?.length ?? 0;
-        if (newLength <= prevLength) {
-          // 请求失败或并发加载未推进，停止循环
-          break;
-        }
-        pagesLoaded++;
-        await Future<void>.delayed(const Duration(milliseconds: 600));
-      }
-    } finally {
-      isAutoLoading.value = false;
-      // 仍未铺满、未到底且未在定位，说明是撞到连续翻页上限而暂停
-      autoLoadPaused.value =
-          hasActiveFilter &&
-          !isEnd &&
-          !isLocating &&
-          pagesLoaded >= pageLimit &&
-          !filteredContentFillsViewport(
-            visibleCount: filteredList.length,
-            viewportHeight: viewportHeight,
-            crossAxisExtent: crossAxisExtent,
-          );
-    }
-  }
-
-  // 弹窗修改过滤设置后由 view 调用：重新过滤并按需触发自动补载。
-  // 返回本次补载的 Future，调用方不需要等待时可以忽略。
   Future<void> onFilterChanged({
     double? viewportHeight,
     double crossAxisExtent = 0,
     int? maxPages,
   }) {
+    if (disposed) return Future.value();
     applyFilter();
+    if (!hasActiveFilter || isEnd) _fill.reset();
     if (hasActiveFilter && !isEnd) {
       return _autoLoadMoreLoop(
         viewportHeight: viewportHeight,
@@ -314,7 +272,7 @@ class MemberVideoCtr
     _autoLoadScheduled = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _autoLoadScheduled = false;
-      if (isClosed) return;
+      if (disposed || autoLoadPaused.value) return;
       _autoLoadMoreLoop(
         viewportHeight: _pendingViewportHeight,
         crossAxisExtent: _pendingCrossAxisExtent,
@@ -335,12 +293,16 @@ class MemberVideoCtr
 
   @override
   Future<void> onRefresh() async {
+    if (disposed) return;
+    _fill.reset();
     if (isLocating) {
       if (hasPrev == true) {
+        pageRead.invalidate();
         isLoadPrevious = true;
         await queryData();
       }
     } else {
+      pageRead.invalidate();
       isLoadPrevious = false;
       firstAid = null;
       lastAid = null;
@@ -352,8 +314,8 @@ class MemberVideoCtr
   }
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     page = 0;
     queryData();
   }
@@ -379,45 +341,44 @@ class MemberVideoCtr
       }
     }
     count = type == .season ? data.item?.length : data.count;
-    if (page != 0) {
-      if (loadingState.value case Success(:final response)) {
-        data.item ??= <SpaceArchiveItem>[];
-        if (isLoadPrevious) {
-          data.item!.addAll(response!);
-        } else {
-          data.item!.insertAll(0, response!);
-        }
-      }
-    }
-    firstAid = data.item?.firstOrNull?.param;
-    lastAid = data.item?.lastOrNull?.param;
+    final incoming = data.item;
+    final previous = page == 0 ? null : loadingState.peek().dataOrNull;
+    final rows = previous == null
+        ? incoming?.toList()
+        : <SpaceArchiveItem>[
+            if (isLoadPrevious) ...?incoming,
+            ...previous,
+            if (!isLoadPrevious) ...?incoming,
+          ];
+    firstAid = rows?.firstOrNull?.param;
+    lastAid = rows?.lastOrNull?.param;
     isLoadPrevious = false;
-    loadingState.value = Success(data.item);
+    loadingState.value = Success(rows);
     applyFilter();
     return true;
   }
 
   @override
   Future<LoadingState<SpaceArchiveData>> customGetData() => _archiveLoader(
-        type: type,
-        mid: mid,
-        aid: isVideo
-            ? isLoadPrevious
-                  ? firstAid
-                  : lastAid
-            : null,
-        order: isVideo ? order : null,
-        sort: isVideo
-            ? isLoadPrevious
-                  ? .asc
-                  : null
-            : sort,
-        pn: type == .charging ? page : null,
-        next: next,
-        seasonId: seasonId,
-        seriesId: seriesId,
-        includeCursor: isLocating && page == 0,
-      );
+    type: type,
+    mid: mid,
+    aid: isVideo
+        ? isLoadPrevious
+              ? firstAid
+              : lastAid
+        : null,
+    order: isVideo ? order : null,
+    sort: isVideo
+        ? isLoadPrevious
+              ? .asc
+              : null
+        : sort,
+    pn: type == .charging ? page : null,
+    next: next,
+    seasonId: seasonId,
+    seriesId: seriesId,
+    includeCursor: isLocating && page == 0,
+  );
 
   void queryBySort() {
     if (isLoading) return;
@@ -438,10 +399,10 @@ class MemberVideoCtr
       String? oid = params['oid'];
       if (oid != null) {
         final bvid = IdUtils.av2bv(int.parse(oid));
-        final res = await SearchHttp.ab2cWithDimension(aid: oid, bvid: bvid);
+        final res = await resolveVideoPart(aid: oid, bvid: bvid);
         final cid = res?.cid;
         if (cid != null) {
-          PageUtils.toVideoPage(
+          openVideo(
             aid: int.parse(oid),
             bvid: bvid,
             cid: cid,
@@ -483,7 +444,7 @@ class MemberVideoCtr
           if (element.uri case final uri?) {
             isVertical = uri.isVerticalFromUri;
           }
-          PageUtils.toVideoPage(
+          openVideo(
             bvid: element.bvid,
             cid: element.cid!,
             cover: element.cover,
@@ -508,6 +469,12 @@ class MemberVideoCtr
         }
       }
     }
+  }
+
+  @override
+  void release() {
+    _fill.reset();
+    super.release();
   }
 
   @override

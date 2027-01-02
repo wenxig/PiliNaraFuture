@@ -11,7 +11,7 @@ class Stream {
     Map<String, dynamic> json,
     List<LiveQuality>? liveQn,
   ) => Stream(
-    protocolName: json['protocol_name'],
+    protocolName: json['protocol_name'] as String?,
     format: (json['format'] as List<dynamic>)
         .map((e) => Format.fromJson(e as Map<String, dynamic>, liveQn))
         .toList(),

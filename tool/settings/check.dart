@@ -16,6 +16,9 @@ void main() {
     ]) {
       Directory(path).createSync(recursive: true);
     }
+    File('${root.path}/settings/schema-spec.json').copySync(
+      'settings/schema-spec.json',
+    );
     File('assets/i18n/zh-CN.json').writeAsStringSync('{"test":"示例"}');
     final input = File('settings/schema/catalog.json');
     const field =
@@ -43,6 +46,20 @@ void main() {
     reject('[${field.replaceFirst('{', '{"enabledBy":"a",')}]');
     reject('[${field.replaceFirst('{', '{"enabledBy":"absent",')}]');
     reject('[{"action":"unknown","title":"test"}]');
+    final inherited = field.replaceFirst('"default":true', '"defaultFrom":"b"');
+    final source = field.replaceAll('"a"', '"b"');
+    reject('[$inherited]');
+    reject(
+      '[$inherited,${source.replaceFirst('"default":true', '"defaultFrom":"a"')}]',
+    );
+    reject(
+      '[$inherited,${source.replaceFirst('bool', 'int').replaceFirst('true', '1')}]',
+    );
+    reject('[${field.replaceFirst('{', '{"defaultFrom":"b",')},$source]');
+    reject('[${field.replaceFirst('true', '"unknown"')}]');
+    input.writeAsStringSync('[$inherited,$source]');
+    generator.main([]);
+    generator.main(['--check']);
     for (final depth in [1, 10, 100, 1000]) {
       final buffer = StringBuffer('[');
       for (var i = 0; i < depth; i++) {

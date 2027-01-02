@@ -1,12 +1,13 @@
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/settings/settings.dart';
 
 class CustomToast extends StatelessWidget {
   const CustomToast(this.msg, {super.key});
 
   final String msg;
 
-  static double toastOpacity = Pref.defaultToastOp;
+  static double toastOpacity = prefs.read(K.defaultToastOp);
 
   @override
   Widget build(BuildContext context) {

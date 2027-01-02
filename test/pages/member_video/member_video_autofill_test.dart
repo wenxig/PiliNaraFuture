@@ -1,11 +1,11 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pilinarafuture/design/caption_grid.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/member_video/controller.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 
 /// 每页固定 2 条，方便用很小的页数覆盖「连续翻页上限」。
 const _pageSize = 2;
@@ -29,8 +29,7 @@ SpaceArchiveData _page({
     hasNext: hasNext,
     hasPrev: page > 0,
     item: [
-      for (var i = 0; i < _pageSize; i++)
-        _item(id: '${page}_$i', play: play),
+      for (var i = 0; i < _pageSize; i++) _item(id: '${page}_$i', play: play),
     ],
   );
 }
@@ -59,7 +58,7 @@ class _FakeArchive {
     final index = requests++;
     if (failNext) {
       failNext = false;
-      return const Error('network down');
+      return const Failure('network down');
     }
     if (plays.isEmpty) {
       return Success(_page(page: index, play: 0, hasNext: false));
@@ -82,30 +81,24 @@ const _crossAxisExtent = 200.0;
 
 MemberVideoCtr _controller(_FakeArchive archive) {
   final controller = MemberVideoCtr(
-    heroTag: null,
     type: ContributeType.video,
     mid: 1,
     seasonId: null,
     seriesId: null,
     archiveLoader: archive.load,
     // 行高 = 列宽 / childAspectRatio + 110。200 宽下单列、行距 312。
-    gridDelegate: SliverGridDelegateWithExtentAndRatio(
+    gridDelegate: const CaptionGridDelegate(
       maxCrossAxisExtent: 480,
       mainAxisSpacing: 2,
-      mainAxisExtent: 110,
+      captionExtent: 110,
     ),
-  );
-  // 跳过 onInit 里的首屏请求，由测试显式 queryData。
-  Get.put(controller, tag: 'autofill-${identityHashCode(archive)}');
+  )..start();
+  addTearDown(controller.dispose);
   return controller;
 }
 
 void main() {
-  setUp(() => Get.testMode = true);
-
-  tearDown(Get.reset);
-
-  test('过滤后不足一屏时自动翻页，铺满后停止', () async {
+  testWidgets('过滤后不足一屏时自动翻页，铺满后停止', (tester) async {
     // 前两页全部低于阈值，其后每页命中：3 行铺满一屏后即停，
     // 且不会把剩余页全部请求完。
     final archive = _FakeArchive([0, 0, 2000000, 2000000, 2000000]);
@@ -117,21 +110,22 @@ void main() {
     await controller.queryData();
     expect(controller.filteredList, isEmpty);
 
-    await controller.onFilterChanged(
+    final done = controller.onFilterChanged(
       viewportHeight: _viewportHeight,
       crossAxisExtent: _crossAxisExtent,
     );
-    // 补载循环内部有 600ms 间隔，留足余量。
-    await Future<void>.delayed(const Duration(seconds: 4));
-
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
     expect(controller.isAutoLoading.value, isFalse);
+    await done;
     expect(controller.filteredList.length, greaterThanOrEqualTo(3));
     expect(controller.isEnd, isFalse, reason: '铺满即停，不应翻到作者列表尽头');
     expect(archive.requests, lessThan(archive.plays.length));
     expect(controller.autoLoadPaused.value, isFalse);
   });
 
-  test('作者视频全部加载完毕时停止，无可见项时列表为空', () async {
+  testWidgets('作者视频全部加载完毕时停止，无可见项时列表为空', (tester) async {
     final archive = _FakeArchive([0, 0, 0]);
     final controller = _controller(archive);
     controller.filter
@@ -139,11 +133,14 @@ void main() {
       ..minPlay = 1000000;
 
     await controller.queryData();
-    await controller.onFilterChanged(
+    final done = controller.onFilterChanged(
       viewportHeight: _viewportHeight,
       crossAxisExtent: _crossAxisExtent,
     );
-    await Future<void>.delayed(const Duration(seconds: 3));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(controller.isAutoLoading.value, isFalse);
+    await done;
 
     expect(controller.isEnd, isTrue);
     expect(controller.filteredList, isEmpty);
@@ -151,7 +148,7 @@ void main() {
     expect(archive.requests, archive.plays.length);
   });
 
-  test('连续翻页达到上限后暂停且不再请求', () async {
+  testWidgets('连续翻页达到上限后暂停且不再请求', (tester) async {
     final archive = _FakeArchive(List.filled(5, 0));
     final controller = _controller(archive);
     controller.filter
@@ -159,12 +156,15 @@ void main() {
       ..minPlay = 1000000;
 
     await controller.queryData();
-    await controller.onFilterChanged(
+    final done = controller.onFilterChanged(
       viewportHeight: _viewportHeight,
       crossAxisExtent: _crossAxisExtent,
       maxPages: 2,
     );
-    await Future<void>.delayed(const Duration(seconds: 3));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(controller.isAutoLoading.value, isFalse);
+    await done;
 
     expect(controller.autoLoadPaused.value, isTrue);
     expect(controller.isEnd, isFalse);
@@ -176,17 +176,17 @@ void main() {
       viewportHeight: _viewportHeight,
       crossAxisExtent: _crossAxisExtent,
     );
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await tester.pump();
     expect(archive.requests, requestsAtPause);
 
     // 用户手动上拉清除暂停态，之后可继续自动补载。
     controller.manualLoadMore();
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await tester.pump();
     expect(controller.autoLoadPaused.value, isFalse);
     expect(archive.requests, greaterThan(requestsAtPause));
   });
 
-  test('请求失败时停止且不反复请求', () async {
+  testWidgets('请求失败时停止且不反复请求', (tester) async {
     // 首屏低于阈值被滤空，下一页请求失败：应停在空列表且不反复请求。
     final archive = _FakeArchive([0, 2000000, 2000000]);
     final controller = _controller(archive);
@@ -196,36 +196,74 @@ void main() {
 
     await controller.queryData();
     archive.failNext = true;
-    await controller.onFilterChanged(
+    final done = controller.onFilterChanged(
       viewportHeight: _viewportHeight,
       crossAxisExtent: _crossAxisExtent,
     );
-    await Future<void>.delayed(const Duration(seconds: 2));
-
+    await tester.pump();
     expect(controller.isAutoLoading.value, isFalse);
+    await done;
     expect(controller.filteredList, isEmpty);
     expect(archive.requests, 2, reason: '首屏 1 次 + 失败 1 次，失败后不再重试');
   });
 
-  test('过滤未开启时不会自动连翻', () async {
+  testWidgets('过滤未开启时不会自动连翻', (tester) async {
     final archive = _FakeArchive([0, 0, 0, 0]);
     final controller = _controller(archive);
 
     await controller.queryData();
     final requestsAfterFirstPage = archive.requests;
-    await controller.onFilterChanged(
+    final done = controller.onFilterChanged(
       viewportHeight: _viewportHeight,
       crossAxisExtent: _crossAxisExtent,
     );
+    await tester.pump();
+    expect(controller.isAutoLoading.value, isFalse);
+    await done;
     controller.scheduleAutoLoadMore(
       viewportHeight: _viewportHeight,
       crossAxisExtent: _crossAxisExtent,
     );
-    await Future<void>.delayed(const Duration(milliseconds: 500));
+    await tester.pump();
 
     expect(archive.requests, requestsAfterFirstPage);
     expect(controller.filteredList.length, _pageSize);
     expect(controller.isAutoLoading.value, isFalse);
+  });
+
+  testWidgets('补载等待中刷新不会把新游标继续翻到下一页', (tester) async {
+    final archive = _FakeArchive([0, 0, 0, 0]);
+    final controller = _controller(archive);
+    controller.filter
+      ..enableMinPlay = true
+      ..minPlay = 1000000;
+    await controller.queryData();
+    final pending = controller.onFilterChanged(
+      viewportHeight: _viewportHeight,
+      crossAxisExtent: _crossAxisExtent,
+    );
+    await tester.pump();
+    expect(archive.requests, 2);
+    await controller.onRefresh();
+    await pending;
+    await tester.pump(const Duration(seconds: 1));
+    expect(archive.requests, 3);
+    expect(controller.autoLoadPaused.value, isFalse);
+  });
+
+  testWidgets('未完成的首屏只发一次，结束后马上补载，最后一页不再等待', (tester) async {
+    final archive = _FakeArchive([0, 0]);
+    final controller = _controller(archive);
+    controller.filter
+      ..enableMinPlay = true
+      ..minPlay = 1000000;
+    final pending = controller.onFilterChanged();
+    expect(controller.onFilterChanged(), same(pending));
+    await tester.pump();
+    expect(controller.isAutoLoading.value, isFalse);
+    await pending;
+    expect(archive.requests, 2);
+    expect(controller.isEnd, isTrue);
   });
 
   test('可见内容估算：不足一屏为 false，铺满一屏为 true', () {

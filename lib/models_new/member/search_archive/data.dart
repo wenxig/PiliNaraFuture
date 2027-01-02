@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/member/search_archive/list.dart';
 import 'package:pilinarafuture/models_new/member/search_archive/page.dart';
 
@@ -6,10 +7,6 @@ class SearchArchiveData {
   Page? page;
 
   SearchArchiveData.fromJson(Map<String, dynamic> json)
-    : list = json['list'] == null
-          ? null
-          : SearchArchiveList.fromJson(json['list'] as Map<String, dynamic>),
-      page = json['page'] == null
-          ? null
-          : Page.fromJson(json['page'] as Map<String, dynamic>);
+    : list = json.object('list', SearchArchiveList.fromJson),
+      page = json.object('page', Page.fromJson);
 }

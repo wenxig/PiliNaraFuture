@@ -1,16 +1,16 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
+import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
-import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 删除前的统一确认。
 ///
@@ -22,7 +22,7 @@ Future<bool> showDeleteConfirm({
   String? title,
   String? confirmText,
 }) {
-  final list = _uniqueEntries(entries);
+  final list = DownloadLibraryService.uniqueEntries(entries);
   if (list.isEmpty) {
     return Future.value(false);
   }
@@ -35,7 +35,7 @@ Future<bool> showDeleteConfirm({
     tr('pages.download.utils.cache_delete_confirm.messages_0e31f451'),
   ];
   final colorScheme = ColorScheme.of(context);
-  return showDialog<bool>(
+  return showAppDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(
@@ -62,14 +62,14 @@ Future<bool> showDeleteConfirm({
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.download.utils.cache_delete_confirm.text_2cd0f3be'),
             style: TextStyle(color: colorScheme.outline),
           ),
         ),
         TextButton(
-          onPressed: () => Get.back(result: true),
+          onPressed: () => finishRoute(context, true),
           child: Text(
             confirmText ??
                 tr('pages.download.utils.cache_delete_confirm.text_2f9daa82'),
@@ -81,86 +81,47 @@ Future<bool> showDeleteConfirm({
   ).then((value) => value ?? false);
 }
 
-/// 条目层删除：缓存文件、观看进度与续播记录一起清掉。
-Future<void> deleteLocalEntries({
-  required DownloadService downloadService,
-  required Iterable<BiliDownloadEntryInfo> entries,
-}) async {
-  final libraryService = Get.find<DownloadLibraryService>();
-  for (final entry in _uniqueEntries(entries)) {
-    await GStorage.watchProgress.delete(entry.cid.toString());
-    await libraryService.clearLastLocalPlayedIfCid(entry.cid);
-    await downloadService.deleteDownload(
-      entry: entry,
-      removeList: true,
-      refresh: false,
-      downloadNext: false,
-    );
+Future<bool> _withLoading(Future<void> Function() work) async {
+  SmartDialog.showLoading<void>();
+  try {
+    await work();
+    return true;
+  } finally {
+    SmartDialog.dismiss<void>();
   }
-  downloadService.flagNotifier.refresh();
 }
 
 /// 确认后删除给定条目。
 Future<bool> confirmDeleteEntries({
   required BuildContext context,
-  required DownloadService downloadService,
   required Iterable<BiliDownloadEntryInfo> entries,
   String? title,
 }) async {
-  final list = _uniqueEntries(entries);
+  final list = DownloadLibraryService.uniqueEntries(entries);
   if (list.isEmpty) {
     return false;
   }
+  final library = context.downloads.library;
   if (!await showDeleteConfirm(context: context, entries: list, title: title)) {
     return false;
   }
-  SmartDialog.showLoading();
-  await deleteLocalEntries(downloadService: downloadService, entries: list);
-  SmartDialog.dismiss();
-  return true;
-}
-
-/// 页/合集层删除：按目录整块删。
-///
-/// 不含确认，供已经确认过的调用点复用；需要确认时用 [confirmDeletePages]。
-Future<void> deletePages({
-  required DownloadService downloadService,
-  required Iterable<DownloadPageInfo> pages,
-}) async {
-  final pageList = pages.toList();
-  final entries = _uniqueEntries([
-    for (final page in pageList) ...page.entries,
-  ]);
-  if (entries.isEmpty) {
-    return;
-  }
-  final libraryService = Get.find<DownloadLibraryService>();
-  await GStorage.watchProgress.deleteAll(
-    entries.map((entry) => entry.cid.toString()),
-  );
-  for (final entry in entries) {
-    await libraryService.clearLastLocalPlayedIfCid(entry.cid);
-  }
-  for (final page in pageList) {
-    await downloadService.deletePage(pageDirPath: page.dirPath, refresh: false);
-  }
-  downloadService.flagNotifier.refresh();
+  return _withLoading(() => library.deleteEntries(list));
 }
 
 /// 确认后按目录整块删除页/合集，确认里报出涉及多少条缓存与总体积。
 Future<bool> confirmDeletePages({
   required BuildContext context,
-  required DownloadService downloadService,
   required Iterable<DownloadPageInfo> pages,
   String? title,
 }) async {
   final pageList = pages.toList();
-  final entries = _uniqueEntries([
+  final entries = DownloadLibraryService.uniqueEntries([
     for (final page in pageList) ...page.entries,
   ]);
   if (entries.isEmpty) {
     return false;
   }
+  final library = context.downloads.library;
   if (!await showDeleteConfirm(
     context: context,
     entries: entries,
@@ -168,27 +129,7 @@ Future<bool> confirmDeletePages({
   )) {
     return false;
   }
-  SmartDialog.showLoading();
-  await deletePages(downloadService: downloadService, pages: pageList);
-  SmartDialog.dismiss();
-  return true;
-}
-
-/// 把条目移出给定文件夹，只断开关联，不动缓存文件。
-///
-/// 移出的是条目本身：合集卡 / 视频页卡整张移出，而不是把它里面的成员摘掉
-/// ——成员跟着合集走，摘不掉。
-Future<void> removeItemsFromFolders({
-  required String folderId,
-  required Iterable<DownloadFolderItem> items,
-}) async {
-  final list = items.toList(growable: false);
-  if (list.isEmpty) {
-    return;
-  }
-  await Get.find<DownloadFolderService>().removeItemsFromFolders(list, [
-    folderId,
-  ]);
+  return _withLoading(() => library.deletePages(pageList));
 }
 
 /// 确认后把条目移出当前文件夹。
@@ -203,6 +144,7 @@ Future<bool> confirmRemoveFromFolders({
   if (list.isEmpty) {
     return false;
   }
+  final folderService = context.downloads.folders;
   final confirmed = await showConfirmDialog(
     context: context,
     title: Text(
@@ -217,10 +159,9 @@ Future<bool> confirmRemoveFromFolders({
   if (!confirmed) {
     return false;
   }
-  SmartDialog.showLoading();
-  await removeItemsFromFolders(folderId: folderId, items: list);
-  SmartDialog.dismiss();
-  return true;
+  return _withLoading(() async {
+    await folderService.removeItemsFromFolders(list, [folderId]);
+  });
 }
 
 /// 确认后删除文件夹，只删关联，不动缓存文件。
@@ -232,6 +173,7 @@ Future<bool> confirmDeleteFolders({
   if (list.isEmpty) {
     return false;
   }
+  final folderService = context.downloads.folders;
   final confirmed = await showConfirmDialog(
     context: context,
     title: Text(
@@ -246,19 +188,9 @@ Future<bool> confirmDeleteFolders({
   if (!confirmed) {
     return false;
   }
-  final folderService = Get.find<DownloadFolderService>();
+
   for (final folder in list) {
     await folderService.deleteFolder(folder.id);
   }
   return true;
-}
-
-List<BiliDownloadEntryInfo> _uniqueEntries(
-  Iterable<BiliDownloadEntryInfo> entries,
-) {
-  final map = <int, BiliDownloadEntryInfo>{};
-  for (final entry in entries) {
-    map[entry.cid] = entry;
-  }
-  return map.values.toList();
 }

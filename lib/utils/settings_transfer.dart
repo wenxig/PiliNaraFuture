@@ -103,7 +103,7 @@ abstract final class SettingsTransfer {
     if (values[SettingBoxKey.reply2SortType] case final int sort) {
       values[_replySortV2] = sort;
     }
-    if (values[SettingBoxKey.rcmdSources] case final List sources
+    if (values[SettingBoxKey.rcmdSources] case final List<Object?> sources
         when sources.isNotEmpty) {
       final mode = sources.contains('app') && sources.contains('web')
           ? 2

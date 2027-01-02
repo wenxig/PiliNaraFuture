@@ -1,12 +1,15 @@
-import 'package:pilinarafuture/services/ai_chat/codex.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-class AiSettingController extends GetxController {
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
+import 'package:pilinarafuture/services/ai_chat/codex.dart';
+import 'package:pilinarafuture/settings/ai_profiles.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
+
+class AiSettingController extends ViewModel {
   /// reasoning_effort 可选值，界面直接显示英文协议名，
   /// 'default' 显示为「默认」且不下发该字段
   static const reasoningEffortOptions = <String>[
@@ -31,28 +34,29 @@ class AiSettingController extends GetxController {
     return index < 0 ? 0 : index;
   }
 
-  final enableAiChat = true.obs;
-  final profiles = <Map<String, String>>[].obs;
-  final activeProfile = 0.obs;
+  final enableAiChat = signal(true);
+  final profiles = ListSignal(<Map<String, String>>[]);
+  final activeProfile = signal(0);
   int _modelRequest = 0;
-  final model = ''.obs;
-  final aiAutoScroll = true.obs;
-  final reasoningEffort = 'default'.obs;
-  final modelList = <String>[].obs;
-  final isLoadingModels = false.obs;
-  final templates = <AiPromptTemplate>[].obs;
+  final model = signal('');
+  final aiAutoScroll = signal(true);
+  final reasoningEffort = signal('default');
+  final modelList = ListSignal(<String>[]);
+  final isLoadingModels = signal(false);
+  final templates = ListSignal(<AiPromptTemplate>[]);
 
   late final TextEditingController apiUrlCtl;
   late final TextEditingController apiKeyCtl;
   late final TextEditingController modelCtl;
 
   @override
-  void onInit() {
-    super.onInit();
-    enableAiChat.value = Pref.enableAiChat;
-    profiles.assignAll(Pref.aiApiProfiles);
-    activeProfile.value = Pref.activeAiApiProfile;
-    aiAutoScroll.value = Pref.aiAutoScroll;
+  void initialize() {
+    super.initialize();
+    enableAiChat.value = prefs.read(K.enableAiChat);
+    final snapshot = prefs.aiProfiles;
+    profiles.value = [...snapshot.items];
+    activeProfile.value = snapshot.active;
+    aiAutoScroll.value = prefs.read(K.aiAutoScroll);
     apiUrlCtl = TextEditingController();
     apiKeyCtl = TextEditingController();
     modelCtl = TextEditingController();
@@ -61,11 +65,11 @@ class AiSettingController extends GetxController {
   }
 
   @override
-  void onClose() {
+  void release() {
     apiUrlCtl.dispose();
     apiKeyCtl.dispose();
     modelCtl.dispose();
-    super.onClose();
+    super.release();
   }
 
   void _resetModels() {
@@ -86,7 +90,8 @@ class AiSettingController extends GetxController {
         : effort;
   }
 
-  void _saveProfiles() => Pref.saveAiApiProfiles(profiles, activeProfile.value);
+  void _saveProfiles() =>
+      prefs.saveAiApiProfiles(profiles, activeProfile.value);
 
   void selectProfile(int index) {
     activeProfile.value = index;
@@ -127,7 +132,7 @@ class AiSettingController extends GetxController {
         SmartDialog.showToast(tr('codex.clearFailed'));
         return;
       }
-      if (isClosed || !isCodex) return;
+      if (disposed || !isCodex) return;
     }
     profiles.removeAt(activeProfile.value);
     selectProfile(0);
@@ -144,7 +149,7 @@ class AiSettingController extends GetxController {
     isLoadingModels.value = true;
     try {
       final models = await AiChatService.fetchModels();
-      if (isClosed || request != _modelRequest) return;
+      if (disposed || request != _modelRequest) return;
       modelList.value = models;
       if (models.isEmpty) {
         SmartDialog.showToast(
@@ -152,13 +157,13 @@ class AiSettingController extends GetxController {
         );
       }
     } catch (e) {
-      if (!isClosed && request == _modelRequest) {
+      if (!disposed && request == _modelRequest) {
         SmartDialog.showToast(
           tr('pages.setting.ai_setting.controller.showtoast_66998b87', [e]),
         );
       }
     } finally {
-      if (!isClosed && request == _modelRequest) {
+      if (!disposed && request == _modelRequest) {
         isLoadingModels.value = false;
       }
     }
@@ -182,7 +187,7 @@ class AiSettingController extends GetxController {
 
   void saveAiAutoScroll(bool value) {
     aiAutoScroll.value = value;
-    Pref.aiAutoScroll = value;
+    prefs.write(K.aiAutoScroll.to(value));
   }
 
   void saveReasoningEffort(String value) {
@@ -197,7 +202,7 @@ class AiSettingController extends GetxController {
 
   void updateTemplate(int index, String name, String prompt) {
     templates[index] = AiPromptTemplate(name: name, prompt: prompt);
-    templates.refresh();
+    templates.notifyMutation();
     _saveTemplates();
   }
 

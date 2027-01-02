@@ -210,6 +210,9 @@ catalogs:
     commitlint-plugin-cspell:
       specifier: ^0.9.5
       version: 0.9.5
+    conventional-changelog-angular:
+      specifier: ^9.4.0
+      version: 9.4.0
     cspell:
       specifier: ^10.7.0
       version: 10.7.0
@@ -260,6 +263,9 @@ importers:
       commitlint-plugin-cspell:
         specifier: 'catalog:'
         version: 0.9.5(@commitlint/lint@21.3.0)
+      conventional-changelog-angular:
+        specifier: 'catalog:'
+        version: 9.4.0
       cspell:
         specifier: 'catalog:'
         version: 10.7.0

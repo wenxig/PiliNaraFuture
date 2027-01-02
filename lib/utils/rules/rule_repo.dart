@@ -1,7 +1,6 @@
-import 'package:pilinarafuture/settings/settings.dart';
-
 import 'dart:convert';
 
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/rules/rule_model.dart';
 
 /// 规则仓库：Hive setting box 里的 `customRules`（与上一版管理页共用）。
@@ -16,7 +15,7 @@ abstract final class RuleRepo {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return <AnimeRule>[];
       return decoded
-          .whereType<Map>()
+          .whereType<Map<Object?, Object?>>()
           .map((e) => AnimeRule.fromMap(Map<String, dynamic>.from(e)))
           .where((r) => r.name.trim().isNotEmpty)
           .toList();

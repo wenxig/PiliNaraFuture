@@ -1,7 +1,8 @@
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 
-bool enableFeedback = Pref.feedBackEnable;
+import 'package:pilinarafuture/settings/settings.dart';
+
+bool enableFeedback = prefs.read(K.feedBackEnable);
 void feedBack() {
   if (enableFeedback) {
     HapticFeedback.lightImpact();

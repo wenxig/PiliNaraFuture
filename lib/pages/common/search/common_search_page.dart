@@ -1,19 +1,40 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/design/view_insets.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/presentation/input.dart';
+import 'package:pilinarafuture/features/search/presentation/results.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
-    extends State<S> {
-  CommonSearchController<R, T> get controller;
+    extends State<S>
+    with ModelOwner<S>, SearchInput<S> {
+  SearchResults<R, T> get controller;
+
+  @override
+  void submit(String text) {
+    if (text.isEmpty) return;
+    if (controller case final MultiSelectBase<T> selection) {
+      selection.handleSelect();
+    }
+    controller.search(text);
+  }
+
+  @override
+  void clearSearch() {
+    if (controller case final MultiSelectBase<T> selection) {
+      selection.handleSelect();
+    }
+    controller.clearQuery();
+  }
 
   List<Widget>? get extraActions => null;
 
@@ -21,19 +42,21 @@ abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
 
   @override
   Widget build(BuildContext context) {
-    if (controller case final MultiSelectBase multiCtr) {
-      return Obx(() {
-        final enableMultiSelect = multiCtr.enableMultiSelect.value;
-        return popScope(
-          canPop: !enableMultiSelect,
-          onPopInvokedWithResult: (didPop, result) {
-            if (enableMultiSelect) {
-              multiCtr.handleSelect();
-            }
-          },
-          child: _build(true),
-        );
-      });
+    if (controller case final MultiSelectBase<T> multiCtr) {
+      return SignalBuilder(
+        builder: (_) {
+          final enableMultiSelect = multiCtr.enableMultiSelect.value;
+          return popScope(
+            canPop: !enableMultiSelect,
+            onPopInvokedWithResult: (didPop, result) {
+              if (enableMultiSelect) {
+                multiCtr.handleSelect();
+              }
+            },
+            child: _build(true),
+          );
+        },
+      );
     }
     return _build(false);
   }
@@ -47,7 +70,9 @@ abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
           controller: controller.scrollController,
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(() => _buildBody(controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(controller.loadingState.value),
+              ),
             ),
           ],
         ),
@@ -56,47 +81,13 @@ abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
   }
 
   PreferredSizeWidget _buildBar(bool multiSelect) {
-    final AppBar bar = AppBar(
-      actions: [
-        IconButton(
-          tooltip: tr(
-            'pages.common.search.common_search_page.tooltip_44ce7ae9',
-          ),
-          onPressed: controller.onRefresh,
-          icon: const Icon(Icons.search_outlined, size: 22),
-        ),
-        ...?extraActions,
-        const SizedBox(width: 10),
-      ],
-      title: TextField(
-        autofocus: true,
-        focusNode: controller.focusNode,
-        controller: controller.editController,
-        textInputAction: TextInputAction.search,
-        textAlignVertical: TextAlignVertical.center,
-        decoration: InputDecoration(
-          hintText: tr(
-            'pages.common.search.common_search_page.hinttext_44ce7ae9',
-          ),
-          visualDensity: .standard,
-          border: InputBorder.none,
-          suffixIcon: IconButton(
-            tooltip: tr(
-              'pages.common.search.common_search_page.tooltip_1ef3de06',
-            ),
-            icon: const Icon(Icons.clear, size: 22),
-            onPressed: () => controller
-              ..loadingState.value = LoadingState.loading()
-              ..onClear()
-              ..focusNode.requestFocus(),
-          ),
-        ),
-        onSubmitted: (value) => controller.onRefresh(),
-      ),
+    final bar = searchAppBar(
+      actions: extraActions,
+      icon: Icons.search_outlined,
     );
     if (multiSelect) {
       return MultiSelectAppBarWidget(
-        ctr: controller as MultiSelectBase,
+        ctr: controller as RemovableSelection,
         actions: multiSelectActions,
         child: bar,
       );
@@ -104,19 +95,12 @@ abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
     return bar;
   }
 
-  Widget _buildBody(LoadingState<List<T>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => const HttpError(),
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? buildList(response)
-            : HttpError(onReload: controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: controller.onReload,
-      ),
-    };
-  }
+  Widget _buildBody(LoadingState<List<T>?> loadingState) => resultsSliver(
+    loadingState,
+    onReload: controller.onReload,
+    loading: () => const HttpError(),
+    content: buildList,
+  );
 
   Widget buildList(List<T> list);
 }

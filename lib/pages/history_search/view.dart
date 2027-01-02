@@ -1,12 +1,13 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/features/history/data/source.dart';
+import 'package:pilinarafuture/features/history/presentation/rows.dart';
 import 'package:pilinarafuture/models_new/history/data.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
 import 'package:pilinarafuture/pages/history/widgets/item.dart';
 import 'package:pilinarafuture/pages/history_search/controller.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
 
 class HistorySearchPage extends StatefulWidget {
   const HistorySearchPage({super.key});
@@ -20,9 +21,11 @@ class _HistorySearchPageState
         CommonSearchPageState<HistorySearchPage, HistoryData, HistoryItemModel>
     with GridMixin {
   @override
-  final HistorySearchController controller = Get.put(
-    HistorySearchController(),
-    tag: Utils.generateRandomString(8),
+  late final HistorySearchController controller = own(
+    HistorySearchController(
+      activeHistory,
+      () => confirmHistoryDeletion(context),
+    ),
   );
 
   @override
@@ -37,8 +40,7 @@ class _HistorySearchPageState
         return HistoryItem(
           item: item,
           ctr: controller,
-          onDelete: (kid, business) =>
-              controller.onDelHistory(index, kid, business),
+          onDelete: () => controller.deleteHistory([item], loading: false),
         );
       },
       itemCount: list.length,

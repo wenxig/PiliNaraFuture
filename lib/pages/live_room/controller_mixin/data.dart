@@ -1,50 +1,32 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
-mixin _LiveDataMixin on GetxController {
-  final isLoaded = false.obs;
-  final isInPipMode = false.obs;
-  final isUnstartedRoom = false.obs;
-
-  bool get isControllerClosed => isClosed && !isInPipMode.value;
+mixin _LiveDataMixin on ViewModel {
+  final isLoaded = signal(false);
+  final isUnstartedRoom = signal(false);
 
   String get heroTag;
   int? ruid;
   int get roomId;
-  late final int mid;
-  late final bool isMainLogin;
-  late final Account heartbeat;
+  int get mid => activeAccounts.main.mid;
+  bool get isMainLogin => activeAccounts.main.isLogin;
+  Account get heartbeat => activeAccounts.heartbeat;
+  int _mainRevision = 0;
   bool get isHeartbeatLogin => heartbeat.isLogin;
 
   DanmakuController<DanmakuExtra>? danmakuController;
   PlPlayerController get plPlayerController;
 
-  late final RxBool isPortrait = false.obs;
-  late final roomInfoH5 = Rxn<RoomInfoH5Data>();
-  late List<LiveQuality> acceptQnList = [];
-  late final Rxn<LiveQuality> currentQn = Rxn<LiveQuality>(
-    PlatformUtils.isMobile || PlatformUtils.isLinux
-        ? null
-        : .fromCode(Pref.liveQuality),
-  );
+  late final Signal<bool> isPortrait = signal(false);
+  late final roomInfoH5 = Signal<RoomInfoH5Data?>(null);
+  bool get ownsPlayback;
 
   bool? isPlaying;
   String? videoUrl;
   late bool isFullScreen = false;
 
   @override
-  void onInit() {
-    final mainAccount = Accounts.main;
-    heartbeat = Accounts.heartbeat;
-    isMainLogin = mainAccount.isLogin;
-    mid = mainAccount.mid;
-    super.onInit();
-  }
-
-  @override
-  void onClose() {
-    if (!isInPipMode.value) {
-      danmakuController = null;
-    }
-    super.onClose();
+  void release() {
+    danmakuController = null;
+    super.release();
   }
 }

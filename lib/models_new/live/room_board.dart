@@ -10,22 +10,24 @@ class RoomEntry {
   final int? rank;
   final int? parentAreaId;
 
-  RoomEntry.fromJson(Map json)
-    : roomId = json['room_id'] ?? 0,
-      uid = json['uinfo']?['uid'] ?? json['anchor_id'] ?? 0,
+  RoomEntry.fromJson(Map<String, dynamic> json)
+    : roomId = json['room_id'] as int? ?? 0,
+      uid = (json['uinfo']?['uid'] ?? json['anchor_id']) as int? ?? 0,
       name =
-          json['uinfo']?['base']?['name'] ??
-          json['name'] ??
-          json['anchor_name'] ??
+          (json['uinfo']?['base']?['name'] ??
+                  json['name'] ??
+                  json['anchor_name'])
+              as String? ??
           '',
       face =
-          json['uinfo']?['base']?['face'] ??
-          json['cover'] ??
-          json['anchor_face'],
-      area = json['area_name'],
-      parentAreaId = json['area_parent_id'] ?? json['parent_area_id'],
-      rank = json['rank'],
-      score = json['score'];
+          (json['uinfo']?['base']?['face'] ??
+                  json['cover'] ??
+                  json['anchor_face'])
+              as String?,
+      area = json['area_name'] as String?,
+      parentAreaId = (json['area_parent_id'] ?? json['parent_area_id']) as int?,
+      rank = json['rank'] as int?,
+      score = json['score'] as int?;
 }
 
 class RoomBoardData {
@@ -34,16 +36,21 @@ class RoomBoardData {
 
   const RoomBoardData(this.entries, this.previous);
 
-  factory RoomBoardData.fromJson(Map data, RoomBoard board, int roomId) {
+  factory RoomBoardData.fromJson(
+    Map<String, dynamic> data,
+    RoomBoard board,
+    int roomId,
+  ) {
     List<RoomEntry> parse(dynamic list) => [
       if (list is List)
-        for (final item in list.whereType<Map>()) RoomEntry.fromJson(item),
+        for (final item in list.whereType<Map<String, dynamic>>())
+          RoomEntry.fromJson(item),
     ];
     if (board == RoomBoard.views) {
       final rooms = <int, RoomEntry>{};
       void add(dynamic list) {
         if (list is! List) return;
-        for (final item in list.whereType<Map>()) {
+        for (final item in list.whereType<Map<String, dynamic>>()) {
           final id = item['room_id'];
           if (id is int &&
               id > 0 &&
@@ -59,7 +66,7 @@ class RoomBoardData {
       add(data['relation_view']);
       final compose = data['compose_info'];
       add(compose?['whole_session']?['members']);
-      if (compose?['split_sessions'] case final List sessions) {
+      if (compose?['split_sessions'] case final List<dynamic> sessions) {
         for (final session in sessions) {
           add(session['members']);
         }

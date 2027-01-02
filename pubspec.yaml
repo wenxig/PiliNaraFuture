@@ -35,6 +35,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+  animations: ^3.0.0
   anti_deepseek:
     path: packages/anti_deepseek
   app_links: ^7.2.2
@@ -83,8 +84,8 @@ dependencies:
   dio_http2_adapter: ^2.9.0
   dlna_dart: ^0.1.4
   dynamic_color: ^2.1.0
-  easy_debounce: ^2.0.3
   encrypt: ^5.0.3
+  pointycastle: ^3.9.1
   extended_nested_scroll_view:
     git:
       url: https://github.com/bggRGjQaUbCoE/extended_nested_scroll_view.git
@@ -93,6 +94,7 @@ dependencies:
   file: ^7.0.1
   web: ^1.1.2
   file_picker: 13.4.1
+  file_selector: ^1.1.0
   fixnum: ^1.1.1
   fl_chart: ^1.3.2
   flex_seed_scheme: ^5.0.1
@@ -111,10 +113,6 @@ dependencies:
   markdown: ^7.3.1
   flutter_markdown_plus: ^1.0.12
   flutter_markdown_plus_latex: ^1.0.5
-  flutter_sortable_wrap:
-    git:
-      url: https://github.com/bggRGjQaUbCoE/flutter_sortable_wrap.git
-      ref: master
   flutter_staggered_grid_view: ^0.7.0
   flutter_svg: ^2.5.1
   flutter_volume_controller: ^2.0.2
@@ -122,10 +120,6 @@ dependencies:
     git:
       url: https://github.com/bggRGjQaUbCoE/font_awesome_flutter.git
       ref: v10.9.0
-  get:
-    git:
-      url: https://github.com/Starfallan/getx.git
-      ref: dev
   hashlib: ^3.0.0
   hive_ce: ^2.24.0
   hooks: ^2.2.0
@@ -137,7 +131,6 @@ dependencies:
   image_picker: ^1.2.4
   intl: ^0.20.3
   jni: ^1.2.1
-  json_annotation: ^4.12.0
   live_photo_maker: ^0.0.6
   logger: ^2.8.0
   material_color_utilities: ^0.13.0
@@ -157,7 +150,6 @@ dependencies:
       url: https://github.com/bggRGjQaUbCoE/flutter_native_device_orientation.git
       ref: master
   nm: ^0.6.0
-  package_info_plus: ^10.2.2
   path: ^1.9.1
   path_parsing: ^1.1.0
   path_provider: ^2.1.6
@@ -176,7 +168,8 @@ dependencies:
   screen_brightness_platform_interface: ^2.1.2
   screen_retriever: ^0.4.2
   share_plus: ^13.3.1
-  stream_transform: ^2.1.2
+  signals_core: ^7.0.0
+  signals_flutter: ^7.1.0
   super_sliver_list:
     git:
       url: https://github.com/bggRGjQaUbCoE/super_sliver_list.git
@@ -251,8 +244,10 @@ dependency_overrides:
       ref: native
 
 dev_dependencies:
+  fake_async: ^1.3.3
   flutter_test:
     sdk: flutter
+  analyzer: ^14.7.0
   build_runner: ^2.17.1
   flutter_launcher_icons: ^0.14.4
   flutter_lints: ^6.0.0

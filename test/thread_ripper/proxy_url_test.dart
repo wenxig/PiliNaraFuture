@@ -6,8 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   const descriptor = MediaDescriptor(
-    originalUrl:
-        'https://upos-sz-mirror08c.bilivideo.com/upgcxcode/31/22/abc/video.m4s?e=ig8vxBB8&uipq=1&deadline=1760000000',
+    originalUrl: 'https://upos-sz-mirror08c.bilivideo.com/upgcxcode/31/22/abc/video.m4s?e=ig8vxBB8&uipq=1&deadline=1760000000',
     candidates: [],
     isAudio: false,
     totalSize: 123456,

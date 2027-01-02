@@ -1,13 +1,15 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/common/widgets/video_card/watch_progress.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/pages/history/widgets/item.dart'
     show onPushHistory;
-import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 观看记录快捷卡片（我的页横向列表）
 class MineHistoryItem extends StatelessWidget {
@@ -39,7 +41,7 @@ class MineHistoryItem extends StatelessWidget {
         : item.covers?.firstOrNull ?? '';
     final flight = VideoCardFlight(context, coverSrc);
 
-    return GestureDetector(
+    return PressTarget(
       onTap: flight.tap(() => onPushHistory(item).whenComplete(onPop)),
       behavior: HitTestBehavior.opaque,
       child: Column(
@@ -117,15 +119,15 @@ class MineHistoryItem extends StatelessWidget {
                       ),
                     // 右下角：视频进度（只显示角标文字，无进度条）
                     if (_isVideo && hasDuration)
-                      PBadge(
-                        text: item.progress == -1
-                            ? tr(
-                                'pages.mine.widgets.history_item.text_4715b1c2',
-                              )
-                            : '${DurationUtils.formatDuration(item.progress)}/${DurationUtils.formatDuration(item.duration)}',
-                        right: 6.0,
-                        bottom: 6.0,
-                        type: PBadgeType.gray,
+                      ...watchProgress(
+                        colors: theme.colorScheme,
+                        progress: item.progress,
+                        duration: item.duration,
+                        compact: true,
+                        showUnstarted: true,
+                        completed: tr(
+                          'pages.mine.widgets.history_item.text_4715b1c2',
+                        ),
                       ),
                   ],
                 ),

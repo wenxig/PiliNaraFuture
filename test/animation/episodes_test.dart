@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
+
+import 'package:pilinarafuture/features/video/presentation/episode_scrolls.dart';
 
 void main() {
   test('distance buckets are symmetric', () {

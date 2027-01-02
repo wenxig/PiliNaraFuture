@@ -1,12 +1,15 @@
-import 'package:pilinarafuture/http/network_proxy.dart';
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:pilinarafuture/services/ai_chat/codex.dart';
-import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
+
+import 'package:pilinarafuture/features/chat/domain/delta.dart';
+import 'package:pilinarafuture/http/network_proxy.dart';
+import 'package:pilinarafuture/services/ai_chat/codex.dart';
+import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/settings/ai_profiles.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 /// AI 接口请求异常，toString 输出带实际请求地址的用户可读文案
 class AiApiException implements Exception {
@@ -32,19 +35,10 @@ class AiPromptTemplate {
   Map<String, dynamic> toJson() => {'name': name, 'prompt': prompt};
 
   factory AiPromptTemplate.fromJson(Map<String, dynamic> json) =>
-      AiPromptTemplate(name: json['name'] ?? '', prompt: json['prompt'] ?? '');
-}
-
-/// 规范化流式增量：服务层负责协议字段提取与 `<think>` 解析，
-/// 控制器只负责把两个增量追加到当前助手消息
-class AiStreamDelta {
-  const AiStreamDelta({this.contentDelta = '', this.reasoningDelta = ''});
-
-  /// 回答正文增量
-  final String contentDelta;
-
-  /// 思考内容增量
-  final String reasoningDelta;
+      AiPromptTemplate(
+        name: json['name'] as String? ?? '',
+        prompt: json['prompt'] as String? ?? '',
+      );
 }
 
 /// 一次响应内思考内容的来源。以最先产生非空思考内容的来源为准，
@@ -146,8 +140,8 @@ class AiChatService {
   }
 
   /// 提取错误响应的可读信息：优先 OpenAI 风格 error.message，否则返回原文
-  static Future<String> _responseText(Response? response) async {
-    dynamic data = response?.data;
+  static Future<String> _responseText(Response<dynamic>? response) async {
+    Object? data = response?.data;
     if (data is ResponseBody) {
       try {
         data = await utf8.decodeStream(data.stream);
@@ -156,10 +150,11 @@ class AiChatService {
       }
     }
     if (data is String) {
+      final raw = data;
       try {
-        data = jsonDecode(data);
-      } catch (_) {
-        return data;
+        data = jsonDecode(raw);
+      } on FormatException {
+        return raw;
       }
     }
     if (data is Map) {
@@ -216,7 +211,7 @@ class AiChatService {
   static Future<List<String>> fetchModels({
     Map<String, String>? profile,
   }) async {
-    profile ??= Pref.aiApiProfiles[Pref.activeAiApiProfile];
+    profile ??= prefs.aiProfiles.selected;
     final baseUrl = _baseUrl(profile['url'] ?? '');
     final apiKey = profile['key'] ?? '';
     if (baseUrl.isEmpty) throw Exception('请先配置 API 地址');
@@ -228,7 +223,7 @@ class AiChatService {
       }
     }
     final url = '$baseUrl/models';
-    final Response res;
+    final Response<dynamic> res;
     try {
       res = await createApiClient().get(
         url,
@@ -266,11 +261,12 @@ class AiChatService {
     String? reasoningEffort,
     Map<String, String>? profile,
   }) async* {
-    profile ??= Pref.aiApiProfiles[Pref.activeAiApiProfile];
+    late final selected = prefs.aiProfiles.selected;
+    profile ??= selected;
     final baseUrl = _baseUrl(profile['url'] ?? '');
     final apiKey = profile['key'] ?? '';
     if (baseUrl.isEmpty) throw Exception('请先配置 API 地址');
-    final useModel = model ?? Pref.aiModel;
+    final useModel = model ?? selected['model'] ?? '';
     if (useModel.isEmpty) throw Exception('请先选择模型');
 
     if (Codex.matches(profile)) {
@@ -473,7 +469,7 @@ class AiChatService {
   ];
 
   static List<AiPromptTemplate> getTemplates() {
-    final raw = Pref.aiPromptTemplates;
+    final raw = prefs.read(K.aiPromptTemplates);
     if (raw.isEmpty) return defaultTemplates;
     try {
       final list = jsonDecode(raw) as List;
@@ -508,9 +504,10 @@ class AiChatService {
     }
   }
 
-  static void saveTemplates(List<AiPromptTemplate> templates) {
-    Pref.aiPromptTemplates = jsonEncode(
-      templates.map((e) => e.toJson()).toList(),
-    );
-  }
+  static Future<void> saveTemplates(List<AiPromptTemplate> templates) =>
+      prefs.write(
+        K.aiPromptTemplates.to(
+          jsonEncode(templates.map((e) => e.toJson()).toList()),
+        ),
+      );
 }

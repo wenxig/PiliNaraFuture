@@ -17,6 +17,8 @@
 
 import 'dart:ui' as ui;
 
+import 'package:pilinarafuture/models_new/video/video_play_info/view_point.dart';
+
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -468,5 +470,18 @@ class RenderViewPointDividerBar extends RenderBox {
       final x = segmentEnd + dividerWidth / 2;
       canvas.drawCircle(Offset(x, centerY), _dotRadius, paint);
     }
+  }
+}
+
+extension ViewPointDisplay on ViewPoint {
+  ViewPointSegment toSegment(double duration) {
+    final end = (to! / duration).clamp(0.0, 1.0);
+    return ViewPointSegment(
+      end: end,
+      title: content,
+      url: imgUrl,
+      from: from,
+      to: to,
+    );
   }
 }

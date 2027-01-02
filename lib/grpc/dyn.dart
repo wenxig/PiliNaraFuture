@@ -12,11 +12,10 @@ import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
         RepostType;
 import 'package:pilinarafuture/grpc/grpc_req.dart';
 import 'package:pilinarafuture/grpc/url.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:fixnum/fixnum.dart';
 
 abstract final class DynGrpc {
-
   static Future<int?> dynRed() async {
     final res = await GrpcReq.request(
       GrpcUrl.dynRed,

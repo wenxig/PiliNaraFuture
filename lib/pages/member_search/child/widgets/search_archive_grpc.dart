@@ -1,29 +1,30 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/image/image_save.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/stat/stat.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/interfaces/v1.pb.dart'
-    show Arc;
-import 'package:pilinarafuture/http/user.dart';
-import 'package:pilinarafuture/models/common/badge_type.dart';
-import 'package:pilinarafuture/models/common/stat_type.dart';
-import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:pilinarafuture/utils/em.dart';
-import 'package:pilinarafuture/utils/extension/dimension_ext.dart';
-import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/image/image_save.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/stat/stat.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/interfaces/v1.pb.dart'
+    show Arc;
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/badge_type.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
+import 'package:pilinarafuture/utils/duration_utils.dart';
+import 'package:pilinarafuture/utils/em.dart';
+import 'package:pilinarafuture/utils/extension/dimension_ext.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 class SearchArchiveGrpc extends StatelessWidget {
   const SearchArchiveGrpc({super.key, required this.item});
@@ -38,7 +39,7 @@ class SearchArchiveGrpc extends StatelessWidget {
     final regTitle = Em.regTitle(arc.title);
     final titleStr = regTitle.map((e) => e.text).join();
     void onLongPress() =>
-        imageSaveDialog(bvid: bvid, title: titleStr, cover: arc.pic);
+        imageSaveDialog(context, bvid: bvid, title: titleStr, cover: arc.pic);
     return Material(
       type: MaterialType.transparency,
       child: Stack(
@@ -49,14 +50,14 @@ class SearchArchiveGrpc extends StatelessWidget {
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
             onTap: flight.tap(() {
               if (item.isPugv) {
-                PageUtils.viewPgcFromUri(item.uri, isPgc: false);
+                openSeriesLink(item.uri, isPgc: false);
                 return;
               }
               if (arc.hasRedirectUrl()) {
-                PageUtils.viewPgcFromUri(arc.redirectUrl);
+                openSeriesLink(arc.redirectUrl);
                 return;
               }
-              PageUtils.toVideoPage(
+              openVideo(
                 bvid: bvid,
                 cid: arc.firstCid.toInt(),
                 cover: arc.pic,
@@ -129,7 +130,7 @@ class SearchArchiveGrpc extends StatelessWidget {
                 size: 17,
               ),
               itemBuilder: (context) => [
-                PopupMenuItem(
+                PopupMenuItem<void>(
                   height: 45,
                   onTap: () => Utils.copyText(bvid),
                   child: Row(
@@ -140,9 +141,9 @@ class SearchArchiveGrpc extends StatelessWidget {
                     ],
                   ),
                 ),
-                PopupMenuItem(
+                PopupMenuItem<void>(
                   height: 45,
-                  onTap: () => UserHttp.toViewLater(bvid: bvid),
+                  onTap: () => addToWatchLater(bvid: bvid),
                   child: Row(
                     spacing: 6,
                     children: [

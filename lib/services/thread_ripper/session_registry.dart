@@ -36,7 +36,7 @@ class SessionRegistry {
 
   /// 16 字节随机数的十六进制表示（32 字符），自实现避免新增依赖。
   String _newToken() => List.generate(
-        16,
-        (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-      ).join();
+    16,
+    (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
 }

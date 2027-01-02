@@ -1,11 +1,11 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/space/space_article/data.dart';
 import 'package:pilinarafuture/models_new/space/space_article/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
 class MemberArticleCtr
-    extends CommonListController<SpaceArticleData, SpaceArticleItem> {
+    extends ListPageModel<SpaceArticleData, SpaceArticleItem> {
   MemberArticleCtr({
     required this.mid,
   });
@@ -15,8 +15,8 @@ class MemberArticleCtr
   int count = -1;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

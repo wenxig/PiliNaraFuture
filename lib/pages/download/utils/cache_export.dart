@@ -1,9 +1,10 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 const _exportDialogTag = 'download-export';
 
@@ -25,7 +26,7 @@ Future<void> exportDownloadEntry(BiliDownloadEntryInfo entry) async {
       tr('pages.download.utils.cache_export.showtoast_fd6de5cc', [e]),
     );
   } finally {
-    SmartDialog.dismiss(tag: _exportDialogTag);
+    SmartDialog.dismiss<void>(tag: _exportDialogTag);
   }
 }
 
@@ -51,7 +52,7 @@ Future<void> exportDownloadEntries(
     } catch (_) {
       // 保持现有批量导出行为，单个失败时继续后续任务。
     } finally {
-      SmartDialog.dismiss(tag: _exportDialogTag);
+      SmartDialog.dismiss<void>(tag: _exportDialogTag);
     }
   }
   SmartDialog.showToast(
@@ -65,7 +66,7 @@ void _showExportDialog(
   int? total,
 }) {
   _ExportDialog.progressNotifier.value = 0;
-  SmartDialog.show(
+  SmartDialog.show<void>(
     tag: _exportDialogTag,
     clickMaskDismiss: false,
     builder: (_) =>

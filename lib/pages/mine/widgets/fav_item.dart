@@ -1,10 +1,12 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
-import 'package:pilinarafuture/utils/bili_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/features/favorites/presentation/privacy.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 class FavFolderItem extends StatelessWidget {
   const FavFolderItem({super.key, required this.item, required this.onPop});
@@ -16,9 +18,9 @@ class FavFolderItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final heroTag = Utils.makeHeroTag(item.id);
-    return GestureDetector(
+    return PressTarget(
       onTap: () => nav
-          .open(
+          .open<void>(
             RouteId.favDetail,
             arguments: item,
             parameters: {'mediaId': item.id.toString(), 'heroTag': heroTag},
@@ -57,7 +59,7 @@ class FavFolderItem extends StatelessWidget {
           Text(
             tr('pages.mine.widgets.fav_item.text_52c9ad8e', [
               item.mediaCount,
-              BiliUtils.isPublicFavText(item.attr),
+              folderPrivacy(item.attr),
             ]),
             style: theme.textTheme.labelSmall!.copyWith(
               color: theme.colorScheme.outline,

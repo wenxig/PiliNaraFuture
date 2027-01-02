@@ -1,18 +1,14 @@
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/search.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
 
 abstract final class UrlUtils {
   // 302重定向路由截取
   static Future<String?> parseRedirectUrl(String url) async {
     String? redirectUrl;
     try {
-      final response = await Request.dio.head(
+      final response = await biliHttp.api.head<void>(
         url,
         options: Options(
           followRedirects: false,
@@ -21,40 +17,10 @@ abstract final class UrlUtils {
         ),
       );
       redirectUrl = response.headers['location']?.firstOrNull;
-      if (kDebugMode) debugPrint('redirectUrl: $redirectUrl');
       if (redirectUrl != null && !redirectUrl.startsWith('http')) {
         redirectUrl = Uri.parse(url).resolve(redirectUrl).toString();
       }
     } catch (_) {}
     return redirectUrl;
-  }
-
-  // 匹配url路由跳转
-  static Future<void> matchUrlPush(
-    String pathSegment,
-    String redirectUrl,
-  ) async {
-    final matchRes = IdUtils.matchAvorBv(input: pathSegment);
-    if (matchRes.isNotEmpty) {
-      final aid = matchRes.av;
-      final bvid = matchRes.bv;
-      final res = await SearchHttp.ab2cWithDimension(aid: aid, bvid: bvid);
-      final cid = res?.cid;
-      if (cid != null) {
-        PageUtils.toVideoPage(
-          aid: aid,
-          bvid: bvid,
-          cid: cid,
-          dimension: res!.dimension,
-          // title: res.title,
-        );
-      }
-    } else {
-      if (redirectUrl.isNotEmpty) {
-        PageUtils.handleWebview(redirectUrl);
-      } else {
-        SmartDialog.showToast('matchUrlPush: $pathSegment');
-      }
-    }
   }
 }

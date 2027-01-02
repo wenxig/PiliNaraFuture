@@ -1,19 +1,17 @@
-import 'package:pilinarafuture/pages/video/controller.dart';
-
 import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/video/presentation/related.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
-import 'package:pilinarafuture/pages/video/related/controller.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
 
 const _kBaseMainAxisExtent = 110.0;
 const _kCardVerticalPadding = 10.0;
@@ -118,26 +116,9 @@ int calcRelatedVideoColumns({
   );
 }
 
-class RelatedVideoPanel extends StatefulWidget {
-  const RelatedVideoPanel({super.key, required this.heroTag});
-  final String heroTag;
-  @override
-  State<RelatedVideoPanel> createState() => _RelatedVideoPanelState();
-}
-
-class _RelatedVideoPanelState extends State<RelatedVideoPanel> {
-  late final RelatedController _relatedController;
-
-  @override
-  void initState() {
-    super.initState();
-    _relatedController = Get.putOrFind(
-      () => RelatedController(
-        bvid: Get.find<VideoDetailController>(tag: widget.heroTag).bvid,
-      ),
-      tag: widget.heroTag,
-    );
-  }
+class RelatedVideoPanel extends StatelessWidget {
+  const RelatedVideoPanel({super.key, required this.related});
+  final RelatedVideos related;
 
   @override
   Widget build(BuildContext context) {
@@ -165,11 +146,9 @@ class _RelatedVideoPanelState extends State<RelatedVideoPanel> {
         );
         return SliverPadding(
           padding: const EdgeInsets.only(top: 7, bottom: 100),
-          sliver: Obx(
-            () => _buildBody(
-              _relatedController.loadingState.value,
-              gridDelegate,
-            ),
+          sliver: LoadView.sliver(
+            source: related.loadingState,
+            builder: (_, state) => _buildBody(state, gridDelegate),
           ),
         );
       },
@@ -193,20 +172,20 @@ class _RelatedVideoPanelState extends State<RelatedVideoPanel> {
             ? SliverGrid.builder(
                 gridDelegate: gridDelegate,
                 itemBuilder: (context, index) {
+                  final item = response[index];
                   return VideoCardH(
-                    videoItem: response[index],
+                    videoItem: item,
                     adaptive: true,
-                    onRemove: () => _relatedController.loadingState
-                      ..value.data!.removeAt(index)
-                      ..refresh(),
+                    onRemove: () =>
+                        related.removeRows((row) => identical(row, item)),
                   );
                 },
                 itemCount: response.length,
               )
             : const SliverToBoxAdapter(),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
-        onReload: _relatedController.onReload,
+        onReload: related.onReload,
       ),
     };
   }

@@ -7,7 +7,7 @@ class DanmakuPost {
 
   factory DanmakuPost.fromJson(Map<String, dynamic> json) {
     return DanmakuPost(
-      dmid: json["dmid"],
+      dmid: json["dmid"] as int?,
     );
   }
 }

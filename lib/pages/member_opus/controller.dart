@@ -1,39 +1,31 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show OpusSpaceFlowResp, OpusFlowItem, SectionOpusCollection;
 import 'package:pilinarafuture/grpc/space.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space/tab2.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/pages/member/controller.dart';
-import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:get/get.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class MemberOpusController
-    extends CommonListController<OpusSpaceFlowResp, OpusFlowItem> {
-  MemberOpusController({required this.heroTag, required this.mid});
+    extends ListPageModel<OpusSpaceFlowResp, OpusFlowItem> {
+  MemberOpusController({required this.mid});
 
-  final String? heroTag;
   final int mid;
 
   String? next;
-  Rx<SpaceTabFilter> type = SpaceTabFilter(
-    text: tr('pages.member_opus.controller.text_dc0e57cb'),
-    meta: "all",
-    tabName: "图文",
-  ).obs;
-  List<SpaceTabFilter>? filter;
+  Signal<SpaceTabFilter> type = signal(
+    SpaceTabFilter(
+      text: tr('pages.member_opus.controller.text_dc0e57cb'),
+      meta: "all",
+      tabName: "图文",
+    ),
+  );
   SectionOpusCollection? collection;
 
   @override
-  void onInit() {
-    super.onInit();
-    filter = Get.find<MemberController>(tag: heroTag).tab2
-        ?.firstWhereOrNull((e) => e.param == 'contribute')
-        ?.items
-        ?.firstWhereOrNull((e) => e.param == 'opus')
-        ?.filter;
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -73,16 +65,4 @@ class MemberOpusController
         next: next,
         filterType: type.value.meta,
       );
-
-  void onCollapseCollection() {
-    try {
-      final outerController = Get.find<MemberController>(tag: heroTag)
-          .scrollKey
-          .currentState!
-          .outerController;
-      outerController.jumpTo(outerController.offset);
-    } catch (_) {
-      if (kDebugMode) rethrow;
-    }
-  }
 }

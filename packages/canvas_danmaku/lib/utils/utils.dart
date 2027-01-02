@@ -18,7 +18,7 @@ abstract final class DmUtils {
 
   static ui.Paragraph generateParagraph({
     double? imageHeight,
-    required DanmakuContentItem content,
+    required DanmakuContentItem<Object?> content,
     required double fontSize,
     required int fontWeight,
     String? fontFamily,
@@ -60,7 +60,7 @@ abstract final class DmUtils {
   static ui.Image recordDanmakuImage({
     double? imageHeight,
     required ui.Paragraph contentParagraph,
-    required DanmakuContentItem content,
+    required DanmakuContentItem<Object?> content,
     required double fontSize,
     required int fontWeight,
     String? fontFamily,
@@ -151,7 +151,7 @@ abstract final class DmUtils {
   }
 
   static ui.Image recordSpecialDanmakuImg({
-    required SpecialDanmakuContentItem content,
+    required SpecialDanmakuContentItem<Object?> content,
     required int fontWeight,
     String? fontFamily,
     required double strokeWidth,
@@ -299,7 +299,7 @@ abstract final class DmUtils {
 
   static void _appendLeadingIcon(
     ui.ParagraphBuilder builder,
-    DanmakuContentItem content,
+    DanmakuContentItem<Object?> content,
     double size, {
     Paint? stroke,
   }) {
@@ -323,7 +323,7 @@ abstract final class DmUtils {
   static void _appendNormalDanmakuText({
     required double imageHeight,
     required ui.ParagraphBuilder builder,
-    required DanmakuContentItem content,
+    required DanmakuContentItem<Object?> content,
     required ui.TextStyle textStyle,
     required ui.TextStyle countTextStyle,
   }) {

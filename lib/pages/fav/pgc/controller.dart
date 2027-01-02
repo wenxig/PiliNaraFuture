@@ -1,124 +1,169 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
-import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
-class FavPgcController
-    extends MultiSelectController<FavPgcData, FavPgcItemModel> {
-  final int type;
-  final int followStatus;
+typedef ChangeFollow = Future<LoadingState<String>> Function({
+  required List<int> seasons,
+  required WatchStatus? destination,
+});
 
-  FavPgcController(this.type, this.followStatus);
+Future<LoadingState<String>> _send({
+  required List<int> seasons,
+  required WatchStatus? destination,
+}) => destination == null
+    ? VideoHttp.pgcDel(seasonId: seasons.single)
+    : VideoHttp.pgcUpdate(
+        seasonId: seasons.join(','),
+        status: destination.code,
+      );
+
+/// Changes belong to a single page and one media category. Only an
+/// acknowledged transition is broadcast to its mounted tabs.
+final class WatchList {
+  WatchList(this.target, {required this.pages, ChangeFollow send = _send})
+    : _sendChange = send;
+  final FollowTarget target;
+  final Iterable<FavPgcController> Function() pages;
+  final ChangeFollow _sendChange;
+  final _account = activeAccounts.main;
+  final _pending = <int>{};
+  bool get current => identical(activeAccounts.main, _account);
+
+  Future<LoadingState<String>?> move(
+    FavPgcController origin,
+    Iterable<FavPgcItemModel> input,
+    WatchStatus? destination,
+  ) async {
+    if (!current || origin.disposed || destination == origin.status) {
+      return null;
+    }
+    final rows = {
+      for (final item in input) ?item.seasonId: item,
+    };
+    if (rows.isEmpty || rows.keys.any(_pending.contains)) return null;
+    if (destination == null && rows.length != 1) return null;
+    _pending.addAll(rows.keys);
+    try {
+      final result = await _sendChange(
+        seasons: List.unmodifiable(rows.keys),
+        destination: destination,
+      );
+      if (!current || origin.disposed) return null;
+      if (result.isSuccess) {
+        for (final page in pages()) {
+          if (!page.disposed) page._accept(rows, destination);
+        }
+      }
+      return result;
+    } finally {
+      _pending.removeAll(rows.keys);
+    }
+  }
+}
+
+class FavPgcController extends ListPageModel<FavPgcData, FavPgcItemModel>
+    with MultiSelectMixin<FavPgcItemModel> {
+  FavPgcController(this.shelf, this.status);
+  final WatchList shelf;
+  final WatchStatus status;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
   @override
-  final RxBool allSelected = false.obs;
+  List<FavPgcItemModel> get list => loadingState.value.dataOrNull ?? const [];
+
+  /// Retain the latest edits while an older read is pending. A subsequent
+  /// refresh is authoritative. Later pages cannot reintroduce a moved row.
+  final _arrivals = <int, FavPgcItemModel>{};
+  final _departures = <int>{};
 
   @override
-  void handleSelect({bool checked = false, bool disableSelect = true}) {
-    allSelected.value = checked;
-    super.handleSelect(checked: checked, disableSelect: disableSelect);
-  }
-
-  @override
-  List<FavPgcItemModel>? getDataList(FavPgcData response) {
-    return response.list;
-  }
-
-  @override
-  Future<LoadingState<FavPgcData>> customGetData() => FavHttp.favPgc(
-    type: type,
-    followStatus: followStatus,
-    pn: page,
-  );
-
-  void onDisable() {
-    if (checkedCount != 0) {
-      handleSelect();
+  Future<LoadingState<FavPgcData>> customGetData() async {
+    if (!shelf.current) return const Failure(null, kind: FailureKind.cancelled);
+    if (page == 1) {
+      _arrivals.clear();
+      _departures.clear();
     }
-    enableMultiSelect.value = false;
+    final result = await FavHttp.favPgc(
+      type: shelf.target.code,
+      followStatus: status.code,
+      pn: page,
+    );
+    return shelf.current
+        ? result
+        : const Failure(null, kind: FailureKind.cancelled);
   }
 
-  // 取消追番
-  Future<void> pgcDel(int index, seasonId) async {
-    final result = await VideoHttp.pgcDel(seasonId: seasonId);
+  @override
+  List<FavPgcItemModel> getDataList(FavPgcData response) {
+    final seen = <int>{..._departures};
+    if (page > 1) seen.addAll(list.map((item) => item.seasonId).nonNulls);
+    final incoming = response.list ?? const <FavPgcItemModel>[];
+    if (incoming.isEmpty) isEnd = true;
+    final rows = <FavPgcItemModel>[
+      if (page == 1) ..._arrivals.values,
+    ];
+    seen.addAll(_arrivals.keys);
+    for (final item in incoming) {
+      if (item.seasonId == null || seen.add(item.seasonId!)) rows.add(item);
+    }
+    return rows;
+  }
+
+  @override
+  Future<void> onRefresh() async {
+    await super.onRefresh();
+    if (!disposed) reconcileSelection();
+  }
+
+  void _accept(Map<int, FavPgcItemModel> items, WatchStatus? destination) {
+    final current = loadingState.peek();
+    final arrived = destination == status;
+    if (arrived) {
+      _departures.removeAll(items.keys);
+      final earlier = Map.of(_arrivals)
+        ..removeWhere((id, _) => items.containsKey(id));
+      _arrivals
+        ..clear()
+        ..addAll(items)
+        ..addAll(earlier);
+    } else {
+      _departures.addAll(items.keys);
+      _arrivals.removeWhere((key, _) => items.containsKey(key));
+    }
+    if (!current.isSuccess) return;
+    final before = current.data ?? const <FavPgcItemModel>[];
+    final retained = before
+        .where((row) => !items.containsKey(row.seasonId))
+        .toList();
+    if (!arrived && retained.length == before.length) return;
+    loadingState.value = Success([if (arrived) ...items.values, ...retained]);
+    reconcileSelection();
+    if (!arrived && retained.isEmpty && !isEnd && !isLoading) onReload();
+  }
+
+  Future<void> change(
+    Iterable<FavPgcItemModel> items,
+    WatchStatus? destination,
+  ) async {
+    final result = await shelf.move(this, items, destination);
     if (result case Success(:final response)) {
-      loadingState
-        ..value.data!.removeAt(index)
-        ..refresh();
       SmartDialog.showToast(response);
     } else {
-      result.toast();
-    }
-  }
-
-  @override
-  void onRemove() {
-    assert(false, 'call onUpdateList');
-  }
-
-  Future<void> onUpdateList(int followStatus) async {
-    final removeList = allChecked.toSet();
-    final res = await VideoHttp.pgcUpdate(
-      seasonId: removeList.map((item) => item.seasonId).join(','),
-      status: followStatus,
-    );
-    if (res case Success(:final response)) {
-      try {
-        final ctr = Get.find<FavPgcController>(tag: '$type$followStatus');
-        if (ctr.loadingState.value case Success(:final response)) {
-          response?.insertAll(
-            0,
-            removeList.map((item) => item..checked = false),
-          );
-          ctr
-            ..loadingState.refresh()
-            ..allSelected.value = false;
-        }
-      } catch (e) {
-        if (kDebugMode) debugPrint('fav pgc onUpdate: $e');
-      }
-      afterDelete(removeList);
-      SmartDialog.showToast(response);
-    } else {
-      res.toast();
-    }
-  }
-
-  Future<void> onUpdate(int index, int followStatus, int? seasonId) async {
-    final res = await VideoHttp.pgcUpdate(
-      seasonId: seasonId.toString(),
-      status: followStatus,
-    );
-    if (res case Success(:final response)) {
-      List<FavPgcItemModel> list = loadingState.value.data!;
-      final item = list.removeAt(index);
-      loadingState.refresh();
-      try {
-        final ctr = Get.find<FavPgcController>(tag: '$type$followStatus');
-        if (ctr.loadingState.value case Success(:final response)) {
-          response?.insert(0, item);
-          ctr
-            ..loadingState.refresh()
-            ..allSelected.value = false;
-        }
-      } catch (e) {
-        if (kDebugMode) debugPrint('fav pgc pgcUpdate: $e');
-      }
-      SmartDialog.showToast(response);
-    } else {
-      res.toast();
+      result?.toast();
     }
   }
 }

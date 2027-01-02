@@ -1,23 +1,39 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/upower_rank/rank_info.dart';
 import 'package:pilinarafuture/pages/member_upower_rank/controller.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/members.dart';
+import 'package:pilinarafuture/routes/_session/upower-rank/input.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class UpowerRankPage extends StatefulWidget {
-  const UpowerRankPage({super.key, this.privilegeType});
+  final TabChildren<int?, ScrollController>? links;
+  final MemberRanking input;
+
+  const UpowerRankPage({
+    required this.input,
+    super.key,
+    this.links,
+    this.privilegeType,
+  });
 
   final int? privilegeType;
 
@@ -29,33 +45,29 @@ class UpowerRankPage extends StatefulWidget {
     required String name,
     required Object? count,
   }) {
-    return nav.open(
-      RouteId.upowerRank,
-      arguments: {'mid': mid, 'name': name, 'count': count},
-    );
+    return nav.push(upowerRankTarget((mid: mid, name: name, count: count)));
   }
 }
 
 class _UpowerRankPageState extends State<UpowerRankPage>
-    with AutomaticKeepAliveClientMixin {
-  String? _name;
-  Object? _count;
-  late final String _upMid;
+    with AutomaticKeepAliveClientMixin, ModelOwner {
+  final _tabs = TabChildren<int?, ScrollController>();
+  String get _name => widget.input.name;
+  Object? get _count => widget.input.count;
+  String get _upMid => widget.input.mid.toString();
   late final UpowerRankController _controller;
 
   @override
   void initState() {
     super.initState();
-    final params = Get.arguments;
-    _upMid = params['mid']!.toString();
-    if (widget.privilegeType == null) {
-      _name = params['name'];
-      _count = params['count'];
-    }
-    _controller = Get.put(
+    _controller = own(
       UpowerRankController(privilegeType: widget.privilegeType, upMid: _upMid),
-      tag: '$_upMid${widget.privilegeType}',
     );
+    if (widget.links case final links?) {
+      onDispose(
+        links.attach(widget.privilegeType, _controller.scrollController),
+      );
+    }
   }
 
   @override
@@ -63,7 +75,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
     super.build(context);
     final theme = Theme.of(context);
     final padding = MediaQuery.viewPaddingOf(context);
-    final child = refreshIndicator(
+    final child = AppRefresh(
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(
         controller: _controller.scrollController,
@@ -71,8 +83,9 @@ class _UpowerRankPageState extends State<UpowerRankPage>
         slivers: [
           SliverPadding(
             padding: EdgeInsets.only(bottom: padding.bottom + 100),
-            sliver: Obx(
-              () => _buildBody(theme, _controller.loadingState.value),
+            sliver: LoadView.sliver(
+              source: _controller.loadingState,
+              builder: (_, state) => _buildBody(theme, state),
             ),
           ),
         ],
@@ -89,7 +102,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
           ),
           actions: [
             TextButton(
-              onPressed: () => nav.open(
+              onPressed: () => nav.open<void>(
                 RouteId.webview,
                 parameters: {
                   'url':
@@ -104,62 +117,61 @@ class _UpowerRankPageState extends State<UpowerRankPage>
         ),
         body: Padding(
           padding: EdgeInsets.only(left: padding.left, right: padding.right),
-          child: Obx(() {
-            final tabs = _controller.tabs.value;
-            return tabs != null
-                ? DefaultTabController(
-                    length: tabs.length,
-                    child: Builder(
-                      builder: (context) {
-                        return Column(
-                          children: [
-                            TabBar(
-                              isScrollable: true,
-                              tabAlignment: TabAlignment.start,
-                              tabs: tabs
-                                  .map(
-                                    (e) => Tab(
-                                      text: '${e.name!}(${e.memberTotal ?? 0})',
-                                    ),
-                                  )
-                                  .toList(),
-                              onTap: (index) {
-                                if (!DefaultTabController.of(context)
-                                    .indexIsChanging) {
-                                  try {
-                                    if (index == 0) {
-                                      _controller.animateToTop();
-                                    } else {
-                                      Get.find<UpowerRankController>(
-                                        tag:
-                                            '$_upMid${tabs[index].privilegeType}',
-                                      ).animateToTop();
-                                    }
-                                  } catch (_) {}
-                                }
-                              },
-                            ),
-                            Expanded(
-                              child: tabBarView(
-                                children: [
-                                  KeepAliveWrapper(child: child),
-                                  ...tabs
-                                      .skip(1)
-                                      .map(
-                                        (e) => UpowerRankPage(
-                                          privilegeType: e.privilegeType,
-                                        ),
+          child: SignalBuilder(
+            builder: (_) {
+              final tabs = _controller.tabs.value;
+              return tabs != null
+                  ? AppTabs(
+                      length: tabs.length,
+                      child: Builder(
+                        builder: (context) {
+                          return Column(
+                            children: [
+                              TabBar(
+                                isScrollable: true,
+                                tabAlignment: TabAlignment.start,
+                                tabs: tabs
+                                    .map(
+                                      (e) => Tab(
+                                        text:
+                                            '${e.name!}(${e.memberTotal ?? 0})',
                                       ),
-                                ],
+                                    )
+                                    .toList(),
+                                onTap: (index) {
+                                  if (!DefaultTabController.of(context)
+                                      .indexIsChanging) {
+                                    (index == 0
+                                            ? _controller.scrollController
+                                            : _tabs[tabs[index].privilegeType])
+                                        ?.animToTop();
+                                  }
+                                },
                               ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  )
-                : child;
-          }),
+                              Expanded(
+                                child: tabBarView(
+                                  children: [
+                                    KeepAliveWrapper(child: child),
+                                    ...tabs
+                                        .skip(1)
+                                        .map(
+                                          (e) => UpowerRankPage(
+                                            input: widget.input,
+                                            privilegeType: e.privilegeType,
+                                            links: _tabs,
+                                          ),
+                                        ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    )
+                  : child;
+            },
+          ),
         ).constraintWidth(),
       );
     } else {
@@ -185,7 +197,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
                   final item = response[index];
                   return Material(
                     type: MaterialType.transparency,
-                    child: ListTile(
+                    child: AppListTile(
                       onTap: () => nav.space(item.mid),
                       leading: SizedBox(
                         width: width,
@@ -244,7 +256,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
                 },
               )
             : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _controller.onReload,
       ),

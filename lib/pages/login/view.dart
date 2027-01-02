@@ -1,33 +1,43 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/entry_fade.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pretty_qr_code/pretty_qr_code.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/dial_prefix.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/png.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/view_insets.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/qr_login.dart';
+import 'package:pilinarafuture/features/accounts/presentation/switcher.dart';
+import 'package:pilinarafuture/features/accounts/presentation/verification.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
+import 'package:pilinarafuture/pages/login/phone_verification.dart';
 import 'package:pilinarafuture/pages/login/web_login_view.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:pretty_qr_code/pretty_qr_code.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -36,11 +46,41 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
-  final LoginPageController _loginPageCtr = Get.put(LoginPageController());
+class _LoginPageState extends State<LoginPage>
+    with SingleTickerProviderStateMixin, ModelOwner {
+  late final _loginPageCtr = own(
+    LoginPageController(
+      vsync: this,
+      onLoggedIn: _close,
+      chooseRoles: () => showAccountSwitcher(context),
+      captcha: (challenge) =>
+          presentChallenge(context, challenge, notifySuccess: true),
+      checkPhone: (check, number, challenges) => showAppDialog<LoginAccount>(
+        context: context,
+        builder: (_) => PhoneVerification(
+          check: check,
+          number: number,
+          challenges: challenges,
+        ),
+      ),
+    ),
+  );
+
+  Widget _loginButton(VoidCallback action) => SignalBuilder(
+    builder: (_) => OutlinedButton.icon(
+      onPressed: _loginPageCtr.busy ? null : action,
+      icon: const Icon(Icons.login),
+      label: Text(tr('pages.login.view.text_1e2df9c3')),
+    ),
+  );
+
+  void _close() {
+    if (mounted) dismissRoute(context);
+  }
+
   // 二维码生成时间
   bool showPassword = false;
-  GlobalKey globalKey = GlobalKey();
+  final _qrBoundary = GlobalKey();
   late bool isPortrait;
   late ThemeData theme;
   late EdgeInsets padding;
@@ -48,12 +88,35 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _loginPageCtr.didChangeDependencies(context);
     theme = Theme.of(context);
     isPortrait = (MediaQuery.orientationOf(context) == Orientation.portrait);
     padding =
         MediaQuery.viewPaddingOf(context).copyWith(top: 0) +
         const EdgeInsets.only(bottom: 25);
+  }
+
+  Future<void> _saveCode(LoginCode code) async {
+    final boundary = _qrBoundary.currentContext?.findRenderObject();
+    if (boundary is! RenderRepaintBoundary || !boundary.attached) return;
+    SmartDialog.showLoading<void>(msg: tr('pages.login.view.msg_0674f458'));
+    try {
+      final image = await boundary.toImage(pixelRatio: 3);
+      final data = await encodePng(image, dispose: true);
+      if (!mounted || _loginPageCtr.qr.code.value.dataOrNull != code) {
+        return;
+      }
+      if (data == null) throw StateError('QR export failed');
+      await ImageUtils.saveByteImg(
+        bytes: data,
+        fileName:
+            "${Constants.appName}_loginQRCode_${DateTime.now().millisecondsSinceEpoch}",
+        showLoading: false,
+      );
+    } catch (_) {
+      SmartDialog.showToast(tr('people.saveFailed'));
+    } finally {
+      SmartDialog.dismiss<void>(status: SmartStatus.loading);
+    }
   }
 
   Widget loginByQRCode() {
@@ -62,10 +125,10 @@ class _LoginPageState extends State<LoginPage> {
         const SizedBox(height: 20),
         Text(tr('pages.login.view.text_732042f6')),
         const SizedBox(height: 20),
-        Obx(
-          () => Text(
+        SignalBuilder(
+          builder: (_) => Text(
             tr('pages.login.view.text_29237ff3', [
-              _loginPageCtr.qrCodeLeftTime,
+              _loginPageCtr.qr.remaining.value,
             ]),
             style: TextStyle(
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -74,77 +137,88 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
         const SizedBox(height: 5),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextButton.icon(
-              onPressed: _loginPageCtr.refreshQRCode,
-              icon: const Icon(Icons.refresh),
-              label: Text(tr('pages.login.view.text_20cc23f0')),
-            ),
-            TextButton.icon(
-              onPressed: () async {
-                SmartDialog.showLoading(
-                  msg: tr('pages.login.view.msg_0674f458'),
-                );
-                final boundary =
-                    globalKey.currentContext!.findRenderObject()
-                        as RenderRepaintBoundary;
-                final image = await boundary.toImage(pixelRatio: 3);
-                final byteData = await image.toByteData(format: .png);
-                final pngBytes = byteData!.buffer.asUint8List();
-                image.dispose();
-                SmartDialog.dismiss();
-                final picName =
-                    "${Constants.appName}_loginQRCode_${_loginPageCtr.codeInfo.value.data.authCode.hashCode.toUnsigned(32).toRadixString(16)}";
-                ImageUtils.saveByteImg(bytes: pngBytes, fileName: picName);
-              },
-              icon: const Icon(Icons.save),
-              label: Text(tr('pages.login.view.text_c2e9aff5')),
-            ),
-            if (kDebugMode || PlatformUtils.isMobile)
-              TextButton.icon(
-                onPressed: () => PageUtils.launchURL(
-                  'bilibili://browser?url=${Uri.encodeComponent(_loginPageCtr.codeInfo.value.data.url)}',
-                  mode: LaunchMode.externalNonBrowserApplication,
+        SignalBuilder(
+          builder: (_) {
+            final qr = _loginPageCtr.qr;
+            final current = qr.code.value.dataOrNull;
+            final usable =
+                current != null &&
+                qr.remaining.value > 0 &&
+                qr.state.value != ScanState.accepted;
+            return Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                TextButton.icon(
+                  onPressed: qr.refresh,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(tr('pages.login.view.text_20cc23f0')),
                 ),
-                icon: const Icon(Icons.open_in_browser_outlined),
-                label: Text(tr('pages.login.view.text_f7155052')),
-              ),
-          ],
+                TextButton.icon(
+                  onPressed: usable ? () => _saveCode(current) : null,
+                  icon: const Icon(Icons.save),
+                  label: Text(tr('pages.login.view.text_c2e9aff5')),
+                ),
+                if (kDebugMode || PlatformUtils.isMobile)
+                  TextButton.icon(
+                    onPressed: usable
+                        ? () => LinkOpener.open(
+                            'bilibili://browser?url=${Uri.encodeComponent(current.url)}',
+                            mode: LaunchMode.externalNonBrowserApplication,
+                          )
+                        : null,
+                    icon: const Icon(Icons.open_in_browser_outlined),
+                    label: Text(tr('pages.login.view.text_f7155052')),
+                  ),
+              ],
+            );
+          },
         ),
-        Obx(
-          () => LoginQrDisplay(
-            state: _loginPageCtr.codeInfo.value,
-            boundaryKey: globalKey,
-            onReload: _loginPageCtr.refreshQRCode,
+        SignalBuilder(
+          builder: (_) => LoginQrDisplay(
+            state: _loginPageCtr.qr.code.value,
+            boundaryKey: _qrBoundary,
+            onReload: _loginPageCtr.qr.refresh,
           ),
         ),
         const SizedBox(height: 10),
-        Obx(
-          () => Text(
-            _loginPageCtr.statusQRCode.value,
+        SignalBuilder(
+          builder: (_) => Text(
+            switch (_loginPageCtr.qr.state.value) {
+              ScanState.waiting => _loginPageCtr.qr.message.value,
+              ScanState.expired => tr('login.qrExpired'),
+              ScanState.accepted => tr('login.scanned'),
+              ScanState.failed => tr(
+                'pages.login.controller.requesterrortoast_e4343921',
+              ),
+            },
             style: TextStyle(color: theme.colorScheme.secondaryFixedDim),
           ),
         ),
-        Obx(() {
-          final url = _loginPageCtr.codeInfo.value.dataOrNull?.url ?? '';
-          return GestureDetector(
-            onTap: () => Utils.copyText(
-              url,
-              toastText: tr('login.clipboard'),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-              child: Text(
-                url,
-                style: theme.textTheme.labelSmall!.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+        SignalBuilder(
+          builder: (_) {
+            final url = _loginPageCtr.qr.code.value.dataOrNull?.url ?? '';
+            return PressTarget(
+              onTap: url.isEmpty
+                  ? null
+                  : () => Utils.copyText(
+                      url,
+                      toastText: tr('login.clipboard'),
+                    ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 20,
+                ),
+                child: Text(
+                  url,
+                  style: theme.textTheme.labelSmall!.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                  ),
                 ),
               ),
-            ),
-          );
-        }),
+            );
+          },
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
@@ -193,11 +267,7 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
         ),
-        OutlinedButton.icon(
-          onPressed: _loginPageCtr.loginByCookie,
-          icon: const Icon(Icons.login),
-          label: Text(tr('pages.login.view.text_1e2df9c3')),
-        ),
+        _loginButton(_loginPageCtr.loginByCookie),
         if (PlatformUtils.isAndroid) ...[
           const SizedBox(height: 8),
           TextButton.icon(
@@ -211,7 +281,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _openWebLogin() async {
-    final loggedIn = await showModalBottomSheet<bool>(
+    final account = await showAppSheet<LoginAccount>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -225,12 +295,11 @@ class _LoginPageState extends State<LoginPage> {
               trailing: IconButton(
                 tooltip: tr('pages.login.view.tooltip_3fd47edc'),
                 icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(false),
+                onPressed: () => dismissRoute(context),
               ),
             ),
             Expanded(
               child: WebLoginView(
-                controller: _loginPageCtr,
                 padding: MediaQuery.viewPaddingOf(context).copyWith(top: 0),
               ),
             ),
@@ -238,8 +307,8 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
     );
-    if (loggedIn == true && mounted) {
-      Get.back();
+    if (account != null && mounted) {
+      await _loginPageCtr.complete(account);
     }
   }
 
@@ -310,7 +379,7 @@ class _LoginPageState extends State<LoginPage> {
               onPressed: () {
                 //https://passport.bilibili.com/h5-app/passport/login/findPassword
                 //https://passport.bilibili.com/passport/findPassword
-                showDialog(
+                showAppDialog<void>(
                   context: context,
                   builder: (context) => SimpleDialog(
                     clipBehavior: Clip.hardEdge,
@@ -327,8 +396,8 @@ class _LoginPageState extends State<LoginPage> {
                         subtitle: Text(tr('pages.login.view.text_30ade2c0')),
                         dense: false,
                         onTap: () {
-                          Get.back();
-                          nav.open(
+                          dismissRoute(context);
+                          nav.open<void>(
                             RouteId.webview,
                             parameters: {
                               'url': 'https://passport.bilibili.com/h5-app/passport/login/findPassword',
@@ -344,8 +413,8 @@ class _LoginPageState extends State<LoginPage> {
                         subtitle: Text(tr('pages.login.view.text_99bccaee')),
                         dense: false,
                         onTap: () {
-                          Get.back();
-                          nav.open(
+                          dismissRoute(context);
+                          nav.open<void>(
                             RouteId.webview,
                             parameters: {
                               'url': 'https://passport.bilibili.com/pc/passport/findPassword',
@@ -365,11 +434,7 @@ class _LoginPageState extends State<LoginPage> {
             const SizedBox(width: 20),
           ],
         ),
-        OutlinedButton.icon(
-          onPressed: _loginPageCtr.loginByPassword,
-          icon: const Icon(Icons.login),
-          label: Text(tr('pages.login.view.text_1e2df9c3')),
-        ),
+        _loginButton(_loginPageCtr.loginByPassword),
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -402,19 +467,16 @@ class _LoginPageState extends State<LoginPage> {
             child: Row(
               children: [
                 const SizedBox(width: 12),
-                Builder(
+                SignalBuilder(
                   builder: (context) {
                     return StaticPopupMenuButton(
                       padding: EdgeInsets.zero,
                       tooltip: tr('pages.login.view.tooltip_f008c235', [
-                        _loginPageCtr.selectedCountryCodeId.cname,
-                        _loginPageCtr.selectedCountryCodeId.countryId,
+                        _loginPageCtr.country.value.cname,
+                        _loginPageCtr.country.value.countryId,
                       ]),
-                      onSelected: (item) {
-                        _loginPageCtr.selectedCountryCodeId = item;
-                        (context as Element).markNeedsBuild();
-                      },
-                      initialValue: _loginPageCtr.selectedCountryCodeId,
+                      onSelected: _loginPageCtr.selectCountry,
+                      initialValue: _loginPageCtr.country.value,
                       itemBuilder: (_) => Login.dialPrefix.map((item) {
                         return PopupMenuItem(
                           value: item,
@@ -435,7 +497,7 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           const SizedBox(width: 12),
                           Text(
-                            "+${_loginPageCtr.selectedCountryCodeId.countryId}",
+                            "+${_loginPageCtr.country.value.countryId}",
                           ),
                         ],
                       ),
@@ -495,16 +557,18 @@ class _LoginPageState extends State<LoginPage> {
                     ],
                   ),
                 ),
-                Obx(
-                  () => TextButton.icon(
-                    onPressed: _loginPageCtr.smsSendCooldown > 0
+                SignalBuilder(
+                  builder: (_) => TextButton.icon(
+                    onPressed:
+                        _loginPageCtr.busy ||
+                            _loginPageCtr.smsSendCooldown.value > 0
                         ? null
                         : _loginPageCtr.sendSmsCode,
                     icon: const Icon(Icons.send),
                     label: Text(
-                      _loginPageCtr.smsSendCooldown > 0
+                      _loginPageCtr.smsSendCooldown.value > 0
                           ? tr('pages.login.view.text_2d5dc52c', [
-                              _loginPageCtr.smsSendCooldown,
+                              _loginPageCtr.smsSendCooldown.value,
                             ])
                           : tr('pages.login.view.text_3b91d186'),
                     ),
@@ -515,11 +579,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
         const SizedBox(height: 20),
-        OutlinedButton.icon(
-          onPressed: _loginPageCtr.loginBySmsCode,
-          icon: const Icon(Icons.login),
-          label: Text(tr('pages.login.view.text_1e2df9c3')),
-        ),
+        _loginButton(_loginPageCtr.loginBySmsCode),
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -542,7 +602,7 @@ class _LoginPageState extends State<LoginPage> {
         leading: IconButton(
           tooltip: tr('pages.login.view.tooltip_3fd47edc'),
           icon: const Icon(Icons.close_outlined),
-          onPressed: Get.back,
+          onPressed: _close,
         ),
         title: Row(
           children: [
@@ -694,7 +754,7 @@ class LoginQrDisplay extends StatelessWidget {
                 ),
               ),
             ),
-            Error(:final errMsg) => SingleChildScrollView(
+            Failure(:final errMsg) => SingleChildScrollView(
               child: HttpError(
                 isSliver: false,
                 errMsg: errMsg,

@@ -1,76 +1,70 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/domain/contact.dart';
+import 'package:pilinarafuture/features/people/presentation/follow_item.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
 import 'package:pilinarafuture/pages/follow/controller.dart';
-import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
 import 'package:pilinarafuture/pages/follow_type/follow_same/view.dart';
-import 'package:pilinarafuture/pages/share/view.dart' show UserModel;
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class FollowChildPage extends StatefulWidget {
   const FollowChildPage({
     super.key,
-    this.tag,
-    this.controller,
+    this.parent,
+    this.children,
     required this.mid,
     this.tagid,
     this.onSelect,
   });
 
-  final String? tag;
-  final FollowController? controller;
+  final TabChildren<int?, FollowChildController>? children;
+  final FollowController? parent;
   final int mid;
   final int? tagid;
-  final ValueChanged<UserModel>? onSelect;
+  final ValueChanged<Contact>? onSelect;
 
   @override
   State<FollowChildPage> createState() => _FollowChildPageState();
 }
 
 class _FollowChildPageState extends State<FollowChildPage>
-    with AutomaticKeepAliveClientMixin {
-  late String _tag;
-  late FollowChildController _followController;
-
-  String get _newTag =>
-      '${widget.tag ?? Utils.generateRandomString(8)}${widget.tagid}';
+    with AutomaticKeepAliveClientMixin, ModelOwner {
+  late final FollowChildController _followController;
 
   @override
   void initState() {
     super.initState();
-    _initController();
-  }
-
-  void _initController() {
-    _tag = _newTag;
-    _followController = Get.put(
-      FollowChildController(widget.controller, widget.mid, widget.tagid),
-      tag: _tag,
+    final parent = widget.parent;
+    _followController = own(
+      FollowChildController(
+        mid: widget.mid,
+        tagid: widget.tagid,
+        order: parent?.orderType,
+        onTotal: parent?.isOwner == true ? parent!.updateTotal : null,
+        loadSameFollow: parent?.isOwner == false,
+      ),
     );
-  }
-
-  @override
-  void didUpdateWidget(FollowChildPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.tagid != widget.tagid) {
-      final newTag = _newTag;
-      if (Get.isRegistered<FollowChildController>(tag: newTag)) {
-        _followController = Get.find<FollowChildController>(tag: newTag);
-      } else {
-        Get.delete<FollowChildController>(tag: _tag);
-        _initController();
-      }
+    if (widget.children case final children?) {
+      onDispose(children.attach(widget.tagid, _followController));
+    }
+    if (parent != null) {
+      onDispose(
+        parent.orderType.listenChanges((_) => _followController.replaceQuery()),
+      );
     }
   }
 
@@ -81,23 +75,22 @@ class _FollowChildPageState extends State<FollowChildPage>
     final padding = MediaQuery.viewPaddingOf(context);
     return Padding(
       padding: EdgeInsets.only(left: padding.left, right: padding.right),
-      child: refreshIndicator(
+      child: AppRefresh(
         onRefresh: _followController.onRefresh,
         child: CustomScrollView(
           controller: _followController.scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             if (_followController.loadSameFollow)
-              Obx(
-                () => _buildSameFollowing(
-                  colorScheme,
-                  _followController.sameState.value,
-                ),
+              LoadView.sliver(
+                source: _followController.sameState,
+                builder: (_, state) => _buildSameFollowing(colorScheme, state),
               ),
             SliverPadding(
               padding: EdgeInsets.only(bottom: padding.bottom + 100),
-              sliver: Obx(
-                () => _buildBody(_followController.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    _buildBody(_followController.loadingState.value),
               ),
             ),
           ],
@@ -106,42 +99,36 @@ class _FollowChildPageState extends State<FollowChildPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<FollowItemModel>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => const SliverPrototypeExtentList(
-        prototypeItem: MsgFeedTopSkeleton(),
-        delegate: SliverSingleChildDelegate(
-          count: 12,
-          child: MsgFeedTopSkeleton(),
-        ),
-      ),
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverList.builder(
-                itemCount: response.length,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    _followController.onLoadMore();
-                  }
-                  final item = response[index];
-                  return FollowItem(
-                    item: item,
-                    isOwner: widget.controller?.isOwner,
-                    onSelect: widget.onSelect,
-                    afterMod: (attr) {
-                      item.attribute = attr == 0 ? -1 : 0;
-                      _followController.loadingState.refresh();
-                    },
-                  );
-                },
-              )
-            : HttpError(onReload: _followController.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<FollowItemModel>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _followController.onReload,
-      ),
-    };
-  }
+        loading: () => const SliverPrototypeExtentList(
+          prototypeItem: MsgFeedTopSkeleton(),
+          delegate: SliverSingleChildDelegate(
+            count: 12,
+            child: MsgFeedTopSkeleton(),
+          ),
+        ),
+        content: (response) => SliverList.builder(
+          itemCount: response.length,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              _followController.onLoadMore();
+            }
+            final item = response[index];
+            return FollowItem(
+              item: item,
+              isOwner: widget.parent?.isOwner,
+              onSelect: widget.onSelect,
+              afterMod: (attr) {
+                item.attribute = attr == 0 ? -1 : 0;
+                _followController.loadingState.notifyMutation();
+              },
+            );
+          },
+        ),
+      );
 
   Widget _buildSameFollowing(
     ColorScheme colorScheme,
@@ -171,7 +158,7 @@ class _FollowChildPageState extends State<FollowChildPage>
                           moreTextButton(
                             onTap: () => FollowSamePage.toFollowSamePage(
                               mid: _followController.mid,
-                              name: widget.controller?.name.value,
+                              name: widget.parent?.name.value,
                             ),
                             color: colorScheme.outline,
                           ),
@@ -206,5 +193,5 @@ class _FollowChildPageState extends State<FollowChildPage>
 
   @override
   bool get wantKeepAlive =>
-      widget.onSelect != null || widget.controller?.tabController != null;
+      widget.onSelect != null || widget.parent?.tabController != null;
 }

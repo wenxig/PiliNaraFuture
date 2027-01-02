@@ -1,42 +1,45 @@
-import 'dart:io';
+import 'dart:convert';
 
-import 'package:pilinarafuture/utils/json_file_handler.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/services/error_reporting.dart';
 import 'package:catcher_2/utils/log_printer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+
+import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
+import 'package:pilinarafuture/services/error_reporting.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 final logger = PiliLogger();
 
 class PiliLogger extends Logger {
   PiliLogger()
-      : super(
-          filter: ProductionFilter(),
-          printer: PrettyLogPrinter(
-            dateTimeFormat: PrettyLogPrinter.toEncodableFallback,
-          ),
-          level: .trace,
-        );
+    : super(
+        filter: ProductionFilter(),
+        printer: PrettyLogPrinter(
+          dateTimeFormat: PrettyLogPrinter.toEncodableFallback,
+        ),
+        level: .trace,
+      );
 
   @override
   void log(
     Level level,
-    dynamic message, {
+    Object? message, {
     Object? error,
     StackTrace? stackTrace,
     DateTime? time,
   }) {
     // 如果日志开关关闭，且不是调试模式，则直接返回，不处理任何逻辑（节省性能）
-    if (!Pref.enableLog && !kDebugMode) {
+    if (!prefs.read(K.enableLog) && !kDebugMode) {
       return;
     }
 
-    if (Pref.enableLog && (level == Level.error || level == Level.fatal)) {
+    if (prefs.read(K.enableLog) &&
+        (level == Level.error || level == Level.fatal)) {
       try {
-        Catcher2.reportCheckedError(error ?? message ?? 'Unknown error', stackTrace);
+        Catcher2.reportCheckedError(
+          error ?? message ?? 'Unknown error',
+          stackTrace,
+        );
       } catch (e) {
         // Fallback if Catcher2 is not initialized or fails
       }
@@ -48,46 +51,54 @@ class PiliLogger extends Logger {
 }
 
 abstract final class LoggerUtils {
-  static File? _logFile;
-
   static Future<void> recordDiagnostic(
     String event,
     Map<String, Object?> details, {
     bool enabled = true,
   }) async {
-    if (enabled) {
-      await JsonFileHandler.record(
-        Report(event, null, DateTime.now(), const {}, const {}, details, null),
-      );
+    if (!enabled || kIsWeb) return;
+    await LocalReportHandler(diagnosticLog).handle(
+      Report(event, null, DateTime.now(), const {}, const {}, details, null),
+    );
+  }
+
+  static Future<List<Report>> readLogs() async {
+    if (kIsWeb) return const [];
+    try {
+      final lines = await diagnosticLog.read();
+      return [
+        for (final line in lines.reversed)
+          if (line.isNotEmpty) _decode(line),
+      ];
+    } catch (error) {
+      return [_unreadable(error)];
     }
   }
 
-  static Future<File> getLogsPath() async {
-    if (_logFile != null) return _logFile!;
-
-    String dir = (await getApplicationDocumentsDirectory()).path;
-    final String filename = p.join(dir, '.pili_logs.json');
-    final File file = File(filename);
-    if (!file.existsSync()) {
-      await file.create(recursive: true);
+  static Report _decode(String line) {
+    try {
+      return Report.fromJson(jsonDecode(line) as Map<String, dynamic>);
+    } catch (error) {
+      return _unreadable(error);
     }
-    return _logFile = file;
   }
+
+  static Report _unreadable(Object error) => Report(
+    'Parse log failed: ${error.runtimeType}',
+    null,
+    DateTime.now(),
+    const {},
+    const {},
+    const {},
+    null,
+  );
 
   static Future<bool> clearLogs() async {
     try {
-      if (Pref.enableLog) {
-        await JsonFileHandler.add(
-          (raf) => raf.setPosition(0).then((raf) => raf.truncate(0)),
-        );
-      } else {
-        final file = await getLogsPath();
-        await file.writeAsBytes(const [], flush: true);
-      }
-    } catch (e) {
-      // if (kDebugMode) debugPrint('Error clearing file: $e');
+      if (!kIsWeb) await diagnosticLog.clear();
+      return true;
+    } catch (_) {
       return false;
     }
-    return true;
   }
 }

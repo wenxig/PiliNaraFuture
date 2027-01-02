@@ -1,13 +1,43 @@
 import 'dart:ui';
 
-import 'package:pilinarafuture/common/widgets/pair.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/action_type.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/models/common/sponsor_block/action_type.dart';
+import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
+import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';
+import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
+import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
+import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
+
 void main() {
+  test(
+    'segment policy resolves once, respects PGC and ignores invalid entries',
+    () {
+      var count = 0;
+      SegmentModel? parse(String key, List<int> range, {double? limit}) =>
+          SegmentModel.tryFromItem(
+            SegmentItemModel(category: key, segment: range, uuid: 'item'),
+            policy: (type) {
+              count++;
+              return type == SegmentType.outro ? null : SkipType.alwaysSkip;
+            },
+            minimumMs: limit,
+          );
+      expect(parse('sponsor', [3]), isNull);
+      expect(parse('sponsor', [9, 3]), isNull);
+      expect(parse('future', [1, 2]), isNull);
+      expect(count, 0);
+      expect(parse('outro', [1, 2]), isNull);
+      expect(parse('sponsor', [1, 2])!.skipType, SkipType.alwaysSkip);
+      expect(parse('sponsor', [1, 2], limit: 1.1)!.skipType, SkipType.showOnly);
+      expect(parse('sponsor', [1, 2], limit: 1)!.skipType, SkipType.alwaysSkip);
+      final full = parse('aigc_script', [0, 0], limit: 0)!;
+      expect(full.skipType, SkipType.showOnly);
+      expect(full.subCategory, SegmentSubCategory.aigc_script);
+      expect(count, 5);
+    },
+  );
+
   group('SegmentType.aigc and SegmentSubCategory', () {
     test('matches BilibiliSponsorBlock plugin AIGC group definition', () {
       expect(SegmentType.aigc.title, 'AIGC内容');
@@ -81,23 +111,23 @@ void main() {
 
   group('PostSegmentModel.wireCategory', () {
     test('always emits sub-category wire ID for category groups', () {
-      final defaultAigc = PostSegmentModel(
-        segment: Pair(first: 0, second: 0),
+      const defaultAigc = PostSegmentModel(
+        segment: (start: 0, end: 0),
         category: SegmentType.aigc,
         actionType: ActionType.full,
       );
       expect(defaultAigc.wireCategory, 'aigc_voiceover');
 
-      final videoAigc = PostSegmentModel(
-        segment: Pair(first: 0, second: 0),
+      const videoAigc = PostSegmentModel(
+        segment: (start: 0, end: 0),
         category: SegmentType.aigc,
         subCategory: SegmentSubCategory.aigc_video,
         actionType: ActionType.full,
       );
       expect(videoAigc.wireCategory, 'aigc_video');
 
-      final sponsor = PostSegmentModel(
-        segment: Pair(first: 10, second: 30),
+      const sponsor = PostSegmentModel(
+        segment: (start: 10, end: 30),
         category: SegmentType.sponsor,
         actionType: ActionType.skip,
       );

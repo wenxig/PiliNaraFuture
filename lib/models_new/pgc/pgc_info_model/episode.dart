@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     show BaseEpisodeItem;
@@ -41,16 +42,14 @@ class EpisodeItem extends BaseEpisodeItem {
     bvid: json['bvid'] as String?,
     cid: json['cid'] as int?,
     cover: json['cover'] as String?,
-    dimension: json['dimension'] == null
-        ? null
-        : Dimension.fromJson(json['dimension'] as Map<String, dynamic>),
+    dimension: json.object('dimension', Dimension.fromJson),
     duration: json['duration'] as int?,
     epId: json['ep_id'] as int?,
     from: json['from'] as String?,
     id: json['id'] as int?,
     link: json['link'] as String?,
     longTitle: json['long_title'] as String?,
-    pubTime: json['pub_time'] ?? json['release_date'],
+    pubTime: (json['pub_time'] ?? json['release_date']) as int?,
     shareCopy: json['share_copy'] as String?,
     shareUrl: json['share_url'] as String?,
     showTitle: json['show_title'] as String?,

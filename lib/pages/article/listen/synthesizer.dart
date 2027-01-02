@@ -7,8 +7,8 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/pages/article/listen/settings.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 

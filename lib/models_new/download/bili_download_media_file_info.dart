@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 
 sealed class BiliDownloadMediaInfo {
@@ -158,7 +159,7 @@ class Type1Segment {
   });
 
   factory Type1Segment.fromJson(Map<String, dynamic> json) => Type1Segment(
-    backupUrls: List<String>.from(json['backup_urls']),
+    backupUrls: List<String>.from(json['backup_urls'] as Iterable<Object?>),
     bytes: json['bytes'] as int,
     duration: json['duration'] as int,
     md5: json['md5'] as String,
@@ -204,9 +205,7 @@ class Type2 extends BiliDownloadMediaInfo {
     video: (json['video'] as List<dynamic>)
         .map((e) => Type2File.fromJson(e as Map<String, dynamic>))
         .toList(),
-    audio: (json['audio'] as List<dynamic>?)
-        ?.map((e) => Type2File.fromJson(e as Map<String, dynamic>))
-        .toList(),
+    audio: json.objects('audio', Type2File.fromJson),
     userAgent: json['user_agent'] as String?,
     referer: json['referer'] as String?,
   );

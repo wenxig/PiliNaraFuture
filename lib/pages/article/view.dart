@@ -1,63 +1,69 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:html/parser.dart' as parser;
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
-import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
-import 'package:pilinarafuture/utils/font_utils.dart';
+import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/sliver_viewport_minimum.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/post_actions.dart';
+import 'package:pilinarafuture/features/interactions/presentation/count_button.dart';
+import 'package:pilinarafuture/features/replies/application/start.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
     show Pic;
-import 'package:pilinarafuture/models/dynamics/result.dart'
-    show DynamicStat, Tribee;
+import 'package:pilinarafuture/models/dynamics/result.dart' show Tribee;
 import 'package:pilinarafuture/pages/article/controller.dart';
+import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
 import 'package:pilinarafuture/pages/article/listen/speech_text.dart';
 import 'package:pilinarafuture/pages/article/listen/view.dart';
-import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
 import 'package:pilinarafuture/pages/article/widgets/article_ops.dart';
 import 'package:pilinarafuture/pages/article/widgets/html_render.dart';
 import 'package:pilinarafuture/pages/article/widgets/opus_content.dart';
-import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
-import 'package:pilinarafuture/pages/article/widgets/sliver_to_box_adapter.dart';
+import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/pages/share/view.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:html/parser.dart' as parser;
-import 'package:material_ui/material_ui.dart';
 
 class ArticlePage extends StatefulWidget {
-  const ArticlePage({super.key, required this.params});
+  const ArticlePage({super.key, required this.params, required this.startAt});
+  final ReplyStart startAt;
   final Map<String, String> params;
 
   @override
@@ -65,14 +71,15 @@ class ArticlePage extends StatefulWidget {
 }
 
 class _ArticlePageState extends CommonDynPageState<ArticlePage>
-    with DynReplyLocateStateMixin {
+    with DynReplyLocateStateMixin, ModelOwner {
   @override
   late final ArticleController controller;
   @override
   bool get isArticle => true;
 
   @override
-  dynamic get arguments => {'id': controller.id};
+  ReplyShare shareReply() =>
+      ReplyShare(enterUri: 'bilibili://following/detail/${controller.id}');
 
   StreamSubscription<dynamic>? _readingSettingsSubscription;
   ArticleReadingSettings readingSettings = ArticleReadingSettings.load();
@@ -86,7 +93,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
 
   Future<void> _showReadingSettings() async {
     setState(() => readingSettings = ArticleReadingSettings.load());
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -118,10 +125,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
   @override
   void initState() {
     final params = widget.params;
-    controller = Get.putOrFind(
-      () => ArticleController(params),
-      tag: params['type']! + params['id']!,
-    );
+    controller = own(ArticleController(params, startAt: widget.startAt));
     if (params.containsKey('viewComment') || controller.rootRpId != null) {
       _centerKey = UniqueKey();
     }
@@ -214,7 +218,10 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                 child: buildReplyHeader(),
               ),
               SelectionContainer.disabled(
-                child: Obx(() => replyList(controller.loadingState.value)),
+                child: LoadView.sliver(
+                  source: controller.loadingState,
+                  builder: (_, state) => replyList(state),
+                ),
               ),
             ],
           ),
@@ -266,13 +273,16 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
           child: Padding(
             padding: .only(right: padding),
             child: MiniScaffold(
-              body: refreshIndicator(
+              body: AppRefresh(
                 onRefresh: controller.onRefresh,
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     buildReplyHeader(),
-                    Obx(() => replyList(controller.loadingState.value)),
+                    LoadView.sliver(
+                      source: controller.loadingState,
+                      builder: (_, state) => replyList(state),
+                    ),
                   ],
                 ),
               ),
@@ -288,123 +298,129 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
       horizontal: readingSettings.pageMargin,
       vertical: 8,
     ),
-    sliver: Obx(() {
-      if (controller.isLoaded.value) {
-        final Widget content;
-        late final modules = controller.opusData?.modules;
-        if (controller.opus != null) {
-          // if (kDebugMode) debugPrint('json page');
-          content = OpusContent(
-            opus: controller.opus!,
-            images: controller.images,
-            maxWidth: maxWidth,
-            opusId: controller.id,
-            reverse: reverse,
-            readingSettings: readingSettings,
-          );
-        } else if (modules?.moduleBlocked case final moduleBlocked?) {
-          // if (kDebugMode) debugPrint('moduleBlocked');
-          content = SliverToBoxAdapter(
-            child: moduleBlockedItem(context, theme.colorScheme, moduleBlocked),
-          );
-        } else if (controller.articleData?.content != null) {
-          if (controller.articleData?.type == 3) {
-            // json
-            content = ArticleOpus(
-              reverse: reverse,
-              ops: controller.articleData?.ops,
-              readingSettings: readingSettings,
+    sliver: SignalBuilder(
+      builder: (_) {
+        if (controller.isLoaded.value) {
+          final Widget content;
+          late final modules = controller.opusData?.modules;
+          if (controller.opus != null) {
+            // if (kDebugMode) debugPrint('json page');
+            content = OpusContent(
+              opus: controller.opus!,
+              images: controller.images,
               maxWidth: maxWidth,
+              opusId: controller.id,
+              reverse: reverse,
+              readingSettings: readingSettings,
             );
-          } else {
-            // if (kDebugMode) debugPrint('html page');
-            final res = parser.parse(controller.articleData!.content!);
-            if (res.body!.children.isEmpty) {
-              content = SliverToBoxAdapter(
-                child: htmlRender(
-                  context: context,
-                  html: controller.articleData!.content!,
-                  maxWidth: maxWidth,
-                  readingSettings: readingSettings,
-                  readingBackground: readingSettings.backgroundFor(
-                    Theme.of(context).brightness,
-                  ),
-                ),
+          } else if (modules?.moduleBlocked case final moduleBlocked?) {
+            // if (kDebugMode) debugPrint('moduleBlocked');
+            content = SliverToBoxAdapter(
+              child: moduleBlockedItem(
+                context,
+                theme.colorScheme,
+                moduleBlocked,
+              ),
+            );
+          } else if (controller.articleData?.content != null) {
+            if (controller.articleData?.type == 3) {
+              // json
+              content = ArticleOpus(
+                reverse: reverse,
+                ops: controller.articleData?.ops,
+                readingSettings: readingSettings,
+                maxWidth: maxWidth,
               );
             } else {
-              content = SliverListReverse.separated(
-                reverse: reverse,
-                itemCount: res.body!.children.length,
-                itemBuilder: (context, index) {
-                  return htmlRender(
+              // if (kDebugMode) debugPrint('html page');
+              final res = parser.parse(controller.articleData!.content!);
+              if (res.body!.children.isEmpty) {
+                content = SliverToBoxAdapter(
+                  child: htmlRender(
                     context: context,
-                    element: res.body!.children[index],
+                    html: controller.articleData!.content!,
                     maxWidth: maxWidth,
                     readingSettings: readingSettings,
                     readingBackground: readingSettings.backgroundFor(
-                      Theme.of(this.context).brightness,
+                      Theme.of(context).brightness,
                     ),
-                  );
-                },
-                separatorBuilder: (_, _) =>
-                    SizedBox(height: readingSettings.paragraphSpacing),
-              );
+                  ),
+                );
+              } else {
+                content = SliverListReverse.separated(
+                  reverse: reverse,
+                  itemCount: res.body!.children.length,
+                  itemBuilder: (context, index) {
+                    return htmlRender(
+                      context: context,
+                      element: res.body!.children[index],
+                      maxWidth: maxWidth,
+                      readingSettings: readingSettings,
+                      readingBackground: readingSettings.backgroundFor(
+                        Theme.of(this.context).brightness,
+                      ),
+                    );
+                  },
+                  separatorBuilder: (_, _) =>
+                      SizedBox(height: readingSettings.paragraphSpacing),
+                );
+              }
             }
+          } else {
+            content = SliverToBoxAdapter(
+              child: Text(tr('pages.article.view.text_fb329000')),
+            );
           }
-        } else {
-          content = SliverToBoxAdapter(
-            child: Text(tr('pages.article.view.text_fb329000')),
+
+          final isOpus = controller.type != 'read';
+          final headerPics = modules?.moduleTop?.display?.album?.pics;
+          final cover = controller.summary.cover;
+
+          return SliverMainAxisGroup(
+            slivers: [
+              if (headerPics != null && headerPics.isNotEmpty)
+                SliverToBoxAdapter(child: _buildImageGallery(headerPics))
+              else if (cover != null && cover.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _buildImageGallery([
+                    Pic.fromJson({'url': cover}),
+                  ]),
+                ),
+              if (controller.summary.title != null)
+                SliverToBoxWithVisibilityAdapter(
+                  onVisibilityChanged: controller.showTitle.set,
+                  child: Text(
+                    controller.summary.title!,
+                    style: TextStyle(
+                      fontSize: readingSettings.fontSize * 17 / 16,
+                      height: readingSettings.lineHeight,
+                      fontFamily: readingSettings.fontFamily,
+                      fontWeight: .bold,
+                    ),
+                  ),
+                ),
+              SliverToBoxAdapter(child: _buildAuthor()),
+              if (isOpus) ...?modules?.moduleTribee?.items?.map(_buildTribee),
+              if (isOpus && modules?.moduleCollection != null)
+                SliverToBoxAdapter(
+                  child: SelectionContainer.disabled(
+                    child: opusCollection(
+                      theme.colorScheme,
+                      modules!.moduleCollection!,
+                    ),
+                  ),
+                ),
+              DefaultTextStyle.merge(
+                style: readingSettings.textStyle,
+                child: content,
+              ),
+            ],
           );
         }
 
-        final isOpus = controller.type != 'read';
-        final headerPics = modules?.moduleTop?.display?.album?.pics;
-        final cover = controller.summary.cover;
-
-        return SliverMainAxisGroup(
-          slivers: [
-            if (headerPics != null && headerPics.isNotEmpty)
-              SliverToBoxAdapter(child: _buildImageGallery(headerPics))
-            else if (cover != null && cover.isNotEmpty)
-              SliverToBoxAdapter(
-                child: _buildImageGallery([
-                  Pic.fromJson({'url': cover}),
-                ]),
-              ),
-            if (controller.summary.title != null)
-              SliverToBoxWithVisibilityAdapter(
-                onVisibilityChanged: controller.showTitle.call,
-                child: Text(
-                  controller.summary.title!,
-                  style: TextStyle(
-                    fontSize: readingSettings.fontSize * 17 / 16,
-                    height: readingSettings.lineHeight,
-                    fontFamily: readingSettings.fontFamily,
-                    fontWeight: .bold,
-                  ),
-                ),
-              ),
-            SliverToBoxAdapter(child: _buildAuthor()),
-            if (isOpus) ...?modules?.moduleTribee?.items?.map(_buildTribee),
-            if (isOpus && modules?.moduleCollection != null)
-              SliverToBoxAdapter(
-                child: SelectionContainer.disabled(
-                  child: opusCollection(
-                    theme.colorScheme,
-                    modules!.moduleCollection!,
-                  ),
-                ),
-              ),
-            DefaultTextStyle.merge(
-              style: readingSettings.textStyle,
-              child: content,
-            ),
-          ],
-        );
-      }
-
-      return const SliverToBoxAdapter();
-    }),
+        return const SliverToBoxAdapter();
+      },
+    ),
   );
 
   Widget _buildTribee(Tribee tribee) {
@@ -418,7 +434,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
             borderRadius: Style.borderRadius6,
             onTap: tribee.jumpUrl == null
                 ? null
-                : () => PiliScheme.routePushFromUrl(tribee.jumpUrl!),
+                : () => nav.links.routeUrl(tribee.jumpUrl!),
             child: Padding(
               padding: const .symmetric(horizontal: 10, vertical: 8),
               child: Row(
@@ -455,12 +471,14 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
   }
 
   PreferredSizeWidget _buildAppBar() => AppBar(
-    title: Obx(() {
-      if (controller.isLoaded.value && controller.showTitle.value) {
-        return Text(controller.summary.title!);
-      }
-      return const SizedBox.shrink();
-    }),
+    title: SignalBuilder(
+      builder: (_) {
+        if (controller.isLoaded.value && controller.showTitle.value) {
+          return Text(controller.summary.title!);
+        }
+        return const SizedBox.shrink();
+      },
+    ),
     actions: [
       IconButton(
         tooltip: tr('pages.article.view.tooltip_50e6c34a'),
@@ -477,8 +495,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
             SmartDialog.showToast(tr('pages.article.view.showtoast_7ce2af29'));
             return;
           }
-          Get.to(
-            () => ArticleListeningPage(
+          openPage<void>(
+            context,
+            (_) => ArticleListeningPage(
               chunks: chunks,
               collectionId: controller.opusData?.modules.moduleCollection?.id,
               articleId: controller.commentId,
@@ -501,31 +520,33 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
       if (!isPortrait) ratioWidget(maxWidth),
       IconButton(
         tooltip: tr('pages.article.view.tooltip_b2315878'),
-        onPressed: () => PageUtils.inAppWebview(controller.url),
+        onPressed: () => nav.links.web(controller.url),
         icon: const Icon(Icons.open_in_browser_outlined, size: 19),
       ),
       StaticPopupMenuButton(
         icon: const Icon(Icons.more_vert, size: 19),
-        itemBuilder: (BuildContext context) => <PopupMenuEntry>[
+        itemBuilder: (BuildContext context) => <PopupMenuEntry<void>>[
           if (controller.commentType == 12)
             PopupMenuItem(
-              onTap: controller.actionCoin,
-              child: Obx(() {
-                final color = controller.hasCoin
-                    ? theme.colorScheme.primary
-                    : null;
-                return Row(
-                  spacing: 10,
-                  mainAxisSize: .min,
-                  children: [
-                    Icon(FontAwesomeIcons.b, size: 19, color: color),
-                    Text(
-                      tr('pages.article.view.text_9e7e005e'),
-                      style: TextStyle(color: color),
-                    ),
-                  ],
-                );
-              }),
+              onTap: () => controller.actionCoin(context),
+              child: SignalBuilder(
+                builder: (_) {
+                  final color = controller.hasCoin
+                      ? theme.colorScheme.primary
+                      : null;
+                  return Row(
+                    spacing: 10,
+                    mainAxisSize: .min,
+                    children: [
+                      Icon(FontAwesomeIcons.b, size: 19, color: color),
+                      Text(
+                        tr('pages.article.view.text_9e7e005e'),
+                        style: TextStyle(color: color),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           PopupMenuItem(
             onTap: () => ShareUtils.shareText(controller.url),
@@ -562,7 +583,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                     }
                   }
                   if (mounted) {
-                    PageUtils.pmShare(
+                    showPrivateShare(
                       this.context,
                       content: {
                         "id": controller.commentId,
@@ -599,167 +620,98 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
       return fabButton;
     }
 
-    late final primary = theme.colorScheme.primary;
-    late final outline = theme.colorScheme.outline;
-    late final btnStyle = TextButton.styleFrom(
-      tapTargetSize: .padded,
-      padding: const .symmetric(horizontal: 15),
-      foregroundColor: outline,
-    );
-
     return Padding(
       padding: .only(left: padding.left, right: padding.right),
-      child: Obx(() {
-        final stats = controller.stats.value;
+      child: SignalBuilder(
+        builder: (_) {
+          final stats = controller.stats.value;
 
-        final fab = Padding(
-          padding: .only(
-            right: kFloatingActionButtonMargin,
-            bottom:
-                kFloatingActionButtonMargin +
-                (stats != null ? 0 : padding.bottom),
-          ),
-          child: replyButton,
-        );
-
-        if (stats == null) {
-          return Align(alignment: .bottomRight, child: fab);
-        }
-
-        Widget textIconButton({
-          required IconData icon,
-          required String text,
-          required DynamicStat? stat,
-          required VoidCallback onPressed,
-          IconData? activatedIcon,
-        }) {
-          final bool status;
-          final String count;
-          if (stat != null) {
-            status = stat.status ?? false;
-            count = stat.count != null ? NumUtils.numFormat(stat.count) : text;
-          } else {
-            status = false;
-            count = text;
-          }
-          final color = status ? primary : outline;
-          return TextButton.icon(
-            style: btnStyle,
-            onPressed: onPressed,
-            label: Text(count, style: TextStyle(color: color)),
-            icon: Icon(status ? activatedIcon : icon, size: 16, color: color),
+          final fab = Padding(
+            padding: .only(
+              right: kFloatingActionButtonMargin,
+              bottom:
+                  kFloatingActionButtonMargin +
+                  (stats != null ? 0 : padding.bottom),
+            ),
+            child: replyButton,
           );
-        }
 
-        return Column(
-          mainAxisSize: .min,
-          crossAxisAlignment: .end,
-          children: [
-            fab,
-            Container(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                border: Border(
-                  top: BorderSide(
-                    color: theme.colorScheme.outline.withValues(alpha: 0.08),
+          if (stats == null) {
+            return Align(alignment: .bottomRight, child: fab);
+          }
+
+          final id =
+              controller.opusData?.idStr ?? controller.articleData?.dynIdStr;
+          final summary = controller.summary;
+          return Column(
+            mainAxisSize: .min,
+            crossAxisAlignment: .end,
+            children: [
+              fab,
+              Container(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  border: Border(
+                    top: BorderSide(
+                      color: theme.colorScheme.outline.withValues(alpha: 0.08),
+                    ),
                   ),
                 ),
+                padding: .only(bottom: padding.bottom),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: RepostButton(
+                        id: id,
+                        stat: stats.forward,
+                        onMissing: () => SmartDialog.showToast(
+                          tr('pages.article.view.showtoast_baeb3388', [
+                            controller.id,
+                          ]),
+                        ),
+                        editor: (done) => RepostPanel(
+                          item: controller.opusData,
+                          dynIdStr: controller.articleData?.dynIdStr,
+                          pic: summary.cover,
+                          title: summary.title,
+                          uname: summary.author?.name,
+                          replyInfo: (
+                            oid: controller.oid,
+                            replyType: controller.replyType,
+                          ),
+                          mentionItem: summary.author?.mentionItem,
+                          onSuccess: done,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: CountButton(
+                        icon: FontAwesomeIcons.star,
+                        activeIcon: FontAwesomeIcons.solidStar,
+                        label: tr('pages.article.view.text_60a53514'),
+                        count: stats.favorite?.count,
+                        active: stats.favorite?.status ?? false,
+                        onPressed: controller.onFav,
+                      ),
+                    ),
+                    Expanded(
+                      child: CountButton(
+                        icon: FontAwesomeIcons.comment,
+                        label: tr('pages.article.view.text_6849b825'),
+                        count: stats.comment?.count,
+                        onPressed: _jumpToComment,
+                      ),
+                    ),
+                    Expanded(
+                      child: PostLikeButton(id: id, stat: stats.like),
+                    ),
+                  ],
+                ),
               ),
-              padding: .only(bottom: padding.bottom),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Builder(
-                      builder: (btnContext) {
-                        final forward = stats.forward;
-                        return textIconButton(
-                          text: tr('pages.article.view.text_02107ba3'),
-                          icon: FontAwesomeIcons.shareFromSquare,
-                          stat: forward,
-                          onPressed: () {
-                            if (controller.opusData == null &&
-                                controller.articleData?.dynIdStr == null) {
-                              SmartDialog.showToast(
-                                tr('pages.article.view.showtoast_baeb3388', [
-                                  controller.id,
-                                ]),
-                              );
-                              return;
-                            }
-                            final summary = controller.summary;
-                            showModalBottomSheet(
-                              context: context,
-                              isScrollControlled: true,
-                              useSafeArea: true,
-                              enableDrag: false,
-                              builder: (context) => RepostPanel(
-                                item: controller.opusData,
-                                dynIdStr: controller.articleData?.dynIdStr,
-                                pic: summary.cover,
-                                title: summary.title,
-                                uname: summary.author?.name,
-                                replyInfo: (
-                                  oid: controller.oid,
-                                  replyType: controller.replyType,
-                                ),
-                                mentionItem: summary.author?.mentionItem,
-                                onSuccess: () {
-                                  if (forward != null) {
-                                    int count = forward.count ?? 0;
-                                    forward.count = count + 1;
-                                    if (btnContext.mounted) {
-                                      (btnContext as Element?)
-                                          ?.markNeedsBuild();
-                                    }
-                                  }
-                                },
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                  // Expanded(
-                  //   child: textIconButton(
-                  //     text: '分享',
-                  //     icon: CustomIcons.share_node,
-                  //     stat: null,
-                  //     onPressed: () => ShareUtils.shareText(controller.url),
-                  //   ),
-                  // ),
-                  Expanded(
-                    child: textIconButton(
-                      icon: FontAwesomeIcons.star,
-                      activatedIcon: FontAwesomeIcons.solidStar,
-                      text: tr('pages.article.view.text_60a53514'),
-                      stat: stats.favorite,
-                      onPressed: controller.onFav,
-                    ),
-                  ),
-                  Expanded(
-                    child: textIconButton(
-                      icon: FontAwesomeIcons.comment,
-                      text: tr('pages.article.view.text_6849b825'),
-                      stat: stats.comment,
-                      onPressed: _jumpToComment,
-                    ),
-                  ),
-                  Expanded(
-                    child: textIconButton(
-                      icon: FontAwesomeIcons.thumbsUp,
-                      activatedIcon: FontAwesomeIcons.solidThumbsUp,
-                      text: tr('pages.article.view.text_aced5d7f'),
-                      stat: stats.like,
-                      onPressed: controller.onLike,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-      }),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -784,7 +736,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
             physics: tabBarScrollPhysics,
             horizontalDragGestureRecognizer:
                 CustomHorizontalDragGestureRecognizer.new,
-            onPageChanged: controller.topIndex.call,
+            onPageChanged: controller.topIndex.set,
             itemCount: length,
             itemBuilder: (context, index) {
               final pic = pics[index];
@@ -798,9 +750,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                   memCacheHeight = height.cacheSize(context);
                 }
               }
-              return GestureDetector(
+              return PressTarget(
                 behavior: .opaque,
-                onTap: () => PageUtils.imageView(
+                onTap: () => showGallery(
                   quality: 60,
                   imgList: pics.map((e) => SourceModel(url: e.url!)).toList(),
                   initialPage: index,
@@ -818,7 +770,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                         memCacheWidth: memCacheWidth,
                         memCacheHeight: memCacheHeight,
                         fit: pic.isLongPic == true ? BoxFit.cover : null,
-                        imageUrl: ImageUtils.thumbnailUrl(pic.url, 60),
+                        imageUrl: thumbnailUrl(pic.url, 60),
                         fadeInDuration: const Duration(milliseconds: 120),
                         fadeOutDuration: const Duration(milliseconds: 120),
                         placeholder: (_, _) => const SizedBox.shrink(),
@@ -837,8 +789,8 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
             },
           ),
         ),
-        Obx(
-          () => PBadge(
+        SignalBuilder(
+          builder: (_) => PBadge(
             top: 12,
             right: 12,
             type: .gray,
@@ -855,7 +807,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
         controller.articleData?.publishTime;
     return Padding(
       padding: const .symmetric(vertical: 10),
-      child: GestureDetector(
+      child: PressTarget(
         onTap: () => nav.space(controller.summary.author?.mid),
         child: SelectionContainer.disabled(
           child: Row(
@@ -906,11 +858,13 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
 
   @override
   Widget httpError({String? errMsg, VoidCallback? onReload}) {
-    return ArticleSliverToBoxAdapter(
-      child: HttpError(
-        isSliver: false,
-        errMsg: errMsg,
-        onReload: controller.onReload,
+    return SliverViewportMinimum(
+      sliver: SliverToBoxAdapter(
+        child: HttpError(
+          isSliver: false,
+          errMsg: errMsg,
+          onReload: controller.onReload,
+        ),
       ),
     );
   }

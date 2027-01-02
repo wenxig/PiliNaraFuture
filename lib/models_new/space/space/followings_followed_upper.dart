@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 
 class FollowingsFollowedUpper {
@@ -5,6 +6,6 @@ class FollowingsFollowedUpper {
   String? jumpUrl;
 
   FollowingsFollowedUpper.fromJson(Map<String, dynamic> json)
-    : items = (json['items'] as List?)?.map((e) => Owner.fromJson(e)).toList(),
+    : items = json.objects('items', Owner.fromJson),
       jumpUrl = json['jump_url'] as String?;
 }

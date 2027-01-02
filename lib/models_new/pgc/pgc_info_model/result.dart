@@ -1,3 +1,6 @@
+import 'package:collection/collection.dart';
+
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/area.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/brief.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/cooperator.dart';
@@ -10,7 +13,6 @@ import 'package:pilinarafuture/models_new/pgc/pgc_info_model/section.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/stat.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/up_info.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/user_status.dart';
-import 'package:collection/collection.dart';
 
 class PgcInfoModel {
   String? actors;
@@ -46,79 +48,46 @@ class PgcInfoModel {
   (EpisodeItem? episode, int? sectionIndex) findEpisode([int? epId]) {
     epId ??= userStatus?.progress?.lastEpId;
 
-    if (epId == null) {
-      var episode = episodes?.firstOrNull;
-      if (episode != null) return (episode, null);
-      episode = sections?.firstOrNull?.episodes?.firstOrNull;
-      return (episode, 0);
+    EpisodeItem? first = episodes?.firstOrNull;
+    int? firstSection;
+    if (epId != null) {
+      final match = episodes?.firstWhereOrNull((item) => item.epId == epId);
+      if (match != null) return (match, null);
     }
-
-    if (episodes != null && episodes!.isNotEmpty) {
-      final episode = episodes!.firstWhereOrNull((e) => e.epId == epId);
-      if (episode != null) return (episode, null);
-    }
-
-    if (sections != null && sections!.isNotEmpty) {
-      for (final (index, section) in sections!.indexed) {
-        for (final episode in section.episodes!) {
-          if (episode.epId == epId) {
-            return (episode, index);
-          }
-        }
+    for (final (index, section) in (sections ?? const <Section>[]).indexed) {
+      final candidates = section.episodes;
+      if (candidates == null || candidates.isEmpty) continue;
+      if (first == null) {
+        first = candidates.first;
+        firstSection = index;
       }
+      if (epId == null) break;
+      final match = candidates.firstWhereOrNull((item) => item.epId == epId);
+      if (match != null) return (match, index);
     }
-
-    var episode = episodes?.firstOrNull;
-    if (episode != null) return (episode, null);
-    episode = sections?.firstOrNull?.episodes?.firstOrNull;
-    if (episode != null) return (episode, 0);
-    return const (null, null);
+    return (first, firstSection);
   }
 
   PgcInfoModel.fromJson(Map<String, dynamic> json)
     : actors = json['actors'] as String?,
-      areas = (json['areas'] as List<dynamic>?)
-          ?.map((e) => Area.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      areas = json.objects('areas', Area.fromJson),
       cover = json['cover'] as String?,
-      episodes = (json['episodes'] as List<dynamic>?)
-          ?.map((e) => EpisodeItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      episodes = json.objects('episodes', EpisodeItem.fromJson),
       evaluate = json['evaluate'] as String?,
       mediaId = json['media_id'] as int?,
-      newEp = json['new_ep'] == null
-          ? null
-          : NewEp.fromJson(json['new_ep'] as Map<String, dynamic>),
-      publish = json['publish'] == null
-          ? null
-          : Publish.fromJson(json['publish'] as Map<String, dynamic>),
-      rating = json['rating'] == null
-          ? null
-          : Rating.fromJson(json['rating'] as Map<String, dynamic>),
+      newEp = json.object('new_ep', NewEp.fromJson),
+      publish = json.object('publish', Publish.fromJson),
+      rating = json.object('rating', Rating.fromJson),
       seasonId = json['season_id'] as int?,
       seasonTitle = json['season_title'] as String?,
-      sections = (json['section'] as List<dynamic>?)
-          ?.map((e) => Section.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      stat = json['stat'] == null
-          ? null
-          : PgcStat.fromJson(json['stat'] as Map<String, dynamic>),
+      sections = json.objects('section', Section.fromJson),
+      stat = json.object('stat', PgcStat.fromJson),
       subtitle = json['subtitle'] as String?,
       title = json['title'] as String?,
       type = json['type'] as int?,
-      upInfo = json['up_info'] == null
-          ? null
-          : UpInfo.fromJson(json['up_info'] as Map<String, dynamic>),
-      userStatus = json['user_status'] == null
-          ? null
-          : UserStatus.fromJson(json['user_status'] as Map<String, dynamic>),
-      cooperators = (json['cooperators'] as List?)
-          ?.map((e) => Cooperator.fromJson(e))
-          .toList(),
-      brief = json['brief'] == null
-          ? null
-          : Brief.fromJson(json['brief'] as Map<String, dynamic>),
-      seasons = (json['seasons'] as List<dynamic>?)
-          ?.map((e) => Season.fromJson(e as Map<String, dynamic>))
-          .toList();
+      upInfo = json.object('up_info', UpInfo.fromJson),
+      userStatus = json.object('user_status', UserStatus.fromJson),
+      cooperators = json.objects('cooperators', Cooperator.fromJson),
+      brief = json.object('brief', Brief.fromJson),
+      seasons = json.objects('seasons', Season.fromJson);
 }

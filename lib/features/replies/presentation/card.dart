@@ -1,0 +1,883 @@
+import 'package:fixnum/fixnum.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/common/widgets/text_more/text_more.dart';
+import 'package:pilinarafuture/common/widgets/translucent_row.dart';
+import 'package:pilinarafuture/design/compact_action.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
+import 'package:pilinarafuture/design/motion/press.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/ballot.dart';
+import 'package:pilinarafuture/features/people/presentation/medal_badge.dart';
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/replies/application/filter.dart';
+import 'package:pilinarafuture/features/replies/application/preview_order.dart';
+import 'package:pilinarafuture/features/replies/application/translation.dart';
+import 'package:pilinarafuture/features/replies/application/tree.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/action_bar.dart';
+import 'package:pilinarafuture/features/replies/presentation/ai_reply_filter.dart';
+import 'package:pilinarafuture/features/replies/presentation/appearance.dart';
+import 'package:pilinarafuture/features/replies/presentation/body.dart';
+import 'package:pilinarafuture/features/replies/presentation/indent.dart';
+import 'package:pilinarafuture/features/replies/presentation/like_button.dart';
+import 'package:pilinarafuture/features/replies/presentation/menu.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
+import 'package:pilinarafuture/features/replies/presentation/poster.dart';
+import 'package:pilinarafuture/features/sharing/presentation/poster.dart';
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
+    show ReplyInfo, ReplyControl, Content, ReplyControl_VoteOption;
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/avatar_layers.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
+import 'package:pilinarafuture/utils/bili_utils.dart';
+import 'package:pilinarafuture/utils/color_utils.dart';
+import 'package:pilinarafuture/utils/danmaku_utils.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
+import 'package:pilinarafuture/utils/feed_back.dart';
+
+final _colorsLight = [
+  Colors.redAccent,
+  Colors.orangeAccent,
+  Colors.yellowAccent.shade400,
+  Colors.greenAccent,
+  Colors.cyanAccent,
+  Colors.blueAccent,
+  Colors.purpleAccent,
+];
+
+final _colorsDark = [
+  Colors.red.shade900,
+  Colors.orange.shade900,
+  Colors.yellow.shade800,
+  Colors.green.shade900,
+  Colors.cyan.shade900,
+  Colors.blue.shade900,
+  Colors.deepPurple.shade900,
+];
+
+Widget _replyItemLayout({
+  required BuildContext context,
+  required Widget content,
+  int depth = -1,
+  bool needDivider = true,
+  VoidCallback? onTap,
+  VoidCallback? onLongPress,
+  VoidCallback? onTapLine,
+  VoidCallback? onScrollLeft,
+}) {
+  final colorScheme = ColorScheme.of(context);
+  Widget child = Padding(
+    padding: const EdgeInsets.fromLTRB(12, 14, 8, 5),
+    child: content,
+  );
+
+  if (depth >= 0) {
+    child = ReplyThreadedIndentBox(
+      depth: depth,
+      colors: colorScheme.isLight ? _colorsLight : _colorsDark,
+      divColor: colorScheme.outline.withValues(alpha: 0.08),
+      onTapLine: onTapLine,
+      onScrollLeft: onScrollLeft,
+      child: child,
+    );
+  }
+
+  if (needDivider) {
+    child = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        child,
+        Divider(
+          indent: 55,
+          endIndent: 15,
+          height: 0.3,
+          color: colorScheme.outline.withValues(alpha: 0.08),
+        ),
+      ],
+    );
+  }
+
+  return Material(
+    type: MaterialType.transparency,
+    child: InkWell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
+      child: child,
+    ),
+  );
+}
+
+Widget _replyContentLayout({
+  required Widget header,
+  required Widget message,
+  bool noPad = false,
+  Widget? voteOption,
+  Widget? pictures,
+  Widget? actions,
+  Widget? subReplies,
+}) {
+  final EdgeInsets padding = noPad
+      ? const .symmetric(horizontal: 6)
+      : const .only(left: 45, right: 6);
+
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      header,
+      const SizedBox(height: 10),
+      if (voteOption != null) Padding(padding: padding, child: voteOption),
+      Padding(padding: padding, child: message),
+      if (pictures != null) ...[
+        Padding(padding: padding, child: pictures),
+        const SizedBox(height: 4),
+      ],
+      if (actions != null) ...[const SizedBox(height: 4), actions],
+      if (subReplies != null)
+        Padding(padding: const .only(top: 5, bottom: 12), child: subReplies),
+    ],
+  );
+}
+
+Widget _replyHeaderLayout({
+  required BuildContext context,
+  required Widget avatar,
+  required Widget userInfo,
+  VoidCallback? onTap,
+  String? cardImage,
+  String? cardNumber,
+  Color? cardFanColor,
+}) {
+  final header = PressTarget(
+    onTap: onTap,
+    child: TranslucentRow(
+      spacing: 12,
+      extraWidth: 46,
+      children: [
+        avatar,
+        Flexible(child: userInfo),
+      ],
+    ),
+  );
+
+  if (cardImage == null) return header;
+
+  const double cardHeight = 38;
+
+  return Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Positioned(
+        top: 0,
+        right: 0,
+        height: cardHeight,
+        child: CachedNetworkImage(
+          height: cardHeight,
+          memCacheHeight: cardHeight.cacheSize(context),
+          imageUrl: safeThumbnailUrl(cardImage),
+          placeholder: (_, _) => const SizedBox.shrink(),
+        ),
+      ),
+      if (cardNumber != null)
+        Positioned(
+          top: 0,
+          right: 0,
+          height: cardHeight,
+          child: Center(
+            child: Text(
+              cardNumber,
+              style: TextStyle(
+                fontSize: 8,
+                fontFamily: Assets.digitalNum,
+                color: cardFanColor,
+              ),
+            ),
+          ),
+        ),
+      Padding(padding: const .only(right: 80), child: header),
+    ],
+  );
+}
+
+Widget _replyUserInfoLayout({
+  required Widget nameRow,
+  required Widget timeLine,
+}) {
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [nameRow, timeLine],
+  );
+}
+
+Widget _replyUserNameRow({
+  required Widget name,
+  Widget? level,
+  Widget? trailing,
+}) {
+  return Row(
+    spacing: 6,
+    mainAxisSize: .min,
+    children: [
+      Flexible(child: name),
+      ?level,
+      ?trailing,
+    ],
+  );
+}
+
+Widget _replyTextButton({
+  required String label,
+  required TextStyle textStyle,
+  required VoidCallback? onPressed,
+  Widget? icon,
+}) {
+  return CompactAction(
+    onPressed: onPressed,
+    child: icon == null
+        ? Text(label, style: textStyle)
+        : Row(
+            spacing: 3,
+            mainAxisSize: .min,
+            children: [
+              icon,
+              Flexible(child: Text(label, style: textStyle)),
+            ],
+          ),
+  );
+}
+
+Widget _replySubReplyListLayout({
+  required BuildContext context,
+  required List<Widget> items,
+}) {
+  final colorScheme = ColorScheme.of(context);
+  return Padding(
+    padding: const EdgeInsets.only(left: 45, right: 4),
+    child: Material(
+      animationDuration: Duration.zero,
+      color: colorScheme.onInverseSurface,
+      borderRadius: const BorderRadius.all(Radius.circular(10)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: items,
+      ),
+    ),
+  );
+}
+
+(EdgeInsets, BorderRadius?) _subReplyDecoration(int index, int length) {
+  if (length == 1) {
+    return const (.fromLTRB(8, 5, 8, 5), .all(.circular(10)));
+  }
+  if (index == 0) {
+    return const (.fromLTRB(8, 8, 8, 4), .vertical(top: .circular(10)));
+  }
+  if (index == length - 1) {
+    return const (.fromLTRB(8, 4, 8, 8), .vertical(bottom: .circular(10)));
+  }
+  return const (.fromLTRB(8, 4, 8, 4), null);
+}
+
+class ReplyCard extends StatelessWidget {
+  const ReplyCard({
+    super.key,
+    required this.replyItem,
+    required this.replyLevel,
+    this.replyReply,
+    this.needDivider = true,
+    this.onReply,
+    this.onDelete,
+    this.upMid,
+    this.dialogueCallback,
+    this.getReplyChain,
+    this.playback,
+    this.share,
+    this.onViewImage,
+    this.onCheckReply,
+    this.onToggleTop,
+
+    this.depth = -1,
+    this.reason,
+    this.collapsed = 0,
+    this.toggleCollapse,
+    this.onScrollLeft,
+  });
+  final ReplyInfo replyItem;
+  final int replyLevel;
+  final void Function(ReplyInfo replyItem, int? rpid)? replyReply;
+  final bool needDivider;
+  final ValueChanged<ReplyInfo>? onReply;
+  final void Function(ReplyInfo root, ReplyInfo? child)? onDelete;
+  final Int64? upMid;
+  final ValueChanged<ReplyInfo>? dialogueCallback;
+  final ValueGetter<Iterable<ReplyInfo>>? getReplyChain;
+  final ReplyPlayback? playback;
+  final ValueGetter<ReplyShare>? share;
+  final VoidCallback? onViewImage;
+  final ValueChanged<ReplyInfo>? onCheckReply;
+  final ValueChanged<ReplyInfo>? onToggleTop;
+
+  final int depth;
+  final ReasonType? reason;
+  final int collapsed;
+  final VoidCallback? toggleCollapse;
+  final VoidCallback? onScrollLeft;
+
+  SharePoster _poster(ReplyInfo item, {bool thread = false}) => replyPoster(
+    item: item,
+    share: share?.call() ?? const ReplyShare(),
+    chain: thread ? getReplyChain?.call() : null,
+    row: (reply, divider) => ReplyCard(
+      replyItem: reply,
+      replyLevel: 0,
+      upMid: upMid,
+      needDivider: divider,
+    ),
+  );
+
+  void _showMore(BuildContext context, {ReplyInfo? child}) {
+    final item = child ?? replyItem;
+    showReplyActions(
+      context,
+      item: item,
+      author: upMid,
+      topLevel: replyLevel == 1 && child == null,
+      thread: getReplyChain != null,
+      showPoster: (thread) => _poster(item, thread: thread).show(context),
+      onDelete: onDelete == null ? null : () => onDelete!(replyItem, child),
+      onCheck: onCheckReply,
+      onToggleTop: onToggleTop,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.of(context);
+
+    // A placeholder is not a second copy of the blocked or deleted comment.
+    if (reason != null) return _buildPlaceholder(context, colorScheme);
+    return AiReplyFilter(
+      key: ObjectKey(replyItem),
+      sample: ReplySample.grpc(replyItem, upMid: upMid?.toInt()),
+      child: _buildCommon(context, colorScheme),
+    );
+  }
+
+  Widget _buildPlaceholder(BuildContext context, ColorScheme colorScheme) {
+    return _replyItemLayout(
+      context: context,
+      depth: depth,
+      needDivider: needDivider,
+      onTapLine: toggleCollapse,
+      onScrollLeft: onScrollLeft,
+      content: _replyContentLayout(
+        noPad: true,
+        header: _buildHeader(context, colorScheme),
+        message: TextMore(
+          tr(switch (reason!) {
+            ReasonType.deleted => 'reply.tree.deleted',
+            ReasonType.blocked => 'reply.tree.blocked',
+          }),
+          primary: colorScheme.primary,
+          style: TextStyle(
+            height: 1.75,
+            fontSize: 14,
+            color: colorScheme.error,
+          ),
+        ),
+        actions: replyActionBarLayout(
+          noPad: true,
+          leftButtons: [
+            _replyTextButton(
+              label: collapsed == 0
+                  ? tr(
+                      'pages.video.reply.widgets.reply_item_grpc.label_84a07f29',
+                    )
+                  : tr(
+                      'pages.video.reply.widgets.reply_item_grpc.label_238075f0',
+                      [collapsed],
+                    ),
+              textStyle: _getActionStyle(colorScheme),
+              onPressed: toggleCollapse,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCommon(BuildContext context, ColorScheme colorScheme) {
+    final replyControl = replyItem.replyControl;
+    final noPad = replyLevel == 0 || depth >= 0;
+    final translation =
+        replyControl.translationSwitch ==
+                .TRANSLATION_SWITCH_SHOW_TRANSLATION ||
+            replyItem.hasTranslatedContent()
+        ? replyTranslations.forRow(replyItem)
+        : null;
+
+    Widget message(Content content) => ReplyBody(
+      key: ObjectKey(content),
+      content: content,
+      control: replyControl,
+      topLevel: replyLevel == 1,
+      playback: playback,
+      vote: showVoteDialog,
+    );
+    late final original = message(replyItem.content);
+
+    return _replyItemLayout(
+      context: context,
+      depth: depth,
+      needDivider: needDivider,
+      onTap: replyReply == null ? null : () => replyReply!(replyItem, null),
+      onLongPress: replyLevel == 0 ? null : () => _showMore(context),
+      onTapLine: toggleCollapse,
+      onScrollLeft: onScrollLeft,
+      content: _replyContentLayout(
+        noPad: noPad,
+        header: _buildHeader(context, colorScheme),
+        voteOption: replyControl.hasVoteOption()
+            ? _buildVoteOption(colorScheme, replyControl.voteOption)
+            : null,
+        message: translation == null
+            ? original
+            : ListenableBuilder(
+                listenable: translation,
+                child: original,
+                builder: (_, original) {
+                  final body = translation.showing
+                      ? message(translation.content)
+                      : original!;
+                  return MotionSize(
+                    alignment: Alignment.topLeft,
+                    child: !translation.changed
+                        ? body
+                        : EntryFade(
+                            key: ValueKey(translation.showing),
+                            duration: AppMotion.feedback,
+                            child: body,
+                          ),
+                  );
+                },
+              ),
+        pictures: _buildPictures(),
+        actions: replyLevel == 0
+            ? const Align(alignment: Alignment.centerLeft, child: MarkAiReply())
+            : _buttonAction(
+                context,
+                colorScheme,
+                replyControl,
+                noPad,
+                translation,
+              ),
+        subReplies: replyLevel == 1 && replyItem.count > Int64.ZERO
+            ? _replyItemRow(context, colorScheme, replyItem.replies)
+            : null,
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, ColorScheme colorScheme) {
+    final member = replyItem.member;
+    final hasCard =
+        PendantAvatar.showDecorate &&
+        replyItem.hasMemberV2() &&
+        replyItem.memberV2.garb.hasCardImage();
+    final hasCardNumber = hasCard && replyItem.memberV2.garb.hasCardNumber();
+
+    return _replyHeaderLayout(
+      context: context,
+      onTap: replyItem.mid.isZero
+          ? null
+          : () {
+              feedBack();
+              nav.space(replyItem.mid);
+            },
+      avatar: PendantAvatar(
+        member.face.isEmpty ? replyItem.memberV2.basic.face : member.face,
+        mid: replyItem.mid,
+        size: 34,
+        badgeSize: 14,
+        vipStatus: member.vipStatus.toInt(),
+        officialType: member.hasOfficialVerifyType()
+            ? member.officialVerifyType.toInt()
+            : null,
+        pendantImage:
+            replyItem.memberV2.basic.avatarItem.pendantUrl ??
+            member.garbPendantImage,
+      ),
+      userInfo: _buildUserInfo(context, colorScheme),
+      cardImage: hasCard ? replyItem.memberV2.garb.cardImage : null,
+      cardNumber: hasCardNumber
+          ? '${replyItem.memberV2.garb.fanNumPrefix}\n${replyItem.memberV2.garb.cardNumber}'
+          : null,
+      cardFanColor: hasCardNumber
+          ? ColourUtils.parseColor(replyItem.memberV2.garb.cardFanColor)
+          : null,
+    );
+  }
+
+  Widget _buildUserInfo(BuildContext context, ColorScheme colorScheme) {
+    final member = replyItem.member;
+    final isVip = member.vipStatus > 0 && member.vipType == 2;
+
+    Widget? trailing;
+    if (replyItem.hasMid() && upMid == replyItem.mid) {
+      trailing = const PBadge(
+        text: 'UP',
+        size: .small,
+        isStack: false,
+        fontSize: 9,
+      );
+    } else if (member.hasFansMedalLevel() && ReplyDisplay.of(context).medals) {
+      trailing = MedalWidget(
+        medalName: member.fansMedalName,
+        level: member.fansMedalLevel.toInt(),
+        backgroundColor: DmUtils.decimalToColor(member.fansMedalColor.toInt()),
+        nameColor: DmUtils.decimalToColor(member.fansMedalColorName.toInt()),
+        padding: const .symmetric(horizontal: 6, vertical: 1.5),
+      );
+    }
+
+    return _replyUserInfoLayout(
+      nameRow: _replyUserNameRow(
+        name: Text(
+          remarkedName(member.mid.toInt(), member.name),
+          maxLines: 1,
+          overflow: .ellipsis,
+          style: TextStyle(
+            color: isVip ? colorScheme.vipColor : colorScheme.outline,
+            fontSize: 13,
+          ),
+        ),
+        level: BiliUtils.levelPicture(
+          member.level.toInt(),
+          isSeniorMember: member.isSeniorMember == 1,
+          height: 11,
+        ),
+        trailing: trailing,
+      ),
+      timeLine: Text.rich(
+        maxLines: 1,
+        overflow: .ellipsis,
+        style: TextStyle(fontSize: 11, color: colorScheme.outline),
+        TextSpan(
+          text: replyLevel == 0
+              ? DateFormatUtils.format(
+                  replyItem.ctime.toInt(),
+                  format: DateFormatUtils.longFormatDs,
+                )
+              : DateFormatUtils.dateFormat(replyItem.ctime.toInt()),
+          children: replyItem.replyControl.hasLocation()
+              ? [TextSpan(text: ' • ${replyItem.replyControl.location}')]
+              : null,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVoteOption(
+    ColorScheme colorScheme,
+    ReplyControl_VoteOption voteOption,
+  ) {
+    return Text.rich(
+      TextSpan(
+        children: [
+          switch (voteOption.labelKind) {
+            .RED => TextSpan(
+              text: tr(
+                'pages.video.reply.widgets.reply_item_grpc.text_44cf1c42',
+              ),
+              style: TextStyle(color: colorScheme.vipColor),
+            ),
+            .BLUE => TextSpan(
+              text: tr(
+                'pages.video.reply.widgets.reply_item_grpc.text_c1a11902',
+              ),
+              style: TextStyle(color: colorScheme.blue),
+            ),
+            _ => TextSpan(
+              text: tr(
+                'pages.video.reply.widgets.reply_item_grpc.text_6d2f1f46',
+              ),
+              style: TextStyle(color: colorScheme.outline),
+            ),
+          },
+          TextSpan(text: voteOption.desc),
+        ],
+      ),
+      style: TextStyle(
+        height: 1.75,
+        fontSize: 12,
+        color: colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+
+  Widget? _buildPictures() {
+    final pictures = replyItem.content.pictures;
+    if (pictures.isEmpty) return null;
+    return ImageGridView(
+      picArr: pictures
+          .map(
+            (item) => ImageModel(
+              width: item.imgWidth,
+              height: item.imgHeight,
+              url: item.imgSrc,
+            ),
+          )
+          .toList(),
+      onViewImage: onViewImage,
+    );
+  }
+
+  Widget _buildTranslateBtn(
+    BuildContext context,
+    ColorScheme colorScheme,
+    ReplyTranslation translation,
+    TextStyle textStyle,
+  ) => ListenableBuilder(
+    listenable: translation,
+    builder: (context, _) {
+      final color = translation.showing
+          ? colorScheme.primary
+          : colorScheme.onSurfaceVariant;
+      return _replyTextButton(
+        label: translation.showing
+            ? tr('pages.video.reply.widgets.reply_item_grpc.label_354b28c8')
+            : tr('pages.video.reply.widgets.reply_item_grpc.label_a52a0833'),
+        icon: AnimatedSwitcher(
+          duration: AppMotion.duration(context, AppMotion.feedback),
+          child: Icon(
+            translation.busy ? Icons.hourglass_top : Icons.translate,
+            key: ValueKey(translation.busy),
+            size: 16,
+            color: color,
+          ),
+        ),
+        textStyle: textStyle.copyWith(color: color),
+        onPressed: translation.busy
+            ? null
+            : () => translation.toggle((error) {
+                if (!context.mounted) return;
+                SmartDialog.showToast(
+                  error == null
+                      ? tr(
+                          'pages.video.reply.widgets.reply_item_grpc.showtoast_0d88845c',
+                        )
+                      : tr(
+                          'pages.video.reply.widgets.reply_item_grpc.showtoast_bb39e88f',
+                          [error.errMsg ?? tr('http.response.invalid')],
+                        ),
+                );
+              }),
+      );
+    },
+  );
+
+  TextStyle _getActionStyle(ColorScheme colorScheme) => TextStyle(
+    height: 1,
+    fontSize: 12,
+    fontWeight: .normal,
+    color: colorScheme.onSurfaceVariant,
+  );
+
+  Widget _buttonAction(
+    BuildContext context,
+    ColorScheme colorScheme,
+    ReplyControl replyControl,
+    bool noPad,
+    ReplyTranslation? translation,
+  ) {
+    final textStyle = _getActionStyle(colorScheme);
+
+    Widget? dialogBtn;
+    if (replyLevel == 2 && needDivider && replyItem.id != replyItem.dialog) {
+      dialogBtn = _replyTextButton(
+        label: tr('pages.video.reply.widgets.reply_item_grpc.label_0ca06fc3'),
+        textStyle: textStyle,
+        onPressed: () => dialogueCallback?.call(replyItem),
+      );
+    } else if (replyLevel == 3 && replyItem.parent != replyItem.root) {
+      dialogBtn = _replyTextButton(
+        label: tr('pages.video.reply.widgets.reply_item_grpc.label_2841df9c'),
+        textStyle: textStyle,
+        onPressed: () => dialogueCallback?.call(replyItem),
+      );
+    } else if (toggleCollapse != null) {
+      dialogBtn = _replyTextButton(
+        label: collapsed == 0
+            ? tr('pages.video.reply.widgets.reply_item_grpc.label_84a07f29')
+            : tr('pages.video.reply.widgets.reply_item_grpc.label_238075f0', [
+                collapsed,
+              ]),
+        textStyle: textStyle,
+        onPressed: toggleCollapse,
+      );
+    }
+
+    return replyActionBarLayout(
+      noPad: noPad,
+      leftButtons: [
+        const MarkAiReply(),
+        if (onReply != null)
+          _replyTextButton(
+            label: tr(
+              'pages.video.reply.widgets.reply_item_grpc.label_cf945e21',
+            ),
+            textStyle: textStyle,
+            icon: Icon(
+              Icons.reply,
+              size: 18,
+              color: textStyle.color,
+            ),
+            onPressed: () {
+              feedBack();
+              onReply!(replyItem);
+            },
+          ),
+        if (replyControl.translationSwitch ==
+            .TRANSLATION_SWITCH_SHOW_TRANSLATION)
+          _buildTranslateBtn(context, colorScheme, translation!, textStyle)
+        else if (replyControl.cardLabels.isNotEmpty)
+          ReplyActionLabels(
+            control: replyControl,
+            firstOnly: dialogBtn != null,
+            textStyle: textStyle,
+            noPad: noPad,
+          ),
+        ?dialogBtn,
+      ],
+      rightButton: ReplyLikeButton(replyItem: replyItem),
+    );
+  }
+
+  Widget _replyItemRow(
+    BuildContext context,
+    ColorScheme colorScheme,
+    List<ReplyInfo> replies,
+  ) {
+    final order = previewReplyOrder(replies);
+    final extraRow = replies.length < replyItem.count.toInt();
+    final length = replies.length + (extraRow ? 1 : 0);
+
+    return _replySubReplyListLayout(
+      context: context,
+      items: [
+        for (var i = 0; i < replies.length; i++)
+          _buildSubReplyItem(
+            context: context,
+            colorScheme: colorScheme,
+            childReply: replies[order[i]],
+            index: i,
+            length: length,
+          ),
+        if (extraRow)
+          _buildMoreRepliesRow(colorScheme: colorScheme, length: length),
+      ],
+    );
+  }
+
+  Widget _buildSubReplyItem({
+    required BuildContext context,
+    required ColorScheme colorScheme,
+    required ReplyInfo childReply,
+    required int index,
+    required int length,
+  }) {
+    final (padding, borderRadius) = _subReplyDecoration(index, length);
+
+    void showMore() => _showMore(context, child: childReply);
+    return AiReplyFilter(
+      key: ObjectKey(childReply),
+      sample: ReplySample.grpc(childReply, upMid: upMid?.toInt()),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              borderRadius: borderRadius,
+              onTap: () => replyReply?.call(replyItem, childReply.id.toInt()),
+              onLongPress: showMore,
+              onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
+              child: Padding(
+                padding: padding,
+                child: ReplyBody(
+                  key: ObjectKey(childReply.content),
+                  content: childReply.content,
+                  control: childReply.replyControl,
+                  preview: childReply,
+                  upMid: upMid,
+                  playback: playback,
+                  vote: showVoteDialog,
+                ),
+              ),
+            ),
+          ),
+          ReplyLikeButton(replyItem: childReply, preview: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMoreRepliesRow({
+    required ColorScheme colorScheme,
+    required int length,
+  }) {
+    final isSingle = length == 1;
+    return InkWell(
+      onTap: () => replyReply?.call(replyItem, null),
+      borderRadius: isSingle
+          ? const .all(.circular(10))
+          : const .vertical(bottom: .circular(10)),
+      child: PressFeedback(
+        enabled: replyReply != null,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          alignment: AlignmentDirectional.centerStart,
+          padding: isSingle
+              ? const .fromLTRB(8, 6, 8, 6)
+              : const .fromLTRB(8, 5, 8, 8),
+          child: Text.rich(
+            TextSpan(
+              style: const TextStyle(fontSize: 13, fontWeight: .w600),
+              children: [
+                if (replyItem.replyControl.upReply)
+                  TextSpan(
+                    text: tr(
+                      'pages.video.reply.widgets.reply_item_grpc.text_68e9bb0c',
+                    ),
+                    style: TextStyle(
+                      color: colorScheme.onSurface.withValues(alpha: 0.85),
+                    ),
+                  ),
+                TextSpan(
+                  text: tr(
+                    'pages.video.reply.widgets.reply_item_grpc.text_edd560f4',
+                    [replyItem.count],
+                  ),
+                  style: TextStyle(color: colorScheme.primary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

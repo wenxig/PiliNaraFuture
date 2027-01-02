@@ -1,86 +1,89 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-
-import 'package:fixnum/fixnum.dart';
-import 'package:get/get.dart' show RxBool;
-import 'package:pilinarafuture/http/loading_state.dart' as loading;
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart' show Session;
-import 'package:pilinarafuture/grpc/bilibili/dagw/component/avatar/v1.pb.dart'
-    show Layer;
-import 'package:pilinarafuture/pages/whisper/widgets/item.dart';
-import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
-import 'package:pilinarafuture/models_new/follow/list.dart';
-import 'package:pilinarafuture/pages/member_comic/widgets/item.dart';
-import 'package:pilinarafuture/pages/member_coin_arc/widgets/item.dart';
-import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
-import 'package:pilinarafuture/pages/subscription/widgets/item.dart';
-import 'package:pilinarafuture/models_new/sub/sub/list.dart';
-import 'package:pilinarafuture/pages/history/widgets/item.dart';
-import 'package:pilinarafuture/models_new/history/list.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/pages/login/view.dart';
-
-import 'package:pilinarafuture/utils/grid.dart' as grid;
-import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
-import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
-import 'package:pilinarafuture/models/model_rec_video_item.dart';
-import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
-import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
-import 'package:pilinarafuture/pages/rcmd/grid_layout.dart';
-import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
-import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
-import 'package:pilinarafuture/pages/member_audio/widgets/item.dart';
-import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
-import 'package:pilinarafuture/pages/member_cheese/widgets/item.dart';
-import 'package:pilinarafuture/models_new/space/space_cheese/item.dart';
-import 'package:pilinarafuture/pages/member_article/widget/item.dart';
-import 'package:pilinarafuture/models_new/space/space_article/item.dart';
-import 'package:pilinarafuture/pages/member_favorite/widget/item.dart';
-import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
-
 import 'dart:ui' as ui;
 
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter/rendering.dart'
     show RenderParagraph, RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/search_text.dart';
+import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
+import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
+import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
+import 'package:pilinarafuture/design/caption_grid.dart';
+import 'package:pilinarafuture/design/item_selection.dart';
+import 'package:pilinarafuture/design/list_editor_dialog.dart';
+import 'package:pilinarafuture/design/slider_dialog.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/loading_state.dart' as loading;
+import 'package:pilinarafuture/features/dynamics/presentation/mention_item.dart';
+import 'package:pilinarafuture/features/favorites/presentation/profile_card.dart';
+import 'package:pilinarafuture/features/people/presentation/follow_item.dart';
+import 'package:pilinarafuture/features/replies/presentation/action_bar.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart' show Session;
+import 'package:pilinarafuture/grpc/bilibili/dagw/component/avatar/v1.pb.dart'
+    show Layer;
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
+    show ReplyControl, ReplyCardLabel;
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/update.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
-import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
-import 'package:pilinarafuture/models_new/live/live_search/user_item.dart';
-import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
-import 'package:pilinarafuture/models_new/space/space_shop/item.dart';
+import 'package:pilinarafuture/models/model_rec_video_item.dart';
+import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/item.dart';
-import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
-import 'package:pilinarafuture/pages/live_search/widgets/live_search_user.dart';
-import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
-import 'package:pilinarafuture/pages/search_panel/article/widgets/item.dart';
-import 'package:pilinarafuture/pages/member_shop/widgets/item.dart';
-import 'package:pilinarafuture/pages/dynamics_mention/widgets/item.dart';
+import 'package:pilinarafuture/models_new/follow/list.dart';
+import 'package:pilinarafuture/models_new/history/list.dart';
+import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
+import 'package:pilinarafuture/models_new/live/live_search/user_item.dart';
+import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
+import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
+import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
+import 'package:pilinarafuture/models_new/space/space_article/item.dart';
+import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
+import 'package:pilinarafuture/models_new/space/space_cheese/item.dart';
+import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
+import 'package:pilinarafuture/models_new/space/space_shop/item.dart';
+import 'package:pilinarafuture/models_new/sub/sub/list.dart';
+import 'package:pilinarafuture/pages/download/widgets/folder_card.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/widgets/item.dart';
 import 'package:pilinarafuture/pages/fav/article/widget/item.dart';
-import 'package:pilinarafuture/pages/download/widgets/folder_card.dart';
-import 'package:pilinarafuture/pages/setting/widgets/dual_slider_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_action_bar.dart';
+import 'package:pilinarafuture/pages/history/widgets/item.dart';
+import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
+import 'package:pilinarafuture/pages/live_search/widgets/live_search_user.dart';
+import 'package:pilinarafuture/pages/login/view.dart';
+import 'package:pilinarafuture/pages/member_article/widget/item.dart';
+import 'package:pilinarafuture/pages/member_audio/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_cheese/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_coin_arc/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_comic/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_shop/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
+import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
+import 'package:pilinarafuture/pages/rcmd/grid_layout.dart';
+import 'package:pilinarafuture/pages/search_panel/article/widgets/item.dart';
+import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
+import 'package:pilinarafuture/pages/subscription/widgets/item.dart';
+import 'package:pilinarafuture/pages/whisper/widgets/item.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/video_end_screen.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyControl, ReplyCardLabel;
+import 'package:pilinarafuture/presentation/multi_select.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/update.dart';
 
-class _Selection extends Fake implements MultiSelectBase<HistoryItemModel> {
+class _HistorySelection with MultiSelectMixin<HistoryItemModel> {
+  _HistorySelection(this.list) {
+    addTearDown(selection.dispose);
+  }
+
   @override
-  final enableMultiSelect = RxBool(false);
+  final List<HistoryItemModel> list;
 }
 
 const modes = [
@@ -121,6 +124,8 @@ const title = '从入门到实践：城市轨道交通摄影与后期处理完�
 const host =
     'edge-shanghai-telecom-01.northwind-industries-holdings.example.com';
 Map<String, WidgetBuilder> cases(int mode, double scale) {
+  final mentions = ItemSelection<MentionItem>.byValue();
+  addTearDown(mentions.dispose);
   // Same data boundary in every capture. Empty only clears collections.
   final partial = mode == 5;
   final stress = mode == 1 || mode == 4;
@@ -144,6 +149,25 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
     'stat': {'view': count, 'danmaku': replies},
     if (stress) 'rcmd_reason': {'content': '已关注'},
   };
+  late final history = _HistorySelection(
+    List.generate(
+      n,
+      (i) => HistoryItemModel.fromJson({
+        'history': {'business': i.isEven ? 'pgc' : 'archive'},
+        'title': label(i),
+        'show_title': stress ? '第 128 集：远方的列车' : '第 1 集',
+        'videos': partial
+            ? null
+            : i.isEven
+            ? 12
+            : 1,
+        'view_at': 1700000000,
+        'author_name': name(i),
+        'duration': stress ? 46800 : 90,
+        'progress': i.isEven ? -1 : 45,
+      }),
+    ),
+  );
   Widget rows(Widget Function(int) build, {double? height, double? width}) =>
       LayoutBuilder(
         builder: (_, box) {
@@ -255,7 +279,7 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
       width: 480,
     ),
     '空间收藏夹': (_) => rows(
-      (i) => MemberFavItem(
+      (i) => ProfileFolderCard(
         item: SpaceFavItemModel.fromJson({
           'title': label(i),
           'type': 21,
@@ -268,12 +292,12 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
       width: 480,
     ),
     '番剧索引': (_) => GridView.builder(
-      gridDelegate: grid.SliverGridDelegateWithExtentAndRatio(
+      gridDelegate: CaptionGridDelegate(
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
         maxCrossAxisExtent: 144,
         childAspectRatio: .75,
-        mainAxisExtent: 50 * scale,
+        captionExtent: 50 * scale,
       ),
       itemCount: n,
       itemBuilder: (_, i) => PgcCardVPgcIndex(
@@ -419,7 +443,7 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
           'fans': partial ? null : count,
         }),
         onTap: () {},
-        onCheck: (_) {},
+        selection: mentions,
       ),
     ),
     '动态话题': (_) => rows(
@@ -516,6 +540,7 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
       min: 150,
       max: 500,
       divisions: 35,
+      precise: 0,
       suffix: 'dp',
     ),
     '更新提示': (_) => UpdateDialog(
@@ -538,9 +563,9 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
         ..number = Int64(collectionSize);
       return WhisperSessionItem(
         item: session,
-        onSetTop: (_, _) {},
-        onSetMute: (_, _) {},
-        onRemove: (_) {},
+        onAction: (_) {},
+        onOpen: () {},
+        openFolder: (_) {},
       );
     }),
     '关注列表': (_) => rows(
@@ -566,12 +591,12 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
       width: 480,
     ),
     '空间投币': (_) => GridView.builder(
-      gridDelegate: grid.SliverGridDelegateWithExtentAndRatio(
+      gridDelegate: CaptionGridDelegate(
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
         maxCrossAxisExtent: 240,
         childAspectRatio: Style.aspectRatio,
-        mainAxisExtent: 75 * scale,
+        captionExtent: 75 * scale,
       ),
       itemCount: n,
       itemBuilder: (_, i) => MemberCoinLikeItem(
@@ -600,22 +625,9 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
     ),
     '观看历史': (_) => rows(
       (i) => HistoryItem(
-        ctr: _Selection(),
-        onDelete: (_, _) {},
-        item: HistoryItemModel.fromJson({
-          'history': {'business': i.isEven ? 'pgc' : 'archive'},
-          'title': label(i),
-          'show_title': stress ? '第 128 集：远方的列车' : '第 1 集',
-          'videos': partial
-              ? null
-              : i.isEven
-              ? 12
-              : 1,
-          'view_at': 1700000000,
-          'author_name': name(i),
-          'duration': stress ? 46800 : 90,
-          'progress': i.isEven ? -1 : 45,
-        }),
+        ctr: history,
+        onDelete: () {},
+        item: history.list[i],
       ),
       height: 110,
       width: 480,
@@ -627,7 +639,7 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
         state: n == 0
             ? loading.LoadingState<({String authCode, String url})>.loading()
             : partial
-            ? const loading.Error('验证码已失效，请重新获取')
+            ? const loading.Failure('验证码已失效，请重新获取')
             : loading.Success((
                 authCode: 'demo',
                 url: stress
@@ -639,15 +651,113 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
   };
 }
 
+typedef _Frame = (String, String, String);
+
+Map<_Frame, File> _references(Directory out, String folder) {
+  if (FileSystemEntity.identicalSync(folder, out.path)) {
+    throw ArgumentError('UI_BASELINE 和 UI_OUTPUT 不能指向同一目录');
+  }
+  final index = File('$folder/results.json').readAsStringSync();
+  final images = <_Frame, File>{};
+  for (final row in (jsonDecode(index) as List).cast<Map<String, dynamic>>()) {
+    final key = (
+      row['component'] as String,
+      row['profile'] as String,
+      row['mode'] as String,
+    );
+    final image = row['image'] as String;
+    if (!RegExp(r'^\d+-\d+-\d+\.png$').hasMatch(image) ||
+        images.containsKey(key)) {
+      throw FormatException('基准图文件名无效或案例重复 $key');
+    }
+    images[key] = File('$folder/$image');
+  }
+  return images;
+}
+
+// A single-component run has a cold cache even for assets already decoded
+// by earlier rows in the complete run. Wait for the actual variants in this
+// layout. A pump with a long simulated duration does not wait for image IO.
+Future<void> _loadAssets(WidgetTester tester) async {
+  final assets = <ImageProvider<Object>, BuildContext>{};
+  for (final element in tester.allElements) {
+    final image = switch (element.widget) {
+      Image(:final image) => image,
+      DecoratedBox(
+        decoration: BoxDecoration(image: DecorationImage(:final image)),
+      ) =>
+        image,
+      _ => null,
+    };
+    if (image is AssetImage ||
+        image is ResizeImage && image.imageProvider is AssetImage) {
+      assets[image!] = element;
+    }
+  }
+  if (assets.isEmpty) return;
+  var pending = assets.length;
+  for (final entry in assets.entries) {
+    unawaited(
+      precacheImage(entry.key, entry.value).whenComplete(() {
+        pending--;
+      }),
+    );
+  }
+  await tester.idle();
+  final stopwatch = Stopwatch()..start();
+  while (pending > 0) {
+    if (stopwatch.elapsed > const Duration(seconds: 10)) {
+      fail('仍有 $pending 张本地图片没有显示首帧');
+    }
+    // Decoding needs the host event loop. Animated assets also wait for
+    // a Flutter frame to deliver their first image, even on a paused clock.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+  }
+}
+
+Future<double?> _capture(
+  RenderRepaintBoundary boundary,
+  File file,
+  File? reference,
+) async {
+  final image = await boundary.toImage();
+  try {
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    final png = Uint8List.sublistView(bytes!);
+    file.writeAsBytesSync(png);
+    if (reference == null) return null;
+    final result = await GoldenFileComparator.compareLists(
+      png,
+      reference.readAsBytesSync(),
+    );
+    try {
+      return result.diffPercent;
+    } finally {
+      result.dispose();
+    }
+  } finally {
+    image.dispose();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final out = Directory('build/break-ui');
+  final env = Platform.environment;
+  final baseline = env['UI_BASELINE'];
+  final filter = env['UI_COMPONENT'];
+  final out = Directory(
+    env['UI_OUTPUT'] ??
+        (baseline == null && filter == null
+            ? 'build/break-ui'
+            : 'build/break-ui-comparison'),
+  );
   setUpAll(() async {
     out.createSync(recursive: true);
     final dir = await Directory.systemTemp.createTemp('pili_ui_');
     Hive.init(dir.path);
-    GStorage.localCache = await Hive.openBox('localCache');
-    GStorage.setting = await Hive.openBox('setting');
+    localBoxes.localCache = await Hive.openBox('localCache');
+    localBoxes.setting = await Hive.openBox('setting');
     addTearDown(() async {
       await Hive.close();
       await dir.delete(recursive: true);
@@ -677,6 +787,9 @@ void main() {
   });
   testWidgets('capture component matrix', (tester) async {
     final data = <Map<String, Object>>[];
+    final references = baseline == null ? null : _references(out, baseline);
+    final components = cases(0, 1).keys;
+    if (filter != null) expect(components, contains(filter));
     final original = FlutterError.onError;
     try {
       for (final (p, (width, height, scale, dark, rtl)) in profiles.indexed) {
@@ -689,6 +802,7 @@ void main() {
         for (final m in [0, 1, 2, 3, 4, 5]) {
           final widgets = cases(m, scale);
           for (final (i, entry) in widgets.entries.indexed) {
+            if (filter != null && filter != entry.key) continue;
             final key = GlobalKey();
             final issues = <String>{};
             FlutterError.onError = (details) {
@@ -722,6 +836,7 @@ void main() {
                 ),
               ),
             );
+            await _loadAssets(tester);
             await tester.pump(const Duration(milliseconds: 500));
             await tester.pump();
             for (final r
@@ -734,21 +849,25 @@ void main() {
             final boundary =
                 key.currentContext!.findRenderObject()!
                     as RenderRepaintBoundary;
-            await tester.runAsync(() async {
-              final image = await boundary.toImage();
-              final bytes = await image.toByteData(
-                format: ui.ImageByteFormat.png,
-              );
-              File('${out.path}/$file')
-                  .writeAsBytesSync(bytes!.buffer.asUint8List());
-              image.dispose();
-            });
-            expect(File('${out.path}/$file').lengthSync(), greaterThan(0));
+            final profile =
+                '$width × $height · ${(scale * 100).round()}% ${appLocale.languageCode}${dark ? " dark" : ""}${rtl ? " RTL" : ""}';
+            final identity = (entry.key, profile, modes[m]);
+            final reference = references?.remove(identity);
+            final output = File('${out.path}/$file');
+            final diff = await tester.runAsync(
+              () => _capture(boundary, output, reference),
+            );
+            expect(output.lengthSync(), greaterThan(0));
+            if (references != null && reference == null) issues.add('缺少基准图');
+            if (reference != null && diff == null) issues.add('未能对照基准图');
+            final changed = diff != null && diff > 0;
+            if (changed) reference!.copySync('${out.path}/ref-$file');
             data.add({
               'component': entry.key,
-              'profile':
-                  '$width × $height · ${(scale * 100).round()}% ${appLocale.languageCode}${dark ? " dark" : ""}${rtl ? " RTL" : ""}',
+              'profile': profile,
               'mode': modes[m],
+              'diff': ?diff,
+              if (changed) 'reference': 'ref-$file',
               'image': file,
               'issues': issues.toList(),
             });
@@ -766,12 +885,23 @@ void main() {
       );
       expect(
         data,
-        hasLength(profiles.length * modes.length * cases(0, 1).length),
+        hasLength(
+          profiles.length *
+              modes.length *
+              (filter == null ? components.length : 1),
+        ),
       );
+      if (references != null) {
+        expect(
+          references.keys.where((key) => filter == null || key.$1 == filter),
+          isEmpty,
+          reason: '有基准案例未运行',
+        );
+      }
       expect(
         data.where((row) => (row['issues'] as List).isNotEmpty),
         isEmpty,
-        reason: '检查 build/break-ui/results.json 中的异常和缺失文本',
+        reason: '检查 ${out.path}/results.json 中的异常和缺失文本',
       );
     } finally {
       FlutterError.onError = original;

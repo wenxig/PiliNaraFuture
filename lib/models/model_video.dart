@@ -28,15 +28,15 @@ abstract class BaseStat {
 
 class Stat extends BaseStat {
   Stat.fromJson(Map<String, dynamic> json) {
-    view = json["view"];
-    like = json["like"];
-    danmu = json['danmaku'];
+    view = json["view"] as int?;
+    like = json["like"] as int?;
+    danmu = json['danmaku'] as int?;
   }
 }
 
 class PlayStat extends BaseStat {
   PlayStat.fromJson(Map<String, dynamic> json) {
-    view = json['play'];
-    danmu = json['danmaku'];
+    view = json['play'] as int?;
+    danmu = json['danmaku'] as int?;
   }
 }

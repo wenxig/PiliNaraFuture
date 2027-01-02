@@ -1,20 +1,23 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/features/favorites/presentation/folder_media.dart';
+import 'package:pilinarafuture/features/favorites/presentation/transfer_dialog.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
 import 'package:pilinarafuture/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:pilinarafuture/pages/fav_search/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 
 class FavSearchPage extends StatefulWidget {
-  const FavSearchPage({super.key});
+  final FavoriteSearch input;
+
+  const FavSearchPage({required this.input, super.key});
 
   @override
   State<FavSearchPage> createState() => _FavSearchPageState();
@@ -25,65 +28,34 @@ class _FavSearchPageState
         CommonSearchPageState<FavSearchPage, FavDetailData, FavDetailItemModel>
     with GridMixin {
   @override
-  final FavSearchController controller = Get.put(
-    FavSearchController(),
-    tag: Utils.generateRandomString(8),
+  late final FavSearchController controller = own(
+    FavSearchController(
+      widget.input,
+      confirmRemoval: () => confirmFolderRemoval(context),
+    ),
   );
 
   @override
-  List<Widget>? get multiSelectActions {
-    final btnStyle = TextButton.styleFrom(visualDensity: .compact);
-    final textStyle = TextStyle(
-      color: ColorScheme.of(context).onSurfaceVariant,
-    );
-    return [
-      TextButton(
-        style: btnStyle,
-        onPressed: () => RequestUtils.onCopyOrMove<FavDetailItemModel>(
-          context: context,
-          isCopy: true,
-          ctr: controller,
-          mediaId: controller.mediaId,
-          mid: Accounts.main.mid,
-        ),
-        child: Text(
-          tr('pages.fav_search.view.text_63d90d97'),
-          style: textStyle,
-        ),
-      ),
-      TextButton(
-        style: btnStyle,
-        onPressed: () => RequestUtils.onCopyOrMove<FavDetailItemModel>(
-          context: context,
-          isCopy: false,
-          ctr: controller,
-          mediaId: controller.mediaId,
-          mid: Accounts.main.mid,
-        ),
-        child: Text(
-          tr('pages.fav_search.view.text_fc6bb436'),
-          style: textStyle,
-        ),
-      ),
-    ];
-  }
+  List<Widget> get multiSelectActions => transferButtons(context, controller);
 
   @override
   List<Widget>? get extraActions => [
-    Obx(() {
-      return StaticPopupMenuButton<FavOrderType>(
-        icon: const Icon(Icons.sort),
-        requestFocus: false,
-        initialValue: controller.order.value,
-        tooltip: tr('pages.fav_search.view.tooltip_1ce6b1d7'),
-        onSelected: (value) => controller
-          ..order.value = value
-          ..onReload(),
-        itemBuilder: (context) => FavOrderType.values
-            .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
-            .toList(),
-      );
-    }),
+    SignalBuilder(
+      builder: (_) {
+        return StaticPopupMenuButton<FavOrderType>(
+          icon: const Icon(Icons.sort),
+          requestFocus: false,
+          initialValue: controller.order.value,
+          tooltip: tr('pages.fav_search.view.tooltip_1ce6b1d7'),
+          onSelected: (value) => controller
+            ..order.value = value
+            ..onReload(),
+          itemBuilder: (context) => FavOrderType.values
+              .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
+              .toList(),
+        );
+      },
+    ),
   ];
 
   @override

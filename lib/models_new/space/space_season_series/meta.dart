@@ -1,16 +1,18 @@
+import 'package:pilinarafuture/utils/parse_int.dart';
+
 class SpaceSsMeta {
   String? cover;
   String? name;
   int? ptime;
   int? total;
-  dynamic seasonId;
-  dynamic seriesId;
+  int? seasonId;
+  int? seriesId;
 
   SpaceSsMeta.fromJson(Map<String, dynamic> json)
-    : cover = json["cover"],
-      name = json["name"],
-      ptime = json["ptime"],
-      total = json["total"],
-      seasonId = json["season_id"],
-      seriesId = json["series_id"];
+    : cover = json["cover"] as String?,
+      name = json["name"] as String?,
+      ptime = json["ptime"] as int?,
+      total = json["total"] as int?,
+      seasonId = safeToInt(json["season_id"]),
+      seriesId = safeToInt(json["series_id"]);
 }

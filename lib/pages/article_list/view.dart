@@ -1,24 +1,26 @@
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/article/article_list/article.dart';
 import 'package:pilinarafuture/models_new/article/article_list/list.dart';
 import 'package:pilinarafuture/pages/article_list/controller.dart';
 import 'package:pilinarafuture/pages/article_list/widgets/item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 class ArticleListPage extends StatefulWidget {
   const ArticleListPage({super.key, required this.id});
@@ -28,11 +30,9 @@ class ArticleListPage extends StatefulWidget {
   State<ArticleListPage> createState() => _ArticleListPageState();
 }
 
-class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
-  late final _controller = Get.put(
-    ArticleListController(widget.id),
-    tag: widget.id,
-  );
+class _ArticleListPageState extends State<ArticleListPage>
+    with GridMixin, ModelOwner {
+  late final _controller = own(ArticleListController(widget.id));
 
   bool _reverse = false;
   late EdgeInsets padding;
@@ -49,19 +49,21 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
   Widget build(BuildContext context) {
     return Material(
       color: colorScheme.surface,
-      child: refreshIndicator(
+      child: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            Obx(() => _buildHeader(_controller.list.value)),
+            SignalBuilder(builder: (_) => _buildHeader(_controller.list.value)),
             SliverPadding(
               padding: EdgeInsets.only(
                 left: padding.left,
                 right: padding.right,
                 bottom: padding.bottom + 100,
               ),
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(_controller.loadingState.value),
+              ),
             ),
           ],
         ),
@@ -75,25 +77,19 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
     sliver: super.gridSkeleton,
   );
 
-  Widget _buildBody(LoadingState<List<ArticleListItemModel>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGridReverse.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) =>
-                    ArticleListItem(item: response[index]),
-                itemCount: response.length,
-                reverse: _reverse,
-              )
-            : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<ArticleListItemModel>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _controller.onReload,
-      ),
-    };
-  }
+        loading: () => gridSkeleton,
+        content: (response) => SliverGridReverse.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) =>
+              ArticleListItem(item: response[index]),
+          itemCount: response.length,
+          reverse: _reverse,
+        ),
+      );
 
   Widget _buildHeader(ArticleListInfo? item) {
     if (item == null) {
@@ -142,7 +138,7 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
                   ),
                   if (_controller.author != null) ...[
                     const SizedBox(height: 10),
-                    GestureDetector(
+                    PressTarget(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => nav.space(_controller.author!.mid),
                       child: Row(
@@ -229,7 +225,7 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
         ),
         IconButton(
           tooltip: tr('pages.article_list.view.tooltip_b2315878'),
-          onPressed: () => PageUtils.inAppWebview(
+          onPressed: () => nav.links.web(
             '${HttpString.baseUrl}/read/mobile-readlist/rl${_controller.id}',
           ),
           icon: const Icon(Icons.open_in_browser_outlined, size: 19),

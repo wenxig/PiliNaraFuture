@@ -1,28 +1,20 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-// 内容
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/text_more/text_more.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/text_menu.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/rich_node_panel.dart';
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:collection/collection.dart' show IterableExtension;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:get/get.dart';
-
-part 'package:pilinarafuture/common/widgets/context_menu/dyn_menu_helper.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 
 Widget content(
   BuildContext context, {
+  required TextLinks links,
   required int floor,
   required ThemeData theme,
   required DynamicItemModel item,
@@ -31,6 +23,7 @@ Widget content(
 }) {
   TextSpan? richNodes = richNode(
     context,
+    links: links,
     theme: theme,
     floor: floor,
     isDetail: isDetail,
@@ -49,8 +42,8 @@ Widget content(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (moduleDynamic?.topic case final topic?)
-          GestureDetector(
-            onTap: () => nav.open(
+          PressTarget(
+            onTap: () => nav.open<void>(
               RouteId.dynTopic,
               parameters: {'id': topic.id!.toString(), 'name': topic.name!},
             ),
@@ -102,7 +95,7 @@ Widget content(
                       : const TextStyle(fontSize: 14),
                   richNodes,
                   maxLines: isSave ? null : 6,
-                  onShowMore: () => PageUtils.pushDynDetail(item, isPush: true),
+                  onShowMore: () => openDynamic(item, isPush: true),
                   primary: theme.colorScheme.primary,
                 ),
         if (pics != null && pics.isNotEmpty)

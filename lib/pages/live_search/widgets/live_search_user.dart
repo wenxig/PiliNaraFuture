@@ -1,11 +1,12 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/models_new/live/live_search/user_item.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/live/live_search/user_item.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/num_utils.dart';
 
 class LiveSearchUserItem extends StatelessWidget {
   const LiveSearchUserItem({super.key, required this.item});
@@ -19,7 +20,7 @@ class LiveSearchUserItem extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => PageUtils.toLiveRoom(item.roomid),
+        onTap: () => nav.live(item.roomid),
         child: Row(
           children: [
             const SizedBox(width: 15),

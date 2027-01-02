@@ -1,8 +1,8 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
 
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
@@ -10,15 +10,20 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_one/config.dart';
 import 'package:pilinarafuture/pages/popular_series/controller.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class PopularSeriesPage extends StatefulWidget {
   const PopularSeriesPage({super.key});
@@ -27,28 +32,34 @@ class PopularSeriesPage extends StatefulWidget {
   State<PopularSeriesPage> createState() => _PopularSeriesPageState();
 }
 
-class _PopularSeriesPageState extends State<PopularSeriesPage> with GridMixin {
-  final _controller = Get.put(PopularSeriesController());
+class _PopularSeriesPageState extends State<PopularSeriesPage>
+    with GridMixin, ModelOwner {
+  late final _controller = own(PopularSeriesController());
 
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: Obx(() {
-          final config = _controller.config.value;
-          if (config != null) {
-            return Text(config.name!);
-          }
-          return Text(tr('pages.popular_series.view.text_f0de070a'));
-        }),
+        title: SignalBuilder(
+          builder: (_) {
+            final config = _controller.config.value;
+            if (config != null) {
+              return Text(config.name!);
+            }
+            return Text(tr('pages.popular_series.view.text_f0de070a'));
+          },
+        ),
       ),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           physics: ReloadScrollPhysics(controller: _controller),
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: LoadView.sliver(
+                source: _controller.loadingState,
+                builder: (_, state) => _buildBody(state),
+              ),
             ),
           ],
         ),
@@ -72,7 +83,7 @@ class _PopularSeriesPageState extends State<PopularSeriesPage> with GridMixin {
                 videoItem: item,
                 onTap: () {
                   final config = _controller.config.value;
-                  PageUtils.toVideoPage(
+                  openVideo(
                     bvid: item.bvid,
                     cover: item.cover,
                     cid: item.cid!,
@@ -99,14 +110,14 @@ class _PopularSeriesPageState extends State<PopularSeriesPage> with GridMixin {
           );
         }
         return sliver;
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }
 
   Widget _buildSeriesList(PopularSeriesConfig config) {
     final colorScheme = ColorScheme.of(context);
-    Widget child = GestureDetector(
+    Widget child = PressTarget(
       behavior: HitTestBehavior.opaque,
       onTap: () {
         final number = _controller.number;
@@ -124,7 +135,7 @@ class _PopularSeriesPageState extends State<PopularSeriesPage> with GridMixin {
         final controller = ScrollController(
           initialScrollOffset: max(0, currIndex * 44 + 34 - width / 2),
         );
-        showDialog(
+        showAppDialog<void>(
           context: context,
           builder: (context) => Dialog(
             clipBehavior: Clip.hardEdge,
@@ -144,7 +155,7 @@ class _PopularSeriesPageState extends State<PopularSeriesPage> with GridMixin {
                     minTileHeight: 44,
                     enabled: !isCurr,
                     onTap: () {
-                      Get.back();
+                      dismissRoute(context);
                       if (!isCurr) {
                         _controller
                           ..number = item.number!

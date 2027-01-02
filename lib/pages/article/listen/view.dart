@@ -1,22 +1,27 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models_new/article/article_list/article.dart';
-import 'package:pilinarafuture/pages/article/listen/speech_text.dart';
 import 'package:pilinarafuture/common/widgets/node_slider.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/pages/audio/widgets/transport_controls.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/player/presentation/sleep_sheet.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/article/article_list/article.dart';
 import 'package:pilinarafuture/pages/article/listen/controller.dart';
 import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart';
+import 'package:pilinarafuture/pages/article/listen/speech_text.dart';
+import 'package:pilinarafuture/pages/audio/widgets/transport_controls.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/sleep_timer.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 class ArticleListeningPage extends StatefulWidget {
   const ArticleListeningPage({
@@ -28,7 +33,7 @@ class ArticleListeningPage extends StatefulWidget {
     this.collectionId,
     this.articleId,
     this.opusId,
-    this.handoffTimer = false,
+    this.handoffTimer,
   });
   final List<String> chunks;
   final String title;
@@ -37,13 +42,12 @@ class ArticleListeningPage extends StatefulWidget {
   final int? collectionId;
   final int? articleId;
   final String? opusId;
-  final bool handoffTimer;
+  final SleepTransfer? handoffTimer;
   @override
   State<ArticleListeningPage> createState() => _ArticleListeningPageState();
 }
 
-class _ArticleListeningPageState extends State<ArticleListeningPage>
-    with SingleTickerProviderStateMixin {
+class _ArticleListeningPageState extends State<ArticleListeningPage> {
   late final _plan = articleSpeechPlaybackPlan(widget.chunks);
   late final controller = ArticleListeningController(
     chunks: _plan.chunks,
@@ -52,14 +56,10 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
     title: widget.title,
     cover: widget.cover,
     author: widget.author,
+    transfer: widget.handoffTimer,
   );
-  late final animation = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 200),
-  );
-  bool _animatedPlaying = false;
   bool _compactCover = false;
-  bool _handingOffTimer = false;
+  bool _switching = false;
   final _lyricScroll = ScrollController();
   List<String>? _displayedItems;
   List<GlobalKey> _lyricKeys = [];
@@ -97,27 +97,25 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
             Scrollable.ensureVisible(
               target,
               alignment: .5,
-              duration: const Duration(milliseconds: 550),
+              duration: AppMotion.duration(
+                context,
+                const Duration(milliseconds: 550),
+              ),
               curve: Curves.easeInOutCubic,
             ),
           );
         }
       });
     }
-    if (_animatedPlaying == controller.wantsPlay) return;
-    _animatedPlaying = controller.wantsPlay;
-    if (controller.wantsPlay) {
-      animation.forward();
-    } else {
-      animation.reverse();
-    }
   }
 
   Future<void> _settings() async {
-    SmartDialog.showLoading(msg: tr('pages.article.listen.view.msg_e114a008'));
+    SmartDialog.showLoading<void>(
+      msg: tr('pages.article.listen.view.msg_e114a008'),
+    );
     try {
       await controller.prepareSettings();
-      await SmartDialog.dismiss(status: SmartStatus.loading);
+      await SmartDialog.dismiss<void>(status: SmartStatus.loading);
       if (!mounted) return;
       await Navigator.push(
         context,
@@ -133,7 +131,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
     } catch (_) {
       SmartDialog.showToast(tr('pages.article.listen.view.showtoast_db8c76fb'));
     } finally {
-      await SmartDialog.dismiss(status: SmartStatus.loading);
+      await SmartDialog.dismiss<void>(status: SmartStatus.loading);
       await controller.synthesizer.cancel();
       await controller.settingsClosed();
     }
@@ -148,12 +146,18 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
   }
 
   Future<void> _openArticle(ArticleListItemModel item) async {
+    if (_switching) return;
     Navigator.pop(context);
     if ((item.id != null && item.id == widget.articleId) ||
         (item.dynIdStr != null && item.dynIdStr == widget.opusId)) {
       return;
     }
-    SmartDialog.showLoading(msg: tr('pages.article.listen.view.msg_a4c063eb'));
+    _switching = true;
+    SleepTransfer? pending;
+    var prepared = false;
+    SmartDialog.showLoading<void>(
+      msg: tr('pages.article.listen.view.msg_a4c063eb'),
+    );
     try {
       List<String> chunks = [];
       String? title = item.title;
@@ -190,14 +194,13 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
       if (chunks.isEmpty) {
         throw StateError(tr('pages.article.listen.view.error_cd0d3652'));
       }
-      await SmartDialog.dismiss(status: SmartStatus.loading);
+      await SmartDialog.dismiss<void>(status: SmartStatus.loading);
       if (!mounted) return;
-      _handingOffTimer = shutdownTimerService.beginAudioHandoff(
-        controller.pause,
-      );
+      pending = controller.beginTimerTransfer();
+      prepared = true;
       await controller.prepareArticleSwitch();
       if (!mounted) {
-        if (_handingOffTimer) shutdownTimerService.reset();
+        playbackTimer.abandon(pending);
         return;
       }
       final page = ArticleListeningPage(
@@ -208,7 +211,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
         collectionId: widget.collectionId,
         articleId: item.id,
         opusId: opusId,
-        handoffTimer: _handingOffTimer,
+        handoffTimer: pending,
       );
       unawaited(
         Navigator.pushReplacement<void, void>(
@@ -217,20 +220,25 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
         ),
       );
     } catch (_) {
-      if (_handingOffTimer && mounted) {
-        shutdownTimerService.cancelAudioHandoff();
-        _handingOffTimer = false;
+      _switching = false;
+      if (!mounted) {
+        playbackTimer.abandon(pending);
+        return;
       }
-      if (mounted) controller.cancelArticleSwitch();
+      if (prepared) {
+        controller
+          ..cancelArticleSwitch()
+          ..cancelTimerTransfer(pending);
+      }
       SmartDialog.showToast(tr('pages.article.listen.view.showtoast_a9bb11d6'));
     } finally {
-      await SmartDialog.dismiss(status: SmartStatus.loading);
+      await SmartDialog.dismiss<void>(status: SmartStatus.loading);
     }
   }
 
   void _playlist() {
     _collection ??= _loadCollection();
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -304,7 +312,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
 
   void _speed() {
     var rate = controller.settings.rate;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       builder: (context) => StatefulBuilder(
@@ -344,19 +352,10 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
 
   @override
   void dispose() {
-    if (!_handingOffTimer &&
-        (shutdownTimerService.onPause == controller.pause ||
-            widget.handoffTimer)) {
-      shutdownTimerService
-        ..onPause = null
-        ..isPlaying = null
-        ..reset();
-    }
     controller.removeListener(_updateAnimation);
     controller.dispose();
     _lyricVersion.dispose();
     _lyricScroll.dispose();
-    animation.dispose();
     super.dispose();
   }
 
@@ -475,14 +474,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
           IconButton(
             tooltip: tr('pages.article.listen.view.tooltip_8e4a4f2e'),
             icon: const Icon(Icons.schedule),
-            onPressed: () => shutdownTimerService
-              ..onPause = controller.pause
-              ..isPlaying = (() => controller.wantsPlay)
-              ..showScheduleExitDialog(
-                context,
-                isFullScreen: false,
-                isAudio: true,
-              ),
+            onPressed: () => showPlaybackTimer(context, audio: true),
           ),
           TextButton.icon(
             onPressed: _settings,
@@ -545,7 +537,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
                     ),
                   ),
                 const SizedBox(height: 12),
-                AnimatedSize(
+                MotionSize(
                   duration: const Duration(milliseconds: 300),
                   curve: Curves.easeInOutCubic,
                   child: _compactCover
@@ -603,7 +595,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
                   ),
                 ),
                 AudioTransportControls(
-                  animation: animation,
+                  playing: controller.wantsPlay,
                   onPrevious:
                       controller.loading || !controller.hasPreviousParagraph
                       ? null

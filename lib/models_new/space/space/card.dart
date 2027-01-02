@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 import 'package:pilinarafuture/models_new/space/space/achieve.dart';
 import 'package:pilinarafuture/models_new/space/space/followings_followed_upper.dart';
@@ -47,47 +48,27 @@ class SpaceCard {
       friend = json['friend'] as int?,
       attention = json['attention'] as int?,
       sign = json['sign'] as String?,
-      levelInfo = json['level_info'] == null
-          ? null
-          : LevelInfo.fromJson(json['level_info'] as Map<String, dynamic>),
-      pendant = json['pendant'] == null
-          ? null
-          : Pendant.fromJson(json['pendant'] as Map<String, dynamic>),
-      officialVerify = json['official_verify'] == null
-          ? null
-          : OfficialVerify.fromJson(
-              json['official_verify'] as Map<String, dynamic>,
-            ),
-      vip = json['vip'] == null
-          ? null
-          : Vip.fromJson(json['vip'] as Map<String, dynamic>),
+      levelInfo = json.object('level_info', LevelInfo.fromJson),
+      pendant = json.object('pendant', Pendant.fromJson),
+      officialVerify = json.object('official_verify', OfficialVerify.fromJson),
+      vip = json.object('vip', Vip.fromJson),
       silence = json['silence'] as int?,
       endTime = json['end_time'] as int?,
       silenceUrl = json['silence_url'] as String?,
-      likes = json['likes'] == null
-          ? null
-          : Likes.fromJson(json['likes'] as Map<String, dynamic>),
-      achieve = json['achieve'] == null
-          ? null
-          : Achieve.fromJson(json['achieve'] as Map<String, dynamic>),
-      relation = json['relation'] == null
-          ? null
-          : SpaceRelation.fromJson(json['relation'] as Map<String, dynamic>),
-      liveFansWearing = json['live_fans_wearing'] == null
-          ? null
-          : LiveFansWearing.fromJson(
-              json['live_fans_wearing'] as Map<String, dynamic>,
-            ),
+      likes = json.object('likes', Likes.fromJson),
+      achieve = json.object('achieve', Achieve.fromJson),
+      relation = json.object('relation', SpaceRelation.fromJson),
+      liveFansWearing = json.object(
+        'live_fans_wearing',
+        LiveFansWearing.fromJson,
+      ),
       spaceTag = (json['space_tag'] as List<dynamic>?)
           ?.where((e) => const ['location', 'real_name'].contains(e['type']))
           .map((e) => SpaceTag.fromJson(e as Map<String, dynamic>))
           .toList(),
-      prInfo = json['pr_info'] == null
-          ? null
-          : SpacePrInfo.fromJson(json['pr_info'] as Map<String, dynamic>),
-      followingsFollowedUpper = json['followings_followed_upper'] == null
-          ? null
-          : FollowingsFollowedUpper.fromJson(
-              json['followings_followed_upper'] as Map<String, dynamic>,
-            );
+      prInfo = json.object('pr_info', SpacePrInfo.fromJson),
+      followingsFollowedUpper = json.object(
+        'followings_followed_upper',
+        FollowingsFollowedUpper.fromJson,
+      );
 }

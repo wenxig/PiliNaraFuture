@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/below_label.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/benefit_info.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/cover.dart';
@@ -13,19 +14,11 @@ class SpaceShopItem {
   String? itemSourceName;
 
   SpaceShopItem.fromJson(Map<String, dynamic> json)
-    : cover = json['cover'] == null
-          ? null
-          : Cover.fromJson(json['cover'] as Map<String, dynamic>),
+    : cover = json.object('cover', Cover.fromJson),
       title = json['title'] as String?,
       cardUrl = json['cardUrl'] as String?,
-      belowLabels = (json['belowLabels'] as List<dynamic>?)
-          ?.map((e) => BelowLabel.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      netPrice = json['netPrice'] == null
-          ? null
-          : NetPrice.fromJson(json['netPrice'] as Map<String, dynamic>),
-      benefitInfos = (json['benefitInfos'] as List<dynamic>?)
-          ?.map((e) => BenefitInfo.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      belowLabels = json.objects('belowLabels', BelowLabel.fromJson),
+      netPrice = json.object('netPrice', NetPrice.fromJson),
+      benefitInfos = json.objects('benefitInfos', BenefitInfo.fromJson),
       itemSourceName = json['itemSourceName'] as String?;
 }

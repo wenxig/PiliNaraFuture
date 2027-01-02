@@ -1,37 +1,37 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/download/detail/view.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
-import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/pages/download/widgets/entry_actions.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/multi_select.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 一个「视频页」的卡片：分P 视频、PGC 一季、或合集里的单个视频。
 ///
 /// 多选对象由 [selectable] 给出：在分组列表里就是这张卡片对应的
 /// [DownloadPageInfo]，在手动文件夹里则是那张卡片的替身条目。
-class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
+class PageInfoItem<T> extends StatelessWidget {
   const PageInfoItem({
     super.key,
     required this.controller,
-    required this.downloadService,
     required this.selectable,
     required this.pageInfo,
     required this.seasonKey,
     required this.enableMultiSelect,
-    required this.progress,
     required this.updatePageDm,
     required this.updatePageSeg,
     required this.updatePageVolume,
@@ -39,15 +39,13 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
     required this.updatePageSeasonInfo,
   });
 
-  final BaseMultiSelectMixin<T> controller;
-  final DownloadService downloadService;
+  final MultiSelectMixin<T> controller;
   final T selectable;
   final DownloadPageInfo pageInfo;
 
   /// 所属合集的 [DownloadSeasonInfo.playlistKey]，用于播放范围与页内跳转。
   final String seasonKey;
   final bool enableMultiSelect;
-  final ChangeNotifier progress;
   final ValueChanged<DownloadPageInfo> updatePageDm;
   final ValueChanged<DownloadPageInfo> updatePageSeg;
   final ValueChanged<DownloadPageInfo> updatePageVolume;
@@ -63,7 +61,7 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
         return;
       }
       final menuContext = context;
-      showDialog(
+      showAppDialog<void>(
         context: context,
         builder: (context) => SimpleDialog(
           clipBehavior: Clip.hardEdge,
@@ -71,10 +69,9 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
           children: [
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 confirmDeletePages(
                   context: menuContext,
-                  downloadService: downloadService,
                   pages: [pageInfo],
                   title: tr(
                     'pages.download.download.widgets.page.title_f1ef73e1',
@@ -88,7 +85,7 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 updatePageDm(pageInfo);
               },
               child: Text(
@@ -98,7 +95,7 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 updatePageSeg(pageInfo);
               },
               child: Text(
@@ -107,7 +104,7 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 updatePageSeasonInfo(pageInfo);
               },
               child: Text(
@@ -116,7 +113,7 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 updatePageVolume(pageInfo);
               },
               child: Text(
@@ -125,7 +122,7 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
             ),
             DialogOption(
               onPressed: () {
-                Get.back();
+                if (!dismissRoute(context)) return;
                 updatePagePlayInfo(pageInfo);
               },
               child: Text(
@@ -145,12 +142,12 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
             controller.onSelect(selectable);
             return;
           }
-          Get.to(
-            DownloadDetailPage(
+          openPage<void>(
+            context,
+            (_) => DownloadDetailPage(
               seasonKey: seasonKey,
               pageId: pageInfo.pageId,
               title: pageInfo.title,
-              progress: progress,
             ),
           );
         },
@@ -191,7 +188,11 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
                     if (BiliUtils.pgcType2Label(pgcType) case final label?)
                       PBadge(text: label, right: 6.0, top: 6.0),
                   Positioned.fill(
-                    child: selectMask(colorScheme, selectable.checked),
+                    child: selectedItemMask(
+                      colorScheme,
+                      controller.selection,
+                      selectable,
+                    ),
                   ),
                 ],
               ),

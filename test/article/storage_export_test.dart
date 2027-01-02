@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/default_settings.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,21 +12,24 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
-    GStorage.video = await Hive.openBox('video', bytes: Uint8List(0));
-    GStorage.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.video = await Hive.openBox('video', bytes: Uint8List(0));
+    localBoxes.localCache = await Hive.openBox(
+      'localCache',
+      bytes: Uint8List(0),
+    );
   });
 
   setUp(() async {
-    await GStorage.setting.clear();
-    await GStorage.video.clear();
-    await GStorage.localCache.clear();
+    await localBoxes.setting.clear();
+    await localBoxes.video.clear();
+    await localBoxes.localCache.clear();
   });
 
   tearDownAll(() async {
-    await GStorage.setting.close();
-    await GStorage.video.close();
-    await GStorage.localCache.close();
+    await localBoxes.setting.close();
+    await localBoxes.video.close();
+    await localBoxes.localCache.close();
   });
 
   test(
@@ -33,19 +37,19 @@ void main() {
     () async {
       final selection = {'provider': 'qwen', 'qwenVoice': 'longzhe_v3.1'};
       final catalog = List.generate(1000, (i) => {'id': 'voice-$i'});
-      await GStorage.setting.put('articleSpeechSettings', selection);
-      await GStorage.setting.put(SettingBoxKey.articleSpeechQwenCatalog, {
+      await localBoxes.setting.put('articleSpeechSettings', selection);
+      await localBoxes.setting.put(SettingBoxKey.articleSpeechQwenCatalog, {
         'voices': catalog,
       });
-      await GStorage.setting.put(
+      await localBoxes.setting.put(
         SettingBoxKey.articleSpeechMicrosoftDemoCatalog,
         catalog,
       );
-      await GStorage.video.put('volume', 75);
-      await GStorage.localCache.put('blackMids', [1, 2]);
+      await localBoxes.video.put('volume', 75);
+      await localBoxes.localCache.put('blackMids', [1, 2]);
 
       final data =
-          jsonDecode(GStorage.exportAllSettings()) as Map<String, dynamic>;
+          jsonDecode(appStorage.exportAllSettings()) as Map<String, dynamic>;
       final settings = data['setting'] as Map<String, dynamic>;
       expect(settings['articleSpeechSettings'], selection);
       expect(settings, isNot(contains(SettingBoxKey.articleSpeechQwenCatalog)));
@@ -56,11 +60,11 @@ void main() {
       expect((data['video'] as Map)['volume'], 75);
       expect((data['localCache'] as Map)['blackMids'], [1, 2]);
       expect(
-        GStorage.setting.get(SettingBoxKey.articleSpeechQwenCatalog),
+        localBoxes.setting.get(SettingBoxKey.articleSpeechQwenCatalog),
         isNotNull,
       );
       expect(
-        GStorage.setting.get(SettingBoxKey.articleSpeechMicrosoftDemoCatalog),
+        localBoxes.setting.get(SettingBoxKey.articleSpeechMicrosoftDemoCatalog),
         isNotNull,
       );
     },
@@ -70,11 +74,11 @@ void main() {
     'bundled defaults and exported settings pass the same validator',
     () async {
       await DefaultSettings.apply();
-      expect(GStorage.setting.get('autoPlayEnable'), true);
-      final backup = GStorage.exportAllSettings();
-      await GStorage.setting.clear();
-      await GStorage.importAllSettings(backup);
-      expect(GStorage.setting.get('autoPlayEnable'), true);
+      expect(localBoxes.setting.get('autoPlayEnable'), true);
+      final backup = appStorage.exportAllSettings();
+      await localBoxes.setting.clear();
+      await appStorage.importAllSettings(backup);
+      expect(localBoxes.setting.get('autoPlayEnable'), true);
     },
   );
   test('rejects invalid scalar and list enum encodings before writes', () {
@@ -88,28 +92,28 @@ void main() {
       },
     ]) {
       expect(
-        () => GStorage.prepareSettingsImport({'setting': fields}),
+        () => appStorage.prepareSettingsImport({'setting': fields}),
         throwsFormatException,
         reason: fields.keys.single,
       );
-      expect(GStorage.setting.isEmpty, isTrue);
+      expect(localBoxes.setting.isEmpty, isTrue);
     }
   });
 
   test('invalid video values reject the whole restore', () async {
-    await GStorage.setting.put('autoPlayEnable', true);
+    await localBoxes.setting.put('autoPlayEnable', true);
     await expectLater(
-      GStorage.importAllJsonSettings({
+      appStorage.importAllJsonSettings({
         'setting': {'autoPlayEnable': false},
         'video': {'volume': 'bad'},
       }),
       throwsFormatException,
     );
-    expect(GStorage.setting.get('autoPlayEnable'), true);
+    expect(localBoxes.setting.get('autoPlayEnable'), true);
   });
 
   test('imports old backups without restoring cached catalogs', () async {
-    await GStorage.importAllJsonSettings({
+    await appStorage.importAllJsonSettings({
       'setting': {
         'articleSpeechSettings': {
           'provider': 'microsoftDemo',
@@ -127,27 +131,27 @@ void main() {
       'video': {'volume': 50},
     });
     expect(
-      GStorage.setting.get('articleSpeechSettings')['microsoftVoice'],
+      localBoxes.setting.get('articleSpeechSettings')['microsoftVoice'],
       'zh-CN-YunjianNeural',
     );
     expect(
-      GStorage.setting.containsKey(SettingBoxKey.articleSpeechQwenCatalog),
+      localBoxes.setting.containsKey(SettingBoxKey.articleSpeechQwenCatalog),
       isFalse,
     );
     expect(
-      GStorage.setting.containsKey(
+      localBoxes.setting.containsKey(
         SettingBoxKey.articleSpeechMicrosoftDemoCatalog,
       ),
       isFalse,
     );
-    expect(GStorage.video.get('volume'), 50);
+    expect(localBoxes.video.get('volume'), 50);
   });
 
   test(
     'preview checks changes, merge, replacement and stale snapshots',
     () async {
-      await GStorage.setting.put('autoPlayEnable', true);
-      await GStorage.setting.put('articleSpeechSettings', {
+      await localBoxes.setting.put('autoPlayEnable', true);
+      await localBoxes.setting.put('articleSpeechSettings', {
         'systemLocale': 'zh-CN',
       });
       final input = {
@@ -160,21 +164,21 @@ void main() {
           'aiApiKey': 'secret',
         },
       };
-      final preview = GStorage.prepareSettingsImport(input);
+      final preview = appStorage.prepareSettingsImport(input);
       expect(preview.resets, contains('autoPlayEnable'));
       expect(preview.skipped, 1);
       await preview.apply(merge: true);
-      expect(GStorage.setting.get('autoPlayEnable'), true);
-      expect(GStorage.exportAllSettings(), isNot(contains('secret')));
-      expect(GStorage.setting.get('articleSpeechSettings'), {
+      expect(localBoxes.setting.get('autoPlayEnable'), true);
+      expect(appStorage.exportAllSettings(), isNot(contains('secret')));
+      expect(localBoxes.setting.get('articleSpeechSettings'), {
         'systemLocale': 'zh-CN',
         'rate': 1.5,
       });
       await expectLater(preview.apply(merge: false), throwsStateError);
-      await GStorage.prepareSettingsImport(input).apply(merge: false);
-      expect(GStorage.setting.containsKey('autoPlayEnable'), false);
+      await appStorage.prepareSettingsImport(input).apply(merge: false);
+      expect(localBoxes.setting.containsKey('autoPlayEnable'), false);
       expect(
-        () => GStorage.prepareSettingsImport({
+        () => appStorage.prepareSettingsImport({
           'setting': {
             'articleSpeechSettings': {'rate': 'bad'},
           },

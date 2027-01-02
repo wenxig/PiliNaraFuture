@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_creator.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 
@@ -6,12 +7,6 @@ class TopDetails {
   TopicCreator? topicCreator;
 
   TopDetails.fromJson(Map<String, dynamic> json)
-    : topicItem = json['topic_item'] == null
-          ? null
-          : TopicItem.fromJson(json['topic_item'] as Map<String, dynamic>),
-      topicCreator = json['topic_creator'] == null
-          ? null
-          : TopicCreator.fromJson(
-              json['topic_creator'] as Map<String, dynamic>,
-            );
+    : topicItem = json.object('topic_item', TopicItem.fromJson),
+      topicCreator = json.object('topic_creator', TopicCreator.fromJson);
 }

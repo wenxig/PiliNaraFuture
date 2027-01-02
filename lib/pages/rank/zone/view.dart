@@ -1,36 +1,40 @@
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/model_hot_video_item.dart';
-import 'package:pilinarafuture/pages/rank/zone/controller.dart';
-import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
-import 'package:pilinarafuture/pages/rank/zone/widget/pgc_rank_item.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/discovery/domain/pages.dart';
+import 'package:pilinarafuture/features/shell/presentation/home_panes.dart';
+import 'package:pilinarafuture/models/common/rank_type.dart';
+import 'package:pilinarafuture/pages/rank/controller.dart';
+import 'package:pilinarafuture/pages/rank/zone/controller.dart';
+import 'package:pilinarafuture/pages/rank/zone/widget/pgc_rank_item.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class ZonePage extends StatefulWidget {
-  const ZonePage({super.key, this.rid, this.seasonType});
-
-  final int? rid;
-  final int? seasonType;
+  const ZonePage({super.key, required this.rank, required this.parent});
+  final RankType rank;
+  final RankController parent;
 
   @override
   State<ZonePage> createState() => _ZonePageState();
 }
 
 class _ZonePageState extends State<ZonePage>
-    with AutomaticKeepAliveClientMixin, GridMixin {
+    with AutomaticKeepAliveClientMixin, GridMixin, ModelOwner {
   late final ZoneController controller;
 
   @override
   void initState() {
-    controller = Get.put(
-      ZoneController(rid: widget.rid, seasonType: widget.seasonType),
-      tag: '${widget.rid}${widget.seasonType}',
-    );
     super.initState();
+    final rank = widget.rank;
+    controller = own(
+      ZoneController(rank),
+    );
+    onDispose(widget.parent.panes.attach(rank, controller));
   }
 
   @override
@@ -39,8 +43,8 @@ class _ZonePageState extends State<ZonePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return refreshIndicator(
-      key: HomePreviewScope.of(context) ? null : controller.refreshKey,
+    return AppRefresh(
+      key: HomePanes.previewOf(context) ? null : controller.refreshKey,
       onRefresh: controller.onRefresh,
       child: CustomScrollView(
         controller: controller.scrollController,
@@ -48,39 +52,30 @@ class _ZonePageState extends State<ZonePage>
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.only(top: 7, bottom: 100),
-            sliver: Obx(() => _buildBody(controller.loadingState.value)),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(controller.loadingState.value),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBody(LoadingState<List<dynamic>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  final item = response[index];
-                  if (item is HotVideoItemModel) {
-                    return VideoCardH(
-                      videoItem: item,
-                      onRemove: () => controller.loadingState
-                        ..value.data!.removeAt(index)
-                        ..refresh(),
-                    );
-                  }
-                  return PgcRankItem(item: item);
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<RankEntry>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: controller.onReload,
-      ),
-    };
-  }
+        loading: () => gridSkeleton,
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) => switch (response[index]) {
+            final RankedVideo video => VideoCardH(
+              videoItem: video.item,
+              onRemove: () => controller.removeRow(video),
+            ),
+            RankedSeries(:final item) => PgcRankItem(item: item),
+          },
+          itemCount: response.length,
+        ),
+      );
 }

@@ -1,8 +1,9 @@
-import 'package:pilinarafuture/pages/danmaku/mask/clip_driver.dart';
-import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
-import 'package:pilinarafuture/pages/danmaku/mask/geometry.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/features/danmaku/rendering/mask/clip_driver.dart';
+import 'package:pilinarafuture/features/danmaku/rendering/mask/frame.dart';
+import 'package:pilinarafuture/features/danmaku/rendering/mask/geometry.dart';
 
 /// 与 RenderFittedBox 对拍：同样的 fit / alignment / 尺寸，公式必须逐元素一致
 void _expectMatrixClose(Matrix4 actual, Matrix4 expected) {
@@ -59,8 +60,9 @@ void main() {
             ),
           );
 
-          final childRender =
-              tester.renderObject<RenderBox>(find.byKey(childKey));
+          final childRender = tester.renderObject<RenderBox>(
+            find.byKey(childKey),
+          );
           final boxRender = tester.renderObject<RenderBox>(find.byKey(boxKey));
           final reference = childRender.getTransformTo(boxRender);
 

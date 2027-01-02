@@ -1,0 +1,49 @@
+{
+  "platform": "macOS Flutter test",
+  "asset": "assets/fonts/digital_id_num.ttf",
+  "timeoutUs": 2000000,
+  "runs": [
+    {
+      "source": "2efbf8032",
+      "pass": 1,
+      "elapsedUs": 2008526,
+      "timedOut": true,
+      "registered": true
+    },
+    {
+      "source": "04d3e95e5",
+      "pass": 1,
+      "elapsedUs": 6737,
+      "timedOut": false,
+      "registered": true
+    },
+    {
+      "source": "04d3e95e5",
+      "pass": 2,
+      "elapsedUs": 2305,
+      "timedOut": false,
+      "registered": true
+    },
+    {
+      "source": "2efbf8032",
+      "pass": 2,
+      "elapsedUs": 2001750,
+      "timedOut": true,
+      "registered": true
+    },
+    {
+      "source": "2efbf8032",
+      "pass": 3,
+      "elapsedUs": 2002093,
+      "timedOut": true,
+      "registered": true
+    },
+    {
+      "source": "04d3e95e5",
+      "pass": 3,
+      "elapsedUs": 1427,
+      "timedOut": false,
+      "registered": true
+    }
+  ]
+}

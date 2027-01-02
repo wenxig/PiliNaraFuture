@@ -1,10 +1,11 @@
 import 'dart:io';
 
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
 
 void main() {
   setUpAll(() async {
@@ -12,7 +13,7 @@ void main() {
       'pili_thread_ripper_setting_test',
     );
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('test_setting_thread_ripper');
+    localBoxes.setting = await Hive.openBox('test_setting_thread_ripper');
   });
 
   tearDownAll(() async {
@@ -25,14 +26,14 @@ void main() {
     });
 
     test('defaults to ON on a fresh box', () {
-      expect(Pref.enableThreadRipper, isTrue);
+      expect(prefs.read(K.enableThreadRipper), isTrue);
     });
 
-    test('written value round-trips', () {
-      Pref.enableThreadRipper = true;
-      expect(Pref.enableThreadRipper, isTrue);
-      Pref.enableThreadRipper = false;
-      expect(Pref.enableThreadRipper, isFalse);
+    test('written value round-trips', () async {
+      await prefs.write(K.enableThreadRipper.to(true));
+      expect(prefs.read(K.enableThreadRipper), isTrue);
+      await prefs.write(K.enableThreadRipper.to(false));
+      expect(prefs.read(K.enableThreadRipper), isFalse);
     });
   });
 }

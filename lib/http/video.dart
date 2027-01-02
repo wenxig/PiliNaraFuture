@@ -1,21 +1,19 @@
-import 'dart:convert';
+import 'package:dio/dio.dart';
 
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo;
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/endpoint.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
-import 'package:pilinarafuture/models/home/rcmd/result.dart';
-import 'package:pilinarafuture/models/model_hot_video_item.dart';
-import 'package:pilinarafuture/models/model_rec_video_item.dart';
 import 'package:pilinarafuture/models/pgc_lcf.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
-import 'package:pilinarafuture/models_new/pgc/pgc_rank/pgc_rank_item_model.dart';
 import 'package:pilinarafuture/models_new/popular/popular_precious/data.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_list/list.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_one/data.dart';
@@ -27,265 +25,25 @@ import 'package:pilinarafuture/models_new/video/video_note_list/data.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
 import 'package:pilinarafuture/models_new/video/video_relation/data.dart';
 import 'package:pilinarafuture/models_new/video/video_shot/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/settings/roaming.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/subtitle_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:pilinarafuture/http/bangumi_roaming.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show compute;
-import 'package:protobuf/protobuf.dart';
-
-class HotVideoListData {
-  const HotVideoListData({
-    required this.list,
-    required this.noMore,
-    required this.rawCount,
-  });
-
-  final List<HotVideoItemModel> list;
-  final bool noMore;
-  final int rawCount;
-}
 
 /// view层根据 status 判断渲染逻辑
 abstract final class VideoHttp {
-  static List<RegExp> zoneRegExp = Pref.compileBanWord(Pref.banWordForZone);
-  static bool enableFilter = zoneRegExp.isNotEmpty;
-
-  // 首页推荐视频
-  //
-  // [desktop] 为 true 时沿用同一个公开网页接口，改用哔哩哔哩官方 Windows
-  // 客户端（Electron 版）首页实际发送的参数组合：plat=1、feed_version=V1、
-  // fresh_type 表示操作类型（0 初次 / 3 刷新 / 4 加载更多）、x_num 与 y_num
-  // 为可视网格的行列数、pc_wx_install 等标记。参数取自该客户端自身渲染层的
-  // 请求代码，不涉及私有接口与设备指纹。
-  static Future<LoadingState<List<RcmdVideoItemModel>>> rcmdVideoList({
-    required int ps,
-    required int freshIdx,
-    bool desktop = false,
-  }) async {
-    final Map<String, Object> params;
-    if (desktop) {
-      params = <String, Object>{
-        'plat': 1,
-        'feed_version': 'V1',
-        'ps': ps,
-        'fresh_idx': freshIdx,
-        // 0 初次进入、3 下拉刷新、4 加载更多
-        'fresh_type': freshIdx == 0 ? 0 : 4,
-        'x_num': 3,
-        'y_num': 4,
-        'pc_wx_install': 0,
-        'pc_wx_gm_install': 0,
-      };
-    } else {
-      params = <String, Object>{
-        'version': 1,
-        'feed_version': 'V8',
-        'homepage_ver': 1,
-        'ps': ps,
-        'fresh_idx': freshIdx,
-        'brush': freshIdx,
-        'fresh_type': 4,
-      };
-    }
-    final res = await Request().get(
-      Api.recommendListWeb,
-      queryParameters: await WbiSign.makSign(params),
-    );
-    if (res.data['code'] == 0) {
-      List<RcmdVideoItemModel> list = <RcmdVideoItemModel>[];
-      for (final i in res.data['data']['item']) {
-        //过滤掉live与ad，以及拉黑用户
-        if (_filterWebRcmd(i)) continue;
-        final videoItem = RcmdVideoItemModel.fromJson(i);
-        if (!RecommendFilter.filterWithExempt(videoItem)) {
-          list.add(videoItem);
-        }
-      }
-      return Success(list);
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  static bool _filterWebRcmd(dynamic i) {
-    if (i['goto'] != 'av') return true;
-    if (i['owner'] != null &&
-        !RecommendFilter.isWhitelisted(safeToInt(i['owner']['mid'])) &&
-        GlobalData().blackMids.contains(i['owner']['mid'])) {
-      return true;
-    }
-    return false;
-  }
-
-  static bool _filterAppRcmd(dynamic i) {
-    if (i['card_goto'] == 'ad_av' ||
-        i['card_goto'] == 'ad_web_s' ||
-        i['ad_info'] != null) {
-      return true;
-    }
-    final isWhitelisted = RecommendFilter.isWhitelisted(
-      safeToInt(i['args']?['up_id']),
-    );
-    if (isWhitelisted) return false;
-    // 「屏蔽无法播放的推荐」是本 fork 的开关，上游无条件过滤
-    if (Pref.removeBlockedRcmd && i['can_play'] != 1) {
-      return true;
-    }
-    if (i['args'] != null &&
-        GlobalData().blackMids.contains(i['args']['up_id'])) {
-      return true;
-    }
-    if (enableFilter &&
-        i['args']?['tname'] != null &&
-        zoneRegExp.hasMatch(i['args']['tname'])) {
-      return true;
-    }
-    return false;
-  }
-
-  // 添加额外的loginState变量模拟未登录状态
-  static Future<LoadingState<List<RcmdVideoItemAppModel>>> rcmdVideoListApp({
-    required int freshIdx,
-  }) async {
-    final params = {
-      'build': 8430300,
-      'c_locale': 'zh_CN',
-      'channel': 'master',
-      'column': 2,
-      'device': 'phone',
-      'device_name': 'android',
-      'device_type': 0,
-      'disable_rcmd': 0,
-      'flush': 8,
-      'fnval': 976,
-      'fnver': 0,
-      'force_host': 2, //使用https
-      'fourk': 1,
-      'guidance': 1,
-      'https_url_req': 1,
-      'idx': freshIdx,
-      'mobi_app': 'android_i',
-      'network': 'wifi',
-      'platform': 'android',
-      'player_net': 1,
-      'pull': freshIdx == 0 ? 'true' : 'false',
-      'qn': 32,
-      'recsys_mode': 0,
-      's_locale': 'zh_CN',
-      'splash_id': '',
-      'statistics': Constants.statisticsApp,
-      'voice_balance': 0,
-    };
-    final res = await Request().get(
-      Api.recommendListApp,
-      queryParameters: params,
-      options: Options(
-        headers: {
-          'buvid': Accounts.get(.recommend).buvid,
-          'fp_local': '1111111111111111111111111111111111111111111111111111111111111111',
-          'fp_remote': '1111111111111111111111111111111111111111111111111111111111111111',
-          'session_id': '11111111',
-          'env': 'prod',
-          'app-key': 'android_hd',
-          'User-Agent': Constants.userAgent,
-          'x-bili-trace-id': Constants.traceId,
-          'x-bili-aurora-eid': '',
-          'x-bili-aurora-zone': '',
-          'bili-http-engine': 'cronet',
-        },
-      ),
-    );
-
-    if (res.data['code'] == 0) {
-      final list = <RcmdVideoItemAppModel>[];
-      for (final i in res.data['data']['items']) {
-        if (_filterAppRcmd(i)) continue;
-        final videoItem = RcmdVideoItemAppModel.fromJson(i);
-        if (!RecommendFilter.filterWithExempt(videoItem)) {
-          list.add(videoItem);
-        }
-      }
-      return Success(list);
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  // 最热视频
-  static Future<LoadingState<HotVideoListData>> hotVideoList({
-    required int pn,
-    required int ps,
-  }) async {
-    final res = await Request().get(
-      Api.hotList,
-      queryParameters: {'pn': pn, 'ps': ps},
-    );
-    if (res.data['code'] == 0) {
-      final data = res.data['data'];
-      final rawList = data is Map ? data['list'] as List? : null;
-      final noMore =
-          (data is Map && data['no_more'] == true) ||
-          rawList == null ||
-          rawList.isEmpty;
-      List<HotVideoItemModel> list = <HotVideoItemModel>[];
-      if (rawList != null) {
-        final applyFullFilter = RecommendFilter.applyFilterToHotVideos;
-        for (final i in rawList) {
-          final mid = safeToInt(i['owner']?['mid']);
-          final isWhitelisted = RecommendFilter.isWhitelisted(mid);
-          // 分区关键词过滤（始终生效，上游原始行为）
-          if (enableFilter &&
-              !isWhitelisted &&
-              i['tname'] != null &&
-              zoneRegExp.hasMatch(i['tname'])) {
-            continue;
-          }
-          if (applyFullFilter) {
-            // 开关开启：全局黑名单 + 完整过滤（时长、播放量、点赞率、标题关键词、推荐屏蔽用户）
-            if (!isWhitelisted &&
-                GlobalData().blackMids.contains(i['owner']['mid'])) {
-              continue;
-            }
-            final item = HotVideoItemModel.fromJson(i);
-            if (!RecommendFilter.filterAll(item)) list.add(item);
-          } else {
-            list.add(HotVideoItemModel.fromJson(i));
-          }
-        }
-      }
-      return Success(
-        HotVideoListData(
-          list: list,
-          noMore: noMore,
-          rawCount: rawList?.length ?? 0,
-        ),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
   // 视频流
   @pragma('vm:notify-debugger-on-exception')
   static Future<LoadingState<PlayUrlModel>> videoUrl({
+    CancelToken? cancelToken,
     int? avid,
     String? bvid,
     required int cid,
     required int qn,
-    dynamic epid,
-    dynamic seasonId,
+    Object? epid,
+    Object? seasonId,
     required bool tryLook,
     required VideoType videoType,
     String? language,
@@ -299,14 +57,14 @@ abstract final class VideoHttp {
       final original = _parseVideoErr(code, message);
       if (videoType != .pgc ||
           epid == null ||
-          !Pref.bangumiRoamingEnabled ||
-          (Pref.bangumiRegionServers.isEmpty &&
-              Pref.bangumiRoamingUrl.isEmpty) ||
+          !prefs.read(K.bangumiRoamingEnabled) ||
+          (prefs.bangumiRegionServers.isEmpty &&
+              prefs.read(K.bangumiRoamingUrl).isEmpty) ||
           !BangumiRoaming.isRegionRestricted(code, message)) {
-        return Error(original);
+        return Failure(original, code: code);
       }
       return BangumiRoaming.playUrl(
-        address: Pref.bangumiRoamingUrl,
+        address: prefs.read(K.bangumiRoamingUrl),
         episodeId: epid.toString(),
         cid: cid,
         qn: qn,
@@ -315,8 +73,8 @@ abstract final class VideoHttp {
       );
     }
 
-    final dmImgStr = Utils.base64EncodeRandomString(16, 64);
-    final dmCoverImgStr = Utils.base64EncodeRandomString(32, 128);
+    final dmImgStr = ClientIds.imageParameter(16, 64);
+    final dmCoverImgStr = ClientIds.imageParameter(32, 128);
     final params = await WbiSign.makSign({
       'avid': ?avid,
       'bvid': ?bvid,
@@ -349,34 +107,41 @@ abstract final class VideoHttp {
     });
 
     try {
-      final res = await Request().get(
+      final res = await biliHttp.get(
         fallback ? videoType.fallbackApi : videoType.api,
+        cancelToken: cancelToken,
         queryParameters: params,
       );
 
-      if (res.data['code'] == 0) {
+      final problem = res.failure;
+      if (problem?.kind == FailureKind.cancelled) return problem!;
+      if (problem == null) {
         late PlayUrlModel data;
         switch (videoType) {
           case .ugc:
-            data = PlayUrlModel.fromJson(res.data['data']);
+            data = PlayUrlModel.fromJson(
+              res.data['data'] as Map<String, dynamic>,
+            );
 
           // ogv
           case .pgc || .pugv when !fallback:
             final result = res.data['data'];
-            final videoInfo = result['video_info'];
+            final videoInfo = result['video_info'] as Map<String, dynamic>?;
             if (videoInfo != null) {
               data = PlayUrlModel.fromJson(videoInfo);
               final progress = result['watch_progress'];
               if (progress != null) {
                 data.lastPlayTime =
-                    progress['current_watch_progress'] ??
-                    progress['current_progress'];
+                    (progress['current_watch_progress'] ??
+                            progress['current_progress'])
+                        as int?;
               }
             } else if (videoType == .pgc &&
                 BangumiRoaming.hasAreaLimitPanel(result['plugins'])) {
               return await playbackError(6002003, '当前地区无法播放该番剧');
             } else if (result['arc']?['is_drm'] == true) {
               return await videoUrl(
+                cancelToken: cancelToken,
                 avid: avid,
                 bvid: bvid,
                 cid: cid,
@@ -392,27 +157,31 @@ abstract final class VideoHttp {
             } else {
               final reason = result['not_playable_reason'];
               if (reason != null) {
-                return await playbackError(reason['code'], reason['message']);
+                return await playbackError(
+                  reason['code'] as int?,
+                  reason['message'] as String?,
+                );
               } else {
-                return const Error('B 站未返回可播放的视频流');
+                return const Failure('B 站未返回可播放的视频流');
               }
             }
 
-          case .pgc:
-            final result = res.data['result'];
-            data = PlayUrlModel.fromJson(result['video_info'])
+          case .pgc || .pugv:
+            final result =
+                res.data[videoType == .pgc ? 'result' : 'data']
+                    as Map<String, dynamic>;
+            final info = videoType == .pgc
+                ? result['video_info'] as Map<String, dynamic>
+                : result;
+            data = PlayUrlModel.fromJson(info)
               ..lastPlayTime =
-                  result['play_view_business_info']?['user_status']?['watch_progress']?['current_watch_progress'];
-
-          case .pugv:
-            final result = res.data['data'];
-            data = PlayUrlModel.fromJson(result)
-              ..lastPlayTime =
-                  result['play_view_business_info']?['user_status']?['watch_progress']?['current_watch_progress'];
+                  result['play_view_business_info']?['user_status']?['watch_progress']?['current_watch_progress']
+                      as int?;
         }
         return Success(data);
       } else if (epid != null && videoType == .ugc) {
         return await videoUrl(
+          cancelToken: cancelToken,
           avid: avid,
           bvid: bvid,
           cid: cid,
@@ -426,9 +195,12 @@ abstract final class VideoHttp {
           fallback: fallback,
         );
       }
-      return await playbackError(res.data['code'], res.data['message']);
-    } catch (e, s) {
-      return Error('$e\n\n$s');
+      if (problem.kind != FailureKind.business) return problem;
+      return await playbackError(problem.code, problem.errMsg);
+    } on Failure catch (problem) {
+      return problem;
+    } catch (_) {
+      return malformedResponse();
     }
   }
 
@@ -442,67 +214,38 @@ abstract final class VideoHttp {
 
   // 视频信息 标题、简介
   static Future<LoadingState<VideoDetailData>> videoIntro({
+    CancelToken? cancelToken,
     required String bvid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.videoIntro,
+      cancelToken: cancelToken,
       queryParameters: await WbiSign.makSign({'bvid': bvid}),
     );
-    if (res.data['code'] == 0) {
-      return Success(VideoDetailData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(VideoDetailData.fromJson);
   }
 
   static Future<LoadingState<VideoRelation>> videoRelation({
+    CancelToken? cancelToken,
     required String bvid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.videoRelation,
+      cancelToken: cancelToken,
       queryParameters: {'aid': IdUtils.bv2av(bvid), 'bvid': bvid},
     );
-    if (res.data['code'] == 0) {
-      return Success(VideoRelation.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  // 相关视频
-  static Future<LoadingState<List<HotVideoItemModel>?>> relatedVideoList({
-    required String bvid,
-  }) async {
-    final res = await Request().get(
-      Api.relatedList,
-      queryParameters: {'bvid': bvid},
-    );
-    if (res.data['code'] == 0) {
-      final items = (res.data['data'] as List?)
-          ?.whereNotBlocked((e) => e['owner']?['mid'])
-          .map((i) => HotVideoItemModel.fromJson(i));
-      final list = RecommendFilter.applyFilterToRelatedVideos
-          ? items?.where((i) => !RecommendFilter.filterAll(i)).toList()
-          : items?.toList();
-      return Success(list);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(VideoRelation.fromJson);
   }
 
   // 获取点赞/投币/收藏状态 pgc
   static Future<LoadingState<PgcLCF>> pgcLikeCoinFav({
     required Object epId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pgcLikeCoinFav,
       queryParameters: {'ep_id': epId},
     );
-    if (res.data['code'] == 0) {
-      return Success(PgcLCF.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(PgcLCF.fromJson);
   }
 
   // 投币（视频 avtype: 1，专栏 avtype: 2；专栏必须传 upid 即作者 mid）
@@ -514,7 +257,7 @@ abstract final class VideoHttp {
     Object? upid,
     String? referer,
   }) async {
-    final hasAccessKey = !Accounts.main.accessKey.isNullOrEmpty;
+    final hasAccessKey = !activeAccounts.main.accessKey.isNullOrEmpty;
     final options = Options(
       contentType: Headers.formUrlEncodedContentType,
       headers: hasAccessKey
@@ -525,7 +268,7 @@ abstract final class VideoHttp {
               'user-agent': BrowserUa.pc,
             },
     );
-    final res = await Request().post(
+    final res = await biliHttp.post(
       hasAccessKey ? Api.coinVideo : Api.coinVideoWeb,
       data: {
         'aid': aid.toString(),
@@ -533,15 +276,11 @@ abstract final class VideoHttp {
         'select_like': selectLike.toString(),
         'avtype': avtype.toString(),
         if (upid != null) 'upid': upid.toString(),
-        if (!hasAccessKey) 'csrf': Accounts.main.csrf,
+        if (!hasAccessKey) 'csrf': activeAccounts.main.csrf,
       },
       options: options,
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 一键三连 pgc
@@ -549,9 +288,9 @@ abstract final class VideoHttp {
     required Object epId,
     Object? seasonId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcTriple,
-      data: {'ep_id': epId, 'csrf': Accounts.main.csrf},
+      data: {'ep_id': epId, 'csrf': activeAccounts.main.csrf},
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
         headers: {
@@ -562,18 +301,14 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(PgcTriple.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(PgcTriple.fromJson);
   }
 
   // 一键三连
   static Future<LoadingState<UgcTriple>> ugcTriple({
     required String bvid,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.ugcTriple,
       data: {
         'aid': IdUtils.bv2av(bvid),
@@ -581,7 +316,7 @@ abstract final class VideoHttp {
         'ramval': 0,
         'source': 'web_normal',
         'ga': 1,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'spmid': '333.788.0.0',
         'statistics': '{"appId":100,"platform":5}',
       },
@@ -594,11 +329,7 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(UgcTriple.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(UgcTriple.fromJson);
   }
 
   // （取消）点赞
@@ -606,7 +337,7 @@ abstract final class VideoHttp {
     required String bvid,
     required bool type,
   }) async {
-    final hasAccessKey = !Accounts.main.accessKey.isNullOrEmpty;
+    final hasAccessKey = !activeAccounts.main.accessKey.isNullOrEmpty;
     final options = Options(
       contentType: Headers.formUrlEncodedContentType,
       headers: hasAccessKey
@@ -617,22 +348,20 @@ abstract final class VideoHttp {
               'user-agent': BrowserUa.pc,
             },
     );
-    final res = await Request().post(
+    final res = await biliHttp.post(
       hasAccessKey ? Api.likeVideo : Api.likeVideoWeb,
       data: hasAccessKey
           ? {'aid': IdUtils.bv2av(bvid).toString(), 'like': type ? '0' : '1'}
           : {
               'aid': IdUtils.bv2av(bvid).toString(),
               'like': type ? '1' : '2',
-              'csrf': Accounts.main.csrf,
+              'csrf': activeAccounts.main.csrf,
             },
       options: options,
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']?['toast'] as String? ?? '点赞成功');
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => body['data']?['toast'] as String? ?? '点赞成功',
+    );
   }
 
   // （取消）点踩
@@ -640,10 +369,10 @@ abstract final class VideoHttp {
     required String bvid,
     required bool type,
   }) async {
-    if (Accounts.main.accessKey.isNullOrEmpty) {
-      return const Error('请退出账号后重新登录');
+    if (activeAccounts.main.accessKey.isNullOrEmpty) {
+      return const Failure('请退出账号后重新登录');
     }
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.dislikeVideo,
       data: {
         'aid': IdUtils.bv2av(bvid).toString(),
@@ -651,11 +380,8 @@ abstract final class VideoHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data is! String && res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data is String ? res.data : res.data['message']);
-    }
+    if (res.data case final String message) return Failure(message);
+    return res.acknowledge();
   }
 
   // 推送不感兴趣反馈
@@ -665,11 +391,11 @@ abstract final class VideoHttp {
     int? reasonId,
     int? feedbackId,
   }) async {
-    if (Accounts.get(AccountType.recommend).accessKey.isNullOrEmpty) {
-      return const Error('请退出账号后重新登录');
+    if (activeAccounts.get(AccountType.recommend).accessKey.isNullOrEmpty) {
+      return const Failure('请退出账号后重新登录');
     }
     assert((reasonId != null) ^ (feedbackId != null));
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.feedDislike,
       queryParameters: {
         'goto': goto,
@@ -680,11 +406,7 @@ abstract final class VideoHttp {
         'mobi_app': 'android',
       },
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 推送不感兴趣取消
@@ -694,10 +416,10 @@ abstract final class VideoHttp {
     int? reasonId,
     int? feedbackId,
   }) async {
-    if (Accounts.get(AccountType.recommend).accessKey.isNullOrEmpty) {
-      return const Error('请退出账号后重新登录');
+    if (activeAccounts.get(AccountType.recommend).accessKey.isNullOrEmpty) {
+      return const Failure('请退出账号后重新登录');
     }
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.feedDislikeCancel,
       queryParameters: {
         'goto': goto,
@@ -708,149 +430,13 @@ abstract final class VideoHttp {
         'mobi_app': 'android',
       },
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  // 发表评论 replyAdd
-
-  // type	num	评论区类型代码	必要	类型代码见表
-  // oid	num	目标评论区id	必要
-  // root	num	根评论rpid	非必要	二级评论以上使用
-  // parent	num	父评论rpid	非必要	二级评论同根评论id 大于二级评论为要回复的评论id
-  // message	str	发送评论内容	必要	最大1000字符
-  // plat	num	发送平台标识	非必要	1：web端 2：安卓客户端  3：ios客户端  4：wp客户端
-  static Future<LoadingState<ReplyInfo?>> replyAdd({
-    required int type,
-    required int oid,
-    required String message,
-    int? root,
-    int? parent,
-    List? pictures,
-    bool syncToDynamic = false,
-    Map<String, int>? atNameToMid,
-  }) async {
-    final data = {
-      'type': type,
-      'oid': oid,
-      if (root != null && root != 0) 'root': root,
-      if (parent != null && parent != 0) 'parent': parent,
-      'message': message,
-      if (atNameToMid?.isNotEmpty == true)
-        'at_name_to_mid': jsonEncode(atNameToMid), // {"name":uid}
-      if (pictures != null) 'pictures': jsonEncode(pictures),
-      if (syncToDynamic) 'sync_to_dynamic': 1,
-      'csrf': Accounts.main.csrf,
-    };
-    final res = await Request().post(
-      Api.replyAdd,
-      data: data,
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-    if (res.data['code'] == 0) {
-      try {
-        final replyInfo = RequestUtils.replyCast(res.data['data']['reply']);
-        GStorage.reply?.put(
-          replyInfo.id.toString(),
-          (replyInfo.deepCopy()
-                ..unknownFields.clear()
-                ..clearTrackInfo())
-              .writeToBuffer(),
-        );
-        return Success(replyInfo);
-      } catch (e, s) {
-        Utils.reportError(e, s);
-        return const Success(null);
-      }
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  static Future<LoadingState<void>> replyDel({
-    required int type, //replyType
-    required int oid,
-    required int rpid,
-  }) async {
-    final res = await Request().post(
-      Api.replyDel,
-      data: {
-        'type': type, //type.index
-        'oid': oid,
-        'rpid': rpid,
-        'csrf': Accounts.main.csrf,
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-    if (res.data['code'] == 0) {
-      GStorage.reply?.delete(rpid.toString());
-      return const Success(null);
-    } else {
-      return const Error('请退出账号后重新登录');
-    }
-  }
-
-  // 操作用户关系
-  static Future<LoadingState<void>> relationMod({
-    required int mid,
-    required int act,
-    required int reSrc,
-  }) async {
-    final isBlock = act == 5;
-    if (isBlock && !Accounts.main.isLogin) {
-      Pref.setBlackMid(mid);
-      return const Success(null);
-    }
-    final res = await Request().post(
-      Api.relationMod,
-      queryParameters: {
-        'statistics': '{"appId":100,"platform":5}',
-        'x-bili-device-req-json':
-            '{"platform":"web","device":"pc","spmid":"333.1387"}',
-      },
-      data: {
-        'fid': mid,
-        'act': act,
-        're_src': reSrc,
-        'gaia_source': 'web_main',
-        'spmid': '333.1387',
-        'extend_content': jsonEncode({
-          "entity": "user",
-          "entity_id": mid,
-          'fp': BrowserUa.pc,
-        }),
-        'csrf': Accounts.main.csrf,
-      },
-      options: Options(
-        contentType: Headers.formUrlEncodedContentType,
-        headers: {
-          'origin': 'https://space.bilibili.com',
-          'referer': 'https://space.bilibili.com/$mid/dynamic',
-          'user-agent': BrowserUa.pc,
-        },
-      ),
-    );
-    if (res.data['code'] == 0) {
-      if (isBlock) {
-        // block
-        Pref.setBlackMid(mid);
-      } else if (act == 6) {
-        // unblock
-        Pref.removeBlackMid(mid);
-      }
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<void> roomEntryAction({required Object roomId}) {
-    return Request().post(
+    return biliHttp.post(
       Api.roomEntryAction,
-      queryParameters: {'csrf': Accounts.heartbeat.csrf},
+      queryParameters: {'csrf': activeAccounts.heartbeat.csrf},
       data: {'room_id': roomId, 'platform': 'pc'},
     );
   }
@@ -859,9 +445,9 @@ abstract final class VideoHttp {
     required Object aid,
     required Object type,
   }) {
-    return Request().post(
+    return biliHttp.post(
       Api.historyReport,
-      data: {'aid': aid, 'type': type, 'csrf': Accounts.heartbeat.csrf},
+      data: {'aid': aid, 'type': type, 'csrf': activeAccounts.heartbeat.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
   }
@@ -878,7 +464,7 @@ abstract final class VideoHttp {
     required VideoType videoType,
   }) {
     final isPugv = videoType == VideoType.pugv;
-    return Request().post(
+    return biliHttp.post(
       Api.heartBeat,
       data: {
         if (isPugv) 'aid': ?aid else 'bvid': ?bvid,
@@ -888,7 +474,7 @@ abstract final class VideoHttp {
         'type': videoType.type,
         'sub_type': ?subType,
         'played_time': progress,
-        'csrf': Accounts.heartbeat.csrf,
+        'csrf': activeAccounts.heartbeat.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -899,13 +485,13 @@ abstract final class VideoHttp {
     required Object oid,
     required Object upperMid,
   }) {
-    return Request().post(
+    return biliHttp.post(
       Api.mediaListHistory,
       data: {
         'desc': desc,
         'oid': oid,
         'upper_mid': upperMid,
-        'csrf': Accounts.heartbeat.csrf,
+        'csrf': activeAccounts.heartbeat.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
@@ -913,50 +499,38 @@ abstract final class VideoHttp {
 
   // 添加追番
   static Future<LoadingState<String>> pgcAdd({int? seasonId}) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcAdd,
-      data: {'season_id': seasonId, 'csrf': Accounts.main.csrf},
+      data: {'season_id': seasonId, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['result']['toast']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['result']['toast'] as String);
   }
 
   // 取消追番
   static Future<LoadingState<String>> pgcDel({int? seasonId}) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcDel,
-      data: {'season_id': seasonId, 'csrf': Accounts.main.csrf},
+      data: {'season_id': seasonId, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['result']['toast']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['result']['toast'] as String);
   }
 
   static Future<LoadingState<String>> pgcUpdate({
     required String seasonId,
     required int status,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcUpdate,
       data: {
         'season_id': seasonId,
         'status': status,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['result']['toast']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['result']['toast'] as String);
   }
 
   // 查看视频同时在看人数
@@ -966,15 +540,11 @@ abstract final class VideoHttp {
     required int cid,
   }) async {
     assert(aid != null || bvid != null);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.onlineTotal,
       queryParameters: {'aid': aid, 'bvid': bvid, 'cid': cid},
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']['total']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']['total'] as String);
   }
 
   static Future<LoadingState<AiConclusionData>> aiConclusion({
@@ -987,30 +557,24 @@ abstract final class VideoHttp {
       'cid': cid,
       'up_mid': ?upMid,
     });
-    final res = await Request().get(Api.aiConclusion, queryParameters: params);
-    final int? code = res.data['code'];
-    if (code == 0) {
-      final int? dataCode = res.data['data']?['code'];
-      if (dataCode == 0) {
-        return Success(AiConclusionData.fromJson(res.data['data']));
-      } else {
-        return Error(null, code: dataCode);
-      }
-    } else {
-      return Error(res.data['message']);
-    }
+    final res = await biliHttp.get(Api.aiConclusion, queryParameters: params);
+    return res.mapEnvelope((body) {
+      final int? dataCode = body['data']?['code'] as int?;
+      if (dataCode != 0) throw Failure(null, code: dataCode);
+      return AiConclusionData.fromJson(body['data'] as Map<String, dynamic>);
+    });
   }
 
   static Future<LoadingState<PlayInfoData>> playInfo({
     String? aid,
     String? bvid,
     required int cid,
-    dynamic seasonId,
-    dynamic epId,
+    Object? seasonId,
+    Object? epId,
     CancelToken? cancelToken,
   }) async {
     assert(aid != null || bvid != null);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.playInfo,
       queryParameters: await WbiSign.makSign({
         'aid': ?aid,
@@ -1021,194 +585,7 @@ abstract final class VideoHttp {
       }),
       cancelToken: cancelToken,
     );
-    if (res.data['code'] == 0) {
-      return Success(PlayInfoData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  static Future<String?> getSubtitles(
-    String subtitleUrl, {
-    SubtitleFormat format = .vtt,
-  }) async {
-    final res = await Request().get(subtitleUrl.http2https, resource: true);
-    if (res.data?['body'] case List list) {
-      switch (format) {
-        case .json:
-          throw UnimplementedError();
-        case .vtt:
-          return compute<List, String>(SubtitleUtils.json2Vtt, list);
-        case .srt:
-          return compute<List, String>(SubtitleUtils.json2Srt, list);
-      }
-    }
-    return null;
-  }
-
-  static final _fillerWords = RegExp(
-    r'(嗯+|啊+|额+|呃+|那个|就是说|然后呢|对吧|是吧|对不对|你知道吗|反正就是|基本上|说实话)',
-  );
-
-  /// Fetch raw subtitle body JSON list from URL.
-  static Future<List?> fetchSubtitleBody(
-    String subtitleUrl, {
-    CancelToken? cancelToken,
-  }) async {
-    final res = await Request().get(
-      subtitleUrl.startsWith('//')
-          ? 'https:$subtitleUrl'
-          : subtitleUrl.http2https,
-      resource: true,
-      cancelToken: cancelToken,
-    );
-    return res.data?['body'] as List?;
-  }
-
-  /// Preprocess subtitle body JSON for AI analysis.
-  /// Returns (compressed text, isTooLong).
-  static ({String text, bool isTooLong}) preprocessSubtitlesForAi(
-    List body,
-  ) {
-    final sb = StringBuffer();
-    // Check if any subtitle exceeds 1 hour to determine format
-    final hasHour = body.isNotEmpty && (body.last['from'] as num) >= 3600;
-    for (final item in body) {
-      final from = item['from'] as num;
-      final content = (item['content'] as String?)?.trim() ?? '';
-      if (content.isEmpty) continue;
-      final h = from ~/ 3600;
-      final m = (from % 3600) ~/ 60;
-      final s = (from % 60).toInt();
-      final ts = hasHour
-          ? '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}'
-          : '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-      sb.writeln('[$ts] $content');
-    }
-
-    // Second level: remove filler words
-    var text = sb.toString().replaceAll(_fillerWords, '');
-    // Collapse multiple blank lines
-    text = text.replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
-
-    return (text: text, isTooLong: text.length > 20000);
-  }
-
-  static bool _canAddRank(Map i) {
-    final isWhitelisted = RecommendFilter.isWhitelisted(
-      safeToInt(i['owner']?['mid']),
-    );
-    if (isWhitelisted) {
-      return true;
-    }
-    // 分区关键词过滤（始终生效，上游原始行为）
-    return !(enableFilter &&
-        i['tname'] != null &&
-        zoneRegExp.hasMatch(i['tname']));
-  }
-
-  // 视频排行
-  static Future<LoadingState<List<HotVideoItemModel>>> getRankVideoList(
-    int rid,
-  ) async {
-    final res = await Request().get(
-      Api.getRankApi,
-      queryParameters: await WbiSign.makSign({'rid': rid, 'type': 'all'}),
-    );
-    if (res.data['code'] == 0) {
-      List<HotVideoItemModel> list = <HotVideoItemModel>[];
-      final applyFullFilter = RecommendFilter.applyFilterToRankVideos;
-      for (final i in res.data['data']['list']) {
-        if (!_canAddRank(i)) continue;
-        final isWhitelisted = RecommendFilter.isWhitelisted(
-          safeToInt(i['owner']?['mid']),
-        );
-        if (applyFullFilter) {
-          // 开关开启：全局黑名单 + 完整过滤（时长、播放量、点赞率、标题关键词、推荐屏蔽用户）
-          if (!isWhitelisted &&
-              GlobalData().blackMids.contains(i['owner']['mid'])) {
-            continue;
-          }
-          final item = HotVideoItemModel.fromJson(i);
-          if (!RecommendFilter.filterAll(item)) list.add(item);
-        } else {
-          list.add(HotVideoItemModel.fromJson(i));
-          // final List? others = i['others'];
-          // if (others != null && others.isNotEmpty) {
-          //   for (final j in others) {
-          //     if (_canAddRank(j)) {
-          //       list.add(HotVideoItemModel.fromJson(j));
-          //     }
-          //   }
-          // }
-        }
-      }
-      return Success(list);
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  // pgc 排行
-  static Future<LoadingState<List<PgcRankItemModel>?>> pgcRankList({
-    int day = 3,
-    required int seasonType,
-  }) async {
-    final res = await Request().get(
-      Api.pgcRank,
-      queryParameters: await WbiSign.makSign({
-        'day': day,
-        'season_type': seasonType,
-      }),
-    );
-    if (res.data['code'] == 0) {
-      final items = res.data['result']?['list'] as List?;
-      if (items == null) return const Success(null);
-      final applyFilter = RecommendFilter.applyFilterToRankVideos;
-      return Success(
-        items
-            .where(
-              (e) =>
-                  !applyFilter ||
-                  !RecommendFilter.filterTitle(e['title'] ?? ''),
-            )
-            .map((e) => PgcRankItemModel.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  // pgc season 排行
-  static Future<LoadingState<List<PgcRankItemModel>?>> pgcSeasonRankList({
-    int day = 3,
-    required int seasonType,
-  }) async {
-    final res = await Request().get(
-      Api.pgcSeasonRank,
-      queryParameters: await WbiSign.makSign({
-        'day': day,
-        'season_type': seasonType,
-      }),
-    );
-    if (res.data['code'] == 0) {
-      final items = res.data['data']?['list'] as List?;
-      if (items == null) return const Success(null);
-      final applyFilter = RecommendFilter.applyFilterToRankVideos;
-      return Success(
-        items
-            .where(
-              (e) =>
-                  !applyFilter ||
-                  !RecommendFilter.filterTitle(e['title'] ?? ''),
-            )
-            .map((e) => PgcRankItemModel.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(PlayInfoData.fromJson);
   }
 
   static Future<LoadingState<VideoNoteData>> getVideoNoteList({
@@ -1216,10 +593,10 @@ abstract final class VideoHttp {
     dynamic uperMid,
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.archiveNoteList,
       queryParameters: {
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
         'oid': oid,
         'oid_type': 0,
         'pn': page,
@@ -1227,16 +604,12 @@ abstract final class VideoHttp {
         'uper_mid': ?uperMid,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(VideoNoteData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(VideoNoteData.fromJson);
   }
 
   static Future<LoadingState<List<PopularSeriesListItem>?>>
   popularSeriesList() async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.popularSeriesList,
       queryParameters: await WbiSign.makSign({'web_location': 333.934}),
       options: Options(
@@ -1247,23 +620,19 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data']?['list'] as List<dynamic>?)
-            ?.map(
-              (e) => PopularSeriesListItem.fromJson(e as Map<String, dynamic>),
-            )
-            .toList(),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data']?['list'] as List<dynamic>?)
+          ?.map(
+            (e) => PopularSeriesListItem.fromJson(e as Map<String, dynamic>),
+          )
+          .toList(),
+    );
   }
 
   static Future<LoadingState<PopularSeriesOneData>> popularSeriesOne({
     required int number,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.popularSeriesOne,
       queryParameters: await WbiSign.makSign({
         'number': number,
@@ -1277,17 +646,13 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(PopularSeriesOneData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(PopularSeriesOneData.fromJson);
   }
 
   static Future<LoadingState<PopularPreciousData>> popularPrecious({
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.popularPrecious,
       queryParameters: await WbiSign.makSign({
         'page_size': 100,
@@ -1302,20 +667,17 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(PopularPreciousData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(PopularPreciousData.fromJson);
   }
 
   static Future<LoadingState<PlayUrlModel>> tvPlayUrl({
+    CancelToken? cancelToken,
     required int cid,
     required int objectId, // aid, epid
     required int playurlType, // ugc 1, pgc 2
     int? qn,
   }) async {
-    final accessKey = Accounts.get(AccountType.video).accessKey;
+    final accessKey = activeAccounts.get(AccountType.video).accessKey;
     final params = {
       'access_key': ?accessKey,
       'actionKey': 'appkey',
@@ -1331,19 +693,19 @@ abstract final class VideoHttp {
       'qn': qn ?? 80,
     };
     AppSign.appSign(params);
-    final res = await Request().get(Api.tvPlayUrl, queryParameters: params);
-    if (res.data['code'] == 0) {
-      return Success(PlayUrlModel.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    final res = await biliHttp.get(
+      Api.tvPlayUrl,
+      queryParameters: params,
+      cancelToken: cancelToken,
+    );
+    return res.payload(PlayUrlModel.fromJson);
   }
 
   static Future<LoadingState<VideoShotData>> videoshot({
     required String bvid,
     required int cid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.videoshot,
       queryParameters: {
         // 'aid': IdUtils.bv2av(_bvid),
@@ -1358,14 +720,6 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      final data = VideoShotData.fromJson(res.data['data']);
-      if (data.index.isNotEmpty) {
-        return Success(data);
-      } else {
-        return const Error(null);
-      }
-    }
-    return Error(res.data['message']);
+    return res.payload(VideoShotData.fromJson);
   }
 }

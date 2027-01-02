@@ -1,14 +1,7 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/progress_bar/video_progress_indicator.dart';
 import 'package:pilinarafuture/models_new/history/history.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:material_ui/material_ui.dart'
-    show ColorScheme, Widget, Positioned;
 
-class HistoryItemModel with MultiSelectData {
+class HistoryItemModel {
   String? title;
   String? cover;
   List<String>? covers;
@@ -27,47 +20,6 @@ class HistoryItemModel with MultiSelectData {
   int? kid;
   String? tagName;
   int? liveStatus;
-
-  Widget? get label => isFav == 1
-      ? PBadge(
-          text: tr('models_new.history.list.text_471dd4d7'),
-          top: 6.0,
-          right: 6.0,
-          type: .gray,
-        )
-      : badge?.isNotEmpty == true
-      ? PBadge(
-          text: badge,
-          top: 6.0,
-          right: 6.0,
-          type: history.business == 'live' && liveStatus != 1
-              ? .gray
-              : .primary,
-        )
-      : null;
-
-  Iterable<Widget> progressIndicator(ColorScheme colorScheme) sync* {
-    yield PBadge(
-      text: progress == -1
-          ? tr('models_new.history.list.text_4715b1c2')
-          : '${DurationUtils.formatDuration(progress)}/${DurationUtils.formatDuration(duration)}',
-      right: 6.0,
-      bottom: 8.0,
-      type: .gray,
-    );
-    if (progress != null && progress != 0) {
-      yield Positioned(
-        left: 0,
-        right: 0,
-        bottom: 0,
-        child: VideoProgressIndicator(
-          color: colorScheme.primary,
-          backgroundColor: colorScheme.secondaryContainer,
-          progress: progress == -1 ? 1 : progress! / duration!,
-        ),
-      );
-    }
-  }
 
   /// The history API uses seconds as the progress unit
   /// while the player expects milliseconds.

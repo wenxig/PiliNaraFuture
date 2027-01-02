@@ -1,45 +1,43 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:pilinarafuture/common/widgets/image/cached_network_svg_image.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
-import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
-import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
-import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
-    show ArticleContentModel, Rich, Style, Word, Node;
-import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
-import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/parse_string.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:re_highlight/languages/all.dart';
 import 'package:re_highlight/re_highlight.dart';
 import 'package:re_highlight/styles/github-dark.dart';
 import 'package:re_highlight/styles/github.dart';
+
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
+import 'package:pilinarafuture/common/widgets/gesture/linked_content.dart';
+import 'package:pilinarafuture/common/widgets/image/cached_network_svg_image.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/ballot.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/image_preview_type.dart';
+import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
+    show ArticleContentModel, Rich, Style, Word, Node;
+import 'package:pilinarafuture/models/dynamics/result.dart';
+import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
+import 'package:pilinarafuture/utils/num_utils.dart';
+import 'package:pilinarafuture/utils/parse_string.dart';
 
 class OpusContent extends StatelessWidget {
   final List<ArticleContentModel> opus;
@@ -59,8 +57,10 @@ class OpusContent extends StatelessWidget {
     this.readingSettings = const ArticleReadingSettings(),
   });
 
-  InlineSpan _node2Widget({
+  InlineSpan _node2Widget(
+    BuildContext context, {
     required Node item,
+    required TextLinks links,
     bool isQuote = false,
     required String opusId,
     required ColorScheme colorScheme,
@@ -177,16 +177,18 @@ class OpusContent extends StatelessWidget {
                 if (isRich) const TextSpan(text: ' '),
                 TextSpan(
                   text: '${rich.text}',
-                  recognizer: NoDeadlineTapGestureRecognizer()
+                  recognizer: links.tap()
                     ..onTap = () {
                       switch (rich.type) {
                         case 'RICH_TEXT_NODE_TYPE_AT':
                           nav.space(rich.rid);
                         case 'RICH_TEXT_NODE_TYPE_VOTE':
                           final rid = parseIntOrNull(rich.rid);
-                          if (rid != null) showVoteDialog(Get.context!, rid);
+                          if (rid != null && context.mounted) {
+                            showVoteDialog(context, rid);
+                          }
                         case 'RICH_TEXT_NODE_TYPE_LOTTERY':
-                          nav.open(
+                          nav.open<void>(
                             RouteId.webview,
                             parameters: {
                               'url':
@@ -195,7 +197,7 @@ class OpusContent extends StatelessWidget {
                           );
                         default:
                           if (rich.jumpUrl != null) {
-                            PiliScheme.routePushFromUrl(rich.jumpUrl!);
+                            nav.links.routeUrl(rich.jumpUrl!);
                           }
                       }
                     },
@@ -209,7 +211,7 @@ class OpusContent extends StatelessWidget {
           child: CachedNetworkSVGImage(
             cacheKey: latex,
             semanticsLabel: latex,
-            '${HttpString.apiBaseUrl}/x/web-frontend/mathjax/tex?formula=${Uri.encodeComponent(latex)}',
+            '${Api.formulaImage}?formula=${Uri.encodeComponent(latex)}',
             colorFilter: ColorFilter.mode(
               colorScheme.onSurfaceVariant,
               BlendMode.srcIn,
@@ -228,8 +230,8 @@ class OpusContent extends StatelessWidget {
               color: colorScheme.primary,
               fontSize: link.effectiveFontSize,
             ),
-            recognizer: NoDeadlineTapGestureRecognizer()
-              ..onTap = () => PiliScheme.routePushFromUrl(link.link!),
+            recognizer: links.tap()
+              ..onTap = () => nav.links.routeUrl(link.link!),
           );
         }
         return _getSpan(
@@ -306,8 +308,7 @@ class OpusContent extends StatelessWidget {
     return SliverListReverse.separated(
       reverse: reverse,
       itemCount: opus.length,
-      itemBuilder: (context, index) {
-        final element = opus[index];
+      itemBuilder: LinkBuilder.forItems(opus, (context, element, links) {
         try {
           switch (element.paraType) {
             case 1 || 4:
@@ -317,6 +318,8 @@ class OpusContent extends StatelessWidget {
                 spans = nodes
                     .map(
                       (item) => _node2Widget(
+                        context,
+                        links: links,
                         item: item,
                         opusId: opusId,
                         colorScheme: colorScheme,
@@ -329,6 +332,8 @@ class OpusContent extends StatelessWidget {
                   for (final child in children)
                     ...?child.text?.nodes?.map(
                       (item) => _node2Widget(
+                        context,
+                        links: links,
                         item: item,
                         opusId: opusId,
                         colorScheme: colorScheme,
@@ -378,7 +383,7 @@ class OpusContent extends StatelessWidget {
                   height: height,
                   gaplessPlayback: true,
                   memCacheWidth: width.cacheSize(context),
-                  imageUrl: ImageUtils.thumbnailUrl(pic.url!, 60),
+                  imageUrl: thumbnailUrl(pic.url!, 60),
                   fadeInDuration: const Duration(milliseconds: 120),
                   fadeOutDuration: const Duration(milliseconds: 120),
                   placeholder: (_, _) => Image.asset(Assets.loading),
@@ -387,8 +392,8 @@ class OpusContent extends StatelessWidget {
                   child = fromHero(tag: '${pic.url!}$hashCode', child: child);
                 }
                 final images = this.images();
-                return GestureDetector(
-                  onTap: () => PageUtils.imageView(
+                return PressTarget(
+                  onTap: () => showGallery(
                     imgList: images,
                     initialPage: images.indexWhere((e) => e.url == pic.url),
                     quality: 60,
@@ -418,7 +423,7 @@ class OpusContent extends StatelessWidget {
                   width: maxWidth,
                   gaplessPlayback: true,
                   memCacheWidth: maxWidth.cacheSize(context),
-                  imageUrl: ImageUtils.thumbnailUrl(pic.url!),
+                  imageUrl: thumbnailUrl(pic.url!),
                   placeholder: (_, _) => const SizedBox.shrink(),
                 );
               } else {
@@ -439,6 +444,8 @@ class OpusContent extends StatelessWidget {
                             children: child.text?.nodes
                                 ?.map(
                                   (item) => _node2Widget(
+                                    context,
+                                    links: links,
                                     item: item,
                                     opusId: opusId,
                                     colorScheme: colorScheme,
@@ -482,9 +489,9 @@ class OpusContent extends StatelessWidget {
                             return TextSpan(
                               text: '${hasUrl ? '\u{1F517}' : ''}$text',
                               recognizer: hasUrl
-                                  ? (NoDeadlineTapGestureRecognizer()
+                                  ? (links.tap()
                                       ..onTap = () =>
-                                          PiliScheme.routePushFromUrl(jumpUrl))
+                                          nav.links.routeUrl(jumpUrl))
                                   : null,
                               style: hasUrl
                                   ? TextStyle(color: colorScheme.primary)
@@ -861,8 +868,8 @@ class OpusContent extends StatelessWidget {
                         ),
                       );
                       if (e.jumpUrl?.isNotEmpty ?? false) {
-                        return GestureDetector(
-                          onTap: () => PiliScheme.routePushFromUrl(e.jumpUrl!),
+                        return PressTarget(
+                          onTap: () => nav.links.routeUrl(e.jumpUrl!),
                           child: child,
                         );
                       }
@@ -1011,7 +1018,11 @@ class OpusContent extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: .start,
                           children: [
-                            Text(user.name!, maxLines: 1, overflow: .ellipsis),
+                            Text(
+                              user.name!,
+                              maxLines: 1,
+                              overflow: .ellipsis,
+                            ),
                             Text.rich(
                               TextSpan(
                                 children: [
@@ -1108,7 +1119,11 @@ class OpusContent extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: .start,
                           children: [
-                            Text(info.title!, maxLines: 1, overflow: .ellipsis),
+                            Text(
+                              info.title!,
+                              maxLines: 1,
+                              overflow: .ellipsis,
+                            ),
                             Text(
                               tr(
                                 'pages.article.widgets.opus_content.text_9d9ec405',
@@ -1181,7 +1196,7 @@ class OpusContent extends StatelessWidget {
                         _ => null,
                       };
                       if (url != null && url.isNotEmpty) {
-                        PiliScheme.routePushFromUrl(url);
+                        nav.links.routeUrl(url);
                       }
                     } catch (_) {}
                   }),
@@ -1226,6 +1241,8 @@ class OpusContent extends StatelessWidget {
                   children: element.heading!.nodes!
                       .map(
                         (e) => _node2Widget(
+                          context,
+                          links: links,
                           item: e,
                           opusId: opusId,
                           colorScheme: colorScheme,
@@ -1270,7 +1287,7 @@ class OpusContent extends StatelessWidget {
             style: const TextStyle(fontWeight: .bold, color: Colors.red),
           );
         }
-      },
+      }),
       separatorBuilder: (context, index) =>
           SizedBox(height: readingSettings.paragraphSpacing),
     );
@@ -1299,7 +1316,7 @@ Widget moduleBlockedItem(
               fit: .fill,
               image: ResizeImage(
                 CachedNetworkImageProvider(
-                  ImageUtils.thumbnailUrl(
+                  thumbnailUrl(
                     isDarkMode
                         ? moduleBlocked.bgImg!.imgDark
                         : moduleBlocked.bgImg!.imgDay,
@@ -1317,7 +1334,7 @@ Widget moduleBlockedItem(
       memCacheWidth: width.cacheSize(context),
       fit: .contain,
       gaplessPlayback: true,
-      imageUrl: ImageUtils.thumbnailUrl(
+      imageUrl: thumbnailUrl(
         isDarkMode ? moduleBlocked.icon!.imgDark : moduleBlocked.icon!.imgDay,
       ),
       placeholder: (_, _) => const SizedBox.shrink(),
@@ -1341,7 +1358,7 @@ Widget moduleBlockedItem(
       ),
       onPressed: () {
         if (moduleBlocked.button!.jumpUrl?.isNotEmpty == true) {
-          PiliScheme.routePushFromUrl(moduleBlocked.button!.jumpUrl!);
+          nav.links.routeUrl(moduleBlocked.button!.jumpUrl!);
         }
       },
       child: Row(
@@ -1354,7 +1371,7 @@ Widget moduleBlockedItem(
               gaplessPlayback: true,
               memCacheHeight: 16.cacheSize(context),
               placeholder: (_, _) => const SizedBox.shrink(),
-              imageUrl: ImageUtils.safeThumbnailUrl(moduleBlocked.button!.icon),
+              imageUrl: safeThumbnailUrl(moduleBlocked.button!.icon),
             ),
           Text(moduleBlocked.button!.text ?? ''),
         ],
@@ -1456,8 +1473,10 @@ Widget opusCollection(ColorScheme colorScheme, ModuleCollection item) {
       color: colorScheme.onInverseSurface,
       child: InkWell(
         borderRadius: const .all(.circular(8)),
-        onTap: () =>
-            nav.open(RouteId.articleList, parameters: {'id': '${item.id}'}),
+        onTap: () => nav.open<void>(
+          RouteId.articleList,
+          parameters: {'id': '${item.id}'},
+        ),
         child: Padding(
           padding: const .all(10),
           child: Row(

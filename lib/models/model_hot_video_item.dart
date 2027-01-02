@@ -1,11 +1,11 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/horizontal_video_model.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models/model_video.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 
 // 稍后再看, 排行榜等网页返回也使用该类
-class HotVideoItemModel extends HorizontalVideoModel with MultiSelectData {
+class HotVideoItemModel extends HorizontalVideoModel {
   int? videos;
   int? tid;
   String? tname;
@@ -16,35 +16,33 @@ class HotVideoItemModel extends HorizontalVideoModel with MultiSelectData {
   String? pubLocation;
 
   HotVideoItemModel.fromJson(Map<String, dynamic> json) {
-    aid = json["aid"];
-    cid = json["cid"];
-    bvid = json["bvid"];
-    videos = json["videos"];
-    tid = json["tid"];
-    tname = json["tname"];
-    copyright = json["copyright"];
-    cover = json["pic"];
-    title = json["title"];
-    pubdate = json["pubdate"];
-    ctime = json["ctime"];
-    desc = json["desc"];
-    state = json["state"];
-    duration = json["duration"];
-    owner = Owner.fromJson(json["owner"]);
-    stat = HotStat.fromJson(json['stat']);
-    dimension = json['dimension'] == null
-        ? null
-        : Dimension.fromJson(json['dimension']);
-    firstFrame = json["first_frame"];
-    pubLocation = json["pub_location"];
-    redirectUrl = json['redirect_url'];
-    progress = json['progress'];
+    aid = json["aid"] as int?;
+    cid = json["cid"] as int?;
+    bvid = json["bvid"] as String?;
+    videos = json["videos"] as int?;
+    tid = json["tid"] as int?;
+    tname = json["tname"] as String?;
+    copyright = json["copyright"] as int?;
+    cover = json["pic"] as String?;
+    title = json["title"] as String;
+    pubdate = json["pubdate"] as int?;
+    ctime = json["ctime"] as int?;
+    desc = json["desc"] as String?;
+    state = json["state"] as int?;
+    duration = json["duration"] as int;
+    owner = Owner.fromJson(json["owner"] as Map<String, dynamic>);
+    stat = HotStat.fromJson(json['stat'] as Map<String, dynamic>);
+    dimension = json.object('dimension', Dimension.fromJson);
+    firstFrame = json["first_frame"] as String?;
+    pubLocation = json["pub_location"] as String?;
+    redirectUrl = json['redirect_url'] as String?;
+    progress = json['progress'] as num?;
     if (json['charging_pay']?['level'] != null) {
       badge = '充电专属';
     } else if (json['rights']?['is_cooperation'] == 1) {
       badge = '合作';
     } else {
-      badge = json['pgc_label'];
+      badge = json['pgc_label'] as String?;
     }
   }
 }
@@ -61,15 +59,15 @@ class HotStat extends Stat {
   int? vv;
 
   HotStat.fromJson(Map<String, dynamic> json) : super.fromJson(json) {
-    reply = json["reply"];
-    favorite = json["favorite"];
-    coin = json['coin'];
-    share = json["share"];
-    nowRank = json["now_rank"];
-    hisRank = json['his_rank'];
-    dislike = json["dislike"];
-    vt = json['vt'];
-    vv = json["vv"];
+    reply = json["reply"] as int?;
+    favorite = json["favorite"] as int?;
+    coin = json['coin'] as num?;
+    share = json["share"] as int?;
+    nowRank = json["now_rank"] as int?;
+    hisRank = json['his_rank'] as int?;
+    dislike = json["dislike"] as int?;
+    vt = json['vt'] as int?;
+    vv = json["vv"] as int?;
   }
 }
 

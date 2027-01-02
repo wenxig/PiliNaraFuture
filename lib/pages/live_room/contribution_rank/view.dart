@@ -1,22 +1,26 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/presentation/medal_badge.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart';
 import 'package:pilinarafuture/pages/live_room/contribution_rank/controller.dart';
-import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class ContributionRankPanel extends StatefulWidget {
   const ContributionRankPanel({
@@ -35,11 +39,12 @@ class ContributionRankPanel extends StatefulWidget {
 class _ContributionRankPanelState extends State<ContributionRankPanel>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  final _tabs = TabChildren<LiveContributionRankType, ScrollController>();
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
+    _tabController = AppTabController(
       length: LiveContributionRankType.values.length,
       vsync: this,
     );
@@ -67,10 +72,7 @@ class _ContributionRankPanelState extends State<ContributionRankPanel>
             ).colorScheme.outline.withValues(alpha: 0.3),
             onTap: (index) {
               if (!_tabController.indexIsChanging) {
-                Get.find<ContributionRankController>(
-                  tag:
-                      '${widget.roomId}${LiveContributionRankType.values[index].name}',
-                ).scrollController.animToTop();
+                _tabs[LiveContributionRankType.values[index]]?.animToTop();
               }
             },
           ),
@@ -81,6 +83,7 @@ class _ContributionRankPanelState extends State<ContributionRankPanel>
             children: LiveContributionRankType.values
                 .map(
                   (e) => _ContributionRankType(
+                    tabs: _tabs,
                     ruid: widget.ruid,
                     roomId: widget.roomId,
                     type: e,
@@ -95,7 +98,9 @@ class _ContributionRankPanelState extends State<ContributionRankPanel>
 }
 
 class _ContributionRankType extends StatefulWidget {
+  final TabChildren<LiveContributionRankType, ScrollController> tabs;
   const _ContributionRankType({
+    required this.tabs,
     required this.ruid,
     required this.roomId,
     required this.type,
@@ -110,20 +115,20 @@ class _ContributionRankType extends StatefulWidget {
 }
 
 class _ContributionRankTypeState extends State<_ContributionRankType>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, ModelOwner {
   late final ContributionRankController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
+    _controller = own(
       ContributionRankController(
         ruid: widget.ruid,
         roomId: widget.roomId,
         type: widget.type,
       ),
-      tag: '${widget.roomId}${widget.type.name}',
     );
+    onDispose(widget.tabs.attach(widget.type, _controller.scrollController));
   }
 
   @override
@@ -132,15 +137,16 @@ class _ContributionRankTypeState extends State<_ContributionRankType>
     final showScore = widget.type == .online_rank;
     return Material(
       type: .transparency,
-      child: refreshIndicator(
+      child: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           controller: _controller.scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(
-                () => _buildBody(showScore, _controller.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    _buildBody(showScore, _controller.loadingState.value),
               ),
             ),
           ],
@@ -152,30 +158,23 @@ class _ContributionRankTypeState extends State<_ContributionRankType>
   Widget _buildBody(
     bool showScore,
     LoadingState<List<LiveContributionRankItem>?> state,
-  ) {
-    return switch (state) {
-      Loading() => linearLoading,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverFixedExtentList.builder(
-                itemCount: response.length,
-                itemBuilder: (context, index) {
-                  final item = response[index];
-                  return _Item(
-                    index: index,
-                    item: item,
-                    showScore: showScore,
-                  );
-                },
-                itemExtent: 60,
-              )
-            : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: _controller.onReload,
-      ),
-    };
-  }
+  ) => resultsSliver(
+    state,
+    onReload: _controller.onReload,
+    loading: () => linearLoading,
+    content: (response) => SliverFixedExtentList.builder(
+      itemCount: response.length,
+      itemBuilder: (context, index) {
+        final item = response[index];
+        return _Item(
+          index: index,
+          item: item,
+          showScore: showScore,
+        );
+      },
+      itemExtent: 60,
+    ),
+  );
 
   @override
   bool get wantKeepAlive => true;

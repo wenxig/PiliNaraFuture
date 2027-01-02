@@ -4,18 +4,23 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/features/chat/application/playback.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/settings/ai_profiles.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+
+class _Playback extends Fake implements ChatPlayback {}
 
 void main() {
   late Directory temp;
   setUpAll(() async {
     temp = await Directory.systemTemp.createTemp('ai-profiles-');
     Hive.init(temp.path);
-    GStorage.setting = await Hive.openBox('settings');
+    localBoxes.setting = await Hive.openBox('settings');
   });
   tearDownAll(() async {
     await Hive.close();
@@ -25,17 +30,44 @@ void main() {
   test(
     'legacy settings supply the default and recover from invalid profiles',
     () async {
-      await GStorage.setting.putAll({
+      await localBoxes.setting.putAll({
         SettingBoxKey.aiApiUrl: 'https://example.org/v1',
         SettingBoxKey.aiModel: 'legacy',
         SettingBoxKey.aiApiKey: 'legacy-key',
         SettingBoxKey.aiApiProfiles: '{"active":3,"profiles":[]}',
       });
-      expect(Pref.aiApiProfiles.single['url'], 'https://example.org/v1');
-      expect(Pref.aiModel, 'legacy');
-      expect(Pref.aiApiKey, 'legacy-key');
+      expect(prefs.aiProfiles.items.single['url'], 'https://example.org/v1');
+      expect((prefs.aiProfiles.selected['model'] ?? ''), 'legacy');
+      expect((prefs.aiProfiles.selected['key'] ?? ''), 'legacy-key');
     },
   );
+
+  test('invalid snapshots never expose partial credentials or replace a valid list', () async {
+    for (final raw in [
+      '{',
+      '[]',
+      '{"active":-1,"profiles":[{"name":"a"}]}',
+      '{"active":0,"profiles":[{"name":"a"},{"key":4}]}',
+      '{"active":0,"profiles":[{"name":2}]}',
+    ]) {
+      expect(AiProfiles.parse(raw), isNull);
+    }
+    await prefs.saveAiApiProfiles([
+      {'name': 'one'},
+      {'name': 'two'},
+    ], 1);
+    final snapshot = prefs.aiProfiles;
+    expect(snapshot.selected['name'], 'two');
+    expect(snapshot.selected.clear, throwsUnsupportedError);
+    expect(snapshot.items.clear, throwsUnsupportedError);
+    expect(() => prefs.saveAiApiProfiles([], 1), throwsArgumentError);
+    expect(prefs.aiProfiles.selected, snapshot.selected);
+    await prefs.saveAiApiProfiles([
+      {'name': 'next'},
+    ], 0);
+    expect(snapshot.selected['name'], 'two');
+    expect(prefs.aiProfiles.selected['name'], 'next');
+  });
 
   test(
     'video override routes model discovery and chat to its own endpoint',
@@ -53,14 +85,14 @@ void main() {
         'model': 'local-model',
         'effort': 'high',
       };
-      Pref.saveAiApiProfiles([
+      await prefs.saveAiApiProfiles([
         {'name': 'global', 'model': 'global-model'},
         profile,
       ], 0);
-      final first = AiChatController(heroTag: 'first')
+      final first = AiChatController(_Playback())
         ..selectedProfile.value = profile;
       expect(
-        AiChatController(heroTag: 'second').currentProfile['model'],
+        AiChatController(_Playback()).currentProfile['model'],
         'global-model',
       );
       final paths = <String>[];
@@ -90,7 +122,7 @@ void main() {
         cancelToken: CancelToken(),
       ).drain<void>();
       expect(paths, ['/v1/models', '/v1/chat/completions']);
-      expect(Pref.aiModel, 'global-model');
+      expect((prefs.aiProfiles.selected['model'] ?? ''), 'global-model');
     },
   );
 }

@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/models/common/list_order.dart';
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 
 class SectionItem {
@@ -7,15 +7,11 @@ class SectionItem {
   String? title;
   int? type;
   List<EpisodeItem>? episodes;
-  ListOrder listOrder = ListOrder.asc;
-  List<EpisodeItem>? originalEpisodes;
 
   SectionItem.fromJson(Map<String, dynamic> json)
     : seasonId = json['season_id'] as int?,
       id = json['id'] as int?,
       title = json['title'] as String?,
       type = json['type'] as int?,
-      episodes = (json['episodes'] as List<dynamic>?)
-          ?.map((e) => EpisodeItem.fromJson(e as Map<String, dynamic>))
-          .toList();
+      episodes = json.objects('episodes', EpisodeItem.fromJson);
 }

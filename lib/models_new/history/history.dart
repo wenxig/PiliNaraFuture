@@ -16,11 +16,11 @@ class History {
   });
 
   factory History.fromJson(Map<String, dynamic> json) => History(
-    oid: json['oid'],
-    epid: json['epid'],
-    bvid: json['bvid'],
-    page: json['page'],
-    cid: json['cid'] == 0 ? null : json['cid'],
-    business: json['business'],
+    oid: json['oid'] as int?,
+    epid: json['epid'] as int?,
+    bvid: json['bvid'] as String?,
+    page: json['page'] as int?,
+    cid: json['cid'] == 0 ? null : json['cid'] as int?,
+    business: json['business'] as String?,
   );
 }

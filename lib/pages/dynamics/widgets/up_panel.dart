@@ -1,21 +1,20 @@
-import 'package:pilinarafuture/common/widgets/sliver/sliver_morph.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/sliver.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:get/get.dart';
 
 class UpPanel extends StatefulWidget {
   const UpPanel({
@@ -35,7 +34,7 @@ class _UpPanelState extends State<UpPanel> {
   late final controller = widget.dynamicsController;
   late final isTop = controller.upPanelPosition == UpPanelPosition.top;
 
-  void toFollowPage() => nav.open(RouteId.liveFollow);
+  void toFollowPage() => nav.open<void>(RouteId.liveFollow);
 
   @override
   Widget build(BuildContext context) {
@@ -120,17 +119,17 @@ class _UpPanelState extends State<UpPanel> {
             (event) => event == SettingBoxKey.dynamicsShowSelfUp,
           ),
           builder: (context, _) {
-            if (!Pref.dynamicsShowSelfUp) {
+            if (!prefs.read(K.dynamicsShowSelfUp)) {
               return const SliverToBoxAdapter(child: SizedBox.shrink());
             }
             return SliverToBoxAdapter(
-              child: Obx(
-                () => upItemBuild(
+              child: SignalBuilder(
+                builder: (_) => upItemBuild(
                   theme,
                   UpItem(
                     uname: '我',
-                    face: controller.accountService.face.value,
-                    mid: Accounts.main.mid,
+                    face: controller.profile.face.value,
+                    mid: activeAccounts.main.mid,
                   ),
                 ),
               ),
@@ -235,7 +234,7 @@ class _UpPanelState extends State<UpPanel> {
         onTap: () {
           feedBack();
           if (isLive) {
-            PageUtils.toLiveRoom(item.roomId);
+            nav.live(item.roomId);
           } else {
             _onSelect(item);
           }

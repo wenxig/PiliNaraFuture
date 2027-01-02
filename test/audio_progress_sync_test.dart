@@ -1,27 +1,32 @@
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
+import 'package:fixnum/fixnum.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/audio/application/source.dart';
+import 'package:pilinarafuture/features/video/application/reactions.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
-    show PlaylistSource;
-import 'package:pilinarafuture/http/init.dart';
+    show PlaylistSource, PlaylistResp, DetailItem, PlayItem;
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/playback/source.dart';
+import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/audio/input.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
 
 class _FakePlayer extends Fake implements NativePlayer {
   @override
@@ -54,6 +59,32 @@ class _FakePlayer extends Fake implements NativePlayer {
     const Stream.empty(),
   );
 
+  int disposals = 0;
+  final headers = <String?>[];
+  Completer<void>? gate;
+  @override
+  void setMediaHeader({
+    String? userAgent,
+    String? referer,
+    Map<String, String>? headers,
+  }) {
+    this.headers.add(headers?['Referer']);
+  }
+
+  @override
+  Future<void> setVolume(double volume, {bool synchronized = true}) async {}
+  @override
+  Future<void> play({bool synchronized = true}) async {
+    state.playing = true;
+    playings.add(true);
+  }
+
+  @override
+  Future<void> pause({bool synchronized = true}) async {
+    state.playing = false;
+    playings.add(false);
+  }
+
   @override
   Future<void> open(
     Playable playable, {
@@ -61,9 +92,12 @@ class _FakePlayer extends Fake implements NativePlayer {
     bool synchronized = true,
   }) async {
     openedMedia.add(playable as Media);
+    state.playing = play;
     state.duration = const Duration(minutes: 10);
     state.position = Duration.zero;
     nativePosition = Duration.zero;
+    positions.add(Duration.zero);
+    await gate?.future;
   }
 
   @override
@@ -84,6 +118,7 @@ class _FakePlayer extends Fake implements NativePlayer {
 
   @override
   Future<void> dispose() async {
+    disposals++;
     await positions.close();
     await durations.close();
     await playings.close();
@@ -106,13 +141,15 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    nav.observers = [];
-    GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
-    GStorage.video = await Hive.openBox('video', bytes: Uint8List(0));
-    GStorage.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
-    await GStorage.setting.put(SettingBoxKey.showSeekPreview, false);
-    Request();
-    Request.dio.interceptors
+    nav = AppNavigation(builder: (_) => const SizedBox())..observers = [];
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.video = await Hive.openBox('video', bytes: Uint8List(0));
+    localBoxes.localCache = await Hive.openBox(
+      'localCache',
+      bytes: Uint8List(0),
+    );
+    await localBoxes.setting.put(SettingBoxKey.showSeekPreview, false);
+    biliHttp.api.interceptors
       ..clear()
       ..add(
         InterceptorsWrapper(
@@ -131,13 +168,12 @@ void main() {
   });
 
   tearDownAll(() async {
-    Request.dio.close(force: true);
+    await networkSession.close();
     await Hive.close();
   });
 
   tearDown(() {
     nav.home();
-    Get.reset();
   });
 
   VideoDetailController makeVideoController({
@@ -145,18 +181,15 @@ void main() {
     required String heroTag,
     bool autoPlay = true,
   }) {
-    final controller = VideoDetailController({})
+    final controller = VideoDetailController({}, player: plPlayerController)
       ..bvid = 'BV1audioSync'
       ..aid = 12345
-      ..cid = 67890.obs
+      ..cid = signal(67890)
       ..heroTag = heroTag
       ..videoType = VideoType.ugc
       ..isPlayAll = false
       ..isFileSource = false
-      ..isVertical = false.obs
-      ..minVideoHeight = 360
-      ..maxVideoHeight = 720
-      ..plPlayerController = plPlayerController
+      ..isVertical = signal(false)
       ..autoPlay = autoPlay
       ..videoUrl = 'https://test.invalid/video'
       ..audioUrl = 'https://test.invalid/audio'
@@ -168,29 +201,152 @@ void main() {
         height: 720,
       );
     PlPlayerController.setPlayCallBack(
-      null,
-      playOwner: (tag: heroTag, type: null),
+      () => null,
+      playOwner: controller.bindPlaylist((
+        next: () {},
+        previous: () {},
+        hasEpisodes: () => false,
+      )),
     );
     return controller;
   }
 
   Future<void> mountApp(WidgetTester tester) async {
     await tester.pumpWidget(
-      GetMaterialApp(
-        initialRoute: '/',
-        getPages: [
-          GetPage(
-            name: '/',
-            page: () => const Scaffold(body: SizedBox()),
-          ),
-          GetPage(
-            name: '/audio',
-            page: () => const Scaffold(body: SizedBox()),
-          ),
-        ],
-      ),
+      const MaterialApp(home: Scaffold(body: SizedBox())),
     );
   }
+
+  final playlist = PlaylistResp(
+    list: [
+      for (final id in [1, 2])
+        DetailItem(item: PlayItem(oid: Int64(id), itemType: 2)),
+    ],
+  );
+
+  AudioRequest request(void Function(Duration) position) => AudioRequest(
+    oid: 1,
+    itemType: 2,
+    heroTag: 'listen',
+    from: PlaylistSource.UP_ARCHIVE,
+    audioUrl: 'https://test.invalid/initial',
+    origin: (volume: null, position: position),
+    start: const Duration(seconds: 33),
+  );
+
+  testWidgets(
+    'audio receipts update the selected row even if it had no statistics, and expire on track change',
+    (tester) async {
+      await mountApp(tester);
+      final decoder = _FakePlayer();
+      final list = PlaylistResp(
+        list: [
+          for (final id in [1, 2])
+            DetailItem(item: PlayItem(oid: Int64(id), itemType: 2)),
+        ],
+      );
+      final controller = AudioController(
+        request((_) {}),
+        createPlayer: () async => decoder,
+        read: (_) async => Success(list),
+        resolve: (_) async =>
+            const Success(ListenSource('https://test.invalid/next')),
+      )..start();
+      await tester.pump();
+      expect(list.list.first.hasStat(), isFalse);
+      controller.reactions.paid(1, like: true);
+      controller.updateFavCount(1);
+      expect(list.list.first.stat.like, 1);
+      expect(list.list.first.stat.coin, 1);
+      expect(list.list.first.stat.favourite, 1);
+      expect(list.list.first.stat.hasFav, isTrue);
+      final pending = Completer<LoadingState<ReactionReceipt>>();
+      final response = controller.reactions.send(
+        .like,
+        request: () => pending.future,
+        completed: (_) => fail('stale'),
+      );
+      controller.playNext();
+      await tester.pump();
+      expect(controller.oid, Int64(2));
+      pending.complete(const Success(ReactionReceipt(like: false)));
+      await response;
+      expect(list.list.first.stat.like, 1);
+      expect(list.list.last.stat.like, 0);
+      expect(controller.hasLike.value, isFalse);
+      expect(controller.hasFav.value, isFalse);
+      controller.dispose();
+      await tester.pump();
+    },
+  );
+
+  testWidgets(
+    'a pending native switch cannot send zero progress to the old video or override a pause',
+    (tester) async {
+      await mountApp(tester);
+      final ticks = <Duration>[];
+      final decoder = _FakePlayer();
+      final controller = AudioController(
+        request(ticks.add),
+        createPlayer: () async => decoder,
+        read: (_) async => Success(playlist),
+        resolve: (_) async =>
+            const Success(ListenSource('https://test.invalid/next')),
+      )..start();
+      await tester.pump();
+      expect(decoder.headers.single, isNotEmpty);
+      expect(decoder.openedMedia.single.start, const Duration(seconds: 33));
+      expect(decoder.state.playing, isTrue);
+      decoder
+        ..emitPosition(const Duration(seconds: 49))
+        ..gate = Completer();
+      controller.playNext();
+      await tester.pump();
+      expect(controller.oid, Int64.ONE);
+      expect(decoder.headers.last, isNull);
+      expect(ticks, [const Duration(seconds: 49)]);
+      expect(controller.showPlaying, isTrue);
+      await controller.playOrPause();
+      expect(controller.showPlaying, isFalse);
+      decoder.gate!.complete();
+      await tester.pump();
+      expect(controller.oid, Int64(2));
+      expect(decoder.openedMedia, hasLength(2));
+      expect(decoder.openedMedia.last.start, isNull);
+      expect(decoder.state.playing, isFalse);
+      decoder.emitPosition(const Duration(seconds: 1));
+      expect(ticks, [const Duration(seconds: 49)]);
+      controller.dispose();
+      await tester.pump();
+      expect(decoder.disposals, 1);
+    },
+  );
+
+  testWidgets(
+    'a decoder that finishes creating after route disposal is released once',
+    (tester) async {
+      await mountApp(tester);
+      final factory = Completer<Player>();
+      final decoder = _FakePlayer();
+      int creates = 0;
+      final controller = AudioController(
+        request((_) {}),
+        createPlayer: () {
+          creates++;
+          return factory.future;
+        },
+        read: (_) async => Success(playlist),
+      )..start();
+      await tester.pump();
+      expect(creates, 1);
+      controller.dispose();
+      factory.complete(decoder);
+      await tester.pump();
+      expect(controller.player, isNull);
+      expect(decoder.openedMedia, isEmpty);
+      expect(decoder.disposals, 1);
+    },
+  );
 
   testWidgets(
     'syncs position from audio seek, stream ticks, and completion; rejects late ticks after consume',
@@ -216,20 +372,17 @@ void main() {
         tester.element(find.byType(Scaffold)),
       ) as Navigator).pages.last;
       expect(route.name, RouteId.audio.legacy);
-      final args = route.arguments! as Map;
-      expect(args['heroTag'], heroTag);
-      expect(args['from'], PlaylistSource.UP_ARCHIVE);
-      expect(args['start'], const Duration(seconds: 15));
+      final args = route.arguments! as AudioRequest;
+      expect(args.heroTag, heroTag);
+      expect(args.from, PlaylistSource.UP_ARCHIVE);
+      expect(args.start, const Duration(seconds: 15));
 
       final audioPlayer = _FakePlayer()
         ..state.duration = const Duration(minutes: 10);
-      final audioController = AudioController()
-        ..attachForTesting(
-          testPlayer: audioPlayer,
-          videoDetailController: videoController,
-        );
+      expect(args.origin, isNotNull);
+      final audioController = AudioController(args, player: audioPlayer)
+        ..start();
 
-      // completed=false 不得将进度误写为视频总时长
       audioPlayer.emitCompleted(false);
       expect(videoController.playedTime, const Duration(seconds: 15));
 
@@ -259,7 +412,12 @@ void main() {
       expect(videoController.playedTime, const Duration(minutes: 10));
       expect(videoController.consumePendingAudioSyncPosition(), isNull);
 
-      audioController.onClose();
+      videoController.toAudioPage();
+      await tester.pump();
+      args.origin?.position(const Duration(seconds: 11));
+      expect(videoController.playedTime, const Duration(minutes: 10));
+      expect(videoController.consumePendingAudioSyncPosition(), isNull);
+      audioController.dispose();
       await player.dispose();
     },
   );

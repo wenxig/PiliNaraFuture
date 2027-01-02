@@ -1,32 +1,31 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
-
 import 'dart:math' show max;
 
-import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
-
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/models/common/dm_chart_source.dart';
-import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/pages/setting/pages/danmaku_merge_setting.dart';
-import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
+
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/multi_select_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/numbers.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/merge_settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/dm_chart_source.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/chat_overlay.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/filtering_text.dart';
 
 List<SettingsModel> get dmSettings => [
   NormalModel(
     title: tr('pages.setting.models.dm_settings.title_7a23b5ec'),
     leading: const Icon(Icons.block),
-    onTap: (context, setState) => nav.open(RouteId.danmakuBlock),
+    onTap: (context, setState) => nav.open<void>(RouteId.danmakuBlock),
   ),
   NormalModel(
     title: tr('pages.setting.models.dm_settings.title_0f19adad'),
@@ -36,41 +35,36 @@ List<SettingsModel> get dmSettings => [
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_df761931'),
     leading: const Icon(CustomIcons.dm_settings),
-    setKey: SettingBoxKey.danmakuMassiveMode,
-    defaultVal: true,
+    field: K.danmakuMassiveMode,
     onChanged: (value) => DanmakuOptions.danmakuMassiveMode = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_774b9d0b'),
     leading: const Icon(CustomIcons.dm_settings),
-    setKey: SettingBoxKey.danmakuStatic2Scroll,
-    defaultVal: false,
+    field: K.danmakuStatic2Scroll,
     onChanged: (value) => DanmakuOptions.danmakuStatic2Scroll = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_a00f69bd'),
     leading: const Icon(CustomIcons.dm_settings),
-    setKey: SettingBoxKey.danmakuFixedV,
-    defaultVal: false,
+    field: K.danmakuFixedV,
     onChanged: (value) => DanmakuOptions.danmakuFixedV = value,
   ),
 
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_3cee5be3'),
     leading: const Icon(Icons.live_tv),
-    setKey: SettingBoxKey.enableShowLiveDanmaku,
-    defaultVal: true,
+    field: K.enableShowLiveDanmaku,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_24dd5d06'),
     leading: const Icon(CustomIcons.dm_settings),
-    setKey: SettingBoxKey.fullDanmaku,
-    defaultVal: false,
+    field: K.fullDanmaku,
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_4dba62bf'),
     key: K.danmakuShowArea,
-    read: () => Pref.danmakuShowArea,
+    read: () => prefs.read(K.danmakuShowArea),
     min: 0.1,
     max: 1,
     onSaved: (value) => DanmakuOptions.danmakuShowArea = value.toDouble(),
@@ -78,7 +72,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_d3d8e708'),
     key: K.danmakuOpacity,
-    read: () => Pref.danmakuOpacity,
+    read: () => prefs.read(K.danmakuOpacity),
     min: 0,
     max: 1,
   ),
@@ -86,15 +80,14 @@ List<SettingsModel> get dmSettings => [
     title: tr('pages.setting.models.dm_settings.small'),
     subtitle: tr('pages.setting.models.dm_settings.small_hint'),
     leading: const Icon(Icons.format_size),
-    setKey: SettingBoxKey.enableSmallDanmaku,
+    field: K.enableSmallDanmaku,
     inverted: true,
-    defaultVal: true,
     onChanged: (value) => DanmakuOptions.enableSmallDanmaku = value,
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_ba0be1da'),
     key: K.danmakuFontScale,
-    read: () => Pref.danmakuFontScale,
+    read: () => prefs.danmakuFontScale,
     min: 0.5,
     max: 2.5,
     onSaved: (value) => DanmakuOptions.danmakuFontScale = value.toDouble(),
@@ -102,7 +95,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_88a72d5d'),
     key: K.danmakuFontScaleFS,
-    read: () => Pref.danmakuFontScaleFS,
+    read: () => prefs.danmakuFontScaleFS,
     min: 0.5,
     max: 2.5,
     onSaved: (value) => DanmakuOptions.danmakuFontScaleFS = value.toDouble(),
@@ -117,7 +110,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_bcaae0a9'),
     key: K.danmakuFontWeight,
-    read: () => Pref.danmakuFontWeight,
+    read: () => prefs.danmakuFontWeight,
     min: 0,
     max: 8,
     onSaved: (value) => DanmakuOptions.danmakuFontWeight = value.toInt(),
@@ -125,7 +118,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_423497f0'),
     key: K.danmakuStrokeWidth,
-    read: () => Pref.danmakuStrokeWidth,
+    read: () => prefs.danmakuStrokeWidth,
     min: 0,
     max: 5,
     onSaved: (value) => DanmakuOptions.danmakuStrokeWidth = value.toDouble(),
@@ -133,7 +126,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_6cb98144'),
     key: K.danmakuDuration,
-    read: () => Pref.danmakuDuration,
+    read: () => prefs.read(K.danmakuDuration),
     min: 1,
     max: 50,
     onSaved: (value) => DanmakuOptions.danmakuDuration = value.toDouble(),
@@ -141,7 +134,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_96221278'),
     key: K.danmakuStaticDuration,
-    read: () => Pref.danmakuStaticDuration,
+    read: () => prefs.read(K.danmakuStaticDuration),
     min: 1,
     max: 50,
     onSaved: (value) => DanmakuOptions.danmakuStaticDuration = value.toDouble(),
@@ -149,7 +142,7 @@ List<SettingsModel> get dmSettings => [
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_d1e24601'),
     key: K.danmakuWeight,
-    read: () => Pref.danmakuWeight,
+    read: () => prefs.read(K.danmakuWeight),
     min: 0,
     max: 11,
     onSaved: (value) => DanmakuOptions.danmakuWeight = value.toInt(),
@@ -159,30 +152,27 @@ List<SettingsModel> get dmSettings => [
     title: tr('pages.setting.models.dm_settings.title_ecb5e756'),
     subtitle: tr('pages.setting.models.dm_settings.subtitle_16f5dfa1'),
     leading: const Icon(CustomIcons.dm_settings),
-    setKey: SettingBoxKey.enableShowDanmaku,
-    defaultVal: true,
+    field: K.enableShowDanmaku,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_6a8913d2'),
     subtitle: tr('pages.setting.models.dm_settings.subtitle_cb22cb3d'),
     leading: const Icon(Icons.person_off_outlined),
-    setKey: SettingBoxKey.enableDanmakuMask,
-    defaultVal: false,
+    field: K.enableDanmakuMask,
   ),
   if (PlatformUtils.isMobile)
     SwitchModel(
       title: tr('pages.setting.models.dm_settings.title_9bbd8f6e'),
       subtitle: tr('pages.setting.models.dm_settings.subtitle_391cbae5'),
       leading: const Icon(Icons.touch_app_outlined),
-      setKey: SettingBoxKey.enableTapDm,
-      defaultVal: true,
+      field: K.enableTapDm,
     ),
   NormalModel(
     title: tr('pages.setting.models.dm_settings.title_ffcef9ad'),
     subtitle: tr('pages.setting.models.dm_settings.subtitle_91e20991'),
     leading: const Icon(CustomIcons.dm_settings),
     getTrailing: (theme) => Text(
-      Pref.danmakuLineHeight.toString(),
+      prefs.read(K.danmakuLineHeight).toString(),
       style: theme.textTheme.titleSmall,
     ),
     onTap: _showDmHeightDialog,
@@ -190,23 +180,22 @@ List<SettingsModel> get dmSettings => [
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_1fe4c1a1'),
     leading: const Icon(MdiIcons.gradientHorizontal),
-    setKey: SettingBoxKey.showVipDanmaku,
-    defaultVal: true,
+    field: K.showVipDanmaku,
   ),
   NormalModel(
     title: tr('pages.setting.models.dm_settings.title_19549363'),
     getSubtitle: () {
-      final enabled = Pref.mergeDanmaku;
+      final enabled = prefs.read(K.mergeDanmaku);
       if (!enabled) {
         return tr('pages.setting.models.dm_settings.getsubtitle_6744b4c6');
       }
-      final window = Pref.mergeDanmakuWindowSeconds;
-      final crossMode = Pref.mergeDanmakuCrossMode
+      final window = prefs.read(K.mergeDanmakuWindowSeconds);
+      final crossMode = prefs.read(K.mergeDanmakuCrossMode)
           ? tr('pages.setting.models.dm_settings.crossmode_a19af5dc')
           : tr('pages.setting.models.dm_settings.crossmode_cb254e39');
-      final enlarge = Pref.danmakuEnlarge
+      final enlarge = prefs.read(K.danmakuEnlarge)
           ? tr('pages.setting.models.dm_settings.enlarge_4ec74882', [
-              Pref.danmakuEnlargeThreshold,
+              prefs.read(K.danmakuEnlargeThreshold),
             ])
           : tr('pages.setting.models.dm_settings.enlarge_e517727b');
       return tr('pages.setting.models.dm_settings.getsubtitle_7afa7ec9', [
@@ -218,7 +207,7 @@ List<SettingsModel> get dmSettings => [
     leading: const Icon(Icons.merge),
     onTap: (context, setState) async {
       await Navigator.of(context).push(
-        MaterialPageRoute(
+        MaterialPageRoute<void>(
           builder: (context) => const DanmakuMergeSettingPage(),
         ),
       );
@@ -230,15 +219,15 @@ List<SettingsModel> get dmSettings => [
     leading: const Icon(Icons.show_chart),
     getSubtitle: () => tr(
       'pages.setting.models.dm_settings.getsubtitle_82d489ea',
-      [Pref.dmChartSource.label],
+      [prefs.dmChartSource.label],
     ),
     onTap: _showDmChartSourceDialog,
   ),
 ];
 
 void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
-  String danmakuLineHeight = Pref.danmakuLineHeight.toString();
-  showDialog(
+  String danmakuLineHeight = prefs.read(K.danmakuLineHeight).toString();
+  showAppDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.dm_settings.text_ffcef9ad')),
@@ -251,7 +240,7 @@ void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
       ),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => dismissRoute(context),
           child: Text(
             tr('pages.setting.models.dm_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
@@ -264,7 +253,7 @@ void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
                 1.0,
                 double.parse(danmakuLineHeight).toPrecision(1),
               );
-              Get.back();
+              dismissRoute(context);
               await prefs.write(K.danmakuLineHeight.to(val));
               setState();
             } catch (e) {
@@ -282,11 +271,11 @@ Future<void> _showDmChartSourceDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<DmChartSource>(
+  final res = await showAppDialog<DmChartSource>(
     context: context,
     builder: (context) => SelectDialog<DmChartSource>(
       title: tr('pages.setting.models.dm_settings.title_16d3d3be'),
-      value: Pref.dmChartSource,
+      value: prefs.dmChartSource,
       values: DmChartSource.values.map((e) => (e, e.label)).toList(),
       subtitleBuilder: (context, index, value) => Text(
         DmChartSource.values[index].desc,
@@ -295,7 +284,7 @@ Future<void> _showDmChartSourceDialog(
     ),
   );
   if (res != null) {
-    await prefs.write(K.dmChartSource.to(res.index));
+    await prefs.write(K.dmChartSource.select(res));
     setState();
   }
 }
@@ -304,7 +293,7 @@ Future<void> _showBlockTypes(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final types = await showDialog<Set<int>>(
+  final types = await showAppDialog<Set<int>>(
     context: context,
     builder: (_) => MultiSelectDialog<int>(
       initValues: DanmakuOptions.blockTypes,

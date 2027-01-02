@@ -1,5 +1,6 @@
-import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:path/path.dart' as path;
+
+import 'package:pilinarafuture/domain/media_files.dart';
 
 class Subtitle implements Comparable<Subtitle> {
   int? id;
@@ -11,8 +12,8 @@ class Subtitle implements Comparable<Subtitle> {
 
   String toPath(String entryDirPath) => path.join(
     entryDirPath,
-    PathUtils.subtitleDir,
-    '$id${PathUtils.subtitleExt}',
+    MediaFiles.subtitleDir,
+    '$id${MediaFiles.subtitleExt}',
   );
 
   LocalSubtitle toLocal(String entryDirPath) => LocalSubtitle(
@@ -34,12 +35,12 @@ class Subtitle implements Comparable<Subtitle> {
   });
 
   Subtitle.fromJson(Map<String, dynamic> json) {
-    id = json["id"];
-    lan = json["lan"];
-    type = json["type"];
+    id = json["id"] as int?;
+    lan = json["lan"] as String;
+    type = json["type"] as int?;
     isAi = type == 1;
     lanDoc = '${json["lan_doc"]}${isAi ? '（AI）' : ''}';
-    subtitleUrl = json["subtitle_url"];
+    subtitleUrl = json["subtitle_url"] as String?;
   }
 
   @override
@@ -74,10 +75,10 @@ class LocalSubtitle extends Subtitle {
   }
 
   LocalSubtitle._fromLocal(Map<String, dynamic> json, String entryDirPath)
-    : super(id: json["id"], lan: json["lan"]) {
-    type = json["type"];
+    : super(id: json["id"] as int?, lan: json["lan"] as String) {
+    type = json["type"] as int?;
     isAi = type == 1;
-    lanDoc = json["lan_doc"];
+    lanDoc = json["lan_doc"] as String?;
     path = toPath(entryDirPath);
   }
 
@@ -88,7 +89,12 @@ class LocalSubtitle extends Subtitle {
     if (subtitles == null) return null;
     try {
       return (subtitles as List?)
-          ?.map((e) => LocalSubtitle._fromLocal(e, entryDirPath))
+          ?.map(
+            (e) => LocalSubtitle._fromLocal(
+              e as Map<String, dynamic>,
+              entryDirPath,
+            ),
+          )
           .toList()
         ?..sort();
     } catch (_) {}

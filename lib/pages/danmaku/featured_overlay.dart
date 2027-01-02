@@ -1,21 +1,26 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/danmaku/entrance.dart';
-
-import 'dart:convert';
-
-import 'package:dio/dio.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/domain/latest_intent.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/danmaku/application/featured.dart';
+import 'package:pilinarafuture/features/danmaku/data/commands.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/entrance.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/http/transport/request_slot.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
+import 'package:pilinarafuture/playback/danmaku_clock.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+
+export 'package:pilinarafuture/features/danmaku/application/featured.dart';
 
 part 'grade_card.dart';
 
@@ -33,171 +38,176 @@ class FeaturedDanmakuOverlay extends StatefulWidget {
 }
 
 class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
-  final cues = <FeaturedDanmakuCue>[];
+  final _read = RequestSlot();
+  final _session = LatestIntent();
+  late int _account;
+  FeaturedTrack? _track;
   FeaturedDanmakuCue? active;
+  late final _scale = prefs.watch(K.featuredDanmakuScale);
 
   @override
   void initState() {
     super.initState();
-    widget.player.addPositionListener(update);
-    load();
+    widget.player.danmakuClock.addListener(update);
+    _load();
   }
 
-  Future<void> load() async {
-    try {
-      final response = await Request().get(
-        '/x/v2/dm/web/view',
-        queryParameters: {'type': 1, 'pid': widget.aid, 'oid': widget.cid},
-        options: Options(
-          responseType: ResponseType.bytes,
-          extra: {'account': Accounts.main},
-        ),
-      );
-      if (!mounted) return;
-      for (final command in DmWebViewReply.fromBuffer(
-        response.data,
-      ).commandDms) {
-        final cue = FeaturedDanmakuCue.parse(
-          command,
-          submitGrade: (id, score) {
-            if (!Accounts.main.isLogin) {
-              return Future.value(
-                Error(tr('pages.danmaku.featured_overlay.error_18ea8aee')),
-              );
-            }
-            return DanmakuHttp.grade(
-              aid: widget.aid,
-              cid: widget.cid,
-              progress: widget.player.positionInMilliseconds,
-              gradeId: id,
-              score: score,
-            );
-          },
-        );
-        if (cue != null) cues.add(cue);
-      }
-      update(Duration(milliseconds: widget.player.positionInMilliseconds));
-    } catch (e) {
-      debugPrint('Loading featured danmaku: $e');
+  @override
+  void didUpdateWidget(FeaturedDanmakuOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.player != oldWidget.player) {
+      oldWidget.player.danmakuClock.removeListener(update);
+      widget.player.danmakuClock.addListener(update);
+    }
+    if (widget.player != oldWidget.player ||
+        widget.aid != oldWidget.aid ||
+        widget.cid != oldWidget.cid ||
+        _account != activeAccounts.revision) {
+      _load();
     }
   }
 
-  void update(Duration position) {
-    final ms = position.inMilliseconds;
-    final next = cues
-        .where((cue) => !cue.dismissed && ms >= cue.start && ms < cue.end)
-        .firstOrNull;
+  void _load() {
+    _track = null;
+    active = null;
+    final valid = _session.begin();
+    final owner = _account = activeAccounts.revision;
+    final aid = widget.aid, cid = widget.cid;
+    final player = widget.player;
+    bool current() => valid() && owner == activeAccounts.revision;
+    const cancelled = Failure(null, kind: FailureKind.cancelled);
+    Future<LoadingState<void>> grade(int id, int score) async {
+      if (!current()) return cancelled;
+      if (!activeAccounts.main.isLogin) {
+        return Failure(tr('pages.danmaku.featured_overlay.error_18ea8aee'));
+      }
+      final result = await DanmakuHttp.grade(
+        aid: aid,
+        cid: cid,
+        progress: player.positionInMilliseconds,
+        gradeId: id,
+        score: score,
+      );
+      return current() ? result : cancelled;
+    }
+
+    Future<LoadingState<VoteInfo>> vote(int id, int option) async {
+      if (!current()) return cancelled;
+      if (!activeAccounts.main.isLogin) {
+        return Failure(tr('pages.danmaku.featured_overlay.showtoast_41c64e9b'));
+      }
+      final result = await DynamicsHttp.doVote(voteId: id, votes: [option]);
+      return current() ? result : cancelled;
+    }
+
+    _read.run((attempt) async {
+      try {
+        final commands = await fetchFeaturedCommands(aid, cid, attempt.token);
+        if (!current()) return;
+        _track = FeaturedTrack([
+          for (final command in commands)
+            ?FeaturedDanmakuCue.parse(
+              command,
+              submitGrade: grade,
+              submitVote: vote,
+            ),
+        ]);
+        update(player.danmakuClock.current(player.positionInMilliseconds));
+      } catch (error) {
+        if (current()) {
+          debugPrint('Loading featured danmaku: ${error.runtimeType}');
+        }
+      }
+    }, replace: true);
+  }
+
+  void update(DanmakuTime position) {
+    if (_account != activeAccounts.revision) {
+      setState(_load);
+      return;
+    }
+    final next = _track?.at(position.ms);
     if (next != active) setState(() => active = next);
   }
 
   @override
   void dispose() {
-    widget.player.removePositionListener(update);
+    _session.cancel();
+    _read.close();
+    widget.player.danmakuClock.removeListener(update);
     super.dispose();
+  }
+
+  static Widget _transition(Widget child, Animation<double> animation) {
+    final card = child as Align;
+    return Align(
+      alignment: card.alignment,
+      child: DanmakuEntrance(animation: animation, child: card.child!),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final cue = active;
-    if (cue == null) return const SizedBox.shrink();
-    return StreamBuilder<double>(
-      stream: prefs.watch(K.featuredDanmakuScale),
-      initialData: prefs.read(K.featuredDanmakuScale),
-      builder: (context, snapshot) => _buildCard(cue, snapshot.requireData),
+    return DanmakuTransition(
+      transition: _transition,
+      child: cue == null
+          ? null
+          : Align(
+              key: ObjectKey(cue),
+              alignment: Alignment(cue.x, cue.y),
+              child: StreamBuilder<double>(
+                stream: _scale,
+                initialData: prefs.read(K.featuredDanmakuScale),
+                builder: (context, snapshot) =>
+                    _buildCard(cue, snapshot.requireData),
+              ),
+            ),
     );
   }
 
   Widget _buildCard(FeaturedDanmakuCue cue, double multiplier) {
-    final scale = 4 / 3 * multiplier.clamp(0.5, 2.5);
-    return Align(
-      alignment: cue.alignment,
-      child: DanmakuEntrance(
-        key: ObjectKey(cue),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Align(
-            widthFactor: scale,
-            heightFactor: scale,
-            child: Transform.scale(
-              scale: scale,
-              child: cue.build(() {
-                cue.dismissed = true;
-                update(
-                  Duration(milliseconds: widget.player.positionInMilliseconds),
-                );
-              }),
-            ),
-          ),
+    final scale = 4 / 3 * multiplier.clamp(.5, 2.5);
+    return FittedBox(
+      key: const ValueKey('featured-card'),
+      fit: BoxFit.scaleDown,
+      child: Align(
+        widthFactor: scale,
+        heightFactor: scale,
+        child: Transform.scale(
+          scale: scale,
+          child: cue.build(() {
+            cue.dismissed = true;
+            update(
+              widget.player.danmakuClock.current(
+                widget.player.positionInMilliseconds,
+              ),
+            );
+          }),
         ),
       ),
     );
   }
 }
 
-abstract class FeaturedDanmakuCue {
-  static FeaturedDanmakuCue? parse(
-    CommandDm command, {
-    Future<LoadingState<void>> Function(int, int)? submitGrade,
-  }) {
-    try {
-      return switch (command.command) {
-        '#GRADE#' when submitGrade != null => _GradeCue(
-          command.progress,
-          jsonDecode(command.extra),
-          submitGrade,
-        ),
-        '#VOTE#' => _VoteCue(command.progress, jsonDecode(command.extra)),
-        _ => null,
-      };
-    } catch (_) {
-      return null;
-    }
-  }
-
-  final int start;
-  int end;
-  final Alignment alignment;
-  bool dismissed = false;
-
-  Widget build(VoidCallback onClose);
-
-  FeaturedDanmakuCue(this.start, Map<String, dynamic> data)
-    : end = start + (data['duration'] as int? ?? 5000),
-      alignment = Alignment(
-        ((data['posX_2'] as num? ?? 50) / 50 - 1).clamp(-1, 1),
-        ((data['posY_2'] as num? ?? 50) / 50 - 1).clamp(-1, 1),
-      );
-}
-
-class _VoteCue extends FeaturedDanmakuCue {
-  _VoteCue(super.start, super.data)
-    : id = data['vote_id'] as int,
-      title = data['question'] as String,
-      total = data['cnt'] as int,
-      selected = data['my_vote'] as int? ?? 0,
-      options = [
-        for (final o in data['options'] as List)
-          Option.fromJson({
-            'opt_idx': o['idx'] as int,
-            'opt_desc': o['desc'] as String,
-            'cnt': o['cnt'] as int,
-          }),
-      ];
-
-  @override
-  Widget build(VoidCallback onClose) =>
-      _VoteCard(key: ObjectKey(this), cue: this, onClose: onClose);
-
-  final int id;
-  final String title;
-  int total, selected;
-  List<Option> options;
-  bool pending = false;
+extension FeaturedCard on FeaturedDanmakuCue {
+  Widget build(VoidCallback onClose) => switch (this) {
+    final GradeCue cue => _GradeCard(
+      key: ObjectKey(cue),
+      cue: cue,
+      onClose: onClose,
+    ),
+    final VoteCue cue => _VoteCard(
+      key: ObjectKey(cue),
+      cue: cue,
+      onClose: onClose,
+    ),
+  };
 }
 
 class _VoteCard extends StatefulWidget {
   const _VoteCard({super.key, required this.cue, required this.onClose});
-  final _VoteCue cue;
+  final VoteCue cue;
   final VoidCallback onClose;
   @override
   State<_VoteCard> createState() => _VoteCardState();
@@ -207,30 +217,20 @@ class _VoteCardState extends State<_VoteCard> {
   Future<void> vote(int index) async {
     final cue = widget.cue;
     if (cue.pending || cue.selected != 0) return;
-    if (!Accounts.main.isLogin) {
-      SmartDialog.showToast(
-        tr('pages.danmaku.featured_overlay.showtoast_41c64e9b'),
-      );
-      return;
-    }
-    cue.pending = true;
     try {
-      final result = await DynamicsHttp.doVote(voteId: cue.id, votes: [index]);
-      if (result case Success(:final response)) {
-        cue
-          ..selected = index
-          ..total = response.joinNum
-          ..options = response.options;
+      final result = await cue.vote(index);
+      if (!mounted) return;
+      if (result.isSuccess) {
+        setState(() {});
       } else {
         result.toast();
       }
-    } catch (e) {
-      SmartDialog.showToast(
-        tr('pages.danmaku.featured_overlay.showtoast_bde421a1'),
-      );
-    } finally {
-      cue.pending = false;
-      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) {
+        SmartDialog.showToast(
+          tr('pages.danmaku.featured_overlay.showtoast_bde421a1'),
+        );
+      }
     }
   }
 
@@ -262,7 +262,7 @@ class _VoteCardState extends State<_VoteCard> {
                         : null,
                   ),
                 ),
-                GestureDetector(
+                PressTarget(
                   onTap: widget.onClose,
                   child: const Padding(
                     padding: EdgeInsets.all(4),
@@ -306,7 +306,7 @@ class _VoteRow extends StatelessWidget {
     final fraction = total > 0 ? (option.cnt / total).clamp(0.0, 1.0) : 0.0;
     return Padding(
       padding: const EdgeInsets.only(top: 5),
-      child: GestureDetector(
+      child: PressTarget(
         onTap: voted ? null : onTap,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(4),
@@ -314,7 +314,10 @@ class _VoteRow extends StatelessWidget {
             color: const Color(0xbb202023),
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: voted ? 1.0 : 0.0),
-              duration: const Duration(milliseconds: 750),
+              duration: AppMotion.duration(
+                context,
+                const Duration(milliseconds: 750),
+              ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: _VoteLine(
@@ -386,11 +389,8 @@ class _VoteLine extends StatelessWidget {
           textScaler: scaler,
         ) +
         (percent == null ? 0 : gap);
-    final stats = TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
+    final stats = EntryFade(
       duration: AppMotion.standard,
-      curve: AppMotion.out,
-      builder: (_, t, child) => Opacity(opacity: t, child: child),
       child: Wrap(
         alignment: WrapAlignment.end,
         spacing: gap,

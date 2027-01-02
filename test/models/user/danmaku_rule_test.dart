@@ -1,14 +1,16 @@
 import 'dart:io';
 
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule_adapter.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_ce/hive.dart';
 
 // Count real matching calls without adding instrumentation to the playback path.
 // ignore: deprecated_implement
@@ -51,12 +53,29 @@ class _LegacyRuleFilterAdapter extends TypeAdapter<RuleFilter> {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'invalid expressions are reported once and valid neighbours survive',
+    () {
+      final errors = <int>[];
+      SimpleRule rule(int id, String filter) =>
+          SimpleRule.fromJson({'id': id, 'filter': filter, 'type': 1});
+      final parsed = RuleFilter.fromRuleTypeEntries([
+        [],
+        [rule(1, '/FOO/'), rule(2, '['), rule(3, 'bar')],
+        [],
+      ], onInvalid: (rule, _) => errors.add(rule.id));
+      expect(errors, [2]);
+      expect(parsed.count, 2);
+      expect(parsed.dmRegExp.first.hasMatch('foo'), isTrue);
+      expect(parsed.dmRegExp.last.hasMatch('BAR'), isTrue);
+    },
+  );
   late Directory directory;
 
   setUpAll(() async {
     directory = await Directory.systemTemp.createTemp('pilinara-rule-filter-');
     Hive.init(directory.path);
-    GStorage.setting = await Hive.openBox('setting');
+    localBoxes.setting = await Hive.openBox('setting');
   });
 
   tearDownAll(() async {
@@ -181,15 +200,18 @@ void main() {
   test(
     'both save paths use the current runtime value and default to enabled',
     () async {
-      expect(Pref.danmakuFilterEnabled, isTrue);
+      expect(prefs.read(K.danmakuFilterEnabled), isTrue);
       expect(DanmakuOptions.danmakuFilterEnabled, isTrue);
       DanmakuOptions.danmakuFilterEnabled = false;
       await DanmakuOptions.saveFilterEnabled();
-      expect(Pref.danmakuFilterEnabled, isFalse);
+      expect(prefs.read(K.danmakuFilterEnabled), isFalse);
       DanmakuOptions.danmakuFilterEnabled = true;
       await DanmakuOptions.save(1.0);
-      expect(Pref.danmakuFilterEnabled, isTrue);
-      expect(GStorage.setting.get(SettingBoxKey.danmakuFilterEnabled), isTrue);
+      expect(prefs.read(K.danmakuFilterEnabled), isTrue);
+      expect(
+        localBoxes.setting.get(SettingBoxKey.danmakuFilterEnabled),
+        isTrue,
+      );
     },
   );
 

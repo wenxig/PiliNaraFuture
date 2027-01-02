@@ -1,4 +1,9 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:collection/collection.dart';
+import 'package:dio/dio.dart' show CancelToken;
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/downloads/domain/media.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
@@ -7,31 +12,30 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_media_file_info.dart';
-import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/streams.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
-import 'package:collection/collection.dart';
 
 abstract final class DownloadHttp {
   static const String referer = "https://www.bilibili.com/";
   static const String userAgent = "Bilibili Freedoooooom/MarkII";
 
-  static Future<DownloadVideoUrlResult> getVideoUrl({
+  static Future<OfflineMedia> getVideoUrl({
     required BiliDownloadEntryInfo entry,
-    SourceInfo? source,
+    CancelToken? cancelToken,
     PageInfo? pageData,
     EpInfo? ep,
   }) async {
-    final isLogin = Accounts.get(AccountType.video).isLogin;
+    final isLogin = activeAccounts.get(AccountType.video).isLogin;
     final res = await VideoHttp.videoUrl(
+      cancelToken: cancelToken,
       avid: entry.avid,
       bvid: entry.bvid,
       cid: entry.cid,
       seasonId: entry.seasonId,
       epid: ep?.episodeId,
       qn: entry.preferedVideoQuality,
-      tryLook: !isLogin && Pref.p1080,
+      tryLook: !isLogin && prefs.read(K.p1080),
       videoType: switch (ep?.from) {
         'pugv' => VideoType.pugv,
         != null when isLogin => VideoType.pgc,
@@ -41,11 +45,6 @@ abstract final class DownloadHttp {
     );
     if (res case Success(:final response)) {
       final dash = response.dash;
-
-      // segments
-      if (ep != null) entry.segments = response.clipInfoList;
-      // volume
-      entry.volume = response.volume;
 
       if (dash != null) {
         final (
@@ -58,18 +57,13 @@ abstract final class DownloadHttp {
           entry.preferedVideoQuality,
           response.acceptQuality,
           response.supportFormats!,
-          Pref.preferCodecs,
+          prefs.preferCodecs,
         );
         final videoUrl = VideoUtils.getCdnUrl(videoDash.playUrls);
 
-        entry
-          ..typeTag = targetQuality.toString()
-          ..videoQuality = targetQuality
-          ..preferedVideoQuality = targetQuality
-          ..qualityPithyDescription =
-              targetFormat.displayDesc ??
-              VideoQuality.fromCode(targetQuality).shortDesc;
-
+        final description =
+            targetFormat.displayDesc ??
+            VideoQuality.fromCode(targetQuality).shortDesc;
         final Type2File videoFile = Type2File(
           id: videoDash.id,
           baseUrl: videoUrl,
@@ -87,7 +81,7 @@ abstract final class DownloadHttp {
         final List<AudioItem>? audioList = dash.audio;
         if (audioList != null && audioList.isNotEmpty) {
           final preferAudioQa =
-              entry.preferedAudioQuality ?? Pref.defaultAudioQa;
+              entry.preferedAudioQuality ?? prefs.defaultAudioQa;
           final audioDash = VideoUtils.findTargetAudio(
             audioList,
             preferAudioQa,
@@ -111,17 +105,19 @@ abstract final class DownloadHttp {
               dashDrmType: 0,
             ),
           ];
-          entry.hasDashAudio = true;
         }
-        return DownloadVideoUrlResult(
-          mediaFileInfo: Type2(
+        return OfflineMedia(
+          quality: targetQuality,
+          description: description,
+          volume: response.volume,
+          info: Type2(
             duration: dash.duration!,
             video: [videoFile],
             audio: audioFileList,
             referer: referer,
             userAgent: userAgent,
           ),
-          clipInfoList: response.clipInfoList,
+          clips: response.clipInfoList,
         );
       } else {
         final first = response.durl!.first;
@@ -143,13 +139,6 @@ abstract final class DownloadHttp {
         final int targetVideoQa =
             formatItem?.quality ?? VideoQuality.clear480.code;
 
-        entry
-          ..mediaType = 1
-          ..typeTag = targetVideoQa.toString()
-          ..videoQuality = targetVideoQa
-          ..preferedVideoQuality = targetVideoQa
-          ..qualityPithyDescription = description;
-
         final List<Type1PlayerCodecConfig> playerCodecConfigList = [
           Type1PlayerCodecConfig(
             player: "IJK_PLAYER",
@@ -161,11 +150,14 @@ abstract final class DownloadHttp {
           ),
         ];
 
-        return DownloadVideoUrlResult(
-          mediaFileInfo: Type1(
+        return OfflineMedia(
+          quality: targetVideoQa,
+          description: description,
+          volume: response.volume,
+          info: Type1(
             from: pageData?.from ?? ep?.from,
-            quality: entry.preferedVideoQuality,
-            typeTag: entry.typeTag,
+            quality: targetVideoQa,
+            typeTag: targetVideoQa.toString(),
             description: description,
             playerCodecConfigList: playerCodecConfigList,
             segmentList: segmentList,
@@ -185,21 +177,11 @@ abstract final class DownloadHttp {
             referer: referer,
             userAgent: userAgent,
           ),
-          clipInfoList: response.clipInfoList,
+          clips: response.clipInfoList,
         );
       }
     } else {
-      throw res.toString();
+      throw StateError('Offline media unavailable');
     }
   }
-}
-
-class DownloadVideoUrlResult {
-  final BiliDownloadMediaInfo mediaFileInfo;
-  final List<SegmentItemModel>? clipInfoList;
-
-  const DownloadVideoUrlResult({
-    required this.mediaFileInfo,
-    this.clipInfoList,
-  });
 }

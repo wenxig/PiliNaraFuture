@@ -1,19 +1,19 @@
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_follow/data.dart';
 import 'package:pilinarafuture/models_new/live/live_follow/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class LiveFollowController
-    extends CommonListController<LiveFollowData, LiveFollowItem> {
+    extends ListPageModel<LiveFollowData, LiveFollowItem> {
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
-  final count = RxnInt();
+  final count = Signal<int?>(null);
 
   @override
   void checkIsEnd(int length) {

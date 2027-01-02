@@ -1,4 +1,3 @@
-import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/constants.dart';
 
 abstract final class Api {
@@ -17,7 +16,6 @@ abstract final class Api {
   static const String hotList = '/x/web-interface/popular';
 
   // 视频流
-  // https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/video/videostream_url.md
   static const String ugcUrl = '/x/player/wbi/playurl';
 
   // 番剧视频流
@@ -41,7 +39,6 @@ abstract final class Api {
   // 视频详情 超详细
   // https://api.bilibili.com/x/web-interface/view/detail?aid=527403921
 
-  /// https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/video/action.md
   // 点赞 Post
   /// aid	num	稿件avid	必要（可选）	avid与bvid任选一个
   /// bvid	str	稿件bvid	必要（可选）	avid与bvid任选一个
@@ -189,11 +186,9 @@ abstract final class Api {
   static const String hateReply = '/x/v2/reply/hate';
 
   // 发表评论
-  // https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/comment/action.md
   static const String replyAdd = '/x/v2/reply/add';
 
   // 删除评论
-  // https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/comment/action.md
   static const String replyDel = '/x/v2/reply/del';
 
   // 用户(被)关注数、投稿数
@@ -207,6 +202,10 @@ abstract final class Api {
 
   // 获取用户信息
   static const String userInfo = '/x/web-interface/nav';
+  static const String accountProfile =
+      '${HttpString.appBaseUrl}/x/v2/account/myinfo';
+  static const String formulaImage =
+      '${HttpString.apiBaseUrl}/x/web-frontend/mathjax/tex';
 
   // 获取当前用户状态
   static const String userStatOwner = '/x/web-interface/nav/stat';
@@ -279,7 +278,6 @@ abstract final class Api {
   static const String searchAll = '/x/web-interface/wbi/search/all/v2';
 
   // 记录视频播放进度
-  // https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/video/report.md
   static const String heartBeat = '/x/click-interface/web/heartbeat';
 
   static const String historyReport = '/x/v2/history/report';
@@ -416,10 +414,6 @@ abstract final class Api {
   // 黑名单
   static const String blackList = '/x/relation/blacks';
 
-  // github 获取最新版
-  static const String latestApp =
-      'https://api.github.com/repos/${Constants.repository}/releases';
-
   // 多少人在看
   // https://api.bilibili.com/x/player/online/total?aid=913663681&cid=1203559746&bvid=BV1MM4y1s7NZ&ts=56427838
   static const String onlineTotal = '/x/player/online/total';
@@ -427,7 +421,6 @@ abstract final class Api {
   // static const String webDanmaku = '/x/v2/dm/web/seg.so';
 
   // 发送视频弹幕
-  //https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/danmaku/action.md
   static const String shootDanmaku = '/x/v2/dm/post';
 
   // 弹幕屏蔽查询（Get）
@@ -619,17 +612,21 @@ abstract final class Api {
   static const String reportMember =
       '${HttpString.spaceBaseUrl}/ajax/report/add';
 
-  static const String removeMsg = '/session_svr/v1/session_svr/remove_session';
+  static const String removeMsg =
+      '${HttpString.tUrl}/session_svr/v1/session_svr/remove_session';
 
-  static const String delSysMsg = '/x/sys-msg/del_notify_list';
+  static const String delSysMsg =
+      '${HttpString.messageBaseUrl}/x/sys-msg/del_notify_list';
 
   static const String delMsgfeed = '/x/msgfeed/del';
 
-  static const String setTop = '/session_svr/v1/session_svr/set_top';
+  static const String setTop =
+      '${HttpString.tUrl}/session_svr/v1/session_svr/set_top';
 
   static const String createDynamic = '/x/dynamic/feed/create/dyn';
 
-  static const String createTextDynamic = '/dynamic_svr/v1/dynamic_svr/create';
+  static const String createTextDynamic =
+      '${HttpString.tUrl}/dynamic_svr/v1/dynamic_svr/create';
 
   // static const String removeDynamic = '${HttpString.tUrl}/dynamic_svr/v1/dynamic_svr/rm_dynamic';
 
@@ -694,7 +691,6 @@ abstract final class Api {
 
   static const String dynamicReport = '/x/dynamic/feed/dynamic_report/add';
 
-  // https://github.com/SocialSisterYi/bilibili-API-collect/pull/1242
   static const String articleView = '/x/article/view';
 
   static const String opusDetail = '/x/polymer/web-dynamic/v1/opus/detail';
@@ -800,8 +796,6 @@ abstract final class Api {
   static const String upowerRank = '/x/upower/up/member/rank/v2';
 
   static const String favFavFolder = '/x/v3/fav/folder/fav';
-
-  static const String unfavFavFolder = '/x/v3/fav/folder/unfav';
 
   static const String coinArc = '${HttpString.appBaseUrl}/x/v2/space/coinarc';
 
@@ -956,9 +950,6 @@ abstract final class Api {
   static const String liveMasterInfo =
       '${HttpString.liveBaseUrl}/live_user/v1/Master/info';
 
-
-
-
   static const String _fansMedal =
       '${HttpString.liveBaseUrl}/xlive/app-ucenter/v1/fansMedal';
 
@@ -977,4 +968,18 @@ abstract final class Api {
 
   static const String liveEditPlugs =
       '${HttpString.liveBaseUrl}/xlive/web-ucenter/v1/labs/EditPlugs';
+
+  // 账号、互动视频、弹幕归档和投稿共用同一份地址声明。
+  static const String guestIdentity = '/x/frontend/finger/spi';
+  static const String storyEdge = '/x/stein/edgeinfo_v2';
+  static const String danmakuView = '/x/v2/dm/web/view';
+  static const String danmakuSnapshot = '/x/v2/dm/web/history/seg.so';
+  static const String preUpload = 'https://member.bilibili.com/preupload';
+  static const String submitVideo =
+      'https://member.bilibili.com/x/vu/web/add/v3';
+  static const String updateFace = '/x/member/web/face/update';
+  static const String updateUname = '/x/member/app/uname/update';
+  static const String updateSign = '/x/member/app/sign/update';
+  static const String updateSex = '/x/member/app/sex/update';
+  static const String updateBirthday = '/x/member/app/birthday/update';
 }

@@ -1,49 +1,26 @@
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
-import 'package:pilinarafuture/pages/setting/models/style_settings.dart'
-    show showReadingSettings;
-import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
-import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
-import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
-import 'package:pilinarafuture/router/navigation.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/motion/entry.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
+import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
+import 'package:pilinarafuture/pages/setting/models/style_settings.dart'
+    show showReadingSettings;
+import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
+import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
+import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/catalog_index.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-
-bool _visible(Node node) => !node.mobileOnly || PlatformUtils.isMobile;
-
-Node? findSettingNode(String id, [List<Node> roots = categories]) {
-  final stack = roots.toList();
-  while (stack.isNotEmpty) {
-    final node = stack.removeLast();
-    if (!_visible(node)) continue;
-    if (node.id == id) return node;
-    stack.addAll(node.children);
-  }
-  return null;
-}
-
-Iterable<(Node, String)> catalogEntries([List<Node> roots = categories]) sync* {
-  final stack = [for (final n in roots.reversed) (n, '')];
-  while (stack.isNotEmpty) {
-    final (n, path) = stack.removeLast();
-    if (!_visible(n)) continue;
-    if (n.children.isEmpty) {
-      yield (n, path);
-    } else {
-      final next = [if (path.isNotEmpty) path, tr(n.title)].join(' › ');
-      for (final child in n.children.reversed) {
-        stack.add((child, next));
-      }
-    }
-  }
-}
 
 class CatalogPage extends StatefulWidget {
   const CatalogPage({super.key, this.group, this.embedded = false});
@@ -54,152 +31,237 @@ class CatalogPage extends StatefulWidget {
 }
 
 class _CatalogPageState extends State<CatalogPage> {
-  String query = '';
-  bool modified = false;
+  final _input = TextEditingController();
+  late List<Node> _roots;
+  SettingsIndex<SettingRoute>? _index;
+  List<SettingRoute>? _matches;
+  VoidCallback? _stop;
+  bool _modified = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _configure();
+  }
+
+  void _configure() {
+    _roots = (widget.group?.children ?? categories)
+        .where(visibleSetting)
+        .toList(growable: false);
+    _index = null;
+    _filter();
+  }
+
+  @override
+  void didUpdateWidget(CatalogPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.group != oldWidget.group) _configure();
+  }
+
+  @override
+  void dispose() {
+    _stop?.call();
+    _input.dispose();
+    super.dispose();
+  }
+
+  SettingsIndex<SettingRoute> _buildIndex() {
+    final index = SettingsIndex<SettingRoute>();
+    for (final item in catalogEntries(_roots)) {
+      index.add(item, item.title, item.hints);
+    }
+    return index;
+  }
+
+  /// Browsing and plain search never subscribe to unrelated writes. The
+  /// modified filter watches only membership of rows that match this query.
+  void _filter() {
+    _stop?.call();
+    _stop = null;
+    final query = _input.text.trim();
+    if (query.isEmpty && !_modified) {
+      _matches = null;
+      return;
+    }
+    final candidates = (_index ??= _buildIndex()).matching(query);
+    if (!_modified) {
+      _matches = candidates;
+      return;
+    }
+    final fields = {
+      for (final key in candidates.map((entry) => entry.$1.field).nonNulls)
+        key: prefs.modified(key),
+    };
+    void apply() {
+      _matches = [
+        for (final entry in candidates)
+          if (fields[entry.$1.field] == true) entry,
+      ];
+    }
+
+    apply();
+    void sync(ReadKey<Object> key) {
+      final present = prefs.modified(key);
+      if (fields[key] == present) return;
+      fields[key] = present;
+      setState(apply);
+    }
+
+    _stop = prefs.observe({
+      for (final key in fields.keys) key: () => sync(key),
+    }, includePresence: true);
+  }
+
+  Widget _search(BuildContext context) {
+    final input = TextField(
+      controller: _input,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        prefixIcon: const Icon(Icons.search),
+        hintText: tr('pages.settings_search.view.hinttext_44ce7ae9'),
+        suffixIcon: _input.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+                icon: const Icon(Icons.clear),
+                onPressed: () {
+                  _input.clear();
+                  setState(_filter);
+                },
+              ),
+      ),
+      onChanged: (_) => setState(_filter),
+    );
+    final filter = FilterChip(
+      label: Text(tr('settings.changed')),
+      selected: _modified,
+      onSelected: (next) => setState(() {
+        _modified = next;
+        _filter();
+      }),
+    );
+    return Padding(
+      padding: const .symmetric(horizontal: 16),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth <
+              150 + MediaQuery.textScalerOf(context).scale(112)) {
+            return Column(crossAxisAlignment: .end, children: [input, filter]);
+          }
+          return Row(
+            children: [
+              Expanded(child: input),
+              const SizedBox(width: 8),
+              filter,
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _root(BuildContext context, int i) {
+    final n = _roots[i];
+    if (n.children.isEmpty) return CatalogTile(key: ValueKey(n.id), node: n);
+    if (widget.group != null &&
+        n.children.length <= 5 &&
+        n.children.every((e) => e.children.isEmpty)) {
+      final rows = [
+        for (final c in n.children.where(visibleSetting)) CatalogTile(node: c),
+      ];
+      if (rows.length <= 2) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                16,
+                16,
+                16,
+                4,
+              ),
+              child: Text(
+                tr(n.title),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            ...rows,
+          ],
+        );
+      }
+      return MorphExpansionTile(
+        key: PageStorageKey(n.id),
+        title: Text(tr(n.title)),
+        children: rows,
+      );
+    }
+    return ListTile(
+      leading: Icon(n.icon ?? Icons.folder_outlined),
+      title: Text(tr(n.title)),
+      subtitle: Text(
+        n.children
+            .where(visibleSetting)
+            .take(3)
+            .map((c) => tr(c.title))
+            .join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => CatalogPage(group: n),
+        ),
+      ),
+    );
+  }
+
+  Widget _items() {
+    final results = _matches;
+    if (results == null) {
+      return ListView.builder(
+        key: PageStorageKey(('catalog', widget.group?.id)),
+        itemCount: _roots.length,
+        itemBuilder: _root,
+      );
+    }
+    if (results.isEmpty) {
+      return Center(child: EntryFade(child: Text(tr('settings.empty'))));
+    }
+    return EntryFade(
+      child: ListView.builder(
+        primary: false,
+        key: ValueKey(_modified),
+        itemCount: results.length,
+        itemBuilder: (_, index) {
+          final (node, path) = results[index];
+          return CatalogTile(key: ValueKey(node.id), node: node, path: path);
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final group = widget.group;
-    if (group != null && group.children.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(title: Text(tr('settings.all'))),
-        body: SafeArea(
-          child: ListView(children: [CatalogTile(node: group)]),
-        ),
-      );
-    }
-    final roots = (widget.group?.children ?? categories)
-        .where(_visible)
-        .toList();
+    final single = group != null && group.children.isEmpty;
     return Scaffold(
       appBar: widget.embedded
           ? null
-          : AppBar(title: Text(tr(widget.group?.title ?? 'settings.all'))),
+          : AppBar(
+              title: Text(
+                tr(single ? 'settings.all' : group?.title ?? 'settings.all'),
+              ),
+            ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
+        child: single
+            ? ListView(children: [CatalogTile(node: group)])
+            : Column(
                 children: [
-                  Expanded(
-                    child: TextField(
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.search),
-                        hintText: tr(
-                          'pages.settings_search.view.hinttext_44ce7ae9',
-                        ),
-                      ),
-                      onChanged: (v) =>
-                          setState(() => query = v.trim().toLowerCase()),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilterChip(
-                    label: Text(tr('settings.changed')),
-                    selected: modified,
-                    onSelected: (v) => setState(() => modified = v),
-                  ),
+                  _search(context),
+                  Expanded(child: _items()),
                 ],
               ),
-            ),
-            Expanded(
-              child: StreamBuilder(
-                stream: prefs.changes,
-                builder: (context, _) {
-                  if (query.isNotEmpty || modified) {
-                    final results = catalogEntries(roots).where((entry) {
-                      final (n, path) = entry;
-                      if (modified &&
-                          (n.field == null || !prefs.modified(n.field!))) {
-                        return false;
-                      }
-                      return [
-                        path,
-                        tr(n.title),
-                        if (n.description != null) tr(n.description!),
-                        if (n.field is BackgroundKey)
-                          ...ShortsBackgroundMode.values.map((e) => e.label),
-                      ].join(' ').toLowerCase().contains(query);
-                    }).toList();
-                    if (results.isEmpty) {
-                      return Center(child: Text(tr('settings.empty')));
-                    }
-                    return ListView.builder(
-                      itemCount: results.length,
-                      itemBuilder: (context, i) {
-                        final (n, path) = results[i];
-                        return CatalogTile(
-                          key: ValueKey(n.id),
-                          node: n,
-                          path: path,
-                        );
-                      },
-                    );
-                  }
-                  return ListView.builder(
-                    itemCount: roots.length,
-                    itemBuilder: (context, i) {
-                      final n = roots[i];
-                      if (n.children.isEmpty) return CatalogTile(node: n);
-                      if (widget.group != null &&
-                          n.children.length <= 5 &&
-                          n.children.every((e) => e.children.isEmpty)) {
-                        final rows = [
-                          for (final c in n.children.where(_visible))
-                            CatalogTile(node: c),
-                        ];
-                        if (rows.length <= 2) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  16,
-                                  16,
-                                  4,
-                                ),
-                                child: Text(
-                                  tr(n.title),
-                                  style: Theme.of(context).textTheme.titleSmall,
-                                ),
-                              ),
-                              ...rows,
-                            ],
-                          );
-                        }
-                        return MorphExpansionTile(
-                          key: PageStorageKey(n.id),
-                          title: Text(tr(n.title)),
-                          children: rows,
-                        );
-                      }
-                      return ListTile(
-                        leading: Icon(n.icon ?? Icons.folder_outlined),
-                        title: Text(tr(n.title)),
-                        subtitle: Text(
-                          n.children
-                              .where(_visible)
-                              .take(3)
-                              .map((c) => tr(c.title))
-                              .join(' · '),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => CatalogPage(group: n),
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -215,6 +277,42 @@ class CatalogTile extends StatefulWidget {
 
 class _CatalogTileState extends State<CatalogTile> {
   bool busy = false;
+  VoidCallback? _stop;
+
+  void _bind() {
+    _stop?.call();
+    final node = widget.node;
+    final field = node.field;
+    final dependency = node.enabledBy;
+    if (field == null && dependency == null) {
+      _stop = null;
+      return;
+    }
+    void redraw() => setState(() {});
+    _stop = prefs.observe({
+      ?field: redraw,
+      ?dependency: redraw,
+    }, includePresence: true);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _bind();
+  }
+
+  @override
+  void didUpdateWidget(CatalogTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.node != widget.node) _bind();
+  }
+
+  @override
+  void dispose() {
+    _stop?.call();
+    super.dispose();
+  }
+
   Future<void> run(Future<void> Function() task) async {
     if (busy) return;
     setState(() => busy = true);
@@ -233,7 +331,7 @@ class _CatalogTileState extends State<CatalogTile> {
   Future<void> execute(Node n) async {
     if (n.action != SettingAction.clearCache) {
       if (n.action == SettingAction.networkProxy) {
-        await showDialog<bool>(
+        await showAppDialog<bool>(
           context: context,
           builder: (_) =>
               kIsWeb ? const BrowserRelayDialog() : const NetworkProxyDialog(),
@@ -249,9 +347,7 @@ class _CatalogTileState extends State<CatalogTile> {
         return;
       }
       if (n.action == SettingAction.aiReplies) {
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const AiReplySetting()));
+        await openAiReplySettings(context);
         return;
       }
       final route = switch (n.action!) {
@@ -276,13 +372,14 @@ class _CatalogTileState extends State<CatalogTile> {
         SettingAction.customRules => RouteId.customRules,
         SettingAction.webdavSetting => RouteId.webdavSetting,
         SettingAction.about => RouteId.about,
+        SettingAction.performance => RouteId.performance,
         SettingAction.playbackDiagnostics => RouteId.playbackDiagnostics,
         SettingAction.clearCache => throw StateError(n.id),
       };
-      await nav.open(route);
+      await nav.open<void>(route);
       return;
     }
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr(n.confirm!)),
@@ -329,7 +426,7 @@ class _CatalogTileState extends State<CatalogTile> {
       }
     }
 
-    final result = await showDialog<Change>(
+    final result = await showAppDialog<Change>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr(widget.node.title)),
@@ -354,12 +451,12 @@ class _CatalogTileState extends State<CatalogTile> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () => dismissRoute(ctx),
             child: Text(tr('settings.cancel')),
           ),
           FilledButton(
             onPressed: () {
-              if (form.currentState!.validate()) Navigator.pop(ctx, change());
+              if (form.currentState!.validate()) finishRoute(ctx, change());
             },
             child: Text(tr('settings.ok')),
           ),
@@ -372,24 +469,24 @@ class _CatalogTileState extends State<CatalogTile> {
   @override
   Widget build(BuildContext context) {
     final n = widget.node;
-    if (!_visible(n)) return const SizedBox.shrink();
+    if (!visibleSetting(n)) return const SizedBox.shrink();
     final dependency = n.enabledBy;
-    if (dependency == null) return _buildTile(context, n);
-    return StreamBuilder(
-      stream: prefs.watch(dependency),
-      builder: (context, _) {
-        final enabled = prefs.read(dependency);
-        return AbsorbPointer(
-          absorbing: !enabled,
-          child: ExcludeFocus(
-            excluding: !enabled,
-            child: Opacity(
-              opacity: enabled ? 1 : .45,
-              child: _buildTile(context, n),
-            ),
+    final child = _buildTile(context, n);
+    if (dependency == null) return child;
+    final enabled = prefs.read(dependency);
+    return Semantics(
+      enabled: enabled,
+      child: AbsorbPointer(
+        absorbing: !enabled,
+        child: ExcludeFocus(
+          excluding: !enabled,
+          child: AnimatedOpacity(
+            opacity: enabled ? 1 : .45,
+            duration: AppMotion.duration(context, AppMotion.feedback),
+            child: child,
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -399,41 +496,70 @@ class _CatalogTileState extends State<CatalogTile> {
       if (widget.path.isNotEmpty) widget.path,
       if (n.description != null) tr(n.description!),
     ].join('\n');
-    return StreamBuilder(
-      stream: key == null ? null : prefs.watch(key),
-      builder: (context, _) {
-        final control = switch (key) {
-          AuthorsKey() || SpeedsKey() || RepeatKey() => throw StateError(n.id),
-          BoolKey k => Switch(
-            value: prefs.read(k),
-            onChanged: busy ? null : (v) => run(() => prefs.write(k.to(v))),
+    final control = switch (key) {
+      AuthorsKey() || SpeedsKey() || RepeatKey() => throw StateError(n.id),
+      BoolKey k => Switch(
+        value: prefs.read(k),
+        onChanged: busy ? null : (v) => run(() => prefs.write(k.to(v))),
+      ),
+      TextKey() || NumericKey() => ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 85),
+        child: Text(
+          displayValue(key!),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      BackgroundKey k => StaticPopupMenuButton<ShortsBackgroundMode>(
+        enabled: !busy,
+        onSelected: (v) => run(() => prefs.write(k.to(v))),
+        itemBuilder: (_) => [
+          for (final v in ShortsBackgroundMode.values)
+            PopupMenuItem(value: v, child: Text(v.label)),
+        ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 112),
+          child: Text(
+            prefs.read(k).label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          TextKey() || NumericKey() => ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 85),
-            child: Text(
-              displayValue(key!),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+        ),
+      ),
+      null =>
+        busy ? const CircularProgressIndicator() : const Icon(Icons.play_arrow),
+    };
+    final title = Text(tr(n.title));
+    final help = subtitle.isEmpty ? null : Text(subtitle);
+    final controls = Wrap(
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (key != null && prefs.modified(key))
+          IconButton(
+            tooltip: tr('settings.reset'),
+            icon: const Icon(Icons.restore),
+            onPressed: busy ? null : () => run(() => prefs.reset(key)),
           ),
-          BackgroundKey k => StaticPopupMenuButton<ShortsBackgroundMode>(
-            enabled: !busy,
-            onSelected: (v) => run(() => prefs.write(k.to(v))),
-            itemBuilder: (_) => [
-              for (final v in ShortsBackgroundMode.values)
-                PopupMenuItem(value: v, child: Text(v.label)),
-            ],
-            child: Text(prefs.read(k).label),
-          ),
-          null =>
-            busy
-                ? const CircularProgressIndicator()
-                : const Icon(Icons.play_arrow),
-        };
-        final tile = ListTile(
-          leading: Icon(n.icon),
-          title: Text(tr(n.title)),
-          subtitle: Text(subtitle),
+        control,
+      ],
+    );
+    final tile = LayoutBuilder(
+      builder: (context, box) {
+        final scale = MediaQuery.textScalerOf(context);
+        final compact =
+            key != null &&
+            (box.maxWidth < 310 || box.maxWidth < 154 + scale.scale(130));
+        final footer = compact
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [?help, controls],
+              )
+            : help;
+        return ListTile(
+          leading: n.icon == null ? null : Icon(n.icon),
+          title: title,
+          subtitle: footer,
           enabled: !busy,
           onTap: switch (key) {
             BoolKey k => () => run(() => prefs.write(k.to(!prefs.read(k)))),
@@ -441,48 +567,31 @@ class _CatalogTileState extends State<CatalogTile> {
             null => () => run(() => execute(n)),
             _ => null,
           },
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (key != null && prefs.modified(key))
-                IconButton(
-                  tooltip: tr('settings.reset'),
-                  icon: const Icon(Icons.restore),
-                  onPressed: busy ? null : () => run(() => prefs.reset(key)),
-                ),
-              control,
-            ],
-          ),
+          trailing: compact
+              ? null
+              : MotionSize(alignment: .centerRight, child: controls),
         );
-        if (key is NumericKey &&
-            key.min != null &&
-            key.max != null &&
-            key.max! > key.min!) {
-          return Column(
-            children: [
-              tile,
-              SettingsSlider(
-                key: ValueKey(n.id),
-                value: prefs.read(key).toDouble(),
-                min: key.min!.toDouble(),
-                max: key.max!.toDouble(),
-                divisions: switch (key) {
-                  IntKey k => (k.max! - k.min!).toInt(),
-                  DoubleKey k => k.divisionsFor(k.min!, k.max!),
-                },
-                formatValue: key is DoubleKey ? key.format : null,
-                onCommit: (v) => run(
-                  () => prefs.write(switch (key) {
-                    IntKey k => k.to(v.round()),
-                    DoubleKey k => k.to(v),
-                  }),
-                ),
-              ),
-            ],
-          );
-        }
-        return tile;
       },
     );
+    if (key is NumericKey &&
+        key.min != null &&
+        key.max != null &&
+        key.max! > key.min!) {
+      return Column(
+        children: [
+          tile,
+          SettingsSlider(
+            key: ValueKey(n.id),
+            value: prefs.read(key).toDouble(),
+            min: key.min!.toDouble(),
+            max: key.max!.toDouble(),
+            divisions: key.divisions,
+            formatValue: key is DoubleKey ? key.format : null,
+            onCommit: (v) => run(() => prefs.write(key.fromSlider(v))),
+          ),
+        ],
+      );
+    }
+    return tile;
   }
 }

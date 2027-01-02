@@ -1,405 +1,169 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'dart:async';
-import 'dart:math';
-
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:pilinarafuture/common/widgets/gesture/slide.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/common/widgets/pair.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/sponsor_block.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/time_range_editor.dart';
+import 'package:pilinarafuture/design/value_menu.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/segments/application/drafts.dart';
+import 'package:pilinarafuture/features/segments/application/preview.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/action_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
-import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/post_panel/popup_menu_text.dart';
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 
 class PostPanel extends CommonSlidePage {
   const PostPanel({
     super.key,
     super.enableSlide,
-    required this.videoDetailController,
-    required this.plPlayerController,
+    required this.draft,
+    required this.current,
+    required this.position,
+    required this.duration,
+    required this.applied,
+    this.preview,
   });
-
-  final VideoDetailController videoDetailController;
-  final PlPlayerController plPlayerController;
+  final SegmentDraft draft;
+  final bool Function() current;
+  final double Function() position;
+  final double duration;
+  final SegmentPreview? preview;
+  final Future<void> Function(List<SegmentItemModel>) applied;
 
   @override
   State<PostPanel> createState() => _PostPanelState();
-
-  static void updateSegment({
-    required bool isFirst,
-    required PostSegmentModel item,
-    required double value,
-  }) {
-    if (isFirst) {
-      item.segment.first = value;
-    } else {
-      item.segment.second = value;
-    }
-    if (item.category == SegmentType.poi_highlight ||
-        item.actionType == ActionType.full) {
-      item.segment.second = value;
-    }
-  }
-
-  static Widget segmentWidget(
-    ThemeData theme, {
-    required PostSegmentModel item,
-    required double Function() currentPos, // get real-time pos
-    required double videoDuration,
-  }) {
-    Widget segment(bool isFirst) => Builder(
-      builder: (context) {
-        String value = DurationUtils.formatDuration(
-          isFirst ? item.segment.first : item.segment.second,
-        );
-        return Row(
-          spacing: 5,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${isFirst ? tr('pages.video.post_panel.view.text_d2bb025a') : tr('pages.video.post_panel.view.text_c7b24e79')}: $value',
-            ),
-            iconButton(
-              context: context,
-              size: 26,
-              tooltip: tr('pages.video.post_panel.view.tooltip_21c86745'),
-              icon: const Icon(Icons.my_location),
-              onPressed: () {
-                updateSegment(
-                  isFirst: isFirst,
-                  item: item,
-                  value: currentPos(),
-                );
-                (context as Element).markNeedsBuild();
-              },
-            ),
-            iconButton(
-              context: context,
-              size: 26,
-              tooltip: isFirst
-                  ? tr('pages.video.post_panel.view.tooltip_db961372')
-                  : tr('pages.video.post_panel.view.tooltip_7a34f5ae'),
-              icon: isFirst
-                  ? const Icon(Icons.first_page)
-                  : const Icon(Icons.last_page),
-              onPressed: () {
-                updateSegment(
-                  isFirst: isFirst,
-                  item: item,
-                  value: isFirst ? 0 : videoDuration,
-                );
-                (context as Element).markNeedsBuild();
-              },
-            ),
-            iconButton(
-              context: context,
-              size: 26,
-              tooltip: tr('pages.video.post_panel.view.tooltip_05183656'),
-              icon: const Icon(Icons.edit),
-              onPressed: () async {
-                String initV = value;
-                final String? res;
-                final textField = TextFormField(
-                  initialValue: value,
-                  autofocus: true,
-                  textInputAction: .done,
-                  onChanged: (value) => initV = value,
-                  decoration: PlatformUtils.isMobile
-                      ? const InputDecoration(
-                          border: .none,
-                          isDense: true,
-                          contentPadding: .zero,
-                        )
-                      : null,
-                  onFieldSubmitted: (value) => Get.back(result: initV),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[\d:.]+')),
-                  ],
-                );
-                if (PlatformUtils.isDesktop ||
-                    (MediaQuery.sizeOf(context).shortestSide >= 600)) {
-                  res = await showDialog<String>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      content: textField,
-                      title: Text(
-                        '${isFirst ? tr('pages.video.post_panel.view.text_d2bb025a') : tr('pages.video.post_panel.view.text_c7b24e79')}: ',
-                        style: const TextStyle(fontSize: 16),
-                      ),
-                      contentPadding: const .fromLTRB(24, 6, 24, 16),
-                      actions: [
-                        TextButton(
-                          onPressed: Get.back,
-                          child: Text(
-                            tr('pages.video.post_panel.view.text_2cd0f3be'),
-                            style: TextStyle(color: theme.colorScheme.outline),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => Get.back(result: initV),
-                          child: Text(
-                            tr('pages.video.post_panel.view.text_fac2a67a'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                } else {
-                  res = await showModalBottomSheet<String>(
-                    context: context,
-                    useSafeArea: true,
-                    isScrollControlled: true,
-                    constraints: const BoxConstraints(maxWidth: 450),
-                    builder: (context) {
-                      final colorScheme = ColorScheme.of(context);
-                      return Padding(
-                        padding: const .symmetric(horizontal: 16, vertical: 10),
-                        child: ViewInsetsSafeArea(
-                          child: SafeArea(
-                            bottom: true,
-                            child: Row(
-                              spacing: 10,
-                              mainAxisSize: .min,
-                              children: [
-                                Text(
-                                  '${isFirst ? tr('pages.video.post_panel.view.text_d2bb025a') : tr('pages.video.post_panel.view.text_c7b24e79')}: ',
-                                ),
-                                Expanded(child: textField),
-                                iconButton(
-                                  size: 34,
-                                  iconSize: 19,
-                                  tooltip: tr(
-                                    'pages.video.post_panel.view.tooltip_2cd0f3be',
-                                  ),
-                                  onPressed: Get.back,
-                                  iconColor: colorScheme.outline,
-                                  bgColor: colorScheme.onInverseSurface,
-                                  icon: const Icon(Icons.clear),
-                                ),
-                                iconButton(
-                                  size: 34,
-                                  iconSize: 19,
-                                  tooltip: tr(
-                                    'pages.video.post_panel.view.tooltip_fac2a67a',
-                                  ),
-                                  onPressed: () => Get.back(result: initV),
-                                  iconColor: colorScheme.onSecondaryContainer,
-                                  bgColor: colorScheme.secondaryContainer,
-                                  icon: const Icon(Icons.check),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                }
-                if (res != null) {
-                  try {
-                    List<num> split = res
-                        .split(':')
-                        .reversed
-                        .map(num.parse)
-                        .toList();
-                    double duration = 0;
-                    for (int i = 0; i < split.length; i++) {
-                      duration += split[i] * pow(60, i);
-                    }
-                    if (duration <= videoDuration) {
-                      updateSegment(
-                        isFirst: isFirst,
-                        item: item,
-                        value: duration,
-                      );
-                      (context as Element).markNeedsBuild();
-                    }
-                  } catch (e) {
-                    if (kDebugMode) debugPrint(e.toString());
-                  }
-                }
-              },
-            ),
-          ],
-        );
-      },
-    );
-
-    if (item.category != SegmentType.poi_highlight) {
-      return Wrap(
-        runSpacing: 8,
-        spacing: 16,
-        children: [segment(true), segment(false)],
-      );
-    }
-    return segment(true);
-  }
 }
 
-class _PostPanelState extends State<PostPanel>
-    with SingleTickerProviderStateMixin, CommonSlideMixin {
-  late final VideoDetailController videoDetailController =
-      widget.videoDetailController;
-  late final PlPlayerController plPlayerController = widget.plPlayerController;
-  late final List<PostSegmentModel> list = videoDetailController.postList;
-
-  double get videoDuration => plPlayerController.durationInMilliseconds / 1000;
-
-  double currentPos() => plPlayerController.positionInMilliseconds / 1000;
-
+class _PostPanelState extends State<PostPanel> with CommonSlideMixin {
+  SegmentDraft get draft => widget.draft;
   late double bottom;
 
   @override
-  Widget buildPage() {
-    return SimpleScaffold(
-      appBar: SizedBox(
-        height: 45,
-        child: Row(
-          children: [
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                tr('pages.video.post_panel.view.text_c015543e'),
-                style: const TextStyle(fontSize: 16),
-              ),
-            ),
-            iconButton(
-              size: 32,
-              context: context,
-              tooltip: tr('pages.video.post_panel.view.tooltip_780e77bb'),
-              onPressed: () {
-                setState(() {
-                  list.insert(
-                    0,
-                    PostSegmentModel(
-                      segment: Pair(first: 0, second: currentPos()),
-                      category: SegmentType.sponsor,
-                      actionType: ActionType.skip,
-                    ),
-                  );
-                });
-              },
-              icon: const Icon(Icons.add),
-            ),
-            const SizedBox(width: 10),
-            iconButton(
-              size: 32,
-              context: context,
-              tooltip: tr('pages.video.post_panel.view.tooltip_3fd47edc'),
-              onPressed: Get.back,
-              icon: const Icon(Icons.close),
-            ),
-            const SizedBox(width: 16),
-          ],
-        ),
-      ),
-      body: enableSlide ? slideList() : buildList(),
-      fab: list.isEmpty
-          ? null
-          : Padding(
-              padding: .only(
-                right: kFloatingActionButtonMargin,
-                bottom: kFloatingActionButtonMargin + bottom,
-              ),
-              child: FloatingActionButton(
-                tooltip: tr('pages.video.post_panel.view.tooltip_08a85f4a'),
-                onPressed: () => showDialog(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: Text(
-                      tr('pages.video.post_panel.view.text_455a98d0'),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: Get.back,
-                        child: Text(
-                          tr('pages.video.post_panel.view.text_2cd0f3be'),
-                          style: TextStyle(color: theme.colorScheme.outline),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: _onPost,
-                        child: Text(
-                          tr('pages.video.post_panel.view.text_dd2872aa'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                child: const Icon(Icons.check),
-              ),
-            ),
-    );
+  void dispose() {
+    widget.preview?.close();
+    super.dispose();
   }
 
-  late Key _key;
+  @override
+  Widget buildPage() => SignalBuilder(
+    builder: (_) {
+      final list = draft.rows;
+      final enabled = widget.current();
+      return SimpleScaffold(
+        appBar: SizedBox(
+          height: 45,
+          child: Row(
+            children: [
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  tr('pages.video.post_panel.view.text_c015543e'),
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ),
+              iconButton(
+                size: 32,
+                context: context,
+                tooltip: tr('pages.video.post_panel.view.tooltip_780e77bb'),
+                onPressed: enabled
+                    ? () {
+                        if (widget.current()) draft.add(widget.position());
+                      }
+                    : null,
+                icon: const Icon(Icons.add),
+              ),
+              const SizedBox(width: 10),
+              iconButton(
+                size: 32,
+                context: context,
+                tooltip: tr('pages.video.post_panel.view.tooltip_3fd47edc'),
+                onPressed: () => dismissRoute(context),
+                icon: const Icon(Icons.close),
+              ),
+              const SizedBox(width: 16),
+            ],
+          ),
+        ),
+        body: AbsorbPointer(absorbing: !enabled, child: buildList()),
+        fab: list.isEmpty
+            ? null
+            : Padding(
+                padding: .only(
+                  right: kFloatingActionButtonMargin,
+                  bottom: kFloatingActionButtonMargin + bottom,
+                ),
+                child: FloatingActionButton(
+                  tooltip: tr('pages.video.post_panel.view.tooltip_08a85f4a'),
+                  onPressed: !enabled || draft.posting ? null : _confirm,
+                  child: const Icon(Icons.check),
+                ),
+              ),
+      );
+    },
+  );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final controller = PrimaryScrollController.of(context);
-    _key = ValueKey(controller.hashCode);
     bottom = MediaQuery.viewPaddingOf(context).bottom;
   }
 
   @override
   Widget buildList() {
+    final list = draft.rows;
     if (list.isEmpty) {
       return scrollableError;
     }
     return ListView.builder(
-      key: _key,
+      key: ObjectKey(PrimaryScrollController.maybeOf(context)),
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.only(bottom: 88 + bottom),
       itemCount: list.length,
       itemBuilder: (context, index) {
-        return _buildItem(index, list[index]);
+        return _buildItem(list[index]);
       },
     );
   }
 
-  Future<void> _onPost() async {
-    Get.back();
-    final res = await SponsorBlock.postSkipSegments(
-      bvid: videoDetailController.bvid,
-      cid: videoDetailController.cid.value,
-      videoDuration: videoDuration,
-      segments: list,
+  Future<void> _confirm() async {
+    if (!widget.current() || draft.posting) return;
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: Text(tr('pages.video.post_panel.view.text_455a98d0')),
+      confirmLabel: tr('pages.video.post_panel.view.text_dd2872aa'),
     );
-
-    if (res case Success(:final response)) {
-      Get.back();
+    if (!confirmed || !mounted || !widget.current()) return;
+    final panel = widget;
+    final result = await panel.draft.submit(panel.duration);
+    if (result == null || !panel.current()) return;
+    if (result case Success(:final response)) {
+      await panel.applied(response);
+      if (!mounted || !panel.current()) return;
+      if (panel.draft.rows.isEmpty) dismissRoute(context);
       SmartDialog.showToast(
         tr('pages.video.post_panel.view.showtoast_205dfc7c'),
       );
-      list.clear();
-      videoDetailController.handleSBData(response);
-      if (videoDetailController.blockListener == null) {
-        videoDetailController.initSkip();
-      }
-    } else {
+    } else if (mounted) {
       SmartDialog.showToast(
-        tr('pages.video.post_panel.view.showtoast_4e8a4ecb', [res]),
+        tr('pages.video.post_panel.view.showtoast_4e8a4ecb', [result]),
       );
     }
   }
 
-  Widget _buildItem(int index, PostSegmentModel item) {
+  Widget _buildItem(PostSegmentModel item) {
+    void change(PostSegmentModel? value) {
+      if (mounted && widget.current()) draft.change(item, value);
+    }
+
     return Stack(
+      key: ObjectKey(item),
       clipBehavior: Clip.none,
       children: [
         Container(
@@ -410,133 +174,72 @@ class _PostPanelState extends State<PostPanel>
             color: theme.colorScheme.onInverseSurface,
             borderRadius: const BorderRadius.all(Radius.circular(12)),
           ),
-          child: Builder(
-            builder: (context) => Column(
-              spacing: 8,
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (item.actionType != ActionType.full)
-                  PostPanel.segmentWidget(
-                    theme,
-                    item: item,
-                    currentPos: currentPos,
-                    videoDuration: videoDuration,
-                  ),
-                Wrap(
-                  runSpacing: 8,
-                  spacing: 16,
-                  children: [
-                    PopupMenuText(
-                      title: tr(
-                        'pages.video.post_panel.view.popupmenutext_51555995',
-                      ),
-                      value: () => item.category,
-                      onSelected: (e) {
-                        bool flag =
-                            item.category.isFullVideoOnly ||
-                            item.category == SegmentType.poi_highlight ||
-                            item.category.isGroup ||
-                            e.isGroup ||
-                            e.isFullVideoOnly;
-                        item.category = e;
-                        if (e.isGroup) {
-                          if (item.subCategory?.group != e) {
-                            item.subCategory = e.subCategories.first;
-                          }
-                        } else {
-                          item.subCategory = null;
-                        }
-                        List<ActionType> constraintList = e.toActionType;
-                        if (!constraintList.contains(item.actionType)) {
-                          item.actionType = constraintList.first;
-                          flag = true;
-                        }
-                        if (e == SegmentType.poi_highlight) {
-                          PostPanel.updateSegment(
-                            isFirst: false,
-                            item: item,
-                            value: item.segment.first,
-                          );
-                        } else if (e.isFullVideoOnly) {
-                          PostPanel.updateSegment(
-                            isFirst: true,
-                            item: item,
-                            value: 0,
-                          );
-                        }
-                        if (flag) {
-                          (context as Element).markNeedsBuild();
-                        }
-                        return flag;
-                      },
-                      itemBuilder: (context) => SegmentType.values
-                          .map(
-                            (e) =>
-                                PopupMenuItem(value: e, child: Text(e.title)),
-                          )
-                          .toList(),
-                      getSelectTitle: (category) => category.title,
+          child: Column(
+            spacing: 8,
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (item.actionType != ActionType.full)
+                TimeRangeEditor(
+                  value: item.segment,
+                  currentPosition: widget.position,
+                  duration: widget.duration,
+                  point: item.category == SegmentType.poi_highlight,
+                  onChanged: (range) => change(item.edit(times: range)),
+                ),
+              Wrap(
+                runSpacing: 8,
+                spacing: 16,
+                children: [
+                  ValueMenu(
+                    title: tr(
+                      'pages.video.post_panel.view.popupmenutext_51555995',
                     ),
-                    if (item.category.isGroup)
-                      PopupMenuText<SegmentSubCategory>(
-                        title: '子类别',
-                        value: () =>
-                            item.subCategory ??
-                            item.category.subCategories.first,
-                        onSelected: (sub) {
-                          item.subCategory = sub;
-                          return false;
-                        },
-                        itemBuilder: (context) => item.category.subCategories
-                            .map(
-                              (sub) => PopupMenuItem(
-                                value: sub,
-                                child: Text(sub.subTitle),
-                              ),
-                            )
-                            .toList(),
-                        getSelectTitle: (sub) => sub.subTitle,
-                      ),
-                    PopupMenuText(
-                      title: tr(
-                        'pages.video.post_panel.view.popupmenutext_defae7c9',
-                      ),
-                      value: () => item.actionType,
-                      onSelected: (e) {
-                        bool flag = false;
-                        if (item.actionType == ActionType.full) {
-                          flag = true;
-                        }
-                        item.actionType = e;
-                        if (e == ActionType.full) {
-                          flag = true;
-                          PostPanel.updateSegment(
-                            isFirst: true,
-                            item: item,
-                            value: 0,
-                          );
-                        }
-                        if (flag) {
-                          (context as Element).markNeedsBuild();
-                        }
-                        return flag;
-                      },
-                      itemBuilder: (context) => ActionType.values
+                    value: item.category,
+                    onSelected: (e) => change(item.edit(type: e)),
+                    itemBuilder: (context) => SegmentType.values
+                        .map(
+                          (e) => PopupMenuItem(value: e, child: Text(e.title)),
+                        )
+                        .toList(),
+                    getSelectTitle: (category) => category.title,
+                  ),
+                  if (item.category.isGroup)
+                    ValueMenu<SegmentSubCategory>(
+                      title: tr('segments.subcategory'),
+                      value:
+                          item.subCategory ?? item.category.subCategories.first,
+                      onSelected: (sub) => change(item.edit(sub: sub)),
+                      itemBuilder: (context) => item.category.subCategories
                           .map(
-                            (e) => PopupMenuItem(
-                              enabled: item.category.toActionType.contains(e),
-                              value: e,
-                              child: Text(e.title),
+                            (sub) => PopupMenuItem(
+                              value: sub,
+                              child: Text(sub.subTitle),
                             ),
                           )
                           .toList(),
-                      getSelectTitle: (i) => i.title,
+                      getSelectTitle: (sub) => sub.subTitle,
                     ),
-                  ],
-                ),
-              ],
-            ),
+                  ValueMenu(
+                    title: tr(
+                      'pages.video.post_panel.view.popupmenutext_defae7c9',
+                    ),
+                    value: item.actionType,
+                    onSelected: (e) => change(item.edit(action: e)),
+                    itemBuilder: (context) => ActionType.values
+                        .map(
+                          (e) => PopupMenuItem(
+                            enabled: item.category.toActionType.contains(e),
+                            value: e,
+                            child: Text(e.title),
+                          ),
+                        )
+                        .toList(),
+                    getSelectTitle: (i) => i.title,
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
         Positioned(
@@ -547,11 +250,7 @@ class _PostPanelState extends State<PostPanel>
             size: 26,
             tooltip: tr('pages.video.post_panel.view.tooltip_6135d415'),
             icon: const Icon(Icons.clear),
-            onPressed: () {
-              setState(() {
-                list.removeAt(index);
-              });
-            },
+            onPressed: () => change(null),
           ),
         ),
         Positioned(
@@ -562,47 +261,9 @@ class _PostPanelState extends State<PostPanel>
             size: 26,
             tooltip: tr('pages.video.post_panel.view.tooltip_13d61fea'),
             icon: const Icon(Icons.preview_outlined),
-            onPressed: () async {
-              final player = plPlayerController.videoPlayerController;
-              if (player != null) {
-                final start = (item.segment.first * 1000).round();
-                Future<void> seekTo() => plPlayerController.seekTo(
-                  Duration(milliseconds: (item.segment.second * 1000).round()),
-                );
-                if (start <= 0) {
-                  seekTo();
-                  if (!player.state.playing) {
-                    await plPlayerController.play();
-                  }
-                  return;
-                }
-                final seek = max(0, start - 2000);
-                await plPlayerController.seekTo(Duration(milliseconds: seek));
-                if (!player.state.playing) {
-                  await plPlayerController.play();
-                }
-                if (start > seek) {
-                  final posSub = player.stream.position.listen(
-                    null,
-                    cancelOnError: true,
-                  );
-                  final timer = Timer(
-                    const Duration(seconds: 10),
-                    posSub.cancel,
-                  );
-                  final duration = Duration(milliseconds: start);
-                  posSub.onData((pos) {
-                    if (pos >= duration) {
-                      seekTo();
-                      timer.cancel();
-                      posSub.cancel();
-                    }
-                  });
-                } else {
-                  seekTo();
-                }
-              }
-            },
+            onPressed: widget.preview == null
+                ? null
+                : () => widget.preview!.play(item.segment),
           ),
         ),
       ],

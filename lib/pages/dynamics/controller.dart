@@ -1,28 +1,29 @@
 import 'dart:async';
 
+import 'package:material_ui/material_ui.dart'
+    show TabController, TickerProvider;
+
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/presentation/profile_listener.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/feed_controller.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
-import 'package:pilinarafuture/pages/common/common_data_controller.dart';
-import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
-import 'package:pilinarafuture/services/account_service.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/services/dynamic_up_read_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/settings/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' show TabController;
 
-class DynamicsController
-    extends CommonDataController<FollowUpModel, FollowUpModel>
-    with GetSingleTickerProviderStateMixin, AccountMixin {
+class DynamicsController extends DetailPageModel<FollowUpModel, FollowUpModel>
+    with ProfileBinding {
   late final TabController tabController;
-
-  final Set<int> tempBannedList = <int>{};
 
   String? _offset;
   late int _page = 1;
@@ -30,40 +31,34 @@ class DynamicsController
   Set<UpItem>? _cacheUpList;
   final _upRead = DynamicUpReadService();
   int _upListGeneration = 0;
-  int _requestedAccount = 0;
-  Future<void>? _upListRequest;
+  Object? _requestedAccount;
   late int hostMid = -1, currentMid = -1;
-  late bool showLiveUp = Pref.expandDynLivePanel;
-  late final _showAllUp = Pref.dynamicsShowAllFollowedUp;
+  late bool showLiveUp = prefs.read(K.expandDynLivePanel);
+  late final _showAllUp = prefs.read(K.dynamicsShowAllFollowedUp);
 
-  final upPanelPosition = Pref.upPanelPosition;
+  final upPanelPosition = prefs.upPanelPosition;
 
-  @override
-  final AccountService accountService = Get.find<AccountService>();
-
-  DynamicsTabController? get controller {
-    try {
-      return Get.find<DynamicsTabController>(
-        tag: DynamicsTabType.values[tabController.index].name,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
+  DynamicsController(this.vsync);
+  final TickerProvider vsync;
+  final tabs = TabChildren<DynamicsTabType, DynamicsTabController>();
+  DynamicsTabController? get controller =>
+      tabs[DynamicsTabType.values[tabController.index]];
 
   @override
-  void onInit() {
-    super.onInit();
-    tabController = TabController(
-      vsync: this,
+  void initialize() {
+    super.initialize();
+    tabController = AppTabController(
+      vsync: vsync,
       length: DynamicsTabType.values.length,
-      initialIndex: Pref.defaultDynamicTypeIndex,
+      initialIndex: prefs.defaultDynamicTypeIndex,
     );
     queryData();
   }
 
   void _jumpToTab(int mid) {
-    tabController.index = mid == -1 ? 0 : 4;
+    tabController.index = mid == -1
+        ? DynamicsTabType.all.index
+        : DynamicsTabType.up.index;
   }
 
   void onSelectUp(int mid) {
@@ -78,11 +73,7 @@ class DynamicsController
 
     if (mid != -1) {
       hostMid = mid;
-      try {
-        Get.find<DynamicsTabController>(
-          tag: DynamicsTabType.up.name,
-        ).onReload();
-      } catch (_) {}
+      tabs[DynamicsTabType.up]?.onReload();
     }
 
     currentMid = mid;
@@ -92,10 +83,12 @@ class DynamicsController
   void markUpRead(UpItem item) {
     if (item.hasUpdate != true || item.mid <= 0) return;
     item.hasUpdate = false;
-    _upRead.markRead(Accounts.main.mid, item.mid).catchError(
-      (Object error, StackTrace stackTrace) =>
-          logger.e('保存动态已读状态失败', error: error, stackTrace: stackTrace),
-    );
+    _upRead
+        .markRead(activeAccounts.main.mid, item.mid)
+        .catchError(
+          (Object error, StackTrace stackTrace) =>
+              logger.e('保存动态已读状态失败', error: error, stackTrace: stackTrace),
+        );
   }
 
   Future<void> singleRefresh() {
@@ -114,8 +107,7 @@ class DynamicsController
   }
 
   @override
-  Future<void> showRefresh() =>
-      _showRefreshFor(controller);
+  Future<void> showRefresh() => _showRefreshFor(controller);
 
   Future<void> _showRefreshFor(DynamicsTabController? ctr) {
     final refreshState = ctr?.refreshKey.currentState;
@@ -145,11 +137,7 @@ class DynamicsController
             scrollController.position.pixels != 0) {
           scrollController.animToTop();
         }
-        EasyThrottle.throttle(
-          topOrRefreshThrottleKey,
-          const Duration(milliseconds: 500),
-          showRefresh,
-        );
+        if (beginRefresh(scrollFirst: false)) showRefresh();
       } else {
         animateToTop();
       }
@@ -160,43 +148,32 @@ class DynamicsController
 
   @override
   void toTopAndRefresh() {
-    EasyThrottle.throttle(
-      topAndRefreshThrottleKey,
-      const Duration(milliseconds: 500),
-      () async {
-        final ctr = controller;
-        final shouldScrollChild =
-            ctr?.scrollController.hasClients == true &&
-            ctr!.scrollController.position.pixels != 0;
-        final shouldScrollParent =
-            scrollController.hasClients &&
-            scrollController.position.pixels != 0;
-        if (shouldScrollChild || shouldScrollParent) {
-          await animateToTop();
-        }
-        await _showRefreshFor(ctr);
-      },
-    );
+    if (beginRefresh(scrollFirst: true)) _refreshVisiblePane(controller);
+  }
+
+  Future<void> _refreshVisiblePane(DynamicsTabController? ctr) async {
+    final shouldScrollChild =
+        ctr?.scrollController.hasClients == true &&
+        ctr!.scrollController.position.pixels != 0;
+    final shouldScrollParent =
+        scrollController.hasClients && scrollController.position.pixels != 0;
+    if (shouldScrollChild || shouldScrollParent) await animateToTop();
+    if (!disposed && identical(ctr, controller)) await _showRefreshFor(ctr);
   }
 
   @override
-  void onClose() {
+  void release() {
     tabController.dispose();
-    super.onClose();
+    super.release();
   }
 
   @override
-  Future<void> onChangeAccount(bool isLogin) async {
+  Future<void> onChangeAccount(bool isLogin) {
     _upListGeneration++;
-    final account = Accounts.main.mid;
+    hostMid = currentMid = -1;
+    if (tabController.index == DynamicsTabType.up.index) _jumpToTab(-1);
     loadingState.value = LoadingState<FollowUpModel>.loading();
-    try {
-      await _upListRequest;
-    } on Exception {
-      // An in-flight request for the old account need not delay the reload.
-    }
-    if (isClosed || account != Accounts.main.mid) return;
-    await singleRefresh();
+    return singleRefresh();
   }
 
   @override
@@ -206,7 +183,7 @@ class DynamicsController
     }
     if (_showAllUp) {
       return DynamicsHttp.followings(
-        vmid: Accounts.main.mid,
+        vmid: activeAccounts.main.mid,
         pn: _page,
         orderType: 'attention',
         ps: 50,
@@ -217,31 +194,30 @@ class DynamicsController
   }
 
   @override
-  Future<void> queryData([bool isRefresh = true]) async {
-    if (isLoading || (!isRefresh && _isEnd)) return;
-    _requestedAccount = Accounts.main.mid;
-    try {
-      await (_upListRequest = super.queryData(isRefresh));
-    } finally {
-      _upListRequest = null;
-      isLoading = false;
-    }
+  Future<void> queryData([bool isRefresh = true]) {
+    if (!isRefresh && _isEnd) return Future.value();
+    if (!isLoading) _requestedAccount = activeAccounts.main;
+    return super.queryData(isRefresh);
   }
 
   @override
   bool customHandleResponse(bool isRefresh, Success<FollowUpModel> response) {
-    if (_requestedAccount != Accounts.main.mid || isClosed) return true;
+    if (!identical(_requestedAccount, activeAccounts.main) || disposed) {
+      return true;
+    }
     final res = response.response;
     if (isRefresh) _upListGeneration++;
     if (res.upList case final items? when items.isNotEmpty) {
       final generation = _upListGeneration;
-      final account = Accounts.main.mid;
+      final account = activeAccounts.main.mid;
       _upRead.filterRead(
         account,
         items,
-        isCurrent: () => !isClosed && generation == _upListGeneration &&
-            account == Accounts.main.mid,
-        onChange: loadingState.refresh,
+        isCurrent: () =>
+            !disposed &&
+            generation == _upListGeneration &&
+            account == activeAccounts.main.mid,
+        onChange: loadingState.notifyMutation,
       );
     }
 
@@ -269,11 +245,11 @@ class DynamicsController
 
       if (res.upList case final upList? when upList.isNotEmpty) {
         if (_showAllUp && _cacheUpList != null) {
-          upList.removeWhere(_cacheUpList!.contains);
+          upList.removeWhere((item) => !_cacheUpList!.add(item));
         }
         loadingState
           ..value.data.addAllUpList(upList)
-          ..refresh();
+          ..notifyMutation();
       }
     }
 

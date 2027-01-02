@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/reply/pagination_reply.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 
@@ -19,11 +20,10 @@ class ReplyCursor {
       prev = json['prev'] as int?,
       next = json['next'] as int?,
       isEnd = json['is_end'] as bool?,
-      paginationReply = json['pagination_reply'] == null
-          ? null
-          : PaginationReply.fromJson(
-              json['pagination_reply'] as Map<String, dynamic>,
-            ),
+      paginationReply = json.object(
+        'pagination_reply',
+        PaginationReply.fromJson,
+      ),
       sessionId = json['session_id'] as String?,
       mode = json['mode'] as int?,
       modeText = json['mode_text'] as String?,

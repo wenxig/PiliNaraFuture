@@ -1,25 +1,25 @@
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
-import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart' show DynamicItem;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
+    show DynamicItem;
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/common/dyn/repost_list/controller.dart';
 import 'package:pilinarafuture/pages/common/dyn/repost_list/widgets/item.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 
 class DynRepostPage extends StatelessWidget {
   const DynRepostPage({
     super.key,
-    required this.id,
     this.isPortrait = true,
     required this.controller,
   });
 
-  final Object id;
   final bool isPortrait;
   final DynRepostController controller;
 
@@ -29,26 +29,21 @@ class DynRepostPage extends StatelessWidget {
       controller.queryData();
     }
     Widget buildBody(LoadingState<List<DynamicItem>?> state) {
-      return switch (state) {
-        Loading() => const SliverFillRemaining(child: m3eLoading),
-        Success(:final response) =>
-          response != null && response.isNotEmpty
-              ? SliverList.builder(
-                  itemCount: response.length,
-                  itemBuilder: (context, index) {
-                    if (index == response.length - 1) {
-                      controller.onLoadMore();
-                    }
+      return resultsSliver(
+        state,
+        onReload: controller.onReload,
+        loading: () => const SliverFillRemaining(child: m3eLoading),
+        content: (response) => SliverList.builder(
+          itemCount: response.length,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              controller.onLoadMore();
+            }
 
-                    return DynRepostItem(item: response[index]);
-                  },
-                )
-              : HttpError(onReload: controller.onReload),
-        Error(:final errMsg) => HttpError(
-          errMsg: errMsg,
-          onReload: controller.onReload,
+            return DynRepostItem(item: response[index]);
+          },
         ),
-      };
+      );
     }
 
     final child = CustomScrollView(
@@ -62,11 +57,13 @@ class DynRepostPage extends StatelessWidget {
           padding: .only(
             bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
           ),
-          sliver: Obx(() => buildBody(controller.loadingState.value)),
+          sliver: SignalBuilder(
+            builder: (_) => buildBody(controller.loadingState.value),
+          ),
         ),
       ],
     );
     if (isPortrait) return child;
-    return refreshIndicator(onRefresh: controller.onRefresh, child: child);
+    return AppRefresh(onRefresh: controller.onRefresh, child: child);
   }
 }

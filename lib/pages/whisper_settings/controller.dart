@@ -1,24 +1,23 @@
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
-    show GetImSettingsReply, IMSettingType, Setting;
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/messages/application/preferences.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
 import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/pages/common/common_data_controller.dart';
-import 'package:get/get.dart';
-import 'package:protobuf/protobuf.dart' show PbMap;
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class WhisperSettingsController
-    extends CommonDataController<GetImSettingsReply, PbMap<int, Setting>> {
-  WhisperSettingsController({
-    required this.imSettingType,
-  });
-
+    extends DetailPageModel<GetImSettingsReply, List<MessagePreference>> {
+  WhisperSettingsController({required this.imSettingType});
   final IMSettingType imSettingType;
-
-  final RxString title = ''.obs;
+  final _owner = activeAccounts.captureMain();
+  final title = signal('');
+  int _revision = 0;
+  bool get current => !disposed && _owner.current;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -28,20 +27,30 @@ class WhisperSettingsController
     Success<GetImSettingsReply> response,
   ) {
     title.value = response.response.pageTitle;
-    loadingState.value = Success(response.response.settings);
+    final settings = response.response.settings;
+    final revision = ++_revision;
+    loadingState.value = Success([
+      for (final id in settings.keys.toList()..sort())
+        MessagePreference(
+          id,
+          settings[id]!,
+          _write,
+          () => current && revision == _revision,
+        ),
+    ]);
     return true;
   }
 
   @override
-  Future<LoadingState<GetImSettingsReply>> customGetData() =>
-      ImGrpc.getImSettings(type: imSettingType);
+  Future<LoadingState<GetImSettingsReply>> customGetData() async {
+    const cancelled = Failure(null, kind: FailureKind.cancelled);
+    if (!current) return cancelled;
+    final result = await ImGrpc.getImSettings(type: imSettingType);
+    return current ? result : cancelled;
+  }
 
-  Future<bool> onSet(Map<int, Setting> settings) async {
-    final res = await ImGrpc.setImSettings(settings: settings);
-    if (!res.isSuccess) {
-      res.toast();
-      return false;
-    }
-    return true;
+  Future<LoadingState<void>> _write(Map<int, Setting> settings) async {
+    final result = await ImGrpc.setImSettings(settings: settings);
+    return result.mapSuccess((_) {});
   }
 }

@@ -1,295 +1,178 @@
-// edit from package:dio_cookie_manager
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:io';
+
+import 'package:dio/dio.dart';
 
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/models/common/account_type.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/http/transport/origin.dart';
+import 'package:pilinarafuture/http/transport/replay.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/accounts/api_type.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
 
-final _setCookieReg = RegExp('(?<=)(,)(?=[^;]+?=)');
+final _setCookieReg = RegExp(r',(?=\s*[^\s,;=]+=)');
 
-class AccountManager extends Interceptor {
-  AccountManager();
+typedef _SuppliedCookie = ({String origin, String? header});
 
-  static String getCookies(List<Cookie> cookies) {
-    // Sort cookies by path (longer path first).
-    cookies.sort((a, b) {
-      if (a.path == null && b.path == null) {
-        return 0;
-      } else if (a.path == null) {
-        return -1;
-      } else if (b.path == null) {
-        return 1;
-      } else {
-        return b.path!.length.compareTo(a.path!.length);
-      }
-    });
-    return cookies.map((cookie) => '${cookie.name}=${cookie.value}').join('; ');
-  }
+/// Select an account once, even across a retry or a settings change. This
+/// interceptor neither chooses the active account nor owns its persistence.
+final class AccountManager extends Interceptor {
+  AccountManager({
+    required this.resolve,
+    required this.persist,
+    this.onCookieFailure,
+  });
+
+  final Account Function(String path) resolve;
+  final Future<void> Function(Account) persist;
+  final void Function()? onCookieFailure;
+  static const _supplied = 'bili.suppliedCookie';
 
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    final path = options.path;
+  Future<void> onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
+    try {
+      final uri = options.uri;
+      final destination = AccountDestination.of(uri);
+      if (destination == AccountDestination.anonymous) {
+        options.extra['account'] = const NoAccount();
+        options.extra.remove(_supplied);
+        return handler.next(options);
+      }
+      final identity = options.extra['account'] ??= resolve(options.path);
+      if (identity is NoAccount) return handler.next(options);
+      final account = identity as Account;
+      ReplayPolicy.manageRedirects(options);
+      if (!account.isLogin && options.path == Api.heartBeat) {
+        return handler.reject(
+          DioException.requestCancelled(requestOptions: options, reason: null),
+          true,
+        );
+      }
 
-    final account = _bindRequestAccount(options);
-
-    if (account is NoAccount || _skipCookie(path)) return handler.next(options);
-
-    if (!account.isLogin && path == Api.heartBeat) {
-      return handler.reject(
-        DioException.requestCancelled(requestOptions: options, reason: null),
-        false,
+      if (destination == AccountDestination.app &&
+          options.responseType == ResponseType.bytes) {
+        options.headers.addAll(account.grpcHeaders);
+      } else {
+        options.headers
+          ..addAll(account.headers)
+          ..['referer'] ??= HttpString.baseUrl;
+        if (destination == AccountDestination.app) {
+          _sign(options, account);
+        } else {
+          await _attachCookies(options, uri, account);
+        }
+      }
+      handler.next(options);
+    } catch (error, stack) {
+      handler.reject(
+        DioException(requestOptions: options, error: error, stackTrace: stack),
+        true,
       );
     }
+  }
 
-    final isApp = path.startsWith(HttpString.appBaseUrl);
-
-    if (isApp && options.responseType == ResponseType.bytes) {
-      options.headers.addAll(account.grpcHeaders);
-      return handler.next(options);
-    }
-
-    options.headers
-      ..addAll(account.headers)
-      ..['referer'] ??= HttpString.baseUrl;
-
-    // app端不需要管理cookie
-    if (isApp) {
-      // if (kDebugMode) debugPrint('is app: ${options.path}');
-      final dataPtr = (options.method == 'POST' && options.data is Map
-          ? (options.data as Map).cast<String, dynamic>()
-          : options.queryParameters);
-      if (dataPtr.isNotEmpty) {
-        if (!account.accessKey.isNullOrEmpty) {
-          dataPtr['access_key'] = account.accessKey!;
-        }
-        AppSign.appSign(dataPtr..remove('sign'));
-        // if (kDebugMode) debugPrint(dataPtr.toString());
-      }
-      return handler.next(options);
+  static void _sign(RequestOptions options, Account account) {
+    final form = options.method == 'POST' && options.data is Map;
+    final original = form ? options.data as Map : options.queryParameters;
+    if (original.isEmpty) return;
+    final params = Map<String, dynamic>.from(original);
+    final key = account.accessKey;
+    if (key != null && key.isNotEmpty) params['access_key'] = key;
+    AppSign.appSign(params..remove('sign'));
+    if (form) {
+      options.data = params;
     } else {
-      account.cookieJar
-          .loadForRequest(options.uri)
-          .then((cookies) {
-            final previousCookies =
-                options.headers[HttpHeaders.cookieHeader] as String?;
-            final newCookies = getCookies([
-              ...?previousCookies
-                  ?.split(';')
-                  .where((e) => e.isNotEmpty)
-                  .map(Cookie.fromSetCookieValue),
-              ...cookies,
-            ]);
-            options.headers[HttpHeaders.cookieHeader] = newCookies.isNotEmpty
-                ? newCookies
-                : '';
-            handler.next(options);
-          })
-          .catchError((Object e, StackTrace s) {
-            final err = DioException(
-              requestOptions: options,
-              error: e,
-              stackTrace: s,
-            );
-            handler.reject(err, true);
-          });
+      options.queryParameters = params;
     }
   }
 
-  @override
-  void onResponse(Response response, ResponseInterceptorHandler handler) {
-    if (_boundRequestAccount(response.requestOptions) case final account?) {
-      final future = _saveCookies(
-        account,
-        response,
-      ).whenComplete(() => handler.next(response));
-      assert(() {
-        future.catchError((Object e, StackTrace s) {
-          throw DioException(
-            requestOptions: response.requestOptions,
-            error: e,
-            stackTrace: s,
+  static Future<void> _attachCookies(
+    RequestOptions options,
+    Uri uri,
+    Account account,
+  ) async {
+    // Rebuild jar cookies on retry. Only a header explicitly supplied by the
+    // endpoint may survive a second pass and only for the original origin.
+    final previous = options.extra[_supplied] as _SuppliedCookie?;
+    final supplied = previous?.origin == uri.origin
+        ? previous!
+        : (
+            origin: uri.origin,
+            header: options.headers[HttpHeaders.cookieHeader] as String?,
           );
-        });
-        return true;
-      }());
-    } else {
-      return handler.next(response);
-    }
+    options.extra[_supplied] = supplied;
+    final cookies = await account.cookieJar.loadForRequest(uri);
+    cookies.sort(
+      (a, b) => (b.path?.length ?? 0).compareTo(a.path?.length ?? 0),
+    );
+    options.headers[HttpHeaders.cookieHeader] = [
+      if (supplied.header case final header? when header.isNotEmpty) header,
+      for (final cookie in cookies) '${cookie.name}=${cookie.value}',
+    ].join('; ');
   }
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
-    final options = err.requestOptions;
-    if (options.responseType == ResponseType.stream) {
-      return handler.next(err);
-    }
+  Future<void> onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) async {
+    await _saveCookies(response);
+    handler.next(response);
+  }
 
-    if (options.method != 'POST') toast(err);
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    if (err.response case final response?) await _saveCookies(response);
+    handler.next(err);
+  }
 
-    if (err.response case final res?) {
-      if (_boundRequestAccount(options) case final account?) {
-        _saveCookies(account, res).then(
-          (_) => handler.next(err),
-          onError: (Object e, StackTrace s) => handler.next(
-            DioException(requestOptions: options, error: e, stackTrace: s),
-          ),
-        );
+  Future<void> _saveCookies(Response<dynamic> response) async {
+    final setCookies = response.headers[HttpHeaders.setCookieHeader];
+    if (setCookies == null || setCookies.isEmpty) return;
+    final options = response.requestOptions;
+    final account = options.extra['account'];
+    if (account is! Account) return;
+
+    try {
+      final uri = options.uri.resolveUri(response.realUri);
+      if (AccountDestination.of(options.uri) != AccountDestination.web ||
+          AccountDestination.of(uri) != AccountDestination.web) {
         return;
       }
-    }
-    return handler.next(err);
-  }
-
-  static void toast(DioException err) {
-    const skipShow = [
-      'heartbeat',
-      'history/report',
-      'roomEntryAction',
-      'seg.so',
-      'online/total',
-      'github',
-      'hdslb.com',
-      'biliimg.com',
-      'site/getCoin',
-    ];
-    String url = err.requestOptions.uri.toString();
-    if (kDebugMode) debugPrint('🌹🌹ApiInterceptor: $url\n$err');
-    if (skipShow.any(url.contains) ||
-        (url.contains('skipSegments') && err.requestOptions.method == 'GET')) {
-      // skip
-    } else {
-      dioError(err).then((res) => SmartDialog.showToast(res + url));
-    }
-  }
-
-  static Future<void> _saveCookies(Account account, Response response) async {
-    final setCookies = response.headers[HttpHeaders.setCookieHeader];
-    if (setCookies == null || setCookies.isEmpty) {
-      return;
-    }
-    final List<Cookie> cookies = setCookies
-        .map((str) => str.split(_setCookieReg))
-        .expand((cookie) => cookie)
-        .where((cookie) => cookie.isNotEmpty)
-        .map(Cookie.fromSetCookieValue)
-        .toList();
-    final statusCode = response.statusCode ?? 0;
-    final locations = response.headers[HttpHeaders.locationHeader] ?? const [];
-    final isRedirectRequest = statusCode >= 300 && statusCode < 400;
-    final originalUri = response.requestOptions.uri;
-    final realUri = originalUri.resolveUri(response.realUri);
-    await account.cookieJar.saveFromResponse(realUri, cookies);
-    if (isRedirectRequest && locations.isNotEmpty) {
-      final originalUri = response.realUri;
-      await Future.wait(
-        locations.map(
-          (location) => account.cookieJar.saveFromResponse(
-            // Resolves the location based on the current Uri.
-            originalUri.resolve(location),
-            cookies,
-          ),
-        ),
-      );
-    }
-    await account.onChange();
-  }
-
-  static bool _skipCookie(String path) {
-    return path.startsWith('${Pref.blockServer}/') ||
-        path.contains('hdslb.com') ||
-        path.contains('biliimg.com');
-  }
-
-  static Account _findAccount(String path) => ApiType.loginApi.contains(path)
-      ? AnonymousAccount()
-      : Accounts.get(
-          AccountType.values.firstWhere(
-            (i) => ApiType.apiTypeSet[i]?.contains(path) == true,
-            orElse: () => AccountType.main,
-          ),
-        );
-
-  static Account _bindRequestAccount(RequestOptions options) {
-    assert(options.extra['account'] is Account?);
-    return options.extra['account'] ??= _findAccount(options.path);
-  }
-
-  static Account? _boundRequestAccount(RequestOptions options) {
-    final path = options.path;
-    final account = options.extra['account'] as Account;
-    if (account is NoAccount ||
-        path.startsWith(HttpString.appBaseUrl) ||
-        _skipCookie(path)) {
-      return null;
-    }
-    return account;
-  }
-
-  static Future<String> dioError(DioException error) async {
-    switch (error.type) {
-      case .badCertificate:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_fef9f174',
-        );
-      case .badResponse:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_c3149306',
-        );
-      case .cancel:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_13df49d6',
-        );
-      case .connectionError:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_17c55ab1',
-        );
-      case .connectionTimeout:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_bea7efff',
-        );
-      case .receiveTimeout:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_000497b3',
-        );
-      case .sendTimeout:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_9fd81298',
-        );
-      case .transformTimeout:
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_168bf54f',
-        );
-      case .unknown:
-        String desc;
-        try {
-          desc = PlatformUtils.isMobile
-              ? (await Connectivity().checkConnectivity()).first.desc
-              : '';
-        } catch (_) {
-          desc = '';
+      final cookies = <Cookie>[];
+      for (final line in setCookies) {
+        for (final value in line.split(_setCookieReg)) {
+          if (value.trim().isEmpty) continue;
+          try {
+            final cookie = Cookie.fromSetCookieValue(value.trim());
+            final domain = cookie.domain?.toLowerCase().replaceFirst(
+              RegExp(r'^\.'),
+              '',
+            );
+            if (domain == null ||
+                (AccountDestination.isBiliDomain(domain) &&
+                    (uri.host == domain || uri.host.endsWith('.$domain')))) {
+              cookies.add(cookie);
+            }
+          } on FormatException {
+            onCookieFailure?.call();
+          } on ArgumentError {
+            onCookieFailure?.call();
+          }
         }
-        return tr(
-          'utils.accounts.account_manager.account_mgr.dioerror_ede0d271',
-          [desc, error.error],
-        );
+      }
+      if (cookies.isEmpty) return;
+      // A Location is not an issuer. Never copy Set-Cookie to its target.
+      await account.cookieJar.saveFromResponse(uri, cookies);
+      await persist(account);
+    } catch (_) {
+      // Preserve the actual business/transport result on persistence failure.
+      onCookieFailure?.call();
     }
   }
-}
-
-extension _ConnectivityResultExt on ConnectivityResult {
-  String get desc => const ['蓝牙', 'Wi-Fi', '局域', '流量', '无', '代理', '其他'][index];
 }

@@ -6,13 +6,15 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+
+import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/http/bili_client.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
+import 'package:pilinarafuture/settings/catalog_index.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 // Keep both paths on loopback, even if a routing regression chooses DIRECT.
 class _LocalRoutes extends ResourceHttpOverrides {
@@ -29,11 +31,11 @@ class _LocalRoutes extends ResourceHttpOverrides {
 
 void main() {
   setUpAll(() async {
-    GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
     addTearDown(Hive.close);
   });
   setUp(() async {
-    await GStorage.setting.clear();
+    await localBoxes.setting.clear();
     NetworkProxy.current = const ProxyPolicy();
   });
 
@@ -104,7 +106,7 @@ void main() {
     expect(await NetworkProxy.password('other.test', '8888', 'user'), '');
     expect(await NetworkProxy.password('proxy.test', '8080', 'user'), '');
     expect(await NetworkProxy.password('proxy.test', '8888', 'other'), '');
-    expect(GStorage.setting.values, isEmpty);
+    expect(localBoxes.setting.values, isEmpty);
   });
 
   test('HTTP/2 CONNECT 使用原始认证值，播放器 URI 保留转义', () {
@@ -187,17 +189,29 @@ void main() {
       final resources = createResourceClient();
       try {
         NetworkProxy.current = ProxyPolicy(mode: .custom, http: proxy);
-        expect((await api.get('http://api.invalid/foo')).data, 'ok');
-        expect((await resources.get('http://cdn.invalid/bar')).data, 'direct');
+        expect((await api.get<String>('http://api.invalid/foo')).data, 'ok');
+        expect(
+          (await resources.get<String>('http://cdn.invalid/bar')).data,
+          'direct',
+        );
         NetworkProxy.current = ProxyPolicy(
           mode: .custom,
           http: proxy,
           all: true,
         );
-        expect((await resources.get('http://cdn.invalid/bar')).data, 'ok');
+        expect(
+          (await resources.get<String>('http://cdn.invalid/bar')).data,
+          'ok',
+        );
         NetworkProxy.current = const ProxyPolicy(mode: .direct);
-        expect((await resources.get('http://cdn.invalid/bar')).data, 'direct');
-        expect((await api.get('http://api.invalid/foo')).data, 'direct');
+        expect(
+          (await resources.get<String>('http://cdn.invalid/bar')).data,
+          'direct',
+        );
+        expect(
+          (await api.get<String>('http://api.invalid/foo')).data,
+          'direct',
+        );
         expect(requests, ['http://api.invalid/foo', 'http://cdn.invalid/bar']);
         expect(
           auth,

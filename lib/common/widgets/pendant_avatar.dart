@@ -1,15 +1,17 @@
-import 'package:pilinarafuture/common/widgets/pendant_lookup.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/extra_hittest_stack.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/models/common/avatar_badge_type.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/extra_hittest_stack.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/pendant_lookup.dart';
+import 'package:pilinarafuture/design/avatar_badge_type.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/image_type.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class PendantAvatar extends StatelessWidget {
   const PendantAvatar(
@@ -40,7 +42,7 @@ class PendantAvatar extends StatelessWidget {
            ? .institution
            : .none;
 
-  static bool showDecorate = Pref.showDecorate;
+  static bool showDecorate = prefs.read(K.showDecorate);
 
   final BadgeType badgeType;
   final String? url;
@@ -107,7 +109,7 @@ class PendantAvatar extends StatelessWidget {
       type: ImageType.avatar,
     );
     if (onTap != null) {
-      avatar = GestureDetector(behavior: .opaque, onTap: onTap, child: avatar);
+      avatar = PressTarget(behavior: .opaque, onTap: onTap, child: avatar);
     }
     Widget child = ExtraHitTestStack(
       clipBehavior: .none,
@@ -131,8 +133,8 @@ class PendantAvatar extends StatelessWidget {
     final fontSize = liveFontSize ?? 13.0;
     return Positioned(
       bottom: liveBottom ?? 0.0,
-      child: GestureDetector(
-        onTap: () => PageUtils.toLiveRoom(roomId),
+      child: PressTarget(
+        onTap: () => nav.live(roomId),
         child: Container(
           padding: const .symmetric(horizontal: 5, vertical: 1),
           decoration: BoxDecoration(

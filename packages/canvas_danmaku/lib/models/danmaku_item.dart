@@ -1,8 +1,8 @@
 import 'dart:ui' as ui;
-import 'package:flutter/painting.dart';
 
 import 'package:canvas_danmaku/models/danmaku_content_item.dart';
 import 'package:canvas_danmaku/utils/utils.dart';
+import 'package:flutter/painting.dart';
 
 class DanmakuItem<T> {
   /// 弹幕内容
@@ -19,6 +19,10 @@ class DanmakuItem<T> {
 
   /// 上次绘制时间
   int? drawTick;
+
+  /// Present only on time-addressable video cues. Never identifies live chat.
+  Object? cueKey;
+  int? startMs;
 
   /// 弹幕布局缓存
   ui.Image? image;

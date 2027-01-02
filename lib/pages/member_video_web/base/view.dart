@@ -1,24 +1,26 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadScrollPhysics;
+import 'package:pilinarafuture/common/widgets/search_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/icon_button.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/enum_with_label.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/horizontal_video_model.dart';
 import 'package:pilinarafuture/pages/member_video_web/base/controller.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 
 abstract class BaseVideoWebState<
   S extends StatefulWidget,
@@ -28,15 +30,8 @@ abstract class BaseVideoWebState<
 >
     extends State<S>
     with GridMixin {
-  late final String name;
+  String get name;
   BaseVideoWebCtr<R, T, V> get controller;
-
-  @override
-  void initState() {
-    super.initState();
-    final args = Get.arguments;
-    name = args['name'];
-  }
 
   List<V> get values;
 
@@ -47,22 +42,26 @@ abstract class BaseVideoWebState<
       appBar: AppBar(
         title: Text(name),
         actions: [
-          Obx(() {
-            final order = controller.order.value;
-            return StaticPopupMenuButton<V>(
-              tooltip: tr('pages.member_video_web.base.view.tooltip_a96c9a85'),
-              icon: const Icon(Icons.sort),
-              initialValue: order,
-              onSelected: controller.queryBySort,
-              itemBuilder: (_) => values
-                  .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
-                  .toList(),
-            );
-          }),
+          SignalBuilder(
+            builder: (_) {
+              final order = controller.order.value;
+              return StaticPopupMenuButton<V>(
+                tooltip: tr(
+                  'pages.member_video_web.base.view.tooltip_a96c9a85',
+                ),
+                icon: const Icon(Icons.sort),
+                initialValue: order,
+                onSelected: controller.queryBySort,
+                itemBuilder: (_) => values
+                    .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
+                    .toList(),
+              );
+            },
+          ),
           const SizedBox(width: 6),
         ],
       ),
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: controller.onRefresh,
         child: CustomScrollView(
           physics: ReloadScrollPhysics(controller: controller),
@@ -71,8 +70,9 @@ abstract class BaseVideoWebState<
               padding: .only(
                 bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
               ),
-              sliver: Obx(
-                () => buildBody(colorScheme, controller.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    buildBody(colorScheme, controller.loadingState.value),
               ),
             ),
           ],
@@ -84,35 +84,28 @@ abstract class BaseVideoWebState<
   Widget buildBody(
     ColorScheme colorScheme,
     LoadingState<List<T>?> loadingState,
-  ) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverMainAxisGroup(
-                slivers: [
-                  buildHeader(colorScheme),
-                  ?buildTags(colorScheme),
-                  SliverGrid.builder(
-                    gridDelegate: gridDelegate,
-                    itemCount: response.length,
-                    itemBuilder: (context, index) {
-                      if (index == response.length - 1) {
-                        controller.onLoadMore();
-                      }
-                      // TODO: dimension
-                      return VideoCardH(videoItem: response[index]);
-                    },
-                  ),
-                ],
-              )
-            : HttpError(onReload: controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: controller.onReload,
-      ),
-    };
-  }
+  ) => resultsSliver(
+    loadingState,
+    onReload: controller.onReload,
+    loading: () => gridSkeleton,
+    content: (response) => SliverMainAxisGroup(
+      slivers: [
+        buildHeader(colorScheme),
+        ?buildTags(colorScheme),
+        SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemCount: response.length,
+          itemBuilder: (context, index) {
+            if (index == response.length - 1) {
+              controller.onLoadMore();
+            }
+            // TODO: dimension
+            return VideoCardH(videoItem: response[index]);
+          },
+        ),
+      ],
+    ),
+  );
 
   Widget? buildTags(ColorScheme colorScheme) => null;
 
@@ -190,32 +183,34 @@ abstract class BaseVideoWebState<
   void showJumpDialog(int page) {
     var pageStr = page.toString();
 
-    void onSubmit([_]) {
-      try {
-        controller.jumpToPage(
-          int.parse(pageStr).clamp(1, controller.totalPage!),
-        );
-      } catch (e) {
-        SmartDialog.showToast(e.toString());
+    void onSubmit() {
+      if (!mounted) return;
+      final total = controller.totalPage;
+      final requested = int.tryParse(pageStr);
+      if (requested == null || total == null || total < 1) {
+        SmartDialog.showToast(tr('settings.invalid'));
+        return;
       }
+      controller.jumpToPage(requested.clamp(1, total));
     }
 
     showConfirmDialog(
       context: context,
       title: Text(tr('pages.member_video_web.base.view.text_568bd0ba')),
-      content: TextFormField(
-        autofocus: true,
-        initialValue: pageStr,
-        onChanged: (value) => pageStr = value,
-        decoration: InputDecoration(
-          labelText: tr('pages.member_video_web.base.view.labeltext_560630ba'),
-          border: const OutlineInputBorder(),
+      content: Builder(
+        builder: (dialog) => TextFormField(
+          autofocus: true,
+          initialValue: pageStr,
+          onChanged: (value) => pageStr = value,
+          decoration: InputDecoration(
+            labelText: tr(
+              'pages.member_video_web.base.view.labeltext_560630ba',
+            ),
+            border: const OutlineInputBorder(),
+          ),
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onFieldSubmitted: (_) => finishRoute(dialog, true),
         ),
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        onFieldSubmitted: (_) {
-          Get.back();
-          onSubmit();
-        },
       ),
       onConfirm: onSubmit,
     );

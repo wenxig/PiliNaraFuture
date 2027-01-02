@@ -1,20 +1,20 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/people/presentation/follow_item.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
-import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
 import 'package:pilinarafuture/pages/follow_search/controller.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FollowSearchPage extends StatefulWidget {
   const FollowSearchPage({
     super.key,
-    this.mid,
+    required this.mid,
     this.isFromSelect = false,
   });
 
-  final int? mid;
+  final int mid;
   final bool isFromSelect;
 
   @override
@@ -30,9 +30,8 @@ class _FollowSearchPageState
   @override
   void initState() {
     super.initState();
-    controller = Get.put(
-      FollowSearchController(widget.mid ?? Get.arguments['mid']),
-      tag: Utils.generateRandomString(8),
+    controller = own(
+      FollowSearchController(widget.mid),
     );
   }
 
@@ -46,8 +45,8 @@ class _FollowSearchPageState
         }
         return FollowItem(
           item: list[index],
-          onSelect: widget.mid != null && widget.isFromSelect
-              ? (userModel) => Get.back(result: userModel)
+          onSelect: widget.isFromSelect
+              ? (userModel) => finishRoute(context, userModel)
               : null,
         );
       }),

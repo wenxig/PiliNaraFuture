@@ -1,17 +1,17 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:convert';
 
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/utils/rules/rule_model.dart';
-import 'package:pilinarafuture/utils/rules/kazumi_builtin.dart';
-import 'package:pilinarafuture/utils/rules/rule_repo.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/services.dart' show Clipboard;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/list_tile.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/rules/kazumi_builtin.dart';
+import 'package:pilinarafuture/utils/rules/rule_model.dart';
+import 'package:pilinarafuture/utils/rules/rule_repo.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 /// 自定义规则源（Kazumi 规则 JSON 兼容）+ 多源规则执行引擎入口。
 ///
@@ -63,10 +63,12 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
   }
 
   Future<void> _syncBuiltin() async {
-    SmartDialog.showLoading(msg: tr('pages.custom_rules.view.msg_6db6ff4a'));
+    SmartDialog.showLoading<void>(
+      msg: tr('pages.custom_rules.view.msg_6db6ff4a'),
+    );
     try {
       final added = await KazumiBuiltin.sync();
-      await SmartDialog.dismiss();
+      await SmartDialog.dismiss<void>();
       _load();
       SmartDialog.showToast(
         added > 0
@@ -74,7 +76,7 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
             : tr('pages.custom_rules.view.showtoast_e318b2de', [_rules.length]),
       );
     } catch (e) {
-      await SmartDialog.dismiss();
+      await SmartDialog.dismiss<void>();
       SmartDialog.showToast(
         tr('pages.custom_rules.view.showtoast_feb5e41b', [e]),
       );
@@ -195,7 +197,7 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
               ),
             ),
           ),
-          ListTile(
+          AppListTile(
             leading: const Icon(Icons.cloud_sync_outlined),
             title: Text(tr('pages.custom_rules.view.text_e44830cf')),
             subtitle: Text(
@@ -204,26 +206,26 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
             ),
             onTap: _syncBuiltin,
           ),
-          ListTile(
+          AppListTile(
             leading: const Icon(Icons.search_outlined),
             title: Text(tr('pages.custom_rules.view.text_0ef30786')),
             subtitle: Text(
               tr('pages.custom_rules.view.text_a227bf48'),
               style: const TextStyle(fontSize: 12),
             ),
-            onTap: () => nav.open(RouteId.ruleSearch),
+            onTap: () => nav.open<void>(RouteId.ruleSearch),
           ),
-          ListTile(
+          AppListTile(
             leading: const Icon(Icons.content_paste_outlined),
             title: Text(tr('pages.custom_rules.view.text_7eb31818')),
             onTap: _importFromClipboard,
           ),
-          ListTile(
+          AppListTile(
             leading: const Icon(Icons.file_download_outlined),
             title: Text(tr('pages.custom_rules.view.text_3548ce22')),
             onTap: _export,
           ),
-          ListTile(
+          AppListTile(
             leading: const Icon(Icons.delete_forever_outlined),
             title: Text(tr('pages.custom_rules.view.text_71693d1c')),
             onTap: _clear,
@@ -248,7 +250,7 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
   }
 
   Widget _ruleTile(AnimeRule rule, int index, ThemeData theme) {
-    return ListTile(
+    return AppListTile(
       leading: const Icon(Icons.extension_outlined),
       title: Text(rule.name),
       subtitle: Text(

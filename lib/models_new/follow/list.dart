@@ -1,4 +1,5 @@
-import 'package:pilinarafuture/models/dynamics/up.dart';
+import 'package:pilinarafuture/domain/json_fields.dart';
+import 'package:pilinarafuture/models/dynamics/up_item.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 
 class FollowItemModel extends UpItem {
@@ -16,18 +17,15 @@ class FollowItemModel extends UpItem {
     this.officialVerify,
   });
 
-  factory FollowItemModel.fromJson(Map<String, dynamic> json) =>
-      FollowItemModel(
-        mid: json['mid'] as int? ?? 0,
-        attribute: json['attribute'] as int?,
-        uname: json['uname'] as String?,
-        face: json['face'] as String?,
-        pendantImage: Pendant.imageFrom(json['pendant']),
-        sign: json['sign'] as String?,
-        officialVerify: json['official_verify'] == null
-            ? null
-            : BaseOfficialVerify.fromJson(
-                json['official_verify'] as Map<String, dynamic>,
-              ),
-      );
+  factory FollowItemModel.fromJson(
+    Map<String, dynamic> json,
+  ) => FollowItemModel(
+    mid: json['mid'] as int? ?? 0,
+    attribute: json['attribute'] as int?,
+    uname: json['uname'] as String?,
+    face: json['face'] as String?,
+    pendantImage: Pendant.imageFrom(json['pendant'] as Map<Object?, Object?>?),
+    sign: json['sign'] as String?,
+    officialVerify: json.object('official_verify', BaseOfficialVerify.fromJson),
+  );
 }

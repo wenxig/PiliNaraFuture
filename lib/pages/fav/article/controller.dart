@@ -1,21 +1,13 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/presentation/collection.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 class FavArticleController
-    extends CommonListController<FavArticleData, FavArticleItemModel> {
+    extends FavoriteCollection<FavArticleData, FavArticleItemModel, String> {
   @override
-  void onInit() {
-    super.onInit();
-    queryData();
-  }
-
-  @override
-  List<FavArticleItemModel>? getDataList(FavArticleData response) {
+  List<FavArticleItemModel>? entries(FavArticleData response) {
     if (response.hasMore == false) {
       isEnd = true;
     }
@@ -26,17 +18,9 @@ class FavArticleController
   Future<LoadingState<FavArticleData>> customGetData() =>
       FavHttp.favArticle(page: page);
 
-  Future<void> onRemove(int index, String id) async {
-    final res = await FavHttp.communityAction(opusId: id, action: 4);
-    if (res.isSuccess) {
-      loadingState
-        ..value.data!.removeAt(index)
-        ..refresh();
-      SmartDialog.showToast(
-        tr('pages.fav.article.controller.showtoast_7fa7b63b'),
-      );
-    } else {
-      res.toast();
-    }
-  }
+  @override
+  String? identityOf(FavArticleItemModel item) => item.opusId;
+  @override
+  Future<LoadingState<void>> unfavorite(String id) =>
+      FavHttp.communityAction(opusId: id, action: 4);
 }

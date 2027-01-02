@@ -1,46 +1,56 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math';
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/marquee.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/motion/tokens.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/interactions/application/item_actions.dart';
+import 'package:pilinarafuture/features/interactions/presentation/count_button.dart';
+import 'package:pilinarafuture/features/interactions/presentation/item_action_builder.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/http/music.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/music/bgm_detail.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/music/controller.dart';
 import 'package:pilinarafuture/pages/music/video/view.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/load_view.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+
+final _wishes = ItemActions<String, MusicDetail>();
 
 class MusicDetailPage extends StatefulWidget {
   const MusicDetailPage({super.key, required this.id});
@@ -50,15 +60,25 @@ class MusicDetailPage extends StatefulWidget {
   State<MusicDetailPage> createState() => _MusicDetailPageState();
 }
 
-class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
+class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
+    with ModelOwner {
   @override
-  late final MusicDetailController controller = Get.putOrFind(
-    () => MusicDetailController(widget.id),
-    tag: widget.id,
+  late final MusicDetailController controller = own(
+    MusicDetailController(widget.id),
   );
 
   @override
-  dynamic get arguments => null;
+  ReplyShare shareReply() {
+    final item = controller.infoState.peek().dataOrNull;
+    final date = DateTime.tryParse(item?.musicPublish ?? '');
+    return ReplyShare(
+      enterUri: controller.shareUrl,
+      cover: item?.mvCover,
+      title: item?.musicTitle,
+      square: true,
+      publishedAt: date == null ? null : date.millisecondsSinceEpoch ~/ 1000,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +88,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
         body: Padding(
           padding: EdgeInsets.only(left: padding.left, right: padding.right),
           child: isPortrait
-              ? refreshIndicator(
+              ? AppRefresh(
                   onRefresh: controller.onRefresh,
                   child: _buildBody(),
                 )
@@ -81,152 +101,146 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
   PreferredSizeWidget _buildAppBar() => AppBar(
     title: Padding(
       padding: const EdgeInsets.only(right: 12),
-      child: Obx(() {
-        if (controller.infoState.value case Success(:final response)) {
-          final showTitle = controller.showTitle.value;
-          return AnimatedOpacity(
-            curve: AppMotion.out,
-            opacity: showTitle ? 1 : 0,
-            duration: const Duration(milliseconds: 300),
-            child: IgnorePointer(
-              ignoring: !showTitle,
-              child: Row(
-                spacing: 8,
-                children: [
-                  NetworkImgLayer(
-                    src: response.mvCover,
-                    width: 36,
-                    height: 36,
-                    type: ImageType.avatar,
-                  ),
-                  Text(response.musicTitle!),
-                ],
+      child: SignalBuilder(
+        builder: (_) {
+          if (controller.infoState.value case Success(:final response)) {
+            final showTitle = controller.showTitle.value;
+            return AnimatedOpacity(
+              curve: AppMotion.out,
+              opacity: showTitle ? 1 : 0,
+              duration: AppMotion.duration(context, AppMotion.title),
+              child: IgnorePointer(
+                ignoring: !showTitle,
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    NetworkImgLayer(
+                      src: response.mvCover,
+                      width: 36,
+                      height: 36,
+                      type: ImageType.avatar,
+                    ),
+                    Flexible(
+                      child: Text(
+                        response.musicTitle ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
-        }
-        return const SizedBox.shrink();
-      }),
+            );
+          }
+          return const SizedBox.shrink();
+        },
+      ),
     ),
     actions: isPortrait
         ? null
         : [ratioWidget(maxWidth), const SizedBox(width: 16)],
   );
 
-  Widget _buildBody() => Obx(() {
-    switch (controller.infoState.value) {
-      case Success(:final response):
-        double padding = max(maxWidth / 2 - Grid.smallCardWidth, 0);
-        final Widget child;
-        if (isPortrait) {
-          child = Padding(
-            padding: EdgeInsets.symmetric(horizontal: padding),
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxWithOffsetAdapter(
-                  offset: 45,
-                  onVisibilityChanged: controller.showTitle.call,
-                  child: _buildCard(response, maxWidth),
-                ),
-                SliverToBoxAdapter(child: _buildChart(response, maxWidth)),
-                buildReplyHeader(),
-                Obx(() => replyList(controller.loadingState.value)),
-              ],
-            ),
-          );
-        } else {
-          padding = padding / 4;
-          final flex = controller.ratio[0].toInt();
-          final flex1 = controller.ratio[1].toInt();
-          final leftWidth =
-              (maxWidth - this.padding.horizontal) * (flex / (flex + flex1)) -
-              padding;
-          child = Row(
-            children: [
-              Expanded(
-                flex: flex,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.only(left: padding),
-                      sliver: SliverToBoxAdapter(
-                        child: _buildCard(response, leftWidth),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: EdgeInsets.only(
-                        left: padding,
-                        bottom: this.padding.bottom + 100,
-                      ),
-                      sliver: SliverToBoxAdapter(
-                        child: _buildChart(response, leftWidth),
-                      ),
-                    ),
-                  ],
-                ),
+  Widget _buildBody() => SignalBuilder(
+    builder: (_) {
+      switch (controller.infoState.value) {
+        case Success(:final response):
+          double padding = max(maxWidth / 2 - Grid.smallCardWidth, 0);
+          final Widget child;
+          if (isPortrait) {
+            child = Padding(
+              padding: EdgeInsets.symmetric(horizontal: padding),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxWithOffsetAdapter(
+                    offset: 45,
+                    onVisibilityChanged: controller.showTitle.set,
+                    child: _buildCard(response, maxWidth),
+                  ),
+                  SliverToBoxAdapter(child: _buildChart(response, maxWidth)),
+                  if (controller.hasSubject) buildReplyHeader(),
+                  LoadView.sliver(
+                    source: controller.loadingState,
+                    builder: (_, state) => replyList(state),
+                  ),
+                ],
               ),
-              Expanded(
-                flex: flex1,
-                child: Padding(
-                  padding: EdgeInsets.only(right: padding),
-                  child: MiniScaffold(
-                    body: refreshIndicator(
-                      onRefresh: controller.onRefresh,
-                      child: CustomScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        slivers: [
-                          buildReplyHeader(),
-                          Obx(() => replyList(controller.loadingState.value)),
-                        ],
+            );
+          } else {
+            padding = padding / 4;
+            final flex = controller.ratio[0].toInt();
+            final flex1 = controller.ratio[1].toInt();
+            final leftWidth =
+                (maxWidth - this.padding.horizontal) * (flex / (flex + flex1)) -
+                padding;
+            child = Row(
+              children: [
+                Expanded(
+                  flex: flex,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.only(left: padding),
+                        sliver: SliverToBoxAdapter(
+                          child: _buildCard(response, leftWidth),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: EdgeInsets.only(
+                          left: padding,
+                          bottom: this.padding.bottom + 100,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: _buildChart(response, leftWidth),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  flex: flex1,
+                  child: Padding(
+                    padding: EdgeInsets.only(right: padding),
+                    child: MiniScaffold(
+                      body: AppRefresh(
+                        onRefresh: controller.onRefresh,
+                        child: CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            if (controller.hasSubject) buildReplyHeader(),
+                            LoadView.sliver(
+                              source: controller.loadingState,
+                              builder: (_, state) => replyList(state),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            );
+          }
+          return ScaffoldLayout(body: child, fab: _buildBottom(response));
+        case Failure(:final errMsg):
+          return scrollErrorWidget(
+            errMsg: errMsg,
+            onReload: controller.getMusicDetail,
           );
-        }
-        return ScaffoldLayout(body: child, fab: _buildBottom(response));
-      default:
-        return const SizedBox.shrink();
-    }
-  });
+        case Loading():
+          return m3eLoading;
+      }
+    },
+  );
 
   Widget _buildBottom(MusicDetail item) {
     if (!controller.showDynActionBar) {
+      if (!controller.hasSubject) return const SizedBox.shrink();
       return Padding(
         padding: const .only(right: kFloatingActionButtonMargin),
         child: SlideTransition(position: fabAnimation, child: fabButton),
-      );
-    }
-
-    final primary = theme.colorScheme.primary;
-    final outline = theme.colorScheme.outline;
-    final style = TextButton.styleFrom(
-      tapTargetSize: .padded,
-      padding: const EdgeInsets.symmetric(horizontal: 15),
-      foregroundColor: outline,
-    );
-
-    Widget textIconButton({
-      required IconData icon,
-      required String text,
-      int? count,
-      bool status = false,
-      required VoidCallback onPressed,
-      IconData? activatedIcon,
-    }) {
-      final color = status ? primary : outline;
-      return TextButton.icon(
-        onPressed: onPressed,
-        icon: Icon(status ? activatedIcon : icon, size: 16, color: color),
-        style: style,
-        label: Text(
-          count != null ? NumUtils.numFormat(count) : text,
-          style: TextStyle(color: color),
-        ),
       );
     }
 
@@ -236,13 +250,14 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(
-              right: kFloatingActionButtonMargin,
-              bottom: kFloatingActionButtonMargin,
+          if (controller.hasSubject)
+            Padding(
+              padding: const EdgeInsets.only(
+                right: kFloatingActionButtonMargin,
+                bottom: kFloatingActionButtonMargin,
+              ),
+              child: replyButton,
             ),
-            child: replyButton,
-          ),
           Container(
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
@@ -256,70 +271,46 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                // TODO
-                // Expanded(
-                //   child: textIconButton(
-                //     icon: FontAwesomeIcons.shareFromSquare,
-                //     text: '转发',
-                //     count: item.musicShares,
-                //     onPressed: () {
-                //       final data = controller.infoState.value.dataOrNull;
-                //       if (data != null) {
-                //         showModalBottomSheet(
-                //           context: context,
-                //           isScrollControlled: true,
-                //           useSafeArea: true,
-                //           builder: (context) => RepostPanel(
-                //             rid: controller.oid,
-                //             dynType: null,
-                //             pic: data.mvCover,
-                //             title: data.musicTitle,
-                //           ),
-                //         );
-                //       }
-                //     },
-                //   ),
-                // ),
                 Expanded(
-                  child: textIconButton(
+                  child: CountButton(
                     icon: CustomIcons.share_node,
-                    text: tr('pages.music.view.text_7e564575'),
+                    label: tr('pages.music.view.text_7e564575'),
                     onPressed: () => ShareUtils.shareText(controller.shareUrl),
                   ),
                 ),
                 Expanded(
-                  child: Builder(
-                    builder: (context) => textIconButton(
+                  child: ItemActionBuilder(
+                    actions: _wishes,
+                    id: controller.musicId,
+                    model: item,
+                    builder: (_, action) => CountButton(
                       icon: FontAwesomeIcons.thumbsUp,
-                      activatedIcon: FontAwesomeIcons.solidThumbsUp,
-                      text: tr('pages.music.view.text_aced5d7f'),
+                      activeIcon: FontAwesomeIcons.solidThumbsUp,
+                      label: tr('pages.music.view.text_aced5d7f'),
                       count: item.wishCount,
-                      status: item.wishListen ?? false,
-                      onPressed: () async {
-                        if (!Accounts.main.isLogin) {
+                      active: item.wishListen ?? false,
+                      onPressed: () {
+                        if (!action.loggedIn) {
                           SmartDialog.showToast(
                             tr('pages.music.view.showtoast_48144f96'),
                           );
                           return;
                         }
-                        final hasLike = item.wishListen ?? false;
-                        final res = await MusicHttp.wishUpdate(
-                          controller.musicId,
-                          hasLike,
+                        final next = item.wishListen != true;
+                        action.run<void>(
+                          send: () => MusicHttp.wishUpdate(action.id, !next),
+                          apply: (row, _) {
+                            if ((row.wishListen ?? false) == next) return;
+                            final count =
+                                (row.wishCount ?? 0) + (next ? 1 : -1);
+                            row
+                              ..wishCount = count < 0 ? 0 : count
+                              ..wishListen = next;
+                          },
+                          feedback: (result) {
+                            if (!result.isSuccess) result.toast();
+                          },
                         );
-                        if (res.isSuccess) {
-                          if (hasLike) {
-                            item.wishCount--;
-                          } else {
-                            item.wishCount++;
-                          }
-                          item.wishListen = !hasLike;
-                          if (context.mounted) {
-                            (context as Element).markNeedsBuild();
-                          }
-                        } else {
-                          res.toast();
-                        }
                       },
                     ),
                   ),
@@ -348,9 +339,9 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
         ],
       );
     }
-    child = GestureDetector(
+    child = PressTarget(
       onTap: artist.mid == null || artist.mid == 0
-          ? () => Utils.copyText(artist.name!)
+          ? () => Utils.copyText(artist.name ?? '')
           : () => nav.space(artist.mid),
       child: child,
     );
@@ -399,31 +390,33 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                 spacing: 10,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GestureDetector(
-                    onTap: () => PageUtils.imageView(
-                      imgList: [SourceModel(url: item.mvCover!)],
-                    ),
-                    child: fromHero(
-                      tag: item.mvCover!,
-                      child: NetworkImgLayer(
-                        src: item.mvCover,
-                        width: 80,
-                        height: 80,
+                  if (item.mvCover case final cover? when cover.isNotEmpty)
+                    PressTarget(
+                      onTap: () => showGallery(
+                        imgList: [SourceModel(url: cover)],
+                      ),
+                      child: fromHero(
+                        tag: cover,
+                        child: NetworkImgLayer(
+                          src: item.mvCover,
+                          width: 80,
+                          height: 80,
+                        ),
                       ),
                     ),
-                  ),
                   Expanded(
                     child: Column(
                       spacing: 2,
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        GestureDetector(
+                        PressTarget(
                           onTap: () => _searchMusic(item),
-                          onLongPress: () => Utils.copyText(item.musicTitle!),
+                          onLongPress: () =>
+                              Utils.copyText(item.musicTitle ?? ''),
                           behavior: HitTestBehavior.opaque,
                           child: MarqueeText(
-                            item.musicTitle!,
+                            item.musicTitle ?? '',
                             spacing: 30,
                             style: textTheme.titleMedium,
                           ),
@@ -460,8 +453,8 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                                     fontSize: 11,
                                   ),
                             if (item.mvCid != 0)
-                              GestureDetector(
-                                onTap: () => PageUtils.toVideoPage(
+                              PressTarget(
+                                onTap: () => openVideo(
                                   bvid: item.mvBvid,
                                   coverTag: item.mvCover,
                                   cid: item.mvCid,
@@ -549,9 +542,11 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                   _buildRank(
                     item.musicRelation,
                     tr('pages.music.view.buildrank_8221330c'),
-                    () => Get.to(
-                      const MusicRecommendPage(),
-                      arguments: (id: controller.musicId, item: item),
+                    () => openPage<void>(
+                      context,
+                      (_) => MusicRecommendPage(
+                        input: (id: controller.musicId, item: item),
+                      ),
                     ),
                   ),
                 ],
@@ -660,6 +655,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                     ),
                   ],
                 ),
+                duration: AppMotion.duration(context, AppMotion.title),
               ),
             ),
           ),
@@ -669,13 +665,15 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
   }
 
   void _searchMusic(MusicDetail item) {
+    final title = item.musicTitle;
+    if (title == null || title.isEmpty) return;
     if (!PlatformUtils.isAndroid ||
         !PiliAndroidHelper.openMusic(
-          item.musicTitle!,
+          title,
           item.originArtist ?? item.originArtistList,
           item.album,
         )) {
-      Utils.copyText(item.musicTitle!);
+      Utils.copyText(title);
     }
   }
 }

@@ -1,122 +1,43 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
-import 'package:dio/dio.dart';
-import 'package:pilinarafuture/http/bili_client.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path/path.dart' as p;
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
-    hide Response;
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/retry_interceptor.dart';
+import 'package:synchronized/synchronized.dart';
+
+import 'package:pilinarafuture/features/danmaku/domain/archive_request.dart';
+import 'package:pilinarafuture/features/danmaku/domain/catalog.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
-
-class ArchiveFailure implements Exception {
-  const ArchiveFailure(this.code, this.message, [this.retryAfter]);
-  final int code;
-  final String message;
-  final Duration? retryAfter;
-  bool get limited => const {-352, -412, -509, 412, 429}.contains(code);
-  @override
-  String toString() => message;
-}
-
-List<int> archivePayload(Response response, {bool cdn = false}) {
-  final status = response.statusCode ?? 0;
-  if (status != 200) {
-    final retry = response.headers.value('retry-after');
-    Duration? delay;
-    if (retry != null) {
-      final seconds = int.tryParse(retry);
-      if (seconds != null) {
-        delay = Duration(seconds: seconds);
-      } else {
-        try {
-          delay = HttpDate.parse(retry).difference(DateTime.now());
-        } on FormatException {
-          /* use backoff */
-        }
-      }
-    }
-    throw ArchiveFailure(status, '请求失败（HTTP $status）', delay);
-  }
-  final raw = response.data;
-  final type = response.headers.value('content-type')?.toLowerCase() ?? '';
-  if (raw is! List<int>) throw const FormatException('弹幕响应格式错误');
-  // 主客户端关闭了自动解压，Dio 的 bytes 模式也会跳过 responseDecoder。
-  // CDN 使用默认客户端，浏览器传输层同样已经解压。
-  final data = cdn || kIsWeb
-      ? raw
-      : Request.responseBytesDecoder(raw, response.headers.map);
-  if (type.contains('json') || (data.isNotEmpty && data.first == 123)) {
-    final json = jsonDecode(utf8.decode(data));
-    throw ArchiveFailure(
-      json['code'] as int? ?? -1,
-      json['message']?.toString() ?? '历史弹幕请求失败',
-    );
-  }
-  if (!type.contains('octet-stream') && !type.contains('protobuf')) {
-    throw const FormatException('需要 protobuf 弹幕响应');
-  }
-  return data;
-}
 
 class DanmakuDownloadQueue extends ChangeNotifier {
-  static DanmakuDownloadQueue? _instance;
-  static DanmakuDownloadQueue? get instance => _instance;
-  static final Future<void> ready = _initialize();
-
-  static Future<void> _initialize() async {
-    await initializeArchiveDatabase();
-    final queue = _instance = DanmakuDownloadQueue(
-      DanmakuArchive(
-        kIsWeb
-            ? '/danmaku.sqlite'
-            : p.join(appSupportDirPath, 'danmaku.sqlite'),
-      ),
-      fetch: _get,
-      isLoggedIn: () => Accounts.main.isLogin,
-    );
-    if (queue.isLoggedIn()) {
-      queue.resumeAfterLogin();
-    } else {
-      unawaited(queue.start());
-    }
-  }
-
   DanmakuDownloadQueue(
     this.archive, {
     required this.fetch,
     required this.isLoggedIn,
+    this.accountRevision,
     this.now = DateTime.now,
-    this.sleep = Future<void>.delayed,
+    this.sleep,
+    this.cancel,
   });
   final DanmakuArchive archive;
-  final Future<List<int>> Function(
-    String path, {
-    Map<String, dynamic>? query,
-    bool cdn,
-  })
-  fetch;
+  final Future<List<int>> Function(ArchiveRequest) fetch;
+  final void Function()? cancel;
   final bool Function() isLoggedIn;
+  final int Function()? accountRevision;
+  // SQLite allows readers during WAL writes, but a second writer may block
+  // or fail. Queue small foreground edits with bulk writes, including close.
+  final _writes = Lock();
   final DateTime Function() now;
-  final Future<void> Function(Duration) sleep;
+  final Future<void> Function(Duration)? sleep;
   final archiveRevision = ValueNotifier<int?>(null);
   void _refreshArchive(int cid) {
     archiveRevision.value = null;
     archiveRevision.value = cid;
   }
 
-  static final _cdn = createResourceClient(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 30),
-    ),
-  );
-  bool _running = false;
+  Completer<void>? _active;
+  Future<void>? _closing;
+  Timer? _timer;
+  Completer<void>? _delay;
   int? activeCid;
   int _epoch = 0;
   int get until =>
@@ -124,129 +45,175 @@ class DanmakuDownloadQueue extends ChangeNotifier {
           as int;
   List<Map<String, Object?>> get entries =>
       archive.db.select('SELECT * FROM tasks ORDER BY title,part,cid');
+  ArchiveCatalog catalog({int? focus}) => ArchiveCatalog(
+    entries,
+    active: activeCid,
+    nextRequest: DateTime.fromMillisecondsSinceEpoch(until),
+    focus: focus,
+  );
   String get today => beijingDate(now());
 
-  void enqueue(int cid, String title, String part) {
-    archive.enqueue(cid, title, part, today);
+  Future<void> _edit(
+    FutureOr<void> Function() change, {
+    bool run = true,
+  }) async {
+    if (_closing != null) return;
+    await _writes.synchronized(change);
+    if (_closing != null) return;
     notifyListeners();
-    start();
+    if (run) unawaited(start());
   }
 
-  void collectSegment(int cid, List<DanmakuElem> items) {
-    if (items.isEmpty ||
-        archive.db.select(
-          "SELECT 1 FROM tasks WHERE cid=? AND state IN ('queued','login')",
-          [cid],
-        ).isEmpty) {
-      return;
-    }
-    if (archive.ingest(cid, items) > 0) {
+  Future<void> enqueue(int cid, String title, String part) =>
+      _edit(() => archive.enqueue(cid, title, part, today));
+
+  Future<void> collectSegment(int cid, List<DanmakuElem> items) async {
+    if (_closing != null || items.isEmpty) return;
+    final owner = accountRevision?.call();
+    final count = await _writes.synchronized<int>(() {
+      if (owner != accountRevision?.call() ||
+          archive.db.select(
+            "SELECT 1 FROM tasks WHERE cid=? AND state IN ('queued','login')",
+            [cid],
+          ).isEmpty) {
+        return 0;
+      }
+      return archive.saveSegment(cid, items);
+    });
+    if (count > 0 && _closing == null) {
       _refreshArchive(cid);
       notifyListeners();
     }
   }
 
-  void resumeAfterLogin() {
-    archive.db.execute(
+  Future<void> resumeAfterLogin() => _edit(
+    () => archive.db.execute(
       "UPDATE tasks SET state='queued',failures=0,error='' WHERE state='login'",
-    );
-    notifyListeners();
-    start();
-  }
+    ),
+  );
 
-  void change(int cid, String state) {
+  Future<void> change(int cid, ArchiveState state) {
     if (activeCid == cid) _epoch++;
-    archive.db.execute(
-      "UPDATE tasks SET state=?,error='',failures=0 WHERE cid=?",
-      [state, cid],
+    return _edit(
+      () => archive.db.execute(
+        "UPDATE tasks SET state=?,error='',failures=0 WHERE cid=?",
+        [state.name, cid],
+      ),
     );
-    notifyListeners();
-    start();
   }
 
-  void update(int cid) {
-    archive.update(cid, today);
-    notifyListeners();
-    start();
-  }
+  Future<void> update(int cid) => _edit(() => archive.update(cid, today));
 
-  void remove(int cid) {
+  int? _removing;
+  Future<void> remove(int cid) {
     if (activeCid == cid) _epoch++;
-    archive.db.execute('DELETE FROM tasks WHERE cid=?', [cid]);
-    _refreshArchive(cid);
-    notifyListeners();
+    return _edit(() async {
+      if (activeCid == cid) _epoch++;
+      _removing = cid;
+      try {
+        await archive.remove(cid);
+        if (_closing == null) _refreshArchive(cid);
+      } finally {
+        _removing = null;
+      }
+    }, run: false);
   }
 
-  static Future<List<int>> _get(
-    String path, {
-    Map<String, dynamic>? query,
-    bool cdn = false,
-  }) async {
-    final options = Options(
-      responseType: ResponseType.bytes,
-      validateStatus: (_) => true,
-      extra: cdn
-          ? null
-          : {
-              'account': Accounts.main,
-              RetryInterceptor.skipTransportRetry: true,
-            },
-    );
-    final response = cdn
-        ? await _cdn.get(path, options: options)
-        : await Request().get(path, options: options, queryParameters: query);
-    return archivePayload(response, cdn: cdn);
+  Future<void> _sleep(Duration duration) {
+    if (sleep case final wait?) return wait(duration);
+    final delay = _delay = Completer<void>();
+    _timer = Timer(duration, _wake);
+    return delay.future;
+  }
+
+  void _wake() {
+    _timer?.cancel();
+    _timer = null;
+    _delay?.complete();
+    _delay = null;
+  }
+
+  /// Invalidate the current request before cancelling it. A late reply must
+  /// neither move a cursor nor consume the retry budget of a queued task.
+  Future<void> close() {
+    if (_closing case final pending?) return pending;
+    final done = Completer<void>();
+    _closing = done.future;
+    done.complete(_shutdown());
+    return done.future;
+  }
+
+  Future<void> _shutdown() async {
+    _epoch++;
+    _wake();
+    try {
+      cancel?.call();
+    } finally {
+      await _active?.future;
+      await _writes.synchronized(archive.db.close);
+      archiveRevision.dispose();
+      dispose();
+    }
   }
 
   Future<void> start() async {
-    if (_running) return;
-    _running = true;
+    if (_closing != null) return;
+    if (_active case final work?) return work.future;
+    final active = _active = Completer<void>();
     try {
-      while (true) {
+      while (_closing == null) {
         final tasks = archive.db.select(
           "SELECT * FROM tasks WHERE state='queued' ORDER BY updated,cid LIMIT 1",
         );
         if (tasks.isEmpty) break;
         final wait = until - now().millisecondsSinceEpoch;
         if (wait > 0) {
-          await sleep(
+          await _sleep(
             Duration(milliseconds: wait.clamp(1, 30000)),
           );
           continue;
         }
         final task = tasks.first;
         final cid = task['cid'] as int;
+        // A WAL reader can still see the task during the delete transaction.
+        if (cid == _removing) {
+          await _writes.synchronized(() {});
+          continue;
+        }
         final epoch = _epoch;
+        final owner = accountRevision?.call();
+        bool current() => epoch == _epoch && owner == accountRevision?.call();
         activeCid = cid;
         notifyListeners();
         var delay = const Duration(seconds: 2);
         try {
+          if (!current()) continue;
           if (!isLoggedIn()) throw const ArchiveFailure(-101, '等待登录');
           if (task['manifest'] == 0) {
-            final bytes = await fetch(
-              '/x/v2/dm/web/view',
-              query: {'type': 1, 'oid': cid},
-            );
+            final bytes = await fetch(ArchiveManifest(cid));
+            if (!current()) continue;
             final manifest = DmWebViewReply.fromBuffer(bytes);
-            if (epoch != _epoch) continue;
-            archive.transaction(() {
-              for (final raw in manifest.specialDms) {
-                final url = Uri.parse(
-                  raw.startsWith('//') ? 'https:$raw' : raw,
-                );
-                if (!url.host.endsWith('.hdslb.com') ||
-                    !{'http', 'https'}.contains(url.scheme)) {
-                  throw const FormatException('无效的专包地址');
+            await _writes.synchronized(() {
+              if (!current()) return;
+              archive.transaction(() {
+                for (final raw in manifest.specialDms) {
+                  final url = Uri.parse(
+                    raw.startsWith('//') ? 'https:$raw' : raw,
+                  );
+                  if (!url.host.endsWith('.hdslb.com') ||
+                      !{'http', 'https'}.contains(url.scheme)) {
+                    throw const FormatException('无效的专包地址');
+                  }
+                  archive.db.execute(
+                    'INSERT OR IGNORE INTO packs(cid,url) VALUES(?,?)',
+                    [cid, url.replace(scheme: 'https').toString()],
+                  );
                 }
                 archive.db.execute(
-                  'INSERT OR IGNORE INTO packs(cid,url) VALUES(?,?)',
-                  [cid, url.replace(scheme: 'https').toString()],
+                  'UPDATE tasks SET manifest=1,failures=0 WHERE cid=?',
+                  [cid],
                 );
-              }
-              archive.db.execute(
-                'UPDATE tasks SET manifest=1,failures=0 WHERE cid=?',
-                [cid],
-              );
+              });
             });
           } else {
             final packs = archive.db.select(
@@ -255,20 +222,20 @@ class DanmakuDownloadQueue extends ChangeNotifier {
             );
             final url = packs.firstOrNull?['url'] as String?;
             final day = task['cursor'] as String;
-            final bytes = url == null
-                ? await fetch(
-                    '/x/v2/dm/web/history/seg.so',
-                    query: {'type': 1, 'oid': cid, 'date': day},
-                  )
-                : await fetch(url, cdn: true);
-            if (epoch != _epoch) continue;
-            archive.ingest(
-              cid,
-              decodeSnapshot(bytes),
-              day: url == null ? day : null,
-              pack: url,
+            final bytes = await fetch(
+              url == null ? ArchiveSnapshot(cid, day) : ArchivePack(cid, url),
             );
-            _refreshArchive(cid);
+            if (!current()) continue;
+            final count = await _writes.synchronized<int>(() {
+              if (!current()) return 0;
+              return archive.saveSnapshot(
+                cid,
+                bytes,
+                day: url == null ? day : null,
+                pack: url,
+              );
+            });
+            if (count > 0 && _closing == null) _refreshArchive(cid);
           }
         } catch (e) {
           final failures = (task['failures'] as int) + 1;
@@ -285,7 +252,8 @@ class DanmakuDownloadQueue extends ChangeNotifier {
           } else if (failures < 3) {
             delay = Duration(seconds: 2 * failures);
           }
-          if (epoch == _epoch) {
+          await _writes.synchronized(() {
+            if (!current()) return;
             final state = e is ArchiveFailure && e.code == -101
                 ? 'login'
                 : failures >= 3
@@ -295,17 +263,20 @@ class DanmakuDownloadQueue extends ChangeNotifier {
               'UPDATE tasks SET state=?,error=?,failures=? WHERE cid=?',
               [state, e.toString(), failures, cid],
             );
-          }
+          });
         } finally {
-          archive.db.execute('UPDATE scheduler SET until_ms=?', [
-            now().add(delay).millisecondsSinceEpoch,
-          ]);
+          await _writes.synchronized(
+            () => archive.db.execute('UPDATE scheduler SET until_ms=?', [
+              now().add(delay).millisecondsSinceEpoch,
+            ]),
+          );
           activeCid = null;
-          notifyListeners();
+          if (_closing == null) notifyListeners();
         }
       }
     } finally {
-      _running = false;
+      _active = null;
+      active.complete();
     }
   }
 }

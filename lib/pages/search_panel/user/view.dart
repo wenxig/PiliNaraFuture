@@ -1,21 +1,22 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/search/result.dart';
+import 'package:pilinarafuture/pages/search_panel/filters.dart';
 import 'package:pilinarafuture/pages/search_panel/user/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:pilinarafuture/presentation/card_grid.dart';
 
-class SearchUserPanel extends CommonSearchPanel {
+class SearchUserPanel extends CommonSearchPanel<SearchUserController> {
   const SearchUserPanel({
     super.key,
-    required super.keyword,
-    required super.tag,
+    required super.session,
+    super.create = SearchUserController.new,
     required super.searchType,
   });
 
@@ -28,23 +29,11 @@ class _SearchUserPanelState
         CommonSearchPanelState<
           SearchUserPanel,
           SearchUserData,
-          SearchUserItemModel
+          SearchUserItemModel,
+          SearchUserController
         > {
   @override
-  late final SearchUserController controller;
-
-  @override
-  void initState() {
-    super.initState();
-    controller = Get.put(
-      SearchUserController(
-        keyword: widget.keyword,
-        searchType: widget.searchType,
-        tag: widget.tag,
-      ),
-      tag: widget.searchType.name + widget.tag,
-    );
-  }
+  String? getTitle(SearchUserItemModel item) => item.uname;
 
   @override
   Widget buildHeader() {
@@ -54,20 +43,20 @@ class _SearchUserPanelState
         padding: const .fromLTRB(25, 0, 12, 4),
         child: Row(
           children: [
-            Obx(
-              () => Text(
+            SignalBuilder(
+              builder: (_) => Text(
                 tr('pages.search_panel.user.view.text_82bb152f', [
-                  controller.userOrderType!.value.label,
+                  controller.userOrderType.value.label,
                 ]),
                 maxLines: 1,
                 style: TextStyle(color: colorScheme.outline),
               ),
             ),
             const Spacer(),
-            Obx(
-              () => Text(
+            SignalBuilder(
+              builder: (_) => Text(
                 tr('pages.search_panel.user.view.text_f3a550cc', [
-                  controller.userType!.value.label,
+                  controller.userType.value.label,
                 ]),
                 maxLines: 1,
                 style: TextStyle(color: colorScheme.outline),
@@ -82,11 +71,15 @@ class _SearchUserPanelState
                 style: const ButtonStyle(
                   padding: WidgetStatePropertyAll(EdgeInsets.zero),
                 ),
-                onPressed: () => controller.onShowFilterDialog(context),
-                icon: Icon(
-                  Icons.filter_list_outlined,
-                  size: 18,
-                  color: colorScheme.primary,
+                onPressed: () => showSearchFilters(context, controller),
+                icon: SignalBuilder(
+                  builder: (_) => Icon(
+                    controller.hasKeywordFilter
+                        ? Icons.filter_list
+                        : Icons.filter_list_outlined,
+                    size: 18,
+                    color: colorScheme.primary,
+                  ),
                 ),
               ),
             ),
@@ -107,7 +100,7 @@ class _SearchUserPanelState
       gridDelegate: gridDelegate,
       itemBuilder: (BuildContext context, int index) {
         if (index == list.length - 1) {
-          controller.onLoadMore();
+          requestNextPage();
         }
         return SearchUserItem(item: list[index]);
       },

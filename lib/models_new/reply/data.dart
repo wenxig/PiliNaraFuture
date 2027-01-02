@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models_new/reply/control.dart';
 import 'package:pilinarafuture/models_new/reply/cursor.dart';
 import 'package:pilinarafuture/models_new/reply/reply.dart';
@@ -22,30 +23,16 @@ class ReplyData {
   String? contextFeature;
 
   ReplyData.fromJson(Map<String, dynamic> json)
-    : cursor = json['cursor'] == null
-          ? null
-          : ReplyCursor.fromJson(json['cursor'] as Map<String, dynamic>),
-      replies = (json['replies'] as List<dynamic>?)
-          ?.map((e) => ReplyItemModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      top = json['top'] == null
-          ? null
-          : Top.fromJson(json['top'] as Map<String, dynamic>),
-      topReplies = (json['top_replies'] as List<dynamic>?)
-          ?.map((e) => ReplyItemModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      upSelection = json['up_selection'] == null
-          ? null
-          : UpSelection.fromJson(json['up_selection'] as Map<String, dynamic>),
+    : cursor = json.object('cursor', ReplyCursor.fromJson),
+      replies = json.objects('replies', ReplyItemModel.fromJson),
+      top = json.object('top', Top.fromJson),
+      topReplies = json.objects('top_replies', ReplyItemModel.fromJson),
+      upSelection = json.object('up_selection', UpSelection.fromJson),
       assist = json['assist'] as int?,
       blacklist = json['blacklist'] as int?,
       vote = json['vote'] as int?,
-      upper = json['upper'] == null
-          ? null
-          : Upper.fromJson(json['upper'] as Map<String, dynamic>),
-      control = json['control'] == null
-          ? null
-          : ReplyControl.fromJson(json['control'] as Map<String, dynamic>),
+      upper = json.object('upper', Upper.fromJson),
+      control = json.object('control', ReplyControl.fromJson),
       note = json['note'] as int?,
       esportsGradeCard = json['esports_grade_card'] as dynamic,
       callbacks = json['callbacks'] as dynamic,

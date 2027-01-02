@@ -1,15 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/models/common/video/cdn_type.dart';
 import 'package:pilinarafuture/services/thread_ripper/media_proxy_server.dart';
 import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';
 import 'package:pilinarafuture/services/thread_ripper/thread_ripper_manager.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_ce/hive.dart';
 
 /// 任务 3.2 回归：getCdnUrl 关闭 Thread Ripper 时与既有行为完全一致；
 /// 开启时改写为本地代理 URL。
@@ -19,7 +20,7 @@ void main() {
       'pili_tr_getcdnurl_test',
     );
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('test_setting_tr_getcdnurl');
+    localBoxes.setting = await Hive.openBox('test_setting_tr_getcdnurl');
   });
   tearDownAll(() async {
     await Hive.deleteBoxFromDisk('test_setting_tr_getcdnurl');
@@ -32,8 +33,8 @@ void main() {
       'https://upos-sz-mirrorcos.bilivideo.com/upgcxcode/00/1/a.m4s?e=x&upsig=y';
 
   test('屏蔽 PCDN 时仅含边缘地址的分 P 仍能使用官方镜像', () async {
-    Pref.enableThreadRipper = true;
-    Pref.threadRipperBlockPcdn = true;
+    await prefs.write(K.enableThreadRipper.to(true));
+    await prefs.write(K.threadRipperBlockPcdn.to(true));
     final manager = ThreadRipperManager.I..beginVideo();
     addTearDown(manager.endVideo);
     await manager.warm();
@@ -60,8 +61,8 @@ void main() {
   });
 
   test('同一分 P 的包装主地址不能挤掉两条可用于官方镜像的备用地址', () async {
-    Pref.enableThreadRipper = true;
-    Pref.threadRipperBlockPcdn = true;
+    await prefs.write(K.enableThreadRipper.to(true));
+    await prefs.write(K.threadRipperBlockPcdn.to(true));
     final manager = ThreadRipperManager.I..beginVideo();
     addTearDown(manager.endVideo);
     await manager.warm();
@@ -94,7 +95,7 @@ void main() {
       isFalse,
     );
 
-    Pref.threadRipperBlockPcdn = false;
+    await prefs.write(K.threadRipperBlockPcdn.to(false));
     final unblocked = VideoUtils.getCdnUrl(
       urls,
       useThreadRipper: true,
@@ -107,8 +108,8 @@ void main() {
     expect(candidates.map((c) => c.url), containsAll(urls));
   });
 
-  test('OFF: baseUrl 选择返回首个 URL，行为不变', () {
-    Pref.enableThreadRipper = false;
+  test('OFF: baseUrl 选择返回首个 URL，行为不变', () async {
+    await prefs.write(K.enableThreadRipper.to(false));
     final result = VideoUtils.getCdnUrl(
       const [urlA, urlB],
       defaultCDNService: CDNService.baseUrl,
@@ -117,7 +118,7 @@ void main() {
   });
 
   test('ON: baseUrl 选择改写为本地代理 URL', () async {
-    Pref.enableThreadRipper = true;
+    await prefs.write(K.enableThreadRipper.to(true));
     final manager = ThreadRipperManager.I..beginVideo();
     addTearDown(manager.endVideo);
     await manager.warm();

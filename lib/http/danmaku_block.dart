@@ -1,53 +1,42 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:dio/dio.dart';
 
 abstract final class DanmakuFilterHttp {
   static Future<LoadingState<DanmakuBlockDataModel>> danmakuFilter() async {
-    final res = await Request().get(Api.danmakuFilter);
-    if (res.data['code'] == 0) {
-      return Success(DanmakuBlockDataModel.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    final res = await biliHttp.get(Api.danmakuFilter);
+    return res.payload(DanmakuBlockDataModel.fromJson);
   }
 
   static Future<LoadingState<void>> danmakuFilterDel({required int ids}) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.danmakuFilterDel,
       data: {
         'ids': ids,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<SimpleRule>> danmakuFilterAdd({
     required String filter,
     required int type,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.danmakuFilterAdd,
       data: {
         'type': type,
         'filter': filter,
-        'csrf': Accounts.main.csrf,
+        'csrf': activeAccounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(SimpleRule.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(SimpleRule.fromJson);
   }
 }

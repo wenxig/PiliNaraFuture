@@ -1,20 +1,23 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:io';
 
+import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_app.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_web.dart';
 import 'package:pilinarafuture/models/common/member/archive_sort_type_app.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
 import 'package:pilinarafuture/models/common/member/web_ss_type.dart';
-import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models/member/info.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
@@ -34,34 +37,32 @@ import 'package:pilinarafuture/models_new/space/space_opus/data.dart';
 import 'package:pilinarafuture/models_new/space/space_season_series/item.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/data.dart';
 import 'package:pilinarafuture/models_new/upower_rank/data.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 abstract final class MemberHttp {
-  static Future<void> reportMember(
+  static Future<LoadingState<void>> reportMember(
     dynamic mid, {
     String? reason,
     int? reasonV2,
   }) async {
-    final res = await Request().post(
+    final actor = activeAccounts.main;
+    final res = await biliHttp.post(
       Api.reportMember,
       data: {
         'mid': mid,
         'reason': reason,
         'reason_v2': ?reasonV2,
-        'csrf': Accounts.main.csrf,
+        'csrf': actor.csrf,
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
-    if (res.data['status'] == true) {
-      SmartDialog.showToast(tr('http.member.showtoast_8927af8e'));
-    } else {
-      SmartDialog.showToast(tr('http.member.showtoast_c34b8396'));
-    }
+    if (res case TransportFailure(:final failure)) return failure;
+    if (res.data case {'status': true}) return const Success(null);
+    return const Failure(null);
   }
 
   static Future<LoadingState<SpaceArticleData>> spaceArticle({
@@ -81,7 +82,7 @@ abstract final class MemberHttp {
       'statistics': Constants.statisticsApp,
       'vmid': mid,
     };
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.spaceArticle,
       queryParameters: params,
       options: Options(
@@ -91,28 +92,22 @@ abstract final class MemberHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceArticleData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(SpaceArticleData.fromJson);
   }
 
   static Future<LoadingState<SpaceSsData>> seasonSeriesList({
     required int? mid,
     required int pn,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.seasonSeries,
       queryParameters: {'mid': mid, 'page_num': pn, 'page_size': 10},
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        SpaceSsData.fromJson(res.data['data']?['items_lists'] ?? {}),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => SpaceSsData.fromJson(
+        body['data']?['items_lists'] as Map<String, dynamic>? ?? {},
+      ),
+    );
   }
 
   static Future<LoadingState<SpaceArchiveData>> spaceArchive({
@@ -148,7 +143,7 @@ abstract final class MemberHttp {
       'statistics': Constants.statisticsApp,
       'vmid': mid,
     };
-    final res = await Request().get(
+    final res = await biliHttp.get(
       type.api,
       queryParameters: params,
       options: Options(
@@ -158,18 +153,14 @@ abstract final class MemberHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceArchiveData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(SpaceArchiveData.fromJson);
   }
 
   static Future<LoadingState<SpaceAudioData>> spaceAudio({
     required int page,
-    required mid,
+    required int mid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.spaceAudio,
       queryParameters: {
         'pn': page,
@@ -179,18 +170,14 @@ abstract final class MemberHttp {
         'web_location': 333.1387,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceAudioData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(SpaceAudioData.fromJson);
   }
 
   static Future<LoadingState<SpaceCheeseData>> spaceCheese({
     required int page,
-    required mid,
+    required int mid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.spaceCheese,
       queryParameters: {
         'pn': page,
@@ -199,11 +186,7 @@ abstract final class MemberHttp {
         'web_location': 333.1387,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceCheeseData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(SpaceCheeseData.fromJson);
   }
 
   static Future<CollectionPage> collection({
@@ -212,7 +195,7 @@ abstract final class MemberHttp {
     required bool gifts,
     CollectionCursor? cursor,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.spaceCollection,
       queryParameters: {
         'vmid': mid,
@@ -224,11 +207,7 @@ abstract final class MemberHttp {
         'last_type': cursor?.type ?? 0,
       },
     );
-    final data = res.data;
-    if (data['code'] != 0 || data['data'] is! Map) {
-      throw Error(data['message'], code: data['code']);
-    }
-    return CollectionPage.fromJson(data['data']);
+    return res.payload(CollectionPage.fromJson).data;
   }
 
   static Future<LoadingState<SpaceData>> space({
@@ -247,7 +226,7 @@ abstract final class MemberHttp {
       'statistics': Constants.statisticsApp,
       'vmid': mid,
     };
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.space,
       queryParameters: params,
       options: Options(
@@ -257,19 +236,15 @@ abstract final class MemberHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(SpaceData.fromJson);
   }
 
   static Future<LoadingState<MemberInfoModel>> memberInfo({
     required int mid,
     String token = '',
   }) async {
-    String dmImgStr = Utils.base64EncodeRandomString(16, 64);
-    String dmCoverImgStr = Utils.base64EncodeRandomString(32, 128);
+    String dmImgStr = ClientIds.imageParameter(16, 64);
+    String dmCoverImgStr = ClientIds.imageParameter(32, 128);
     final params = await WbiSign.makSign({
       'mid': mid,
       'token': token,
@@ -280,7 +255,7 @@ abstract final class MemberHttp {
       'dm_cover_img_str': dmCoverImgStr,
       'dm_img_inter': '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
     });
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.memberInfo,
       queryParameters: params,
       options: Options(
@@ -291,37 +266,27 @@ abstract final class MemberHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(MemberInfoModel.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(MemberInfoModel.fromJson);
   }
 
-  static Future<LoadingState<Map>> memberStat({int? mid}) async {
-    final res = await Request().get(
+  static Future<LoadingState<Map<String, dynamic>>> memberStat({
+    int? mid,
+  }) async {
+    final res = await biliHttp.get(
       Api.userStat,
       queryParameters: {'vmid': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.field();
   }
 
   static Future<LoadingState<MemberCardInfoData>> memberCardInfo({
     int? mid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.memberCardInfo,
       queryParameters: {'mid': mid, 'photo': false},
     );
-    if (res.data['code'] == 0) {
-      return Success(MemberCardInfoData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(MemberCardInfoData.fromJson);
   }
 
   static Future<LoadingState<SearchArchiveData>> searchArchive({
@@ -333,8 +298,8 @@ abstract final class MemberHttp {
     String? specialType, // e.g. 'charging'
     ArchiveOrderTypeWeb order = .pubdate,
   }) async {
-    String dmImgStr = Utils.base64EncodeRandomString(16, 64);
-    String dmCoverImgStr = Utils.base64EncodeRandomString(32, 128);
+    String dmImgStr = ClientIds.imageParameter(16, 64);
+    String dmCoverImgStr = ClientIds.imageParameter(32, 128);
     final params = await WbiSign.makSign({
       'mid': mid,
       'ps': ps,
@@ -351,7 +316,7 @@ abstract final class MemberHttp {
       'dm_cover_img_str': dmCoverImgStr,
       'dm_img_inter': '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
     });
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.searchArchive,
       queryParameters: params,
       options: Options(
@@ -362,11 +327,7 @@ abstract final class MemberHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(SearchArchiveData.fromJson(res.data['data']));
-    } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
-    }
+    return res.payload(SearchArchiveData.fromJson, messages: errorMsg);
   }
 
   static Future<LoadingState<SeasonWebData>> seasonSeriesWeb({
@@ -377,7 +338,7 @@ abstract final class MemberHttp {
     required int pn,
     ArchiveSortTypeApp sort = .desc,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       type.api,
       queryParameters: switch (type) {
         .season => {
@@ -405,136 +366,17 @@ abstract final class MemberHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(SeasonWebData.fromJson(res.data['data']));
-    } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
-    }
-  }
-
-  // 用户动态
-  @pragma('vm:notify-debugger-on-exception')
-  static Future<LoadingState<DynamicsDataModel>> memberDynamic({
-    String? offset,
-    required int mid,
-  }) async {
-    String dmImgStr = Utils.base64EncodeRandomString(16, 64);
-    String dmCoverImgStr = Utils.base64EncodeRandomString(32, 128);
-    final params = await WbiSign.makSign({
-      'offset': offset ?? '',
-      'host_mid': mid,
-      'timezone_offset': '-480',
-      'features': Constants.dynFeatures,
-      'platform': 'web',
-      'web_location': '333.1387',
-      'dm_img_list': '[]',
-      'dm_img_str': dmImgStr,
-      'dm_cover_img_str': dmCoverImgStr,
-      'dm_img_inter': '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
-      'x-bili-device-req-json':
-          '{"platform":"web","device":"pc","spmid":"333.1387"}',
-    });
-    final res = await Request().get(
-      Api.memberDynamic,
-      queryParameters: params,
-      options: Options(
-        headers: {
-          'user-agent': BrowserUa.pc,
-          'origin': 'https://space.bilibili.com',
-          'referer': 'https://space.bilibili.com/$mid/dynamic',
-        },
-      ),
-    );
-    if (res.data['code'] == 0) {
-      try {
-        DynamicsDataModel data = DynamicsDataModel.fromJson(res.data['data']);
-        if (data.loadNext == true) {
-          return await memberDynamic(offset: data.offset, mid: mid);
-        }
-        return Success(data);
-      } catch (e, s) {
-        return Error('$e\n\n$s');
-      }
-    } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
-    }
-  }
-
-  static Future<LoadingState<DynamicsDataModel>> dynSearch({
-    required int pn,
-    required dynamic mid,
-    required dynamic offset,
-    required String keyword,
-  }) async {
-    final res = await Request().get(
-      Api.dynSearch,
-      queryParameters: {
-        'host_mid': mid,
-        'page': pn,
-        'offset': offset,
-        'keyword': keyword,
-        'features': Constants.dynFeatures,
-        'web_location': 333.1387,
-      },
-    );
-    if (res.data['code'] == 0) {
-      return Success(DynamicsDataModel.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(SeasonWebData.fromJson, messages: errorMsg);
   }
 
   // 查询分组
   static Future<LoadingState<List<MemberTagItemModel>>> followUpTags() async {
-    final res = await Request().get(Api.followUpTag);
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data'] as List)
-            .map((e) => MemberTagItemModel.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  static Future<LoadingState<void>> specialAction({
-    int? fid,
-    bool isAdd = true,
-  }) async {
-    final res = await Request().post(
-      isAdd ? Api.addSpecial : Api.delSpecial,
-      data: {'fid': fid, 'csrf': Accounts.main.csrf},
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+    final res = await biliHttp.get(Api.followUpTag);
+    return res.mapEnvelope(
+      (body) => (body['data'] as List)
+          .map((e) => MemberTagItemModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
-  }
-
-  // 设置分组
-  static Future<LoadingState<void>> addUsers(String fids, String tagids) async {
-    final res = await Request().post(
-      Api.addUsers,
-      queryParameters: {
-        'x-bili-device-req-json':
-            '{"platform":"web","device":"pc","spmid":"333.1387"}',
-      },
-      data: {
-        'fids': fids,
-        'tagids': tagids,
-        'csrf': Accounts.main.csrf,
-        // 'cross_domain': true
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
   }
 
   // 获取某分组下的up
@@ -545,7 +387,7 @@ abstract final class MemberHttp {
     int ps = 20,
     String orderType = '', // ''=>最近关注，'attention'=>最常访问
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.followUpGroup,
       queryParameters: {
         'mid': mid,
@@ -555,86 +397,71 @@ abstract final class MemberHttp {
         'order_type': orderType,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        FollowData(
-          list:
-              (res.data['data'] as List?)
-                  ?.map<FollowItemModel>((e) => FollowItemModel.fromJson(e))
-                  .toList() ??
-              <FollowItemModel>[],
-        ),
-      );
-    } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => FollowData(
+        list:
+            (body['data'] as List?)
+                ?.map(
+                  (e) => FollowItemModel.fromJson(e as Map<String, dynamic>),
+                )
+                .toList() ??
+            <FollowItemModel>[],
+      ),
+      messages: errorMsg,
+    );
   }
 
   static Future<LoadingState<int>> createFollowTag(String tagName) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.createFollowTag,
       queryParameters: {
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1387"}',
       },
-      data: {'tag': tagName, 'csrf': Accounts.main.csrf},
+      data: {'tag': tagName, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']['tagid']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']['tagid'] as int);
   }
 
   static Future<LoadingState<void>> updateFollowTag(
     Object tagid,
     Object name,
   ) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.updateFollowTag,
       queryParameters: {
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1387"}',
       },
-      data: {'tagid': tagid, 'name': name, 'csrf': Accounts.main.csrf},
+      data: {'tagid': tagid, 'name': name, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> delFollowTag(Object tagid) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.delFollowTag,
       queryParameters: {
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1387"}',
       },
-      data: {'tagid': tagid, 'csrf': Accounts.main.csrf},
+      data: {'tagid': tagid, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 获取up播放数、点赞数
-  static Future<LoadingState<Map>> memberView({required int mid}) async {
-    final res = await Request().get(
+  static Future<LoadingState<Map<String, dynamic>>> memberView({
+    required int mid,
+  }) async {
+    final res = await biliHttp.get(
       Api.getMemberViewApi,
       queryParameters: {'mid': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']);
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.field();
   }
 
   // 搜索follow
@@ -654,8 +481,8 @@ abstract final class MemberHttp {
       'name': name,
       'web_location': 333.999,
     };
-    Map params = await WbiSign.makSign(data);
-    final res = await Request().get(
+    Map<String, dynamic> params = await WbiSign.makSign(data);
+    final res = await biliHttp.get(
       Api.followSearch,
       queryParameters: {
         ...data,
@@ -663,11 +490,7 @@ abstract final class MemberHttp {
         'wts': params['wts'],
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(FollowData.fromJson);
   }
 
   static Future<LoadingState<SpaceOpusData>> spaceOpus({
@@ -676,7 +499,7 @@ abstract final class MemberHttp {
     String offset = '',
     String type = 'all',
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.spaceOpus,
       queryParameters: await WbiSign.makSign({
         'host_mid': hostMid,
@@ -686,11 +509,7 @@ abstract final class MemberHttp {
         'web_location': 333.1387,
       }),
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceOpusData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(SpaceOpusData.fromJson);
   }
 
   static Future<LoadingState<UpowerRankData>> upowerRank({
@@ -698,7 +517,7 @@ abstract final class MemberHttp {
     required int page,
     int? privilegeType,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.upowerRank,
       queryParameters: {
         'up_mid': upMid,
@@ -707,51 +526,39 @@ abstract final class MemberHttp {
         'privilege_type': ?privilegeType,
         'mobi_app': 'web',
         'web_location': 333.1196,
-        if (Accounts.main.isLogin) 'csrf': Accounts.main.csrf,
+        if (activeAccounts.main.isLogin) 'csrf': activeAccounts.main.csrf,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(UpowerRankData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(UpowerRankData.fromJson);
   }
 
   static Future<LoadingState<CoinLikeArcData>> coinArc({
     required int mid,
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.coinArc,
       queryParameters: {'pn': page, 'ps': 20, 'vmid': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(CoinLikeArcData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(CoinLikeArcData.fromJson);
   }
 
   static Future<LoadingState<CoinLikeArcData>> likeArc({
     required int mid,
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.likeArc,
       queryParameters: {'pn': page, 'ps': 20, 'vmid': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(CoinLikeArcData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(CoinLikeArcData.fromJson);
   }
 
   static Future<LoadingState<SpaceShopData>> spaceShop({
     required int mid,
   }) async {
     final params = {
-      'access_key': ?Accounts.main.accessKey,
+      'access_key': ?activeAccounts.main.accessKey,
       'actionKey': 'appkey',
       'build': 8430300,
       'mVersion': 309,
@@ -759,7 +566,7 @@ abstract final class MemberHttp {
       'statistics': Constants.statisticsApp,
     };
     AppSign.appSign(params);
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.spaceShop,
       queryParameters: params,
       data: {
@@ -770,25 +577,17 @@ abstract final class MemberHttp {
         "upMid": mid.toString(),
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceShopData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(SpaceShopData.fromJson);
   }
 
   static Future<LoadingState<MemberGuardData>> memberGuard({
     required Object ruid,
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.memberGuard,
       queryParameters: {'page': page, 'page_size': 20, 'ruid': ruid},
     );
-    if (res.data['code'] == 0) {
-      return Success(MemberGuardData.fromJson(res.data['data']));
-    } else {
-      return Error(res.data['message']);
-    }
+    return res.payload(MemberGuardData.fromJson);
   }
 }

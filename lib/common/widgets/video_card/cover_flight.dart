@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:get/get.dart' show Get, GetNavigation, Transition;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/motion/pages.dart';
 
 /// Keep the tapped cover attached to this one async lookup, even when two
 /// playlist or episode requests complete in the opposite order.
@@ -38,10 +39,7 @@ final _cards = Expando<int>();
 int _serial = 0;
 
 String? coverFlightTag(BuildContext context, String? cover) {
-  if (cover == null ||
-      cover.isEmpty ||
-      MediaQuery.disableAnimationsOf(context) ||
-      Get.defaultTransition == Transition.noTransition) {
+  if (cover == null || cover.isEmpty || !pageMotionEnabled(context)) {
     return null;
   }
   final id = _cards[context] ??= ++_serial;

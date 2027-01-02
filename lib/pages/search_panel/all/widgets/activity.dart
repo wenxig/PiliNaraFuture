@@ -1,12 +1,13 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/search/result.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 
 class SearchActivityItem extends StatelessWidget {
   const SearchActivityItem({super.key, required this.item});
@@ -17,13 +18,14 @@ class SearchActivityItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final flight = VideoCardFlight(context, item.cover);
     final colorScheme = ColorScheme.of(context);
-    void onLongPress() => imageSaveDialog(title: item.title, cover: item.cover);
+    void onLongPress() =>
+        imageSaveDialog(context, title: item.title, cover: item.cover);
     return Material(
       type: .transparency,
       child: Column(
         children: [
           InkWell(
-            onTap: flight.tap(() => PiliScheme.routePushFromUrl(item.url)),
+            onTap: flight.tap(() => nav.links.routeUrl(item.url)),
             onLongPress: PlatformUtils.isMobile ? onLongPress : null,
             onSecondaryTap: PlatformUtils.isDesktop ? onLongPress : null,
             child: Padding(

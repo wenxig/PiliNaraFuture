@@ -4,7 +4,6 @@
 
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
@@ -12,6 +11,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vector_math/vector_math_64.dart' show Quad, Vector3;
+
+import 'package:pilinarafuture/platform/environment.dart';
 
 class MouseInteractiveViewer extends StatefulWidget {
   const MouseInteractiveViewer({
@@ -81,21 +82,77 @@ class MouseInteractiveViewer extends StatefulWidget {
   static const double _kDrag = 0.0000135;
 
   @override
-  State<MouseInteractiveViewer> createState() => _MouseInteractiveViewerState();
+  State<MouseInteractiveViewer> createState() => MouseInteractiveViewerState();
 }
 
-class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
-    with TickerProviderStateMixin {
+class MouseInteractiveViewerState extends State<MouseInteractiveViewer>
+    with SingleTickerProviderStateMixin {
   late TransformationController _transformer;
 
   final GlobalKey _parentKey = GlobalKey();
-  Animation<Offset>? _animation;
-  Animation<double>? _scaleAnimation;
+  late final AnimationController _motion;
+  ValueChanged<double>? _apply;
+  Matrix4? _target;
+  bool _reduced = false;
   late Offset _scaleAnimationFocalPoint;
-  late AnimationController _controller;
-  late AnimationController _scaleController;
-  late AnimationController _snapController;
-  Animation<Matrix4>? _snapAnimation;
+
+  void _tick() {
+    _apply?.call(_motion.value);
+    if (_motion.isCompleted) {
+      _apply = null;
+      _target = null;
+      _currentAxis = null;
+    }
+  }
+
+  /// Interrupt without resetting. The next gesture starts at the displayed
+  /// frame, including a partially completed quarter turn.
+  void _interrupt() {
+    if (_apply == null) return;
+    _motion.stop();
+    _apply = null;
+    _target = null;
+    _currentAxis = null;
+  }
+
+  void _animate(
+    Duration duration,
+    ValueChanged<double> apply, {
+    Matrix4? target,
+  }) {
+    _interrupt();
+    if (_reduced || duration <= Duration.zero) {
+      apply(1);
+      _currentAxis = null;
+      return;
+    }
+    _target = target;
+    _apply = apply;
+    _motion
+      ..duration = duration
+      ..forward(from: 0);
+  }
+
+  void restore() => _animateSnapTo(Matrix4.identity());
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced =
+        MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled;
+    if (!_reduced || _apply == null) return;
+    final target = _target;
+    final current = _transformer.value;
+    _interrupt();
+    if (target == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && identical(current, _transformer.value) && _apply == null) {
+        _transformer.value = target;
+      }
+    });
+  }
+
   Axis? _currentAxis;
   Offset? _referenceFocalPoint;
   double? _scaleStart;
@@ -107,7 +164,8 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
     touchSlop: PlatformUtils.isIOS ? 9 : 4,
   );
 
-  late final ScaleGestureRecognizer _scaleGestureRecognizer;
+  ScaleGestureRecognizer get _scaleGestureRecognizer =>
+      widget.scaleGestureRecognizer;
 
   static const double _kQuarterTurn = math.pi / 2;
   static const Duration _kSnapDuration = Duration(milliseconds: 255);
@@ -316,31 +374,10 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
   // Handle the start of a gesture. All of pan, scale, and rotate are handled
   // with GestureDetector's scale gesture.
   void _onScaleStart(ScaleStartDetails details) {
+    _interrupt();
     if (_isSinglePointer = details.pointerCount == 1) {
       widget.onPanStart(details);
       return;
-    }
-
-    if (_controller.isAnimating) {
-      _controller
-        ..stop()
-        ..reset();
-      _animation?.removeListener(_handleInertiaAnimation);
-      _animation = null;
-    }
-    if (_scaleController.isAnimating) {
-      _scaleController
-        ..stop()
-        ..reset();
-      _scaleAnimation?.removeListener(_handleScaleAnimation);
-      _scaleAnimation = null;
-    }
-    if (_snapController.isAnimating) {
-      _snapController
-        ..stop()
-        ..reset();
-      _snapAnimation?.removeListener(_handleSnapAnimation);
-      _snapAnimation = null;
     }
 
     _gestureType = null;
@@ -450,18 +487,14 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
     _rotationStart = null;
     _referenceFocalPoint = null;
 
-    _animation?.removeListener(_handleInertiaAnimation);
-    _scaleAnimation?.removeListener(_handleScaleAnimation);
-    _controller.reset();
-    _scaleController.reset();
-
+    _interrupt();
     if (widget.rotateEnabled && widget.scaleEnabled) {
       _currentAxis = null;
       _snapRotation();
       return;
     }
 
-    if (!_gestureIsSupported(_gestureType)) {
+    if (_reduced || !_gestureIsSupported(_gestureType)) {
       _currentAxis = null;
       return;
     }
@@ -491,18 +524,19 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
           details.velocity.pixelsPerSecond.distance,
           widget.interactionEndFrictionCoefficient,
         );
-        _animation = _controller.drive(
-          Tween<Offset>(
-            begin: translation,
-            end: Offset(
-              frictionSimulationX.finalX,
-              frictionSimulationY.finalX,
-            ),
-          ).chain(CurveTween(curve: Curves.decelerate)),
-        )..addListener(_handleInertiaAnimation);
-        _controller
-          ..duration = Duration(milliseconds: (tFinal * 1000).round())
-          ..forward();
+        _animate(
+          Duration(
+            microseconds: (tFinal * Duration.microsecondsPerSecond).round(),
+          ),
+          (t) {
+            _translateTo(
+              Offset(
+                frictionSimulationX.x(t * tFinal),
+                frictionSimulationY.x(t * tFinal),
+              ),
+            );
+          },
+        );
       case _GestureType.scale:
         if (details.scaleVelocity.abs() < 0.1) {
           _currentAxis = null;
@@ -519,15 +553,14 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
           widget.interactionEndFrictionCoefficient,
           effectivelyMotionless: 0.1,
         );
-        _scaleAnimation = _scaleController.drive(
-          Tween<double>(
-            begin: scale,
-            end: frictionSimulation.x(tFinal),
-          ).chain(CurveTween(curve: Curves.decelerate)),
-        )..addListener(_handleScaleAnimation);
-        _scaleController
-          ..duration = Duration(milliseconds: (tFinal * 1000).round())
-          ..forward();
+        _animate(
+          Duration(
+            microseconds: (tFinal * Duration.microsecondsPerSecond).round(),
+          ),
+          (t) {
+            _scaleTo(frictionSimulation.x(t * tFinal));
+          },
+        );
       case null:
         break;
     }
@@ -626,29 +659,12 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
   }
 
   void _animateSnapTo(Matrix4 target) {
-    _snapAnimation =
-        _snapController.drive(
-            Matrix4Tween(
-              begin: _transformer.value.clone(),
-              end: target,
-            ).chain(CurveTween(curve: Curves.easeOutCubic)),
-          )
-          ..addListener(_handleSnapAnimation);
-    _snapController
-      ..duration = _kSnapDuration
-      ..forward().whenComplete(() {
-        // Tween 分解重组有残差，终值显式写入
-        _transformer.value = target;
-      });
-  }
-
-  void _handleSnapAnimation() {
-    _transformer.value = _snapAnimation!.value;
-    if (!_snapController.isAnimating) {
-      _snapAnimation?.removeListener(_handleSnapAnimation);
-      _snapAnimation = null;
-      _snapController.reset();
-    }
+    final tween = Matrix4Tween(begin: _transformer.value.clone(), end: target);
+    _animate(_kSnapDuration, (value) {
+      _transformer.value = value == 1
+          ? target
+          : tween.transform(Curves.easeOutCubic.transform(value));
+    }, target: target);
   }
 
   void _receivedPointerSignal(PointerSignalEvent event) {
@@ -664,6 +680,7 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
     final double scaleChange;
     if (event is PointerScrollEvent) {
       if (event.kind == PointerDeviceKind.trackpad) {
+        _interrupt();
         final Offset localDelta = PointerEvent.transformDeltaViaPositions(
           untransformedEndPosition: global + event.scrollDelta,
           untransformedDelta: event.scrollDelta,
@@ -685,6 +702,7 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
       _handlePointerScrollEvent(event);
       return;
     } else if (event is PointerScaleEvent) {
+      _interrupt();
       scaleChange = event.scale;
     } else {
       return;
@@ -711,11 +729,13 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
       final Offset local = event.localPosition;
       final Offset global = event.position;
       if (HardwareKeyboard.instance.isControlPressed) {
+        _interrupt();
         _handleMouseWheelScale(event, local, global);
         return;
       }
       final shift = HardwareKeyboard.instance.isShiftPressed;
       if (shift || HardwareKeyboard.instance.isAltPressed) {
+        _interrupt();
         _handleMouseWheelPanAsScale(event, local, global, shift);
         return;
       }
@@ -761,32 +781,16 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
     );
   }
 
-  void _handleInertiaAnimation() {
-    if (!_controller.isAnimating) {
-      _currentAxis = null;
-      _animation?.removeListener(_handleInertiaAnimation);
-      _animation = null;
-      _controller.reset();
-      return;
-    }
+  void _translateTo(Offset position) {
     final Vector3 translationVector = _transformer.value.getTranslation();
     final Offset translation = Offset(translationVector.x, translationVector.y);
     _transformer.value = _matrixTranslate(
       _transformer.value,
-      _transformer.toScene(_animation!.value) -
-          _transformer.toScene(translation),
+      _transformer.toScene(position) - _transformer.toScene(translation),
     );
   }
 
-  void _handleScaleAnimation() {
-    if (!_scaleController.isAnimating) {
-      _currentAxis = null;
-      _scaleAnimation?.removeListener(_handleScaleAnimation);
-      _scaleAnimation = null;
-      _scaleController.reset();
-      return;
-    }
-    final double desiredScale = _scaleAnimation!.value;
+  void _scaleTo(double desiredScale) {
     final double scaleChange =
         desiredScale / _transformer.value.getMaxScaleOnAxis();
     final Offset referenceFocalPoint = _transformer.toScene(
@@ -803,45 +807,49 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
     );
   }
 
-  void _handleTransformation() {
-    setState(() {});
+  void _bindGestures() {
+    _scaleGestureRecognizer
+      ..gestureSettings = gestureSettings
+      ..onStart = _onScaleStart
+      ..onUpdate = _onScaleUpdate
+      ..onEnd = _onScaleEnd;
+  }
+
+  void _detach(ScaleGestureRecognizer recognizer) {
+    recognizer
+      ..onStart = null
+      ..onUpdate = null
+      ..onEnd = null;
   }
 
   @override
   void initState() {
     super.initState();
-    _scaleGestureRecognizer = widget.scaleGestureRecognizer
-      ..gestureSettings = gestureSettings
-      ..onStart = _onScaleStart
-      ..onUpdate = _onScaleUpdate
-      ..onEnd = _onScaleEnd;
-    _controller = AnimationController(vsync: this);
-    _scaleController = AnimationController(vsync: this);
-    _snapController = AnimationController(vsync: this);
-
+    _motion = AnimationController(vsync: this)..addListener(_tick);
+    _bindGestures();
     _transformer = widget.transformationController;
-    _transformer.addListener(_handleTransformation);
   }
 
   @override
   void didUpdateWidget(MouseInteractiveViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
-
-    final newController = widget.transformationController;
-    if (newController == oldWidget.transformationController) {
-      return;
+    if (!identical(
+      widget.scaleGestureRecognizer,
+      oldWidget.scaleGestureRecognizer,
+    )) {
+      _detach(oldWidget.scaleGestureRecognizer);
+      _bindGestures();
     }
-    _transformer.removeListener(_handleTransformation);
-    _transformer = newController;
-    _transformer.addListener(_handleTransformation);
+    if (!identical(widget.transformationController, _transformer)) {
+      _interrupt();
+      _transformer = widget.transformationController;
+    }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
-    _scaleController.dispose();
-    _snapController.dispose();
-    _transformer.removeListener(_handleTransformation);
+    _detach(_scaleGestureRecognizer);
+    _motion.dispose();
     super.dispose();
   }
 
@@ -860,59 +868,31 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
       onPointerPanZoomStart: _scaleGestureRecognizer.addPointerPanZoom,
       onPointerPanZoomUpdate: widget.onPointerPanZoomUpdate,
       onPointerPanZoomEnd: widget.onPointerPanZoomEnd,
-      child: _InteractiveViewerBuilt(
-        childKey: widget.childKey,
-        clipBehavior: widget.clipBehavior,
-        constrained: widget.constrained,
-        matrix: _transformer.value,
-        alignment: widget.alignment,
+      child: ValueListenableBuilder<Matrix4>(
+        valueListenable: _transformer,
         child: widget.child,
+        builder: (_, matrix, child) {
+          Widget viewport = Transform(
+            transform: matrix,
+            alignment: widget.alignment,
+            child: child,
+          );
+          if (!widget.constrained) {
+            viewport = OverflowBox(
+              alignment: Alignment.topLeft,
+              minWidth: 0,
+              minHeight: 0,
+              maxWidth: double.infinity,
+              maxHeight: double.infinity,
+              child: viewport,
+            );
+          }
+          return widget.clipBehavior == Clip.none
+              ? viewport
+              : ClipRect(clipBehavior: widget.clipBehavior, child: viewport);
+        },
       ),
     );
-  }
-}
-
-class _InteractiveViewerBuilt extends StatelessWidget {
-  const _InteractiveViewerBuilt({
-    required this.child,
-    required this.childKey,
-    required this.clipBehavior,
-    required this.constrained,
-    required this.matrix,
-    required this.alignment,
-  });
-
-  final Widget child;
-  final GlobalKey childKey;
-  final Clip clipBehavior;
-  final bool constrained;
-  final Matrix4 matrix;
-  final Alignment? alignment;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget child = Transform(
-      transform: matrix,
-      alignment: alignment,
-      child: this.child,
-    );
-
-    if (!constrained) {
-      child = OverflowBox(
-        alignment: Alignment.topLeft,
-        minWidth: 0.0,
-        minHeight: 0.0,
-        maxWidth: double.infinity,
-        maxHeight: double.infinity,
-        child: child,
-      );
-    }
-
-    if (clipBehavior != Clip.none) {
-      child = ClipRect(clipBehavior: clipBehavior, child: child);
-    }
-
-    return child;
   }
 }
 

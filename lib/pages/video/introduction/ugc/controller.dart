@@ -1,162 +1,191 @@
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/action_scope.dart';
+import 'package:pilinarafuture/domain/latest_intent.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
+import 'package:pilinarafuture/features/people/presentation/following.dart';
+import 'package:pilinarafuture/features/video/application/introduction.dart';
+import 'package:pilinarafuture/features/video/application/reactions.dart';
+import 'package:pilinarafuture/features/video/domain/directory.dart';
+import 'package:pilinarafuture/features/video/domain/episode_path.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
+import 'package:pilinarafuture/features/video/presentation/summary.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/member.dart';
-import 'package:pilinarafuture/http/search.dart';
-import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/http/observe_load.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/member_card_info/data.dart';
 import 'package:pilinarafuture/models_new/relation/data.dart';
 import 'package:pilinarafuture/models_new/video/video_ai_conclusion/model_result.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/staff.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
-import 'package:pilinarafuture/pages/ai_chat/controller.dart';
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
-import 'package:pilinarafuture/pages/video/related/controller.dart';
-import 'package:pilinarafuture/pages/video/reply/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
-import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/observability/report.dart';
+import 'package:pilinarafuture/pages/video/introduction/controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/metadata.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
-class UgcIntroController extends CommonIntroController with ReloadMixin {
+enum _Details { member, following, relation }
+
+class UgcIntroController extends CommonIntroController
+    with ReloadMixin
+    implements PartIntroduction {
   UgcIntroController(super.videoDetailCtr);
 
-  late final RxBool expand;
-  final RxBool status = true.obs;
+  late final Signal<bool> expand;
+  final Signal<bool> status = signal(true);
 
   // up主粉丝数
-  final Rx<MemberCardInfoData> userStat = MemberCardInfoData().obs;
+  final Signal<MemberCardInfoData> userStat = signal(MemberCardInfoData());
   // 关注状态 默认未关注
-  late final Rx<RelationData> followStatus = Rx(RelationData());
-  late final RxMap staffRelations = {}.obs;
+  late final Signal<RelationData> followStatus = Signal(const RelationData());
+  late final MapSignal<String, Object?> staffRelations = MapSignal({});
 
   // 是否点踩
-  final RxBool hasDislike = false.obs;
+  Signal<bool> get hasDislike => reactions.disliked;
+  // Switching parts preserves the upload's reactions. Returning to the
+  // same upload after a different video starts a new interaction session.
+  late final _details = ActionScope<_Details>(
+    () => disposed || reactionOwner == null
+        ? null
+        : (reactionOwner, activeAccounts.revision),
+  );
+  int _upload = 0;
+  bool _awaitingUpload = false;
+  @override
+  Object? get reactionOwner {
+    final detail = videoDetail.peek();
+    return !_awaitingUpload && detail.bvid == bvid ? (detail, _upload) : null;
+  }
 
-  late final showArgueMsg = Pref.showArgueMsg;
-  late final enableAi = Pref.enableAi;
-  late final horizontalMemberPage = Pref.horizontalMemberPage;
+  late final showArgueMsg = prefs.read(K.showArgueMsg);
+  late final enableAi = prefs.read(K.enableAi);
+  late final horizontalMemberPage = prefs.read(K.horizontalMemberPage);
 
   AiConclusionResult? aiConclusionResult;
 
   late final Map<int?, bool> seasonFavState = {};
 
-  int? _seasonCid;
-  int? get seasonCid => _seasonCid;
-  late int _sectionIndex = 0;
-  int get sectionIndex => _sectionIndex;
-  late int _seasonIndex = 0;
-  int get seasonIndex => _seasonIndex;
-  late int _partIndex = 0;
-  int get partIndex => _partIndex;
-  final indexNotifier = ValueNotifier(null);
+  final _introRequest = LatestIntent();
+  final _selection = LatestIntent();
+  late final _directory = signal(
+    EpisodeDirectory.read(videoDetail.peek(), cid.peek()),
+  );
+  ReadonlySignal<EpisodeDirectory> get directory => _directory;
+
+  int? get seasonCid => directory.peek().cursor.seasonCid;
+  int get sectionIndex => directory.peek().cursor.section;
+  int get seasonIndex => directory.peek().cursor.episode;
+  int get partIndex => directory.peek().partIndex;
 
   @override
   bool get hasEpisodes {
     if (videoDetailCtr.isPlayAll) {
-      return videoDetailCtr.mediaList.length > 1;
+      return videoDetail.peek().hasParts ||
+          videoDetailCtr.mediaList.length > 1 ||
+          videoDetailCtr.mediaQueue?.window.peek().hasNext == true;
     }
-    return videoDetail.rawValue.hasSeasonOrParts;
+    return videoDetail.peek().hasSeasonOrParts;
   }
 
   @override
-  void onInit() {
-    super.onInit();
-    final alwaysExpandIntroPanel = Pref.alwaysExpandIntroPanel;
-    expand = RxBool(alwaysExpandIntroPanel);
-    if (!alwaysExpandIntroPanel && Pref.expandIntroPanelH) {
+  void initialize() {
+    super.initialize();
+    final alwaysExpandIntroPanel = prefs.read(K.alwaysExpandIntroPanel);
+    expand = Signal<bool>(alwaysExpandIntroPanel);
+    if (!alwaysExpandIntroPanel && prefs.read(K.expandIntroPanelH)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!expand.value && !DeviceUtils.size.isPortrait) {
-          expand.toggle();
+        if (!disposed && !expand.value && !DeviceUtils.size.isPortrait) {
+          expand.invert();
         }
       });
     }
-    videoDetail.value.title = videoDetailCtr.args['title'] ?? '';
+    videoDetail.value.title = videoDetailCtr.launch.title ?? '';
   }
 
   // 获取视频简介&分p
   @override
   Future<void> queryVideoIntro() async {
+    if (disposed) return;
+    final active = _introRequest.begin();
+    final session = activeAccounts.revision;
+    final video = bvid;
     queryVideoTags();
-    final res = await VideoHttp.videoIntro(bvid: bvid);
-    if (isClosed) return;
+    final res = await observeLoad(
+      Operation.videoDetails,
+      () => VideoHttp.videoIntro(bvid: video),
+    );
+    if (disposed ||
+        !active() ||
+        bvid != video ||
+        session != activeAccounts.revision) {
+      return;
+    }
     if (res case Success(:final response)) {
       if (response.redirectUrl != null &&
           videoDetailCtr.epId == null &&
           videoDetailCtr.seasonId == null) {
-        PageUtils.viewPgcFromUri(response.redirectUrl!, off: true);
+        openSeriesLink(response.redirectUrl!, off: true);
         return;
       }
-      videoPlayerServiceHandler?.onVideoDetailChange(
+      mediaSystem?.controls.publish(mediaOwner.videoTrack(response, cid.value));
+      final updated = EpisodeDirectory.read(
         response,
-        cid.value,
-        heroTag,
+        cid.peek(),
+        previous: directory.peek(),
       );
-      final currentDetail = videoDetail.value;
-      if (currentDetail.ugcSeason?.id == response.ugcSeason?.id) {
-        // keep reversed season
-        response.ugcSeason = currentDetail.ugcSeason;
-      }
-      if (currentDetail.cid == response.cid) {
-        // keep reversed pages
-        response
-          ..pages = currentDetail.pages
-          ..listOrder = currentDetail.listOrder
-          ..originalPages = currentDetail.originalPages;
-      }
+      _awaitingUpload = false;
       videoDetail.value = response;
-      updateIndex(data: response);
+      _directory.value = updated;
+      status.value = true;
       // UGC 开播 / 切稿件：按作者注入 effective 默认倍速（幂等，可与 playerInit 重复调用）
-      unawaited(
-        videoDetailCtr.plPlayerController.applyAuthorDefaultSpeed(
-          response.owner?.mid,
-        ),
-      );
-      try {
-        if (videoDetailCtr.cover.value.isEmpty ||
-            (videoDetailCtr.videoUrl.isNullOrEmpty &&
-                !videoDetailCtr.isQuerying)) {
-          videoDetailCtr.cover.value = response.pic ?? '';
-        }
-        if (videoDetailCtr.showReply) {
-          try {
-            Get.find<VideoReplyController>(tag: heroTag)
-              ..count.value = response.stat?.reply ?? 0
-              ..intro = response.desc?.trim();
-          } catch (_) {}
-        }
-      } catch (_) {}
+      if (videoDetailCtr.ownsPlayback) {
+        unawaited(
+          videoDetailCtr.plPlayerController.applyAuthorDefaultSpeed(
+            response.owner?.mid,
+          ),
+        );
+      }
+      if (videoDetailCtr.cover.value.isEmpty ||
+          (videoDetailCtr.videoUrl.isNullOrEmpty &&
+              !videoDetailCtr.isQuerying)) {
+        videoDetailCtr.cover.value = response.pic ?? '';
+      }
+      if (videoDetailCtr.replies case final replies?) {
+        replies
+          ..count.value = response.stat?.reply ?? 0
+          ..intro = response.desc?.trim();
+      }
       queryUserStat(response.staff);
+      videoDetailCtr.onPartsLoaded();
     } else {
       res.toast();
       status.value = false;
+      return;
     }
 
     if (isLogin) {
@@ -165,50 +194,41 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     }
   }
 
-  void updateIndex({VideoDetailData? data, bool force = false}) {
-    data ??= videoDetail.rawValue;
-
-    final pages = data.pages;
-    if (pages != null && pages.length > 1) {
-      final cid = this.cid.rawValue;
-      _partIndex = math.max(0, pages.indexWhere((e) => e.cid == cid));
-    } else {
-      _partIndex = 0;
-    }
-
-    final seasonCid = data.cid;
-    if (force || _seasonCid != seasonCid) {
-      _seasonCid = seasonCid;
-      final season = data.ugcSeason;
-      if (season == null) {
-        _seasonIndex = 0;
-      } else {
-        for (final (sectionIndex, section) in season.sections!.indexed) {
-          final episodes = section.episodes!;
-          for (final (seasonIndex, episode) in episodes.indexed) {
-            if (episode.cid == seasonCid) {
-              _sectionIndex = sectionIndex;
-              _seasonIndex = seasonIndex;
-              break;
-            }
-          }
-        }
-      }
-    }
-
-    // ignore: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
-    indexNotifier.notifyListeners();
+  void updateIndex() {
+    _directory.value = directory.peek().at(cid.peek());
   }
 
-  // 获取up主粉丝数
+  void rotateOrder({required bool season}) {
+    if (disposed) return;
+    if (season && videoDetailCtr.isPlayAll) {
+      SmartDialog.showToast(tr('pages.video.view.showtoast_3f6a98b5'));
+      return;
+    }
+    final next = directory.peek().rotate(season: season);
+    _directory.value = next;
+    final series = next.series(season: season);
+    if (series == null ||
+        series.items.isEmpty ||
+        series.order.isShuffle ||
+        !videoDetailCtr.plPlayerController.reverseFromFirst) {
+      return;
+    }
+    final first = series.items.first;
+    if (first.cid != cid.peek()) onChangeEpisode(first);
+  }
+
   Future<void> queryUserStat(List<Staff>? staff) async {
+    final current = _details.begin(.member);
     if (staff != null && staff.isNotEmpty) {
-      final res = await Request().get(
+      final res = await biliHttp.get(
         Api.relations,
         queryParameters: {'fids': staff.map((item) => item.mid).join(',')},
       );
-      if (res.data['code'] == 0) {
-        staffRelations.addAll({'status': true, ...?res.data['data']});
+      if (current() && res.data['code'] == 0) {
+        staffRelations.value = {
+          'status': true,
+          ...?res.data['data'] as Map<String, Object?>?,
+        };
       }
     } else {
       final mid = videoDetail.value.owner?.mid;
@@ -216,130 +236,58 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
         return;
       }
       final res = await MemberHttp.memberCardInfo(mid: mid);
-      if (res case Success(:final response)) {
+      if (res case Success(:final response) when current()) {
         userStat.value = response;
       }
     }
   }
 
   Future<void> queryAllStatus() async {
+    final current = _details.begin(.relation);
+    final apply = reactions.read();
+    final detail = videoDetail.peek();
     final result = await VideoHttp.videoRelation(bvid: bvid);
+    if (!current()) return;
     if (result case Success(:final response)) {
-      late final stat = videoDetail.value.stat;
-      if (response.like!) {
-        stat?.like = math.max(1, stat.like);
-      }
-      if (response.favorite!) {
-        stat?.favorite = math.max(1, stat.favorite);
-      }
-      hasLike.value = response.like!;
-      hasDislike.value = response.dislike!;
-      coinNum.value = response.coin!;
-      hasFav.value = response.favorite!;
+      apply((
+        liked: response.like ?? false,
+        disliked: response.dislike ?? false,
+        coins: response.coin ?? 0,
+        saved: response.favorite ?? false,
+      ));
+      final stat = detail.stat;
+      if (hasLike.peek()) stat?.like = math.max(1, stat.like);
+      if (hasFav.peek()) stat?.favorite = math.max(1, stat.favorite);
     }
   }
 
-  // 一键三连
   @override
-  Future<void> actionTriple() async {
+  Future<void> actionTriple() {
     feedBack();
-    if (!isLogin) {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_14a2c5dc'),
+    return react(.triple, () async {
+      final result = await VideoHttp.ugcTriple(bvid: bvid);
+      return result.mapSuccess(
+        (value) => ReactionReceipt.triple(
+          liked: value.like == true,
+          saved: value.fav == true,
+          paid: value.coin == true,
+        ),
       );
-      return;
-    }
-    if (hasLike.value && hasCoin && hasFav.value) {
-      // 已点赞、投币、收藏
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_d424f8d1'),
-      );
-      return;
-    }
-    final result = await VideoHttp.ugcTriple(bvid: bvid);
-    if (result case Success(:final response)) {
-      late final stat = videoDetail.value.stat;
-      if (response.like == true && !hasLike.value) {
-        stat?.like++;
-        hasLike.value = true;
-      }
-      if (response.coin == true && !hasCoin) {
-        stat?.coin += 2;
-        coinNum.value = 2;
-        GlobalData().afterCoin(2);
-      }
-      if (response.fav == true && !hasFav.value) {
-        stat?.favorite++;
-        hasFav.value = true;
-      }
-      hasDislike.value = false;
-      if (!hasCoin) {
-        SmartDialog.showToast(
-          tr('pages.video.introduction.ugc.controller.showtoast_d5ccb826'),
-        );
-      } else {
-        SmartDialog.showToast(
-          tr('pages.video.introduction.ugc.controller.showtoast_dc3a40a6'),
-        );
-      }
-    } else {
-      result.toast();
-    }
+    });
   }
 
-  // （取消）点赞
-  @override
-  Future<void> actionLikeVideo() async {
-    if (!isLogin) {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_14a2c5dc'),
-      );
-      return;
-    }
-    if (videoDetail.value.stat == null) {
-      return;
-    }
-    final newVal = !hasLike.value;
-    if (await RequestUtils.setVideoLike(bvid, newVal)) {
-      videoDetail.value.stat?.like += newVal ? 1 : -1;
-      hasLike.value = newVal;
-      if (newVal) {
-        hasDislike.value = false;
-      }
-    }
-  }
-
-  Future<void> actionDislikeVideo() async {
-    if (!isLogin) {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_14a2c5dc'),
-      );
-      return;
-    }
-    final res = await VideoHttp.dislikeVideo(
-      bvid: bvid,
-      type: !hasDislike.value,
+  Future<void> actionDislikeVideo() => react(.dislike, () async {
+    final next = !hasDislike.peek();
+    final result = await VideoHttp.dislikeVideo(bvid: bvid, type: next);
+    return result.mapSuccess(
+      (_) => ReactionReceipt(
+        dislike: next,
+        message: next
+            ? tr('pages.video.introduction.ugc.controller.showtoast_9ebeb188')
+            : tr('pages.video.introduction.ugc.controller.showtoast_65096626'),
+      ),
     );
-    if (res.isSuccess) {
-      if (!hasDislike.value) {
-        SmartDialog.showToast(
-          tr('pages.video.introduction.ugc.controller.showtoast_9ebeb188'),
-        );
-        hasDislike.value = true;
-        if (hasLike.value) {
-          videoDetail.value.stat?.like--;
-          hasLike.value = false;
-        }
-      } else {
-        SmartDialog.showToast(
-          tr('pages.video.introduction.ugc.controller.showtoast_65096626'),
-        );
-        hasDislike.value = false;
-      }
-    } else {
-      res.toast();
-    }
-  }
+  });
 
   @override
   int get copyright => videoDetail.value.copyright ?? 1;
@@ -368,17 +316,17 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
 
   // 查询关注状态
   Future<void> queryFollowStatus() async {
-    if (isClosed) return;
+    if (disposed) return;
     final videoDetail = this.videoDetail.value;
     if (videoDetail.owner == null || videoDetail.staff?.isNotEmpty == true) {
       return;
     }
-    final res = await UserHttp.userRelation(videoDetail.owner!.mid!);
-    if (!isClosed) {
-      if (res case Success(:final response)) {
-        if (response.special == 1) response.attribute = -10;
-        followStatus.value = response;
-      }
+    final mid = videoDetail.owner?.mid;
+    if (mid == null) return;
+    final current = _details.begin(.following);
+    final res = await activeRelationships.read(mid);
+    if (res case Success(:final response) when current()) {
+      followStatus.value = response;
     }
   }
 
@@ -398,29 +346,27 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     if (mid == null) {
       return;
     }
-    int attr = followStatus.value.attribute ?? 0;
-    if (attr == 128) {
-      final res = await VideoHttp.relationMod(mid: mid, act: 6, reSrc: 11);
-      if (res.isSuccess) {
-        followStatus
-          ..value.attribute = 0
-          ..refresh();
+    final current = _details.begin(.following);
+    final status = followStatus.peek();
+    if (status.displayAttribute == 128) {
+      final result = await activeRelationships.change(mid, .unblock);
+      if (!current()) return;
+      if (result.isSuccess) {
+        followStatus.value = const RelationData(attribute: 0);
+      } else {
+        result.toast();
       }
       return;
-    } else {
-      RequestUtils.actionRelationMod(
-        context: context,
-        mid: mid,
-        isFollow: attr != 0,
-        followStatus: followStatus.value,
-        afterMod: (attribute) {
-          followStatus
-            ..value.attribute = attribute
-            ..refresh();
-          Timer(const Duration(milliseconds: 500), queryFollowStatus);
-        },
-      );
     }
+    await editFollowing(
+      context: context,
+      mid: mid,
+      isFollow: status.followed,
+      followStatus: status,
+      onChanged: (value) {
+        if (current()) followStatus.value = value;
+      },
+    );
   }
 
   // 修改分P或番剧分集
@@ -432,18 +378,19 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     Duration? seekTo,
   }) async {
     try {
+      if (disposed) return false;
+      final selected = _selection.begin();
       final String bvid = episode.bvid ?? this.bvid;
       final int aid = episode.aid ?? IdUtils.bv2av(bvid);
       int? cid = episode.cid;
       Dimension? dimension;
       if (cid == null) {
-        if (await SearchHttp.ab2cWithDimension(aid: aid, bvid: bvid)
-            case final res?) {
+        if (await resolveVideoPart(aid: aid, bvid: bvid) case final res?) {
           cid = res.cid;
           dimension = res.dimension;
         }
       }
-      if (cid == null) {
+      if (disposed || !selected() || cid == null) {
         return false;
       }
 
@@ -460,7 +407,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
           if (dimension == null && episode is EpisodeItem) {
             dimension = episode.page?.dimension;
           }
-          PageUtils.toVideoPage(
+          openVideo(
             bvid: bvid,
             cid: cid,
             cover: cover,
@@ -475,7 +422,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
 
       videoDetailCtr
         ..plPlayerController.pause()
-        ..makeHeartBeat()
+        ..saveWatchProgress()
         ..updateMediaListHistory(aid)
         ..onReset(isStein: isStein)
         ..bvid = bvid
@@ -484,50 +431,37 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       if (seekTo != null) {
         videoDetailCtr.defaultST = seekTo;
       }
+      aiConclusionResult = null;
       videoDetailCtr.queryVideoUrl();
 
       if (lastBvid != bvid) {
+        _upload++;
+        _awaitingUpload = true;
+        reactions.reset();
+        videoTags.value = null;
+        followStatus.value = const RelationData();
+        userStat.value = MemberCardInfoData();
+        staffRelations.clear();
         reload = true;
-        aiConclusionResult = null;
-        if (Get.isRegistered<AiChatController>(tag: heroTag)) {
-          Get.find<AiChatController>(tag: heroTag).clearMessages();
-        }
+
+        videoDetailCtr.clearChat();
 
         if (cover != null && cover.isNotEmpty) {
           videoDetailCtr.cover.value = cover;
         }
 
-        // 重新请求相关视频
-        if (videoDetailCtr.plPlayerController.showRelatedVideo) {
-          try {
-            Get.find<RelatedController>(tag: heroTag)
-              ..bvid = bvid
-              ..replaceQuery();
-          } catch (_) {}
-        }
-
-        // 重新请求评论
-        if (videoDetailCtr.showReply) {
-          try {
-            final replyCtr = Get.find<VideoReplyController>(tag: heroTag);
-            if (replyCtr.loadingState.value is! Loading) {
-              replyCtr.onReload();
-            }
-          } catch (_) {}
-        }
+        videoDetailCtr.refreshRelated(bvid);
+        videoDetailCtr.replies?.switchSubject();
 
         hasLater.value = videoDetailCtr.sourceType == SourceType.watchLater;
         queryVideoIntro();
       } else {
+        queryVideoTags();
         updateIndex();
         if (episode is Part) {
           final videoDetail = this.videoDetail.value;
-          videoPlayerServiceHandler?.onVideoDetailChange(
-            episode,
-            cid,
-            heroTag,
-            artist: videoDetail.owner?.name,
-            cover: videoDetail.pic,
+          mediaSystem?.controls.publish(
+            mediaOwner.partTrack(episode, cid, videoDetail),
           );
         }
       }
@@ -542,245 +476,109 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
 
   @override
   void disposeIntroResources() {
-    indexNotifier.dispose();
+    _introRequest.cancel();
+    _selection.cancel();
   }
 
   @override
-  void onClose() {
-    if (kDebugMode) {
-      logger.i(
-        '[UgcIntroController] onClose() called, isEnteringPip: $isEnteringPip',
-      );
-    }
-    super.onClose();
-  }
+  bool prevPlay({bool manual = false}) =>
+      _request(forward: false, manual: manual);
 
-  bool _isShuffleMode(bool isPart) {
-    final videoDetail = this.videoDetail.value;
-    if (isPart) return videoDetail.listOrder.isShuffle;
-    if (videoDetailCtr.isPlayAll) return videoDetailCtr.listOrder.isShuffle;
-    if (videoDetail.ugcSeason != null) {
-      return videoDetail.ugcSeason!.sections![sectionIndex].listOrder.isShuffle;
-    }
-    return false;
-  }
-
-  /// 播放上一个
   @override
-  bool prevPlay({bool skipPart = false, bool manual = false}) {
-    final List<BaseEpisodeItem> episodes = <BaseEpisodeItem>[];
-    bool isPart = false;
-    final videoDetail = this.videoDetail.value;
-    if (!skipPart && videoDetail.hasParts) {
-      isPart = true;
-      episodes.addAll(videoDetail.pages!);
-    } else if (videoDetailCtr.isPlayAll) {
-      episodes.addAll(videoDetailCtr.mediaList);
-    } else if (videoDetail.hasSeason) {
-      for (final section in videoDetail.ugcSeason!.sections!) {
-        episodes.addAll(section.episodes!);
-      }
-    }
+  bool nextPlay({bool manual = false}) =>
+      _request(forward: true, manual: manual);
 
-    final targetCid = skipPart ? seasonCid : this.cid.rawValue;
-    final currIndex = episodes.indexWhere((e) => e.cid == targetCid);
+  @override
+  FutureOr<bool> continueAfterCompletion() =>
+      _move(forward: true, manual: false, completed: true);
 
-    int prevIndex = currIndex - 1;
-    final playRepeat = videoDetailCtr.plPlayerController.playRepeat;
-
-    // 列表循环
-    if (prevIndex < 0) {
-      if (isPart &&
-          (videoDetailCtr.isPlayAll || videoDetail.ugcSeason != null)) {
-        return prevPlay(skipPart: true, manual: manual);
-      }
-      if (_isShuffleMode(isPart)) {
-        return false;
-      }
-      if (playRepeat == PlayRepeat.listCycle) {
-        prevIndex = episodes.length - 1;
-      } else {
-        return false;
-      }
-    }
-
-    int? cid = episodes[prevIndex].cid;
-    while (cid == null) {
-      prevIndex--;
-      if (prevIndex < 0) {
-        return false;
-      }
-      cid = episodes[prevIndex].cid;
-    }
-
-    if (cid != this.cid.value) {
-      onChangeEpisode(episodes[prevIndex], manual: manual);
-      return true;
-    } else {
-      return false;
-    }
+  // Transport events have a synchronous "handled" result. At completion
+  // the page can instead wait for pagination before showing the end screen.
+  bool _request({required bool forward, required bool manual}) {
+    final result = _move(forward: forward, manual: manual);
+    if (result is bool) return result;
+    unawaited(result);
+    return true;
   }
 
-  /// 列表循环或者顺序播放时，自动播放下一个
-  @override
-  bool nextPlay({bool skipPart = false, bool manual = false}) {
-    try {
-      final List<BaseEpisodeItem> episodes = <BaseEpisodeItem>[];
-      bool isPart = false;
-      final videoDetail = this.videoDetail.value;
+  FutureOr<bool> _move({
+    required bool forward,
+    required bool manual,
+    bool completed = false,
+  }) {
+    if (disposed) return false;
+    final queue = videoDetailCtr.mediaQueue;
+    final player = videoDetailCtr.plPlayerController;
+    final intent = _selection.begin();
+    EpisodeMove select() {
+      final window = queue?.window.peek();
+      return EpisodePath(
+        directory: directory.peek(),
+        video: bvid,
+        cid: cid.peek(),
+        repeat: player.playRepeat,
+        related: player.showRelatedVideo,
+        media: window?.items,
+        shuffle: window?.order.isShuffle ?? false,
+        canRead:
+            window != null && (forward ? window.hasNext : window.hasPrevious),
+      ).move(forward: forward);
+    }
 
-      // part -> playall -> season
-      if (!skipPart && videoDetail.hasParts) {
-        isPart = true;
-        final List<Part> pages = videoDetail.pages!;
-        episodes.addAll(pages);
-      } else if (videoDetailCtr.isPlayAll) {
-        episodes.addAll(videoDetailCtr.mediaList);
-      } else if (videoDetail.ugcSeason != null) {
-        for (final section in videoDetail.ugcSeason!.sections!) {
-          episodes.addAll(section.episodes!);
-        }
-      }
-
-      final PlayRepeat playRepeat =
-          videoDetailCtr.plPlayerController.playRepeat;
-
-      if (episodes.isEmpty) {
-        if (playRepeat == PlayRepeat.listCycle) {
-          videoDetailCtr.plPlayerController.play(
-            repeat: true,
-            userInitiated: manual,
-          );
+    bool apply(EpisodeMove move) {
+      switch (move) {
+        case PlayEpisode(:final item, :final prefetch):
+          if (prefetch && queue != null) {
+            unawaited(forward ? queue.next() : queue.previous());
+          }
+          onChangeEpisode(item, manual: manual);
           return true;
-        }
-        if (playRepeat == PlayRepeat.autoPlayRelated &&
-            videoDetailCtr.plPlayerController.showRelatedVideo) {
+        case EpisodeEdge.replay:
+          player.play(repeat: true, userInitiated: manual);
+          return true;
+        case EpisodeEdge.related:
           return playRelated();
-        }
-        return false;
-      }
-
-      final targetCid = skipPart ? seasonCid : this.cid.rawValue;
-      final currIndex = episodes.indexWhere((e) => e.cid == targetCid);
-
-      int nextIndex = currIndex + 1;
-
-      if (!isPart &&
-          videoDetailCtr.isPlayAll &&
-          currIndex == episodes.length - 2) {
-        videoDetailCtr.getMediaList();
-      }
-
-      // 列表循环
-      if (nextIndex >= episodes.length) {
-        if (isPart &&
-            (videoDetailCtr.isPlayAll || videoDetail.ugcSeason != null)) {
-          return nextPlay(skipPart: true, manual: manual);
-        }
-
-        if (_isShuffleMode(isPart)) {
+        case EpisodeEdge.stop:
+        case EpisodeEdge.readPage:
           return false;
-        }
-        if (playRepeat == PlayRepeat.listCycle) {
-          nextIndex = 0;
-        } else if (playRepeat == PlayRepeat.autoPlayRelated &&
-            videoDetailCtr.plPlayerController.showRelatedVideo) {
-          return playRelated();
-        } else {
-          return false;
-        }
       }
-
-      int? cid = episodes[nextIndex].cid;
-      while (cid == null) {
-        nextIndex++;
-        if (nextIndex >= episodes.length) {
-          return false;
-        }
-        cid = episodes[nextIndex].cid;
-      }
-
-      if (cid != this.cid.value) {
-        onChangeEpisode(episodes[nextIndex], manual: manual);
-        return true;
-      } else {
-        return false;
-      }
-    } catch (_) {
-      return false;
     }
+
+    final move = select();
+    if (move != EpisodeEdge.readPage || queue == null) return apply(move);
+    final source = videoDetailCtr.guardSource();
+    bool active() =>
+        !disposed &&
+        intent() &&
+        source() &&
+        (!completed || player.playerStatus.isCompleted);
+    return queue
+        .atEdge(forward: forward, active: active, select: select)
+        .then((next) => active() && apply(next));
   }
 
-  bool playRelated() {
-    RelatedController relatedCtr;
-    if (Get.isRegistered<RelatedController>(tag: heroTag)) {
-      relatedCtr = Get.find<RelatedController>(tag: heroTag);
-    } else {
-      relatedCtr = Get.put(
-        RelatedController(bvid: bvid, autoQuery: false),
-        tag: heroTag,
-      )..queryData().whenComplete(playRelated);
-      return false;
-    }
+  bool playRelated() => videoDetailCtr.related.playFirst(
+    active: videoDetailCtr.guardSource(),
+    empty: () => SmartDialog.showToast(
+      tr('pages.video.introduction.ugc.controller.showtoast_c0395b1a'),
+    ),
+    play: (item) => onChangeEpisode(
+      BaseEpisodeItem(
+        aid: item.aid,
+        bvid: item.bvid,
+        cid: item.cid,
+        cover: item.cover,
+      ),
+    ),
+  );
 
-    if (relatedCtr.loadingState.value case Success(:final response)) {
-      final firstItem = response?.firstOrNull;
-      if (firstItem == null) {
-        SmartDialog.showToast(
-          tr('pages.video.introduction.ugc.controller.showtoast_c0395b1a'),
-        );
-        return false;
-      }
-      onChangeEpisode(
-        BaseEpisodeItem(
-          aid: firstItem.aid,
-          bvid: firstItem.bvid,
-          cid: firstItem.cid,
-          cover: firstItem.cover,
-        ),
-      );
-      return true;
-    }
-
-    return false;
-  }
-
-  // ai总结
-  static Future<AiConclusionResult?> getAiConclusion(
-    String bvid,
-    int cid,
-    int? mid,
-  ) async {
-    if (!Accounts.heartbeat.isLogin) {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_14a2c5dc'),
-      );
-      return null;
-    }
-    SmartDialog.showLoading(
-      msg: tr('pages.video.introduction.ugc.controller.msg_fd0fd438'),
-    );
-    final res = await VideoHttp.aiConclusion(bvid: bvid, cid: cid, upMid: mid);
-    SmartDialog.dismiss();
-    if (res case Success(:final response)) {
-      return response.modelResult;
-    } else if (res is Error && res.code == 1) {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_641c03af'),
-      );
-    } else {
-      SmartDialog.showToast(
-        tr('pages.video.introduction.ugc.controller.showtoast_29ec0194'),
-      );
-    }
-    return null;
-  }
-
-  Future<void> aiConclusion() async {
-    aiConclusionResult = await getAiConclusion(
+  Future<void> aiConclusion() => requests.run(.summary, (current) async {
+    final result = await loadVideoSummary(
       bvid,
-      cid.value,
-      videoDetail.value.owner?.mid,
+      cid.peek(),
+      videoDetail.peek().owner?.mid,
+      active: current,
     );
-  }
+    if (current()) aiConclusionResult = result;
+  });
 }

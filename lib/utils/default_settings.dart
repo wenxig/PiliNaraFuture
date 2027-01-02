@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 
 abstract final class DefaultSettings {
   static Future<void> apply() async {
@@ -9,6 +9,6 @@ abstract final class DefaultSettings {
       'assets/settings/default_settings.json',
     );
     final data = jsonDecode(text) as Map<String, dynamic>;
-    await GStorage.importAllJsonSettings(data, merge: true);
+    await appStorage.importAllJsonSettings(data, merge: true);
   }
 }

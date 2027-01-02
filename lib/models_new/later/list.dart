@@ -1,17 +1,12 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/progress_bar/video_progress_indicator.dart';
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/later/bangumi.dart';
 import 'package:pilinarafuture/models_new/later/rights.dart';
 import 'package:pilinarafuture/models_new/later/stat.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:material_ui/material_ui.dart'
-    show ColorScheme, Widget, Positioned;
+import 'package:pilinarafuture/utils/parse_string.dart';
 
-class LaterItemModel with MultiSelectData {
+class LaterItemModel {
   int? aid;
   String? pic;
   String? title;
@@ -31,59 +26,6 @@ class LaterItemModel with MultiSelectData {
   bool? isPugv;
   bool? isCharging;
   Dimension? dimension;
-
-  Widget? get label => isCharging == true
-      ? PBadge(
-          text: tr('models_new.later.list.text_4997cd92'),
-          top: 6.0,
-          right: 6.0,
-          type: .error,
-        )
-      : rights?.isCooperation == 1
-      ? PBadge(
-          text: tr('models_new.later.list.text_54af4ede'),
-          top: 6.0,
-          right: 6.0,
-        )
-      : pgcLabel != null
-      ? PBadge(text: pgcLabel, top: 6.0, right: 6.0)
-      : isPugv == true
-      ? PBadge(
-          text: tr('models_new.later.list.text_45959622'),
-          top: 6.0,
-          right: 6.0,
-        )
-      : null;
-
-  Iterable<Widget> progressIndicator(ColorScheme colorScheme) sync* {
-    if (progress != null && progress != 0) {
-      yield PBadge(
-        text: progress == -1
-            ? tr('models_new.later.list.text_4715b1c2')
-            : '${DurationUtils.formatDuration(progress)}/${DurationUtils.formatDuration(duration)}',
-        right: 6,
-        bottom: 8,
-        type: .gray,
-      );
-      yield Positioned(
-        left: 0,
-        bottom: 0,
-        right: 0,
-        child: VideoProgressIndicator(
-          color: colorScheme.primary,
-          backgroundColor: colorScheme.secondaryContainer,
-          progress: progress == -1 ? 1 : progress! / duration!,
-        ),
-      );
-    } else if (duration! > 0) {
-      yield PBadge(
-        text: DurationUtils.formatDuration(duration),
-        right: 6.0,
-        bottom: 6.0,
-        type: .gray,
-      );
-    }
-  }
 
   LaterItemModel({
     this.aid,
@@ -114,18 +56,10 @@ class LaterItemModel with MultiSelectData {
     pubdate: json['pubdate'] as int?,
     duration: json['duration'] as int?,
     redirectUrl: json['redirect_url'] as String?,
-    rights: json['rights'] == null
-        ? null
-        : Rights.fromJson(json['rights'] as Map<String, dynamic>),
-    owner: json['owner'] == null
-        ? null
-        : Owner.fromJson(json['owner'] as Map<String, dynamic>),
-    stat: json['stat'] == null
-        ? null
-        : Stat.fromJson(json['stat'] as Map<String, dynamic>),
-    bangumi: json['bangumi'] == null
-        ? null
-        : Bangumi.fromJson(json['bangumi'] as Map<String, dynamic>),
+    rights: json.object('rights', Rights.fromJson),
+    owner: json.object('owner', Owner.fromJson),
+    stat: json.object('stat', Stat.fromJson),
+    bangumi: json.object('bangumi', Bangumi.fromJson),
     subtitle: json['bangumi'] == null
         ? null
         : (json['title'] as String).replaceFirst(
@@ -136,11 +70,9 @@ class LaterItemModel with MultiSelectData {
     progress: json['progress'] as int?,
     bvid: json['bvid'] as String?,
     isPgc: json['is_pgc'] as bool?,
-    pgcLabel: json['pgc_label'] == '' ? null : json['pgc_label'],
+    pgcLabel: nonNullOrEmptyString(json['pgc_label'] as String?),
     isPugv: json['is_pugv'] as bool?,
     isCharging: json['charging_pay']?['level'] != null,
-    dimension: json['dimension'] == null
-        ? null
-        : Dimension.fromJson(json['dimension'] as Map<String, dynamic>),
+    dimension: json.object('dimension', Dimension.fromJson),
   );
 }

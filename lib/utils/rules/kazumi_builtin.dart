@@ -1,10 +1,10 @@
-import 'package:pilinarafuture/settings/settings.dart';
-
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/rules/rule_model.dart';
 import 'package:pilinarafuture/utils/rules/rule_repo.dart';
-import 'package:dio/dio.dart';
 
 /// 内置 Kazumi 规则仓库（Predidit/KazumiRules，MIT）。
 ///
@@ -47,9 +47,9 @@ abstract final class KazumiBuiltin {
       Object? lastError;
       for (final url in indexUrls) {
         try {
-          final res = await dio.get(url);
-          final dynamic raw = res.data;
-          final dynamic decoded = raw is String ? jsonDecode(raw) : raw;
+          final res = await dio.get<Object?>(url);
+          final raw = res.data;
+          final decoded = raw is String ? jsonDecode(raw) : raw;
           items = _extract(decoded);
           if (items.isNotEmpty) break;
         } catch (e) {
@@ -72,12 +72,11 @@ abstract final class KazumiBuiltin {
             : '';
         if (file.isEmpty || file.contains('/')) return null;
         try {
-          final response = await dio.get(
+          final response = await dio.get<Object?>(
             '$baseRaw${Uri.encodeComponent(file)}',
           );
-          final data = response.data is String
-              ? jsonDecode(response.data)
-              : response.data;
+          final raw = response.data;
+          final data = raw is String ? jsonDecode(raw) : raw;
           return data is Map ? Map<String, dynamic>.from(data) : null;
         } on DioException {
           return null;
@@ -110,7 +109,7 @@ abstract final class KazumiBuiltin {
   }
 
   /// 兼容数组 / {rules,data,list,items} / {name: file.json} 三种索引结构。
-  static List<dynamic> _extract(dynamic decoded) {
+  static List<dynamic> _extract(Object? decoded) {
     if (decoded is List) return decoded;
     if (decoded is Map) {
       for (final k in ['rules', 'data', 'list', 'items']) {

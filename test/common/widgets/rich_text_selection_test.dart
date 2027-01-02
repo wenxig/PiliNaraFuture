@@ -1,14 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
+
+import 'package:pilinarafuture/common/widgets/composer/controller.dart';
+import 'package:pilinarafuture/common/widgets/composer/field.dart';
+import 'package:pilinarafuture/domain/composer.dart';
 
 void main() {
   testWidgets('selection menu respects read-only and obscured text', (
     tester,
   ) async {
     final controller = RichTextEditingController(
-      items: [RichTextItem.fromStart('abc')],
+      items: const [RichTextItem('abc')],
     );
     final key = GlobalKey<RichTextFieldState>();
     for (final (readOnly, obscure) in [
@@ -46,18 +48,15 @@ void main() {
     }
     await tester.pumpWidget(const SizedBox());
     controller.dispose();
-  });
+  }, variant: TargetPlatformVariant.all());
 
   testWidgets('tap, word and reverse drag keep a mention intact', (
     tester,
   ) async {
     final controller = RichTextEditingController(
-      items: [
-        RichTextItem.fromStart('@first last', type: RichTextType.at),
-        RichTextItem(
-          text: ' hello',
-          range: const TextRange(start: 11, end: 17),
-        ),
+      items: const [
+        RichTextItem('@first last', type: RichTextType.at),
+        RichTextItem(' hello'),
       ],
     );
     final key = GlobalKey<RichTextFieldState>();
@@ -95,21 +94,28 @@ void main() {
     );
     expect(controller.selection.baseOffset, 14);
     expect(controller.selection.extentOffset, 0);
-    expect(render.getPositionForPoint(point(8)).offset, 11);
+    // Native RenderEditable reports raw glyph coordinates. The input client
+    // must snap the handle before committing its editing value.
+    final hit = render.getPositionForPoint(point(8));
+    key.currentState!.editableTextKey.currentState!.userUpdateTextEditingValue(
+      controller.value.copyWith(selection: TextSelection.fromPosition(hit)),
+      SelectionChangedCause.drag,
+    );
+    expect(controller.selection.extentOffset, 11);
     await tester.pumpWidget(const SizedBox());
     controller.dispose();
-  });
+  }, variant: TargetPlatformVariant.all());
   testWidgets('tap on either side of an inline emote in an offset field', (
     tester,
   ) async {
     final controller = RichTextEditingController(
-      items: [
-        RichTextItem.fromStart(
+      items: const [
+        RichTextItem(
           '\uFFFC',
           type: RichTextType.emoji,
-          emote: Emote(url: '', width: 22),
+          emote: InlineEmote(url: '', width: 22),
         ),
-        RichTextItem(text: ' end', range: const TextRange(start: 1, end: 5)),
+        RichTextItem(' end'),
       ],
     );
     final key = GlobalKey<RichTextFieldState>();
@@ -142,5 +148,5 @@ void main() {
     }
     await tester.pumpWidget(const SizedBox());
     controller.dispose();
-  });
+  }, variant: TargetPlatformVariant.all());
 }

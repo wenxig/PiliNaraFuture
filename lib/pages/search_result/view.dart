@@ -1,72 +1,62 @@
-import 'package:pilinarafuture/router/location.dart';
-import 'package:pilinarafuture/routes/search/results/params.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/search/presentation/session.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
-import 'package:pilinarafuture/pages/search/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/all/view.dart';
 import 'package:pilinarafuture/pages/search_panel/article/view.dart';
 import 'package:pilinarafuture/pages/search_panel/live/view.dart';
 import 'package:pilinarafuture/pages/search_panel/pgc/view.dart';
 import 'package:pilinarafuture/pages/search_panel/user/view.dart';
 import 'package:pilinarafuture/pages/search_panel/video/view.dart';
-import 'package:pilinarafuture/pages/search_result/controller.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/router/location.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/search/results/params.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class SearchResultPage extends StatefulWidget {
   const SearchResultPage({
     super.key,
     required this.keyword,
     required this.initialIndex,
-    this.sourceTag,
+    this.origin,
   });
   final String keyword;
   final int initialIndex;
-  final String? sourceTag;
+  final SearchOrigin? origin;
 
   @override
   State<SearchResultPage> createState() => _SearchResultPageState();
 }
 
 class _SearchResultPageState extends State<SearchResultPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ModelOwner {
   late SearchResultController _searchResultController;
   late TabController _tabController;
-  final String _tag = DateTime.now().millisecondsSinceEpoch.toString();
-  bool get _isFromSearch => widget.sourceTag != null;
-  SSearchController? sSearchController;
-
   @override
   void initState() {
     super.initState();
-    _searchResultController = Get.put(
-      SearchResultController(widget.keyword),
-      tag: _tag,
-    );
+    _searchResultController = own(SearchResultController(widget.keyword));
 
-    _tabController = TabController(
+    _tabController = AppTabController(
       vsync: this,
       initialIndex: widget.initialIndex.clamp(0, SearchType.actives.length - 1),
       length: SearchType.actives.length,
     );
 
     _tabController.addListener(listener);
-    if (_isFromSearch) {
-      try {
-        sSearchController = Get.find<SSearchController>(
-          tag: widget.sourceTag,
-        );
-      } catch (_) {}
-    }
   }
 
   void listener() {
     final index = _tabController.index;
-    sSearchController?.initIndex = index;
+    widget.origin?.tab = index;
     nav.updateAddress(
       ModalRoute.of(context)?.settings,
       locationOf(searchResults(widget.keyword, tab: index).input)!,
@@ -92,12 +82,12 @@ class _SearchResultPageState extends State<SearchResultPage>
             width: 1,
           ),
         ),
-        title: GestureDetector(
+        title: PressTarget(
           onTap: () {
-            if (_isFromSearch) {
-              Get.back(result: true);
+            if (widget.origin != null) {
+              finishRoute(context, true);
             } else {
-              nav.open(
+              nav.open<void>(
                 RouteId.search,
                 off: true,
                 parameters: {'text': _searchResultController.keyword},
@@ -126,9 +116,9 @@ class _SearchResultPageState extends State<SearchResultPage>
               controller: _tabController,
               tabs: SearchType.actives
                   .map(
-                    (item) => Obx(
-                      () {
-                        int count = _searchResultController.count[item.index];
+                    (item) => SignalBuilder(
+                      builder: (_) {
+                        int count = _searchResultController.countOf(item);
                         return Tab(
                           text:
                               '${item.label}${count != -1 ? ' ${count > 99 ? '99+' : count}' : ''}',
@@ -160,11 +150,7 @@ class _SearchResultPageState extends State<SearchResultPage>
               tabAlignment: TabAlignment.start,
               onTap: (index) {
                 if (!_tabController.indexIsChanging) {
-                  if (_searchResultController.toTopIndex.value == index) {
-                    _searchResultController.toTopIndex.refresh();
-                  } else {
-                    _searchResultController.toTopIndex.value = index;
-                  }
+                  _searchResultController.reselect(index);
                 }
               },
             ),
@@ -176,37 +162,31 @@ class _SearchResultPageState extends State<SearchResultPage>
                       .map(
                         (item) => switch (item) {
                           .all => SearchAllPanel(
-                            tag: _tag,
+                            session: _searchResultController,
                             searchType: item,
-                            keyword: _searchResultController.keyword,
                           ),
                           .video => SearchVideoPanel(
-                            tag: _tag,
+                            session: _searchResultController,
                             searchType: item,
-                            keyword: _searchResultController.keyword,
                           ),
                           .media_bangumi ||
                           .media_ft ||
                           .taiwanBangumi ||
                           .hongKongBangumi => SearchPgcPanel(
-                            tag: _tag,
+                            session: _searchResultController,
                             searchType: item,
-                            keyword: _searchResultController.keyword,
                           ),
                           .live_room => SearchLivePanel(
-                            tag: _tag,
+                            session: _searchResultController,
                             searchType: item,
-                            keyword: _searchResultController.keyword,
                           ),
                           .bili_user => SearchUserPanel(
-                            tag: _tag,
+                            session: _searchResultController,
                             searchType: item,
-                            keyword: _searchResultController.keyword,
                           ),
                           .article => SearchArticlePanel(
-                            tag: _tag,
+                            session: _searchResultController,
                             searchType: item,
-                            keyword: _searchResultController.keyword,
                           ),
                         },
                       )

@@ -1,6 +1,6 @@
 // mpv --hwdec=help
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/platform/environment.dart';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 

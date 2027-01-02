@@ -1,14 +1,17 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/domain/contact.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/fan/view.dart';
 import 'package:pilinarafuture/pages/follow/child/child_view.dart';
 import 'package:pilinarafuture/pages/follow_search/view.dart';
-import 'package:pilinarafuture/pages/share/view.dart' show UserModel;
-import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class ContactPage extends StatefulWidget {
   const ContactPage({super.key, this.isFromSelect = true});
@@ -21,13 +24,13 @@ class ContactPage extends StatefulWidget {
 
 class _ContactPageState extends State<ContactPage>
     with SingleTickerProviderStateMixin {
-  late final mid = Accounts.main.mid;
+  late final mid = activeAccounts.main.mid;
   late final TabController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = TabController(length: 2, vsync: this);
+    _controller = AppTabController(length: 2, vsync: this);
   }
 
   @override
@@ -36,8 +39,8 @@ class _ContactPageState extends State<ContactPage>
     super.dispose();
   }
 
-  void onSelect(UserModel userModel) {
-    Get.back(result: userModel);
+  void onSelect(Contact userModel) {
+    finishRoute(context, userModel);
   }
 
   @override
@@ -48,17 +51,14 @@ class _ContactPageState extends State<ContactPage>
         actions: [
           IconButton(
             onPressed: () async {
-              final UserModel? userModel = await Navigator.of(context).push(
-                GetPageRoute(
-                  page: () => FollowSearchPage(
-                    mid: mid,
-                    isFromSelect: widget.isFromSelect,
-                  ),
+              final selected = await openPage<Contact>(
+                context,
+                (_) => FollowSearchPage(
+                  mid: mid,
+                  isFromSelect: widget.isFromSelect,
                 ),
               );
-              if (userModel != null) {
-                Get.back(result: userModel);
-              }
+              if (selected != null && mounted) onSelect(selected);
             },
             icon: const Icon(Icons.search),
           ),

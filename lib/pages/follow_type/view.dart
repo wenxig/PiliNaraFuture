@@ -1,17 +1,17 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/presentation/follow_item.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
-import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
 import 'package:pilinarafuture/pages/follow_type/controller.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
 
 abstract class FollowTypePageState<T extends StatefulWidget> extends State<T> {
   FollowTypeController get controller;
@@ -23,15 +23,16 @@ abstract class FollowTypePageState<T extends StatefulWidget> extends State<T> {
     final theme = Theme.of(context).colorScheme;
     return SimpleScaffold(
       appBar: appBar,
-      body: refreshIndicator(
+      body: AppRefresh(
         onRefresh: controller.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           // controller: controller.scrollController,
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(
-                () => _buildBody(theme, controller.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    _buildBody(theme, controller.loadingState.value),
               ),
             ),
           ],
@@ -48,34 +49,27 @@ abstract class FollowTypePageState<T extends StatefulWidget> extends State<T> {
   Widget _buildBody(
     ColorScheme theme,
     LoadingState<List<FollowItemModel>?> loadingState,
-  ) {
-    return switch (loadingState) {
-      Loading() => SliverGrid(
-        gridDelegate: gridDelegate,
-        delegate: const SliverSingleChildDelegate(
-          count: 16,
-          child: MsgFeedTopSkeleton(),
-        ),
+  ) => resultsSliver(
+    loadingState,
+    onReload: controller.onReload,
+    loading: () => SliverGrid(
+      gridDelegate: gridDelegate,
+      delegate: const SliverSingleChildDelegate(
+        count: 16,
+        child: MsgFeedTopSkeleton(),
       ),
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) {
-                  if (index == response.length - 1) {
-                    controller.onLoadMore();
-                  }
-                  return buildItem(index, response[index]);
-                },
-                itemCount: response.length,
-              )
-            : HttpError(onReload: controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
-        onReload: controller.onReload,
-      ),
-    };
-  }
+    ),
+    content: (response) => SliverGrid.builder(
+      gridDelegate: gridDelegate,
+      itemBuilder: (context, index) {
+        if (index == response.length - 1) {
+          controller.onLoadMore();
+        }
+        return buildItem(index, response[index]);
+      },
+      itemCount: response.length,
+    ),
+  );
 
   Widget buildItem(int index, FollowItemModel item) => FollowItem(item: item);
 }

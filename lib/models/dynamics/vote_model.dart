@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 
@@ -25,7 +26,7 @@ class SimpleVoteInfo {
   SimpleVoteInfo.fromJson(Map<String, dynamic> json) {
     choiceCnt = safeToInt(json['choice_cnt']);
     defaultShare = safeToInt(json['default_share']);
-    desc = json['desc'];
+    desc = json['desc'] as String?;
     endTime = safeToInt(json['end_time']);
     status = safeToInt(json['status']);
     uid = safeToInt(json['uid']);
@@ -73,23 +74,21 @@ class VoteInfo extends SimpleVoteInfo {
   }) : options = options ?? <Option>[];
 
   VoteInfo.fromJson(Map<String, dynamic> json) : super.fromJson(json) {
-    title = json['title'];
-    uid = json['vote_publisher'];
-    ctime = json['ctime'];
+    title = json['title'] as String?;
+    uid = json['vote_publisher'] as int?;
+    ctime = json['ctime'] as int?;
     myVotes = (json['my_votes'] as List?)?.fromCast(); // doVote
-    options =
-        (json['options'] as List?)?.map((v) => Option.fromJson(v)).toList() ??
-        <Option>[];
-    optionsCnt = json['options_cnt'];
-    voterLevel = json['voter_level'];
-    face = json['face'];
-    name = json['name'];
-    type = json['type'];
-    votePublisher = json['vote_publisher'];
+    options = json.objects('options', Option.fromJson) ?? <Option>[];
+    optionsCnt = json['options_cnt'] as int?;
+    voterLevel = json['voter_level'] as int?;
+    face = json['face'] as String?;
+    name = json['name'] as String?;
+    type = json['type'] as int?;
+    votePublisher = json['vote_publisher'] as int?;
   }
 
   factory VoteInfo.fromSeparatedJson(Map<String, dynamic> json) {
-    return VoteInfo.fromJson(json['vote_info'])
+    return VoteInfo.fromJson(json['vote_info'] as Map<String, dynamic>)
       ..myVotes = (json['my_votes'] as List?)?.fromCast(); // voteInfo
   }
 
@@ -109,7 +108,7 @@ class VoteInfo extends SimpleVoteInfo {
 class Option {
   int? optIdx;
   String? optDesc;
-  late int cnt;
+  int cnt = 0;
   String? imgUrl;
 
   Option({
@@ -118,10 +117,10 @@ class Option {
   });
 
   Option.fromJson(Map<String, dynamic> json) {
-    optIdx = json['opt_idx'];
-    optDesc = json['opt_desc'];
-    cnt = json['cnt'] ?? 0;
-    imgUrl = json['img_url'];
+    optIdx = json['opt_idx'] as int?;
+    optDesc = json['opt_desc'] as String?;
+    cnt = json['cnt'] as int? ?? 0;
+    imgUrl = json['img_url'] as String?;
   }
 
   Map<String, dynamic> toJson() => {

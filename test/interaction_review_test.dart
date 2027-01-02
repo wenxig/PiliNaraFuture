@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
-import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
-import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
+
+import 'package:pilinarafuture/common/widgets/composer/discard_guard.dart';
+import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
+import 'package:pilinarafuture/design/menu/option_tile.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 void main() {
@@ -33,6 +33,12 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('option'), findsNothing);
     expect(Focus.of(t.element(find.text('choose'))).hasFocus, isTrue);
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(find.text('option'), findsOneWidget);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(find.text('option'), findsNothing);
     await t.tap(find.text('choose'));
     await t.pumpAndSettle();
     await t.tap(find.text('option'));
@@ -45,7 +51,7 @@ void main() {
     addTearDown(sheet.dispose);
     bool dirty = true;
     await t.pumpWidget(
-      GetMaterialApp(
+      MaterialApp(
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(

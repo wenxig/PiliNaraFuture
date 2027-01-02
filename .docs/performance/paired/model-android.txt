@@ -1,0 +1,60 @@
+PiliNaraFuture · Performance recording · 64.52 s
+
+Frame timings
+71 of 352 frames over budget (20.2%) · 60.0 Hz
+UI only · 1   Raster only · 70   Both · 0
+UI   P50 0.80 ms · P95 4.68 ms · P99 12.23 ms · Max 19.29 ms
+Raster   P50 14.62 ms · P95 19.97 ms · P99 27.83 ms · Max 86.61 ms
+Total span   P50 22.97 ms · P95 34.37 ms · P99 58.78 ms · Max 100.45 ms
+Each frame has a budget based on its refresh rate. A frame counts once if either UI or raster time exceeds it. This is an estimate of pressure, not a dropped-frame count.
+Resident memory · Start 335.7 MiB · Sampled peak 369.5 MiB · End 356.7 MiB
+Image cache · Start 6.6 MiB · Sampled peak 6.6 MiB · End 6.6 MiB
+
+Settings
+71 of 352 frames over budget (20.2%) · 60.0 Hz
+UI only · 1   Raster only · 70   Both · 0
+UI   P50 0.80 ms · P95 4.68 ms · P99 12.23 ms · Max 19.29 ms
+Raster   P50 14.62 ms · P95 19.97 ms · P99 27.83 ms · Max 86.61 ms
+Total span   P50 22.97 ms · P95 34.37 ms · P99 58.78 ms · Max 100.45 ms
+
+Slow frames by budget overrun
+2.60 s · Settings · 60.0 Hz
+UI 5.59 ms · Raster 86.61 ms
+17.66 s · Settings · 60.0 Hz
+UI 1.88 ms · Raster 29.77 ms
+0.01 s · Settings · 60.0 Hz
+UI 1.84 ms · Raster 28.42 ms
+17.63 s · Settings · 60.0 Hz
+UI 1.38 ms · Raster 27.83 ms
+17.91 s · Settings · 60.0 Hz
+UI 1.34 ms · Raster 27.57 ms
+
+Operation timings · P95
+Timings include successful operations only. P95 is the time within which 95% completed. Touch timing ends at the next frame submission. Media commands end when the call returns.
+
+Press to next frame submission
+Succeeded 8 · Failed 0 · Cancelled 0 · Incomplete 1
+P50 21.09 ms · P95 29.78 ms · P99 29.78 ms · Max 29.78 ms
+
+Page change to first frame submission
+Succeeded 3 · Failed 0 · Cancelled 0 · Incomplete 0
+P50 8.70 ms · P95 27.04 ms · P99 27.04 ms · Max 27.04 ms
+
+Comment model download
+Succeeded 1 · Failed 0 · Cancelled 0 · Incomplete 0
+P50 1123.78 ms · P95 1123.78 ms · P99 1123.78 ms · Max 1123.78 ms
+
+Comment model verification
+Succeeded 1 · Failed 0 · Cancelled 0 · Incomplete 0
+P50 11.39 ms · P95 11.39 ms · P99 11.39 ms · Max 11.39 ms
+
+Comment model test run
+Succeeded 1 · Failed 0 · Cancelled 0 · Incomplete 0
+P50 1876.26 ms · P95 1876.26 ms · P99 1876.26 ms · Max 1876.26 ms
+
+Longest successful operations
+32.69 s · Settings · Comment model test run · 1876.26 ms
+31.56 s · Settings · Comment model download · 1123.78 ms
+17.58 s · Settings · Press to next frame submission · 29.78 ms
+11.14 s · Settings · Page change to first frame submission · 27.04 ms
+55.23 s · Settings · Press to next frame submission · 26.16 ms

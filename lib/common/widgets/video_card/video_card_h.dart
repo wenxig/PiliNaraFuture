@@ -1,32 +1,34 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/route_link.dart';
-import 'package:pilinarafuture/routes/video/[bvid]/params.dart';
-import 'package:pilinarafuture/common/style.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/video_progress_indicator.dart';
-import 'package:pilinarafuture/common/widgets/stat/stat.dart';
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/common/widgets/video_card/statistics.dart';
 import 'package:pilinarafuture/common/widgets/video_popup_menu.dart';
-import 'package:pilinarafuture/http/search.dart';
-import 'package:pilinarafuture/models/common/stat_type.dart';
+import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/horizontal_video_model.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/router/route_link.dart';
+import 'package:pilinarafuture/routes/video/[bvid]/params.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 // 视频卡片 - 水平布局
 class VideoCardH extends StatelessWidget {
-  static final RxSet<String> clickedBvids = <String>{}.obs;
-  static const _menuSize = 29.0;
+  static final SetSignal<String> clickedBvids = SetSignal(<String>{});
 
   const VideoCardH({
     super.key,
@@ -42,14 +44,15 @@ class VideoCardH extends StatelessWidget {
   final VoidCallback? onRemove;
   final bool adaptive;
 
-  void onLongPress() => imageSaveDialog(
-    bvid: videoItem.bvid,
-    title: videoItem.title,
-    cover: videoItem.cover,
-  );
-
   @override
   Widget build(BuildContext context) {
+    void onLongPress() => imageSaveDialog(
+      context,
+      bvid: videoItem.bvid,
+      title: videoItem.title,
+      cover: videoItem.cover,
+    );
+
     final theme = Theme.of(context);
     final flight = VideoCardFlight(context, videoItem.cover);
     return routeLink(
@@ -155,10 +158,9 @@ class VideoCardH extends StatelessWidget {
             Positioned(
               bottom: 0,
               right: 12,
-              width: _menuSize,
-              height: _menuSize,
+              width: VideoPopupMenu.extent,
+              height: VideoPopupMenu.extent,
               child: VideoPopupMenu(
-                iconSize: 17,
                 videoItem: videoItem,
                 onRemove: onRemove,
               ),
@@ -178,52 +180,56 @@ class VideoCardH extends StatelessWidget {
         children: [
           if (videoItem.titleList?.isNotEmpty == true)
             ExpandedCardTitle(
-              child: Obx(() {
-                final key = videoItem.bvid ?? videoItem.aid?.toString();
-                final isClicked =
-                    key != null && VideoCardH.clickedBvids.contains(key);
-                return Text.rich(
-                  overflow: .ellipsis,
-                  TextSpan(
-                    children: videoItem.titleList!
-                        .map(
-                          (e) => TextSpan(
-                            text: e.text,
-                            style: TextStyle(
-                              fontSize: theme.textTheme.bodyMedium!.fontSize,
-                              height: 1.42,
-                              letterSpacing: 0.3,
-                              color: isClicked
-                                  ? theme.colorScheme.outline
-                                  : e.isEm
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurface,
+              child: SignalBuilder(
+                builder: (_) {
+                  final key = videoItem.bvid ?? videoItem.aid?.toString();
+                  final isClicked =
+                      key != null && VideoCardH.clickedBvids.contains(key);
+                  return Text.rich(
+                    overflow: .ellipsis,
+                    TextSpan(
+                      children: videoItem.titleList!
+                          .map(
+                            (e) => TextSpan(
+                              text: e.text,
+                              style: TextStyle(
+                                fontSize: theme.textTheme.bodyMedium!.fontSize,
+                                height: 1.42,
+                                letterSpacing: 0.3,
+                                color: isClicked
+                                    ? theme.colorScheme.outline
+                                    : e.isEm
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurface,
+                              ),
                             ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                );
-              }),
+                          )
+                          .toList(),
+                    ),
+                  );
+                },
+              ),
             )
           else
             ExpandedCardTitle(
-              child: Obx(() {
-                final key = videoItem.bvid ?? videoItem.aid?.toString();
-                final isClicked =
-                    key != null && VideoCardH.clickedBvids.contains(key);
-                return Text(
-                  videoItem.title,
-                  textAlign: .start,
-                  style: TextStyle(
-                    fontSize: theme.textTheme.bodyMedium!.fontSize,
-                    height: 1.42,
-                    letterSpacing: 0.3,
-                    color: isClicked ? theme.colorScheme.outline : null,
-                  ),
-                  overflow: .ellipsis,
-                );
-              }),
+              child: SignalBuilder(
+                builder: (_) {
+                  final key = videoItem.bvid ?? videoItem.aid?.toString();
+                  final isClicked =
+                      key != null && VideoCardH.clickedBvids.contains(key);
+                  return Text(
+                    videoItem.title,
+                    textAlign: .start,
+                    style: TextStyle(
+                      fontSize: theme.textTheme.bodyMedium!.fontSize,
+                      height: 1.42,
+                      letterSpacing: 0.3,
+                      color: isClicked ? theme.colorScheme.outline : null,
+                    ),
+                    overflow: .ellipsis,
+                  );
+                },
+              ),
             ),
           if (adaptive)
             _adaptiveMetadata(theme, pubdate)
@@ -241,18 +247,10 @@ class VideoCardH extends StatelessWidget {
             if (videoItem.isLive != true) ...[
               const SizedBox(height: 3),
               Padding(
-                padding: const EdgeInsets.only(right: _menuSize),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 8,
-                    children: [
-                      StatWidget(type: .play, value: videoItem.stat.view),
-                      StatWidget(type: .danmaku, value: videoItem.stat.danmu),
-                    ],
-                  ),
+                padding: const EdgeInsets.only(right: VideoPopupMenu.extent),
+                child: VideoStatistics(
+                  views: videoItem.stat.view,
+                  danmaku: videoItem.stat.danmu,
                 ),
               ),
             ],
@@ -268,7 +266,7 @@ class VideoCardH extends StatelessWidget {
     final danmaku = NumUtils.numFormat(videoItem.stat.danmu);
     return Padding(
       // 两行都避开右下角 29dp 菜单，并留 6dp 间隔。
-      padding: const EdgeInsets.only(right: _menuSize + 6),
+      padding: const EdgeInsets.only(right: VideoPopupMenu.extent + 6),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final style = DefaultTextStyle.of(context).style.copyWith(
@@ -355,26 +353,26 @@ Future<void> pushVideoH(
   String? coverTag,
 }) async {
   if (videoItem.isPugv ?? false) {
-    PageUtils.viewPugv(seasonId: videoItem.seasonId);
+    openSeries(course: true, seasonId: videoItem.seasonId);
     return;
   }
 
   if (videoItem.isLive ?? false) {
     if (videoItem.roomId case final roomId?) {
-      PageUtils.toLiveRoom(roomId);
+      nav.live(roomId);
     }
     return;
   }
 
   if (videoItem.redirectUrl?.isNotEmpty == true &&
-      PageUtils.viewPgcFromUri(videoItem.redirectUrl!)) {
+      openSeriesLink(videoItem.redirectUrl!)) {
     return;
   }
 
   int? cid = videoItem.cid;
   Dimension? dimension = videoItem.dimension;
   if (cid == null) {
-    if (await SearchHttp.ab2cWithDimension(
+    if (await resolveVideoPart(
           aid: videoItem.aid,
           bvid: videoItem.bvid,
         )
@@ -384,7 +382,7 @@ Future<void> pushVideoH(
     }
   }
   if (cid != null) {
-    PageUtils.toVideoPage(
+    openVideo(
       bvid: videoItem.bvid,
       cid: cid,
       cover: videoItem.cover,

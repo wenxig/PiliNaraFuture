@@ -13,4 +13,6 @@ void consumeSource() {
   );
 }
 
-void newTab(Uri uri){web.window.open(uri.toString(),'_blank','noopener');}
+void newTab(Uri uri) {
+  web.window.open(uri.toString(), '_blank', 'noopener');
+}

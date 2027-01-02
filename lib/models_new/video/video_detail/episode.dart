@@ -1,41 +1,16 @@
-import 'package:pilinarafuture/models/common/badge_type.dart';
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/common/episode_panel_type.dart';
 import 'package:pilinarafuture/models/common/pgc_episode_type.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/arc.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/episode_base.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
+
+export 'package:pilinarafuture/models_new/video/video_detail/episode_base.dart';
 
 typedef ShowEpisodes = void Function({
   required EpisodeType? type,
   PgcEpisodeType? episodeType,
 });
-
-class BaseEpisodeItem {
-  int? id;
-  int? aid;
-  int? cid;
-  int? epId;
-  String? bvid;
-  String? badge;
-  String? title;
-  String? cover;
-
-  PBadgeType get badgeType => switch (badge) {
-    '预告' => .gray,
-    '限免' => .free,
-    _ => .primary,
-  };
-
-  BaseEpisodeItem({
-    this.id,
-    this.aid,
-    this.cid,
-    this.epId,
-    this.bvid,
-    this.badge,
-    this.title,
-    this.cover,
-  });
-}
 
 class EpisodeItem extends BaseEpisodeItem {
   int? seasonId;
@@ -70,16 +45,10 @@ class EpisodeItem extends BaseEpisodeItem {
     cid: json['cid'] as int?,
     title: json['title'] as String?,
     attribute: json['attribute'] as int?,
-    arc: json['arc'] == null
-        ? null
-        : Arc.fromJson(json['arc'] as Map<String, dynamic>),
-    page: json['page'] == null
-        ? null
-        : Part.fromJson(json['page'] as Map<String, dynamic>),
+    arc: json.object('arc', Arc.fromJson),
+    page: json.object('page', Part.fromJson),
     bvid: json['bvid'] as String?,
-    pages: (json['pages'] as List<dynamic>?)
-        ?.map((e) => Part.fromJson(e as Map<String, dynamic>))
-        .toList(),
-    badge: json['badge'],
+    pages: json.objects('pages', Part.fromJson),
+    badge: json['badge'] as String?,
   );
 }

@@ -2,10 +2,37 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/pages/video/first_frame.dart';
+
+import 'package:pilinarafuture/design/motion/entry.dart';
+import 'package:pilinarafuture/features/player/presentation/first_frame.dart';
 
 void main() {
   for (final reduced in [false, true]) {
+    testWidgets(
+      'a still remains behind the video only during the fade, reduced=$reduced',
+      (t) async {
+        final surface = GlobalKey();
+        await t.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: reduced),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: EntryFade(
+                placeholder: const Text('still'),
+                child: Text('video', key: surface),
+              ),
+            ),
+          ),
+        );
+        final initial = surface.currentContext;
+        expect(initial, isNotNull);
+        expect(find.text('still'), reduced ? findsNothing : findsOneWidget);
+        await t.pumpAndSettle();
+        expect(find.text('still'), findsNothing);
+        expect(surface.currentContext, same(initial));
+      },
+    );
+
     testWidgets('cover fades over the first frame once, reduced=$reduced', (
       t,
     ) async {
@@ -57,6 +84,26 @@ void main() {
     });
   }
 
+  test(
+    'a failed texture releases the cover without publishing a preview',
+    () async {
+      final gate = FirstFrame();
+      final output = ChangeNotifier();
+      addTearDown(output.dispose);
+      addTearDown(gate.dispose);
+      final terminal = Completer<bool>();
+      gate.addListener(() => terminal.complete(gate.rendered));
+      gate.watch(
+        rendered: Future.error(StateError('decoder failed')),
+        output: output,
+        sizes: const Stream.empty(),
+        hasPicture: () => true,
+      );
+      expect(await terminal.future, isFalse);
+      expect(gate.value, isTrue);
+    },
+  );
+
   testWidgets('cover survives an idle texture and leaves only once', (t) async {
     final gate = FirstFrame();
     final output = ValueNotifier<double>(1);
@@ -89,6 +136,9 @@ void main() {
     sizes.add((1280, 720));
     await t.pump(); // Deliver the async size event before painting the frame.
     expect(gate.value, isTrue);
+    expect(gate.rendered, isTrue);
+    gate.finish();
+    expect(gate.rendered, isTrue);
     await t.pump();
     expect(find.text('picture'), findsOneWidget);
     expect(sizes.hasListener, isFalse);

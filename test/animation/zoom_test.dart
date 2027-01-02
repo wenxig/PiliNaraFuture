@@ -1,5 +1,3 @@
-import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart'
-    show touchSlopH;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/viewer.dart';
@@ -7,13 +5,10 @@ import 'package:flutter/gestures.dart';
 import 'package:pilinarafuture/common/widgets/gesture/image_horizontal_drag_gesture_recognizer.dart';
 
 void main() {
-  setUpAll(() {
-    touchSlopH = kTouchSlop;
-  });
   for (final reduced in [false, true]) {
     testWidgets('interrupt zoom reduced=$reduced', (t) async {
       final tap = DoubleTapGestureRecognizer();
-      final drag = ImageHorizontalDragGestureRecognizer();
+      final drag = ImageHorizontalDragGestureRecognizer(touchSlop: kTouchSlop);
       addTearDown(tap.dispose);
       addTearDown(drag.dispose);
       await t.pumpWidget(

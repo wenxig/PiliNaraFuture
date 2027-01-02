@@ -1,52 +1,39 @@
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/live/live_search_type.dart';
 import 'package:pilinarafuture/models_new/live/live_search/data.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/pages/live_search/controller.dart';
+import 'package:pilinarafuture/models_new/live/live_search/room_item.dart';
+import 'package:pilinarafuture/models_new/live/live_search/user_item.dart';
 
-class LiveSearchChildController
-    extends CommonListController<LiveSearchData, dynamic> {
-  LiveSearchChildController(this.controller, this.searchType);
-
-  final LiveSearchController controller;
-  final LiveSearchType searchType;
+sealed class LiveSearchSection<T> extends SearchResults<LiveSearchData, T> {
+  LiveSearchSection(this._type);
+  final LiveSearchType _type;
 
   @override
-  void checkIsEnd(int length) {
-    switch (searchType) {
-      case LiveSearchType.room:
-        if (controller.counts.first != -1 &&
-            length >= controller.counts.first) {
-          isEnd = true;
-        }
-        break;
-      case LiveSearchType.user:
-        if (controller.counts[1] != -1 && length >= controller.counts[1]) {
-          isEnd = true;
-        }
-        break;
-    }
+  Future<LoadingState<LiveSearchData>> customGetData() => LiveHttp.liveSearch(
+    page: page,
+    keyword: keyword,
+    type: _type,
+  );
+}
+
+final class LiveRoomResults extends LiveSearchSection<LiveSearchRoomItemModel> {
+  LiveRoomResults() : super(.room);
+
+  @override
+  List<LiveSearchRoomItemModel>? getDataList(LiveSearchData response) {
+    total.value = response.room?.totalRoom ?? 0;
+    return response.room?.list;
   }
+}
+
+final class LiveUserResults extends LiveSearchSection<LiveSearchUserItemModel> {
+  LiveUserResults() : super(.user);
 
   @override
-  List? getDataList(response) {
-    switch (searchType) {
-      case LiveSearchType.room:
-        controller.counts[searchType.index] = response.room?.totalRoom ?? 0;
-        return response.room?.list;
-      case LiveSearchType.user:
-        controller.counts[searchType.index] = response.user?.totalUser ?? 0;
-        return response.user?.list;
-    }
-  }
-
-  @override
-  Future<LoadingState<LiveSearchData>> customGetData() {
-    return LiveHttp.liveSearch(
-      page: page,
-      keyword: controller.keyword,
-      type: searchType,
-    );
+  List<LiveSearchUserItemModel>? getDataList(LiveSearchData response) {
+    total.value = response.user?.totalUser ?? 0;
+    return response.user?.list;
   }
 }

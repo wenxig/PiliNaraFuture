@@ -1,25 +1,36 @@
-import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/pages/danmaku/controller.dart';
-import 'package:pilinarafuture/pages/danmaku/full_canvas.dart';
-import 'package:pilinarafuture/pages/danmaku/view.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/features/danmaku/application/submissions.dart';
+import 'package:pilinarafuture/features/danmaku/application/window.dart';
+import 'package:pilinarafuture/features/danmaku/data/source.dart';
+import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
+import 'package:pilinarafuture/playback/danmaku_clock.dart';
+import 'package:pilinarafuture/playback/source.dart';
+import 'package:pilinarafuture/playback/status.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
+import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class FullDanmakuPlayback extends StatefulWidget {
   const FullDanmakuPlayback({
     super.key,
-    required this.config,
+    required this.player,
+    required this.cid,
+    required this.file,
+    required this.size,
+    required this.notFullscreen,
     required this.revision,
   });
-  final PlDanmaku config;
+  final PlPlayerController player;
+  final int cid;
+  final bool file;
+  final Size size;
+  final bool notFullscreen;
   final int revision;
   @override
   State<FullDanmakuPlayback> createState() => _FullState();
@@ -27,25 +38,42 @@ class FullDanmakuPlayback extends StatefulWidget {
 
 class _FullState extends State<FullDanmakuPlayback>
     with SingleTickerProviderStateMixin {
-  late final player = widget.config.playerController;
+  late final player = widget.player;
   DanmakuDownloadQueue? queue;
-  late FullDanmakuScene scene = _scene();
-  FullDanmakuScene _scene() => FullDanmakuScene(
-    DanmakuOptions.get(notFullscreen: widget.config.notFullscreen),
-    atlasScale:
-        WidgetsBinding
-            .instance
-            .platformDispatcher
-            .implicitView
-            ?.devicePixelRatio ??
-        1,
+  late FullDanmakuScene scene;
+  double? _density;
+  final clock = _PaintClock();
+  (DanmakuSubmissions?, int?)? _shown;
+  void _replace() {
+    final posted = player.segments.submissions(widget.cid);
+    _shown = (posted, posted?.revision);
+    scene.replace(posted?.overlay(window.items) ?? window.items);
+    clock.redraw();
+  }
+
+  late final window = DanmakuWindow(
+    cid: widget.cid,
+    archive: (start, end) async =>
+        await archiveSession.current?.archive.readWindow(
+          widget.cid,
+          start,
+          end,
+        ) ??
+        const [],
+    segment: player.segments.read,
+    durationMs: () => player.duration.peek() * 1000,
+    file: widget.file
+        ? () => readLocalDanmaku(player.dataSource as FileSource)
+        : null,
+    onChange: (_) => _replace(),
+    onError: Utils.reportError,
   );
-  final clock = ValueNotifier(0);
+
   final elapsed = Stopwatch();
   late final Ticker ticker;
-  int anchor = 0, window = -1, generation = 0;
-  List<DanmakuElem> local = [], online = [];
-  Future<List<DanmakuElem>>? fileItems;
+  int anchor = 0;
+  int _lifetimeMs = 0;
+
   @override
   void initState() {
     super.initState();
@@ -58,132 +86,97 @@ class _FullState extends State<FullDanmakuPlayback>
       _position(anchor + advance);
     });
     player
-      ..addPositionListener(_sync)
-      ..addStatusLister(_status);
-    queue = DanmakuDownloadQueue.instance;
+      ..danmakuClock.addListener(_sync)
+      ..addStatusListener(_status);
+    queue = archiveSession.current;
     queue?.archiveRevision.addListener(_onRevision);
     if (queue == null) {
-      DanmakuDownloadQueue.ready.then((_) {
+      archiveSession.ready.then((_) {
         if (!mounted) return;
-        queue = DanmakuDownloadQueue.instance;
+        queue = archiveSession.current;
         queue?.archiveRevision.addListener(_onRevision);
-        _archiveChanged();
+        window.refreshArchive();
       }, onError: (Object _) {});
     }
-    _sync(Duration(milliseconds: player.positionInMilliseconds));
-    _status(player.playerStatus);
   }
 
-  void _sync(Duration position) {
-    anchor = position.inMilliseconds;
+  void _sync(DanmakuTime time) {
+    if (time.replace) {
+      final posts = player.segments.submissions(widget.cid);
+      if (_shown != (posts, posts?.revision)) _replace();
+    }
     elapsed.reset();
+    if (time.preview) {
+      _running(false);
+      if (window.contains(time.ms)) clock.value = time.ms;
+      return;
+    }
+    anchor = time.ms;
     _position(anchor);
+    _running(player.playerStatus.isPlaying);
   }
 
   void _status(PlayerStatus status) {
-    _sync(Duration(milliseconds: player.positionInMilliseconds));
-    if (status.isPlaying) {
+    _sync(player.danmakuClock.current(player.positionInMilliseconds));
+  }
+
+  void _running(bool value) {
+    if (value) {
+      if (ticker.isActive) return;
       elapsed.start();
-      if (!ticker.isActive) ticker.start();
+      ticker.start();
     } else {
       elapsed.stop();
-      ticker.stop();
+      if (ticker.isActive) ticker.stop();
     }
   }
 
   void _position(int ms) {
     clock.value = ms;
-    final bucket = ms ~/ 30000;
-    if (window != bucket) {
-      window = bucket;
-      _load();
-    }
+    window.move(ms, lifetimeMs: _lifetimeMs);
   }
 
-  int get start => math.max(
-    0,
-    window * 30000 -
-        math.max(
-          30000,
-          math
-              .max(
-                scene.options.durationInMilliseconds,
-                scene.options.staticDurationInMilliseconds,
-              )
-              .ceil(),
-        ),
-  );
-  int get end => (window + 2) * 30000;
   void _onRevision() {
-    if (queue?.archiveRevision.value == widget.config.cid) _archiveChanged();
+    if (queue?.archiveRevision.value == widget.cid) window.refreshArchive();
   }
 
-  void _archiveChanged() {
-    local = queue?.archive.window(widget.config.cid, start, end) ?? [];
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final density = MediaQuery.devicePixelRatioOf(context);
+    if (_density == density) return;
+    final initial = _density == null;
+    if (!initial) scene.dispose();
+    _density = density;
+    _configure(initial: initial);
+    if (initial) _status(player.playerStatus);
+  }
+
+  void _configure({bool initial = false}) {
+    final options = DanmakuOptions.get(notFullscreen: widget.notFullscreen);
+    scene = FullDanmakuScene(
+      options,
+      atlasScale: _density!,
+      playbackRate: () =>
+          player.danmakuClock.previewing ? 1 : player.playbackSpeed,
+    );
+    _lifetimeMs = math
+        .max(
+          options.durationInMilliseconds,
+          options.staticDurationInMilliseconds,
+        )
+        .ceil();
     _replace();
-  }
-
-  void _replace() {
-    scene.replace([...local, ...online]);
-    if (mounted) setState(() {});
-  }
-
-  Timer? retry;
-  Future<void> _load() async {
-    final token = ++generation;
-    retry?.cancel();
-    final from = start, to = end;
-    online = online
-        .where((e) => e.progress < to && (e.progress >= from || e.mode == 7))
-        .toList();
-    _archiveChanged();
-    try {
-      Iterable<DanmakuElem> items;
-      var failed = false;
-      if (widget.config.isFileSource) {
-        items = await (fileItems ??= readLocalDanmaku(
-          player.dataSource as FileSource,
-        ));
-      } else {
-        final results = await Future.wait([
-          for (
-            var i = PlDanmakuController.calcSegment(from);
-            i <= PlDanmakuController.calcSegment(to - 1) &&
-                (player.duration.value <= 0 ||
-                    i * PlDanmakuController.segmentLength <
-                        player.duration.value * 1000);
-            i++
-          )
-            originalSegment(player, widget.config.cid, i),
-        ]);
-        failed = results.any((r) => !r.isSuccess);
-        items = results.expand(
-          (r) => r.dataOrNull?.elems ?? const <DanmakuElem>[],
-        );
-      }
-      if (!mounted || token != generation) return;
-      online = items
-          .where((e) => (e.progress >= from || e.mode == 7) && e.progress < to)
-          .toList();
-      _replace();
-      if (failed) retry = Timer(const Duration(seconds: 10), _load);
-    } catch (e, s) {
-      Utils.reportError(e, s);
-      if (mounted && token == generation) {
-        fileItems = null;
-        retry = Timer(const Duration(seconds: 10), _load);
-      }
-    }
+    if (!initial) window.move(anchor, lifetimeMs: _lifetimeMs);
   }
 
   @override
   void didUpdateWidget(FullDanmakuPlayback old) {
     super.didUpdateWidget(old);
-    if (old.config.notFullscreen != widget.config.notFullscreen ||
+    if (old.notFullscreen != widget.notFullscreen ||
         old.revision != widget.revision) {
       scene.dispose();
-      scene = _scene();
-      scene.replace([...local, ...online]);
+      _configure();
     }
   }
 
@@ -191,22 +184,28 @@ class _FullState extends State<FullDanmakuPlayback>
   Widget build(BuildContext context) => IgnorePointer(
     child: RepaintBoundary(
       child: CustomPaint(
-        size: widget.config.size,
+        size: widget.size,
         painter: FullDanmakuPainter(scene, clock),
       ),
     ),
   );
   @override
   void dispose() {
-    generation++;
-    retry?.cancel();
+    window.close();
     player
-      ..removePositionListener(_sync)
-      ..removeStatusLister(_status);
+      ..danmakuClock.removeListener(_sync)
+      ..removeStatusListener(_status);
     queue?.archiveRevision.removeListener(_onRevision);
     ticker.dispose();
     clock.dispose();
     scene.dispose();
     super.dispose();
   }
+}
+
+/// A new batch can arrive while paused. Repaint the canvas without rebuilding
+/// the widget subtree or advancing the media clock.
+final class _PaintClock extends ValueNotifier<int> {
+  _PaintClock() : super(0);
+  void redraw() => notifyListeners();
 }

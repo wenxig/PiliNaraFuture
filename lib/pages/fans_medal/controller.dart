@@ -1,115 +1,107 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/live/application/medals.dart';
+import 'package:pilinarafuture/features/live/data/medals.dart';
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models_new/live/live_config_plugs/data.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/data.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:get/get.dart' show RxnInt;
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
-class FansMedalController
-    extends CommonListController<FansMedalData, FansMedalItem> {
-  FansMedalController({this.roomId, this.targetId});
+class FansMedalController extends ListPageModel<FansMedalData, FansMedalItem> {
+  FansMedalController({
+    int? roomId,
+    int? targetId,
+    MedalSession? session,
+    Future<LoadingState<FansMedalData>> Function(int)? load,
+  }) : _session = session ?? activeMedals,
+       _load =
+           load ??
+           ((page) => LiveHttp.fansMedalPanel(
+             page: page,
+             roomId: roomId,
+             targetId: targetId,
+           ));
 
-  Object? roomId;
-  Object? targetId;
+  final MedalSession _session;
+  final Future<LoadingState<FansMedalData>> Function(int) _load;
+  final count = Signal<int?>(null);
+  late final EffectCleanup _unsubscribe;
+  int? _readRevision;
+  bool _sending = false;
 
-  final count = RxnInt();
-
-  ConfigPlusData? config;
-
-  Future<bool> getConfigPlus() async {
-    final res = await LiveHttp.liveConfigPlugs();
-    if (res case Success(:final response)) {
-      config = response;
-      return true;
-    } else {
-      res.toast();
-      return false;
-    }
+  @override
+  void initialize() {
+    super.initialize();
+    _unsubscribe = _session.changes.listenChanges((change) {
+      if (disposed || change == null) return;
+      final rows = loadingState.peek().dataOrNull;
+      if (rows == null) return;
+      _apply(rows, change);
+      loadingState.notifyMutation();
+    });
+    queryData();
   }
 
-  Future<bool> setConfigPlus({
-    required String key,
-    required bool status,
-  }) async {
-    final res = await LiveHttp.liveEditPlugs(key: key, status: status ? 1 : 0);
-    if (res.isSuccess) {
-      switch (key) {
-        case ConfigPlusData.kCloseSpaceMedalKey:
-          config!.closeSpaceMedal = status;
-        case ConfigPlusData.kOnlyShowWearingKey:
-          config!.onlyShowWearing = status;
-      }
-      return true;
-    } else {
-      res.toast();
-      return false;
+  @override
+  void release() {
+    _unsubscribe();
+    super.release();
+  }
+
+  static void _apply(List<FansMedalItem> rows, MedalChange change) {
+    for (final row in rows) {
+      row.medal.wearingStatus =
+          change.id != null && row.uinfoMedal.id == change.id ? 1 : 0;
     }
   }
 
   @override
   void checkIsEnd(int length) {
     final count = this.count.value;
-    if (count != null && length >= count) {
-      isEnd = true;
-    }
+    if (count != null && length >= count) isEnd = true;
   }
 
   @override
   List<FansMedalItem>? getDataList(FansMedalData response) {
     count.value = response.totalNumber;
-    return response.list;
+    if (response.hasMore == false) isEnd = true;
+    final change = _session.changes.peek();
+    final list = response.list;
+    if (change != null && list != null && change.revision != _readRevision) {
+      _apply(list, change);
+    }
+    return list;
   }
 
   @override
-  Future<LoadingState<FansMedalData>> customGetData() =>
-      LiveHttp.fansMedalPanel(page: page, roomId: roomId, targetId: targetId);
+  Future<LoadingState<FansMedalData>> customGetData() async {
+    const stale = Failure(null, kind: FailureKind.cancelled);
+    if (!_session.current) return stale;
+    if (page == 1) _readRevision = _session.changes.peek()?.revision;
+    final result = await _load(page);
+    return _session.current ? result : stale;
+  }
 
-  Future<bool> onWear(FansMedalItem item, {bool refresh = true}) async {
-    final res = await LiveHttp.wearFansMedal(medalId: item.uinfoMedal.id!);
-    if (res.isSuccess) {
-      for (final e in loadingState.value.data!) {
-        if (e.medal.wearingStatus == 1) {
-          e.medal.wearingStatus = 0;
-          break;
-        }
-      }
-      item.medal.wearingStatus = 1;
-      if (refresh) loadingState.refresh();
-      return true;
-    } else {
-      res.toast();
-      return false;
+  Future<bool> toggle(FansMedalItem item) async {
+    if (disposed || _sending || !_session.current) return false;
+    final id = item.uinfoMedal.id;
+    final wearing = item.medal.wearingStatus == 1;
+    if (!wearing && (id == null || id <= 0)) return false;
+    _sending = true;
+    try {
+      final res = await _session.choose(wearing ? null : id);
+      if (!res.isSuccess && !disposed) res.toast();
+      return res.isSuccess;
+    } finally {
+      _sending = false;
     }
   }
 
-  Future<bool> onTakeOff(FansMedalItem item, {bool refresh = true}) async {
-    final res = await LiveHttp.takeOffFansMedal();
-    if (res.isSuccess) {
-      item.medal.wearingStatus = 0;
-      if (refresh) loadingState.refresh();
-      return true;
-    } else {
-      res.toast();
-      return false;
-    }
-  }
-
-  Future<void> onDel(FansMedalItem item) async {
-    if (kDebugMode) {
-      loadingState
-        ..value.data!.remove(item)
-        ..refresh();
-      return;
-    }
-    // final res = await LiveHttp.delFansMedal(medalId: item.uinfoMedal.id!);
-    // if (res.isSuccess) {
-    //   loadingState
-    //     ..value.data!.remove(item)
-    //     ..refresh();
-    // } else {
-    //   res.toast();
-    // }
+  void onDel(FansMedalItem item) {
+    // No documented delete endpoint. Keep the existing debug-only local preview.
+    if (kDebugMode) removeRows((row) => identical(row, item));
   }
 }

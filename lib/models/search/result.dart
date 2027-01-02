@@ -1,4 +1,7 @@
-import 'package:pilinarafuture/http/constants.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+
+import 'package:pilinarafuture/domain/json_fields.dart';
+import 'package:pilinarafuture/domain/user_visibility.dart';
 import 'package:pilinarafuture/models/horizontal_video_model.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
@@ -7,9 +10,7 @@ import 'package:pilinarafuture/models/search/search_esports.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/em.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 
 abstract class SearchNumData<T> {
   SearchNumData({
@@ -19,6 +20,27 @@ abstract class SearchNumData<T> {
 
   int? numResults;
   List<T>? list;
+
+  // A nonempty server page can become empty in the decoder and again
+  // under the user's local recommendation rules.
+  int? _sourceCount;
+  bool get hasSourceRows => (_sourceCount ?? list?.length ?? 0) > 0;
+
+  void _readPage(
+    List<dynamic>? source,
+    UserVisibility visibility,
+    T Function(Map<String, dynamic>) decode, {
+    String field = 'mid',
+  }) {
+    _sourceCount = source?.length ?? 0;
+    list = source == null
+        ? null
+        : [
+            for (final item in source)
+              if (visibility.accepts(safeToInt(item[field])))
+                decode(item as Map<String, dynamic>),
+          ];
+  }
 }
 
 class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
@@ -27,12 +49,16 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
     super.list,
   });
 
-  SearchVideoData.fromJson(Map<String, dynamic> json) {
+  SearchVideoData.fromJson(
+    Map<String, dynamic> json, {
+    required UserVisibility visibility,
+  }) {
     numResults = (json['numResults'] as num?)?.toInt();
-    list = (json['result'] as List?)
-        ?.whereNotBlocked((e) => e['mid'])
-        .map((e) => SearchVideoItemModel.fromJson(e))
-        .toList();
+    _readPage(
+      json['result'] as List?,
+      visibility,
+      SearchVideoItemModel.fromJson,
+    );
   }
 
   List<SearchUser>? searchUser;
@@ -40,44 +66,63 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
   List<SearchActivity>? searchActivity;
   SearchEsports? searchEsports;
 
-  SearchVideoData.fromSearchAll(Map<String, dynamic> json) {
+  SearchVideoData.fromSearchAll(
+    Map<String, dynamic> json, {
+    required UserVisibility visibility,
+    required String liveOrigin,
+  }) {
     numResults = (json['numResults'] as num?)?.toInt();
-    if (json['result'] case List result when result.isNotEmpty) {
+    if (json['result'] case List<dynamic> result when result.isNotEmpty) {
       for (final item in result) {
         switch (item['result_type']) {
           case 'video':
-            list = (item['data'] as List?)
-                ?.whereNotBlocked((e) => e['mid'])
-                .map((e) => SearchVideoItemModel.fromJson(e))
-                .toList();
+            _readPage(
+              item['data'] as List?,
+              visibility,
+              SearchVideoItemModel.fromJson,
+            );
           case 'bili_user':
-            if (item['data'] case List users when users.isNotEmpty) {
+            if (item['data'] case List<dynamic> users when users.isNotEmpty) {
               for (final e in users) {
-                if (!GlobalData().blackMids.contains(e['mid'])) {
-                  (searchUser ??= <SearchUser>[]).add(SearchUser.fromJson(e));
+                if (!visibility.blocked.contains(safeToInt(e['mid']))) {
+                  (searchUser ??= <SearchUser>[]).add(
+                    SearchUser.fromJson(e as Map<String, dynamic>),
+                  );
                 }
               }
             }
           case 'media_bangumi' || 'media_ft':
-            if (item['data'] case List medias when medias.isNotEmpty) {
+            if (item['data'] case List<dynamic> medias when medias.isNotEmpty) {
               (searchMedia ??= <SearchPgcItemModel>[]).addAll(
-                medias.map((e) => SearchPgcItemModel.fromJson(e)),
+                medias.map(
+                  (e) => SearchPgcItemModel.fromJson(e as Map<String, dynamic>),
+                ),
               );
             }
           case 'activity':
-            if (item['data'] case List activities when activities.isNotEmpty) {
+            if (item['data'] case List<dynamic> activities
+                when activities.isNotEmpty) {
               for (final e in activities) {
                 if (e['url'] case final String url
-                    when url.startsWith(HttpString.liveUrl)) {
-                  final model = SearchActivity.fromJson(e, url);
+                    when url == liveOrigin ||
+                        url.startsWith('$liveOrigin/') ||
+                        url.startsWith('$liveOrigin?') ||
+                        url.startsWith('$liveOrigin#')) {
+                  final model = SearchActivity.fromJson(
+                    e as Map<String, dynamic>,
+                    url,
+                  );
                   (searchActivity ??= <SearchActivity>[]).add(model);
                 }
               }
             }
           case 'esports':
-            if (item['data'] case List esports when esports.isNotEmpty) {
+            if (item['data'] case List<dynamic> esports
+                when esports.isNotEmpty) {
               try {
-                searchEsports = SearchEsports.fromJson(esports.first);
+                searchEsports = SearchEsports.fromJson(
+                  esports.first as Map<String, dynamic>,
+                );
               } catch (_) {
                 if (kDebugMode) rethrow;
               }
@@ -159,7 +204,7 @@ class SearchUser {
   });
 
   factory SearchUser.fromJson(Map<String, dynamic> json) => SearchUser(
-    mid: json['mid'] as int?,
+    mid: safeToInt(json['mid']),
     uname: json['uname'] as String?,
     usign: json['usign'] as String?,
     fans: json['fans'] as int?,
@@ -171,14 +216,8 @@ class SearchUser {
     isUpuser: json['is_upuser'] as int?,
     isLive: json['is_live'] as int?,
     roomId: json['room_id'] as int?,
-    res: (json['res'] as List<dynamic>?)
-        ?.map((e) => SearchVideoItemModel.fromJson(e as Map<String, dynamic>))
-        .toList(),
-    officialVerify: json['official_verify'] == null
-        ? null
-        : BaseOfficialVerify.fromJson(
-            json['official_verify'] as Map<String, dynamic>,
-          ),
+    res: json.objects('res', SearchVideoItemModel.fromJson),
+    officialVerify: json.object('official_verify', BaseOfficialVerify.fromJson),
     isSeniorMember: json['is_senior_member'] as int?,
   );
 }
@@ -186,25 +225,42 @@ class SearchUser {
 class SearchVideoItemModel extends HorizontalVideoModel {
   int? id;
   String? arcurl;
-  String? tag;
+  String? _tag;
+  List<String>? _tags;
+  String? get tag => _tag;
+  set tag(String? value) {
+    if (value == _tag) return;
+    _tag = value;
+    _tags = null;
+  }
+
+  /// Parse on the first tag query only, not for every keyword edit.
+  List<String> get tags => _tags ??= _tag == null || _tag!.isEmpty
+      ? const []
+      : List.unmodifiable(
+          _tag!
+              .split(',')
+              .map((part) => part.trim())
+              .where((part) => part.isNotEmpty),
+        );
   int? ctime;
 
   @override
   int? get seasonId => aid;
 
   SearchVideoItemModel.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    arcurl = json['arcurl'];
+    id = json['id'] as int?;
+    arcurl = json['arcurl'] as String?;
     tag = json['tag'] as String?;
-    aid = json['aid'];
-    bvid = json['bvid'];
-    titleList = Em.regTitle(json['title']);
+    aid = json['aid'] as int?;
+    bvid = json['bvid'] as String?;
+    titleList = Em.regTitle(json['title'] as String);
     title = titleList!.map((i) => i.text).join();
-    desc = json['description'];
-    cover = json['pic'];
-    pubdate = json['pubdate'];
-    ctime = json['senddate'];
-    duration = DurationUtils.parseDuration(json['duration']);
+    desc = json['description'] as String?;
+    cover = json['pic'] as String?;
+    pubdate = json['pubdate'] as int?;
+    ctime = json['senddate'] as int?;
+    duration = DurationUtils.parseDuration(json['duration'] as String?);
     owner = SearchOwner.fromJson(json);
     stat = SearchStat.fromJson(json);
     switch (json['type']) {
@@ -214,7 +270,7 @@ class SearchVideoItemModel extends HorizontalVideoModel {
       case 'live_room':
         badge = '直播';
         isLive = true;
-        roomId = json['roomid'];
+        roomId = json['roomid'] as int?;
       default:
         if (json['is_union_video'] == 1) {
           badge = '合作';
@@ -240,9 +296,9 @@ class SearchStat extends BaseStat {
 
 class SearchOwner extends Owner {
   SearchOwner.fromJson(Map<String, dynamic> json) {
-    mid = json["mid"];
-    name = json["author"];
-    face = json['upic'];
+    mid = safeToInt(json['mid']);
+    name = json["author"] as String?;
+    face = json['upic'] as String?;
   }
 }
 
@@ -252,12 +308,16 @@ class SearchUserData extends SearchNumData<SearchUserItemModel> {
     super.list,
   });
 
-  SearchUserData.fromJson(Map<String, dynamic> json) {
+  SearchUserData.fromJson(
+    Map<String, dynamic> json, {
+    required UserVisibility visibility,
+  }) {
     numResults = (json['numResults'] as num?)?.toInt();
-    list = (json['result'] as List?)
-        ?.whereNotBlocked((e) => e['mid'])
-        .map<SearchUserItemModel>((e) => SearchUserItemModel.fromJson(e))
-        .toList();
+    _readPage(
+      json['result'] as List?,
+      visibility,
+      SearchUserItemModel.fromJson,
+    );
   }
 }
 
@@ -301,25 +361,26 @@ class SearchUserItemModel {
   int? isSeniorMember;
 
   SearchUserItemModel.fromJson(Map<String, dynamic> json) {
-    type = json['type'];
-    mid = json['mid'];
-    uname = json['uname'];
-    usign = json['usign'];
-    fans = json['fans'];
-    videos = json['videos'];
-    upic = json['upic'];
-    faceNft = json['face_nft'];
-    faceNftType = json['face_nft_type'];
-    verifyInfo = json['verify_info'];
-    level = json['level'];
-    gender = json['gender'];
-    isUpUser = json['is_upuser'];
-    isLive = json['is_live'];
-    roomId = json['room_id'];
-    officialVerify = json['official_verify'] == null
-        ? null
-        : BaseOfficialVerify.fromJson(json['official_verify']);
-    isSeniorMember = json['is_senior_member'];
+    type = json['type'] as String?;
+    mid = safeToInt(json['mid']);
+    uname = json['uname'] as String?;
+    usign = json['usign'] as String?;
+    fans = json['fans'] as int?;
+    videos = json['videos'] as int?;
+    upic = json['upic'] as String?;
+    faceNft = json['face_nft'] as int?;
+    faceNftType = json['face_nft_type'] as int?;
+    verifyInfo = json['verify_info'] as String?;
+    level = json['level'] as int?;
+    gender = json['gender'] as int?;
+    isUpUser = json['is_upuser'] as int?;
+    isLive = json['is_live'] as int?;
+    roomId = json['room_id'] as int?;
+    officialVerify = json.object(
+      'official_verify',
+      BaseOfficialVerify.fromJson,
+    );
+    isSeniorMember = json['is_senior_member'] as int?;
   }
 }
 
@@ -329,12 +390,17 @@ class SearchLiveData extends SearchNumData<SearchLiveItemModel> {
     super.list,
   });
 
-  SearchLiveData.fromJson(Map<String, dynamic> json) {
+  SearchLiveData.fromJson(
+    Map<String, dynamic> json, {
+    required UserVisibility visibility,
+  }) {
     numResults = (json['numResults'] as num?)?.toInt();
-    list = (json['result'] as List?)
-        ?.whereNotBlocked((e) => e['uid'])
-        .map((e) => SearchLiveItemModel.fromJson(e))
-        .toList();
+    _readPage(
+      json['result'] as List?,
+      visibility,
+      SearchLiveItemModel.fromJson,
+      field: 'uid',
+    );
   }
 }
 
@@ -378,27 +444,27 @@ class SearchLiveItemModel {
   int? roomid;
   int? attentions;
   String? cateName;
-  Map? watchedShow;
+  Map<String, dynamic>? watchedShow;
 
   SearchLiveItemModel.fromJson(Map<String, dynamic> json) {
-    rankOffset = json['rank_offset'];
-    uid = json['uid'];
-    tags = json['tags'];
-    liveTime = json['live_time'];
-    uname = json['uname'];
-    uface = json['uface'];
-    face = json['uface'];
-    userCover = json['user_cover'];
-    type = json['type'];
-    title = Em.regTitle(json['title']);
-    cover = json['cover'];
-    pic = json['cover'];
-    online = json['online'];
-    rankIndex = json['rank_index'];
-    rankScore = json['rank_score'];
-    roomid = json['roomid'];
-    attentions = json['attentions'];
-    cateName = Em.regCate(json['cate_name']);
+    rankOffset = json['rank_offset'] as int?;
+    uid = safeToInt(json['uid']);
+    tags = json['tags'] as String?;
+    liveTime = json['live_time'] as String?;
+    uname = json['uname'] as String?;
+    uface = json['uface'] as String?;
+    face = json['uface'] as String?;
+    userCover = json['user_cover'] as String?;
+    type = json['type'] as String?;
+    title = Em.regTitle(json['title'] as String);
+    cover = json['cover'] as String?;
+    pic = json['cover'] as String?;
+    online = json['online'] as int?;
+    rankIndex = json['rank_index'] as int?;
+    rankScore = json['rank_score'] as int?;
+    roomid = json['roomid'] as int?;
+    attentions = json['attentions'] as int?;
+    if (json['cate_name'] case String name) cateName = Em.regCate(name);
   }
 }
 
@@ -410,9 +476,7 @@ class SearchPgcData extends SearchNumData<SearchPgcItemModel> {
 
   SearchPgcData.fromJson(Map<String, dynamic> json) {
     numResults = (json['numResults'] as num?)?.toInt();
-    list = (json['result'] as List?)
-        ?.map<SearchPgcItemModel>((e) => SearchPgcItemModel.fromJson(e))
-        .toList();
+    list = json.objects('result', SearchPgcItemModel.fromJson);
   }
 }
 
@@ -468,35 +532,35 @@ class SearchPgcItemModel {
   String? desc;
   int? pubtime;
   int? mediaMode;
-  Map? mediaScore;
+  Map<String, dynamic>? mediaScore;
   String? indexShow;
 
   SearchPgcItemModel.fromJson(Map<String, dynamic> json) {
-    type = json['type'];
-    mediaId = json['media_id'];
-    title = Em.regTitle(json['title']);
-    orgTitle = json['org_title'];
-    mediaType = json['media_type'];
-    cv = json['cv'];
-    staff = json['staff'];
-    seasonId = json['season_id'];
-    isAvid = json['is_avid'];
-    hitEpids = json['hit_epids'];
-    seasonType = json['season_type'];
-    seasonTypeName = json['season_type_name'];
-    url = json['url'];
-    buttonText = json['button_text'];
-    isFollow = json['is_follow'];
-    isSelection = json['is_selection'];
-    cover = json['cover'];
-    areas = json['areas'];
-    styles = json['styles'];
-    gotoUrl = json['goto_url'];
-    desc = json['desc'];
-    pubtime = json['pubtime'];
-    mediaMode = json['media_mode'];
-    mediaScore = json['media_score'];
-    indexShow = json['index_show'];
+    type = json['type'] as String?;
+    mediaId = json['media_id'] as int?;
+    title = Em.regTitle(json['title'] as String);
+    orgTitle = json['org_title'] as String?;
+    mediaType = json['media_type'] as int?;
+    cv = json['cv'] as String?;
+    staff = json['staff'] as String?;
+    seasonId = json['season_id'] as int?;
+    isAvid = json['is_avid'] as bool?;
+    hitEpids = json['hit_epids'] as String?;
+    seasonType = json['season_type'] as int?;
+    seasonTypeName = json['season_type_name'] as String?;
+    url = json['url'] as String?;
+    buttonText = json['button_text'] as String?;
+    isFollow = json['is_follow'] as int?;
+    isSelection = json['is_selection'] as int?;
+    cover = json['cover'] as String?;
+    areas = json['areas'] as String?;
+    styles = json['styles'] as String?;
+    gotoUrl = json['goto_url'] as String?;
+    desc = json['desc'] as String?;
+    pubtime = json['pubtime'] as int?;
+    mediaMode = json['media_mode'] as int?;
+    mediaScore = json['media_score'] as Map<String, dynamic>?;
+    indexShow = json['index_show'] as String?;
   }
 }
 
@@ -506,12 +570,16 @@ class SearchArticleData extends SearchNumData<SearchArticleItemModel> {
     super.list,
   });
 
-  SearchArticleData.fromJson(Map<String, dynamic> json) {
+  SearchArticleData.fromJson(
+    Map<String, dynamic> json, {
+    required UserVisibility visibility,
+  }) {
     numResults = (json['numResults'] as num?)?.toInt();
-    list = (json['result'] as List?)
-        ?.whereNotBlocked((e) => e['mid'])
-        .map((e) => SearchArticleItemModel.fromJson(e))
-        .toList();
+    _readPage(
+      json['result'] as List?,
+      visibility,
+      SearchArticleItemModel.fromJson,
+    );
   }
 }
 
@@ -553,21 +621,21 @@ class SearchArticleItemModel {
   String? categoryName;
 
   SearchArticleItemModel.fromJson(Map<String, dynamic> json) {
-    pubTime = json['pub_time'];
-    like = json['like'];
-    title = Em.regTitle(json['title']);
+    pubTime = json['pub_time'] as int?;
+    like = json['like'] as int?;
+    title = Em.regTitle(json['title'] as String);
     subTitle = title.map((e) => e.text).join();
-    rankOffset = json['rank_offset'];
-    mid = json['mid'];
+    rankOffset = json['rank_offset'] as int?;
+    mid = safeToInt(json['mid']);
     imageUrls = (json['image_urls'] as List?)?.fromCast();
-    id = json['id'];
-    categoryId = json['category_id'];
-    view = json['view'];
-    reply = json['reply'];
-    desc = json['desc'];
-    rankScore = json['rank_score'];
-    type = json['type'];
-    templateId = json['templateId'];
-    categoryName = json['category_name'];
+    id = json['id'] as int?;
+    categoryId = json['category_id'] as int?;
+    view = json['view'] as int?;
+    reply = json['reply'] as int?;
+    desc = json['desc'] as String?;
+    rankScore = json['rank_score'] as int?;
+    type = json['type'] as String?;
+    templateId = json['templateId'] as int?;
+    categoryName = json['category_name'] as String?;
   }
 }

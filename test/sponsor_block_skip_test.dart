@@ -1,12 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter_test/flutter_test.dart';
+import 'package:media_kit/media_kit.dart';
+
+import 'package:pilinarafuture/features/segments/application/policy.dart';
+import 'package:pilinarafuture/features/segments/presentation/skip_controls.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
-import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
-import 'package:media_kit/media_kit.dart';
 
 class _FakePlayer extends Fake implements Player {
   _FakePlayer({
@@ -47,7 +48,7 @@ class _FakePlayer extends Fake implements Player {
   Future<void> close() => positions.close();
 }
 
-class _FakeBlockConfig extends Fake implements BlockConfigMixin {
+class _FakeBlockConfig extends Fake implements SegmentPolicy {
   _FakeBlockConfig({this.skipWhenSeekInto = false});
 
   bool skipWhenSeekInto;
@@ -59,7 +60,7 @@ class _FakeBlockConfig extends Fake implements BlockConfigMixin {
   bool get enableBlock => true;
 }
 
-class _TestBlockController extends GetxController with BlockMixin {
+class _TestBlockController with SegmentPlaybackMixin {
   _TestBlockController(this.player, this.blockConfig);
 
   @override
@@ -102,6 +103,23 @@ class _TestBlockController extends GetxController with BlockMixin {
 }
 
 void main() {
+  test(
+    'removal belongs to one prompt and cannot suppress a neighbouring prompt',
+    () {
+      final player = _FakePlayer();
+      addTearDown(player.close);
+      final block = _TestBlockController(player, _FakeBlockConfig());
+      final first = Object(), second = Object();
+      block.listData.addAll([first, second]);
+      block
+        ..onRemoveItem(first)
+        ..onRemoveItem(first);
+      expect(block.listData, [second]);
+      block.onRemoveItem(second);
+      expect(block.listData, isEmpty);
+    },
+  );
+
   test(
     'triggers millisecond-accurate skip within the same whole second',
     () async {

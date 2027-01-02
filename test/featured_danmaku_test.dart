@@ -6,28 +6,23 @@ import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/danmaku/presentation/entrance.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
     show CommandDm, DmWebViewReply;
-import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
-import 'package:pilinarafuture/pages/danmaku/entrance.dart';
+import 'package:pilinarafuture/playback/danmaku_clock.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 class _Player extends Fake implements PlPlayerController {
-  late ValueChanged<Duration> positionListener;
+  @override
+  final danmakuClock = DanmakuClock();
 
   @override
   int positionInMilliseconds = 0;
-
-  @override
-  void addPositionListener(ValueChanged<Duration> listener) {
-    positionListener = listener;
-  }
-
-  @override
-  void removePositionListener(ValueChanged<Duration> listener) {}
 }
 
 void main() {
@@ -71,12 +66,11 @@ void main() {
       final temp = await Directory.systemTemp.createTemp('featured-danmaku-');
       Hive.init(temp.path);
       addTearDown(() async {
-        Request.dio.close();
+        await networkSession.close();
         await Hive.close();
         await temp.delete(recursive: true);
       });
-      GStorage.setting = await Hive.openBox('setting');
-      Request();
+      localBoxes.setting = await Hive.openBox('setting');
     });
     final reply = DmWebViewReply(
       commandDms: [
@@ -103,7 +97,7 @@ void main() {
         ),
       ],
     );
-    Request.dio.interceptors.add(
+    biliHttp.api.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
           handler.resolve(
@@ -122,7 +116,7 @@ void main() {
     );
 
     final player = _Player();
-    final card = find.byType(FittedBox);
+    final card = find.byKey(const ValueKey('featured-card'));
     for (final (position, title) in [(0, '投票'), (5000, '打分')]) {
       for (final width in [360.0, 800.0]) {
         await tester.pumpWidget(
@@ -139,7 +133,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         player.positionInMilliseconds = position;
-        player.positionListener(Duration(milliseconds: position));
+        player.danmakuClock.sample(Duration(milliseconds: position));
         await tester.pump();
         expect(find.text(title), findsOneWidget);
         final fade = find
@@ -170,7 +164,7 @@ void main() {
         expect(actual.height, closeTo(expected.height, 0.001));
         if (width == 800) {
           await tester.runAsync(
-            () => GStorage.setting.put('featuredDanmakuScale', 0.5),
+            () => localBoxes.setting.put('featuredDanmakuScale', 0.5),
           );
           await tester.pumpAndSettle();
           expect(
@@ -178,15 +172,40 @@ void main() {
             closeTo(expected.width / 2, 0.001),
           );
           await tester.runAsync(
-            () => GStorage.setting.delete('featuredDanmakuScale'),
+            () => localBoxes.setting.delete('featuredDanmakuScale'),
           );
           await tester.pumpAndSettle();
           expect(tester.getSize(card).width, closeTo(expected.width, 0.001));
         }
       }
 
+      if (position == 0) {
+        player.danmakuClock.preview(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(find.text('打分'), findsOneWidget);
+        player.danmakuClock.cancelPreview(0);
+        await tester.pumpAndSettle();
+        expect(find.text('投票'), findsOneWidget);
+      }
       await tester.tap(find.byIcon(Icons.close));
       await tester.pump();
+      expect(card, findsOneWidget);
+      expect(card.hitTestable(), findsNothing);
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(
+        tester
+            .widget<Opacity>(
+              find
+                  .descendant(
+                    of: find.byType(DanmakuEntrance),
+                    matching: find.byType(Opacity),
+                  )
+                  .first,
+            )
+            .opacity,
+        inExclusiveRange(0, 1),
+      );
+      await tester.pumpAndSettle();
       expect(card, findsNothing);
     }
   });

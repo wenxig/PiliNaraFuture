@@ -1,31 +1,30 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/design/menu/popup.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
 import 'package:pilinarafuture/pages/music/video/controller.dart';
 import 'package:pilinarafuture/pages/music/widget/music_video_card_h.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/presentation/card_grid.dart';
+import 'package:pilinarafuture/presentation/refresh.dart';
+import 'package:pilinarafuture/presentation/results.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class MusicRecommendPage extends StatefulWidget {
-  const MusicRecommendPage({super.key});
+  const MusicRecommendPage({super.key, required this.input});
+  final MusicRecommendArgs input;
 
   @override
   State<MusicRecommendPage> createState() => _MusicRecommendPageState();
 }
 
 class _MusicRecommendPageState extends State<MusicRecommendPage>
-    with GridMixin {
-  final MusicRecommendController _controller = Get.putOrFind(
-    MusicRecommendController.new,
-    tag: (Get.arguments as MusicRecommendArgs).id,
-  );
+    with GridMixin, ModelOwner {
+  late final _controller = own(MusicRecommendController(widget.input));
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +32,7 @@ class _MusicRecommendPageState extends State<MusicRecommendPage>
     final padding = MediaQuery.viewPaddingOf(context);
     return Material(
       color: theme.colorScheme.surface,
-      child: refreshIndicator(
+      child: AppRefresh(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -46,7 +45,9 @@ class _MusicRecommendPageState extends State<MusicRecommendPage>
                 right: padding.right,
                 bottom: padding.bottom + 100,
               ),
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(_controller.loadingState.value),
+              ),
             ),
           ],
         ),
@@ -54,118 +55,117 @@ class _MusicRecommendPageState extends State<MusicRecommendPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<BgmRecommend>?> loadingState) {
-    return switch (loadingState) {
-      Loading() => gridSkeleton,
-      Success(:final response) =>
-        response != null && response.isNotEmpty
-            ? SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: (context, index) =>
-                    MusicVideoCardH(videoItem: response[index]),
-                itemCount: response.length,
-              )
-            : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
-        errMsg: errMsg,
+  Widget _buildBody(LoadingState<List<BgmRecommend>?> loadingState) =>
+      resultsSliver(
+        loadingState,
         onReload: _controller.onReload,
-      ),
-    };
-  }
+        loading: () => gridSkeleton,
+        content: (response) => SliverGrid.builder(
+          gridDelegate: gridDelegate,
+          itemBuilder: (context, index) =>
+              MusicVideoCardH(videoItem: response[index]),
+          itemCount: response.length,
+        ),
+      );
 
   Widget _buildAppBar(ThemeData theme, EdgeInsets padding) {
     final info = _controller.musicDetail;
-    return Obx(() {
-      final isSearch = _controller.isSearchMode.value;
-      return SliverAppBar(
-        pinned: true,
-        leading: isSearch
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () {
-                  _controller.isSearchMode.value = false;
-                  _controller.searchController.clear();
-                },
-              )
-            : null,
-        title: isSearch
-            ? TextField(
-                autofocus: true,
-                focusNode: _controller.searchFocusNode,
-                controller: _controller.searchController,
-                textInputAction: TextInputAction.search,
-                textAlignVertical: TextAlignVertical.center,
-                decoration: InputDecoration(
-                  hintText: tr('pages.music.video.view.hinttext_44ce7ae9'),
-                  visualDensity: VisualDensity.standard,
-                  border: InputBorder.none,
-                  suffixIcon: IconButton(
-                    tooltip: tr('pages.music.video.view.tooltip_1ef3de06'),
-                    icon: const Icon(Icons.clear, size: 22),
-                    onPressed: () {
-                      _controller.searchController.clear();
-                      _controller.searchFocusNode.requestFocus();
-                    },
+    return SignalBuilder(
+      builder: (_) {
+        final isSearch = _controller.isSearchMode.value;
+        return SliverAppBar(
+          pinned: true,
+          leading: isSearch
+              ? IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: () {
+                    _controller.isSearchMode.value = false;
+                    _controller.searchController.clear();
+                  },
+                )
+              : null,
+          title: isSearch
+              ? TextField(
+                  autofocus: true,
+                  focusNode: _controller.searchFocusNode,
+                  controller: _controller.searchController,
+                  textInputAction: TextInputAction.search,
+                  textAlignVertical: TextAlignVertical.center,
+                  decoration: InputDecoration(
+                    hintText: tr('pages.music.video.view.hinttext_44ce7ae9'),
+                    visualDensity: VisualDensity.standard,
+                    border: InputBorder.none,
+                    suffixIcon: IconButton(
+                      tooltip: tr('pages.music.video.view.tooltip_1ef3de06'),
+                      icon: const Icon(Icons.clear, size: 22),
+                      onPressed: () {
+                        _controller.searchController.clear();
+                        _controller.searchFocusNode.requestFocus();
+                      },
+                    ),
                   ),
+                )
+              : Row(
+                  spacing: 12,
+                  children: [
+                    NetworkImgLayer(
+                      width: 40,
+                      height: 40,
+                      src: info.mvCover,
+                      type: ImageType.avatar,
+                    ),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          info.musicTitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        SignalBuilder(
+                          builder: (_) {
+                            final count = _controller
+                                .loadingState
+                                .value
+                                .dataOrNull
+                                ?.length;
+                            return count == null
+                                ? const SizedBox.shrink()
+                                : Text(
+                                    tr('pages.music.video.view.text_7747a9be', [
+                                      count,
+                                    ]),
+                                    style: theme.textTheme.labelMedium,
+                                  );
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              )
-            : Row(
-                spacing: 12,
-                children: [
-                  NetworkImgLayer(
-                    width: 40,
-                    height: 40,
-                    src: info.mvCover,
-                    type: ImageType.avatar,
-                  ),
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        info.musicTitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      Obx(() {
-                        final count =
-                            _controller.loadingState.value.dataOrNull?.length;
-                        return count == null
-                            ? const SizedBox.shrink()
-                            : Text(
-                                tr('pages.music.video.view.text_7747a9be', [
-                                  count,
-                                ]),
-                                style: theme.textTheme.labelMedium,
-                              );
-                      }),
-                    ],
-                  ),
-                ],
+          actions: [
+            if (!isSearch) ...[
+              IconButton(
+                tooltip: tr('pages.music.video.view.tooltip_44ce7ae9'),
+                onPressed: () => _controller.isSearchMode.value = true,
+                icon: const Icon(Icons.search_outlined),
               ),
-        actions: [
-          if (!isSearch) ...[
-            IconButton(
-              tooltip: tr('pages.music.video.view.tooltip_44ce7ae9'),
-              onPressed: () => _controller.isSearchMode.value = true,
-              icon: const Icon(Icons.search_outlined),
-            ),
-            StaticPopupMenuButton<MusicRecommendOrderType>(
-              icon: const Icon(Icons.sort),
-              initialValue: _controller.order.value,
-              tooltip: tr('pages.music.video.view.tooltip_1ce6b1d7'),
-              onSelected: (value) => _controller
-                ..order.value = value
-                ..applySortAndFilter(),
-              itemBuilder: (context) => MusicRecommendOrderType.values
-                  .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
-                  .toList(),
-            ),
-            const SizedBox(width: 10),
+              StaticPopupMenuButton<MusicRecommendOrderType>(
+                icon: const Icon(Icons.sort),
+                initialValue: _controller.order.value,
+                tooltip: tr('pages.music.video.view.tooltip_1ce6b1d7'),
+                onSelected: _controller.sort,
+                itemBuilder: (context) => MusicRecommendOrderType.values
+                    .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
+                    .toList(),
+              ),
+              const SizedBox(width: 10),
+            ],
           ],
-        ],
-      );
-    });
+        );
+      },
+    );
   }
 }

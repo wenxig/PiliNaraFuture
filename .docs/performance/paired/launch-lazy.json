@@ -1,0 +1,182 @@
+[
+  {
+    "androidLaunchMs": 4657,
+    "version": 1,
+    "attachedUs": 818727,
+    "rasterSignalUs": 1531090,
+    "estimatedRefreshRates": 0,
+    "unreportedFrames": 1,
+    "omittedFrames": 0,
+    "stagesUs": {
+      "startup": 909148,
+      "startupStrings": 54110,
+      "startupMedia": 5651,
+      "startupDirectory": 2808,
+      "storage": 402542,
+      "startupNetwork": 3003,
+      "startupResources": 62433,
+      "startupPlatform": 26761,
+      "startupAccounts": 2730,
+      "startupArchive": 54302,
+      "startupTheme": 147099,
+      "startupRoutes": 30969,
+      "startupMount": 112498
+    },
+    "firstMeasured": {
+      "uiUs": 3435,
+      "rasterUs": 15294,
+      "totalUs": 688869,
+      "hz": 60.000003814697266
+    }
+  },
+  {
+    "androidLaunchMs": 3541,
+    "version": 1,
+    "attachedUs": 580384,
+    "rasterSignalUs": 1489411,
+    "estimatedRefreshRates": 0,
+    "unreportedFrames": 1,
+    "omittedFrames": 0,
+    "stagesUs": {
+      "startup": 631273,
+      "startupStrings": 193896,
+      "startupMedia": 4372,
+      "startupDirectory": 1951,
+      "storage": 145413,
+      "startupNetwork": 1445,
+      "startupResources": 37439,
+      "startupPlatform": 37582,
+      "startupAccounts": 1225,
+      "startupArchive": 29593,
+      "startupTheme": 87383,
+      "startupRoutes": 21016,
+      "startupMount": 67598
+    },
+    "firstMeasured": {
+      "uiUs": 1876,
+      "rasterUs": 24966,
+      "totalUs": 374914,
+      "hz": 60.000003814697266
+    }
+  },
+  {
+    "androidLaunchMs": 3474,
+    "version": 1,
+    "attachedUs": 535083,
+    "rasterSignalUs": 1460780,
+    "estimatedRefreshRates": 0,
+    "unreportedFrames": 1,
+    "omittedFrames": 0,
+    "stagesUs": {
+      "startup": 575859,
+      "startupStrings": 72433,
+      "startupMedia": 4667,
+      "startupDirectory": 2532,
+      "storage": 310729,
+      "startupNetwork": 1508,
+      "startupResources": 21215,
+      "startupPlatform": 13511,
+      "startupAccounts": 1224,
+      "startupArchive": 26549,
+      "startupTheme": 38063,
+      "startupRoutes": 28364,
+      "startupMount": 54035
+    },
+    "firstMeasured": {
+      "uiUs": 1147,
+      "rasterUs": 17059,
+      "totalUs": 271438,
+      "hz": 60.000003814697266
+    }
+  },
+  {
+    "androidLaunchMs": 2809,
+    "version": 1,
+    "attachedUs": 534186,
+    "rasterSignalUs": 812840,
+    "estimatedRefreshRates": 0,
+    "unreportedFrames": 1,
+    "omittedFrames": 0,
+    "stagesUs": {
+      "startup": 579255,
+      "startupStrings": 180833,
+      "startupMedia": 4526,
+      "startupDirectory": 2182,
+      "storage": 184333,
+      "startupNetwork": 1485,
+      "startupResources": 28754,
+      "startupPlatform": 14338,
+      "startupAccounts": 1217,
+      "startupArchive": 28346,
+      "startupTheme": 44053,
+      "startupRoutes": 30902,
+      "startupMount": 57059
+    },
+    "firstMeasured": {
+      "uiUs": 1765,
+      "rasterUs": 28312,
+      "totalUs": 286920,
+      "hz": 60.000003814697266
+    }
+  },
+  {
+    "androidLaunchMs": 3466,
+    "version": 1,
+    "attachedUs": 492810,
+    "rasterSignalUs": 1504542,
+    "estimatedRefreshRates": 0,
+    "unreportedFrames": 1,
+    "omittedFrames": 0,
+    "stagesUs": {
+      "startup": 534741,
+      "startupStrings": 188105,
+      "startupMedia": 4226,
+      "startupDirectory": 2057,
+      "storage": 150538,
+      "startupNetwork": 1245,
+      "startupResources": 18325,
+      "startupPlatform": 11849,
+      "startupAccounts": 985,
+      "startupArchive": 28471,
+      "startupTheme": 52590,
+      "startupRoutes": 20226,
+      "startupMount": 55199
+    },
+    "firstMeasured": {
+      "uiUs": 1341,
+      "rasterUs": 15574,
+      "totalUs": 364664,
+      "hz": 60.000003814697266
+    }
+  },
+  {
+    "androidLaunchMs": 2811,
+    "version": 1,
+    "attachedUs": 470987,
+    "rasterSignalUs": 756993,
+    "estimatedRefreshRates": 0,
+    "unreportedFrames": 1,
+    "omittedFrames": 0,
+    "stagesUs": {
+      "startup": 527753,
+      "startupStrings": 174024,
+      "startupMedia": 3829,
+      "startupDirectory": 2154,
+      "storage": 141898,
+      "startupNetwork": 1117,
+      "startupResources": 20092,
+      "startupPlatform": 15530,
+      "startupAccounts": 1485,
+      "startupArchive": 24109,
+      "startupTheme": 44096,
+      "startupRoutes": 20461,
+      "startupMount": 78242
+    },
+    "firstMeasured": {
+      "uiUs": 2038,
+      "rasterUs": 19400,
+      "totalUs": 314981,
+      "hz": 60.000003814697266
+    }
+  }
+]

@@ -1,27 +1,28 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 
+import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart';
+import 'package:pilinarafuture/settings/chat_overlay.dart';
+import 'package:pilinarafuture/settings/fonts.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+
 abstract final class DanmakuOptions {
-  static final Set<int> blockTypes = Pref.danmakuBlockType;
+  static final Set<int> blockTypes = prefs.danmakuBlockType;
   static bool blockColorful = blockTypes.contains(6);
 
-  static int danmakuWeight = Pref.danmakuWeight;
-  static bool danmakuFilterEnabled = Pref.danmakuFilterEnabled;
+  static int danmakuWeight = prefs.read(K.danmakuWeight);
+  static bool danmakuFilterEnabled = prefs.read(K.danmakuFilterEnabled);
   static bool enableSmallDanmaku = prefs.read(K.enableSmallDanmaku);
-  static const smallFontSize = 18;
-  static double danmakuFontScaleFS = Pref.danmakuFontScaleFS;
-  static double danmakuFontScale = Pref.danmakuFontScale;
-  static int danmakuFontWeight = Pref.danmakuFontWeight;
-  static double danmakuShowArea = Pref.danmakuShowArea;
-  static double danmakuDuration = Pref.danmakuDuration;
-  static double danmakuStaticDuration = Pref.danmakuStaticDuration;
-  static double danmakuStrokeWidth = Pref.danmakuStrokeWidth;
-  static bool danmakuFixedV = Pref.danmakuFixedV;
-  static bool danmakuStatic2Scroll = Pref.danmakuStatic2Scroll;
-  static bool danmakuMassiveMode = Pref.danmakuMassiveMode;
-  static double danmakuLineHeight = Pref.danmakuLineHeight;
+  static double danmakuFontScaleFS = prefs.danmakuFontScaleFS;
+  static double danmakuFontScale = prefs.danmakuFontScale;
+  static int danmakuFontWeight = prefs.danmakuFontWeight;
+  static double danmakuShowArea = prefs.read(K.danmakuShowArea);
+  static double danmakuDuration = prefs.read(K.danmakuDuration);
+  static double danmakuStaticDuration = prefs.read(K.danmakuStaticDuration);
+  static double danmakuStrokeWidth = prefs.danmakuStrokeWidth;
+  static bool danmakuFixedV = prefs.read(K.danmakuFixedV);
+  static bool danmakuStatic2Scroll = prefs.read(K.danmakuStatic2Scroll);
+  static bool danmakuMassiveMode = prefs.read(K.danmakuMassiveMode);
+  static double danmakuLineHeight = prefs.read(K.danmakuLineHeight);
 
   static bool get sameFontScale => danmakuFontScale == danmakuFontScaleFS;
 
@@ -30,13 +31,13 @@ abstract final class DanmakuOptions {
     double speed = 1.0,
   }) {
     String? fontFamily;
-    if (!Pref.enableCustomDanmakuFont ||
-        Pref.danmakuFontSyncMode == DanmakuFontSyncMode.system) {
+    if (!prefs.read(K.enableCustomDanmakuFont) ||
+        prefs.danmakuFontSyncMode == DanmakuFontSyncMode.system) {
       fontFamily = null;
-    } else if (Pref.danmakuFontSyncMode == DanmakuFontSyncMode.global) {
-      fontFamily = Pref.appFont;
+    } else if (prefs.danmakuFontSyncMode == DanmakuFontSyncMode.global) {
+      fontFamily = prefs.stored(K.appFont);
     } else {
-      fontFamily = Pref.customDanmakuFontFamily;
+      fontFamily = prefs.customDanmakuFontFamily;
     }
 
     return DanmakuOption(
@@ -61,7 +62,7 @@ abstract final class DanmakuOptions {
   }
 
   static Future<void> saveFilterEnabled() =>
-      Pref.saveDanmakuFilterEnabled(danmakuFilterEnabled);
+      prefs.saveDanmakuFilterEnabled(danmakuFilterEnabled);
 
   static Future<void> save(double danmakuOpacity) async {
     await saveFilterEnabled();

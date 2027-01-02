@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/cnt_info.dart';
 import 'package:pilinarafuture/models_new/media_list/page.dart';
@@ -11,6 +12,7 @@ class MediaListItemModel extends BaseEpisodeItem {
   int? duration;
   List<Page>? pages;
   int? type;
+  bool get playable => cid != null && (type == null || type == 2);
   Owner? upper;
   @override
   int? get cid => pages?.firstOrNull?.id;
@@ -33,16 +35,14 @@ class MediaListItemModel extends BaseEpisodeItem {
   MediaListItemModel.fromJson(Map<String, dynamic> json) {
     aid = json['id'] as int?;
     intro = json['intro'] as String?;
-    cntInfo = json['cnt_info'] == null
-        ? null
-        : CntInfo.fromJson(json['cnt_info']);
+    cntInfo = json.object('cnt_info', CntInfo.fromJson);
     cover = json['cover'] as String?;
     duration = json['duration'] as int?;
-    pages = (json['pages'] as List?)?.map((e) => Page.fromJson(e)).toList();
+    pages = json.objects('pages', Page.fromJson);
     title = json['title'] as String?;
     type = json['type'] as int?;
-    upper = json['upper'] == null ? null : Owner.fromJson(json['upper']);
+    upper = json.object('upper', Owner.fromJson);
     bvid = json['bv_id'] as String?;
-    badge = json['badge']?['text'];
+    badge = json['badge']?['text'] as String?;
   }
 }

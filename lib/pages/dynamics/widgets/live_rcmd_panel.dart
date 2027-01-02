@@ -1,12 +1,14 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/features/dynamics/domain/media.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:material_ui/material_ui.dart';
 
 Widget liveRcmdPanel(
   BuildContext context, {
@@ -14,9 +16,8 @@ Widget liveRcmdPanel(
   required ThemeData theme,
   required DynamicItemModel item,
   required bool isDetail,
-  Function(List<String>, int)? callback,
 }) {
-  DynamicLiveModel? liveRcmd = item.modules.moduleDynamic?.major?.liveRcmd;
+  final liveRcmd = item.broadcast;
   if (liveRcmd == null) {
     return const SizedBox.shrink();
   }
@@ -67,7 +68,9 @@ Widget liveRcmdPanel(
                 ),
                 top: 6,
                 right: 6,
-                type: PBadgeType.gray,
+                type: item.type == 'DYNAMIC_TYPE_SUBSCRIPTION_NEW'
+                    ? PBadgeType.primary
+                    : PBadgeType.gray,
               ),
             if (liveRcmd.areaName case final areaName?)
               Positioned(

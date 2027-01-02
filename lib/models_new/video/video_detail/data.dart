@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
+
+import 'package:pilinarafuture/domain/json_fields.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/argue_info.dart';
@@ -8,10 +11,10 @@ import 'package:pilinarafuture/models_new/video/video_detail/rights.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/staff.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/ugc_season.dart';
-import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 
+/// A response snapshot may change title, chapters or statistics while the
+/// current CID stays the same. Snapshot identity is distinct from media ID.
 class VideoDetailData {
   String? bvid;
   int? aid;
@@ -36,10 +39,8 @@ class VideoDetailData {
   UgcSeason? ugcSeason;
   List<Staff>? staff;
   String? redirectUrl;
-  ListOrder listOrder = ListOrder.asc;
-  List<Part>? originalPages;
-
-  bool get hasSeason => ugcSeason != null;
+  bool get hasSeason =>
+      ugcSeason?.sections?.any((s) => s.episodes?.isNotEmpty == true) == true;
 
   bool get hasParts => pages != null && pages!.length > 1;
 
@@ -101,51 +102,19 @@ class VideoDetailData {
         pubdate: json['pubdate'] as int?,
         ctime: json['ctime'] as int?,
         desc: json['desc'] as String?,
-        descV2: (json['desc_v2'] as List<dynamic>?)
-            ?.map((e) => DescV2.fromJson(e as Map<String, dynamic>))
-            .toList(),
+        descV2: json.objects('desc_v2', DescV2.fromJson),
         duration: json['duration'] as int?,
-        rights: json['rights'] == null
-            ? null
-            : Rights.fromJson(json['rights'] as Map<String, dynamic>),
-        owner: json['owner'] == null
-            ? null
-            : Owner.fromJson(json['owner'] as Map<String, dynamic>),
-        stat: json['stat'] == null
-            ? null
-            : VideoStat.fromJson(json['stat'] as Map<String, dynamic>),
-        argueInfo: json['argue_info'] == null
-            ? null
-            : ArgueInfo.fromJson(json['argue_info'] as Map<String, dynamic>),
+        rights: json.object('rights', Rights.fromJson),
+        owner: json.object('owner', Owner.fromJson),
+        stat: json.object('stat', VideoStat.fromJson),
+        argueInfo: json.object('argue_info', ArgueInfo.fromJson),
         cid: json['cid'] as int?,
-        dimension: json['dimension'] == null
-            ? null
-            : Dimension.fromJson(json['dimension'] as Map<String, dynamic>),
+        dimension: json.object('dimension', Dimension.fromJson),
         seasonId: json['season_id'] as int?,
         isUpowerExclusive: json['is_upower_exclusive'] as bool?,
-        pages: (json['pages'] as List<dynamic>?)
-            ?.map((e) => Part.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        ugcSeason: json['ugc_season'] == null
-            ? null
-            : UgcSeason.fromJson(json['ugc_season'] as Map<String, dynamic>),
-        staff: (json["staff"] as List?)
-            ?.map((item) => Staff.fromJson(item))
-            .toList(),
-        redirectUrl: nonNullOrEmptyString(json['redirect_url']),
+        pages: json.objects('pages', Part.fromJson),
+        ugcSeason: json.object('ugc_season', UgcSeason.fromJson),
+        staff: json.objects('staff', Staff.fromJson),
+        redirectUrl: nonNullOrEmptyString(json['redirect_url'] as String?),
       );
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) {
-      return true;
-    }
-    if (other is VideoDetailData) {
-      return cid == other.cid;
-    }
-    return false;
-  }
-
-  @override
-  int get hashCode => cid.hashCode;
 }

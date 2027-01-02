@@ -1,51 +1,56 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/translucent_row.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/sheet_grip.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/dynamics/data/feed_session.dart';
+import 'package:pilinarafuture/features/dynamics/domain/media.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/visibility.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/http/user.dart';
-import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/pages/dynamics/controller.dart';
-import 'package:pilinarafuture/pages/save_panel/view.dart';
 import 'package:pilinarafuture/pages/setting/dynamics_setting.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/pages/share/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class AuthorPanel extends StatelessWidget {
   final DynamicItemModel item;
   final bool isSave;
+  final void Function(BuildContext, DynamicItemModel) onSave;
   final bool isDetail;
   final ValueChanged<Object>? onRemove;
   final void Function(bool isTop, Object dynId)? onSetTop;
   final VoidCallback? onBlock;
-  final Future<LoadingState> Function(bool isPrivate, Object dynId)?
+  final Future<LoadingState<void>> Function(bool isPrivate, Object dynId)?
   onSetPubSetting;
   final VoidCallback? onEdit;
   final ValueChanged<int>? onSetReplySubject;
@@ -53,6 +58,7 @@ class AuthorPanel extends StatelessWidget {
   const AuthorPanel({
     super.key,
     required this.item,
+    required this.onSave,
     this.isDetail = false,
     this.onRemove,
     this.isSave = false,
@@ -66,7 +72,8 @@ class AuthorPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final moduleAuthor = item.modules.moduleAuthor!;
+    final moduleAuthor = item.modules.moduleAuthor;
+    if (moduleAuthor == null) return const SizedBox.shrink();
     final pubTime = moduleAuthor.pubTs != null
         ? isSave
               ? DateFormatUtils.format(
@@ -118,7 +125,10 @@ class AuthorPanel extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: remarkedName(moduleAuthor.mid, moduleAuthor.name!),
+                    text: remarkedName(
+                      moduleAuthor.mid,
+                      moduleAuthor.name ?? '',
+                    ),
                     style: TextStyle(
                       color:
                           moduleAuthor.vip != null &&
@@ -129,8 +139,7 @@ class AuthorPanel extends StatelessWidget {
                       fontSize: theme.textTheme.titleSmall!.fontSize,
                     ),
                   ),
-                  if (!GlobalData().remarkReplaceName &&
-                      remarkOf(moduleAuthor.mid) != null)
+                  if (!replaceNames && remarkOf(moduleAuthor.mid) != null)
                     TextSpan(
                       text: '（${remarkOf(moduleAuthor.mid)}）',
                       style: TextStyle(
@@ -149,7 +158,7 @@ class AuthorPanel extends StatelessWidget {
     ];
     Widget header;
     if (moduleAuthor.type == 'AUTHOR_TYPE_NORMAL') {
-      header = GestureDetector(
+      header = PressTarget(
         onTap: () => {feedBack(), nav.space(moduleAuthor.mid)},
         child: TranslucentRow(spacing: 10, extraWidth: 50, children: children),
       );
@@ -196,7 +205,7 @@ class AuthorPanel extends StatelessWidget {
           ?moreBtn,
         ],
       );
-    } else if (moduleAuthor.decorate != null) {
+    } else if (PendantAvatar.showDecorate && moduleAuthor.decorate != null) {
       const height = 32.0;
       header = Stack(
         clipBehavior: .none,
@@ -209,7 +218,7 @@ class AuthorPanel extends StatelessWidget {
               child: CachedNetworkImage(
                 height: height,
                 memCacheHeight: height.cacheSize(context),
-                imageUrl: ImageUtils.safeThumbnailUrl(
+                imageUrl: safeThumbnailUrl(
                   moduleAuthor.decorate!.cardUrl,
                 ),
                 placeholder: (_, _) => const SizedBox.shrink(),
@@ -258,24 +267,13 @@ class AuthorPanel extends StatelessWidget {
   }
 
   void morePanel(BuildContext context) {
-    String? bvid;
-    try {
-      String? getBvid(String? type, DynamicMajorModel? major) => switch (type) {
-        'DYNAMIC_TYPE_AV' => major?.archive?.bvid,
-        'DYNAMIC_TYPE_UGC_SEASON' => major?.ugcSeason?.bvid,
-        _ => null,
-      };
-      bvid = getBvid(item.type, item.modules.moduleDynamic?.major);
-      if (bvid == null && item.orig != null) {
-        bvid = getBvid(
-          item.orig!.type,
-          item.orig!.modules.moduleDynamic?.major,
-        );
-      }
-    } catch (_) {}
-    final commentType = item.basic!.commentType;
+    final moduleAuthor = item.modules.moduleAuthor;
+    if (moduleAuthor == null) return;
+    final post = item.idStr;
+    final bvid = item.queueVideoId ?? item.orig?.queueVideoId;
+    final commentType = item.basic?.commentType;
 
-    showModalBottomSheet(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -284,7 +282,6 @@ class AuthorPanel extends StatelessWidget {
       ),
       builder: (context1) {
         final theme = Theme.of(context);
-        final moduleAuthor = item.modules.moduleAuthor!;
         return Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.viewPaddingOf(context1).bottom,
@@ -292,28 +289,12 @@ class AuthorPanel extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              InkWell(
-                onTap: Get.back,
-                borderRadius: Style.bottomSheetRadius,
-                child: SizedBox(
-                  height: 35,
-                  child: Center(
-                    child: Container(
-                      width: 32,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.outline,
-                        borderRadius: const .all(.circular(1.5)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              const SheetGrip(),
               if (bvid != null)
                 ListTile(
                   onTap: () {
-                    Get.back();
-                    UserHttp.toViewLater(bvid: bvid);
+                    dismissRoute(context1);
+                    addToWatchLater(bvid: bvid);
                   },
                   minLeadingWidth: 0,
                   leading: const Icon(Icons.watch_later_outlined, size: 19),
@@ -324,8 +305,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
               ListTile(
                 onTap: () {
-                  Get.back();
-                  SavePanel.toSavePanel(item: item);
+                  if (dismissRoute(context1)) onSave(context, item);
                 },
                 minLeadingWidth: 0,
                 leading: const Icon(Icons.save_alt, size: 19),
@@ -341,7 +321,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
                 leading: const Icon(Icons.share_outlined, size: 19),
                 onTap: () {
-                  Get.back();
+                  dismissRoute(context1);
                   ShareUtils.shareText(
                     '${HttpString.opusBaseUrl}/${item.idStr}',
                   );
@@ -357,7 +337,7 @@ class AuthorPanel extends StatelessWidget {
                   ),
                   leading: const Icon(Icons.forward_to_inbox, size: 19),
                   onTap: () {
-                    Get.back();
+                    dismissRoute(context1);
                     try {
                       final isDyn = commentType == 17;
                       final id = isDyn ? item.idStr : item.basic!.ridStr!;
@@ -374,7 +354,7 @@ class AuthorPanel extends StatelessWidget {
                       final thumb = isDyn
                           ? moduleAuthor.face
                           : moduleDynamic.major?.opus?.pics?.firstOrNull?.url;
-                      PageUtils.pmShare(
+                      showPrivateShare(
                         context,
                         content: {
                           "id": id,
@@ -401,19 +381,17 @@ class AuthorPanel extends StatelessWidget {
                 ),
                 leading: const Icon(Icons.visibility_off_outlined, size: 19),
                 onTap: () {
-                  Get.back();
+                  if (!dismissRoute(context1)) return;
+                  final mid = moduleAuthor.mid;
+                  if (mid == null || mid <= 0) return;
+                  activeFeed.hide(mid, temporary: true);
                   onBlock?.call();
-                  try {
-                    Get.find<DynamicsController>().tempBannedList.add(
-                      moduleAuthor.mid!,
-                    );
-                    SmartDialog.showToast(
-                      tr(
-                        'pages.dynamics.widgets.author_panel.showtoast_a3ea7ef7',
-                        [moduleAuthor.name, moduleAuthor.mid!],
-                      ),
-                    );
-                  } catch (_) {}
+                  SmartDialog.showToast(
+                    tr(
+                      'pages.dynamics.widgets.author_panel.showtoast_a3ea7ef7',
+                      [moduleAuthor.name, mid],
+                    ),
+                  );
                 },
                 minLeadingWidth: 0,
               ),
@@ -425,22 +403,23 @@ class AuthorPanel extends StatelessWidget {
                   style: theme.textTheme.titleSmall,
                 ),
                 leading: const Icon(Icons.block_outlined, size: 19),
-                onTap: () {
-                  Get.back();
+                onTap: () async {
+                  if (!dismissRoute(context1)) return;
+                  final mid = moduleAuthor.mid;
+                  if (mid == null || mid <= 0) return;
+                  final feed = activeFeed;
+                  if (!await saveLocalChange(() => people.hideDynamics(mid)) ||
+                      !feed.current) {
+                    return;
+                  }
+                  feed.hide(mid, temporary: false);
                   onBlock?.call();
-                  try {
-                    final mid = moduleAuthor.mid!;
-                    final blockedMids = Pref.dynamicsBlockedMids..add(mid);
-                    Pref.dynamicsBlockedMids = blockedMids;
-                    GlobalData().dynamicsBlockedMids = blockedMids;
-                    DynamicsDataModel.dynamicsBlockedMids = blockedMids;
-                    SmartDialog.showToast(
-                      tr(
-                        'pages.dynamics.widgets.author_panel.showtoast_f194a1dd',
-                        [moduleAuthor.name, mid],
-                      ),
-                    );
-                  } catch (_) {}
+                  SmartDialog.showToast(
+                    tr(
+                      'pages.dynamics.widgets.author_panel.showtoast_f194a1dd',
+                      [moduleAuthor.name, mid],
+                    ),
+                  );
                 },
                 minLeadingWidth: 0,
               ),
@@ -451,9 +430,10 @@ class AuthorPanel extends StatelessWidget {
                 ),
                 leading: const Icon(Icons.filter_alt_outlined, size: 19),
                 onTap: () {
-                  Get.back();
-                  Get.to(
-                    () => const DynamicsSetting(autoOpenKeywordFilter: true),
+                  dismissRoute(context1);
+                  openPage<void>(
+                    context,
+                    (_) => const DynamicsSetting(autoOpenKeywordFilter: true),
                   );
                 },
                 minLeadingWidth: 0,
@@ -466,32 +446,40 @@ class AuthorPanel extends StatelessWidget {
                   style: theme.textTheme.titleSmall,
                 ),
                 leading: const Icon(Icons.person_add_alt_1_outlined, size: 19),
-                onTap: () {
-                  Get.back();
-                  try {
-                    final mid = moduleAuthor.mid!;
-                    UserWhitelist.add(mid: mid, name: moduleAuthor.name ?? '');
-                    try {
-                      Get.find<DynamicsController>().tempBannedList.remove(mid);
-                    } catch (_) {}
-                    SmartDialog.showToast(
-                      tr(
-                        'pages.dynamics.widgets.author_panel.showtoast_4aaf542a',
-                        [moduleAuthor.name, mid],
-                      ),
-                    );
-                  } catch (_) {}
+                onTap: () async {
+                  if (!dismissRoute(context1)) return;
+                  final mid = moduleAuthor.mid;
+                  if (mid == null || mid <= 0) return;
+                  final feed = activeFeed;
+                  if (!await saveLocalChange(
+                        () => people.allow(
+                          mid: mid,
+                          name: moduleAuthor.name ?? '',
+                        ),
+                      ) ||
+                      !feed.current) {
+                    return;
+                  }
+                  feed.allow(mid);
+                  SmartDialog.showToast(
+                    tr(
+                      'pages.dynamics.widgets.author_panel.showtoast_4aaf542a',
+                      [moduleAuthor.name, mid],
+                    ),
+                  );
                 },
                 minLeadingWidth: 0,
               ),
 
-              if (kDebugMode || moduleAuthor.mid == Accounts.main.mid) ...[
+              if (kDebugMode ||
+                  moduleAuthor.mid == activeAccounts.main.mid) ...[
                 ListTile(
                   onTap: () {
-                    Get.back();
-                    RequestUtils.checkCreatedDyn(
+                    dismissRoute(context1);
+                    checkPostVisibility(
+                      Navigator.of(context),
                       id: item.idStr,
-                      isManual: true,
+                      manual: true,
                     );
                   },
                   minLeadingWidth: 0,
@@ -501,11 +489,11 @@ class AuthorPanel extends StatelessWidget {
                     style: theme.textTheme.titleSmall!,
                   ),
                 ),
-                if (onSetTop != null)
+                if (onSetTop != null && post != null)
                   ListTile(
                     onTap: () {
-                      Get.back();
-                      onSetTop!(moduleAuthor.isTop ?? false, item.idStr);
+                      dismissRoute(context1);
+                      onSetTop!(moduleAuthor.isTop ?? false, post);
                     },
                     minLeadingWidth: 0,
                     leading: const Icon(Icons.vertical_align_top, size: 19),
@@ -516,17 +504,19 @@ class AuthorPanel extends StatelessWidget {
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),
-                if (onSetReplySubject != null)
+                if (onSetReplySubject != null &&
+                    item.basic?.commentIdStr != null &&
+                    commentType != null)
                   ListTile(
                     onTap: () async {
-                      Get.back();
+                      dismissRoute(context1);
                       final res = await ReplyHttp.replyInteraction(
                         oid: item.basic!.commentIdStr!,
-                        type: commentType!,
+                        type: commentType,
                       );
                       if (res case Success(:final response)) {
                         if (context.mounted) {
-                          showDialog(
+                          showAppDialog<void>(
                             context: context,
                             builder: (context) {
                               final selection = response.upReplySelection;
@@ -558,7 +548,7 @@ class AuthorPanel extends StatelessWidget {
                                       style: const TextStyle(fontSize: 14),
                                     ),
                                     onTap: () {
-                                      Get.back();
+                                      dismissRoute(context);
                                       onSetReplySubject!(
                                         enableSelection ? 2 : 1,
                                       );
@@ -583,7 +573,7 @@ class AuthorPanel extends StatelessWidget {
                                       style: const TextStyle(fontSize: 14),
                                     ),
                                     onTap: () {
-                                      Get.back();
+                                      dismissRoute(context);
                                       onSetReplySubject!(enableReply ? 3 : 4);
                                     },
                                   ),
@@ -606,55 +596,44 @@ class AuthorPanel extends StatelessWidget {
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),
-                if (onSetPubSetting != null)
+                if (onSetPubSetting != null && post != null)
                   ListTile(
-                    onTap: () {
-                      Get.back();
-
+                    onTap: () async {
+                      if (!dismissRoute(context1)) return;
                       final isPrivate = moduleAuthor.badgeText != null;
-                      Future<void> onTap() async {
-                        Get.back();
-                        if ((await onSetPubSetting!(
-                          isPrivate,
-                          item.idStr,
-                        )).isSuccess) {
-                          if (context.mounted) {
-                            (context as Element).markNeedsBuild();
-                          }
-                        }
-                      }
-
-                      showDialog(
+                      final owner = activeAccounts.captureMain();
+                      final id = post;
+                      final confirmed = await showAppDialog<bool>(
                         context: context,
                         builder: (context) => SimpleDialog(
                           clipBehavior: Clip.hardEdge,
-                          contentPadding: const .symmetric(vertical: 12),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                          ),
                           children: [
-                            ListTile(
-                              dense: true,
-                              enabled: isPrivate,
-                              title: Text(
-                                tr(
-                                  'pages.dynamics.widgets.author_panel.text_4ea27495',
+                            for (final private in [false, true])
+                              ListTile(
+                                dense: true,
+                                enabled: private != isPrivate,
+                                title: Text(
+                                  tr(
+                                    private
+                                        ? 'pages.dynamics.widgets.author_panel.text_33c7823a'
+                                        : 'pages.dynamics.widgets.author_panel.text_4ea27495',
+                                  ),
+                                  style: const TextStyle(fontSize: 14),
                                 ),
-                                style: const TextStyle(fontSize: 14),
+                                onTap: () => finishRoute(context, true),
                               ),
-                              onTap: onTap,
-                            ),
-                            ListTile(
-                              dense: true,
-                              enabled: !isPrivate,
-                              title: Text(
-                                tr(
-                                  'pages.dynamics.widgets.author_panel.text_33c7823a',
-                                ),
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                              onTap: onTap,
-                            ),
                           ],
                         ),
                       );
+                      if (confirmed == true &&
+                          context.mounted &&
+                          owner.current &&
+                          item.idStr == id) {
+                        await onSetPubSetting!(isPrivate, id);
+                      }
                     },
                     minLeadingWidth: 0,
                     leading: const Icon(Icons.visibility, size: 19),
@@ -666,7 +645,7 @@ class AuthorPanel extends StatelessWidget {
                 if (onEdit != null)
                   ListTile(
                     onTap: () {
-                      Get.back();
+                      dismissRoute(context1);
                       onEdit!();
                     },
                     minLeadingWidth: 0,
@@ -676,11 +655,11 @@ class AuthorPanel extends StatelessWidget {
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),
-                if (onRemove != null)
+                if (onRemove != null && post != null)
                   ListTile(
                     onTap: () {
-                      Get.back();
-                      showDialog(
+                      dismissRoute(context1);
+                      showAppDialog<void>(
                         context: context,
                         builder: (context) => AlertDialog(
                           title: Text(
@@ -690,7 +669,7 @@ class AuthorPanel extends StatelessWidget {
                           ),
                           actions: [
                             TextButton(
-                              onPressed: Get.back,
+                              onPressed: () => dismissRoute(context),
                               child: Text(
                                 tr(
                                   'pages.dynamics.widgets.author_panel.text_2cd0f3be',
@@ -702,8 +681,8 @@ class AuthorPanel extends StatelessWidget {
                             ),
                             TextButton(
                               onPressed: () {
-                                Get.back();
-                                onRemove!(item.idStr);
+                                dismissRoute(context);
+                                onRemove!(post);
                               },
                               child: Text(
                                 tr(
@@ -729,7 +708,7 @@ class AuthorPanel extends StatelessWidget {
                     ),
                   ),
               ],
-              if (!Accounts.main.isLogin)
+              if (!activeAccounts.main.isLogin)
                 ListTile(
                   title: Text(
                     tr('pages.dynamics.widgets.author_panel.text_5e2a9472'),
@@ -744,8 +723,8 @@ class AuthorPanel extends StatelessWidget {
                     color: theme.colorScheme.error,
                   ),
                   onTap: () {
-                    Get.back();
-                    Pref.setBlackMid(moduleAuthor.mid!);
+                    dismissRoute(context1);
+                    people.block(moduleAuthor.mid!);
                     SmartDialog.showToast(
                       tr(
                         'pages.dynamics.widgets.author_panel.showtoast_e04041df',
@@ -754,7 +733,7 @@ class AuthorPanel extends StatelessWidget {
                   },
                   minLeadingWidth: 0,
                 )
-              else
+              else if (post != null)
                 ListTile(
                   title: Text(
                     tr('pages.dynamics.widgets.author_panel.text_d2433b5a'),
@@ -768,22 +747,18 @@ class AuthorPanel extends StatelessWidget {
                     color: theme.colorScheme.error,
                   ),
                   onTap: () {
-                    Get.back();
+                    dismissRoute(context1);
                     autoWrapReportDialog(
                       context,
-                      mid: () => moduleAuthor.mid!,
+                      blockLocally: () => people.block(moduleAuthor.mid!),
                       ReportOptions.dynamicReport,
                       (reasonType, reasonDesc, banUid) {
                         if (banUid) {
-                          VideoHttp.relationMod(
-                            mid: moduleAuthor.mid!,
-                            act: 5,
-                            reSrc: 11,
-                          );
+                          activeRelationships.change(moduleAuthor.mid!, .block);
                         }
                         return UserHttp.dynamicReport(
                           mid: moduleAuthor.mid!,
-                          dynId: item.idStr,
+                          dynId: post,
                           reasonType: reasonType,
                           reasonDesc: reasonDesc,
                         );
@@ -794,7 +769,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
               const Divider(thickness: 0.1, height: 1),
               ListTile(
-                onTap: Get.back,
+                onTap: () => dismissRoute(context1),
                 minLeadingWidth: 0,
                 dense: true,
                 title: Text(

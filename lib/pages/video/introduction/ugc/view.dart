@@ -1,63 +1,60 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/expandable.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadScrollPhysics;
+import 'package:pilinarafuture/common/widgets/search_text.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/translucent_column.dart';
-import 'package:pilinarafuture/http/sponsor_block.dart';
+import 'package:pilinarafuture/design/icons.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/motion/disclosure.dart';
+import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/style.dart';
+import 'package:pilinarafuture/design/theme/colors.dart';
+import 'package:pilinarafuture/design/theme/context.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/presentation/following.dart';
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/player/presentation/download_speed.dart';
+import 'package:pilinarafuture/features/segments/application/reupload.dart';
+import 'package:pilinarafuture/features/segments/data/reupload.dart';
+import 'package:pilinarafuture/features/video/presentation/action_item.dart';
+import 'package:pilinarafuture/features/video/presentation/description.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_ai_conclusion/model_result.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/desc_v2.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/staff.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
-import 'package:pilinarafuture/pages/mine/controller.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/download_panel/open.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/ugc_action.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/page.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/season.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/utils/bili_colors.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/ugc_action.dart';
+import 'package:pilinarafuture/platform/environment.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 class UgcIntroPanel extends StatefulWidget {
   const UgcIntroPanel({
     super.key,
-    required this.heroTag,
+    required this.controller,
     required this.showAiBottomSheet,
     required this.showAiChatBottomSheet,
     required this.showEpisodes,
@@ -65,7 +62,7 @@ class UgcIntroPanel extends StatefulWidget {
     required this.isPortrait,
     required this.isHorizontal,
   });
-  final String heroTag;
+  final UgcIntroController controller;
   final Function showAiBottomSheet;
   final VoidCallback showAiChatBottomSheet;
   final ShowEpisodes showEpisodes;
@@ -79,18 +76,8 @@ class UgcIntroPanel extends StatefulWidget {
 
 class _UgcIntroPanelState extends State<UgcIntroPanel> {
   late ColorScheme colorScheme;
-  late final UgcIntroController introController;
-  late final VideoDetailController videoDetailCtr =
-      Get.find<VideoDetailController>(tag: widget.heroTag);
-
-  @override
-  void initState() {
-    super.initState();
-    introController = Get.putOrFind(
-      () => UgcIntroController(videoDetailCtr),
-      tag: widget.heroTag,
-    );
-  }
+  UgcIntroController get introController => widget.controller;
+  VideoDetailController get videoDetailCtr => introController.videoDetailCtr;
 
   @override
   void didChangeDependencies() {
@@ -108,126 +95,131 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
         right: Style.safeSpace,
         top: 10,
       ),
-      sliver: Obx(() {
-        final videoDetail = introController.videoDetail.value;
-        final isLoading = videoDetail.bvid == null;
-        return SliverToBoxAdapter(
-          child: GestureDetector(
-            onTap: isLoading
-                ? null
-                : () {
-                    feedBack();
-                    introController.expand.toggle();
-                  },
-            child: TranslucentColumn(
-              crossAxisAlignment: .start,
-              children: [
-                NoTranslucentArea(
-                  child: _buildOwnerInfo(
-                    isLoading,
-                    isPortrait,
-                    isHorizontal,
-                    videoDetail,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _buildTitle(isLoading, isHorizontal, videoDetail),
-                const SizedBox(height: 8),
-                Row(
-                  crossAxisAlignment: .start,
-                  children: [
-                    Expanded(
-                      child: _buildInfo(videoDetail.stat, videoDetail.pubdate),
+      sliver: SignalBuilder(
+        builder: (_) {
+          final videoDetail = introController.videoDetail.value;
+          final isLoading = videoDetail.bvid == null;
+          return SliverToBoxAdapter(
+            child: GestureDetector(
+              onTap: isLoading
+                  ? null
+                  : () {
+                      feedBack();
+                      introController.expand.invert();
+                    },
+              child: TranslucentColumn(
+                crossAxisAlignment: .start,
+                children: [
+                  NoTranslucentArea(
+                    child: _buildOwnerInfo(
+                      isLoading,
+                      isPortrait,
+                      isHorizontal,
+                      videoDetail,
                     ),
-                    if (introController.enableAi)
-                      Padding(
-                        padding: const .symmetric(horizontal: 8),
-                        child: SizedBox(width: 18, height: 26, child: _aiBtn),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildTitle(isLoading, isHorizontal, videoDetail),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: .start,
+                    children: [
+                      Expanded(
+                        child: _buildInfo(
+                          videoDetail.stat,
+                          videoDetail.pubdate,
+                        ),
                       ),
-                  ],
-                ),
-                if (introController.showArgueMsg)
-                  if (videoDetail.argueInfo?.argueMsg case final argueMsg?
-                      when argueMsg.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    _buildArgueInfo(argueMsg),
-                  ],
-                if (isHorizontal && PlatformUtils.isDesktop)
-                  ..._infos(videoDetail)
-                else
-                  Obx(
-                    () => PassthroughArea(
-                      child: ListMorph(
-                        open: introController.expand.value,
-                        origin: Alignment.topLeft,
-                        child: TranslucentColumn(
-                          mainAxisSize: .min,
-                          crossAxisAlignment: .start,
-                          children: _infos(videoDetail),
+                      if (introController.enableAi)
+                        Padding(
+                          padding: const .symmetric(horizontal: 8),
+                          child: SizedBox(width: 18, height: 26, child: _aiBtn),
+                        ),
+                    ],
+                  ),
+                  if (introController.showArgueMsg)
+                    if (videoDetail.argueInfo?.argueMsg case final argueMsg?
+                        when argueMsg.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      _buildArgueInfo(argueMsg),
+                    ],
+                  if (isHorizontal && PlatformUtils.isDesktop)
+                    ..._infos(videoDetail)
+                  else
+                    SignalBuilder(
+                      builder: (_) => PassthroughArea(
+                        child: ListMorph(
+                          open: introController.expand.value,
+                          origin: Alignment.topLeft,
+                          child: TranslucentColumn(
+                            mainAxisSize: .min,
+                            crossAxisAlignment: .start,
+                            children: _infos(videoDetail),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                Obx(
-                  () => introController.status.value
-                      ? const SizedBox.shrink()
-                      : Center(
-                          child: TextButton.icon(
-                            icon: const Icon(Icons.refresh),
-                            onPressed: () {
-                              introController
-                                ..status.value = true
-                                ..queryVideoIntro();
-                              if (videoDetailCtr.videoUrl.isNullOrEmpty &&
-                                  !videoDetailCtr.isQuerying) {
-                                videoDetailCtr.queryVideoUrl();
-                              }
-                            },
-                            label: Text(
-                              tr(
-                                'pages.video.introduction.ugc.view.text_38002068',
+                  SignalBuilder(
+                    builder: (_) => introController.status.value
+                        ? const SizedBox.shrink()
+                        : Center(
+                            child: TextButton.icon(
+                              icon: const Icon(Icons.refresh),
+                              onPressed: () {
+                                introController
+                                  ..status.value = true
+                                  ..queryVideoIntro();
+                                if (videoDetailCtr.videoUrl.isNullOrEmpty &&
+                                    !videoDetailCtr.isQuerying) {
+                                  videoDetailCtr.queryVideoUrl();
+                                }
+                              },
+                              label: Text(
+                                tr(
+                                  'pages.video.introduction.ugc.view.text_38002068',
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                ),
-                // 点赞收藏转发 布局样式2
-                if (!isHorizontal) ...[
-                  const SizedBox(height: 8),
-                  actionGrid(
-                    context,
-                    isLoading,
-                    introController,
-                    videoDetail.stat,
                   ),
-                ],
-                // 合集
-                if (!isLoading &&
-                    (isPortrait ||
-                        !videoDetailCtr
-                            .plPlayerController
-                            .horizontalSeasonPanel)) ...[
-                  if (videoDetail.hasSeason)
-                    NoTranslucentArea(
-                      child: SeasonPanel(
-                        showEpisodes: widget.showEpisodes,
-                        ugcIntroController: introController,
-                      ),
+                  // 点赞收藏转发 布局样式2
+                  if (!isHorizontal) ...[
+                    const SizedBox(height: 8),
+                    actionGrid(
+                      context,
+                      isLoading,
+                      introController,
+                      videoDetail.stat,
                     ),
-                  if (videoDetail.hasParts)
-                    NoTranslucentArea(
-                      child: PagePanel(
-                        ugcIntroController: introController,
-                        bvid: introController.bvid,
-                        showEpisodes: widget.showEpisodes,
+                  ],
+                  // 合集
+                  if (!isLoading &&
+                      (isPortrait ||
+                          !videoDetailCtr
+                              .plPlayerController
+                              .horizontalSeasonPanel)) ...[
+                    if (videoDetail.hasSeason)
+                      NoTranslucentArea(
+                        child: SeasonPanel(
+                          showEpisodes: widget.showEpisodes,
+                          ugcIntroController: introController,
+                        ),
                       ),
-                    ),
+                    if (videoDetail.hasParts)
+                      NoTranslucentArea(
+                        child: PagePanel(
+                          ugcIntroController: introController,
+                          bvid: introController.bvid,
+                          showEpisodes: widget.showEpisodes,
+                        ),
+                      ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        );
-      }),
+          );
+        },
+      ),
     );
   }
 
@@ -263,8 +255,8 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     } else if (isHorizontal && PlatformUtils.isDesktop) {
       return _buildVideoTitle(videoDetail, isSelectable: true);
     }
-    return Obx(
-      () => ExpandablePanel(
+    return SignalBuilder(
+      builder: (_) => ExpandablePanel(
         collapsed: _gestureVideoTitle(videoDetail),
         expanded: _gestureVideoTitle(videoDetail, isExpand: true),
         expand: introController.expand.value,
@@ -291,14 +283,14 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
       spacing: 12,
       mainAxisSize: .min,
       children: [
-        GestureDetector(
+        PressTarget(
           onTap: () => Utils.copyText(introController.bvid),
           child: Text(
             introController.bvid,
             style: TextStyle(fontSize: 14, color: colorScheme.secondary),
           ),
         ),
-        GestureDetector(
+        PressTarget(
           onTap: () => Utils.copyText('av${introController.aid}'),
           child: Text(
             tr('pages.video.introduction.ugc.view.text_6ef52c41', [
@@ -311,19 +303,26 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     ),
     if (videoDetail.descV2 case final descV2? when descV2.isNotEmpty) ...[
       const SizedBox(height: 8),
-      SelectionText.rich(
-        buildDesc(descV2),
-        style: const TextStyle(height: 1.4),
+      VideoDescription(
+        items: descV2,
+        onSeek: (position) {
+          if (videoDetailCtr.ownsPlayback) {
+            videoDetailCtr.plPlayerController.seekTo(position);
+          }
+        },
+        reupload: _reupload,
       ),
     ],
     NoTranslucentArea(
-      child: Obx(() {
-        final videoTags = introController.videoTags.value;
-        if (videoTags == null || videoTags.isEmpty) {
-          return const SizedBox.shrink();
-        }
-        return _buildTags(videoTags);
-      }),
+      child: SignalBuilder(
+        builder: (_) {
+          final videoTags = introController.videoTags.value;
+          if (videoTags == null || videoTags.isEmpty) {
+            return const SizedBox.shrink();
+          }
+          return _buildTags(videoTags);
+        },
+      ),
     ),
   ];
 
@@ -444,37 +443,39 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
       );
     }
 
-    if (videoDetailCtr.plPlayerController.enableSponsorBlock) {
-      return Obx(child);
+    if (videoDetailCtr.plPlayerController.blockConfig.enableSponsorBlock) {
+      return SignalBuilder(builder: (_) => child());
     }
     return child();
   }
 
   Widget followButton(BuildContext context) {
-    return Obx(() {
-      int attr = introController.followStatus.value.attribute ?? 0;
-      return TextButton(
-        onPressed: () => introController.actionRelationMod(context),
-        style: TextButton.styleFrom(
-          tapTargetSize: .shrinkWrap,
-          visualDensity: const VisualDensity(vertical: -2.8),
-          foregroundColor: attr != 0
-              ? colorScheme.outline
-              : colorScheme.onSecondaryContainer,
-          backgroundColor: attr != 0
-              ? colorScheme.onInverseSurface
-              : colorScheme.secondaryContainer,
-        ),
-        child: Text(switch (attr) {
-          1 => tr('pages.video.introduction.ugc.view.text_d2f0917c'),
-          2 => tr('pages.video.introduction.ugc.view.text_9fe1d0c9'),
-          4 || 6 => tr('pages.video.introduction.ugc.view.text_04bec655'),
-          128 => tr('pages.video.introduction.ugc.view.text_7e661099'),
-          -10 => tr('pages.video.introduction.ugc.view.text_54148812'),
-          _ => tr('pages.video.introduction.ugc.view.text_e3a3699a'),
-        }, style: const TextStyle(fontSize: 13)),
-      );
-    });
+    return SignalBuilder(
+      builder: (_) {
+        int attr = introController.followStatus.value.displayAttribute;
+        return TextButton(
+          onPressed: () => introController.actionRelationMod(context),
+          style: TextButton.styleFrom(
+            tapTargetSize: .shrinkWrap,
+            visualDensity: const VisualDensity(vertical: -2.8),
+            foregroundColor: attr != 0
+                ? colorScheme.outline
+                : colorScheme.onSecondaryContainer,
+            backgroundColor: attr != 0
+                ? colorScheme.onInverseSurface
+                : colorScheme.secondaryContainer,
+          ),
+          child: Text(switch (attr) {
+            1 => tr('pages.video.introduction.ugc.view.text_d2f0917c'),
+            2 => tr('pages.video.introduction.ugc.view.text_9fe1d0c9'),
+            4 || 6 => tr('pages.video.introduction.ugc.view.text_04bec655'),
+            128 => tr('pages.video.introduction.ugc.view.text_7e661099'),
+            -10 => tr('pages.video.introduction.ugc.view.text_54148812'),
+            _ => tr('pages.video.introduction.ugc.view.text_e3a3699a'),
+          }, style: const TextStyle(fontSize: 13)),
+        );
+      },
+    );
   }
 
   Widget actionGrid(
@@ -491,15 +492,13 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           UgcAction(
             type: .like,
             intro: introController,
-            count: () => !isLoading ? NumUtils.numFormat(stat!.like) : null,
+            count: () => !isLoading ? stat!.like : null,
           ),
-          Obx(
-            () => ActionItem(
+          SignalBuilder(
+            builder: (_) => ActionItem(
               icon: const Icon(FontAwesomeIcons.thumbsDown),
               selectIcon: const Icon(FontAwesomeIcons.solidThumbsDown),
-              onTap: () => introController.handleAction(
-                introController.actionDislikeVideo,
-              ),
+              onTap: introController.actionDislikeVideo,
               selectStatus: introController.hasDislike.value,
               semanticsLabel: tr(
                 'pages.video.introduction.ugc.view.semanticslabel_85b73b13',
@@ -510,28 +509,27 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           UgcAction(
             type: .coin,
             intro: introController,
-            count: () => !isLoading ? NumUtils.numFormat(stat!.coin) : null,
+            count: () => !isLoading ? stat!.coin : null,
           ),
           UgcAction(
             type: .favorite,
             intro: introController,
-            count: () => !isLoading ? NumUtils.numFormat(stat!.favorite) : null,
+            count: () => !isLoading ? stat!.favorite : null,
           ),
-          if (Pref.showCacheBtn)
+          if (prefs.read(K.showCacheBtn))
             ActionItem(
               icon: const Icon(CustomIcons.download),
-              onTap: () => videoDetailCtr.onDownload(context),
+              onTap: () => openVideoDownload(context, introController),
               text: tr('pages.video.introduction.ugc.view.text_e3ca04a9'),
               semanticsLabel: tr(
                 'pages.video.introduction.ugc.view.semanticslabel_e3ca04a9',
               ),
             ),
-          Obx(
-            () => ActionItem(
+          SignalBuilder(
+            builder: (_) => ActionItem(
               icon: const Icon(FontAwesomeIcons.clock),
               selectIcon: const Icon(FontAwesomeIcons.solidClock),
-              onTap: () =>
-                  introController.handleAction(introController.viewLater),
+              onTap: introController.viewLater,
               selectStatus: introController.hasLater.value,
               semanticsLabel: tr(
                 'pages.video.introduction.ugc.view.semanticslabel_d2f25a68',
@@ -546,9 +544,9 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             semanticsLabel: tr(
               'pages.video.introduction.ugc.view.semanticslabel_7e564575',
             ),
-            text: !isLoading ? NumUtils.numFormat(stat!.share!) : null,
+            count: !isLoading ? stat!.share ?? 0 : null,
           ),
-          if (Pref.enableAiChat)
+          if (prefs.read(K.enableAiChat))
             ActionItem(
               icon: const Icon(Icons.auto_awesome),
               onTap: widget.showAiChatBottomSheet,
@@ -563,189 +561,27 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     );
   }
 
-  static final RegExp urlRegExp = RegExp(
-    Constants.urlRegex.pattern + r'|av\d+|bv[a-z\d]{10}|(?:\d+[:：])?\d+[:：]\d+',
-    caseSensitive: false,
-  );
-
-  static final youtubeRegExp = RegExp(
-    r'(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-z0-9_\-]{11})',
-    caseSensitive: false,
-  );
-
-  TextSpan buildDesc(List<DescV2> descV2) {
-    // type
-    // 1 普通文本
-    // 2 @用户
-    final List<TextSpan> spanChildren = descV2.map((currentDesc) {
-      switch (currentDesc.type) {
-        case 1:
-          final List<InlineSpan> spanChildren = <InlineSpan>[];
-          currentDesc.rawText?.splitMapJoin(
-            urlRegExp,
-            onMatch: (Match match) {
-              final matchStr = match[0]!;
-              final matchStrLowerCase = matchStr.toLowerCase();
-              if (matchStrLowerCase.startsWith('http')) {
-                spanChildren.add(
-                  TextSpan(
-                    text: matchStr,
-                    style: TextStyle(color: colorScheme.primary),
-                    recognizer: NoDeadlineTapGestureRecognizer()
-                      ..onTap = () async {
-                        if (videoDetailCtr
-                            .plPlayerController
-                            .enableSponsorBlock) {
-                          final duration =
-                              videoDetailCtr.data.timeLength ??
-                              videoDetailCtr
-                                  .plPlayerController
-                                  .durationInMilliseconds;
-                          if (duration > 0) {
-                            final ytbId = youtubeRegExp
-                                .firstMatch(matchStr)
-                                ?.group(1);
-                            if (ytbId != null) {
-                              final bvid = videoDetailCtr.bvid;
-                              final cid = videoDetailCtr.cid.value;
-
-                              SmartDialog.showLoading();
-                              final hasPortVideo =
-                                  (await SponsorBlock.getPortVideo(
-                                    bvid: bvid,
-                                    cid: cid,
-                                  )).dataOrNull ==
-                                  ytbId;
-                              SmartDialog.dismiss();
-
-                              if (!mounted) return;
-                              final confirmed = await showConfirmDialog(
-                                context: context,
-                                title: Text(
-                                  tr(
-                                    'pages.video.introduction.ugc.view.text_6a6b213a',
-                                  ),
-                                ),
-                                content: Text(
-                                  tr(
-                                    'pages.video.introduction.ugc.view.text_a7489597',
-                                    [
-                                      hasPortVideo
-                                          ? ""
-                                          : tr(
-                                              'pages.video.introduction.ugc.view.argument_6de6dee8',
-                                            ),
-                                      hasPortVideo
-                                          ? tr(
-                                              'pages.video.introduction.ugc.view.argument_a3b445ef',
-                                            )
-                                          : "",
-                                      ytbId,
-                                    ],
-                                  ),
-                                ),
-                              );
-                              if (!hasPortVideo && confirmed) {
-                                final res = await SponsorBlock.postPortVideo(
-                                  bvid: bvid,
-                                  cid: cid,
-                                  ytbId: ytbId,
-                                  videoDuration: (duration / 1000).round(),
-                                );
-                                SmartDialog.showToast(
-                                  tr(
-                                    'pages.video.introduction.ugc.view.showtoast_40b86c30',
-                                    [
-                                      res.isSuccess
-                                          ? tr(
-                                              'pages.video.introduction.ugc.view.argument_053461ce',
-                                            )
-                                          : tr(
-                                              'pages.video.introduction.ugc.view.argument_ad0fce57',
-                                              [res],
-                                            ),
-                                    ],
-                                  ),
-                                );
-                                return;
-                              }
-                            }
-                          }
-                        }
-                        PageUtils.handleWebview(matchStr);
-                      },
-                  ),
-                );
-              } else if (matchStrLowerCase.startsWith('av')) {
-                try {
-                  int aid = int.parse(matchStr.substring(2));
-                  IdUtils.av2bv(aid);
-                  spanChildren.add(
-                    TextSpan(
-                      text: matchStr,
-                      style: TextStyle(color: colorScheme.primary),
-                      recognizer: NoDeadlineTapGestureRecognizer()
-                        ..onTap = () => PiliScheme.videoPush(aid, null),
-                    ),
-                  );
-                } catch (e) {
-                  spanChildren.add(TextSpan(text: matchStr));
-                }
-              } else if (matchStrLowerCase.startsWith('bv')) {
-                try {
-                  IdUtils.bv2av(matchStr);
-                  spanChildren.add(
-                    TextSpan(
-                      text: matchStr,
-                      style: TextStyle(color: colorScheme.primary),
-                      recognizer: NoDeadlineTapGestureRecognizer()
-                        ..onTap = () => PiliScheme.videoPush(null, matchStr),
-                    ),
-                  );
-                } catch (e) {
-                  spanChildren.add(TextSpan(text: matchStr));
-                }
-              } else {
-                spanChildren.add(
-                  TextSpan(
-                    text: matchStr,
-                    style: TextStyle(color: colorScheme.primary),
-                    recognizer: NoDeadlineTapGestureRecognizer()
-                      ..onTap = () {
-                        try {
-                          Get.find<VideoDetailController>(
-                            tag: widget.heroTag,
-                          ).plPlayerController.seekTo(
-                            Duration(
-                              seconds: DurationUtils.parseDuration(matchStr),
-                            ),
-                          );
-                        } catch (_) {}
-                      },
-                  ),
-                );
-              }
-              return '';
-            },
-            onNonMatch: (String nonMatchStr) {
-              spanChildren.add(TextSpan(text: nonMatchStr));
-              return '';
-            },
-          );
-          return TextSpan(children: spanChildren);
-        case 2:
-          final Color colorSchemePrimary = colorScheme.primary;
-          return TextSpan(
-            text: '@${currentDesc.rawText}',
-            style: TextStyle(color: colorSchemePrimary),
-            recognizer: NoDeadlineTapGestureRecognizer()
-              ..onTap = () => nav.space(currentDesc.bizId),
-          );
-        default:
-          return const TextSpan();
-      }
-    }).toList();
-    return TextSpan(children: spanChildren);
+  Reupload? _reupload() {
+    final detail = videoDetailCtr;
+    if (!detail.ownsPlayback ||
+        !detail.plPlayerController.blockConfig.enableSponsorBlock) {
+      return null;
+    }
+    final milliseconds =
+        detail.data.timeLength ??
+        detail.plPlayerController.durationInMilliseconds;
+    final id = detail.cid.peek();
+    if (milliseconds <= 0 || id <= 0 || detail.bvid.isEmpty) return null;
+    final source = detail.guardSource();
+    return sponsorReupload(
+      target: (bvid: detail.bvid, cid: id),
+      milliseconds: milliseconds,
+      current: () =>
+          mounted &&
+          identical(videoDetailCtr, detail) &&
+          source() &&
+          detail.plPlayerController.blockConfig.enableSponsorBlock,
+    );
   }
 
   Widget _buildOwnerInfo(
@@ -806,7 +642,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
 
   Widget _buildStaff(bool isPortrait, int? ownerMid, Staff item) {
     void onTap() => nav.space(item.mid, fromViewAid: videoDetailCtr.aid);
-    return GestureDetector(
+    return PressTarget(
       behavior: .opaque,
       onTap: () {
         if (ownerMid != null &&
@@ -857,35 +693,37 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               Positioned(
                 top: 0,
                 right: -6,
-                child: Obx(() {
-                  if (introController.staffRelations['status'] == true &&
-                      introController.staffRelations['${item.mid}'] == null) {
-                    return Material(
-                      type: .circle,
-                      color: colorScheme.secondaryContainer,
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => RequestUtils.actionRelationMod(
-                          context: context,
-                          mid: item.mid,
-                          isFollow: false,
-                          afterMod: (val) =>
-                              introController.staffRelations['${item.mid}'] =
-                                  true,
-                        ),
-                        child: Padding(
-                          padding: const .all(2),
-                          child: Icon(
-                            MdiIcons.plus,
-                            size: 16,
-                            color: colorScheme.onSecondaryContainer,
+                child: SignalBuilder(
+                  builder: (_) {
+                    if (introController.staffRelations['status'] == true &&
+                        introController.staffRelations['${item.mid}'] == null) {
+                      return Material(
+                        type: .circle,
+                        color: colorScheme.secondaryContainer,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => editFollowing(
+                            context: context,
+                            mid: item.mid,
+                            isFollow: false,
+                            onChanged: (val) =>
+                                introController.staffRelations['${item.mid}'] =
+                                    true,
+                          ),
+                          child: Padding(
+                            padding: const .all(2),
+                            child: Icon(
+                              MdiIcons.plus,
+                              size: 16,
+                              color: colorScheme.onSecondaryContainer,
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  },
+                ),
               ),
             ],
           ),
@@ -896,7 +734,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             children: [
               Text(
                 remarkedName(
-                  item.mid is int ? item.mid : int.tryParse('${item.mid}'),
+                  item.mid,
                   item.name!,
                 ),
                 maxLines: 1,
@@ -919,7 +757,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     );
   }
 
-  Widget _buildAvatar(VoidCallback onPushMember) => GestureDetector(
+  Widget _buildAvatar(VoidCallback onPushMember) => PressTarget(
     onTap: onPushMember,
     behavior: .opaque,
     onSecondaryTap:
@@ -929,67 +767,74 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             fromViewAid: videoDetailCtr.aid,
           )
         : null,
-    child: Obx(() {
-      final userStat = introController.userStat.value;
-      final isVip = (userStat.card?.vip?.status ?? 0) > 0;
-      final ownerMid = int.tryParse(userStat.card?.mid ?? '');
-      return Row(
-        spacing: 10,
-        mainAxisSize: .min,
-        children: [
-          PendantAvatar(
-            userStat.card?.face,
-            size: 35,
-            badgeSize: 14,
-            pendantImage: userStat.card?.pendant?.image,
-            vipStatus: userStat.card?.vip?.status,
-            officialType: userStat.card?.official?.type,
-          ),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: .start,
-              children: [
-                Text.rich(
-                  maxLines: 1,
-                  overflow: .ellipsis,
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: remarkedName(ownerMid, userStat.card?.name ?? ''),
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: isVip && userStat.card?.vip?.type == 2
-                              ? colorScheme.vipColor
-                              : null,
-                        ),
-                      ),
-                      if (!GlobalData().remarkReplaceName &&
-                          remarkOf(ownerMid) != null)
+    child: SignalBuilder(
+      builder: (_) {
+        final userStat = introController.userStat.value;
+        final isVip = (userStat.card?.vip?.status ?? 0) > 0;
+        final ownerMid = int.tryParse(userStat.card?.mid ?? '');
+        return Row(
+          spacing: 10,
+          mainAxisSize: .min,
+          children: [
+            PendantAvatar(
+              userStat.card?.face,
+              size: 35,
+              badgeSize: 14,
+              pendantImage: userStat.card?.pendant?.image,
+              vipStatus: userStat.card?.vip?.status,
+              officialType: userStat.card?.official?.type,
+            ),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: .start,
+                children: [
+                  Text.rich(
+                    maxLines: 1,
+                    overflow: .ellipsis,
+                    TextSpan(
+                      children: [
                         TextSpan(
-                          text: '（${remarkOf(ownerMid)}）',
+                          text: remarkedName(
+                            ownerMid,
+                            userStat.card?.name ?? '',
+                          ),
                           style: TextStyle(
-                            fontSize: 12,
-                            color: colorScheme.primary,
+                            fontSize: 13,
+                            color: isVip && userStat.card?.vip?.type == 2
+                                ? colorScheme.vipColor
+                                : null,
                           ),
                         ),
-                    ],
+                        if (!replaceNames && remarkOf(ownerMid) != null)
+                          TextSpan(
+                            text: '（${remarkOf(ownerMid)}）',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colorScheme.primary,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                Text(
-                  tr('pages.video.introduction.ugc.view.text_6e791c2a', [
-                    NumUtils.numFormat(userStat.follower),
-                    tr('pages.video.introduction.ugc.view.argument_c4fc91f5', [
-                      NumUtils.numFormat(userStat.archiveCount),
+                  Text(
+                    tr('pages.video.introduction.ugc.view.text_6e791c2a', [
+                      NumUtils.numFormat(userStat.follower),
+                      tr(
+                        'pages.video.introduction.ugc.view.argument_c4fc91f5',
+                        [
+                          NumUtils.numFormat(userStat.archiveCount),
+                        ],
+                      ),
                     ]),
-                  ]),
-                  style: TextStyle(fontSize: 12, color: colorScheme.outline),
-                ),
-              ],
+                    style: TextStyle(fontSize: 12, color: colorScheme.outline),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
-      );
-    }),
+          ],
+        );
+      },
+    ),
   );
 
   Widget _buildInfo(VideoStat? stat, int? pubdate) {
@@ -1008,8 +853,11 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           DateFormatUtils.format(pubdate),
           style: TextStyle(fontSize: 12, color: colorScheme.outline),
         ),
-        if (MineController.anonymity.value)
-          Icon(
+        ValueListenableBuilder(
+          valueListenable: activeAccounts.anonymity,
+          builder: (_, anonymous, child) =>
+              anonymous ? child! : const SizedBox.shrink(),
+          child: Icon(
             MdiIcons.incognito,
             size: 15,
             color: colorScheme.outline,
@@ -1017,9 +865,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               'pages.video.introduction.ugc.view.semanticlabel_21abaa39',
             ),
           ),
+        ),
         if (introController.isShowOnlineTotal)
-          Obx(
-            () => Text(
+          SignalBuilder(
+            builder: (_) => Text(
               tr('pages.video.introduction.ugc.view.text_04768d50', [
                 introController.total.value,
               ]),
@@ -1036,12 +885,14 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
   }
 
   Widget get _aiBtn => Center(
-    child: GestureDetector(
+    child: PressTarget(
       behavior: .opaque,
       onTap: () async {
+        final current = introController.requests.begin(.summary);
         if (introController.aiConclusionResult == null) {
           await introController.aiConclusion();
         }
+        if (!mounted || !current()) return;
         if (introController.aiConclusionResult case AiConclusionResult(
           :final summary,
           :final outline,
@@ -1083,11 +934,11 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                   _ => item.tagName!,
                 },
                 onTap: switch (item.tagType) {
-                  'bgm' => (_) => nav.open(
+                  'bgm' => (_) => nav.open<void>(
                     RouteId.musicDetail,
                     parameters: {'musicId': item.musicId!},
                   ),
-                  'topic' => (_) => nav.open(
+                  'topic' => (_) => nav.open<void>(
                     RouteId.dynTopic,
                     parameters: {'id': item.tagId!.toString()},
                   ),

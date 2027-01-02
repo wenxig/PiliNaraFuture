@@ -1,8 +1,9 @@
+import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/http/network_proxy.dart';
-import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/article/listen/voice.dart';
-import 'package:dio/dio.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class MicrosoftDemoCatalog {
   static List<SpeechVoice> cached() {
@@ -51,7 +52,7 @@ class MicrosoftDemoCatalog {
   }
 
   static List<SpeechVoice> parse(List<dynamic> data) => [
-    for (final entry in data.whereType<Map>())
+    for (final entry in data.whereType<Map<String, dynamic>>())
       if (entry['ShortName'] is String && entry['Locale'] is String)
         SpeechVoice(
           model: 'microsoft-demo',

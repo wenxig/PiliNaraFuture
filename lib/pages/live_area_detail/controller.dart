@@ -1,38 +1,44 @@
 import 'dart:math';
 
+import 'package:material_ui/material_ui.dart'
+    show TabController, TickerProvider;
+
+import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get_state_manager/src/rx_flutter/rx_ticket_provider_mixin.dart';
-import 'package:material_ui/material_ui.dart' show TabController;
+import 'package:pilinarafuture/presentation/page_model.dart';
 
 class LiveAreaDetailController
-    extends CommonListController<List<AreaItem>?, AreaItem>
-    with GetSingleTickerProviderStateMixin {
-  LiveAreaDetailController(this.areaId, this.parentAreaId);
-  final dynamic areaId;
-  final dynamic parentAreaId;
+    extends ListPageModel<List<AreaItem>?, AreaItem> {
+  LiveAreaDetailController(this.areaId, this.parentAreaId, this.vsync);
+  final TickerProvider vsync;
+  final String? areaId;
+  final int parentAreaId;
 
   TabController? tabController;
 
   bool showFirstFrame = false;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
   @override
   List<AreaItem>? getDataList(List<AreaItem>? response) {
+    tabController?.dispose();
+    tabController = null;
     if (response != null && response.isNotEmpty) {
-      assert(tabController == null);
-      final initialIndex = max(0, response.indexWhere((e) => e.id == areaId));
-      tabController = TabController(
+      final initialIndex = max(
+        0,
+        response.indexWhere((e) => e.id?.toString() == areaId),
+      );
+      tabController = AppTabController(
         length: response.length,
         initialIndex: initialIndex,
-        vsync: this,
+        vsync: vsync,
       );
     }
     return response;
@@ -43,9 +49,9 @@ class LiveAreaDetailController
       LiveHttp.liveRoomAreaList(parentid: parentAreaId);
 
   @override
-  void onClose() {
+  void release() {
     tabController?.dispose();
     tabController = null;
-    super.onClose();
+    super.release();
   }
 }

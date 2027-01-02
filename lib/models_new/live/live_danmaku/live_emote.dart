@@ -26,15 +26,13 @@ class BaseEmote {
 
   double get aspectRatio => (width / height).clamp(.25, 4.0);
 
-  static Map<String, BaseEmote>? parseMap(dynamic raw) {
+  static Map<String, BaseEmote>? parseMap(Object? raw) {
     if (raw is! Map || raw.isEmpty) return null;
     final result = <String, BaseEmote>{};
-    for (final entry in raw.entries) {
-      if (entry.key is String &&
-          entry.key.isNotEmpty == true &&
-          entry.value is Map<String, dynamic>) {
-        final image = BaseEmote.fromJson(entry.value);
-        if (image.url.isNotEmpty) result[entry.key] = image;
+    for (final MapEntry(:key, :value) in raw.entries) {
+      if (key is String && key.isNotEmpty && value is Map<String, dynamic>) {
+        final image = BaseEmote.fromJson(value);
+        if (image.url.isNotEmpty) result[key] = image;
       }
     }
     return result.isEmpty ? null : result;
