@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -73,13 +74,16 @@ import 'package:pilinarafuture/pages/video/reply/widgets/reply_action_bar.dart';
 import 'package:pilinarafuture/pages/whisper/widgets/item.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/video_end_screen.dart';
 import 'package:pilinarafuture/presentation/multi_select.dart';
-import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/update.dart';
 
-class _Selection extends Fake implements MultiSelectBase<HistoryItemModel> {
+class _HistorySelection with MultiSelectMixin<HistoryItemModel> {
+  _HistorySelection(this.list) {
+    addTearDown(selection.dispose);
+  }
+
   @override
-  final enableMultiSelect = Signal<bool>(false);
+  final List<HistoryItemModel> list;
 }
 
 const modes = [
@@ -145,6 +149,25 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
     'stat': {'view': count, 'danmaku': replies},
     if (stress) 'rcmd_reason': {'content': '已关注'},
   };
+  late final history = _HistorySelection(
+    List.generate(
+      n,
+      (i) => HistoryItemModel.fromJson({
+        'history': {'business': i.isEven ? 'pgc' : 'archive'},
+        'title': label(i),
+        'show_title': stress ? '第 128 集：远方的列车' : '第 1 集',
+        'videos': partial
+            ? null
+            : i.isEven
+            ? 12
+            : 1,
+        'view_at': 1700000000,
+        'author_name': name(i),
+        'duration': stress ? 46800 : 90,
+        'progress': i.isEven ? -1 : 45,
+      }),
+    ),
+  );
   Widget rows(Widget Function(int) build, {double? height, double? width}) =>
       LayoutBuilder(
         builder: (_, box) {
@@ -517,6 +540,7 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
       min: 150,
       max: 500,
       divisions: 35,
+      precise: 0,
       suffix: 'dp',
     ),
     '更新提示': (_) => UpdateDialog(
@@ -601,22 +625,9 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
     ),
     '观看历史': (_) => rows(
       (i) => HistoryItem(
-        ctr: _Selection(),
+        ctr: history,
         onDelete: () {},
-        item: HistoryItemModel.fromJson({
-          'history': {'business': i.isEven ? 'pgc' : 'archive'},
-          'title': label(i),
-          'show_title': stress ? '第 128 集：远方的列车' : '第 1 集',
-          'videos': partial
-              ? null
-              : i.isEven
-              ? 12
-              : 1,
-          'view_at': 1700000000,
-          'author_name': name(i),
-          'duration': stress ? 46800 : 90,
-          'progress': i.isEven ? -1 : 45,
-        }),
+        item: history.list[i],
       ),
       height: 110,
       width: 480,
@@ -640,9 +651,107 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
   };
 }
 
+typedef _Frame = (String, String, String);
+
+Map<_Frame, File> _references(Directory out, String folder) {
+  if (FileSystemEntity.identicalSync(folder, out.path)) {
+    throw ArgumentError('UI_BASELINE 和 UI_OUTPUT 不能指向同一目录');
+  }
+  final index = File('$folder/results.json').readAsStringSync();
+  final images = <_Frame, File>{};
+  for (final row in (jsonDecode(index) as List).cast<Map<String, dynamic>>()) {
+    final key = (
+      row['component'] as String,
+      row['profile'] as String,
+      row['mode'] as String,
+    );
+    final image = row['image'] as String;
+    if (!RegExp(r'^\d+-\d+-\d+\.png$').hasMatch(image) ||
+        images.containsKey(key)) {
+      throw FormatException('基准图文件名无效或案例重复 $key');
+    }
+    images[key] = File('$folder/$image');
+  }
+  return images;
+}
+
+// A single-component run has a cold cache even for assets already decoded
+// by earlier rows in the complete run. Wait for the actual variants in this
+// layout. A pump with a long simulated duration does not wait for image IO.
+Future<void> _loadAssets(WidgetTester tester) async {
+  final assets = <ImageProvider<Object>, BuildContext>{};
+  for (final element in tester.allElements) {
+    final image = switch (element.widget) {
+      Image(:final image) => image,
+      DecoratedBox(
+        decoration: BoxDecoration(image: DecorationImage(:final image)),
+      ) =>
+        image,
+      _ => null,
+    };
+    if (image is AssetImage ||
+        image is ResizeImage && image.imageProvider is AssetImage) {
+      assets[image!] = element;
+    }
+  }
+  if (assets.isEmpty) return;
+  var pending = assets.length;
+  for (final entry in assets.entries) {
+    unawaited(
+      precacheImage(entry.key, entry.value).whenComplete(() {
+        pending--;
+      }),
+    );
+  }
+  await tester.idle();
+  final stopwatch = Stopwatch()..start();
+  while (pending > 0) {
+    if (stopwatch.elapsed > const Duration(seconds: 10)) {
+      fail('仍有 $pending 张本地图片没有显示首帧');
+    }
+    // Decoding needs the host event loop. Animated assets also wait for
+    // a Flutter frame to deliver their first image, even on a paused clock.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+  }
+}
+
+Future<double?> _capture(
+  RenderRepaintBoundary boundary,
+  File file,
+  File? reference,
+) async {
+  final image = await boundary.toImage();
+  try {
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    final png = Uint8List.sublistView(bytes!);
+    file.writeAsBytesSync(png);
+    if (reference == null) return null;
+    final result = await GoldenFileComparator.compareLists(
+      png,
+      reference.readAsBytesSync(),
+    );
+    try {
+      return result.diffPercent;
+    } finally {
+      result.dispose();
+    }
+  } finally {
+    image.dispose();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final out = Directory('build/break-ui');
+  final env = Platform.environment;
+  final baseline = env['UI_BASELINE'];
+  final filter = env['UI_COMPONENT'];
+  final out = Directory(
+    env['UI_OUTPUT'] ??
+        (baseline == null && filter == null
+            ? 'build/break-ui'
+            : 'build/break-ui-comparison'),
+  );
   setUpAll(() async {
     out.createSync(recursive: true);
     final dir = await Directory.systemTemp.createTemp('pili_ui_');
@@ -678,6 +787,9 @@ void main() {
   });
   testWidgets('capture component matrix', (tester) async {
     final data = <Map<String, Object>>[];
+    final references = baseline == null ? null : _references(out, baseline);
+    final components = cases(0, 1).keys;
+    if (filter != null) expect(components, contains(filter));
     final original = FlutterError.onError;
     try {
       for (final (p, (width, height, scale, dark, rtl)) in profiles.indexed) {
@@ -690,6 +802,7 @@ void main() {
         for (final m in [0, 1, 2, 3, 4, 5]) {
           final widgets = cases(m, scale);
           for (final (i, entry) in widgets.entries.indexed) {
+            if (filter != null && filter != entry.key) continue;
             final key = GlobalKey();
             final issues = <String>{};
             FlutterError.onError = (details) {
@@ -723,6 +836,7 @@ void main() {
                 ),
               ),
             );
+            await _loadAssets(tester);
             await tester.pump(const Duration(milliseconds: 500));
             await tester.pump();
             for (final r
@@ -735,21 +849,25 @@ void main() {
             final boundary =
                 key.currentContext!.findRenderObject()!
                     as RenderRepaintBoundary;
-            await tester.runAsync(() async {
-              final image = await boundary.toImage();
-              final bytes = await image.toByteData(
-                format: ui.ImageByteFormat.png,
-              );
-              File('${out.path}/$file')
-                  .writeAsBytesSync(bytes!.buffer.asUint8List());
-              image.dispose();
-            });
-            expect(File('${out.path}/$file').lengthSync(), greaterThan(0));
+            final profile =
+                '$width × $height · ${(scale * 100).round()}% ${appLocale.languageCode}${dark ? " dark" : ""}${rtl ? " RTL" : ""}';
+            final identity = (entry.key, profile, modes[m]);
+            final reference = references?.remove(identity);
+            final output = File('${out.path}/$file');
+            final diff = await tester.runAsync(
+              () => _capture(boundary, output, reference),
+            );
+            expect(output.lengthSync(), greaterThan(0));
+            if (references != null && reference == null) issues.add('缺少基准图');
+            if (reference != null && diff == null) issues.add('未能对照基准图');
+            final changed = diff != null && diff > 0;
+            if (changed) reference!.copySync('${out.path}/ref-$file');
             data.add({
               'component': entry.key,
-              'profile':
-                  '$width × $height · ${(scale * 100).round()}% ${appLocale.languageCode}${dark ? " dark" : ""}${rtl ? " RTL" : ""}',
+              'profile': profile,
               'mode': modes[m],
+              'diff': ?diff,
+              if (changed) 'reference': 'ref-$file',
               'image': file,
               'issues': issues.toList(),
             });
@@ -767,12 +885,23 @@ void main() {
       );
       expect(
         data,
-        hasLength(profiles.length * modes.length * cases(0, 1).length),
+        hasLength(
+          profiles.length *
+              modes.length *
+              (filter == null ? components.length : 1),
+        ),
       );
+      if (references != null) {
+        expect(
+          references.keys.where((key) => filter == null || key.$1 == filter),
+          isEmpty,
+          reason: '有基准案例未运行',
+        );
+      }
       expect(
         data.where((row) => (row['issues'] as List).isNotEmpty),
         isEmpty,
-        reason: '检查 build/break-ui/results.json 中的异常和缺失文本',
+        reason: '检查 ${out.path}/results.json 中的异常和缺失文本',
       );
     } finally {
       FlutterError.onError = original;
