@@ -4,11 +4,11 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/player_adjustment_sheet.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/features/danmaku/data/source.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/mask/controller.dart';
-import 'package:pilinarafuture/features/player/presentation/adjustment_sheet.dart';
 import 'package:pilinarafuture/features/player/presentation/loudness_sheet.dart';
 import 'package:pilinarafuture/features/player/presentation/picture_sheet.dart';
 import 'package:pilinarafuture/i18n/strings.dart';

@@ -8,15 +8,19 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/route_result.dart';
-import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/features/people/application/reminder.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 
 class SpaceRemindersButton extends StatelessWidget {
-  const SpaceRemindersButton({super.key, required this.items});
+  const SpaceRemindersButton({
+    super.key,
+    required this.items,
+    required this.openDynamic,
+  });
   final List<SpaceReminder> items;
+  final ValueChanged<String> openDynamic;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +35,7 @@ class SpaceRemindersButton extends StatelessWidget {
           maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
           maxHeight: MediaQuery.sizeOf(context).height * .9,
         ),
-        builder: (_) => _Sheet(items),
+        builder: (_) => _Sheet(items, openDynamic),
       ),
       icon: Badge.count(
         count: items.length,
@@ -44,8 +48,9 @@ class SpaceRemindersButton extends StatelessWidget {
 }
 
 class _Sheet extends StatelessWidget {
-  const _Sheet(this.items);
+  const _Sheet(this.items, this.openDynamic);
   final List<SpaceReminder> items;
+  final ValueChanged<String> openDynamic;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +75,8 @@ class _Sheet extends StatelessWidget {
               shrinkWrap: true,
               padding: const EdgeInsets.only(bottom: 24),
               itemCount: items.length,
-              itemBuilder: (_, index) => _ReminderTile(items[index]),
+              itemBuilder: (_, index) =>
+                  _ReminderTile(items[index], openDynamic),
             ),
           ),
         ],
@@ -93,7 +99,8 @@ class _Handle extends StatelessWidget {
 }
 
 class _ReminderTile extends StatelessWidget {
-  const _ReminderTile(this.item);
+  const _ReminderTile(this.item, this.openDynamic);
+  final ValueChanged<String> openDynamic;
   final SpaceReminder item;
 
   @override
@@ -157,11 +164,11 @@ class _ReminderTile extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
             children: [
-              if (card.dynamicId?.isNotEmpty == true)
+              if (card.dynamicId case final id? when id.isNotEmpty)
                 IconButton(
                   tooltip: tr('pages.member.view.tooltip_78435fb4'),
                   icon: const Icon(Icons.open_in_browser, size: 20),
-                  onPressed: () => openDynamicById(id: card.dynamicId),
+                  onPressed: () => openDynamic(id),
                 ),
               SignalBuilder(
                 builder: (context) {

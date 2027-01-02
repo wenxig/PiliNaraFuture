@@ -5,7 +5,7 @@ import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/interfaces/v1.pb.dart'
     show Arc, SearchArchiveReply;
 import 'package:pilinarafuture/grpc/space.dart';
-import 'package:pilinarafuture/http/member.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 
 sealed class MemberSearchSection<R, T> extends SearchResults<R, T> {
@@ -57,7 +57,7 @@ final class MemberDynamicResults
 
   @override
   Future<LoadingState<DynamicsDataModel>> customGetData() =>
-      MemberHttp.dynSearch(
+      DynamicsHttp.dynSearch(
         mid: mid,
         pn: page,
         offset: _offset ?? '',

@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:collection/collection.dart';
 
 import 'contracts/api.dart';
+import 'contracts/modules.dart';
 import 'contracts/motion.dart';
 
 const _prefix = 'package:pilinarafuture/';
@@ -131,12 +131,9 @@ final class Architecture {
     return seen;
   }
 
-  late final cycles =
-      stronglyConnectedComponents(graph)
-          .where((c) => c.length > 1 || graph[c.single]!.contains(c.single))
-          .map((c) => c.toList()..sort())
-          .toList()
-        ..sort((a, b) => b.length.compareTo(a.length));
+  late final cycles = cyclesOf(graph);
+  late final features = ModuleGraph('features', graph);
+  late final pages = ModuleGraph('pages', graph);
 
   late final mutual = [
     for (final MapEntry(key: from, value: deps) in graph.entries)
@@ -217,6 +214,7 @@ final class Architecture {
 
   Iterable<String> get violations sync* {
     yield* _modelViolations();
+    yield* features.violations;
     if (graph.containsKey('main.dart') && detached.isNotEmpty) {
       final supported = _closure(supplemental);
       for (final path in detached) {
@@ -316,6 +314,8 @@ final class Architecture {
           'edges': counts,
         },
     },
+    'featureModules': features.report(),
+    'pageModules': pages.report(),
     'mutual': mutual,
     'cycles': cycles,
     'sources': {

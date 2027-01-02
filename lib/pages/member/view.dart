@@ -17,6 +17,7 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/features/people/presentation/reminders.dart';
 import 'package:pilinarafuture/features/people/presentation/report_member.dart';
 import 'package:pilinarafuture/features/people/presentation/space_navigation.dart';
@@ -242,7 +243,10 @@ class _MemberPageState extends State<MemberPage>
 
   List<Widget> _actions(ColorScheme theme) => [
     if (_userController.reminders.isNotEmpty)
-      SpaceRemindersButton(items: _userController.reminders),
+      SpaceRemindersButton(
+        items: _userController.reminders,
+        openDynamic: (id) => openDynamicById(id: id),
+      ),
     IconButton(
       tooltip: tr('pages.member.view.tooltip_44ce7ae9'),
       onPressed: () => nav.open<void>(

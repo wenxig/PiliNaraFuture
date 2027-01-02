@@ -4,6 +4,56 @@ import '../tool/check_architecture.dart';
 import '../tool/contracts/motion.dart';
 
 void main() {
+  test(
+    'module cycles can cross unrelated files, helpers and conditional exports',
+    () {
+      final sources = {
+        'features/search/application/previews.dart':
+            "import '../../../shared.dart';",
+        'shared.dart': "export 'pure.dart' if (dart.library.io) 'features/replies/application/list.dart';",
+        'pure.dart': '',
+        'features/replies/application/list.dart': '',
+        'features/replies/application/form.dart':
+            "import '../../search/domain/terms.dart';",
+        'features/search/domain/terms.dart': '',
+      };
+      final graph = Architecture({
+        for (final e in sources.entries) e.key: Source(e.key, e.value),
+      });
+      expect(graph.cycles, isEmpty);
+      expect(graph.features.cycles, [
+        ['replies', 'search'],
+      ]);
+      expect(graph.features.paths['search']!['replies'], [
+        'features/search/application/previews.dart',
+        'shared.dart',
+        'features/replies/application/list.dart',
+      ]);
+      expect(graph.violations.single, contains('Module cycle in features'));
+    },
+  );
+
+  test('one edge ends at the next module and includes the shortest route', () {
+    final sources = {
+      'features/a/data/a.dart': "import '../../../shared.dart';",
+      'features/a/data/b.dart': "import '../../b/data/c.dart';",
+      'shared.dart': "import 'features/b/data/c.dart';",
+      'features/b/data/c.dart': "import '../../c/data/d.dart';",
+      'features/c/data/d.dart': '',
+      'features/no_edges/domain/e.dart': '',
+    };
+    final graph = Architecture({
+      for (final e in sources.entries) e.key: Source(e.key, e.value),
+    });
+    expect(graph.violations, isEmpty);
+    expect(graph.features.paths['a'], {
+      'b': ['features/a/data/b.dart', 'features/b/data/c.dart'],
+    });
+    expect(graph.features.paths['b']!.keys, ['c']);
+    expect(graph.features.paths['no_edges'], isEmpty);
+    expect(graph.report()['featureModules'], graph.features.report());
+  });
+
   test('entry point closure follows exports, conditional imports and parts, excluding test-only code', () {
     final graph = Architecture({
       'main.dart': Source(

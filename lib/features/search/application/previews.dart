@@ -3,9 +3,6 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/replies/application/lists.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show Mode;
 import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 
@@ -19,10 +16,9 @@ typedef ReadPreview = Future<LoadingState<VideoReplyPreview?>> Function(
 final class SearchPreviews {
   SearchPreviews({
     this.capacity = 12,
-    ReadPreview? read,
+    required this._read,
     void Function(CacheAccess)? record,
-  }) : _read = read ?? _hotReply,
-       _record = record ?? _observe {
+  }) : _record = record ?? _observe {
     if (capacity < 1) throw ArgumentError.value(capacity, 'capacity');
   }
 
@@ -76,33 +72,6 @@ final class SearchPreviews {
   void close() {
     _closed = true;
     clear();
-  }
-
-  static Future<LoadingState<VideoReplyPreview?>> _hotReply(
-    int aid,
-    CancelToken token,
-  ) async {
-    final result = await replyLists.mainList(
-      type: 1,
-      oid: aid,
-      mode: Mode.MAIN_LIST_HOT,
-      skipEmptyPages: false,
-      offset: null,
-      token: token,
-    );
-    return result.mapSuccess((data) {
-      for (final reply in data.replies) {
-        final text = reply.content.message.trim();
-        if (text.isNotEmpty && reply.id.toInt() > 0) {
-          return VideoReplyPreview(
-            id: reply.id,
-            author: reply.member.name,
-            text: text,
-          );
-        }
-      }
-      return null;
-    });
   }
 }
 

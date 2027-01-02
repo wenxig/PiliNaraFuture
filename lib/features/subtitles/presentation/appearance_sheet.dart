@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/design/player_adjustment_sheet.dart';
 import 'package:pilinarafuture/design/settings_slider.dart';
-import 'package:pilinarafuture/features/player/presentation/adjustment_sheet.dart';
 import 'package:pilinarafuture/features/subtitles/application/appearance.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/settings/settings.dart';

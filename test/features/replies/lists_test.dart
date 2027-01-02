@@ -86,14 +86,12 @@ void main() {
   MainListReply page(String next, List<ReplyInfo> rows) =>
       MainListReply(replies: rows)..ensurePaginationReply().nextOffset = next;
   Future<LoadingState<MainListReply>> load({
-    bool skip = true,
     CancelToken? token,
   }) => lists.mainList(
     type: 1,
     oid: 8,
     mode: Mode.MAIN_LIST_HOT,
     offset: null,
-    skipEmptyPages: skip,
     token: token,
   );
   test(
@@ -129,10 +127,31 @@ void main() {
   );
   test('search previews never issue an extra request', () async {
     source.pages.add(page('b', [row(4, 'spam')]));
-    final result = (await load(skip: false)).data;
+    final token = CancelToken();
+    expect((await lists.preview(8, token)).data, isNull);
+    expect(source.received, same(token));
     expect(source.calls, [null]);
-    expect(result.replies, isEmpty);
   });
+  test(
+    'a preview returns only a valid first result after local rules',
+    () async {
+      final eligible = row(9, ' useful ')..ensureMember().name = 'Author';
+      source.pages.add(
+        page('b', [
+          row(3, 'spam'),
+          row(4, '   '),
+          row(0, 'missing ID'),
+          eligible,
+          row(5, 'later'),
+        ]),
+      );
+      final result = (await lists.preview(8, CancelToken())).data!;
+      expect(result.id, Int64(9));
+      expect(result.text, 'useful');
+      expect(result.author, 'Author');
+      expect(source.calls, [null]);
+    },
+  );
   test('account change discards even local filter side effects', () async {
     source.pages.add(page('b', [row(4, 'spam')]));
     final pending = load();

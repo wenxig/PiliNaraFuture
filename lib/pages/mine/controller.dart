@@ -292,5 +292,5 @@ class SubCtr extends ListPageModel<SubData, SubItemModel>
 
   @override
   Future<LoadingState<SubData>> customGetData() =>
-      UserHttp.userSubFolder(pn: page, ps: _ps, mid: activeAccounts.main.mid);
+      FavHttp.userSubFolder(pn: page, ps: _ps, mid: activeAccounts.main.mid);
 }

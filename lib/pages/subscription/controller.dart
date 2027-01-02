@@ -1,7 +1,6 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/favorites/presentation/collection.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/sub/sub/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
@@ -40,5 +39,5 @@ class SubController
 
   @override
   Future<LoadingState<SubData>> customGetData() =>
-      UserHttp.userSubFolder(pn: page, ps: 20, mid: account.mid);
+      FavHttp.userSubFolder(pn: page, ps: 20, mid: account.mid);
 }

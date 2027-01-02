@@ -1,6 +1,7 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/discovery/data/preferences.dart';
+import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/features/replies/data/review_preferences.dart';
 import 'package:pilinarafuture/features/search/application/previews.dart';
 import 'package:pilinarafuture/features/search/domain/query.dart';
@@ -79,7 +80,7 @@ class SearchVideoController
     required super.session,
     required super.searchType,
     SearchPreviews? previews,
-  }) : _previews = previews ?? SearchPreviews();
+  }) : _previews = previews ?? SearchPreviews(read: replyLists.preview);
 
   VideoDurationType videoDurationType = .all;
   VideoZoneType videoZoneType = .all;

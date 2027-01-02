@@ -330,7 +330,7 @@ void main() {
       for (final source in FolderSource.values) {
         final old = source == FolderSource.created
             ? await FavHttp.userfavFolder(pn: 2, ps: 20, mid: 31)
-            : await UserHttp.userSubFolder(pn: 2, ps: 20, mid: 31);
+            : await FavHttp.userSubFolder(pn: 2, ps: 20, mid: 31);
         expect(old.isSuccess, isTrue);
         final existing = requests.last;
         final page = await profileFolderPage(source, 31, 2, CancelToken());

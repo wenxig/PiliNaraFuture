@@ -7,6 +7,7 @@ import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart';
 import 'package:pilinarafuture/grpc/bilibili/pagination.pb.dart';
 import 'package:pilinarafuture/grpc/reply.dart';
+import 'package:pilinarafuture/models/video_reply_preview.dart';
 
 final replyLists = ReplyLists(
   revision: () => activeAccounts.revision,
@@ -61,6 +62,35 @@ final class ReplyLists {
   final int Function() revision;
   final ReplyFilter Function() filter;
   static const _cancelled = Failure(null, kind: FailureKind.cancelled);
+
+  /// Use the first eligible comment from one page. Reading another page
+  /// for an optional preview can amplify requests while scrolling.
+  Future<LoadingState<VideoReplyPreview?>> preview(
+    int aid,
+    CancelToken token,
+  ) async {
+    final result = await mainList(
+      type: 1,
+      oid: aid,
+      mode: Mode.MAIN_LIST_HOT,
+      skipEmptyPages: false,
+      offset: null,
+      token: token,
+    );
+    return result.mapSuccess((data) {
+      for (final reply in data.replies) {
+        final text = reply.content.message.trim();
+        if (text.isNotEmpty && reply.id.toInt() > 0) {
+          return VideoReplyPreview(
+            id: reply.id,
+            author: reply.member.name,
+            text: text,
+          );
+        }
+      }
+      return null;
+    });
+  }
 
   Future<LoadingState<MainListReply>> mainList({
     required int type,

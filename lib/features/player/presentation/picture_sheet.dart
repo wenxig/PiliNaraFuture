@@ -3,7 +3,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/design/icon_button.dart';
 import 'package:pilinarafuture/design/motion/count.dart';
-import 'package:pilinarafuture/features/player/presentation/adjustment_sheet.dart';
+import 'package:pilinarafuture/design/player_adjustment_sheet.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/playback/picture.dart';
 

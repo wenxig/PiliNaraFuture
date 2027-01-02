@@ -2,10 +2,8 @@ import 'package:dio/dio.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/favorites/domain/folder.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/http/folder_page.dart';
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/models/user/stat.dart';
@@ -16,7 +14,6 @@ import 'package:pilinarafuture/models_new/later/data.dart';
 import 'package:pilinarafuture/models_new/login_log/data.dart';
 import 'package:pilinarafuture/models_new/media_list/data.dart';
 import 'package:pilinarafuture/models_new/space_setting/data.dart';
-import 'package:pilinarafuture/models_new/sub/sub/data.dart';
 import 'package:pilinarafuture/models_new/user_real_name/data.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -192,19 +189,6 @@ abstract final class UserHttp {
     );
     return res.payload(HistoryData.fromJson);
   }
-
-  // 我的订阅
-  static Future<LoadingState<SubData>> userSubFolder({
-    required int mid,
-    required int pn,
-    required int ps,
-  }) => readFolderPage(
-    source: FolderSource.collected,
-    mid: mid,
-    page: pn,
-    size: ps,
-    decode: SubData.fromJson,
-  );
 
   static Future<LoadingState<List<VideoTagItem>?>> videoTags({
     required String bvid,

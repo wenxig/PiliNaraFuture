@@ -62,6 +62,7 @@ void main() {
         tester.view.physicalSize = const Size(320, 540);
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
+        final opened = <String>[];
         final items = List.generate(
           14,
           (index) => SpaceReminder(
@@ -80,12 +81,16 @@ void main() {
               ),
               child: child!,
             ),
-            home: Scaffold(body: SpaceRemindersButton(items: items)),
+            home: Scaffold(
+              body: SpaceRemindersButton(items: items, openDynamic: opened.add),
+            ),
           ),
         );
         await tester.tap(find.byType(SpaceRemindersButton));
         await tester.pumpAndSettle();
         expect(find.text('特别节目 0'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.open_in_browser).first);
+        expect(opened, ['42']);
         await tester.tap(find.text('预约').first);
         await tester.pumpAndSettle();
         expect(find.text('已预约'), findsOneWidget);

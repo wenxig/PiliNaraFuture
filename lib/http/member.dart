@@ -5,8 +5,6 @@ import 'package:dio/dio.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
-import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/client.dart';
@@ -20,7 +18,6 @@ import 'package:pilinarafuture/models/common/member/archive_order_type_web.dart'
 import 'package:pilinarafuture/models/common/member/archive_sort_type_app.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
 import 'package:pilinarafuture/models/common/member/web_ss_type.dart';
-import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models/member/info.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
@@ -370,76 +367,6 @@ abstract final class MemberHttp {
       ),
     );
     return res.payload(SeasonWebData.fromJson, messages: errorMsg);
-  }
-
-  // 用户动态
-  @pragma('vm:notify-debugger-on-exception')
-  static Future<LoadingState<DynamicsDataModel>> memberDynamic({
-    String? offset,
-    required int mid,
-  }) {
-    final visibility = dynamicPreferences.snapshot();
-    return loadDynamicPages(offset, (offset) async {
-      String dmImgStr = ClientIds.imageParameter(16, 64);
-      String dmCoverImgStr = ClientIds.imageParameter(32, 128);
-      final params = await WbiSign.makSign({
-        'offset': offset ?? '',
-        'host_mid': mid,
-        'timezone_offset': '-480',
-        'features': Constants.dynFeatures,
-        'platform': 'web',
-        'web_location': '333.1387',
-        'dm_img_list': '[]',
-        'dm_img_str': dmImgStr,
-        'dm_cover_img_str': dmCoverImgStr,
-        'dm_img_inter': '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
-        'x-bili-device-req-json':
-            '{"platform":"web","device":"pc","spmid":"333.1387"}',
-      });
-      final res = await biliHttp.get(
-        Api.memberDynamic,
-        queryParameters: params,
-        options: Options(
-          headers: {
-            'user-agent': BrowserUa.pc,
-            'origin': 'https://space.bilibili.com',
-            'referer': 'https://space.bilibili.com/$mid/dynamic',
-          },
-        ),
-      );
-      return res.mapEnvelope(
-        (body) => DynamicsDataModel.fromJson(
-          body['data'] as Map<String, dynamic>,
-          include: visibility.allows,
-        ),
-        messages: errorMsg,
-      );
-    });
-  }
-
-  static Future<LoadingState<DynamicsDataModel>> dynSearch({
-    required int pn,
-    required dynamic mid,
-    required dynamic offset,
-    required String keyword,
-  }) async {
-    final res = await biliHttp.get(
-      Api.dynSearch,
-      queryParameters: {
-        'host_mid': mid,
-        'page': pn,
-        'offset': offset,
-        'keyword': keyword,
-        'features': Constants.dynFeatures,
-        'web_location': 333.1387,
-      },
-    );
-    return res.mapEnvelope(
-      (body) => DynamicsDataModel.fromJson(
-        body['data'] as Map<String, dynamic>,
-        include: dynamicPreferences.snapshot().allows,
-      ),
-    );
   }
 
   // 查询分组

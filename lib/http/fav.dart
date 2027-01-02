@@ -18,6 +18,7 @@ import 'package:pilinarafuture/models_new/fav/fav_pgc/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_topic/data.dart';
 import 'package:pilinarafuture/models_new/space/space_cheese/data.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/data.dart';
+import 'package:pilinarafuture/models_new/sub/sub/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/data.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 
@@ -328,6 +329,19 @@ abstract final class FavHttp {
   }
 
   // 收藏夹
+  // 我的订阅
+  static Future<LoadingState<SubData>> userSubFolder({
+    required int mid,
+    required int pn,
+    required int ps,
+  }) => readFolderPage(
+    source: FolderSource.collected,
+    mid: mid,
+    page: pn,
+    size: ps,
+    decode: SubData.fromJson,
+  );
+
   static Future<LoadingState<FavFolderData>> userfavFolder({
     required int pn,
     required int ps,
