@@ -2,6 +2,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/compact_action.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
@@ -573,13 +574,18 @@ class VideoPopupMenu extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    padding: EdgeInsets.zero,
-    onPressed: () => _showPopupMenu(context),
-    icon: Icon(
-      Icons.more_vert_outlined,
-      color: ColorScheme.of(context).outline,
-      size: iconSize,
+  Widget build(BuildContext context) => Material(
+    // This menu sits above the card in a Stack. Its ink belongs above it too.
+    type: MaterialType.transparency,
+    child: CompactAction(
+      minimumWidth: 36,
+      label: MaterialLocalizations.of(context).showMenuTooltip,
+      onPressed: () => _showPopupMenu(context),
+      child: Icon(
+        Icons.more_vert_outlined,
+        color: ColorScheme.of(context).outline,
+        size: iconSize,
+      ),
     ),
   );
 }

@@ -2,6 +2,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/compact_action.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/count.dart';
 import 'package:pilinarafuture/features/interactions/application/item_actions.dart';
@@ -84,31 +85,18 @@ class ZanButtonGrpc extends StatelessWidget {
     final isDislike = reaction == .dislike;
     final outline = theme.colorScheme.onSurfaceVariant;
     final primary = theme.colorScheme.primary;
-    final ButtonStyle style = TextButton.styleFrom(
-      padding: EdgeInsets.zero,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
-    );
-    final dislikeBtn = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 36),
-      child: TextButton(
-        style: const ButtonStyle(
-          visualDensity: .compact,
-          tapTargetSize: .shrinkWrap,
-          padding: WidgetStatePropertyAll(.zero),
-          minimumSize: WidgetStatePropertyAll(.square(40)),
-        ),
-        onPressed: () => _react(action, .dislike),
-        child: Icon(
-          isDislike
-              ? FontAwesomeIcons.solidThumbsDown
-              : FontAwesomeIcons.thumbsDown,
-          size: 16,
-          color: isDislike ? primary : outline,
-          semanticLabel: isDislike
-              ? tr('pages.video.reply.widgets.zan_grpc.semanticlabel_bc3af2de')
-              : tr('pages.video.reply.widgets.zan_grpc.semanticlabel_85b73b13'),
-        ),
+    final dislikeBtn = CompactAction(
+      minimumWidth: 32,
+      onPressed: () => _react(action, .dislike),
+      child: Icon(
+        isDislike
+            ? FontAwesomeIcons.solidThumbsDown
+            : FontAwesomeIcons.thumbsDown,
+        size: 16,
+        color: isDislike ? primary : outline,
+        semanticLabel: isDislike
+            ? tr('pages.video.reply.widgets.zan_grpc.semanticlabel_bc3af2de')
+            : tr('pages.video.reply.widgets.zan_grpc.semanticlabel_85b73b13'),
       ),
     );
     final likeIcon = Icon(
@@ -129,16 +117,12 @@ class ZanButtonGrpc extends StatelessWidget {
         fontSize: theme.textTheme.labelSmall!.fontSize,
       ),
     );
-    final likeBtn = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 36),
-      child: TextButton(
-        style: style,
-        onPressed: () => _react(action, .like),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 4,
-          children: [if (preview) likeCount, likeIcon, if (!preview) likeCount],
-        ),
+    final likeBtn = CompactAction(
+      onPressed: () => _react(action, .like),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [if (preview) likeCount, likeIcon, if (!preview) likeCount],
       ),
     );
     if (preview) return likeBtn;

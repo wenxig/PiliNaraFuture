@@ -1,7 +1,3 @@
-import '../../../tool/performance/fixtures.dart'
-    show openFixtureStorage, closeFixtureStorage;
-import '../../features/discovery/fixtures.dart';
-
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +8,10 @@ import 'package:pilinarafuture/common/widgets/video_popup_menu.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/design/style.dart';
+
+import '../../../tool/performance/fixtures.dart'
+    show openFixtureStorage, closeFixtureStorage;
+import '../../features/discovery/fixtures.dart';
 
 void main() {
   setUpAll(openFixtureStorage);
@@ -66,9 +66,17 @@ void main() {
           t.getRect(find.text(row.rcmdReason!)).right,
           lessThanOrEqualTo(owner.left),
         );
+        expect(menu.size, const Size.square(29));
+        final icon = find.byIcon(Icons.more_vert_outlined);
+        expect(t.getCenter(icon), menu.center);
         expect(
-          t.widget<IconButton>(find.byType(IconButton).first).onPressed,
-          isNotNull,
+          t.getSemantics(icon),
+          isSemantics(
+            label: MaterialLocalizations.of(t.element(icon)).showMenuTooltip,
+            isButton: true,
+            isEnabled: true,
+            hasTapAction: true,
+          ),
         );
         final card = t.widget<InkWell>(find.byType(InkWell).first);
         expect(card.onLongPress, isNotNull);
@@ -76,6 +84,33 @@ void main() {
       }
     },
   );
+  testWidgets('menu opens independently from the card and dismisses', (
+    t,
+  ) async {
+    final row = video(778);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 168,
+              height: 210,
+              child: VideoCardV(videoItem: row),
+            ),
+          ),
+        ),
+      ),
+    );
+    final menu = t.getRect(find.byType(VideoPopupMenu));
+    await t.tapAt(menu.topLeft + const Offset(2, 2));
+    await t.pumpAndSettle();
+    expect(find.text(row.bvid!), findsOneWidget);
+    await t.tapAt(const Offset(5, 5));
+    await t.pumpAndSettle();
+    expect(find.text(row.bvid!), findsNothing);
+    expect(find.byType(VideoCardV), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
   testWidgets(
     'play and comment counts share a paragraph with audible text, picture cards omit comments',
     (t) async {

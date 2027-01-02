@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/text_more/text_more.dart';
 import 'package:pilinarafuture/common/widgets/translucent_row.dart';
+import 'package:pilinarafuture/design/compact_action.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/motion/entry.dart';
 import 'package:pilinarafuture/design/motion/press.dart';
@@ -46,12 +47,6 @@ import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-
-const _replyTextButtonStyle = ButtonStyle(
-  visualDensity: VisualDensity.compact,
-  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  padding: WidgetStatePropertyAll(EdgeInsets.zero),
-);
 
 final _colorsLight = [
   Colors.redAccent,
@@ -251,22 +246,18 @@ Widget _replyTextButton({
   required VoidCallback? onPressed,
   Widget? icon,
 }) {
-  return ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: 36),
-    child: TextButton(
-      style: _replyTextButtonStyle,
-      onPressed: onPressed,
-      child: icon == null
-          ? Text(label, style: textStyle)
-          : Row(
-              spacing: 3,
-              mainAxisSize: .min,
-              children: [
-                icon,
-                Flexible(child: Text(label, style: textStyle)),
-              ],
-            ),
-    ),
+  return CompactAction(
+    onPressed: onPressed,
+    child: icon == null
+        ? Text(label, style: textStyle)
+        : Row(
+            spacing: 3,
+            mainAxisSize: .min,
+            children: [
+              icon,
+              Flexible(child: Text(label, style: textStyle)),
+            ],
+          ),
   );
 }
 

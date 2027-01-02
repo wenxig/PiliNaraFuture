@@ -2,6 +2,7 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/zan_grpc.dart';
 
@@ -23,7 +24,14 @@ void main() {
         ),
       );
       await tester.pumpWidget(build());
-      expect(find.byType(TextButton), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text('12345')),
+        isSemantics(
+          isButton: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
       expect(find.byIcon(FontAwesomeIcons.thumbsDown), findsNothing);
       expect(find.byIcon(FontAwesomeIcons.thumbsUp), findsOneWidget);
       expect(
