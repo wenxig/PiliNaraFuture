@@ -35,10 +35,20 @@ class VideoCardV extends StatelessWidget {
   static const coverRadius = BorderRadius.vertical(top: _radius);
   static const shape = RoundedRectangleBorder(borderRadius: _borderRadius);
 
+  static const _contentInsets = EdgeInsets.fromLTRB(6, 5, 6, 5);
+
   final BaseRcmdVideoItemModel videoItem;
+
+  /// The grid already knows this. Standalone cards can use parent constraints.
+  final double? tileWidth;
   final VoidCallback? onRemove;
 
-  const VideoCardV({super.key, required this.videoItem, this.onRemove});
+  const VideoCardV({
+    super.key,
+    required this.videoItem,
+    this.tileWidth,
+    this.onRemove,
+  });
 
   Future<void> onPushDetail() async {
     switch (videoItem.goto) {
@@ -91,6 +101,17 @@ class VideoCardV extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = tileWidth;
+    return width == null
+        ? LayoutBuilder(builder: (context, box) => _card(context, box.maxWidth))
+        : _card(context, width);
+  }
+
+  Widget _card(BuildContext context, double width) {
+    final margin = CardTheme.of(context).margin ?? const EdgeInsets.all(4);
+    final coverWidth = max(0.0, width - margin.horizontal);
+    final coverHeight = coverWidth / Style.aspectRatio;
+
     void onLongPress() => imageSaveDialog(
       context,
       title: videoItem.title,
@@ -105,6 +126,7 @@ class VideoCardV extends StatelessWidget {
       flight.tap(onPushDetail)!,
       (follow) => Card(
         shape: shape,
+        margin: margin,
         semanticContainer: false,
         child: Stack(
           clipBehavior: Clip.none,
@@ -118,20 +140,19 @@ class VideoCardV extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: .start,
                 children: [
-                  AspectRatio(
-                    aspectRatio: Style.aspectRatio,
+                  SizedBox(
+                    width: coverWidth,
+                    height: coverHeight,
                     child: Stack(
                       fit: StackFit.expand,
                       clipBehavior: Clip.none,
                       children: [
-                        LayoutBuilder(
-                          builder: (_, box) => flight.cover(
-                            NetworkImgLayer(
-                              src: videoItem.cover,
-                              width: box.maxWidth,
-                              height: box.maxHeight,
-                              borderRadius: coverRadius,
-                            ),
+                        flight.cover(
+                          NetworkImgLayer(
+                            src: videoItem.cover,
+                            width: coverWidth,
+                            height: coverHeight,
+                            borderRadius: coverRadius,
                           ),
                         ),
                         if (videoItem.duration > 0)
@@ -159,7 +180,7 @@ class VideoCardV extends StatelessWidget {
                       ],
                     ),
                   ),
-                  content(context),
+                  _content(context, coverWidth),
                 ],
               ),
             ),
@@ -167,10 +188,9 @@ class VideoCardV extends StatelessWidget {
               Positioned(
                 right: 0,
                 bottom: -2,
-                width: 29,
-                height: 29,
+                width: VideoPopupMenu.extent,
+                height: VideoPopupMenu.extent,
                 child: VideoPopupMenu(
-                  iconSize: 17,
                   videoItem: videoItem,
                   onRemove: onRemove,
                 ),
@@ -181,7 +201,10 @@ class VideoCardV extends StatelessWidget {
     );
   }
 
-  Widget content(BuildContext context) {
+  Widget _content(BuildContext context, double width) {
+    final menuInset = videoItem.goto == 'av'
+        ? VideoPopupMenu.extent - _contentInsets.right
+        : 0.0;
     final theme = Theme.of(context);
     final owner = remarkedName(
       videoItem.owner.mid,
@@ -219,7 +242,7 @@ class VideoCardV extends StatelessWidget {
     );
     return Expanded(
       child: Padding(
-        padding: const .fromLTRB(6, 5, 6, 5),
+        padding: _contentInsets,
         child: Column(
           crossAxisAlignment: .start,
           children: [
@@ -246,54 +269,61 @@ class VideoCardV extends StatelessWidget {
                   : null,
             ),
             Padding(
-              padding: EdgeInsets.only(right: videoItem.goto == 'av' ? 23 : 0),
+              padding: EdgeInsets.only(right: menuInset),
               child: labels.isEmpty
                   ? ownerText
-                  : LayoutBuilder(
-                      builder: (context, box) {
-                        final available = box.maxWidth * .62;
-                        final minimum =
-                            MediaQuery.textScalerOf(context).scale(11) * 3.25 +
-                            8;
-                        final natural = max(
-                          available,
-                          labels.length * (minimum + 2) - 2,
-                        );
-                        return Row(
-                          spacing: 2,
-                          children: [
-                            ConstrainedBox(
-                              constraints: BoxConstraints(maxWidth: available),
-                              // A paragraph narrower than its ellipsis can turn
-                              // completely blank. Truncate long reasons first,
-                              // then fit just the badges when text is enlarged.
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: AlignmentDirectional.centerStart,
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxWidth: natural,
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    spacing: 2,
-                                    children: [
-                                      for (final label in labels)
-                                        Flexible(child: label),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Expanded(child: ownerText),
-                          ],
-                        );
-                      },
+                  : _withLabels(
+                      context,
+                      ownerText,
+                      labels,
+                      max(0.0, width - _contentInsets.horizontal - menuInset),
                     ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  static Widget _withLabels(
+    BuildContext context,
+    Text ownerText,
+    List<PBadge> labels,
+    double width,
+  ) {
+    final available = width * .62;
+    final minimum = MediaQuery.textScalerOf(context).scale(11) * 3.25 + 8;
+    final natural = max(
+      available,
+      labels.length * (minimum + 2) - 2,
+    );
+    return Row(
+      spacing: 2,
+      children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: available),
+          // A paragraph narrower than its ellipsis can turn
+          // completely blank. Truncate long reasons first,
+          // then fit just the badges when text is enlarged.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: natural,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 2,
+                children: [
+                  for (final label in labels) Flexible(child: label),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: ownerText),
+      ],
     );
   }
 

@@ -44,7 +44,8 @@ void main() {
                             mainAxisExtent: 86,
                           ),
                       onEnd: () => pages++,
-                      itemBuilder: (_, item) {
+                      itemBuilder: (_, item, tileWidth) {
+                        expect(tileWidth, closeTo(width / 3, 0.0001));
                         builds++;
                         return ColoredBox(
                           key: ValueKey(item?.id),

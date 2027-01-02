@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/video_card/statistics.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
 import 'package:pilinarafuture/common/widgets/video_popup_menu.dart';
@@ -101,6 +102,60 @@ void main() {
       }
     },
   );
+  testWidgets(
+    'pre-sized covers follow fractional widths, themed margins and RTL without per-card layout builders',
+    (t) async {
+      final row = video(779)
+        ..isFollowed = true
+        ..rcmdReason = '推荐';
+      for (final (width, margin) in <(double, EdgeInsetsGeometry?)>[
+        (168, null),
+        (230.5, EdgeInsets.zero),
+        (192.5, const EdgeInsetsDirectional.fromSTEB(3, 0, 9, 0)),
+      ]) {
+        for (final direction in TextDirection.values) {
+          await t.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(cardTheme: CardThemeData(margin: margin)),
+              home: Scaffold(
+                body: Directionality(
+                  textDirection: direction,
+                  child: Center(
+                    child: SizedBox(
+                      width: width,
+                      height: width / Style.aspectRatio + 90,
+                      child: VideoCardV(videoItem: row, tileWidth: width),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          final root = find.byType(VideoCardV);
+          expect(
+            find.descendant(of: root, matching: find.byType(LayoutBuilder)),
+            findsNothing,
+          );
+          final cover = find.byType(NetworkImgLayer);
+          final widthInCard =
+              width - (margin ?? const EdgeInsets.all(4)).horizontal;
+          final expected = Size(widthInCard, widthInCard / Style.aspectRatio);
+          expect(t.getSize(cover), expected);
+          final image = t.widget<NetworkImgLayer>(cover);
+          expect(Size(image.width, image.height), expected);
+          final menu = t.getRect(find.byType(VideoPopupMenu));
+          expect(menu.right, t.getRect(cover).right);
+          expect(
+            t.getCenter(find.byIcon(Icons.more_vert_outlined)),
+            menu.center,
+          );
+          expect(t.takeException(), isNull);
+        }
+      }
+    },
+  );
+
   testWidgets('filled and outlined badges keep the same text insets', (
     t,
   ) async {

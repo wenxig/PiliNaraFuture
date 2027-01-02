@@ -1,8 +1,3 @@
-import 'package:pilinarafuture/features/live/domain/event.dart';
-import 'package:pilinarafuture/features/replies/application/filter.dart';
-import 'package:pilinarafuture/settings/catalog_index.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-
 // Offline deterministic inputs for profile runs and widget contract checks.
 import 'dart:io';
 import 'dart:typed_data';
@@ -15,6 +10,8 @@ import 'package:pilinarafuture/common/skeleton/dynamic_card.dart';
 import 'package:pilinarafuture/common/skeleton/skeleton.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
+import 'package:pilinarafuture/features/live/domain/event.dart';
+import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, Member, Content;
 import 'package:pilinarafuture/models/model_rec_video_item.dart';
@@ -24,6 +21,8 @@ import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/chat_panel.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:pilinarafuture/settings/catalog_index.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
@@ -107,7 +106,7 @@ class ScrollFixture with DynMixin {
       : previews
       ? 'commentThreads'
       : scene.name;
-  final Widget Function(RcmdVideoItemModel)? homeCard;
+  final Widget Function(RcmdVideoItemModel, double)? homeCard;
   final Scene scene;
   final controller = ScrollController();
   static const cases = [
@@ -140,17 +139,26 @@ class ScrollFixture with DynMixin {
         );
       case Scene.home:
         final videos = List.generate(240, _video);
-        return GridView.builder(
-          controller: controller,
-          itemCount: videos.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisExtent: 210,
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-          ),
-          itemBuilder: (_, i) =>
-              homeCard?.call(videos[i]) ?? VideoCardV(videoItem: videos[i]),
+        const grid = SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisExtent: 210,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+        );
+        return LayoutBuilder(
+          builder: (_, box) {
+            // Production obtains the same width from ReflowGrid's tile geometry.
+            final width =
+                (box.maxWidth - grid.crossAxisSpacing) / grid.crossAxisCount;
+            return GridView.builder(
+              controller: controller,
+              itemCount: videos.length,
+              gridDelegate: grid,
+              itemBuilder: (_, i) =>
+                  homeCard?.call(videos[i], width) ??
+                  VideoCardV(videoItem: videos[i], tileWidth: width),
+            );
+          },
         );
       case Scene.comments:
         final replies = List.generate(

@@ -186,9 +186,9 @@ class VideoCardHMemberVideo extends StatelessWidget {
           Positioned(
             bottom: 0,
             right: 12,
-            width: 29,
-            height: 29,
-            child: VideoPopupMenu(iconSize: 17, videoItem: videoItem),
+            width: VideoPopupMenu.extent,
+            height: VideoPopupMenu.extent,
+            child: VideoPopupMenu(videoItem: videoItem),
           ),
         ],
       ),
@@ -231,7 +231,7 @@ class VideoCardHMemberVideo extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Padding(
-            padding: const EdgeInsets.only(right: 29),
+            padding: const EdgeInsets.only(right: VideoPopupMenu.extent),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,

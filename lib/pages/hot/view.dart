@@ -171,7 +171,7 @@ class _HotPageState extends State<HotPage>
       items: response,
       gridDelegate: gridDelegate,
       onEnd: controller.hitAutoLoadCap ? null : _tail.schedule,
-      itemBuilder: (context, item) => VideoCardH(
+      itemBuilder: (context, item, _) => VideoCardH(
         videoItem: item,
         onRemove: () => controller.removeItem(item),
       ),

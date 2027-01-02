@@ -19,7 +19,9 @@ class ReflowGrid<T> extends StatefulWidget {
   });
   final List<T> items;
   final SliverGridDelegate gridDelegate;
-  final Widget Function(BuildContext, T) itemBuilder;
+
+  /// Exact width of the slot, including any padding applied by the card.
+  final Widget Function(BuildContext, T, double tileWidth) itemBuilder;
   final VoidCallback? onEnd;
 
   @override
@@ -54,8 +56,7 @@ class _Order<T> {
 /// Move through consecutive grid slots, including row wraps. Using the
 /// delegate's geometry keeps RTL, spacing and interrupted moves consistent.
 final class _SlotMotion extends Animatable<Offset> {
-  _SlotMotion(this.layout, int index, this.from, this.to)
-    : base = layout.getGeometryForChildIndex(index);
+  _SlotMotion(this.layout, this.base, this.from, this.to);
   final SliverGridLayout layout;
   final SliverGridGeometry base;
   final double from, to;
@@ -196,6 +197,7 @@ class _ReflowGridState<T> extends State<ReflowGrid<T>>
             if (_starts == null && index == order.items.length - 1) {
               widget.onEnd?.call();
             }
+            final geometry = layout.getGeometryForChildIndex(index);
             final item = order.items[index];
             final key = order.unique ? ObjectKey(item) : ValueKey(index);
             final start = _starts?[item];
@@ -205,7 +207,9 @@ class _ReflowGridState<T> extends State<ReflowGrid<T>>
             final alpha = leaving ? 0.0 : 1.0;
             final position =
                 start != null && (start.slot != slot || slot != index)
-                ? _progress.drive(_SlotMotion(layout, index, start.slot, slot))
+                ? _progress.drive(
+                    _SlotMotion(layout, geometry, start.slot, slot),
+                  )
                 : const AlwaysStoppedAnimation(Offset.zero);
             final opacity = start != null && start.opacity != alpha
                 ? _progress.drive(
@@ -223,7 +227,11 @@ class _ReflowGridState<T> extends State<ReflowGrid<T>>
                   excluding: leaving,
                   child: FadeTransition(
                     opacity: opacity,
-                    child: widget.itemBuilder(context, item),
+                    child: widget.itemBuilder(
+                      context,
+                      item,
+                      geometry.crossAxisExtent,
+                    ),
                   ),
                 ),
               ),

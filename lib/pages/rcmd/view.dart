@@ -122,10 +122,11 @@ class _RcmdPageState extends State<RcmdPage>
           : (List<BaseRcmdVideoItemModel?>.of(rows)..insert(marker, null)),
       gridDelegate: gridDelegate,
       onEnd: controller.paused ? null : _queueMore,
-      itemBuilder: (context, item) => item == null
+      itemBuilder: (_, item, tileWidth) => item == null
           ? _divider(colors)
           : VideoCardV(
               videoItem: item,
+              tileWidth: tileWidth,
               onRemove: () => controller.removeRecommendation(item),
             ),
     );

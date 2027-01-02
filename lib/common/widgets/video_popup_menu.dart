@@ -48,6 +48,8 @@ class _DialogSection {
 }
 
 class VideoPopupMenu extends StatelessWidget {
+  static const extent = 29.0;
+
   final double? iconSize;
   final double menuItemHeight;
   final BaseSimpleVideoItemModel videoItem;
@@ -55,7 +57,7 @@ class VideoPopupMenu extends StatelessWidget {
 
   const VideoPopupMenu({
     super.key,
-    required this.iconSize,
+    this.iconSize = 17,
     required this.videoItem,
     this.onRemove,
     this.menuItemHeight = 45,
@@ -574,8 +576,7 @@ class VideoPopupMenu extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => CompactAction(
-    minimumWidth: 36,
+  Widget build(BuildContext context) => CompactAction.inSlot(
     label: MaterialLocalizations.of(context).showMenuTooltip,
     onPressed: () => _showPopupMenu(context),
     child: Icon(

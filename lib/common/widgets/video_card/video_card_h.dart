@@ -29,7 +29,6 @@ import 'package:pilinarafuture/utils/num_utils.dart';
 // 视频卡片 - 水平布局
 class VideoCardH extends StatelessWidget {
   static final SetSignal<String> clickedBvids = SetSignal(<String>{});
-  static const _menuSize = 29.0;
 
   const VideoCardH({
     super.key,
@@ -159,10 +158,9 @@ class VideoCardH extends StatelessWidget {
             Positioned(
               bottom: 0,
               right: 12,
-              width: _menuSize,
-              height: _menuSize,
+              width: VideoPopupMenu.extent,
+              height: VideoPopupMenu.extent,
               child: VideoPopupMenu(
-                iconSize: 17,
                 videoItem: videoItem,
                 onRemove: onRemove,
               ),
@@ -249,7 +247,7 @@ class VideoCardH extends StatelessWidget {
             if (videoItem.isLive != true) ...[
               const SizedBox(height: 3),
               Padding(
-                padding: const EdgeInsets.only(right: _menuSize),
+                padding: const EdgeInsets.only(right: VideoPopupMenu.extent),
                 child: VideoStatistics(
                   views: videoItem.stat.view,
                   danmaku: videoItem.stat.danmu,
@@ -268,7 +266,7 @@ class VideoCardH extends StatelessWidget {
     final danmaku = NumUtils.numFormat(videoItem.stat.danmu);
     return Padding(
       // 两行都避开右下角 29dp 菜单，并留 6dp 间隔。
-      padding: const EdgeInsets.only(right: _menuSize + 6),
+      padding: const EdgeInsets.only(right: VideoPopupMenu.extent + 6),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final style = DefaultTextStyle.of(context).style.copyWith(
