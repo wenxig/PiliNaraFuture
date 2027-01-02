@@ -1,10 +1,10 @@
-<h1 align="center">
-  <img src=".docs/readme/panorama.svg" width="100%" alt="PiliNaraFuture">
-</h1>
-
 <p align="center">
-  <strong>能把弹幕一起倒回去的第三方 B 站客户端</strong>
+  <img src="assets/images/logo/logo.png" width="180" height="180" alt="PiliNaraFuture 应用图标">
 </p>
+
+<h1 align="center">PiliNaraFuture</h1>
+
+<p align="center">一款支持手机、桌面和浏览器的第三方 B 站客户端</p>
 
 <p align="center">
   <a href="https://github.com/wenxig/PiliNaraFuture/releases/latest"><strong>下载稳定版</strong></a>
@@ -13,40 +13,30 @@
   · <a href="https://github.com/wenxig/PiliNaraFuture/issues/new/choose">反馈问题</a>
 </p>
 
-PiliNaraFuture 支持 Android、iOS、Windows、macOS、Linux 和浏览器。你可以重温老视频里的满屏弹幕，把全屏按钮挪到拇指够得着的地方，也可以关掉画面听视频，或让手机把专栏读给你听。
+<p align="center">
+  <img src=".docs/readme/merge.png" width="32%" alt="弹幕合并的时间窗口、例外和显示设置">
+  <img src=".docs/readme/align.png" width="32%" alt="全屏播放器自由摆放时的中线和吸附参考线">
+  <img src=".docs/readme/speed.png" width="32%" alt="倍速列表、长按倍速和作者专属倍速设置">
+</p>
 
-## 拖回去，再看一遍
+<details>
+<summary>查看更多界面（早期版本）</summary>
 
-列车驶过海边，「这班车我坐过」快要飘出画面。把进度条从第 8 秒往回拖到第 5 秒，那句话也回到了屏幕右边。
+<p align="center">
+  <img src="assets/screenshots/main_screen.png" width="49%" alt="早期版本的首页、动态与媒体库">
+  <img src="assets/screenshots/174shots_so.png" width="49%" alt="早期版本的浅色播放页与深色评论区">
+</p>
 
-![回拖示意。列车退回左边，向左滚动的黄色弹幕退回右边，白色顶端弹幕保持原位。](.docs/readme/scrub.svg)
+</details>
 
-普通播放和全弹幕模式下，已加载的弹幕都会沿原来的轨迹前进或后退。松手确认跳转，取消则回到实际播放位置。暂停时也能慢慢找。
+## 主要功能
 
-想看视频刚发布时的讨论？在播放器的弹幕设置里选择「下载历史弹幕」，打开「全弹幕播放」。同一句话有一百人发过，只要 ID 不同，就会保留一百条。到「我的 → 弹幕管理」可以续传、更新或批量导出 XML。
-
-## 选一个适合你的版本
-
-打开[稳定版下载页](https://github.com/wenxig/PiliNaraFuture/releases/latest)，展开 **Assets**，按文件名选择安装包。本文介绍当前分支的功能，部分功能可能尚未进入稳定版。
-
-- **Android**　大多数新手机选 `arm64-v8a.apk`。32 位 ARM 设备选 `armeabi-v7a.apk`，64 位 x86 设备选 `x86_64.apk`。
-- **iPhone 和 iPad**　按[订阅说明](.docs/ios-altstore.md)添加 AltStore 或 SideStore 软件源。手动下载的 `unsigned.ipa` 需要自行签名。
-- **Windows**　选 `setup.exe` 安装，或解压 `portable.zip` 直接运行。
-- **macOS**　Apple 芯片选 `arm64.dmg`，Intel 芯片选 `x86_64.dmg`。
-- **Linux**　按处理器选择 `amd64` 或 `arm64`，再选 AppImage、deb、rpm 或 tar.gz。
-- **浏览器**　用脚本管理器安装 `.user.js`，打开 B 站主站原网址即可使用，应用已包含在脚本中。也可选 Chrome 或 Firefox 扩展包，或用 Web 压缩包自行部署。
-
-> **Android 旧版升级**　如果提示签名不一致，先在旧版「关于 → 导入/导出所有数据」中备份。确认备份文件已保存，再卸载旧版。安装后从同一入口恢复。
-
-## 按你的习惯看
-
-**把播放器调顺手。** 在视频全屏时打开「⋯ → 编辑播放器布局」。可以按分区排列，也可以选「自由摆放」，长按按钮拖到中线、边缘或其他按钮旁。「对齐吸附」能单独关闭，横屏和竖屏的布局分别保存。系统开启减少动态效果后，页面切换和控件反馈也会跟着简化。
-
-**换个方式接着看。** 给不同 UP 主设定常用倍速，给双语字幕分别调字号。出门前缓存整组视频，离线也能看弹幕密度。通勤时切到只听模式，或者打开专栏点「听书」，边听边跟着高亮段落读。
-
-**找到想看的讨论。** 刷 Shorts 时可以直接回复评论。长对话可以展开成评论树。点评论区的漏斗，能查看被过滤的原文和原因。关键词、黑名单和带货规则可独立使用。手机和桌面端还可以在「设置 → 评论与消息 → AI 评论过滤」里下载本地模型或关闭检测。误判时点「平反」。
-
-**边看直播边翻聊天记录。** 宽屏下可以调整聊天栏宽度，或先把它收起来。往上翻消息时，列表会停在你读到的位置。回到底部就能接着看新消息。
+- **弹幕回放**　拖动进度条时，已加载的弹幕会沿原来的轨迹前进或后退，暂停时也能看。下载历史弹幕并开启「全弹幕播放」，就能把不同时期的讨论放在一起看。即使文字相同，ID 不同的弹幕也会分别保留。在「我的 → 弹幕管理」中可以续传、更新或导出 XML。
+- **自定义播放器**　在全屏菜单里选「编辑播放器布局」，按分区排列按钮，或切换到「自由摆放」。拖动时可对齐中线、边缘和其他按钮。横竖屏分别保存，吸附可以关闭。
+- **播放与收听**　按 UP 主设置倍速，分别调整双语字幕字号，用音量均衡缓和不同视频间的音量差。支持小窗、后台只听、离线缓存和专栏朗读。
+- **动态与直播**　浏览关注动态、追番、刷 Shorts、发布投稿。直播间支持切换视角、调整聊天栏宽度，翻看旧消息时会保留阅读位置。
+- **评论与过滤**　把楼中楼展开成对话树，点漏斗查看被过滤的评论和原因。关键词、黑名单和带货规则独立生效。手机和桌面端还可以在「设置 → 评论与消息 → AI 评论过滤」里下载本地模型或关闭检测。遇到误判可以点「平反」。
+- **外观与操作**　采用 Material 3，支持中英文、深色模式、字体缩放、键盘与读屏操作。页面和控件动效跟随系统的减少动态效果设置。
 
 <details>
 <summary><strong>哪些内容会发给其他服务？</strong></summary>
@@ -57,15 +47,25 @@ PiliNaraFuture 支持 Android、iOS、Windows、macOS、Linux 和浏览器。你
 
 </details>
 
-## 在自己的设备上测一次
+## 下载安装
 
-在设置里搜索「性能录制」，开始后照常刷几页推荐、播放视频或拖动进度条。回到设置停止录制，就能看到帧耗时和各步操作花了多久。记录只留在本机，可以主动导出脱敏文字或 JSON。[查看录制步骤](.docs/performance-recording.md)
+在[稳定版发布页](https://github.com/wenxig/PiliNaraFuture/releases/latest)展开 **Assets**，按设备选择文件。当前分支的部分功能可能尚未进入稳定版。
 
-下图来自同一部 OnePlus PYN110。每列记录一对启动用时，从进程重启计时到系统显示应用窗口。15 组交替测试中，窗口显示时间的中位数从 **937 毫秒降至 809 毫秒**。
+![安装包一览。Android 使用 APK，iOS 使用 IPA，Windows 提供安装版和便携版，macOS 使用 DMG，Linux 提供四种包格式，浏览器可用脚本、扩展或网页。](.docs/readme/downloads.svg)
 
-![启动实测。15 组中复测用时均较短。空心圆代表原版，方块代表复测，虚线标出各自中位数。](.docs/readme/startup.svg)
+大多数 Android 手机选 `arm64-v8a.apk`。iPhone 和 iPad 可按[订阅说明](.docs/ios-altstore.md)安装，手动安装 IPA 需要自行签名。浏览器用户可用脚本管理器安装 `.user.js`，打开 B 站主站原网址即可使用，脚本已内置完整网页应用。
 
-这组数据来自开发期间的真机测试。窗口出现后，内容加载还需要时间。滚动复测中，按 120 Hz 的帧预算计算，仍有 1.67% 的帧超时，尚未达到低于 1% 的目标。[完整报告、测试版本与原始记录](.docs/performance.md)
+> **Android 旧版升级**　如果提示签名不一致，先在旧版「关于 → 导入/导出所有数据」中备份。确认文件已保存，再卸载旧版。安装后从同一入口恢复。
+
+## 性能录制
+
+在设置中搜索「性能录制」，开始后照常刷推荐、看视频或拖动进度条。回到设置停止录制，可以查看慢帧和操作耗时，按需导出脱敏文字或 JSON。记录只留在本机。[查看录制步骤](.docs/performance-recording.md)
+
+以下是开发期间在同一部 OnePlus PYN110 上的真机测量。耗时取中位数，滚动按 120 Hz 的帧预算复算。
+
+![启动用时从 937 降至 809 毫秒，视频首帧从 162.73 增至 168.01 毫秒，回拖后画齐 5,000 条已加载弹幕从 365.23 降至 32.96 毫秒，滚动超预算帧占比从 4.95% 降至 1.67%。](.docs/readme/performance.svg)
+
+启动对照共 15 组，视频播放每版测了 3 次。回拖时弹幕数据已加载，跳到尚未加载的片段仍可能卡顿。各项对照版本不同，详见[测试条件、原始数据与完整报告](.docs/performance.md)。
 
 ## 参与开发
 

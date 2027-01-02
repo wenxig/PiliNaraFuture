@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="704" height="338" viewBox="0 0 704 338" role="img" aria-labelledby="title description">
+  <title id="title">各平台安装包</title>
+  <desc id="description">各系统对应的安装包与架构，可在 GitHub 稳定版发布页按文件名选择。</desc>
+  <style>
+    .body { fill: #ffffff }
+    .header { fill: #f6f8fa }
+    path { stroke: #d1d9e0 }
+    text { fill: #1f2328 }
+    @media (prefers-color-scheme: dark) {
+      .body { fill: #0d1117 }
+      .header { fill: #151b23 }
+      path { stroke: #3d444d }
+      text { fill: #f0f6fc }
+    }
+  </style>
+  <rect class="body" width="704" height="338"/>
+  <rect class="header" width="704" height="49"/>
+  <path fill="none" d="M.5 .5H703.5V337.5H.5Z M0 49.5H704 M0 97.5H704 M0 145.5H704 M0 193.5H704 M0 241.5H704 M0 289.5H704"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="21" font-variant-numeric="tabular-nums">
+    <g font-weight="600">
+      <g transform="translate(0 33)"><text x="20">平台</text><text x="204">安装包或安装方式</text></g>
+    </g>
+    <g transform="translate(0 81)"><text x="20">Android</text><text x="204">APK · arm64-v8a、armeabi-v7a、x86_64</text></g>
+    <g transform="translate(0 129)"><text x="20">iPhone 和 iPad</text><text x="204">AltStore、SideStore 或未签名 IPA</text></g>
+    <g transform="translate(0 177)"><text x="20">Windows x64</text><text x="204">setup.exe 或 portable.zip</text></g>
+    <g transform="translate(0 225)"><text x="20">macOS</text><text x="204">DMG · Apple 芯片选 arm64，Intel 选 x86_64</text></g>
+    <g transform="translate(0 273)"><text x="20">Linux</text><text x="204">amd64 或 arm64 · AppImage、deb、rpm、tar.gz</text></g>
+    <g transform="translate(0 321)"><text x="20">浏览器</text><text x="204">油猴脚本、Chrome 或 Firefox 扩展、Web 压缩包</text></g>
+  </g>
+</svg>

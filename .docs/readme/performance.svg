@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="704" height="242" viewBox="0 0 704 242" role="img" aria-labelledby="title description">
+  <title id="title">Android 真机性能对照</title>
+  <desc id="description">同一部 OnePlus PYN110。各项用时为中位数。滚动以 120 Hz 帧预算复算。各行对照版本不同，具体条件见完整报告。</desc>
+  <style>
+    .body { fill: #ffffff }
+    .header { fill: #f6f8fa }
+    path { stroke: #d1d9e0 }
+    text { fill: #1f2328 }
+    @media (prefers-color-scheme: dark) {
+      .body { fill: #0d1117 }
+      .header { fill: #151b23 }
+      path { stroke: #3d444d }
+      text { fill: #f0f6fc }
+    }
+  </style>
+  <rect class="body" width="704" height="242"/>
+  <rect class="header" width="704" height="49"/>
+  <path fill="none" d="M.5 .5H703.5V241.5H.5Z M0 49.5H704 M0 97.5H704 M0 145.5H704 M0 193.5H704"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="21" font-variant-numeric="tabular-nums">
+    <g font-weight="600">
+      <g transform="translate(0 33)"><text x="20">测量项目</text><text x="497" text-anchor="end">对照</text><text x="681" text-anchor="end">复测</text></g>
+    </g>
+    <g transform="translate(0 81)"><text x="20">进程重启到窗口显示</text><text x="497" text-anchor="end">937 ms</text><text x="681" text-anchor="end">809 ms</text></g>
+    <g transform="translate(0 129)"><text x="20">视频首帧</text><text x="497" text-anchor="end">162.73 ms</text><text x="681" text-anchor="end">168.01 ms</text></g>
+    <g transform="translate(0 177)"><text x="20">回拖后画齐 5,000 条弹幕</text><text x="497" text-anchor="end">365.23 ms</text><text x="681" text-anchor="end">32.96 ms</text></g>
+    <g transform="translate(0 225)"><text x="20">滚动超预算帧占比（120 Hz）</text><text x="497" text-anchor="end">4.95%</text><text x="681" text-anchor="end">1.67%</text></g>
+  </g>
+</svg>
