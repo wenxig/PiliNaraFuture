@@ -117,6 +117,35 @@ void main() {
     },
   );
 
+  test(
+    'worker keeps paths captured at submission and rejects a mismatched stage',
+    () async {
+      final text = await releaseFixture(.text);
+      final name = await releaseFixture(.username);
+      final files = <ReviewStage, InstalledModel>{.text: text, .username: name};
+      final worker = ReplyInferenceWorker();
+      addTearDown(worker.close);
+      final first = worker.predict(models: files, username: '鲸鱼', text: '早上好');
+      // Change the map before either call can dispatch to the worker.
+      files
+        ..remove(ReviewStage.text)
+        ..[.username] = text;
+      final second = worker.predict(models: files, username: '鲸鱼', text: '早上好');
+      final initial = await first;
+      expect(initial['text']?['score'], isA<num>());
+      expect(initial['username']?['label'], isA<String>());
+      expect(await second, {
+        'text': {'skipped': ReviewStage.text.missing},
+        'username': {'skipped': ReviewStage.username.missing},
+      });
+      final next = await worker.predict(
+        models: {.username: name},
+        username: '鲸鱼',
+      );
+      expect(next, {'username': initial['username']});
+    },
+  );
+
   test('worker activation validates graphs in isolation, missing and corrupt files fail per stage', () async {
     final text = await releaseFixture(.text);
     final name = await releaseFixture(.username);

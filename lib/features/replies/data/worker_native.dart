@@ -11,13 +11,20 @@ import 'package:pilinarafuture/runtime/worker_channel.dart';
 
 export 'package:anti_deepseek/anti_deepseek.dart' show verifyReviewFile;
 
+// A queued call owns its exact model paths. The caller can replace an
+// installation before the worker starts without changing this request.
+// Keep catalog entries, checksums and unrelated stages off the isolate port.
+typedef _Files = ({String graph, String? sidecar});
+typedef _Input = ({String value, _Files? files});
 typedef _Request = ({
-  String? text,
-  String? username,
+  _Input? text,
+  _Input? username,
   String? sender,
-  Map<ReviewStage, InstalledModel> models,
-  String? avatar,
+  _Input? avatar,
 });
+
+_Files _files(InstalledModel model) =>
+    (graph: model.graph, sidecar: model.sidecar);
 
 class ReplyInferenceWorker {
   static final supported = const {
@@ -33,20 +40,23 @@ class ReplyInferenceWorker {
     Abi.windowsX64,
   }.contains(Abi.current());
 
-  static LocalDetector _open(InstalledModel model, {bool validate = false}) =>
-      LocalDetector(
-        switch (model.package.stage) {
-          ReviewStage.text => ModelKind.text,
-          ReviewStage.username => ModelKind.username,
-          ReviewStage.image => ModelKind.image,
-        },
-        model.graph,
-        sidecar: model.sidecar,
-        validate: validate,
-      );
+  static LocalDetector _open(
+    ReviewStage stage,
+    _Files model, {
+    bool validate = false,
+  }) => LocalDetector(
+    switch (stage) {
+      ReviewStage.text => ModelKind.text,
+      ReviewStage.username => ModelKind.username,
+      ReviewStage.image => ModelKind.image,
+    },
+    model.graph,
+    sidecar: model.sidecar,
+    validate: validate,
+  );
 
   static Future<void> validate(InstalledModel model) => Isolate.run(
-    () => _open(model, validate: true).close(),
+    () => _open(model.package.stage, _files(model), validate: true).close(),
     debugName: 'model-validation',
   );
 
@@ -84,12 +94,22 @@ class ReplyInferenceWorker {
     String? avatar,
   }) {
     if (_closed) return Future.error(StateError('推理线程已关闭'));
+    _Input? input(ReviewStage stage, String? value) {
+      if (value == null) return null;
+      final model = models[stage];
+      return (
+        value: value,
+        files: model != null && model.package.stage == stage
+            ? _files(model)
+            : null,
+      );
+    }
+
     final request = (
-      text: text,
-      username: username,
-      sender: sender,
-      models: models,
-      avatar: avatar,
+      text: input(.text, text),
+      username: input(.username, username),
+      sender: text == null ? null : sender,
+      avatar: input(.image, avatar),
     );
     final result = _tail.then((_) => _send(request));
     _tail = result.then<void>((_) {}, onError: (Object _) {});
@@ -123,29 +143,27 @@ class ReplyInferenceWorker {
   static Future<void> _serve(SendPort ready) async {
     final requests = ReceivePort();
     ready.send(requests.sendPort);
-    final sessions = <ReviewStage, (InstalledModel, LocalDetector)>{};
+    final sessions = <ReviewStage, (_Files, LocalDetector)>{};
     try {
       await for (final message in requests) {
         if (message == null) break;
         final request = message as _Request;
         final results = <String, Json>{};
-        void evaluate(ReviewStage stage, String? input) {
+        void evaluate(ReviewStage stage, _Input? input) {
           if (input == null) return;
-          final model = request.models[stage];
-          if (model == null || model.package.stage != stage) {
+          final model = input.files;
+          if (model == null) {
             results[stage.name] = {'skipped': stage.missing};
             return;
           }
           try {
             var session = sessions[stage];
-            if (session == null ||
-                session.$1.graph != model.graph ||
-                session.$1.sidecar != model.sidecar) {
+            if (session == null || session.$1 != model) {
               sessions.remove(stage)?.$2.close();
-              sessions[stage] = session = (model, _open(model));
+              sessions[stage] = session = (model, _open(stage, model));
             }
             results[stage.name] = session.$2.predict(
-              input,
+              input.value,
               sender: stage == ReviewStage.text ? request.sender : null,
             );
           } catch (_) {
