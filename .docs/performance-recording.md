@@ -156,7 +156,7 @@ dart tool/performance/stage_video.dart android build/measure/fixtures
 
 真机按实际架构选目标。移动端默认使用图集和上述四档负载，`DM_LEAD_MS` 默认为零。可用 `--dart-define` 指定样本、轮数、间隔与提前量。运行前关闭其他基准。仅保存这一次进程的 `PNF_VIDEO` 日志行，包含末尾的 `PNF_VIDEO_DONE`，用 `dart tool/performance/video_log.dart device.log > video.json` 还原脱敏报告。丢包、乱序、解码错误或有多个结束标记都会失败。只保留输出的 JSON，原始设备日志可能包含其他信息。
 
-需要在真机上多次复测时，在上述生成工程中编译独立测试包。先把同一批五个模型文件按[模型说明](#复测滚动)放入测试包私有目录，在对应进程启动前只写一次任务名，不读取正式版目录。
+需要在真机上多次复测时，在上述生成工程中编译独立测试包。只在测模型时按[模型说明](#复测滚动)把同一批五个文件放入测试包私有目录。在对应进程启动前只写一次任务名，不读取正式版目录。
 
 ```sh
 ORG_GRADLE_PROJECT_piliBenchmark=after flutter build apk --profile --no-pub \
@@ -165,10 +165,10 @@ ORG_GRADLE_PROJECT_piliBenchmark=after flutter build apk --profile --no-pub \
   --dart-define=BENCH_MODELS=true
 # 安装并确认是独立包后，在项目根目录执行。ANDROID_SERIAL 指向本次测试机。
 printf '%s' cold | adb shell -T run-as io.github.wenxig.pilinarafuture.measure.after \
-  tee cache/pnf-scenario
+  tee code_cache/pnf-scenario
 ```
 
-每次任务都在新进程中启动。测试入口读取并删除私有缓存中的选择文件，缺失、超长、链接或未知任务都会被拒绝。`cold` 连测四档，`early` 每档提前 3.5 秒预排，`cycle` 和 `soak` 分别重复预排组 5 轮和 30 轮，每 5 轮等资源释放后再取样。`verify` 单独测模型文件校验，输出 5 条 `PNF_VERIFY` 和结束标记 `PNF_VERIFY_DONE`，私有缓存另存 `pnf-verify-进程号.json`。视频任务不需要模型。这个入口只允许 Android Profile 构建，不会加载账号或修改系统设置。
+每次任务都在新进程中启动。此处使用 Dart 的 `Directory.systemTemp`。固定的 Flutter 3.50.2 在 Android 上优先使用应用的 `code_cache`，获取失败时才回退到 `cache`。选择文件、完整滚动和模型校验结果都保存在这一目录。测试入口读取并删除私有缓存中的选择文件，缺失、超长、链接或未知任务都会被拒绝。`cold` 连测四档，`early` 每档提前 3.5 秒预排，`cycle` 和 `soak` 分别重复预排组 5 轮和 30 轮，每 5 轮等资源释放后再取样。`verify` 单独测模型文件校验，输出 5 条 `PNF_VERIFY` 和结束标记 `PNF_VERIFY_DONE`，私有缓存另存 `pnf-verify-进程号.json`。视频任务不需要模型。这个入口只允许 Android Profile 构建，不会加载账号或修改系统设置。
 
 `fixture` 为 2 的每条结果附带 `phaseOrder`，与报告中的帧逐项对应。`p` 为数据预热，`c` 为入场，`s` 为持续播放，`r` 为回退后恢复，`-` 为其他阶段。缺少任一测量阶段、跳转偏离目标达到 700 毫秒、时序或操作记录被截断、每次绘制的 ID 数不完整时，保留诊断数据并标出 `complete: false`。移动端还原程序会返回非零退出码。统计前必须确认样本数、硬件与刷新率一致，并逐条检查 `complete`。
 
