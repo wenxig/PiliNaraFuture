@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="548" viewBox="0 0 680 548" role="img" aria-labelledby="title description">
-  <title id="title">OnePlus PYN110 真机性能对比</title>
-  <desc id="description">每组以对照值为基准，条形越短越好。启动耗时减少 13.7%，视频首帧耗时增加 3.2%，回拖后画齐 5,000 条已加载弹幕的耗时减少 91.0%，滚动超预算帧占比减少 3.28 个百分点。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="684" viewBox="0 0 680 684" role="img" aria-labelledby="title description">
+  <title id="title">OnePlus PYN110 真机性能提升选摘</title>
+  <desc id="description">按相对降幅排序。每组以自己的对照值为基准，条形越短越好。超预算帧占比按 120 Hz 预算复算。</desc>
   <style>
     svg { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 21px; font-variant-numeric: tabular-nums }
     .paper { fill: #fff }
@@ -8,10 +8,8 @@
     .baseline { fill: #596574 }
     .baseline rect { fill: #aebac7 }
     .less { color: #10754a }
-    .more { color: #a44908 }
     .result, .change { fill: currentColor; font-weight: 600 }
     .less .result rect { fill: #29a66a }
-    .more .result rect { fill: #df782b }
     .change { text-anchor: end; font-size: 23px }
     .icon { stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; fill: none }
     @media (prefers-color-scheme: dark) {
@@ -20,53 +18,13 @@
       .baseline { fill: #b6c1cd }
       .baseline rect { fill: #69798c }
       .less { color: #71dfa5 }
-      .more { color: #ffb872 }
       .less .result rect { fill: #50c48a }
-      .more .result rect { fill: #f59d52 }
     }
   </style>
-  <rect class="paper" width="680" height="548"/>
+  <rect class="paper" width="680" height="684"/>
   <!-- All bars start at zero. Each baseline is 438 units wide.
        Retest width = 438 × retest / baseline, using the values in ../performance.md. -->
   <g class="less" transform="translate(14 12)">
-    <g class="icon">
-      <circle cx="18" cy="21" r="13"/>
-      <path d="M14 3h8m-4 0v5m10 3 3-3M18 21l6-6"/>
-    </g>
-    <text class="heading" x="48" y="28">启动到窗口显示</text>
-    <text class="change" x="652" y="28">↓ 13.7%</text>
-    <g class="baseline" transform="translate(0 61)">
-      <text x="4" y="7">对照</text>
-      <rect x="60" y="-8" width="438" height="16" rx="8"/>
-      <text x="512" y="7">937 ms</text>
-    </g>
-    <g class="result" transform="translate(0 95)">
-      <text x="4" y="7">复测</text>
-      <rect x="60" y="-8" width="378.17" height="16" rx="8"/>
-      <text x="452" y="7">809 ms</text>
-    </g>
-  </g>
-
-  <g class="more" transform="translate(14 148)">
-    <g class="icon">
-      <rect x="3" y="7" width="30" height="23" rx="5"/>
-      <path d="M15 13v11l9-5.5z" fill="currentColor" stroke="none"/>
-    </g>
-    <text class="heading" x="48" y="28">视频首帧</text>
-    <text class="change" x="652" y="28">↑ 3.2%</text>
-    <g class="baseline" transform="translate(0 61)">
-      <text x="4" y="7">对照</text>
-      <rect x="60" y="-8" width="438" height="16" rx="8"/>
-      <text x="512" y="7">162.73 ms</text>
-    </g>
-    <g class="result" transform="translate(0 95)">
-      <text x="4" y="7">复测</text>
-      <rect x="60" y="-8" width="452.21" height="16" rx="8"/>
-      <text x="526" y="7">168.01 ms</text>
-    </g>
-  </g>
-
-  <g class="less" transform="translate(14 284)">
     <g class="icon">
       <path d="M8 5h20a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5H16l-8 6v-6a5 5 0 0 1-5-5V10a5 5 0 0 1 5-5Z"/>
       <path d="m17 12-5 4 5 4m7-8-5 4 5 4"/>
@@ -85,12 +43,12 @@
     </g>
   </g>
 
-  <g class="less" transform="translate(14 420)">
+  <g class="less" transform="translate(14 148)">
     <g class="icon">
       <path d="M4 9h15M4 18h11M4 27h15M28 5v26m-5-21 5-5 5 5m-10 16 5 5 5-5"/>
     </g>
-    <text class="heading" x="48" y="28">滚动超预算帧占比（120 Hz）</text>
-    <text class="change" x="652" y="28">↓ 3.28 个百分点</text>
+    <text class="heading" x="48" y="28">滚动超预算帧占比</text>
+    <text class="change" x="652" y="28">↓ 66.3%</text>
     <g class="baseline" transform="translate(0 61)">
       <text x="4" y="7">对照</text>
       <rect x="60" y="-8" width="438" height="16" rx="8"/>
@@ -100,6 +58,63 @@
       <text x="4" y="7">复测</text>
       <rect x="60" y="-8" width="147.77" height="16" rx="8"/>
       <text x="222" y="7">1.67%</text>
+    </g>
+  </g>
+
+  <g class="less" transform="translate(14 284)">
+    <g class="icon">
+      <rect x="3" y="7" width="30" height="23" rx="5"/>
+      <path d="M15 13v11l9-5.5z" fill="currentColor" stroke="none"/>
+    </g>
+    <text class="heading" x="48" y="28">连续换片 120 段 · 超预算帧占比</text>
+    <text class="change" x="652" y="28">↓ 22.6%</text>
+    <g class="baseline" transform="translate(0 61)">
+      <text x="4" y="7">对照</text>
+      <rect x="60" y="-8" width="438" height="16" rx="8"/>
+      <text x="512" y="7">2.12%</text>
+    </g>
+    <g class="result" transform="translate(0 95)">
+      <text x="4" y="7">复测</text>
+      <rect x="60" y="-8" width="338.83" height="16" rx="8"/>
+      <text x="413" y="7">1.64%</text>
+    </g>
+  </g>
+
+  <g class="less" transform="translate(14 420)">
+    <g class="icon">
+      <circle cx="18" cy="21" r="13"/>
+      <path d="M14 3h8m-4 0v5m10 3 3-3M18 21l6-6"/>
+    </g>
+    <text class="heading" x="48" y="28">启动到窗口显示</text>
+    <text class="change" x="652" y="28">↓ 13.7%</text>
+    <g class="baseline" transform="translate(0 61)">
+      <text x="4" y="7">对照</text>
+      <rect x="60" y="-8" width="438" height="16" rx="8"/>
+      <text x="512" y="7">937 ms</text>
+    </g>
+    <g class="result" transform="translate(0 95)">
+      <text x="4" y="7">复测</text>
+      <rect x="60" y="-8" width="378.17" height="16" rx="8"/>
+      <text x="452" y="7">809 ms</text>
+    </g>
+  </g>
+
+  <g class="less" transform="translate(14 556)">
+    <g class="icon">
+      <rect x="7" y="7" width="22" height="22" rx="4"/>
+      <path d="M13 13h10v10H13zM13 3v4m10-4v4M13 29v4m10-4v4M3 13h4m-4 10h4m22-10h4m-4 10h4"/>
+    </g>
+    <text class="heading" x="48" y="28">滚动结束后常驻内存</text>
+    <text class="change" x="652" y="28">↓ 7.9%</text>
+    <g class="baseline" transform="translate(0 61)">
+      <text x="4" y="7">对照</text>
+      <rect x="60" y="-8" width="438" height="16" rx="8"/>
+      <text x="512" y="7">470.4 MiB</text>
+    </g>
+    <g class="result" transform="translate(0 95)">
+      <text x="4" y="7">复测</text>
+      <rect x="60" y="-8" width="403.46" height="16" rx="8"/>
+      <text x="477" y="7">433.3 MiB</text>
     </g>
   </g>
 </svg>

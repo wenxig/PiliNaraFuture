@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="1506" viewBox="0 0 680 1506" role="img" aria-labelledby="title description">
+  <title id="title">滚动和连续换片的分项改善</title>
+  <desc id="description">按相对降幅从大到小排列。每行从左到右为场景、对照值与复测值、相对降幅。满条代表减少 100%。</desc>
+  <style>
+    svg { font: 20px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-variant-numeric: tabular-nums }
+    .paper { fill: #fff }
+    text { fill: #1f2328 }
+    .values { fill: #596574; text-anchor: end }
+    .change { fill: #10754a; text-anchor: end; font-weight: 600 }
+    .track { fill: #e7eef0 }
+    .bar { fill: #29a66a }
+    @media (prefers-color-scheme: dark) {
+      .paper { fill: #0d1117 }
+      text { fill: #f0f6fc }
+      .values { fill: #b6c1cd }
+      .change { fill: #71dfa5 }
+      .track { fill: #29333d }
+      .bar { fill: #50c48a }
+    }
+  </style>
+  <rect class="paper" width="680" height="1506"/>
+  <!-- Bar width = 652 × (1 − retest / baseline). -->
+  <g transform="translate(14 5)">
+    <text y="25">一级评论 · 超预算帧占比</text>
+    <text class="values" x="540" y="25">4.51% → 0.46%</text>
+    <text class="change" x="652" y="25">↓ 89.8%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="585.50" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 73)">
+    <text y="25">滚动 · 仅 UI 超预算帧数</text>
+    <text class="values" x="540" y="25">896 帧 → 266 帧</text>
+    <text class="change" x="652" y="25">↓ 70.3%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="458.44" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 141)">
+    <text y="25">楼中楼 · 超预算帧占比</text>
+    <text class="values" x="540" y="25">5.39% → 1.63%</text>
+    <text class="change" x="652" y="25">↓ 69.8%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="454.83" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 209)">
+    <text y="25">换片准备 · 最长帧</text>
+    <text class="values" x="540" y="25">188.06 ms → 63.16 ms</text>
+    <text class="change" x="652" y="25">↓ 66.4%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="433.03" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 277)">
+    <text y="25">推荐（录制开启） · 超预算帧占比</text>
+    <text class="values" x="540" y="25">11.98% → 4.17%</text>
+    <text class="change" x="652" y="25">↓ 65.2%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="425.05" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 345)">
+    <text y="25">换片准备 · 整帧耗时 P99</text>
+    <text class="values" x="540" y="25">81.30 ms → 29.75 ms</text>
+    <text class="change" x="652" y="25">↓ 63.4%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="413.41" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 413)">
+    <text y="25">推荐（录制关闭） · 超预算帧占比</text>
+    <text class="values" x="540" y="25">12.29% → 4.89%</text>
+    <text class="change" x="652" y="25">↓ 60.2%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="392.58" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 481)">
+    <text y="25">换片准备 · 超预算帧占比</text>
+    <text class="values" x="540" y="25">5.15% → 2.62%</text>
+    <text class="change" x="652" y="25">↓ 49.1%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="320.30" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 549)">
+    <text y="25">一级评论 · UI 耗时 P95</text>
+    <text class="values" x="540" y="25">8.31 ms → 5.57 ms</text>
+    <text class="change" x="652" y="25">↓ 33.0%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="214.98" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 617)">
+    <text y="25">动态骨架 · 超预算帧占比</text>
+    <text class="values" x="540" y="25">0.11% → 0.08%</text>
+    <text class="change" x="652" y="25">↓ 27.3%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="177.82" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 685)">
+    <text y="25">推荐（录制关闭） · UI 耗时 P95</text>
+    <text class="values" x="540" y="25">10.72 ms → 7.95 ms</text>
+    <text class="change" x="652" y="25">↓ 25.8%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="168.47" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 753)">
+    <text y="25">推荐（录制开启） · UI 耗时 P95</text>
+    <text class="values" x="540" y="25">10.44 ms → 7.85 ms</text>
+    <text class="change" x="652" y="25">↓ 24.8%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="161.75" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 821)">
+    <text y="25">楼中楼 · UI 耗时 P95</text>
+    <text class="values" x="540" y="25">8.49 ms → 6.60 ms</text>
+    <text class="change" x="652" y="25">↓ 22.3%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="145.14" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 889)">
+    <text y="25">换片准备 · 绘制耗时 P95</text>
+    <text class="values" x="540" y="25">7.66 ms → 6.54 ms</text>
+    <text class="change" x="652" y="25">↓ 14.6%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="95.33" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 957)">
+    <text y="25">直播聊天 · UI 耗时 P95</text>
+    <text class="values" x="540" y="25">3.17 ms → 2.95 ms</text>
+    <text class="change" x="652" y="25">↓ 6.9%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="45.25" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 1025)">
+    <text y="25">换片准备 · UI 耗时 P95</text>
+    <text class="values" x="540" y="25">6.85 ms → 6.50 ms</text>
+    <text class="change" x="652" y="25">↓ 5.1%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="33.31" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 1093)">
+    <text y="25">动态骨架 · UI 耗时 P95</text>
+    <text class="values" x="540" y="25">4.84 ms → 4.62 ms</text>
+    <text class="change" x="652" y="25">↓ 4.5%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="29.64" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 1161)">
+    <text y="25">换片全程 · UI 耗时 P95</text>
+    <text class="values" x="540" y="25">6.35 ms → 6.10 ms</text>
+    <text class="change" x="652" y="25">↓ 3.9%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="25.67" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 1229)">
+    <text y="25">换片稳定播放 · UI 耗时 P95</text>
+    <text class="values" x="540" y="25">5.95 ms → 5.77 ms</text>
+    <text class="change" x="652" y="25">↓ 3.0%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="19.72" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 1297)">
+    <text y="25">换片入屏 · UI 耗时 P95</text>
+    <text class="values" x="540" y="25">6.05 ms → 5.88 ms</text>
+    <text class="change" x="652" y="25">↓ 2.8%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="18.32" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 1365)">
+    <text y="25">设置搜索结果 · UI 耗时 P95</text>
+    <text class="values" x="540" y="25">5.88 ms → 5.75 ms</text>
+    <text class="change" x="652" y="25">↓ 2.2%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="14.41" height="10" rx="5"/>
+  </g>
+  <g transform="translate(14 1433)">
+    <text y="25">换片回拖 · UI 耗时 P95</text>
+    <text class="values" x="540" y="25">5.93 ms → 5.81 ms</text>
+    <text class="change" x="652" y="25">↓ 2.0%</text>
+    <rect class="track" y="39" width="652" height="10" rx="5"/>
+    <rect class="bar" y="39" width="13.19" height="10" rx="5"/>
+  </g>
+</svg>
