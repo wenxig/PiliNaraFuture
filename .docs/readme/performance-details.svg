@@ -3,14 +3,13 @@
   <desc id="description">按相对降幅从大到小排列。每行从左到右为场景、对照值与复测值、相对降幅。满条代表减少 100%。</desc>
   <style>
     svg { font: 20px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-variant-numeric: tabular-nums }
-    .paper { fill: #fff }
+    .paper { fill: #0000 }
     text { fill: #1f2328 }
     .values { fill: #596574; text-anchor: end }
     .change { fill: #10754a; text-anchor: end; font-weight: 600 }
     .track { fill: #e7eef0 }
     .bar { fill: #29a66a }
     @media (prefers-color-scheme: dark) {
-      .paper { fill: #0d1117 }
       text { fill: #f0f6fc }
       .values { fill: #b6c1cd }
       .change { fill: #71dfa5 }
