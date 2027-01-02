@@ -1,0 +1,2536 @@
+[
+  {
+    "run": "column-e8",
+    "variant": "column",
+    "height": 8,
+    "lead": 3500,
+    "pre": {
+      "frames": 1157,
+      "over": [
+        16,
+        39,
+        59
+      ],
+      "maxUs": 141519,
+      "maxBuildUs": 25225,
+      "maxRasterUs": 49647
+    },
+    "enter": {
+      "frames": 435,
+      "over": [
+        2,
+        3,
+        6
+      ],
+      "maxUs": 27914,
+      "maxBuildUs": 20347,
+      "maxRasterUs": 16107
+    },
+    "active": {
+      "frames": 1719,
+      "over": [
+        0,
+        0,
+        4
+      ],
+      "maxUs": 14584,
+      "maxBuildUs": 9657,
+      "maxRasterUs": 9663
+    },
+    "all": {
+      "frames": 3311,
+      "over": [
+        18,
+        42,
+        69
+      ],
+      "maxUs": 141519,
+      "maxBuildUs": 25225,
+      "maxRasterUs": 49647
+    },
+    "maxDisposedRss": 647589888,
+    "maxLiveMiB": 683.9375,
+    "batches": [
+      34,
+      12,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      12,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      94725280,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 1793204,
+    "textureUs": 455475
+  },
+  {
+    "run": "column-c1",
+    "variant": "column",
+    "height": 1,
+    "lead": 0,
+    "pre": null,
+    "enter": {
+      "frames": 145,
+      "over": [
+        4,
+        4,
+        5
+      ],
+      "maxUs": 1631403,
+      "maxBuildUs": 765129,
+      "maxRasterUs": 644765
+    },
+    "active": {
+      "frames": 1676,
+      "over": [
+        0,
+        1,
+        2
+      ],
+      "maxUs": 17668,
+      "maxBuildUs": 12928,
+      "maxRasterUs": 7725
+    },
+    "all": {
+      "frames": 1821,
+      "over": [
+        4,
+        5,
+        7
+      ],
+      "maxUs": 1631403,
+      "maxBuildUs": 765129,
+      "maxRasterUs": 644765
+    },
+    "maxDisposedRss": 853573632,
+    "maxLiveMiB": 850.03125,
+    "batches": [
+      7,
+      12,
+      12,
+      12
+    ],
+    "pages": [
+      7,
+      12,
+      12,
+      12
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      55089728,
+      94725280,
+      98116224,
+      94699844
+    ],
+    "shapeUs": 1512530,
+    "textureUs": 129766
+  },
+  {
+    "run": "column-e2",
+    "variant": "column",
+    "height": 2,
+    "lead": 3500,
+    "pre": {
+      "frames": 1159,
+      "over": [
+        20,
+        38,
+        62
+      ],
+      "maxUs": 140683,
+      "maxBuildUs": 32450,
+      "maxRasterUs": 48343
+    },
+    "enter": {
+      "frames": 437,
+      "over": [
+        0,
+        1,
+        4
+      ],
+      "maxUs": 20614,
+      "maxBuildUs": 13760,
+      "maxRasterUs": 10448
+    },
+    "active": {
+      "frames": 1716,
+      "over": [
+        0,
+        0,
+        5
+      ],
+      "maxUs": 17600,
+      "maxBuildUs": 10577,
+      "maxRasterUs": 9252
+    },
+    "all": {
+      "frames": 3312,
+      "over": [
+        20,
+        39,
+        71
+      ],
+      "maxUs": 140683,
+      "maxBuildUs": 32450,
+      "maxRasterUs": 48343
+    },
+    "maxDisposedRss": 650813440,
+    "maxLiveMiB": 708.625,
+    "batches": [
+      34,
+      12,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      12,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      94725280,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 2356730,
+    "textureUs": 429125
+  },
+  {
+    "run": "column-c4",
+    "variant": "column",
+    "height": 4,
+    "lead": 0,
+    "pre": null,
+    "enter": {
+      "frames": 165,
+      "over": [
+        4,
+        4,
+        5
+      ],
+      "maxUs": 1607681,
+      "maxBuildUs": 584015,
+      "maxRasterUs": 650116
+    },
+    "active": {
+      "frames": 1679,
+      "over": [
+        1,
+        3,
+        10
+      ],
+      "maxUs": 28486,
+      "maxBuildUs": 24429,
+      "maxRasterUs": 11587
+    },
+    "all": {
+      "frames": 1844,
+      "over": [
+        5,
+        7,
+        15
+      ],
+      "maxUs": 1607681,
+      "maxBuildUs": 584015,
+      "maxRasterUs": 650116
+    },
+    "maxDisposedRss": 765079552,
+    "maxLiveMiB": 885.28125,
+    "batches": [
+      7,
+      12,
+      12,
+      12
+    ],
+    "pages": [
+      7,
+      12,
+      12,
+      12
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      55089728,
+      94725280,
+      98116224,
+      94699844
+    ],
+    "shapeUs": 1212873,
+    "textureUs": 154464
+  },
+  {
+    "run": "column-e4",
+    "variant": "column",
+    "height": 4,
+    "lead": 3500,
+    "pre": {
+      "frames": 1157,
+      "over": [
+        20,
+        36,
+        63
+      ],
+      "maxUs": 143369,
+      "maxBuildUs": 25152,
+      "maxRasterUs": 52424
+    },
+    "enter": {
+      "frames": 437,
+      "over": [
+        1,
+        2,
+        6
+      ],
+      "maxUs": 29968,
+      "maxBuildUs": 21767,
+      "maxRasterUs": 9821
+    },
+    "active": {
+      "frames": 1718,
+      "over": [
+        0,
+        0,
+        15
+      ],
+      "maxUs": 15332,
+      "maxBuildUs": 10163,
+      "maxRasterUs": 10049
+    },
+    "all": {
+      "frames": 3312,
+      "over": [
+        21,
+        38,
+        84
+      ],
+      "maxUs": 143369,
+      "maxBuildUs": 25152,
+      "maxRasterUs": 52424
+    },
+    "maxDisposedRss": 647372800,
+    "maxLiveMiB": 685.203125,
+    "batches": [
+      34,
+      12,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      12,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      94725280,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 2020535,
+    "textureUs": 439858
+  },
+  {
+    "run": "column-c2",
+    "variant": "column",
+    "height": 2,
+    "lead": 0,
+    "pre": null,
+    "enter": {
+      "frames": 156,
+      "over": [
+        4,
+        10,
+        80
+      ],
+      "maxUs": 1617561,
+      "maxBuildUs": 681228,
+      "maxRasterUs": 633949
+    },
+    "active": {
+      "frames": 1679,
+      "over": [
+        0,
+        125,
+        710
+      ],
+      "maxUs": 20317,
+      "maxBuildUs": 12616,
+      "maxRasterUs": 14733
+    },
+    "all": {
+      "frames": 1835,
+      "over": [
+        4,
+        135,
+        790
+      ],
+      "maxUs": 1617561,
+      "maxBuildUs": 681228,
+      "maxRasterUs": 633949
+    },
+    "maxDisposedRss": 758419456,
+    "maxLiveMiB": 838.26953125,
+    "batches": [
+      7,
+      12,
+      12,
+      12
+    ],
+    "pages": [
+      7,
+      12,
+      12,
+      12
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      55089728,
+      94725280,
+      98116224,
+      94699844
+    ],
+    "shapeUs": 1360571,
+    "textureUs": 134992
+  },
+  {
+    "run": "column-e1",
+    "variant": "column",
+    "height": 1,
+    "lead": 3500,
+    "pre": {
+      "frames": 1157,
+      "over": [
+        17,
+        35,
+        63
+      ],
+      "maxUs": 142630,
+      "maxBuildUs": 26180,
+      "maxRasterUs": 48576
+    },
+    "enter": {
+      "frames": 437,
+      "over": [
+        0,
+        2,
+        7
+      ],
+      "maxUs": 23819,
+      "maxBuildUs": 14852,
+      "maxRasterUs": 10964
+    },
+    "active": {
+      "frames": 1717,
+      "over": [
+        0,
+        0,
+        4
+      ],
+      "maxUs": 14417,
+      "maxBuildUs": 10769,
+      "maxRasterUs": 8828
+    },
+    "all": {
+      "frames": 3311,
+      "over": [
+        17,
+        37,
+        74
+      ],
+      "maxUs": 142630,
+      "maxBuildUs": 26180,
+      "maxRasterUs": 48576
+    },
+    "maxDisposedRss": 702943232,
+    "maxLiveMiB": 720.15625,
+    "batches": [
+      34,
+      12,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      12,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      94725280,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 2428197,
+    "textureUs": 395460
+  },
+  {
+    "run": "column-c8",
+    "variant": "column",
+    "height": 8,
+    "lead": 0,
+    "pre": null,
+    "enter": {
+      "frames": 171,
+      "over": [
+        4,
+        14,
+        47
+      ],
+      "maxUs": 1546869,
+      "maxBuildUs": 544268,
+      "maxRasterUs": 638059
+    },
+    "active": {
+      "frames": 1684,
+      "over": [
+        0,
+        85,
+        406
+      ],
+      "maxUs": 20008,
+      "maxBuildUs": 16496,
+      "maxRasterUs": 13688
+    },
+    "all": {
+      "frames": 1855,
+      "over": [
+        4,
+        99,
+        453
+      ],
+      "maxUs": 1546869,
+      "maxBuildUs": 544268,
+      "maxRasterUs": 638059
+    },
+    "maxDisposedRss": 766627840,
+    "maxLiveMiB": 894.9765625,
+    "batches": [
+      7,
+      12,
+      12,
+      12
+    ],
+    "pages": [
+      7,
+      12,
+      12,
+      12
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      55089728,
+      94725280,
+      98116224,
+      94699844
+    ],
+    "shapeUs": 1087069,
+    "textureUs": 191787
+  },
+  {
+    "run": "pages-p128",
+    "variant": "pages",
+    "height": 128,
+    "lead": 3500,
+    "pre": {
+      "frames": 1230,
+      "over": [
+        5,
+        18,
+        47
+      ],
+      "maxUs": 62638,
+      "maxBuildUs": 19609,
+      "maxRasterUs": 20048
+    },
+    "enter": {
+      "frames": 435,
+      "over": [
+        2,
+        18,
+        208
+      ],
+      "maxUs": 43277,
+      "maxBuildUs": 14783,
+      "maxRasterUs": 25923
+    },
+    "active": {
+      "frames": 1718,
+      "over": [
+        0,
+        86,
+        849
+      ],
+      "maxUs": 24656,
+      "maxBuildUs": 10837,
+      "maxRasterUs": 14261
+    },
+    "all": {
+      "frames": 3383,
+      "over": [
+        7,
+        122,
+        1104
+      ],
+      "maxUs": 62638,
+      "maxBuildUs": 19609,
+      "maxRasterUs": 25923
+    },
+    "maxDisposedRss": 684724224,
+    "maxLiveMiB": 709.1015625,
+    "batches": [
+      131,
+      1101,
+      95,
+      827
+    ],
+    "pages": [
+      57,
+      82,
+      95,
+      99
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      52290204,
+      92225884,
+      96366208,
+      96839504
+    ],
+    "shapeUs": 1827282,
+    "textureUs": 588055
+  },
+  {
+    "run": "pages-p256",
+    "variant": "pages",
+    "height": 256,
+    "lead": 3500,
+    "pre": {
+      "frames": 1179,
+      "over": [
+        10,
+        32,
+        66
+      ],
+      "maxUs": 106922,
+      "maxBuildUs": 23266,
+      "maxRasterUs": 30506
+    },
+    "enter": {
+      "frames": 436,
+      "over": [
+        2,
+        6,
+        97
+      ],
+      "maxUs": 44173,
+      "maxBuildUs": 21139,
+      "maxRasterUs": 25380
+    },
+    "active": {
+      "frames": 1714,
+      "over": [
+        0,
+        5,
+        392
+      ],
+      "maxUs": 17057,
+      "maxBuildUs": 9913,
+      "maxRasterUs": 12249
+    },
+    "all": {
+      "frames": 3329,
+      "over": [
+        12,
+        43,
+        555
+      ],
+      "maxUs": 106922,
+      "maxBuildUs": 23266,
+      "maxRasterUs": 30506
+    },
+    "maxDisposedRss": 684666880,
+    "maxLiveMiB": 722.70703125,
+    "batches": [
+      34,
+      894,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      47,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      93275380,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 1817694,
+    "textureUs": 523476
+  },
+  {
+    "run": "pages-p72",
+    "variant": "pages",
+    "height": 72,
+    "lead": 3500,
+    "pre": {
+      "frames": 1251,
+      "over": [
+        3,
+        14,
+        33
+      ],
+      "maxUs": 47681,
+      "maxBuildUs": 23604,
+      "maxRasterUs": 14386
+    },
+    "enter": {
+      "frames": 410,
+      "over": [
+        3,
+        122,
+        198
+      ],
+      "maxUs": 43758,
+      "maxBuildUs": 16015,
+      "maxRasterUs": 28755
+    },
+    "active": {
+      "frames": 1608,
+      "over": [
+        0,
+        482,
+        755
+      ],
+      "maxUs": 31414,
+      "maxBuildUs": 10309,
+      "maxRasterUs": 16467
+    },
+    "all": {
+      "frames": 3269,
+      "over": [
+        6,
+        618,
+        986
+      ],
+      "maxUs": 47681,
+      "maxBuildUs": 23604,
+      "maxRasterUs": 28755
+    },
+    "maxDisposedRss": 668876800,
+    "maxLiveMiB": 668.8984375,
+    "batches": [
+      200,
+      1182,
+      142,
+      1397
+    ],
+    "pages": [
+      60,
+      123,
+      142,
+      149
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      53179860,
+      90593388,
+      95973632,
+      95503884
+    ],
+    "shapeUs": 1855408,
+    "textureUs": 711480
+  },
+  {
+    "run": "pages-p1024",
+    "variant": "pages",
+    "height": 1024,
+    "lead": 3500,
+    "pre": {
+      "frames": 1158,
+      "over": [
+        16,
+        37,
+        55
+      ],
+      "maxUs": 144108,
+      "maxBuildUs": 27006,
+      "maxRasterUs": 49223
+    },
+    "enter": {
+      "frames": 436,
+      "over": [
+        1,
+        3,
+        3
+      ],
+      "maxUs": 25985,
+      "maxBuildUs": 19917,
+      "maxRasterUs": 8611
+    },
+    "active": {
+      "frames": 1714,
+      "over": [
+        0,
+        1,
+        5
+      ],
+      "maxUs": 15460,
+      "maxBuildUs": 11285,
+      "maxRasterUs": 8570
+    },
+    "all": {
+      "frames": 3308,
+      "over": [
+        17,
+        41,
+        63
+      ],
+      "maxUs": 144108,
+      "maxBuildUs": 27006,
+      "maxRasterUs": 49223
+    },
+    "maxDisposedRss": 648970240,
+    "maxLiveMiB": 697.56640625,
+    "batches": [
+      34,
+      12,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      12,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      94725280,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 1823701,
+    "textureUs": 488180
+  },
+  {
+    "run": "pages-p96",
+    "variant": "pages",
+    "height": 96,
+    "lead": 3500,
+    "pre": {
+      "frames": 1238,
+      "over": [
+        3,
+        12,
+        37
+      ],
+      "maxUs": 59295,
+      "maxBuildUs": 22380,
+      "maxRasterUs": 20070
+    },
+    "enter": {
+      "frames": 424,
+      "over": [
+        3,
+        95,
+        209
+      ],
+      "maxUs": 54728,
+      "maxBuildUs": 18413,
+      "maxRasterUs": 29903
+    },
+    "active": {
+      "frames": 1683,
+      "over": [
+        0,
+        359,
+        831
+      ],
+      "maxUs": 26733,
+      "maxBuildUs": 12345,
+      "maxRasterUs": 15728
+    },
+    "all": {
+      "frames": 3345,
+      "over": [
+        6,
+        466,
+        1077
+      ],
+      "maxUs": 59295,
+      "maxBuildUs": 22380,
+      "maxRasterUs": 29903
+    },
+    "maxDisposedRss": 665645056,
+    "maxLiveMiB": 687.93359375,
+    "batches": [
+      198,
+      1155,
+      142,
+      1115
+    ],
+    "pages": [
+      57,
+      113,
+      142,
+      121
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      53229008,
+      91152520,
+      95973632,
+      95883120
+    ],
+    "shapeUs": 1758580,
+    "textureUs": 658950
+  },
+  {
+    "run": "pages-p192",
+    "variant": "pages",
+    "height": 192,
+    "lead": 3500,
+    "pre": {
+      "frames": 1205,
+      "over": [
+        8,
+        27,
+        64
+      ],
+      "maxUs": 68333,
+      "maxBuildUs": 17686,
+      "maxRasterUs": 29561
+    },
+    "enter": {
+      "frames": 435,
+      "over": [
+        1,
+        6,
+        114
+      ],
+      "maxUs": 41131,
+      "maxBuildUs": 14996,
+      "maxRasterUs": 22433
+    },
+    "active": {
+      "frames": 1717,
+      "over": [
+        0,
+        19,
+        433
+      ],
+      "maxUs": 19368,
+      "maxBuildUs": 10495,
+      "maxRasterUs": 13601
+    },
+    "all": {
+      "frames": 3357,
+      "over": [
+        9,
+        52,
+        611
+      ],
+      "maxUs": 68333,
+      "maxBuildUs": 17686,
+      "maxRasterUs": 29561
+    },
+    "maxDisposedRss": 677457920,
+    "maxLiveMiB": 721.36328125,
+    "batches": [
+      43,
+      1002,
+      95,
+      306
+    ],
+    "pages": [
+      32,
+      59,
+      95,
+      97
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54539392,
+      92827592,
+      96714368,
+      96322816
+    ],
+    "shapeUs": 1844006,
+    "textureUs": 610706
+  },
+  {
+    "run": "pages-p160",
+    "variant": "pages",
+    "height": 160,
+    "lead": 3500,
+    "pre": {
+      "frames": 1217,
+      "over": [
+        5,
+        22,
+        50
+      ],
+      "maxUs": 62090,
+      "maxBuildUs": 19614,
+      "maxRasterUs": 25889
+    },
+    "enter": {
+      "frames": 433,
+      "over": [
+        2,
+        8,
+        118
+      ],
+      "maxUs": 45567,
+      "maxBuildUs": 22707,
+      "maxRasterUs": 25487
+    },
+    "active": {
+      "frames": 1717,
+      "over": [
+        0,
+        17,
+        446
+      ],
+      "maxUs": 20640,
+      "maxBuildUs": 12286,
+      "maxRasterUs": 12736
+    },
+    "all": {
+      "frames": 3367,
+      "over": [
+        7,
+        47,
+        614
+      ],
+      "maxUs": 62090,
+      "maxBuildUs": 22707,
+      "maxRasterUs": 25889
+    },
+    "maxDisposedRss": 658780160,
+    "maxLiveMiB": 678.03125,
+    "batches": [
+      125,
+      1030,
+      95,
+      572
+    ],
+    "pages": [
+      55,
+      67,
+      95,
+      99
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      52822064,
+      92371904,
+      96551424,
+      96914936
+    ],
+    "shapeUs": 1769535,
+    "textureUs": 584301
+  },
+  {
+    "run": "tiles-p128",
+    "variant": "tiles",
+    "height": 128,
+    "lead": 3500,
+    "pre": {
+      "frames": 1230,
+      "over": [
+        5,
+        17,
+        45
+      ],
+      "maxUs": 62311,
+      "maxBuildUs": 25117,
+      "maxRasterUs": 23617
+    },
+    "enter": {
+      "frames": 435,
+      "over": [
+        1,
+        5,
+        5
+      ],
+      "maxUs": 63163,
+      "maxBuildUs": 16504,
+      "maxRasterUs": 23179
+    },
+    "active": {
+      "frames": 1714,
+      "over": [
+        0,
+        1,
+        8
+      ],
+      "maxUs": 17403,
+      "maxBuildUs": 12327,
+      "maxRasterUs": 10709
+    },
+    "all": {
+      "frames": 3379,
+      "over": [
+        6,
+        23,
+        58
+      ],
+      "maxUs": 63163,
+      "maxBuildUs": 25117,
+      "maxRasterUs": 23617
+    },
+    "maxDisposedRss": 776298496,
+    "maxLiveMiB": 794.7578125,
+    "batches": [
+      34,
+      12,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      12,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      94725280,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 1865559,
+    "textureUs": 744402
+  },
+  {
+    "run": "tiles-p72",
+    "variant": "tiles",
+    "height": 72,
+    "lead": 3500,
+    "pre": {
+      "frames": 1255,
+      "over": [
+        3,
+        11,
+        30
+      ],
+      "maxUs": 42784,
+      "maxBuildUs": 21139,
+      "maxRasterUs": 14945
+    },
+    "enter": {
+      "frames": 422,
+      "over": [
+        2,
+        3,
+        7
+      ],
+      "maxUs": 183784,
+      "maxBuildUs": 32966,
+      "maxRasterUs": 77134
+    },
+    "active": {
+      "frames": 1712,
+      "over": [
+        0,
+        0,
+        3
+      ],
+      "maxUs": 15006,
+      "maxBuildUs": 10680,
+      "maxRasterUs": 9057
+    },
+    "all": {
+      "frames": 3389,
+      "over": [
+        5,
+        14,
+        40
+      ],
+      "maxUs": 183784,
+      "maxBuildUs": 32966,
+      "maxRasterUs": 77134
+    },
+    "maxDisposedRss": 735088640,
+    "maxLiveMiB": 748.33203125,
+    "batches": [
+      34,
+      12,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      12,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      94725280,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 1877166,
+    "textureUs": 727313
+  },
+  {
+    "run": "tiles-p256",
+    "variant": "tiles",
+    "height": 256,
+    "lead": 3500,
+    "pre": {
+      "frames": 1183,
+      "over": [
+        8,
+        29,
+        73
+      ],
+      "maxUs": 98875,
+      "maxBuildUs": 23530,
+      "maxRasterUs": 30924
+    },
+    "enter": {
+      "frames": 435,
+      "over": [
+        1,
+        4,
+        8
+      ],
+      "maxUs": 25809,
+      "maxBuildUs": 16948,
+      "maxRasterUs": 11778
+    },
+    "active": {
+      "frames": 1713,
+      "over": [
+        0,
+        0,
+        2
+      ],
+      "maxUs": 14804,
+      "maxBuildUs": 10785,
+      "maxRasterUs": 8817
+    },
+    "all": {
+      "frames": 3331,
+      "over": [
+        9,
+        33,
+        83
+      ],
+      "maxUs": 98875,
+      "maxBuildUs": 23530,
+      "maxRasterUs": 30924
+    },
+    "maxDisposedRss": 782262272,
+    "maxLiveMiB": 796.796875,
+    "batches": [
+      34,
+      12,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      12,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      94725280,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 1867023,
+    "textureUs": 508059
+  },
+  {
+    "run": "tiles-p96",
+    "variant": "tiles",
+    "height": 96,
+    "lead": 3500,
+    "pre": {
+      "frames": 1242,
+      "over": [
+        5,
+        13,
+        36
+      ],
+      "maxUs": 58322,
+      "maxBuildUs": 22378,
+      "maxRasterUs": 18065
+    },
+    "enter": {
+      "frames": 423,
+      "over": [
+        2,
+        2,
+        8
+      ],
+      "maxUs": 145169,
+      "maxBuildUs": 34581,
+      "maxRasterUs": 61764
+    },
+    "active": {
+      "frames": 1715,
+      "over": [
+        0,
+        1,
+        5
+      ],
+      "maxUs": 18603,
+      "maxBuildUs": 12445,
+      "maxRasterUs": 8253
+    },
+    "all": {
+      "frames": 3380,
+      "over": [
+        7,
+        16,
+        49
+      ],
+      "maxUs": 145169,
+      "maxBuildUs": 34581,
+      "maxRasterUs": 61764
+    },
+    "maxDisposedRss": 760500224,
+    "maxLiveMiB": 765.984375,
+    "batches": [
+      34,
+      12,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      12,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      94725280,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 1917814,
+    "textureUs": 777487
+  },
+  {
+    "run": "tiles-p1024",
+    "variant": "tiles",
+    "height": 1024,
+    "lead": 3500,
+    "pre": {
+      "frames": 1159,
+      "over": [
+        21,
+        37,
+        55
+      ],
+      "maxUs": 132020,
+      "maxBuildUs": 22293,
+      "maxRasterUs": 49183
+    },
+    "enter": {
+      "frames": 436,
+      "over": [
+        0,
+        2,
+        5
+      ],
+      "maxUs": 23161,
+      "maxBuildUs": 15072,
+      "maxRasterUs": 9637
+    },
+    "active": {
+      "frames": 1718,
+      "over": [
+        0,
+        1,
+        4
+      ],
+      "maxUs": 19886,
+      "maxBuildUs": 12777,
+      "maxRasterUs": 8837
+    },
+    "all": {
+      "frames": 3313,
+      "over": [
+        21,
+        40,
+        64
+      ],
+      "maxUs": 132020,
+      "maxBuildUs": 22293,
+      "maxRasterUs": 49183
+    },
+    "maxDisposedRss": 650301440,
+    "maxLiveMiB": 696.6328125,
+    "batches": [
+      34,
+      12,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      12,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      94725280,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 1827723,
+    "textureUs": 475121
+  },
+  {
+    "run": "tiles-p160",
+    "variant": "tiles",
+    "height": 160,
+    "lead": 3500,
+    "pre": {
+      "frames": 1219,
+      "over": [
+        6,
+        17,
+        54
+      ],
+      "maxUs": 61319,
+      "maxBuildUs": 23225,
+      "maxRasterUs": 24973
+    },
+    "enter": {
+      "frames": 431,
+      "over": [
+        1,
+        2,
+        4
+      ],
+      "maxUs": 117173,
+      "maxBuildUs": 32355,
+      "maxRasterUs": 50273
+    },
+    "active": {
+      "frames": 1715,
+      "over": [
+        0,
+        1,
+        7
+      ],
+      "maxUs": 17748,
+      "maxBuildUs": 12252,
+      "maxRasterUs": 10575
+    },
+    "all": {
+      "frames": 3365,
+      "over": [
+        7,
+        20,
+        65
+      ],
+      "maxUs": 117173,
+      "maxBuildUs": 32355,
+      "maxRasterUs": 50273
+    },
+    "maxDisposedRss": 757477376,
+    "maxLiveMiB": 804.07421875,
+    "batches": [
+      34,
+      12,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      12,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      94725280,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 1885899,
+    "textureUs": 725653
+  },
+  {
+    "run": "tiles-p192",
+    "variant": "tiles",
+    "height": 192,
+    "lead": 3500,
+    "pre": {
+      "frames": 1199,
+      "over": [
+        6,
+        28,
+        58
+      ],
+      "maxUs": 59435,
+      "maxBuildUs": 23521,
+      "maxRasterUs": 26495
+    },
+    "enter": {
+      "frames": 417,
+      "over": [
+        1,
+        2,
+        8
+      ],
+      "maxUs": 208007,
+      "maxBuildUs": 60531,
+      "maxRasterUs": 65437
+    },
+    "active": {
+      "frames": 1718,
+      "over": [
+        0,
+        1,
+        14
+      ],
+      "maxUs": 18632,
+      "maxBuildUs": 12257,
+      "maxRasterUs": 10842
+    },
+    "all": {
+      "frames": 3334,
+      "over": [
+        7,
+        31,
+        80
+      ],
+      "maxUs": 208007,
+      "maxBuildUs": 60531,
+      "maxRasterUs": 65437
+    },
+    "maxDisposedRss": 744132608,
+    "maxLiveMiB": 785.03515625,
+    "batches": [
+      34,
+      12,
+      48,
+      60
+    ],
+    "pages": [
+      29,
+      12,
+      48,
+      50
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      54707132,
+      94725280,
+      97256064,
+      97951392
+    ],
+    "shapeUs": 1879002,
+    "textureUs": 783383
+  },
+  {
+    "run": "shelf-p128",
+    "variant": "shelf",
+    "height": 128,
+    "lead": 3500,
+    "pre": {
+      "frames": 1128,
+      "over": [
+        25,
+        29,
+        37
+      ],
+      "maxUs": 278824,
+      "maxBuildUs": 25191,
+      "maxRasterUs": 85478
+    },
+    "enter": {
+      "frames": 438,
+      "over": [
+        0,
+        3,
+        5
+      ],
+      "maxUs": 31311,
+      "maxBuildUs": 16556,
+      "maxRasterUs": 15944
+    },
+    "active": {
+      "frames": 1715,
+      "over": [
+        0,
+        1,
+        7
+      ],
+      "maxUs": 15045,
+      "maxBuildUs": 11461,
+      "maxRasterUs": 9768
+    },
+    "all": {
+      "frames": 3281,
+      "over": [
+        25,
+        33,
+        49
+      ],
+      "maxUs": 278824,
+      "maxBuildUs": 25191,
+      "maxRasterUs": 85478
+    },
+    "maxDisposedRss": 667381760,
+    "maxLiveMiB": 688.7734375,
+    "batches": [
+      68,
+      13,
+      95,
+      13
+    ],
+    "pages": [
+      60,
+      13,
+      95,
+      12
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      53577408,
+      99509524,
+      96587264,
+      97547232
+    ],
+    "shapeUs": 1807879,
+    "textureUs": 536074
+  },
+  {
+    "run": "shelf-p72",
+    "variant": "shelf",
+    "height": 72,
+    "lead": 3500,
+    "pre": {
+      "frames": 1136,
+      "over": [
+        29,
+        39,
+        48
+      ],
+      "maxUs": 190379,
+      "maxBuildUs": 24588,
+      "maxRasterUs": 55401
+    },
+    "enter": {
+      "frames": 436,
+      "over": [
+        2,
+        3,
+        8
+      ],
+      "maxUs": 54741,
+      "maxBuildUs": 33455,
+      "maxRasterUs": 17607
+    },
+    "active": {
+      "frames": 1715,
+      "over": [
+        0,
+        0,
+        10
+      ],
+      "maxUs": 13624,
+      "maxBuildUs": 9899,
+      "maxRasterUs": 9261
+    },
+    "all": {
+      "frames": 3287,
+      "over": [
+        31,
+        42,
+        66
+      ],
+      "maxUs": 190379,
+      "maxBuildUs": 33455,
+      "maxRasterUs": 55401
+    },
+    "maxDisposedRss": 724922368,
+    "maxLiveMiB": 791.57421875,
+    "batches": [
+      135,
+      13,
+      190,
+      23
+    ],
+    "pages": [
+      115,
+      13,
+      190,
+      22
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      50287420,
+      99509524,
+      95891840,
+      99898384
+    ],
+    "shapeUs": 1844468,
+    "textureUs": 643280
+  },
+  {
+    "run": "shelf-p256",
+    "variant": "shelf",
+    "height": 256,
+    "lead": 3500,
+    "pre": {
+      "frames": 1127,
+      "over": [
+        25,
+        30,
+        39
+      ],
+      "maxUs": 271049,
+      "maxBuildUs": 24349,
+      "maxRasterUs": 90591
+    },
+    "enter": {
+      "frames": 439,
+      "over": [
+        0,
+        2,
+        5
+      ],
+      "maxUs": 22109,
+      "maxBuildUs": 12873,
+      "maxRasterUs": 9805
+    },
+    "active": {
+      "frames": 1719,
+      "over": [
+        0,
+        0,
+        5
+      ],
+      "maxUs": 14432,
+      "maxBuildUs": 10517,
+      "maxRasterUs": 10353
+    },
+    "all": {
+      "frames": 3285,
+      "over": [
+        25,
+        32,
+        49
+      ],
+      "maxUs": 271049,
+      "maxBuildUs": 24349,
+      "maxRasterUs": 90591
+    },
+    "maxDisposedRss": 662564864,
+    "maxLiveMiB": 686.046875,
+    "batches": [
+      27,
+      13,
+      48,
+      13
+    ],
+    "pages": [
+      27,
+      13,
+      48,
+      12
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      52587676,
+      99509524,
+      97314304,
+      97547232
+    ],
+    "shapeUs": 1864835,
+    "textureUs": 488511
+  },
+  {
+    "run": "shelf-p96",
+    "variant": "shelf",
+    "height": 96,
+    "lead": 3500,
+    "pre": {
+      "frames": 1131,
+      "over": [
+        28,
+        33,
+        42
+      ],
+      "maxUs": 235331,
+      "maxBuildUs": 19727,
+      "maxRasterUs": 78801
+    },
+    "enter": {
+      "frames": 439,
+      "over": [
+        1,
+        3,
+        4
+      ],
+      "maxUs": 23828,
+      "maxBuildUs": 19157,
+      "maxRasterUs": 13603
+    },
+    "active": {
+      "frames": 1713,
+      "over": [
+        0,
+        36,
+        120
+      ],
+      "maxUs": 26319,
+      "maxBuildUs": 10536,
+      "maxRasterUs": 14124
+    },
+    "all": {
+      "frames": 3283,
+      "over": [
+        29,
+        72,
+        166
+      ],
+      "maxUs": 235331,
+      "maxBuildUs": 19727,
+      "maxRasterUs": 78801
+    },
+    "maxDisposedRss": 640282624,
+    "maxLiveMiB": 662.37109375,
+    "batches": [
+      124,
+      13,
+      126,
+      20
+    ],
+    "pages": [
+      107,
+      13,
+      126,
+      16
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      49726448,
+      99509524,
+      96340224,
+      98288776
+    ],
+    "shapeUs": 1849480,
+    "textureUs": 602513
+  },
+  {
+    "run": "shelf-p192",
+    "variant": "shelf",
+    "height": 192,
+    "lead": 3500,
+    "pre": {
+      "frames": 1127,
+      "over": [
+        29,
+        34,
+        41
+      ],
+      "maxUs": 250732,
+      "maxBuildUs": 22634,
+      "maxRasterUs": 90840
+    },
+    "enter": {
+      "frames": 436,
+      "over": [
+        2,
+        2,
+        5
+      ],
+      "maxUs": 25950,
+      "maxBuildUs": 18542,
+      "maxRasterUs": 9398
+    },
+    "active": {
+      "frames": 1715,
+      "over": [
+        0,
+        0,
+        5
+      ],
+      "maxUs": 14576,
+      "maxBuildUs": 10306,
+      "maxRasterUs": 8720
+    },
+    "all": {
+      "frames": 3278,
+      "over": [
+        31,
+        36,
+        51
+      ],
+      "maxUs": 250732,
+      "maxBuildUs": 22634,
+      "maxRasterUs": 90840
+    },
+    "maxDisposedRss": 749539328,
+    "maxLiveMiB": 796.953125,
+    "batches": [
+      39,
+      13,
+      63,
+      20
+    ],
+    "pages": [
+      37,
+      13,
+      63,
+      16
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      51951364,
+      99509524,
+      97079040,
+      98288776
+    ],
+    "shapeUs": 1872527,
+    "textureUs": 502021
+  },
+  {
+    "run": "shelf-p160",
+    "variant": "shelf",
+    "height": 160,
+    "lead": 3500,
+    "pre": {
+      "frames": 1133,
+      "over": [
+        30,
+        35,
+        45
+      ],
+      "maxUs": 208425,
+      "maxBuildUs": 25047,
+      "maxRasterUs": 56707
+    },
+    "enter": {
+      "frames": 435,
+      "over": [
+        1,
+        3,
+        4
+      ],
+      "maxUs": 26155,
+      "maxBuildUs": 21321,
+      "maxRasterUs": 11970
+    },
+    "active": {
+      "frames": 1714,
+      "over": [
+        0,
+        0,
+        5
+      ],
+      "maxUs": 15758,
+      "maxBuildUs": 10491,
+      "maxRasterUs": 9307
+    },
+    "all": {
+      "frames": 3282,
+      "over": [
+        31,
+        38,
+        54
+      ],
+      "maxUs": 208425,
+      "maxBuildUs": 25047,
+      "maxRasterUs": 56707
+    },
+    "maxDisposedRss": 776916992,
+    "maxLiveMiB": 832.69140625,
+    "batches": [
+      61,
+      13,
+      76,
+      20
+    ],
+    "pages": [
+      52,
+      13,
+      76,
+      20
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      52172344,
+      99509524,
+      97065472,
+      99084204
+    ],
+    "shapeUs": 1783936,
+    "textureUs": 544638
+  },
+  {
+    "run": "copy-p128",
+    "variant": "copy",
+    "height": 128,
+    "lead": 3500,
+    "pre": {
+      "frames": 1220,
+      "over": [
+        6,
+        20,
+        50
+      ],
+      "maxUs": 68626,
+      "maxBuildUs": 18864,
+      "maxRasterUs": 20372
+    },
+    "enter": {
+      "frames": 438,
+      "over": [
+        1,
+        3,
+        5
+      ],
+      "maxUs": 35145,
+      "maxBuildUs": 24885,
+      "maxRasterUs": 13019
+    },
+    "active": {
+      "frames": 1716,
+      "over": [
+        0,
+        1,
+        9
+      ],
+      "maxUs": 16097,
+      "maxBuildUs": 11502,
+      "maxRasterUs": 10292
+    },
+    "all": {
+      "frames": 3374,
+      "over": [
+        7,
+        24,
+        64
+      ],
+      "maxUs": 68626,
+      "maxBuildUs": 24885,
+      "maxRasterUs": 20372
+    },
+    "maxDisposedRss": 649449472,
+    "maxLiveMiB": 655.14453125,
+    "batches": [
+      68,
+      58,
+      48,
+      104
+    ],
+    "pages": [
+      60,
+      52,
+      48,
+      94
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      53577408,
+      98020132,
+      97256064,
+      92588296
+    ],
+    "shapeUs": 1839579,
+    "textureUs": 512299
+  },
+  {
+    "run": "copy-p72",
+    "variant": "copy",
+    "height": 72,
+    "lead": 3500,
+    "pre": {
+      "frames": 1217,
+      "over": [
+        7,
+        25,
+        50
+      ],
+      "maxUs": 76179,
+      "maxBuildUs": 22107,
+      "maxRasterUs": 19399
+    },
+    "enter": {
+      "frames": 437,
+      "over": [
+        1,
+        2,
+        5
+      ],
+      "maxUs": 34190,
+      "maxBuildUs": 20994,
+      "maxRasterUs": 12357
+    },
+    "active": {
+      "frames": 1714,
+      "over": [
+        0,
+        0,
+        1
+      ],
+      "maxUs": 14279,
+      "maxBuildUs": 9235,
+      "maxRasterUs": 8121
+    },
+    "all": {
+      "frames": 3368,
+      "over": [
+        8,
+        27,
+        56
+      ],
+      "maxUs": 76179,
+      "maxBuildUs": 22107,
+      "maxRasterUs": 19399
+    },
+    "maxDisposedRss": 656220160,
+    "maxLiveMiB": 698.16796875,
+    "batches": [
+      135,
+      47,
+      48,
+      101
+    ],
+    "pages": [
+      115,
+      45,
+      48,
+      90
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      50287420,
+      95019160,
+      97256064,
+      91467792
+    ],
+    "shapeUs": 1823356,
+    "textureUs": 546774
+  },
+  {
+    "run": "copy-p256",
+    "variant": "copy",
+    "height": 256,
+    "lead": 3500,
+    "pre": {
+      "frames": 1186,
+      "over": [
+        10,
+        30,
+        65
+      ],
+      "maxUs": 105453,
+      "maxBuildUs": 24740,
+      "maxRasterUs": 33225
+    },
+    "enter": {
+      "frames": 438,
+      "over": [
+        1,
+        2,
+        5
+      ],
+      "maxUs": 27498,
+      "maxBuildUs": 20168,
+      "maxRasterUs": 11313
+    },
+    "active": {
+      "frames": 1715,
+      "over": [
+        0,
+        0,
+        4
+      ],
+      "maxUs": 15348,
+      "maxBuildUs": 8746,
+      "maxRasterUs": 9905
+    },
+    "all": {
+      "frames": 3339,
+      "over": [
+        11,
+        32,
+        74
+      ],
+      "maxUs": 105453,
+      "maxBuildUs": 24740,
+      "maxRasterUs": 33225
+    },
+    "maxDisposedRss": 652177408,
+    "maxLiveMiB": 687.63671875,
+    "batches": [
+      27,
+      58,
+      48,
+      49
+    ],
+    "pages": [
+      27,
+      52,
+      48,
+      45
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      52587676,
+      98020132,
+      97256064,
+      88700772
+    ],
+    "shapeUs": 1863187,
+    "textureUs": 504475
+  },
+  {
+    "run": "copy-p96",
+    "variant": "copy",
+    "height": 96,
+    "lead": 3500,
+    "pre": {
+      "frames": 1244,
+      "over": [
+        1,
+        15,
+        34
+      ],
+      "maxUs": 43923,
+      "maxBuildUs": 21220,
+      "maxRasterUs": 15218
+    },
+    "enter": {
+      "frames": 438,
+      "over": [
+        1,
+        4,
+        7
+      ],
+      "maxUs": 24369,
+      "maxBuildUs": 17593,
+      "maxRasterUs": 13970
+    },
+    "active": {
+      "frames": 1719,
+      "over": [
+        0,
+        1,
+        4
+      ],
+      "maxUs": 19708,
+      "maxBuildUs": 13238,
+      "maxRasterUs": 9221
+    },
+    "all": {
+      "frames": 3401,
+      "over": [
+        2,
+        20,
+        45
+      ],
+      "maxUs": 43923,
+      "maxBuildUs": 21220,
+      "maxRasterUs": 15218
+    },
+    "maxDisposedRss": 672231424,
+    "maxLiveMiB": 679.1328125,
+    "batches": [
+      124,
+      80,
+      48,
+      146
+    ],
+    "pages": [
+      107,
+      77,
+      48,
+      131
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      49726448,
+      100379312,
+      97256064,
+      94389260
+    ],
+    "shapeUs": 1810651,
+    "textureUs": 563866
+  },
+  {
+    "run": "copy-p192",
+    "variant": "copy",
+    "height": 192,
+    "lead": 3500,
+    "pre": {
+      "frames": 1206,
+      "over": [
+        6,
+        22,
+        53
+      ],
+      "maxUs": 80256,
+      "maxBuildUs": 22246,
+      "maxRasterUs": 28488
+    },
+    "enter": {
+      "frames": 436,
+      "over": [
+        1,
+        3,
+        5
+      ],
+      "maxUs": 29473,
+      "maxBuildUs": 18532,
+      "maxRasterUs": 13776
+    },
+    "active": {
+      "frames": 1716,
+      "over": [
+        0,
+        0,
+        4
+      ],
+      "maxUs": 14649,
+      "maxBuildUs": 10899,
+      "maxRasterUs": 8934
+    },
+    "all": {
+      "frames": 3358,
+      "over": [
+        7,
+        25,
+        62
+      ],
+      "maxUs": 80256,
+      "maxBuildUs": 22246,
+      "maxRasterUs": 28488
+    },
+    "maxDisposedRss": 651956224,
+    "maxLiveMiB": 685.2578125,
+    "batches": [
+      39,
+      80,
+      48,
+      64
+    ],
+    "pages": [
+      37,
+      77,
+      48,
+      61
+    ],
+    "scale": [
+      1.25,
+      1.25,
+      1.5,
+      1.0
+    ],
+    "atlasBytes": [
+      51951364,
+      100379312,
+      97256064,
+      90245532
+    ],
+    "shapeUs": 1803774,
+    "textureUs": 520988
+  }
+]
