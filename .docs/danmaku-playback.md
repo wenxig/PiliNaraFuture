@@ -14,7 +14,7 @@
 
 [交互画布](../packages/canvas_danmaku/lib/danmaku_screen.dart) 在同一批次更新滚动、顶底和高级弹幕。普通滚动的行程为视口宽度加文字宽度，固定速度模式按视口宽度计算每秒位移，反向模式从左侧进入。已有轨道仍可用时优先复用，遇到后来补齐的前序弹幕则重新防碰撞。轨道历史只保留最近的有限条目，跨越未读取的历史或改变画布尺寸后，轨道号可能与原来不同。重放会再次检查屏蔽和撤回，继续沿用同一条弹幕的点赞状态。
 
-全弹幕走[独立时间线](../lib/features/danmaku/rendering/timeline.dart)，按真实 ID 去重。同文不同 ID 分开绘制。图集满时回退到文字段落。查看[压力基准](full-danmaku-benchmark.md)了解逐帧完整性校验。
+全弹幕走[独立时间线](../lib/features/danmaku/rendering/timeline.dart)，按真实 ID 去重。同文不同 ID 分开绘制。图集满时回退到文字段落。密集弹幕按当前播放倍速提前排版。画面上没有文字且空间不足时，分帧回收上一批的旧纹理。拖动和到期的文字优先，预排不会推迟入屏。[两批各五千条的倍速测试](performance/paired/lookahead.md)记录了准备和首次绘制的成本。查看[压力基准](full-danmaku-benchmark.md)了解逐帧完整性校验。
 
 ## 合并与故障恢复
 
