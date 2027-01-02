@@ -74,6 +74,23 @@ dart tool/performance/compare.dart build/measure/before.json build/measure/after
 
 要测原版，使用独立的 `303e1010b` 源码副本，在其根目录执行 `git apply /绝对路径/replay-v2.diff`。这份[测量入口差异](performance/before/replay-v2.diff)只改测试数据、窗口初始化、时序计数及校验，并移除旧版构造函数不接受的测试参数 `number`。旧版自带权重，构建时只加 `--dart-define=BENCH_THREADS=true`。新版还要开启下文的 `BENCH_MODELS`。两个版本都在对应源码目录完成依赖解析、gRPC 生成和平台准备。
 
+### 在 Android 手机上隔离实测
+
+用独立的 Profile 包保留日常使用的应用。先按上面的步骤准备工程，再在生成目录中执行。下面是新版滚动入口，适用于 ARM64 手机。电量、机温、刷新率和是否接入电源都会影响复测，保持同一条件并在每轮间留出冷却时间。
+
+```sh
+cd .dart_tool/pili/android
+ORG_GRADLE_PROJECT_piliBenchmark=after flutter build apk \
+  --profile --no-pub --target-platform android-arm64 \
+  --dart-define-from-file=pili_release.json \
+  --dart-define=BENCH_THREADS=true -t tool/performance/scroll.dart
+```
+
+- 仅在明确指定属性的 Profile 构建中，`before` 和 `after` 分别生成 `io.github.wenxig.pilinarafuture.measure.before` 和 `io.github.wenxig.pilinarafuture.measure.after`。这两个测试包使用调试签名、独立数据目录和不同的应用名。[测试清单](../android/app/src/benchmark/AndroidManifest.xml)移除外部链接入口和快捷方式。安装前核对 APK 中的实际包名、启动入口和 ABI。没有后缀的包会与正式安装冲突。
+- 旧版先应用相应的重放差异，再使用本版的 `android/app/build.gradle.kts`、`android/app/src/benchmark/AndroidManifest.xml` 和 `tool/performance/window.dart`，把上面命令的属性设为 `before`。两版保持同样的窗口、刷新率和滚动场景。自动测量期间只让前台测试窗口保持亮屏，进程退出后恢复系统行为。
+- 需要与旧版评论检测对比时，新版先按下一节准备独立模型文件，并在命令中补上 `--dart-define=BENCH_MODELS=true`。不要为测试读取日常版的模型、账号或设置。场景不一致、模型缺失或时序不完整的结果不参与配对。
+- 手机只需连接到测试机。启动前记下时间，从该次进程日志中保存 `PNF_SCROLL`、`PNF_REVIEWS` 和 `PNF_DONE` 记录，检查最后一条的数量。不要清空系统日志或导出其他应用的日志。
+
 ### 复现带 AI 标记的评论
 
 旧版二进制自带 v1.3.0 正文和用户名权重。比较旧版时，给上面的 Profile 构建命令追加 `--dart-define=BENCH_MODELS=true`。Android 先在独立测试设备安装正式入口，在弹窗中选择正文与用户名，等设置页确认安装完毕，再覆盖安装同签名的基准 APK。桌面运行时可设置 `PNF_BENCH_MODEL_DIR` 指向沙箱可读的 v1.3.0 文件夹，里面应有 `text-personas.onnx`、`username-tree.onnx` 和 `username-features.json`。未指定该目录时仅按固定散列取用应用支持目录下的上述三份文件。只读复制、校验和打开均在计时前完成。未启用开关时不读已安装文件，比较器会拒绝把缺少模型的评论结果与原版配对。

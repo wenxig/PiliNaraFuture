@@ -2,11 +2,18 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:nativeapi/nativeapi.dart' show Rectangle;
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
 
 /// The desktop runner starts hidden. Mirror the normal app's window setup
 /// without opening its saved preferences or changing its saved bounds.
 Future<void> prepareBenchmarkWindow() async {
+  if (Platform.isAndroid) {
+    // This flag follows the activity window. It does not modify the device
+    // timeout or unlock the device, and clears when the benchmark exits.
+    await WakelockPlus.enable();
+    return;
+  }
   if (!Platform.isMacOS && !Platform.isWindows && !Platform.isLinux) return;
   final binding = WidgetsBinding.instance;
   final window = WindowManager.instance.getCurrent();
