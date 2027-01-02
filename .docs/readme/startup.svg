@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="960" height="340" viewBox="0 0 960 340" role="img" aria-labelledby="title description">
+  <title id="title">进程重启到窗口显示的 15 对真机测量，单位毫秒</title>
+  <desc id="description">每列代表一对。原版的空心圆为 911 至 956 毫秒，复测的实心方块为 786 至 834 毫秒。两条虚线分别表示中位数 937 和 809 毫秒。用时越短越好。</desc>
+  <defs>
+    <circle id="before" r="7" stroke-width="4" stroke="#ffd293" fill="#0b3038"/>
+    <rect id="after" x="-7" y="-7" width="14" height="14" rx="2" fill="#7feab0"/>
+  </defs>
+  <rect width="960" height="340" rx="20" fill="#092b35"/>
+  <g font-family="'Helvetica Neue',Arial,'PingFang SC','Microsoft YaHei',sans-serif" font-variant-numeric="tabular-nums">
+    <g fill="#c6dedd" font-size="22" text-anchor="end">
+      <text x="73" y="40">ms</text>
+      <text x="73" y="89">950</text>
+      <text x="73" y="144">900</text>
+      <text x="73" y="199">850</text>
+      <text x="73" y="254">800</text>
+    </g>
+    <path d="M92 81h626M92 136h626M92 191h626M92 246h626" stroke="#264953" stroke-width="2"/>
+    <path d="M92 95.3h651" stroke="#ffd293" stroke-dasharray="6 7" opacity=".8" stroke-width="2"/>
+    <path d="M92 236.1h651" stroke="#7feab0" stroke-dasharray="6 7" opacity=".8" stroke-width="2"/>
+
+    <!-- ../performance/paired/launch-phone-order.json, window, excluding the installation pair.
+         x = 110 + 42 * (pair - 1), y = 26 + 1.1 * (1000 - ms). -->
+    <g stroke="#61878a" stroke-width="3">
+      <path d="M110 74.4V232.8"/>
+      <path d="M152 77.7V210.8"/>
+      <path d="M194 123.9V247.1"/>
+      <path d="M236 95.3V217.4"/>
+      <path d="M278 111.8V246"/>
+      <path d="M320 95.3V237.2"/>
+      <path d="M362 101.9V261.4"/>
+      <path d="M404 85.4V250.4"/>
+      <path d="M446 94.2V236.1"/>
+      <path d="M488 104.1V230.6"/>
+      <path d="M530 105.2V233.9"/>
+      <path d="M572 94.2V229.5"/>
+      <path d="M614 111.8V252.6"/>
+      <path d="M656 77.7V239.4"/>
+      <path d="M698 85.4V208.6"/>
+    </g>
+    <g>
+      <use xlink:href="#before" x="110" y="74.4"/><use xlink:href="#after" x="110" y="232.8"/>
+      <use xlink:href="#before" x="152" y="77.7"/><use xlink:href="#after" x="152" y="210.8"/>
+      <use xlink:href="#before" x="194" y="123.9"/><use xlink:href="#after" x="194" y="247.1"/>
+      <use xlink:href="#before" x="236" y="95.3"/><use xlink:href="#after" x="236" y="217.4"/>
+      <use xlink:href="#before" x="278" y="111.8"/><use xlink:href="#after" x="278" y="246"/>
+      <use xlink:href="#before" x="320" y="95.3"/><use xlink:href="#after" x="320" y="237.2"/>
+      <use xlink:href="#before" x="362" y="101.9"/><use xlink:href="#after" x="362" y="261.4"/>
+      <use xlink:href="#before" x="404" y="85.4"/><use xlink:href="#after" x="404" y="250.4"/>
+      <use xlink:href="#before" x="446" y="94.2"/><use xlink:href="#after" x="446" y="236.1"/>
+      <use xlink:href="#before" x="488" y="104.1"/><use xlink:href="#after" x="488" y="230.6"/>
+      <use xlink:href="#before" x="530" y="105.2"/><use xlink:href="#after" x="530" y="233.9"/>
+      <use xlink:href="#before" x="572" y="94.2"/><use xlink:href="#after" x="572" y="229.5"/>
+      <use xlink:href="#before" x="614" y="111.8"/><use xlink:href="#after" x="614" y="252.6"/>
+      <use xlink:href="#before" x="656" y="77.7"/><use xlink:href="#after" x="656" y="239.4"/>
+      <use xlink:href="#before" x="698" y="85.4"/><use xlink:href="#after" x="698" y="208.6"/>
+    </g>
+
+    <g fill="#c6dedd" font-size="22" text-anchor="middle">
+      <text x="53" y="309">组</text>
+      <text x="110" y="309">1</text><text x="278" y="309">5</text>
+      <text x="488" y="309">10</text><text x="698" y="309">15</text>
+    </g>
+    <g font-size="23" font-weight="500">
+      <g fill="#ffd293">
+        <text x="767" y="79">原版中位数</text>
+        <text x="765" y="126" font-size="40" font-weight="700">937 ms</text>
+      </g>
+      <g fill="#7feab0">
+        <text x="767" y="220">复测中位数</text>
+        <text x="765" y="267" font-size="40" font-weight="700">809 ms</text>
+      </g>
+    </g>
+  </g>
+</svg>

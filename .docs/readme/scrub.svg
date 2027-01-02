@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="960" height="264" viewBox="0 0 960 264" role="img" aria-labelledby="title description">
+  <title id="title">从第 8 秒拖回第 5 秒</title>
+  <desc id="description">向左拖动进度条。列车退回左边，向左滚动的黄色弹幕退回右边。白色的顶部弹幕在这两个时刻都在原位。</desc>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      #step { fill: #80ecb1 }
+      #step path { stroke: #80ecb1 }
+    }
+  </style>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0b3645"/><stop offset=".6" stop-color="#33767a"/><stop offset="1" stop-color="#ffce91"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="432" height="264" rx="20"/></clipPath>
+    <g id="scene">
+      <rect width="432" height="172" fill="url(#sky)"/>
+      <circle cx="323" cy="155" r="51" fill="#ffefb9"/>
+      <path d="M92 121l29 -4 83 2 -31 2zM268 141h62l-29 3h-41zM347 134l49 -3 32 2z" fill="#ffe4aa" opacity=".8"/>
+      <path d="M0 125l60 11 45 -6 92 21 24 -7 66 13 54 3 21 -10 32 -4 38 -21v51H0z" fill="#3f7f78"/>
+      <path d="M0 133l46 5 38 14 29 -6 32 11 39 5 39 10H0zm326 39 84 -22 22 -6v28z" fill="#124650"/>
+      <path d="M0 167h432v42H0z" fill="#548a7a"/>
+      <path d="M281 167h77l-15 3h-48zm5 6h52v2h-52z" fill="#ffdd89"/>
+      <path d="M0 148q82 21 147 2q67 17 141 0q68 19 144 0M0 159h432" fill="none" stroke="#113542" stroke-width="1.5"/>
+      <path d="M140 196v-50m143 50v-50" stroke="#113542" stroke-width="3"/>
+      <path d="M0 194h432v70H0z" fill="#082934"/>
+      <rect x="22" y="227" width="281" height="6" rx="3" fill="#46646c"/>
+    </g>
+    <g id="train">
+      <path d="M0 0h226q10 0 19 16v4H0Z" fill="#a3eabb"/>
+      <path d="M0 3h222v10H0zm226 0h8l8 10h-8z" fill="#163a3c"/>
+      <path d="M0 8h222" stroke="#ffe0a2" stroke-width="7" stroke-dasharray="11 4"/>
+      <path d="M45 0v20m80-20v20m80-20v20" stroke="#164448" stroke-width="4"/>
+      <path d="M0 1h229" stroke="#fff9de" stroke-width="2"/>
+    </g>
+    <g id="top">
+      <text x="216" y="46" text-anchor="middle" fill="#fff">前面是海！</text>
+      <path d="M0 192l25 -19 44 14 47 7H0zm350 2 43 -11 39 -25v36z" fill="#082934"/>
+    </g>
+    <text id="scroll" y="98" fill="#ffeb88" stroke="#153c43" stroke-width="3" paint-order="stroke">这班车我坐过</text>
+  </defs>
+
+  <g font-family="'Helvetica Neue',Arial,'PingFang SC','Microsoft YaHei',sans-serif" font-weight="600" font-size="27">
+    <g clip-path="url(#frame)">
+      <use xlink:href="#scene"/>
+      <use xlink:href="#train" x="125" y="173"/>
+      <use xlink:href="#top"/>
+      <use xlink:href="#scroll" x="40"/>
+      <rect x="22" y="227" width="225" height="6" rx="3" fill="#80ecb1"/>
+      <circle cx="247" cy="230" r="10" fill="#eaffef"/>
+      <text x="409" y="239" text-anchor="end" fill="#d9fff1" font-variant-numeric="tabular-nums">00:08</text>
+    </g>
+    <g transform="translate(528)" clip-path="url(#frame)">
+      <use xlink:href="#scene"/>
+      <use xlink:href="#train" x="-14" y="173"/>
+      <use xlink:href="#top"/>
+      <use xlink:href="#scroll" x="220"/>
+      <rect x="22" y="227" width="141" height="6" rx="3" fill="#80ecb1"/>
+      <circle cx="163" cy="230" r="10" fill="#eaffef"/>
+      <text x="409" y="239" text-anchor="end" fill="#d9fff1" font-variant-numeric="tabular-nums">00:05</text>
+    </g>
+    <g id="step" fill="#218663">
+      <text x="480" y="121" text-anchor="middle" font-size="26">−3 s</text>
+      <path d="M459 148h42m-14 -14 14 14 -14 14" stroke="#218663" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+  </g>
+</svg>
