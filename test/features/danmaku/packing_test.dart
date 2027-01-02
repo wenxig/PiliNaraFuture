@@ -236,6 +236,72 @@ void main() {
     );
   });
 
+  test(
+    'short labels fit closed rows without changing cue order or density',
+    () {
+      final styles = List.generate(5, (i) => _style('gap-$i'));
+      final widths = [1100.0, 1000.0, 800.0, 990.0, 2000.0];
+      final fit = LabelPackingTask(
+        {
+          for (final (i, style) in styles.indexed)
+            style: row(style, widths[i], i == 4 ? 240.0 : 24.0),
+        },
+        order: _order([...styles, styles.last]),
+        scale: 1,
+        stroke: 0,
+        budget: 4 << 20,
+        incremental: true,
+      ).finish();
+      expect(fit.pages, hasLength(2));
+      final page = fit.pages.first;
+      expect(page.height, 52);
+      expect(page.cells.map((c) => c.style), styles.take(4));
+      expect(page.cells.map((c) => c.scale), everyElement(1));
+      expect(page.cells.map((c) => c.destination.topLeft), const [
+        Offset.zero,
+        Offset(0, 26),
+        Offset(1102, 0),
+        Offset(1002, 26),
+      ]);
+      expect(page.bytes, page.width * 52 * 4);
+    },
+  );
+
+  test('a narrow but tall label cannot overlap the row below a gap', () {
+    final styles = List.generate(90, (i) => _style('mixed-$i'));
+    final rows = {
+      for (final (i, style) in styles.indexed)
+        style: row(
+          style,
+          [1100.0, 1000.0, 720.0, 890.0, 254.0, 401.0][i % 6],
+          [60.0, 40.0, 222.0, 24.0, 9.0, 17.0][i % 6],
+        ),
+    };
+    for (final incremental in [true, false]) {
+      final fit = LabelPackingTask(
+        rows,
+        order: _order([...styles, styles.last]),
+        scale: 1,
+        stroke: 1.75,
+        budget: 96 << 20,
+        incremental: incremental,
+      ).finish();
+      expect(
+        fit.pages.expand((p) => p.cells).map((cell) => cell.style),
+        styles,
+      );
+      for (final page in fit.pages) {
+        final placed = <Rect>[];
+        for (final cell in page.cells) {
+          expect(cell.destination.right, lessThanOrEqualTo(page.width));
+          expect(cell.destination.bottom, lessThanOrEqualTo(page.height));
+          expect(placed.any(cell.destination.overlaps), isFalse);
+          placed.add(cell.destination);
+        }
+      }
+    }
+  });
+
   test('page-local duplicates never evict a distinct style to fit', () {
     final a = _style('a'), b = _style('b'), c = _style('c'), d = _style('d');
     final order = [a, b, b, c, b, b, d];

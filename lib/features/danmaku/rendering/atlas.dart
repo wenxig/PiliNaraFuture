@@ -106,9 +106,15 @@ final class TextAtlas {
 
   /// Use spare space only. The visible draw plan must stay valid even if an
   /// unrelated page is added or an incoming batch suddenly becomes due.
-  bool get canPrefetch => scale > 0 && _bytes < budget ~/ 2 && pageCount < 192;
+  bool get canPrefetch =>
+      scale > 0 &&
+      _bytes < budget ~/ 2 &&
+      pageCount < LabelPackingTask.maxPages;
   bool prime(LabelPage page) {
-    if (_bytes + page.bytes > budget || pageCount >= 192) return false;
+    if (_bytes + page.bytes > budget ||
+        pageCount >= LabelPackingTask.maxPages) {
+      return false;
+    }
     _render(page);
     return true;
   }

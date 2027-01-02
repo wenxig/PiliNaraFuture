@@ -45,10 +45,14 @@ typedef _Slot = ({int width, int height, double scale, double padding});
 /// Places each line on an integer pixel in original cue order. That keeps UV
 /// sampling stable on fractional displays and consecutive sprites in one batch.
 final class LabelPage {
-  LabelPage._(this._heightLimit);
+  LabelPage._(this._heightLimit, this._fillGaps);
 
   final int _heightLimit;
   final cells = <LabelCell>[];
+  // A closed row no longer grows. Its unused right edge is safe for any
+  // later cell that fits both dimensions. The cells list stays in paint order.
+  final bool _fillGaps;
+  late final _gaps = <({int x, int y, int height})>[];
   static const _maxWidth = 2048, _maxHeight = 1024;
   int _x = 0, _y = 0, _rowHeight = 0, width = 0;
   int get height => _y + _rowHeight;
@@ -57,6 +61,13 @@ final class LabelPage {
   bool _insert(LabelStyle style, LabelRow source, _Slot slot) {
     final w = slot.width;
     final h = slot.height;
+    for (var i = 0; _fillGaps && i < _gaps.length; i++) {
+      final gap = _gaps[i];
+      if (w > _maxWidth - gap.x || h > gap.height) continue;
+      _place(style, source, slot, gap.x, gap.y);
+      _gaps[i] = (x: gap.x + w, y: gap.y, height: gap.height);
+      return true;
+    }
     final wrap = _x + w > _maxWidth;
     // A tall label can have a page of its own. The per-upload target is
     // softer than the device texture limit enforced by _slot.
@@ -64,25 +75,32 @@ final class LabelPage {
       return false;
     }
     if (wrap) {
+      if (_fillGaps && _x < _maxWidth) {
+        _gaps.add((x: _x, y: _y, height: _rowHeight));
+      }
       _y = height;
       _rowHeight = _x = 0;
     }
+    _place(style, source, slot, _x, _y);
+    _x += w;
+    _rowHeight = math.max(_rowHeight, h);
+    return true;
+  }
+
+  void _place(LabelStyle style, LabelRow source, _Slot slot, int x, int y) {
+    width = math.max(width, x + slot.width);
     cells.add((
       style: style,
       source: source,
       scale: slot.scale,
       padding: slot.padding,
       destination: Rect.fromLTWH(
-        _x.toDouble(),
-        _y.toDouble(),
-        w.toDouble(),
-        h.toDouble(),
+        x.toDouble(),
+        y.toDouble(),
+        slot.width.toDouble(),
+        slot.height.toDouble(),
       ),
     ));
-    _x += w;
-    width = math.max(width, _x);
-    _rowHeight = math.max(_rowHeight, h);
-    return true;
   }
 }
 
@@ -126,14 +144,21 @@ final class LabelPackingTask {
     required this.stroke,
     required this.budget,
     bool incremental = false,
-  }) : _styles = order.styles.iterator,
+  }) : _incremental = incremental,
+       _styles = order.styles.iterator,
        _unique = order.styles.length,
        _indices = order._indices,
-       _height = incremental ? LabelPage._maxHeight ~/ 4 : LabelPage._maxHeight,
+       _height = incremental ? _initialHeight : LabelPage._maxHeight,
        _packing = LabelPacking._(scale);
 
+  static const maxPages = 192;
+  static const _initialHeight = LabelPage._maxHeight ~/ 4;
+  // Use smaller uploads for mixed text. Return to the ordinary page size
+  // before trying larger pages when copies no longer fit the memory budget.
+  static const _replicaHeight = 96;
   static const _chunk = 256;
   final int _unique, budget;
+  final bool _incremental;
   int _height;
   final double scale, stroke;
   final Map<LabelStyle, LabelRow> _rows;
@@ -142,8 +167,14 @@ final class LabelPackingTask {
   final _sources = <_Source>[];
   LabelPacking _packing;
   LabelPacking? _fallback, _result;
-  late LabelPage _page = LabelPage._(_height);
+  late LabelPage _page = _newPage();
   int _cursor = 0, _committed = 0;
+
+  // Slot packing for originals determines glyph density. Only improve
+  // placement of replicas after that decision. Repacking the originals
+  // would also change the chosen density and the size of the uploads.
+  LabelPage _newPage() =>
+      LabelPage._(_height, _incremental && _fallback != null);
 
   LabelPacking finish() => run(pause: () => false)!;
 
@@ -179,7 +210,7 @@ final class LabelPackingTask {
         packing.pages.add(page);
         _committed += page.bytes;
         if (local && _committed > budget) return _nextTrial();
-        page = LabelPage._(_height).._insert(source.style, source.row, slot);
+        page = _newPage().._insert(source.style, source.row, slot);
       }
       if (local) source.page = page;
     }
@@ -196,12 +227,17 @@ final class LabelPackingTask {
     final bytes = _packing.bytes;
     final density = _packing.scale;
     if (_fallback case final fallback?) {
-      if (bytes <= budget) return _packing;
+      if (bytes <= budget &&
+          (!_incremental || _packing.pages.length <= maxPages)) {
+        return _packing;
+      }
       // Small uploads are good for frame pacing, but split frequent text
       // across more pages. Try fewer boundaries before sacrificing detail
       // or falling back to one sprite per style and many page switches.
       if (_height < LabelPage._maxHeight) {
-        _height *= 2;
+        _height = _height < _initialHeight
+            ? math.min(_initialHeight, _height * 2)
+            : _height * 2;
         _restart(density);
         return null;
       }
@@ -220,6 +256,7 @@ final class LabelPackingTask {
       return _packing;
     } else {
       _fallback = _packing;
+      if (_incremental) _height = _replicaHeight;
       _restart(density);
     }
     return null;
@@ -227,7 +264,7 @@ final class LabelPackingTask {
 
   void _restart(double density) {
     _packing = LabelPacking._(density);
-    _page = LabelPage._(_height);
+    _page = _newPage();
     _cursor = _committed = 0;
   }
 }
