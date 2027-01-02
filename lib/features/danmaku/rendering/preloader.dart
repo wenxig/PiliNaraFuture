@@ -16,7 +16,16 @@ final class TextPreloader {
   final pinned = <LabelLayout>{};
   final rows = <LabelStyle, LabelRow>{};
   final _temporary = <LabelLayout>[];
-  static const _lookahead = 3500;
+  static const _leadMs = 3500;
+
+  // Keep the baseline behaviour for sparse comments, slow motion and scrubs.
+  // At high playback rates a dense block needs enough display ticks to finish
+  // its uploads. Bound speculative work to three regular lead windows.
+  static int horizon(int ms, double rate) =>
+      ms +
+      (rate.isFinite && rate > 1
+          ? (_leadMs * rate.clamp(1.0, 3.0)).round()
+          : _leadMs);
   final _order = LabelOrder();
   final _watch = Stopwatch();
   List<LabelPage> _pages = const [];
@@ -38,8 +47,8 @@ final class TextPreloader {
   int get pending => _order.styles.length;
   bool get _full =>
       _bytes >= LabelCache.budget || _order.length >= (_dense ? 8192 : 48);
-  bool covers(int ms) =>
-      _first != null && _first! > ms && _first! <= ms + _lookahead;
+  bool covers(int ms, int until) =>
+      _first != null && _first! > ms && _first! <= until;
 
   /// A partly uploaded plan contains copies of common text on later pages.
   /// Repacking only the missing styles would discard those copies and break up
@@ -66,12 +75,21 @@ final class TextPreloader {
     pinned.clear();
   }
 
-  bool tick(int ms, CueTimeline timeline, TextAtlas atlas) {
-    final horizon = ms + _lookahead;
+  bool tick(int ms, int until, CueTimeline timeline, TextAtlas atlas) {
+    final dense = _dense || timeline.hasBurst(until);
+    final horizon = dense ? until : ms + _leadMs;
     final upcoming = timeline.hasUpcoming(horizon);
+    // If visible content owns most of the atlas, defer a *new* burst.
+    // Do not advance the queue past it while waiting for the screen to clear.
+    final waitForSpace =
+        dense &&
+        _first == null &&
+        atlas.pageCount > 0 &&
+        !atlas.canPrefetch &&
+        timeline.active.isNotEmpty;
     if (_pages.isEmpty &&
         _packing == null &&
-        !upcoming &&
+        (!upcoming || waitForSpace) &&
         _labels.retired == 0) {
       return false;
     }
@@ -89,8 +107,20 @@ final class TextPreloader {
         if (!atlas.prime(_pages[_next++]) || _next == _pages.length) reset();
         return;
       }
+      if (waitForSpace) return;
+      if (dense &&
+          _first == null &&
+          timeline.atStartOfQueue &&
+          !atlas.canPrefetch &&
+          timeline.active.isEmpty &&
+          atlas.pageCount > 0) {
+        // With no draw commands in use, prefer the next burst to expired
+        // textures. Preserve every page used by the upcoming labels, including
+        // page-local replicas. A seek back always replays the original cues.
+        atlas.retain(timeline.upcomingStyles(horizon), keepCopies: true);
+      }
       final preload = atlas.canPrefetch;
-      if (_dense || (preload && timeline.hasBurst(horizon))) {
+      if (_dense || (preload && dense)) {
         // The first pass can share a frame with indexing thousands of cues.
         // Re-evaluate the available time if a visible cue enters or leaves.
         _burstUs = _first == null

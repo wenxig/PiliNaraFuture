@@ -154,7 +154,12 @@ class _FullState extends State<FullDanmakuPlayback>
 
   void _configure({bool initial = false}) {
     final options = DanmakuOptions.get(notFullscreen: widget.notFullscreen);
-    scene = FullDanmakuScene(options, atlasScale: _density!);
+    scene = FullDanmakuScene(
+      options,
+      atlasScale: _density!,
+      playbackRate: () =>
+          player.danmakuClock.previewing ? 1 : player.playbackSpeed,
+    );
     _lifetimeMs = math
         .max(
           options.durationInMilliseconds,

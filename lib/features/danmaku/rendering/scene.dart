@@ -13,6 +13,7 @@ import 'package:pilinarafuture/observability/performance.dart';
 final class FullDanmakuScene {
   FullDanmakuScene(
     this.options, {
+    this.playbackRate,
     double atlasScale = 0,
     int atlasBudget = TextAtlas.defaultBudget,
   }) : _atlas = TextAtlas(atlasScale, options.strokeWidth, budget: atlasBudget),
@@ -20,6 +21,7 @@ final class FullDanmakuScene {
        _labels = LabelCache(options);
 
   final DanmakuOption options;
+  final double Function()? playbackRate;
   final CueTimeline _timeline;
   final TextAtlas _atlas;
   final LabelCache _labels;
@@ -57,13 +59,17 @@ final class FullDanmakuScene {
     int ms, {
     void Function(String)? onDraw,
   }) {
-    final keep = _preloader.covers(ms);
+    final until = TextPreloader.horizon(ms, playbackRate?.call() ?? 1);
+    final keep = _preloader.covers(ms, until);
     final changed = _timeline.advance(ms, retainLookahead: keep);
     if (changed) {
       if (!keep) _preloader.finishDue(ms, _atlas);
       _atlas.prepare(_timeline.active, _labels, _preloader.rows);
     }
-    if (!keep && _preloader.pending > 0) _preloader.reset();
+    if (!keep && _preloader.pending > 0) {
+      _preloader.reset();
+      _timeline.revisitUpcoming();
+    }
     if (changed || size != _size) {
       _size = size;
       _plan.rebuild(_timeline.active, _atlas, _labels, options, size);
@@ -73,7 +79,7 @@ final class FullDanmakuScene {
       ..clipRect(Offset.zero & size);
     _plan.paint(canvas, ms, onDraw);
     canvas.restore();
-    final warmed = _preloader.tick(ms, _timeline, _atlas);
+    final warmed = _preloader.tick(ms, until, _timeline, _atlas);
     if (changed || warmed) _labels.trim(_plan.pinned, _preloader.pinned);
   }
 

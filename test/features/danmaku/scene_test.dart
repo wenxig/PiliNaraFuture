@@ -265,6 +265,93 @@ void main() {
     return ids;
   }
 
+  test('faster playback expands only the dense preparation window', () {
+    var rate = 1.0;
+    final items = futureBurst();
+    for (final item in items) {
+      item.progress = 10000;
+    }
+    final dense = FullDanmakuScene(
+      options,
+      atlasScale: 2,
+      playbackRate: () => rate,
+    )..replace(items);
+    final sparse = FullDanmakuScene(
+      options,
+      atlasScale: 2,
+      playbackRate: () => rate,
+    )..replace(items.take(5));
+    addTearDown(dense.dispose);
+    addTearDown(sparse.dispose);
+    for (final speed in [1.0, .5, double.nan, double.infinity, 2.0]) {
+      rate = speed;
+      expect(paintFrame(dense, 0), isEmpty);
+      expect(dense.renderingStats['pending'], 0);
+    }
+    rate = 3;
+    expect(paintFrame(sparse, 0), isEmpty);
+    expect(sparse.renderingStats['pending'], 0);
+    expect(paintFrame(dense, 0), isEmpty);
+    expect(dense.renderingStats['pending'], isPositive);
+    rate = 1;
+    expect(paintFrame(dense, 100), isEmpty);
+    expect(dense.renderingStats['pending'], 0);
+    rate = 2;
+    expect(paintFrame(dense, 2999), isEmpty);
+    expect(dense.renderingStats['pending'], 0);
+    expect(paintFrame(dense, 3000), isEmpty);
+    expect(dense.renderingStats['pending'], isPositive);
+    expect(paintFrame(dense, 10000), items.map((item) => item.idStr));
+  });
+
+  test('an interrupted queue revisits the future portion after a seek', () {
+    final items = futureBurst();
+    items.first.progress = 100;
+    final scene = FullDanmakuScene(options, atlasScale: 2)..replace(items);
+    addTearDown(scene.dispose);
+    expect(paintFrame(scene, 0), isEmpty);
+    expect(paintFrame(scene, 100), [items.first.idStr]);
+    for (var i = 1; i < 500; i++) {
+      expect(paintFrame(scene, 100 + i), [items.first.idStr]);
+      if (scene.renderingStats['pending'] == 0) break;
+    }
+    expect(scene.renderingStats['pending'], 0);
+    final bytes = scene.atlasBytes;
+    expect(paintFrame(scene, 3500), items.map((item) => item.idStr));
+    expect(scene.atlasBytes, bytes);
+  });
+
+  test('prepares a second unrelated burst under a shared budget', () {
+    const budget = 5 * 1024 * 1024;
+    final first = futureBurst();
+    final second = futureBurst();
+    for (final item in second) {
+      item
+        ..progress = 24000
+        ..idStr = 'next${item.idStr}'
+        ..content = 'new ${item.content}';
+    }
+    final scene = FullDanmakuScene(options, atlasScale: 2, atlasBudget: budget)
+      ..replace([...first, ...second]);
+    addTearDown(scene.dispose);
+    expect(paintFrame(scene, 3500), first.map((e) => e.idStr));
+    expect(scene.atlasBytes, greaterThanOrEqualTo(budget ~/ 2));
+    expect(paintFrame(scene, 20500), isEmpty);
+    expect(scene.renderingStats['pending'], isPositive);
+    for (var i = 1; i < 500; i++) {
+      expect(paintFrame(scene, 20500 + i), isEmpty);
+      expect(scene.atlasBytes, lessThanOrEqualTo(budget));
+      if (scene.renderingStats['pending'] == 0) break;
+    }
+    expect(scene.renderingStats['pending'], 0);
+    final bytes = scene.atlasBytes;
+    expect(bytes, greaterThan(0));
+    expect(paintFrame(scene, 24000), second.map((e) => e.idStr));
+    expect(scene.atlasBytes, bytes);
+    expect(paintFrame(scene, 3500), first.map((e) => e.idStr));
+    expect(scene.atlasBytes, lessThanOrEqualTo(budget));
+  });
+
   test('prepares an ordered burst one page at a time without early draws', () {
     final items = futureBurst();
     final scene = FullDanmakuScene(options, atlasScale: 2)..replace(items);

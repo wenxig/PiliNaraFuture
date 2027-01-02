@@ -155,6 +155,20 @@ final class CueTimeline {
     if (_expiry == null || end < _expiry!) _expiry = end;
   }
 
+  /// An interrupted queue may have claimed later entries without submitting
+  /// their textures. Start at the first cue that has not appeared yet.
+  void revisitUpcoming() => _ahead = _cursor;
+
+  bool get atStartOfQueue => _ahead == _cursor;
+
+  Iterable<LabelStyle> upcomingStyles(int horizon) sync* {
+    for (var i = _cursor; i < _items.length; i++) {
+      final cue = _items[i];
+      if (cue.progress > horizon) break;
+      if (cue.special == null) yield cue.style;
+    }
+  }
+
   bool hasUpcoming(int horizon) =>
       _ahead < _items.length && _items[_ahead].progress <= horizon;
 

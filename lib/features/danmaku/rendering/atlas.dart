@@ -60,12 +60,21 @@ final class TextAtlas {
     image.dispose();
   }
 
-  void retain(Iterable<LabelStyle> styles) {
+  void retain(Iterable<LabelStyle> styles, {bool keepCopies = false}) {
     if (_pages.isEmpty) return;
-    final keep = {
-      for (final style in styles)
-        if (_sprites[style] case final variants?) variants.first.image,
-    };
+    final keep = <Image>{};
+    for (final style in styles) {
+      final variants = _sprites[style];
+      if (variants == null) continue;
+      keep.add(variants.first.image);
+      if (keep.length == _pages.length) return;
+      if (keepCopies && variants.length > 1) {
+        for (var i = 1; i < variants.length; i++) {
+          keep.add(variants[i].image);
+        }
+        if (keep.length == _pages.length) return;
+      }
+    }
     for (final page in _pages.keys.toList()) {
       if (!keep.contains(page)) _evict(page);
     }

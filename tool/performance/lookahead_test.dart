@@ -37,8 +37,11 @@ void main() {
       for (var pass = 0; pass <= 6; pass++) {
         for (var i = 0; i < 3; i++) {
           final rate = 1 + (i + pass) % 3;
-          final scene = FullDanmakuScene(options, atlasScale: 3)
-            ..replace(groups.expand((e) => e));
+          final scene = FullDanmakuScene(
+            options,
+            atlasScale: 3,
+            playbackRate: rate.toDouble,
+          )..replace(groups.expand((e) => e));
           final timer = Stopwatch();
           int paint(int ms, {List<String>? seen}) {
             final recorder = PictureRecorder();
