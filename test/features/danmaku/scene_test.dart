@@ -53,6 +53,9 @@ void main() {
       final bytes = scene.atlasBytes;
       expect(bytes, greaterThan(0));
       expect(await pixels(scene, 2900, []), isNot(equals(frame)));
+      final reversed = <String>[];
+      expect(await pixels(scene, 2500, reversed), frame);
+      expect(reversed, draw);
       expect(scene.atlasBytes, bytes);
       await pixels(scene, 3050, [], size: const Size(100, 240));
       expect(await pixels(scene, 2500, []), frame);

@@ -34,6 +34,9 @@ final class CueTimeline {
   List<DanmakuCue> _items = [];
   int _cursor = 0, _ahead = 0, _longest = 0;
   int? _last, _expiry;
+  // The latest end of a cue already removed, or a conservative upper
+  // bound for the prefix skipped by the last binary search.
+  int? _pastEnd;
 
   Iterable<LabelStyle> get styles => _items.map((e) => e.style);
 
@@ -77,7 +80,7 @@ final class CueTimeline {
         return t == 0 ? a.id.compareTo(b.id) : t;
       });
     _longest = _items.fold(0, (n, c) => math.max(n, c.duration));
-    _last = _expiry = null;
+    _last = _expiry = _pastEnd = null;
     _cursor = _ahead = 0;
     active.clear();
   }
@@ -97,12 +100,22 @@ final class CueTimeline {
 
   bool advance(int ms, {bool retainLookahead = false}) {
     final last = _last;
+    // A draw plan stores motion as a function of media time. Reuse it
+    // backwards too, until a start or end boundary is crossed. Starts are
+    // sorted, but a short fixed cue may have ended after a later one began.
+    if (last != null &&
+        ms < last &&
+        (_cursor == 0 || ms >= _items[_cursor - 1].progress) &&
+        (_pastEnd == null || ms >= _pastEnd!)) {
+      _last = ms;
+      if (!retainLookahead) _ahead = _cursor;
+      return false;
+    }
     var changed = false;
     if (last == null || ms < last || ms - last > 1000) {
       _cursor = _lowerBound(ms - _longest);
-      // A late media sample may rewind the interpolated clock by a few ms.
-      // Reconstruct the visible cues every time but keep a still valid future
-      // window, including its partially prepared groups.
+      _pastEnd = _cursor == 0 ? null : _items[_cursor - 1].progress + _longest;
+      // Preserve a partially prepared future window on clock corrections.
       if (!retainLookahead) _ahead = _cursor;
       _expiry = null;
       active.clear();
@@ -110,7 +123,10 @@ final class CueTimeline {
     } else if (_expiry != null && ms >= _expiry!) {
       _expiry = null;
       active.removeWhere((cue) {
-        if (ms >= cue.end) return true;
+        if (ms >= cue.end) {
+          _expired(cue.end);
+          return true;
+        }
         _expiresAt(cue.end);
         return false;
       });
@@ -123,10 +139,16 @@ final class CueTimeline {
         _expiresAt(cue.end);
         active.add(cue);
         changed = true;
+      } else {
+        _expired(cue.end);
       }
     }
     _ahead = math.max(_cursor, _ahead);
     return changed;
+  }
+
+  void _expired(int end) {
+    if (_pastEnd == null || end > _pastEnd!) _pastEnd = end;
   }
 
   void _expiresAt(int end) {
