@@ -7,11 +7,11 @@ import 'package:pilinarafuture/features/replies/data/model_source.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 
 final class FakeModelSource implements ModelSource {
-  String tag = 'v2.0.0';
+  String tag = 'v2.0.1';
   Map<ModelAsset, List<int>> files = {
-    .compact: [1, 2, 3],
-    .names: [4, 5],
-    .features: [6],
+    .neuralLite: [1, 2, 3],
+    .image: [4, 5],
+    .linearLow: [6],
   };
   final received = <ModelAsset>[];
   ModelAsset? damage;
@@ -31,7 +31,7 @@ final class FakeModelSource implements ModelSource {
           entry.key,
           entry.value.length,
           sha256.convert(entry.value).toString(),
-        ).toJson(),
+        ).toJson(tag),
       {
         'name': 'unrelated.zip',
         'browser_download_url': 'https://example.invalid',

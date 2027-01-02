@@ -1,13 +1,14 @@
-//! Feature contract for the published v1.3 graph. Scoring and calibrated
-//! thresholds live in text-personas.onnx, never in the app binary.
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use indexmap::IndexMap;
-use ort::{session::Session, value::Tensor};
+use serde::Deserialize;
+use std::collections::HashMap;
+
 use regex::Regex;
 use std::sync::LazyLock;
 use unicode_normalization::UnicodeNormalization;
 
-use super::{Prediction, space};
+use super::space;
 
 const MARKERS: [&str; 24] = [
     "首先",
@@ -41,7 +42,6 @@ struct Features {
     weights: Vec<f64>,
     chars: Vec<i64>,
     direction: f64,
-    length: i64,
 }
 
 fn normalized(units: &[u16]) -> String {
@@ -51,15 +51,16 @@ fn normalized(units: &[u16]) -> String {
         .to_lowercase()
 }
 
-fn window(units: &[u16], bins: u32, counts: &mut IndexMap<u32, u32>) {
-    static CLEAN: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"chatgpt|openai|deepseek|深度求索|[0-9]+|[ \t]+|\r\n?").unwrap()
-    });
+fn window(units: &[u16], bins: u32, width: usize, counts: &mut IndexMap<u32, u32>) {
+    static NAMES: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new("chatgpt|openai|deepseek|深度求索").unwrap());
+    static CLEAN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[0-9]+|[ \t]+|\r\n?").unwrap());
     // The feature windows were cut in UTF-16. Preserve lone surrogate units
     // at either boundary when normalizing the complete Unicode inside.
     let first = usize::from(matches!(units.first(), Some(0xdc00..=0xdfff)));
     let last = units.len() - usize::from(matches!(units.last(), Some(0xd800..=0xdbff)));
     let text = normalized(&units[first..last]);
+    let text = NAMES.replace_all(&text, "");
     let clean = CLEAN.replace_all(&text, |parts: &regex::Captures<'_>| {
         match parts[0].as_bytes()[0] {
             b'0'..=b'9' => "0",
@@ -83,7 +84,7 @@ fn window(units: &[u16], bins: u32, counts: &mut IndexMap<u32, u32>) {
         .collect();
     for i in 0..grams.len() {
         let mut hash = 2_166_136_261_u32;
-        for &unit in grams[i..].iter().take(3) {
+        for &unit in grams[i..].iter().take(width) {
             hash = (hash ^ u32::from(unit)).wrapping_mul(16_777_619);
             *counts.entry(hash & (bins - 1)).or_default() += 1;
         }
@@ -95,11 +96,11 @@ fn window(units: &[u16], bins: u32, counts: &mut IndexMap<u32, u32>) {
     }
 }
 
-fn features(raw: &str, bins: u32) -> Features {
+fn features(raw: &str, bins: u32, width: usize) -> Features {
     let utf16: Vec<_> = raw.encode_utf16().collect();
     let mut counts = IndexMap::new();
     let chars = if utf16.len() <= 480 {
-        window(&utf16, bins, &mut counts);
+        window(&utf16, bins, width, &mut counts);
         normalized(&utf16)
     } else {
         let center = (utf16.len() - 160) / 2;
@@ -109,7 +110,7 @@ fn features(raw: &str, bins: u32) -> Features {
             &utf16[utf16.len() - 160..],
         ];
         for slice in slices {
-            window(slice, bins, &mut counts);
+            window(slice, bins, width, &mut counts);
         }
         normalized(&slices.concat())
     };
@@ -127,55 +128,86 @@ fn features(raw: &str, bins: u32) -> Features {
         weights,
         chars: chars.chars().map(|ch| ch as i64).collect(),
         direction: f64::from((visible - 15).signum()),
-        length: raw.chars().count() as i64,
     }
 }
 
-pub(super) fn predict(session: &mut Session, bins: u32, raw: &str) -> Result<Prediction> {
-    let f = features(raw, bins);
-    let scalar: [i64; 0] = [];
-    let result = session.run(ort::inputs! {
-        "feature_ids"=>Tensor::from_array(([f.ids.len()],f.ids))?,
-        "feature_values"=>Tensor::from_array(([f.weights.len()],f.weights))?,
-        "codepoints"=>Tensor::from_array(([f.chars.len()],f.chars))?,
-        "length_direction"=>Tensor::from_array((scalar,vec![f.direction]))?,
-        "raw_length"=>Tensor::from_array((scalar,vec![f.length]))?,
-    })?;
-    let read = |key: &str| -> Result<f64> {
-        Ok(result
-            .get(key)
-            .context("missing v3 output")?
-            .try_extract_scalar::<f64>()?)
-    };
-    let value = Prediction::new(read("score")?, read("threshold")?)?;
-    ensure!(
-        result
-            .get("like_deep_seek")
-            .context("missing label")?
-            .try_extract_scalar::<bool>()?
-            == value.like_deep_seek,
-        "inconsistent v3 label"
-    );
-    Ok(value)
+#[derive(Deserialize)]
+struct Folded {
+    chars: String,
+    scores: String,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Model {
+    bins: u32,
+    weights: String,
+    scale: f64,
+    bias: f64,
+    #[serde(default)]
+    length_prior: f64,
+    max_ngram: Option<usize>,
+    folded: Option<Folded>,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn raw_length_precedes_nfkc_and_window_sampling() {
-        let s = format!("{}😀 {}", "甲".repeat(159), "ﬃ".repeat(330));
-        let f = features(&s, 4096);
-        assert_eq!(f.length, 491);
-        assert!(f.chars.contains(&0xfffd));
-        assert!(f.chars.len() > 480);
-        assert_eq!(f.direction, 1.);
-        assert!((f.weights.iter().map(|n| n * n).sum::<f64>() - 1.).abs() < 1e-12);
+pub(super) struct Linear {
+    bins: u32,
+    width: usize,
+    weights: Vec<u8>,
+    lookup: HashMap<i64, f64>,
+    bias: f64,
+    scale: f64,
+    prior: f64,
+}
+impl Linear {
+    pub(super) fn load(bytes: &[u8]) -> Result<Self> {
+        let m: Model = serde_json::from_slice(bytes)?;
+        let weights = STANDARD.decode(m.weights)?;
+        let width = m.max_ngram.unwrap_or(3);
+        ensure!(
+            m.bins.is_power_of_two()
+                && weights.len() == m.bins as usize + MARKERS.len()
+                && (1..=5).contains(&width),
+            "invalid linear weights"
+        );
+        let mut lookup = HashMap::new();
+        if let Some(table) = m.folded {
+            let bytes = STANDARD.decode(table.scores)?;
+            ensure!(
+                bytes.len() == table.chars.chars().count() * 4,
+                "invalid character table"
+            );
+            for (ch, chunk) in table.chars.chars().zip(bytes.chunks_exact(4)) {
+                let value = f32::from_le_bytes(chunk.try_into()?);
+                ensure!(value.is_finite(), "invalid character weight");
+                lookup.insert(ch as i64, value.into());
+            }
+        }
+        Ok(Self {
+            bins: m.bins,
+            width,
+            weights,
+            lookup,
+            bias: m.bias,
+            scale: m.scale,
+            prior: m.length_prior,
+        })
     }
-    #[test]
-    fn clean_may_have_no_grams() {
-        let f = features("DeepSeek", 1024);
-        assert!(f.ids.is_empty() && f.weights.is_empty());
-        assert_eq!(f.chars.len(), 8);
+    pub(super) fn score(&self, raw: &str) -> f64 {
+        let f = features(raw, self.bins, self.width);
+        let margin = f
+            .ids
+            .iter()
+            .zip(f.weights)
+            .map(|(&id, v)| f64::from(self.weights[id as usize] as i8) * v)
+            .sum::<f64>();
+        let mut hits = 0;
+        let mut sum = 0.;
+        for ch in f.chars {
+            if let Some(value) = self.lookup.get(&ch) {
+                sum += value;
+                hits += 1;
+            }
+        }
+        self.bias + self.scale * margin + sum / f64::from(hits.max(1)) + self.prior * f.direction
     }
 }

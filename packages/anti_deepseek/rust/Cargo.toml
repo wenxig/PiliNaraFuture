@@ -10,7 +10,8 @@ crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
 anyhow = "1"
-caseless = "0.2"
+base64 = "0.22"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 hex = "0.4"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff"] }
 indexmap = "2"

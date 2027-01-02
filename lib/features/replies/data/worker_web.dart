@@ -17,8 +17,6 @@ class ReplyInferenceWorker {
   Future<Decisions> predict({
     required Map<ReviewStage, InstalledModel> models,
     String? text,
-    String? username,
-    String? sender,
     String? avatar,
   }) => Future.error(UnsupportedError('当前浏览器没有安装推理后端'));
 }

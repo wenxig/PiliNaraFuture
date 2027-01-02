@@ -49,15 +49,13 @@ final class ReplyInference {
     final generation = _generation;
     return ReviewModels(
       versions: Map.unmodifiable({
-        for (final entry in files.entries) entry.key: entry.value.package.tag,
+        for (final entry in files.entries) entry.key: entry.value.package.label,
       }),
       supported: supported,
-      fast: (visible, {text, username, sender}) => _predict(
-        files,
+      text: (input, visible) => _fast.predict(
+        .text,
         visible,
-        text: text,
-        username: username,
-        sender: sender,
+        () => _worker.predict(models: files, text: input),
       ),
       image: (sample, visible) => _predictImage(
         sample,
@@ -98,39 +96,6 @@ final class ReplyInference {
       _worker.close(),
       _avatarWorker.close(),
     ]);
-  }
-
-  Future<Decisions> _predict(
-    Map<ReviewStage, InstalledModel> files,
-    Visibility visible, {
-    String? sender,
-    String? text,
-    String? username,
-  }) async {
-    assert(username != null || text != null);
-    if (username != null && text != null) {
-      return _fast.sender(
-        visible,
-        (pending) => _worker.predict(
-          models: files,
-          sender: sender,
-          username: pending.contains(ReviewStage.username) ? username : null,
-          text: pending.contains(ReviewStage.text) ? text : null,
-        ),
-      );
-    }
-    final stage = username == null ? ReviewStage.text : ReviewStage.username;
-    final value = await _fast.predict(
-      stage,
-      visible,
-      () => _worker.predict(
-        models: files,
-        text: text,
-        sender: sender,
-        username: username,
-      ),
-    );
-    return {stage.name: value};
   }
 
   Future<Json> _predictImage(

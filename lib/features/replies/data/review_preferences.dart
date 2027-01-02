@@ -16,9 +16,10 @@ final class ReviewPreferences {
   Future<void> write(ReviewPolicy next) =>
       _settings.write(K.aiReplyFilter.to(next.values));
 
-  bool get modelsPrompted => _settings.stored(K.reviewModelsPrompted) == true;
+  // A v1 download cannot be used by the v2 detector. Offer the new bundles once.
+  bool get modelsPrompted => _settings.stored(K.reviewModelsV2Prompted) == true;
   Future<void> markModelsPrompted() =>
-      _settings.write(K.reviewModelsPrompted.to(true));
+      _settings.write(K.reviewModelsV2Prompted.to(true));
 
   ReplyRules rules() => ReplyRules(
     blocked: _people.hiddenReplies,

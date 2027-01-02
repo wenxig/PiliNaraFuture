@@ -76,13 +76,7 @@ node --test test/web/*.test.mjs
 ./tool/test.sh --no-pub test/native test/features/replies test/services/ai_reply_filter_test.dart test/services/reply_acquittal_test.dart
 ```
 
-真实推理测试锁定 [v1.3.0](https://github.com/wenxig/anti-deepseek/releases/tag/v1.3.0) 的 `text-personas.onnx`、`username-tree.onnx`、`username-features.json`。首次测试在 `.dart_tool/pili-model-test/v1.3.0/` 缺少有效文件时用 curl 下载约 4.5 MiB。每次先核对长度和 SHA-256。该目录独立于应用数据和构建产物。
-
-指定环境变量 `PILI_MODEL_TEST_DIR` 为已准备好的目录即可只使用本地权重，缺失或损坏时直接失败。启用 `PILI_MODEL_TEST_AVATAR=1` 还要准备 `image-clip-encoder.onnx` 和 [classifier.npz](https://github.com/wenxig/anti-deepseek/blob/f91a463a9d8325f9560ae48da23bfb87a872b398/inference/image/classifier.npz)。未指定目录时，同一测试辅助程序会额外下载约 85 MiB。应用启动时不会使用测试缓存。
-
-如果在本地另有未发布的 `compact.onnx` 和 `compact-username.onnx`，可将 `PILI_MODEL_CANDIDATES` 指向这两份文件所在的目录，再运行 `./tool/test.sh --no-pub test/native/review_runtime_test.dart`。它会在临时目录模拟从 v1.3.0 到两份新权重的连续更新，使用真实 Rust 运行时验证昵称输入，最后送入一份散列正确但用途错误的文件，检查拒绝激活和重新打开后的结果。测试版本号仅在进程内生成，不查询线上版本，也不修改真实应用目录。
-
-若本地有三档独立的正文候选，设置环境变量 `PILI_MODEL_TIERS` 指向同时包含 `low/`、`medium/` 和 `high/` 的目录。每档须有 `compact.onnx` 和 `checkpoints/text/calibration.json`。沿用上面的测试命令即可。测试从 v1.3.0 开始，模拟同名文件连续更新。逐档检查旧文件回收、独立昵称模型保留、默认短评阈值、切换会话与重启恢复。只需要验证这三份候选时，保持 `PILI_MODEL_CANDIDATES` 未设置。两组可选测试都只读外部数据，写入独立的临时目录。三档名称只用于本地试验。
+真实推理测试使用 [v2.0.0](https://github.com/wenxig/anti-deepseek/releases/tag/v2.0.0) 的 `anti-deepseek-v2.0.0-linear-low.zip` 和 `anti-deepseek-v2.0.0-neural-lite.zip`。首次运行按需下载到 `.dart_tool/pili-model-test/v2.0.0/`，核对长度和 SHA-256。设置 `PILI_MODEL_TEST_DIR` 后只读取指定目录里的原始 ZIP。启用 `PILI_MODEL_TEST_AVATAR=1` 还需 `anti-deepseek-v2.0.0-image.zip`。
 
 ## 本机实测
 

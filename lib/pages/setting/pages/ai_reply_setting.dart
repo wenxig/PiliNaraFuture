@@ -166,7 +166,6 @@ class _AiReplySettingState extends State<AiReplySetting> {
                           title: Text(
                             switch (key) {
                               ReviewStage.text => tr('reply.checkText'),
-                              ReviewStage.username => tr('reply.checkUsername'),
                               ReviewStage.image => tr('reply.checkAvatar'),
                             },
                           ),
@@ -223,21 +222,22 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   onChanged: (value) =>
                       filter.update({'followRetention': value}),
                 ),
-                ListTile(
-                  title: Text(
-                    tr('pages.setting.pages.ai_reply_setting.text_095406b5'),
-                  ),
-                  subtitle: Text(
-                    tr('pages.setting.pages.ai_reply_setting.text_2201426d'),
-                  ),
-                  trailing: Text('${config.low}%'),
-                  onTap: () => _editThreshold(
-                    'textLowThreshold',
-                    tr(
-                      'pages.setting.pages.ai_reply_setting.editthreshold_095406b5',
+                if (config.preset == ReviewPreset.textFirst)
+                  ListTile(
+                    title: Text(
+                      tr('pages.setting.pages.ai_reply_setting.text_095406b5'),
+                    ),
+                    subtitle: Text(
+                      tr('pages.setting.pages.ai_reply_setting.text_2201426d'),
+                    ),
+                    trailing: Text('${config.low}%'),
+                    onTap: () => _editThreshold(
+                      'textLowThreshold',
+                      tr(
+                        'pages.setting.pages.ai_reply_setting.editthreshold_095406b5',
+                      ),
                     ),
                   ),
-                ),
                 ListTile(
                   title: Text(
                     tr('pages.setting.pages.ai_reply_setting.text_ac00a099'),
@@ -253,21 +253,22 @@ class _AiReplySettingState extends State<AiReplySetting> {
                     ),
                   ),
                 ),
-                ListTile(
-                  title: Text(
-                    tr('pages.setting.pages.ai_reply_setting.text_67155590'),
-                  ),
-                  subtitle: Text(
-                    tr('pages.setting.pages.ai_reply_setting.text_4f91b8ec'),
-                  ),
-                  trailing: Text('${config.image}%'),
-                  onTap: () => _editThreshold(
-                    'imageThreshold',
-                    tr(
-                      'pages.setting.pages.ai_reply_setting.editthreshold_67155590',
+                if (config.preset != ReviewPreset.textOnly)
+                  ListTile(
+                    title: Text(
+                      tr('pages.setting.pages.ai_reply_setting.text_67155590'),
+                    ),
+                    subtitle: Text(
+                      tr('pages.setting.pages.ai_reply_setting.text_4f91b8ec'),
+                    ),
+                    trailing: Text('${config.image}%'),
+                    onTap: () => _editThreshold(
+                      'imageThreshold',
+                      tr(
+                        'pages.setting.pages.ai_reply_setting.editthreshold_67155590',
+                      ),
                     ),
                   ),
-                ),
                 const Divider(),
                 ReviewModelPanel(library: filter.models),
                 const Divider(),

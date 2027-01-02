@@ -23,20 +23,12 @@ void main() {
     'compare warm native calls, worker round trips and review queuing',
     () async {
       final text = await releaseFixture(ReviewStage.text);
-      final name = await releaseFixture(ReviewStage.username);
-      final files = {ReviewStage.text: text, ReviewStage.username: name};
+      final files = {ReviewStage.text: text};
       final body = LocalDetector(
         ModelKind.text,
         text.graph,
-        sidecar: text.sidecar,
       );
       addTearDown(body.close);
-      final author = LocalDetector(
-        ModelKind.username,
-        name.graph,
-        sidecar: name.sidecar,
-      );
-      addTearDown(author.close);
       final worker = ReplyInferenceWorker();
       addTearDown(worker.close);
       final queue = PredictionQueue();
@@ -45,20 +37,16 @@ void main() {
       final inputs = List.generate(80, reviewInput);
 
       Decisions native((String, String) row) => {
-        'text': body.predict(row.$2, sender: row.$1),
-        'username': author.predict(row.$1),
+        'text': body.predict(row.$2),
       };
       final reference = inputs.map(native).toList();
       for (final value in reference) {
-        expect(value['username']?['label'], isA<String>());
         expect(value['text']?['score'], isA<num>());
       }
 
       Future<Decisions> evaluate((String, String) row) => worker.predict(
         models: files,
         text: row.$2,
-        username: row.$1,
-        sender: row.$1,
       );
 
       Future<void> run(_Path path, int pass) async {
@@ -74,7 +62,7 @@ void main() {
             for (final row in inputs) {
               results.add(
                 appPerformance.measureSync(
-                  Operation.commentSender,
+                  Operation.commentText,
                   () => native(row),
                 ),
               );
@@ -83,7 +71,7 @@ void main() {
             for (final row in inputs) {
               results.add(
                 await appPerformance.measure(
-                  Operation.commentSender,
+                  Operation.commentText,
                   () => evaluate(row),
                 ),
               );
@@ -95,7 +83,13 @@ void main() {
                   inputs
                       .getRange(start, start + width)
                       .map(
-                        (row) => queue.sender(() => true, (_) => evaluate(row)),
+                        (row) => queue
+                            .predict(.text, () => true, () => evaluate(row))
+                            .then(
+                              (value) => <String, Map<String, dynamic>>{
+                                'text': value,
+                              },
+                            ),
                       ),
                 ),
               );
@@ -110,7 +104,7 @@ void main() {
         expect(results, reference);
         expect(report.omittedSpans, 0);
         expect(report.spans.every((s) => s.outcome == Outcome.success), isTrue);
-        expect(events[Operation.commentSender]?.duration.count, inputs.length);
+        expect(events[Operation.commentText]?.duration.count, inputs.length);
         expect(
           events[Operation.commentQueue]?.duration.count,
           queued ? inputs.length : null,

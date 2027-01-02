@@ -60,31 +60,13 @@ final class ModelRateLimit implements Exception {
   }
 }
 
-/// Ignore URLs from release metadata. Only the exact embedded v1.3.0
-/// classifier can be fetched from a source commit. GitHub's Contents API
-/// serves the same bytes on networks where its raw domain is unavailable.
+/// Never follow a download URL supplied by release metadata.
 List<ModelLocation> modelLocations(ModelPackage package, ModelBlob blob) {
-  if (blob.isLegacyClassifier) {
-    const commit = 'f91a463a9d8325f9560ae48da23bfb87a872b398';
-    const path = 'inference/image/classifier.npz';
-    return [
-      (
-        uri: Uri.https('api.github.com', '/repos/$_repo/contents/$path', {
-          'ref': commit,
-        }),
-        accept: 'application/vnd.github.raw+json',
-      ),
-      (
-        uri: Uri.https('raw.githubusercontent.com', '/$_repo/$commit/$path'),
-        accept: null,
-      ),
-    ];
-  }
   return [
     (
       uri: Uri.https(
         'github.com',
-        '/$_repo/releases/download/${package.tag}/${blob.asset.filename}',
+        '/$_repo/releases/download/${package.tag}/${blob.asset.filenameFor(package.tag)}',
       ),
       accept: null,
     ),

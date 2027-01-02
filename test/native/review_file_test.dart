@@ -41,7 +41,7 @@ void main() {
     () async {
       final payload = Uint8List(65543)..first = 8;
       final blob = ModelBlob(
-        .features,
+        .linearLow,
         payload.length,
         sha256.convert(payload).toString(),
       );
@@ -85,7 +85,7 @@ void main() {
       final data = utf8.encode('sample data, not a model');
       await file.writeAsBytes(data);
       final blob = ModelBlob(
-        .features,
+        .linearLow,
         data.length,
         sha256.convert(data).toString(),
       );

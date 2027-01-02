@@ -49,7 +49,21 @@ final class ModelLibrary extends ChangeNotifier {
   final Future<void> Function(ReviewStage)? onChange;
   final bool supported;
   final _active = <ReviewStage, InstalledModel>{};
-  final _latest = {...bundledCatalog};
+  final _bundles = {...modelBundles};
+  ModelAsset _tier = ModelAsset.neuralLite;
+  ModelAsset get tier => _tier;
+  ModelPackage bundle(ModelAsset asset) => _bundles[asset]!;
+  void selectTier(ModelAsset asset) {
+    if (busy ||
+        _queue.isNotEmpty ||
+        paused(.text) != null ||
+        asset.stage != ReviewStage.text) {
+      return;
+    }
+    _tier = asset;
+    notifyListeners();
+  }
+
   final _issues = <ReviewStage, ModelIssue>{};
   Installation? _progress;
   Installation? get progress => _progress;
@@ -60,22 +74,20 @@ final class ModelLibrary extends ChangeNotifier {
   bool get checked => _checked;
   bool _ready = false;
   bool get ready => _ready;
-  bool _hasEncoder = false;
   bool _disposed = false;
   CancelToken? _cancel;
   Future<void>? _task;
   bool get canCancel => _cancel != null && !_cancel!.isCancelled;
   bool get busy => _progress != null;
-  bool get hasLegacyEncoder =>
-      _hasEncoder && _active[ReviewStage.image] == null;
   bool get empty => _active.isEmpty;
   Map<ReviewStage, InstalledModel> snapshot() => Map.unmodifiable(_active);
   InstalledModel? installed(ReviewStage stage) => _active[stage];
-  ModelPackage latest(ReviewStage stage) => _latest[stage]!;
+  ModelPackage latest(ReviewStage stage) =>
+      bundle(stage == ReviewStage.image ? ModelAsset.image : _tier);
   bool updateAvailable(ReviewStage stage) {
     final prior = installed(stage)?.package;
     final next = latest(stage);
-    return prior != null && next.newerThan(prior) && !next.sameWeights(prior);
+    return prior != null && !next.sameWeights(prior);
   }
 
   /// Use the package chosen before a pause even if a newer one is available.
@@ -88,8 +100,7 @@ final class ModelLibrary extends ChangeNotifier {
     for (final blob in _target(stage).files) {
       final present = pending != null
           ? pending.complete.contains(blob.asset)
-          : existing.any((old) => old.sha256 == blob.sha256) ||
-                _hasEncoder && blob.sha256 == legacyEncoder.sha256;
+          : existing.any((old) => old.sha256 == blob.sha256);
       if (!present) yield blob;
     }
   }
@@ -151,24 +162,19 @@ final class ModelLibrary extends ChangeNotifier {
           if (_disposed) return;
           if (model != null) {
             _active[stage] = model;
+            if (stage == ReviewStage.text) _tier = model.package.graph.asset;
             if (model.package.newerThan(latest(stage))) {
-              _latest[stage] = model.package;
+              _bundles[model.package.graph.asset] = model.package;
             }
-          }
-          if (stage == ReviewStage.image) {
-            _hasEncoder =
-                model?.package.graph.sha256 == legacyEncoder.sha256 ||
-                model == null && await _store.valid(stage, legacyEncoder);
           }
           final pending = await _store.pending(stage);
           if (pending != null &&
-              (model == null ||
-                  pending.package.newerThan(model.package) &&
-                      !pending.package.sameWeights(model.package)) &&
-              !latest(stage).newerThan(pending.package)) {
+              (model == null || !pending.package.sameWeights(model.package))) {
             _paused[stage] = pending;
-            if (pending.package.newerThan(latest(stage))) {
-              _latest[stage] = pending.package;
+            final asset = pending.package.graph.asset;
+            if (stage == ReviewStage.text) _tier = asset;
+            if (pending.package.newerThan(bundle(asset))) {
+              _bundles[asset] = pending.package;
             }
           }
           await _store.prune(stage, model, pending: _paused[stage]?.package);
@@ -187,10 +193,10 @@ final class ModelLibrary extends ChangeNotifier {
     _checked = false;
     final data = await _source.latest(token);
     if (token.isCancelled || _disposed) return;
-    final catalog = ModelPackage.fromRelease(data);
+    final catalog = ModelPackage.parseBundles(data);
     for (final entry in catalog.entries) {
-      if (entry.value.newerThan(latest(entry.key))) {
-        _latest[entry.key] = entry.value;
+      if (entry.value.newerThan(bundle(entry.key))) {
+        _bundles[entry.key] = entry.value;
       }
     }
     _checked = true;
@@ -230,9 +236,6 @@ final class ModelLibrary extends ChangeNotifier {
           await appPerformance.measure(Operation.modelActivate, () async {
             await _store.activate(next);
             _active[stage] = model;
-            if (stage == ReviewStage.image) {
-              _hasEncoder = next.graph.sha256 == legacyEncoder.sha256;
-            }
             if (!_disposed) await onChange?.call(stage);
           });
         } catch (error) {
@@ -260,9 +263,6 @@ final class ModelLibrary extends ChangeNotifier {
     stage,
     installed(stage),
     pending: _paused[stage]?.package,
-    remove:
-        installed(stage) == null &&
-        !(stage == ReviewStage.image && _hasEncoder),
   );
 
   Future<void> discard(ReviewStage stage) => _run(stage, .remove, (_) async {
@@ -274,8 +274,7 @@ final class ModelLibrary extends ChangeNotifier {
     _paused.remove(stage);
     final old = _active.remove(stage);
     if (old != null && !_disposed) await onChange?.call(stage);
-    await _store.prune(stage, null, remove: true);
-    if (stage == ReviewStage.image) _hasEncoder = false;
+    await _store.prune(stage, null);
   });
 
   Future<void> _run(

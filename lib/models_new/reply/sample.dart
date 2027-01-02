@@ -162,7 +162,6 @@ final class ReplySample {
     'rpid': id,
     'oid': oid,
     'mid': uid,
-    'username': username,
     'avatar': avatar,
     'text': text,
     'pictures': pictures,

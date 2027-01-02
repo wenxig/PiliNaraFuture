@@ -5,20 +5,19 @@ import 'package:pilinarafuture/models_new/reply/sample.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 
 typedef AvatarKey = (String oid, String url);
-typedef PredictStages = Future<Decisions> Function(List<ReviewStage> stages);
 
 // null means the row has gone away. Check again at dispatch, after scrolling.
 typedef Visibility = bool? Function();
 
 final class _Job {
-  _Job(this.stages, this.run, Visibility owner, {this.avatar})
+  _Job(this.stage, this.run, Visibility owner, {this.avatar})
     : owners = [owner];
 
-  final List<ReviewStage> stages;
-  final PredictStages run;
+  final ReviewStage stage;
+  final Future<Decisions> Function() run;
   final AvatarKey? avatar;
   final List<Visibility> owners;
-  final result = Completer<Decisions>();
+  final result = Completer<Json>();
   final wait = appPerformance.begin(.commentQueue);
   final zone = appPerformance.recording ? Zone.current : null;
 
@@ -34,13 +33,11 @@ final class _Job {
 
   void cancel() {
     wait?.end(.cancelled);
-    result.complete(_skipped(stages));
+    result.complete(_skipped);
   }
 }
 
-Decisions _skipped(List<ReviewStage> stages) => {
-  for (final stage in stages) stage.name: {'skipped': '评论已离开'},
-};
+const _skipped = <String, dynamic>{'skipped': '评论已离开'};
 
 /// One serial queue per isolate. Only successful raw avatar predictions can
 /// be reused between different comments, never a threshold-dependent verdict.
@@ -59,7 +56,7 @@ final class PredictionQueue {
   }) {
     assert(avatar == null || stage == ReviewStage.image);
     if (_closed || visible() == null) return Future.value({'skipped': '评论已离开'});
-    Json copy(Decisions output) => Map.of(output[stage.name]!);
+    Json copy(Json output) => Map.of(output);
     if (avatar != null) {
       final hit = _cache[avatar];
       if (hit != null) {
@@ -74,20 +71,12 @@ final class PredictionQueue {
       }
       appPerformance.recordCache(.replyAvatar, .miss);
     }
-    final job = _Job([stage], (_) => run(), visible, avatar: avatar);
+    final job = _Job(stage, run, visible, avatar: avatar);
     if (avatar != null) _shared[avatar] = job;
     return _enqueue(job).then(copy);
   }
 
-  /// This preset always needs both signals, even if the image later matches.
-  /// A partial failure retries only the missing part, at most once.
-  Future<Decisions> sender(Visibility visible, PredictStages run) {
-    const stages = [ReviewStage.username, ReviewStage.text];
-    if (_closed || visible() == null) return Future.value(_skipped(stages));
-    return _enqueue(_Job(stages, run, visible));
-  }
-
-  Future<Decisions> _enqueue(_Job job) {
+  Future<Json> _enqueue(_Job job) {
     _pending.add(job);
     if (!_running) unawaited(_drain());
     return job.result.future;
@@ -138,7 +127,7 @@ final class PredictionQueue {
         final result = await (job.zone?.run(() => _run(job)) ?? _run(job));
         final key = job.avatar;
         if (key != null && identical(_shared[key], job)) {
-          final image = result[ReviewStage.image.name]!;
+          final image = result;
           final score = image['present'];
           if (image['error'] == null && score is num && score.isFinite) {
             if (_cache.length >= 256) _cache.remove(_cache.keys.first);
@@ -163,53 +152,34 @@ final class PredictionQueue {
         finite(prediction['score']) &&
             (!prediction.containsKey('threshold') ||
                 finite(prediction['threshold'])),
-      ReviewStage.username => prediction['label'] is String,
     };
   }
 
-  Future<Decisions> _run(_Job job) async {
-    final output = <String, Json>{};
-    var pending = job.stages;
+  Future<Json> _run(_Job job) async {
+    final stage = job.stage;
+    final operation = stage == ReviewStage.text
+        ? Operation.commentText
+        : Operation.commentImage;
     for (var attempt = 0; ; attempt++) {
-      if (_closed || (attempt != 0 && job.visible == null)) {
-        return {...output, ..._skipped(pending)};
-      }
-      final operation = pending.length > 1
-          ? Operation.commentSender
-          : switch (pending.single) {
-              ReviewStage.text => Operation.commentText,
-              ReviewStage.username => Operation.commentUsername,
-              ReviewStage.image => Operation.commentImage,
-            };
+      if (_closed || (attempt != 0 && job.visible == null)) return _skipped;
       try {
         final values = await appPerformance.measure(
           operation,
-          () => job.run(pending),
+          job.run,
           classify: (results) {
-            if (pending.any((s) => !valid(s, results[s.name]))) return .failed;
-            return pending.any((s) => results[s.name]?['skipped'] != null)
-                ? .cancelled
-                : .success;
+            final raw = results[stage.name];
+            if (!valid(stage, raw)) return .failed;
+            return raw?['skipped'] != null ? .cancelled : .success;
           },
         );
-        for (final stage in pending) {
-          final raw = values[stage.name];
-          output[stage.name] = valid(stage, raw) || raw?['error'] != null
-              ? raw!
-              : {'error': '模型未返回有效结果'};
+        final raw = values[stage.name];
+        if (valid(stage, raw)) return raw!;
+        if (attempt == 1) {
+          return raw?['error'] != null ? raw! : {'error': '模型未返回有效结果'};
         }
       } catch (error) {
-        for (final stage in pending) {
-          output[stage.name] = {'error': error.toString()};
-        }
+        if (attempt == 1) return {'error': error.toString()};
       }
-      if (attempt == 1) return output;
-      final failed = [
-        for (final stage in pending)
-          if (output[stage.name]!['error'] != null) stage,
-      ];
-      if (failed.isEmpty) return output;
-      pending = failed;
     }
   }
 }

@@ -15,7 +15,6 @@ void main() {
     'profile reviews with verified release weights and temporary storage',
     () async {
       final text = await releaseFixture(ReviewStage.text);
-      await releaseFixture(ReviewStage.username);
       addTearDown(closeFixtureStorage);
       await openFixtureStorage(
         prepare: (sandbox) =>

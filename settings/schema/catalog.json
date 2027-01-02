@@ -3035,7 +3035,7 @@
             "backup": "standard"
           },
           {
-            "address": "reviewModelsPrompted",
+            "address": "reviewModelsV2Prompted",
             "storageType": "bool",
             "backup": "device"
           }

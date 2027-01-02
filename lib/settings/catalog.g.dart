@@ -417,7 +417,7 @@ abstract final class K {
   static const blockReplyAtCount = StoredKey<int>._('blockReplyAtCount', _scalar<int>);
   static const replyBlockedMids = StoredKey<Map<int,String>>._('localCache.replyBlockedMids', _midMap);
   static const aiReplyFilter = StoredKey<Map<String,Object?>>._('aiReplyFilter', _object);
-  static const reviewModelsPrompted = StoredKey<bool>._('reviewModelsPrompted', _scalar<bool>);
+  static const reviewModelsV2Prompted = StoredKey<bool>._('reviewModelsV2Prompted', _scalar<bool>);
   static const msgBadgeMode = ChoiceKey<DynamicBadgeMode>._('msgBadgeMode', DynamicBadgeMode.values);
   static const msgUnReadTypeV2 = StoredKey<List<int>>._('msgUnReadTypeV2', _intList, MsgUnReadType.values);
   static const dynamicBadgeMode = ChoiceKey<DynamicBadgeMode>._('dynamicBadgeMode', DynamicBadgeMode.values);
@@ -558,7 +558,7 @@ const storedFields = <String, StoredKey<Object>>{
   'blockReplyAtCount': K.blockReplyAtCount,
   'localCache.replyBlockedMids': K.replyBlockedMids,
   'aiReplyFilter': K.aiReplyFilter,
-  'reviewModelsPrompted': K.reviewModelsPrompted,
+  'reviewModelsV2Prompted': K.reviewModelsV2Prompted,
   'msgBadgeMode': K.msgBadgeMode,
   'msgUnReadTypeV2': K.msgUnReadTypeV2,
   'dynamicBadgeMode': K.dynamicBadgeMode,
@@ -1217,7 +1217,7 @@ const policies = <String, BackupPolicy>{
   'keepUpLikeReply': BackupPolicy.standard,
   'keepUpReplyReply': BackupPolicy.standard,
   'aiReplyFilter': BackupPolicy.standard,
-  'reviewModelsPrompted': BackupPolicy.device,
+  'reviewModelsV2Prompted': BackupPolicy.device,
   'disableLikeMsg': BackupPolicy.standard,
   'msgBadgeMode': BackupPolicy.standard,
   'msgUnReadTypeV2': BackupPolicy.standard,

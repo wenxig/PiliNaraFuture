@@ -2,7 +2,6 @@ import 'package:collection/collection.dart';
 
 enum ReviewStage {
   text('未下载正文模型'),
-  username('未下载用户名模型'),
   image('未下载头像模型');
 
   const ReviewStage(this.missing);
@@ -14,30 +13,15 @@ enum ReviewStage {
 enum ReviewPreset {
   textFirst(
     '正文先行',
-    [.text, .username, .image],
-    {
-      'textLowThreshold': 50,
-      'textHighThreshold': 73,
-      'imageThreshold': 50,
-    },
+    [.text, .image],
+    {'textLowThreshold': 35, 'textHighThreshold': 50, 'imageThreshold': 70},
   ),
   aggressive(
     '激进',
-    [.username, .text, .image],
-    {
-      'textHighThreshold': 65,
-      'imageThreshold': 65,
-    },
+    [.text, .image],
+    {'textHighThreshold': 45, 'imageThreshold': 50},
   ),
-  senderFirst(
-    '发送者先行',
-    [.username, .image, .text],
-    {
-      'textHighThreshold': 75,
-      'imageThreshold': 50,
-    },
-  ),
-  textOnly('纯正文', [.text], {'textHighThreshold': 73}),
+  textOnly('纯正文', [.text], {'textHighThreshold': 50}),
   custom('自定义', [], {});
 
   const ReviewPreset(this.key, this.stages, this.thresholds);
@@ -62,11 +46,11 @@ final class ReviewPolicy {
     'baselineEnabled': true,
     'baselineDate': '2026-09-01',
     'followRetention': true,
-    'textLowThreshold': 50,
-    'textHighThreshold': 75,
-    'imageThreshold': 50,
-    'preset': '发送者先行',
-    'customRules': ['username', 'image', 'text'],
+    'textLowThreshold': 35,
+    'textHighThreshold': 50,
+    'imageThreshold': 70,
+    'preset': '正文先行',
+    'customRules': ['text', 'image'],
     'logging': true,
   };
 
@@ -90,12 +74,24 @@ final class ReviewPolicy {
   factory ReviewPolicy.read(Map<String, Object?>? saved) {
     final next = Map<String, Object>.of(defaults);
     final preset =
-        ReviewPreset.fromKey(saved?['preset']) ?? ReviewPreset.senderFirst;
+        ReviewPreset.fromKey(saved?['preset']) ?? ReviewPreset.textFirst;
     if (saved != null) {
+      final legacy =
+          saved['preset'] == '发送者先行' ||
+          switch (saved['customRules']) {
+            final List<Object?> rules => rules.contains('username'),
+            _ => false,
+          };
+
+      if (legacy) next.addAll(preset.thresholds);
       for (final MapEntry(key: key, value: fallback) in defaults.entries) {
         final value = saved[key];
         if (fallback is bool && value is bool ||
-            fallback is int && value is int && value >= 0 && value <= 100 ||
+            fallback is int &&
+                !legacy &&
+                value is int &&
+                value >= 0 &&
+                value <= 100 ||
             key == 'baselineDate' && value is String && _validDate(value)) {
           next[key] = value!;
         }
@@ -120,7 +116,7 @@ final class ReviewPolicy {
         raw.map((key) => ReviewStage.values.byName(key as String)),
       );
     }
-    return ReviewPreset.senderFirst.stages;
+    return ReviewPreset.textFirst.stages;
   }
 
   static bool _validDate(String value) {
@@ -135,8 +131,11 @@ final class ReviewPolicy {
   ReviewPolicy change(Map<String, Object?> fields) =>
       ReviewPolicy.read({...values, ...fields});
 
-  ReviewPolicy select(ReviewPreset preset) =>
-      change({'preset': preset.key, ...preset.thresholds});
+  ReviewPolicy select(ReviewPreset preset) => change({
+    'preset': preset.key,
+    if (preset != ReviewPreset.custom) 'textLowThreshold': 35,
+    ...preset.thresholds,
+  });
 
   bool sameSettings(ReviewPolicy other) =>
       const DeepCollectionEquality().equals(values, other.values);

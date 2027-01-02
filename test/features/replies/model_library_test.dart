@@ -17,129 +17,32 @@ import '../../support/model_source.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const text = ReviewStage.text;
-  const username = ReviewStage.username;
   const image = ReviewStage.image;
 
-  test('published baseline has three self-contained descriptions and no external paths', () {
-    for (final entry in bundledCatalog.entries) {
-      final pack = entry.value;
-      final restored = ModelPackage.fromRelease(
-        jsonDecode(jsonEncode(pack.toJson())),
-      )[entry.key]!;
-      expect(restored.sameWeights(pack), isTrue);
-      for (final blob in pack.files) {
-        final sources = modelLocations(pack, blob);
-        final legacy = blob.asset == ModelAsset.classifier;
+  test(
+    'seven text tiers and one avatar bundle round trip without external URLs',
+    () {
+      expect(modelBundles.length, 8);
+      for (final p in modelBundles.values) {
+        final restored = ModelPackage.fromRelease(
+          jsonDecode(jsonEncode(p.toJson())),
+        )[p.stage]!;
+        expect(restored.sameWeights(p), isTrue);
+        expect(modelLocations(p, p.graph).single.uri.host, 'github.com');
         expect(
-          sources.map((source) => source.uri.host),
-          legacy
-              ? ['api.github.com', 'raw.githubusercontent.com']
-              : ['github.com'],
+          () => ModelPackage.fromRelease({...p.toJson(), 'prerelease': true}),
+          throwsFormatException,
         );
-        for (final source in sources) {
-          expect(source.uri.scheme, 'https');
-          expect(source.uri.pathSegments.last, blob.asset.filename);
-          expect(
-            source.accept,
-            source.uri.host == 'api.github.com'
-                ? 'application/vnd.github.raw+json'
-                : null,
-          );
-        }
-        if (legacy) {
-          final ref = sources.first.uri.queryParameters['ref'];
-          expect(ref, matches(RegExp(r'^[0-9a-f]{40}$')));
-          expect(sources.last.uri.pathSegments, contains(ref));
-          expect(
-            sources.first.uri.path,
-            endsWith('/contents/inference/image/classifier.npz'),
-          );
-        }
+        expect(
+          () => ModelPackage.fromRelease({
+            ...p.toJson(),
+            'assets': [p.graph.toJson(), p.graph.toJson()],
+          }),
+          throwsFormatException,
+        );
       }
-    }
-    expect(bundledCatalog[image]!.bytes, 89131515);
-    expect(
-      bundledCatalog[text]!.bytes + bundledCatalog[username]!.bytes,
-      4711781,
-    );
-  });
-
-  test('only stable complete packages can replace installed graphs', () {
-    final src = FakeModelSource();
-    final known = src.release;
-    final asset =
-        (known['assets']! as List<Object?>).first! as Map<String, Object>;
-    final invalid = <Map<String, Object>>[
-      {...known, 'prerelease': true},
-      {...known, 'draft': true},
-      for (final tag in [
-        'v2.0-beta',
-        '../../3.4.0',
-        'v2.0.0\n',
-        'v10000000000.0.0',
-      ])
-        {...known, 'tag_name': tag},
-      {
-        ...known,
-        'assets': [asset, asset],
-      },
-      {
-        ...known,
-        'assets': [
-          {...asset, 'digest': 'sha256:xxx'},
-        ],
-      },
-      {
-        ...known,
-        'assets': [
-          {...asset, 'size': 0},
-        ],
-      },
-      {
-        ...known,
-        'assets': [
-          {...asset, 'size': 1024 * 1024 * 1024},
-        ],
-      },
-      {
-        ...known,
-        'assets': [
-          {...asset, 'name': '../compact.onnx'},
-        ],
-      },
-      {
-        ...known,
-        'assets': [
-          {...asset, 'name': 'username-tree.onnx'},
-        ],
-      },
-      {
-        ...known,
-        'assets': [
-          {...asset, 'name': 'image-clip-encoder.onnx'},
-        ],
-      },
-    ];
-    for (final value in invalid) {
-      expect(() => ModelPackage.fromRelease(value), throwsFormatException);
-    }
-    final release = ModelPackage.fromRelease({
-      ...known,
-      'assets': [
-        {...asset, 'browser_download_url': 'https://example.invalid/x'},
-        {...asset, 'name': 'compact-username.onnx'},
-        {...asset, 'name': 'sequence.onnx'},
-      ],
-    });
-    final selected = release[text]!;
-    expect(selected.graph.asset, ModelAsset.named);
-    expect(
-      modelLocations(selected, selected.graph).single.uri.host,
-      'github.com',
-    );
-    expect(release.keys, [text]);
-  });
-
+    },
+  );
   late Directory root;
   late ModelStore store;
   late ModelLibrary library;
@@ -157,7 +60,6 @@ void main() {
     validate: (m) async {
       tested.add(m);
       expect(File(m.graph).existsSync(), isTrue);
-      if (m.sidecar case final path?) expect(File(path).existsSync(), isTrue);
       if (reject) throw StateError('internal');
     },
   );
@@ -187,17 +89,17 @@ void main() {
     () async {
       appPerformance.start();
       await library.refresh();
-      await library.install(username);
+      await library.install(image);
       source.tag = 'v3.0.0';
-      source.files[ModelAsset.features] = [8];
+      source.files[ModelAsset.image] = [8];
       await library.refresh();
-      await library.install(username);
-      await library.install(username);
-      await library.remove(username);
+      await library.install(image);
+      await library.install(image);
+      await library.remove(image);
       await appPerformance.stop();
       final report = appPerformance.report!;
       final files = report.caches[CacheKind.reviewFile]!;
-      expect((files.hits, files.misses, files.shared), (1, 3, 0));
+      expect((files.hits, files.misses, files.shared), (0, 2, 0));
       List<SpanSample> spans(Operation op) =>
           report.spans.where((s) => s.operation == op).toList();
       expect(spans(.modelRestore), hasLength(1));
@@ -207,7 +109,6 @@ void main() {
       expect(installs, hasLength(2));
       final update = report.spans.where((s) => s.parent == installs.last.id);
       expect(update.map((s) => s.operation), [
-        Operation.modelReuse,
         Operation.modelReuse,
         Operation.modelDownload,
         Operation.modelVerify,
@@ -219,7 +120,7 @@ void main() {
       for (final sensitive in [
         root.path,
         source.tag,
-        ModelAsset.names.filename,
+        ModelAsset.image.filename,
       ]) {
         expect(raw, isNot(contains(sensitive)));
       }
@@ -239,7 +140,7 @@ void main() {
       expect(library.issue(text), isNull);
       source
         ..wait = null
-        ..damage = ModelAsset.compact;
+        ..damage = ModelAsset.neuralLite;
       await library.install(text);
       expect(library.issue(text), ModelIssue.checksum);
       await appPerformance.stop();
@@ -263,17 +164,17 @@ void main() {
         ready.complete();
         return end.future;
       };
-      final task = library.installSelection({text, username});
+      final task = library.installSelection({text, image});
       await ready.future;
-      expect(library.queued(username), isTrue);
+      expect(library.queued(image), isTrue);
       expect(library.queued(text), isFalse);
       library.cancel();
-      expect(library.queued(username), isFalse);
+      expect(library.queued(image), isFalse);
       end.complete();
       await task;
       expect(library.busy, isFalse);
       expect(library.empty, isTrue);
-      expect(source.received, [ModelAsset.compact]);
+      expect(source.received, [ModelAsset.neuralLite]);
       expect(library.issue(text), isNull);
     },
   );
@@ -297,13 +198,13 @@ void main() {
     await library.remove(text);
     await library.refresh();
     expect(library.empty, isTrue);
-    expect(source.received, [ModelAsset.compact]);
+    expect(source.received, [ModelAsset.neuralLite]);
     proceed.complete();
     await transfer;
     expect(library.issue(text), isNull);
     expect(revisions, [text]);
     expect(library.downloadSize(text), 0);
-    expect(library.installed(text)!.package.tag, 'v2.0.0');
+    expect(library.installed(text)!.package.tag, 'v2.0.1');
     expect(
       events.map((e) => e.job),
       containsAllInOrder([
@@ -328,8 +229,8 @@ void main() {
     await library.install(text);
     final old = library.installed(text)!;
     source.tag = 'v2.10.0';
-    source.files[ModelAsset.compact] = [4, 5, 6];
-    source.damage = ModelAsset.compact;
+    source.files[ModelAsset.neuralLite] = [4, 5, 6];
+    source.damage = ModelAsset.neuralLite;
     await library.refresh();
     expect(library.updateAvailable(text), isTrue);
     await library.install(text);
@@ -371,16 +272,16 @@ void main() {
     await library.install(text);
     final until = library.retryAt(text);
     expect(until, isNotNull);
-    expect(library.retryAt(username), until);
+    expect(library.retryAt(image), until);
     expect(library.retryAt(null), isNull);
     expect(library.downloadSize(text), 1);
     expect(library.paused(text)?.received, 2);
     expect(library.issue(text), isNull);
     source.transferLimit = null;
-    await library.installSelection({username, text});
+    await library.installSelection({image, text});
     await library.refresh();
     expect(source.checks, 2);
-    expect(source.received, [ModelAsset.compact, ModelAsset.compact]);
+    expect(source.received, [ModelAsset.neuralLite, ModelAsset.neuralLite]);
     expect(source.offsets, [0]);
     await library.discard(text);
     expect(library.paused(text), isNull);
@@ -420,23 +321,23 @@ void main() {
     'discarding a paused update leaves the prior pair and unrelated data alone',
     () async {
       await library.refresh();
-      await library.install(username);
-      final old = library.installed(username)!;
+      await library.install(image);
+      final old = library.installed(image)!;
       source
         ..tag = 'v3.0.0'
-        ..files[ModelAsset.features] = [7, 8, 9]
+        ..files[ModelAsset.image] = [7, 8, 9]
         ..limit = 1;
       await library.refresh();
-      await library.install(username);
-      expect(library.installed(username), old);
-      expect(library.downloadSize(username), 2);
-      expect(library.paused(username)?.received, 3);
-      await library.discard(username);
-      expect(library.paused(username), isNull);
-      expect(library.downloadSize(username), 3);
-      expect((await store.restore(username))!.sidecar, old.sidecar);
-      expect(await files(), hasLength(3));
-      expect(revisions, [username]);
+      await library.install(image);
+      expect(library.installed(image), old);
+      expect(library.downloadSize(image), 2);
+      expect(library.paused(image)?.received, 1);
+      await library.discard(image);
+      expect(library.paused(image), isNull);
+      expect(library.downloadSize(image), 3);
+      expect((await store.restore(image))!.graph, old.graph);
+      expect(await files(), hasLength(2));
+      expect(revisions, [image]);
     },
   );
 
@@ -448,7 +349,7 @@ void main() {
       final old = library.installed(text)!;
       source
         ..tag = 'v3.0.0'
-        ..files[ModelAsset.compact] = [4, 5, 6]
+        ..files[ModelAsset.neuralLite] = [4, 5, 6]
         ..limit = 1;
       await library.refresh();
       await library.install(text);
@@ -476,10 +377,10 @@ void main() {
       await library.install(text);
       source
         ..tag = 'v3.0.0'
-        ..files[ModelAsset.compact] = [4, 5]
+        ..files[ModelAsset.neuralLite] = [4, 5]
         ..limit = null;
       await library.refresh();
-      expect(library.paused(text)!.package.tag, 'v2.0.0');
+      expect(library.paused(text)!.package.tag, 'v2.0.1');
       expect(library.latest(text).tag, 'v3.0.0');
       await library.discard(text);
       await library.install(text);
@@ -488,34 +389,20 @@ void main() {
     },
   );
 
-  test('an unchanged graph survives a companion update, then removal releases both', () async {
+  test('same release tier switch survives a restart and does not replace the avatar', () async {
     await library.refresh();
-    await library.install(username);
-    final old = library.installed(username)!;
-    source.tag = 'v3.0.0';
-    await library.refresh();
-    expect(library.updateAvailable(username), isFalse);
-    source.tag = 'v3.0.1';
-    source.files[ModelAsset.features] = [7];
-    await library.refresh();
-    expect(library.downloadSize(username), 1);
-    await library.install(username);
-    expect(library.installed(username)!.graph, old.graph);
-    expect(File(old.sidecar!).existsSync(), isFalse);
-    expect(source.received, [
-      ModelAsset.names,
-      ModelAsset.features,
-      ModelAsset.features,
-    ]);
+    await library.installSelection({text, image});
+    final avatar = library.installed(image);
+    library.selectTier(.linearLow);
+    expect(library.updateAvailable(text), isTrue);
     await library.install(text);
-    await library.remove(username);
-    expect(library.installed(username), isNull);
-    expect(library.installed(text), isNotNull);
-    expect(File(old.graph).existsSync(), isFalse);
-    expect(await store.restore(username), isNull);
-    expect(revisions, [username, username, text, username]);
+    expect(library.installed(image), avatar);
+    final next = create();
+    addTearDown(next.close);
+    await next.open();
+    expect(next.tier, ModelAsset.linearLow);
+    expect(next.installed(text)?.package.graph.asset, ModelAsset.linearLow);
   });
-
   for (final phase in [ModelJob.download, ModelJob.verify, ModelJob.test]) {
     test(
       'cancel in $phase cannot publish a partially installed pair',
@@ -527,11 +414,11 @@ void main() {
             library.cancel();
           }
         });
-        await library.install(username);
+        await library.install(image);
         expect(revisions, isEmpty);
         expect(library.empty, isTrue);
         expect(library.busy, isFalse);
-        expect(library.issue(username), isNull);
+        expect(library.issue(image), isNull);
         expect(await files(), isEmpty);
       },
     );
@@ -565,8 +452,8 @@ void main() {
       source.offline = true;
       await library.refresh();
       expect(library.catalogIssue, ModelIssue.network);
-      await library.install(username);
-      expect(library.issue(username), ModelIssue.network);
+      await library.install(image);
+      expect(library.issue(image), ModelIssue.network);
       final path = library.installed(text)!.graph;
       await File(path).writeAsBytes([1, 1, 1]);
       final next = create();

@@ -128,15 +128,15 @@ void main() {
       final decision = filter.evaluate(sample);
       await filter.update({'textHighThreshold': 95});
       final result = await decision;
-      expect(result['config']['modelVersion'], 'v1.3.0');
-      expect(result['config']['textLowThreshold'], 50);
-      expect(result['config']['textHighThreshold'], 73);
+      expect(result['config']['modelVersion'], 'v2.0.0 · linear-low');
+      expect(result['config']['textLowThreshold'], 35);
+      expect(result['config']['textHighThreshold'], 50);
       expect(result['decisions']['text']['likeDeepSeek'], true);
-      expect(result['decisions']['username']['label'], 'avatar_match');
       expect(result['decisions']['image']['skipped'], isNotNull);
-      expect(result['confidence'], inInclusiveRange(50, 73));
+      expect(result['confidence'], closeTo(73.92, 0.01));
       expect(result['filtered'], true);
       expect(filter.logs.value.first['comment'], sample.toJson());
+      expect(sample.toJson(), isNot(contains('username')));
       const unknownAuthor = ReplySample(
         '2',
         '456',
@@ -152,7 +152,7 @@ void main() {
       await filter.update({'textHighThreshold': 70});
       final direct = await filter.evaluate(unknownAuthor);
       expect(direct['filtered'], true);
-      expect(direct['decisions']['username']['skipped'], contains('直接过滤'));
+      expect(direct['decisions']['image']['skipped'], contains('直接过滤'));
       await filter.update({'textHighThreshold': 95});
       await filter.update({'textLowThreshold': 80});
       expect((await filter.evaluate(sample))['filtered'], false);
@@ -170,7 +170,7 @@ void main() {
     final defaults = ReplyFilter();
     addTearDown(defaults.dispose);
     expect(defaults.config['enabled'], true);
-    expect(defaults.config['preset'], '发送者先行');
+    expect(defaults.config['preset'], '正文先行');
     expect(defaults.config['baselineDate'], '2026-09-01');
     expect(localBoxes.setting.containsKey('aiReplyFilter'), false);
 
@@ -336,7 +336,7 @@ void main() {
       expect((stats.hits, stats.shared, stats.misses), (1, 1, 1));
       final changed = [
         filter.watch(row(), visible),
-        for (final field in sample.toJson().keys)
+        for (final field in [...sample.toJson().keys, 'username'])
           filter.watch(row(field), visible, intro: 'abc'),
       ];
       expect({initial, ...changed}, hasLength(changed.length + 1));
@@ -368,7 +368,7 @@ void main() {
 
   test('reset between worker requests preserves both replies and close drains once', () async {
     final worker = ReplyInferenceWorker();
-    final first = worker.predict(models: weights, username: '鲸鱼');
+    final first = worker.predict(models: weights, text: '鲸鱼');
     final reset = worker.reset();
     final second = worker.predict(models: weights, text: sample.text);
     final close = worker.close();
@@ -377,7 +377,7 @@ void main() {
       worker.predict(models: weights, text: 'after'),
       throwsStateError,
     );
-    expect((await first)['username']?['label'], 'control');
+    expect((await first)['text']?['score'], isA<num>());
     await reset;
     expect((await second)['text']?['score'], isA<num>());
     await close;
@@ -388,19 +388,19 @@ void main() {
     addTearDown(worker.close);
     final results = await Future.wait([
       worker.predict(models: weights, text: '你好'),
-      worker.predict(models: weights, username: '鲸鱼'),
+      worker.predict(models: weights, text: '鲸鱼'),
       worker.predict(models: weights, text: sample.text),
     ]);
     expect(results[0]['text']?['score'], isA<num>());
-    expect(results[1]['username']?['label'], 'control');
+    expect(results[1]['text']?['score'], isA<num>());
     expect(
       results[2]['text']?['threshold'],
-      lessThan(results[0]['text']!['threshold'] as num),
+      results[0]['text']!['threshold'],
     );
   });
 
   test(
-    'applies each reply’s threshold before normalization at 24 code points',
+    'uses one calibrated cutoff across the old 24 code point boundary',
     () async {
       final filter = ReplyFilter();
       addTearDown(filter.dispose);
@@ -429,7 +429,7 @@ void main() {
       final longDecision = await predict('$short好');
       expect(
         shortDecision['threshold'],
-        greaterThan(longDecision['threshold'] as num),
+        longDecision['threshold'],
       );
       expect(
         (await predict('首先，我建议你试试！'))['threshold'],
@@ -439,9 +439,9 @@ void main() {
   );
 
   test('uses the model decision boundary as the 50% confidence point', () {
-    expect(ReplyFilter.defaults['textLowThreshold'], 50);
-    expect(ReplyFilter.defaults['textHighThreshold'], 75);
-    expect(ReplyFilter.defaults['imageThreshold'], 50);
+    expect(ReplyFilter.defaults['textLowThreshold'], 35);
+    expect(ReplyFilter.defaults['textHighThreshold'], 50);
+    expect(ReplyFilter.defaults['imageThreshold'], 70);
     expect(textConfidence(-0.65, -0.65), 50);
     expect(textConfidence(0.35, -0.65), closeTo(73.1, 0.2));
   });
@@ -466,7 +466,7 @@ void main() {
     expect(retained['confidence'], isA<double>());
     expect(retained['filtered'], false);
     expect(retained['decisions']['text']['confidence'], ordinary['confidence']);
-    expect(retained['decisions']['username']['skipped'], '评论白名单');
+    expect(retained['decisions']['image']['skipped'], '评论白名单');
     await filter.update({'followRetention': false});
     expect((await filter.evaluate(sample))['filtered'], true);
     await filter.update({'enabled': false});
@@ -657,9 +657,9 @@ void main() {
         final bytes = [1, 2, 3];
         final digest = sha256.convert(bytes).toString();
         final package = ModelPackage.fromRelease({
-          'tag_name': 'v1.3.0',
+          'tag_name': 'v2.0.0',
           'assets': [
-            for (final asset in [ModelAsset.encoder, ModelAsset.imageHead])
+            for (final asset in [ModelAsset.image])
               ModelBlob(asset, bytes.length, digest).toJson(),
           ],
         })[ReviewStage.image]!;
@@ -674,6 +674,7 @@ void main() {
         CacheManager.manager = cache;
         await filter.update({'enabled': true});
         await filter.selectPreset('激进');
+        await filter.update({'textHighThreshold': 90});
         verdict = filter.evaluate(row);
         await cache.started.future.timeout(const Duration(seconds: 10));
       });
@@ -685,22 +686,21 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('21.8%'), findsOneWidget);
-      await tester.tap(find.text('21.8%'));
+      expect(find.text('54.1%'), findsOneWidget);
+      await tester.tap(find.text('54.1%'));
       await tester.pumpAndSettle();
       expect(find.text('正文'), findsOneWidget);
-      expect(find.text('未匹配'), findsOneWidget);
       expect(find.text('等待中'), findsOneWidget);
       await tester.runAsync(() async {
         cache.release.complete();
         final result = await verdict;
         expect(result['filtered'], false);
-        expect(result['confidence'], closeTo(21.84, 0.01));
+        expect(result['confidence'], closeTo(54.10, 0.01));
       });
       await tester.pumpAndSettle();
       expect(cache.calls, 2);
       expect(find.text('检测失败'), findsOneWidget);
-      expect(find.text('21.8%'), findsNWidgets(2));
+      expect(find.text('54.1%'), findsNWidgets(2));
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(() async {
         cache.nextRequest();

@@ -29,17 +29,17 @@ void main() {
         expect(policy.baseline, isNull);
         expect(policy.values['baselineDate'], '2026-09-01');
         expect(policy.preset, ReviewPreset.custom);
-        expect(policy.stages, ReviewPreset.senderFirst.stages);
+        expect(policy.stages, ReviewPreset.textFirst.stages);
         expect(policy.values.containsKey('unrelated'), isFalse);
         expect(
           (policy.low, policy.high, policy.image, policy.logging),
-          (50, 75, 50, true),
+          (35, 50, 70, true),
         );
       }
     },
   );
   test('presets keep their stored labels, order and default thresholds', () {
-    final input = ['image', 'text', 'username'];
+    final input = ['image', 'text'];
     final policy = ReviewPolicy.read({
       'customRules': input,
       'preset': '自定义',
@@ -49,7 +49,6 @@ void main() {
     expect(policy.stages, [
       ReviewStage.image,
       ReviewStage.text,
-      ReviewStage.username,
     ]);
     expect(
       policy.baseline,
@@ -69,7 +68,7 @@ void main() {
         next.stages,
         preset == ReviewPreset.custom ? policy.custom : preset.stages,
       );
-      expect(next.high, [73, 65, 75, 73, 75][preset.index]);
+      expect(next.high, [50, 45, 50, 50][preset.index]);
     }
     expect(ReviewPolicy.read(null).values, ReviewPolicy.defaults);
   });

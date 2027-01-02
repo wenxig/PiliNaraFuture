@@ -13,7 +13,6 @@ import 'package:pilinarafuture/utils/date_utils.dart';
 
 String modelTitle(ReviewStage stage) => switch (stage) {
   ReviewStage.text => tr('reply.model.text'),
-  ReviewStage.username => tr('reply.model.username'),
   ReviewStage.image => tr('reply.model.image'),
 };
 
@@ -23,19 +22,19 @@ String modelSize(int bytes) {
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MiB';
 }
 
-/// One decimal place can hide the entire classifier next to a large encoder.
+/// Rounded sizes can hide a small remaining transfer.
 /// A complete file can also be paused while it is awaiting verification.
 String pausedModelStatus(ModelPackage package, int received) {
   final remaining = package.bytes - received;
   if (remaining == 0) {
-    return tr('reply.model.awaitingVerification', [package.tag]);
+    return tr('reply.model.awaitingVerification', [package.label]);
   }
   final saved = modelSize(received);
   final total = modelSize(package.bytes);
   if (saved == total) {
-    return tr('reply.model.remaining', [package.tag, modelSize(remaining)]);
+    return tr('reply.model.remaining', [package.label, modelSize(remaining)]);
   }
-  return tr('reply.model.paused', [package.tag, saved, total]);
+  return tr('reply.model.paused', [package.label, saved, total]);
 }
 
 String _retryMessage(DateTime until) =>
@@ -158,8 +157,7 @@ class _ModelRow extends StatelessWidget {
   Future<void> _remove(BuildContext context, ModelPackage? old) async {
     final pending = library.paused(stage);
     final discard = pending != null;
-    final legacy = stage == ReviewStage.image && library.hasLegacyEncoder;
-    final bytes = old?.bytes ?? (legacy ? legacyEncoder.size : null);
+    final bytes = old?.bytes;
     final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -211,10 +209,9 @@ class _ModelRow extends StatelessWidget {
     final canInstall =
         current == null || library.updateAvailable(stage) || pending != null;
     final progress = library.progress?.stage == stage ? library.progress : null;
-    final legacy = stage == ReviewStage.image && library.hasLegacyEncoder;
     final label = modelTitle(stage);
     final active = progress != null;
-    final canRemove = current != null || legacy || issue == ModelIssue.checksum;
+    final canRemove = current != null || issue == ModelIssue.checksum;
     final color = ColorScheme.of(context);
     return MotionSize(
       alignment: AlignmentDirectional.topStart,
@@ -224,23 +221,23 @@ class _ModelRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (stage == ReviewStage.text) TierPicker(library),
             if (current != null)
               Text(
                 tr('reply.model.local', [
-                  current.tag,
+                  current.label,
                   modelSize(current.bytes),
                 ]),
               )
             else if (library.queued(stage))
-              Text(tr('reply.model.queued', [next.tag, remaining]))
+              Text(tr('reply.model.queued', [next.label, remaining]))
             else if (!active && pending == null)
-              Text(tr('reply.model.absent', [next.tag, remaining])),
+              Text(tr('reply.model.absent', [next.label, remaining])),
             if (!active && pending != null)
               Text(pausedModelStatus(pending.package, pending.received)),
-            if (legacy && !active) Text(tr('reply.model.reuse')),
             if (current != null && canInstall && !active && pending == null)
               Text(
-                tr('reply.model.next', [next.tag, remaining]),
+                tr('reply.model.next', [next.label, remaining]),
                 style: TextStyle(color: color.primary),
               ),
             if (progress != null) ...[
@@ -324,4 +321,46 @@ class _ModelRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class TierPicker extends StatelessWidget {
+  const TierPicker(this.library, {super.key});
+  final ModelLibrary library;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      DropdownButton<ModelAsset>(
+        isExpanded: true,
+        value: library.tier,
+        items: [
+          for (final asset in ModelAsset.values)
+            if (asset.stage == ReviewStage.text)
+              DropdownMenuItem(
+                value: asset,
+                child: Text(
+                  '${asset.tier} · ${modelSize(library.bundle(asset).bytes)}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+        ],
+        onChanged: library.busy || library.paused(.text) != null
+            ? null
+            : (asset) {
+                if (asset != null) library.selectTier(asset);
+              },
+      ),
+      Text(
+        tr(switch (library.tier) {
+          ModelAsset.neuralHigh ||
+          ModelAsset.neuralMedium => 'reply.model.large',
+          ModelAsset.linearLow ||
+          ModelAsset.linearMedium ||
+          ModelAsset.linearHigh => 'reply.model.linear',
+          _ => 'reply.model.neural',
+        }),
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ],
+  );
 }
