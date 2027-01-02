@@ -1,10 +1,13 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:anti_deepseek/anti_deepseek.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/features/replies/application/model_library.dart';
+import 'package:pilinarafuture/features/replies/data/model_source.dart';
 import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/data/worker.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
@@ -15,6 +18,9 @@ import '../support/model_source.dart';
 import '../support/review_models.dart';
 
 void main() {
+  if (Platform.environment['PILI_MODEL_TIERS'] case final dir?) {
+    _registerTierUpgrade(Directory(dir));
+  }
   if (Platform.environment['PILI_MODEL_CANDIDATES'] case final input?) {
     test('real compact updates retain username handling and survive incompatible updates and restart', () async {
       final root = await Directory.systemTemp.createTemp('pili_candidate');
@@ -232,5 +238,117 @@ void main() {
       expect(name.predict('小鱼')['label'], isA<String>());
     },
     timeout: const Timeout(Duration(minutes: 6)),
+  );
+}
+
+/// Simulate successive releases of the same graph name. Copy the file
+/// directly to staging instead of buffering a whole model twice in Dart.
+final class _LocalRelease implements ModelSource {
+  late String tag;
+  late File graph;
+  late String digest;
+
+  @override
+  Future<Object?> latest(CancelToken cancel) async => {
+    'tag_name': tag,
+    'assets': [ModelBlob(.compact, await graph.length(), digest).toJson()],
+  };
+  @override
+  Future<void> transfer(
+    ModelPackage package,
+    ModelBlob blob,
+    File part,
+    CancelToken cancel,
+    void Function(int received) progress,
+  ) async {
+    expect(package.tag, tag);
+    expect(blob.sha256, digest);
+    await graph.copy(part.path);
+    progress(blob.size);
+  }
+}
+
+void _registerTierUpgrade(Directory source) {
+  test(
+    'three standalone text tiers activate, preserve other models and restore',
+    () async {
+      final root = await Directory.systemTemp.createTemp('pili-text-tier-');
+      addTearDown(() => root.delete(recursive: true));
+      final prior = await installReviewFixtures(root);
+      final store = ModelStore(
+        Directory.fromUri(root.uri.resolve('anti-deepseek/')),
+      );
+      final release = _LocalRelease();
+      final worker = ReplyInferenceWorker();
+      addTearDown(worker.close);
+      Future<ModelLibrary> open() async {
+        final library = ModelLibrary(
+          store: store,
+          source: release,
+          supported: ReplyInferenceWorker.supported,
+          validate: ReplyInferenceWorker.validate,
+          onChange: (_) => worker.reset(),
+        );
+        addTearDown(library.close);
+        await library.open();
+        return library;
+      }
+
+      var library = await open();
+      var previous = library.installed(.text)!;
+      for (final (i, level) in ['low', 'medium', 'high'].indexed) {
+        final folder = source.uri.resolve('$level/');
+        final data = jsonDecode(
+          await File.fromUri(
+            folder.resolve('checkpoints/text/calibration.json'),
+          ).readAsString(),
+        ) as Map<String, dynamic>;
+        final points = data['points'] as Map<String, dynamic>;
+        final guarded = (points['guarded'] as List<Object?>).cast<num>();
+        expect(guarded, hasLength(2));
+        release
+          ..tag = 'v3.0.$i'
+          ..digest = data['model'] as String
+          ..graph = File.fromUri(folder.resolve('compact.onnx'));
+        await library.refresh();
+        expect(library.updateAvailable(.text), isTrue);
+        await library.install(.text);
+        expect(library.issue(.text), isNull, reason: level);
+        final active = library.installed(.text)!;
+        expect(active.package.graph.sha256, release.digest);
+        expect(File(previous.graph).existsSync(), isFalse);
+        expect(
+          library.installed(.username)?.graph,
+          prior[ReviewStage.username]?.graph,
+        );
+
+        Future<Decisions> predict(String body, String sender) => worker.predict(
+          models: library.snapshot(),
+          text: body,
+          sender: sender,
+          username: sender,
+        );
+        for (final n in [1, 24, 25, 256, 300]) {
+          final text = '　${'弹' * (n - 1)}😀 ';
+          final result = await predict(text, '鲸鱼');
+          final body = result['text']!;
+          expect(body['threshold'], guarded[n <= 24 ? 1 : 0]);
+          expect(
+            body['likeDeepSeek'],
+            (body['score'] as num) >= (body['threshold'] as num),
+          );
+          expect(result['username']?['label'], isA<String>());
+          expect((await predict(text, '路过的人'))['text'], body);
+        }
+        final saved = await predict('第一个镜头是什么时候拍的？', '鲸鱼');
+        await worker.reset();
+        await library.close();
+        library = await open();
+        expect(library.installed(.text)?.graph, active.graph);
+        expect(await predict('第一个镜头是什么时候拍的？', '鲸鱼'), saved);
+        previous = active;
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 8)),
   );
 }

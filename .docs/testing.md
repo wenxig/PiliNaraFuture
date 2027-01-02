@@ -45,6 +45,8 @@ node --test test/web/*.test.mjs
 
 如果在本地另有未发布的 `compact.onnx` 和 `compact-username.onnx`，可将 `PILI_MODEL_CANDIDATES` 指向这两份文件所在的目录，再运行 `./tool/test.sh --no-pub test/native/review_runtime_test.dart`。它会在临时目录模拟从 v1.3.0 到两份新权重的连续更新，使用真实 Rust 运行时验证昵称输入，最后送入一份散列正确但用途错误的文件，检查拒绝激活和重新打开后的结果。测试版本号仅在进程内生成，不查询线上版本，也不修改真实应用目录。
 
+若本地有三档独立的正文候选，设置环境变量 `PILI_MODEL_TIERS` 指向同时包含 `low/`、`medium/` 和 `high/` 的目录。每档须有 `compact.onnx` 和 `checkpoints/text/calibration.json`。沿用上面的测试命令即可。测试从 v1.3.0 开始，模拟同名文件连续更新。逐档检查旧文件回收、独立昵称模型保留、默认短评阈值、切换会话与重启恢复。只需要验证这三份候选时，保持 `PILI_MODEL_CANDIDATES` 未设置。两组可选测试都只读外部数据，写入独立的临时目录。三档名称只用于本地试验。
+
 ## 本机实测
 
 2027-01-01，Intel Mac，4 个物理核心，8 GB 内存。使用项目固定的 Flutter 3.50.2，本地依赖和原生构建缓存已预热。模拟器处于空闲状态，未清数据。时间从启动入口到进程退出，包含编译和测试文件加载。
