@@ -32,12 +32,18 @@ final class FeedbackMarks {
   final _entries = <Object, _ReplyId>{};
   final _keys = <_ReplyId, Set<Object>>{};
 
+  /// A pending index must not be mistaken for an unmarked reply.
+  bool? lookup(String oid, String id) {
+    if (!_loaded || !box.isOpen) return null;
+    // Hive can finish clear() before its broadcast stream drains all deletes.
+    return _keys[(oid, id)]?.any(box.containsKey) ?? false;
+  }
+
   Future<bool> contains(String oid, String id) async {
     if (!_loaded) {
       await (_loading ??= _load().whenComplete(() => _loading = null));
     }
-    // Hive can finish clear() before its broadcast stream drains all deletes.
-    return box.isOpen && (_keys[(oid, id)]?.any(box.containsKey) ?? false);
+    return lookup(oid, id) ?? false;
   }
 
   Future<void> _load() async {

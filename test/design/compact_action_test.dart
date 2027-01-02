@@ -62,6 +62,77 @@ void main() {
     },
   );
 
+  testWidgets('icon targets match compact Material size, state and tooltip', (
+    t,
+  ) async {
+    for (final (tap, brightness) in [
+      for (final tap in MaterialTapTargetSize.values)
+        for (final brightness in Brightness.values) (tap, brightness),
+    ]) {
+      for (final enabled in [true, false]) {
+        var count = 0;
+        final VoidCallback? callback = enabled ? () => count++ : null;
+        const icon = Icons.smart_toy_outlined;
+        await t.pumpWidget(
+          MaterialApp(
+            // Each platform theme starts fresh. Lerping an existing theme
+            // also interpolates its ambient IconTheme color.
+            key: ValueKey((tap, brightness)),
+            theme: ThemeData(
+              materialTapTargetSize: tap,
+              brightness: brightness,
+            ),
+            home: Scaffold(
+              body: Column(
+                crossAxisAlignment: .start,
+                children: [
+                  IconButton(
+                    icon: const Icon(icon),
+                    onPressed: callback,
+                    visualDensity: .compact,
+                    iconSize: 17,
+                  ),
+                  CompactAction.icon(
+                    tooltip: 'Mark',
+                    onPressed: callback,
+                    iconSize: 17,
+                    child: const Icon(icon),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(
+          t.getSize(find.byType(CompactAction)),
+          t.getSize(find.byType(IconButton)),
+        );
+        final icons = find.byIcon(icon);
+        expect(t.getSize(icons.first), t.getSize(icons.last));
+        Color? tint(Finder f) => IconTheme.of(t.element(f)).color;
+        // Material rounds opacity to 8 bits. Compare the rendered sRGB
+        // value so that a full-precision alpha of .38 is equivalent.
+        expect(
+          tint(icons.last)!.toARGB32(),
+          tint(icons.first)!.toARGB32(),
+          reason: '$tap $brightness enabled=$enabled',
+        );
+        expect(find.byTooltip('Mark'), findsOneWidget);
+        expect(
+          t.getSemantics(icons.last),
+          isSemantics(
+            isButton: true,
+            isEnabled: enabled,
+            hasTapAction: enabled,
+          ),
+        );
+        await t.tap(find.byTooltip('Mark'));
+        await t.pumpAndSettle();
+        expect(count, enabled ? 1 : 0);
+      }
+    }
+  });
   testWidgets('pointer, keyboard, disabled and reduced motion states', (
     t,
   ) async {

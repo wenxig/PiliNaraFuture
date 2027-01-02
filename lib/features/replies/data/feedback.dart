@@ -62,6 +62,11 @@ abstract final class ReplyFeedback {
     }
   }
 
+  /// Rows built after the first scan can display their final state immediately.
+  static bool? cachedMark(ReplySample sample) => Hive.isBoxOpen(_feedback)
+      ? FeedbackMarks(Hive.box<String>(_feedback)).lookup(sample.oid, sample.id)
+      : null;
+
   static Future<bool> isMarked(ReplySample sample) {
     Future<bool> lookup(FeedbackMarks marks) =>
         marks.contains(sample.oid, sample.id);

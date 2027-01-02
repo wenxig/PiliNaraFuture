@@ -33,7 +33,10 @@ void main() {
     });
     final index = FeedbackMarks(box);
     expect(FeedbackMarks(box), same(index));
+    expect(index.lookup('42', '1'), isNull);
     expect(await index.contains('42', '1'), isTrue);
+    expect(index.lookup('42', '1'), isTrue);
+    expect(index.lookup('42', '2'), isFalse);
     expect(await index.contains('42', '2'), isFalse);
     expect(await index.contains('24', '1'), isFalse);
     await box.delete(1);
@@ -44,6 +47,7 @@ void main() {
     await box.clear();
     expect(await index.contains('42', '3'), isFalse);
     await box.close();
+    expect(index.lookup('42', '1'), isNull);
     box = await Hive.openBox<String>('feedback');
     expect(FeedbackMarks(box), isNot(same(index)));
   });
@@ -58,6 +62,7 @@ void main() {
           .whenComplete(() => ready = true);
       await Future<void>.delayed(Duration.zero);
       expect(ready, isFalse);
+      expect(index.lookup('42', '11'), isNull);
       await box.deleteAll([11, 640]);
       await box.put(633, mark(799));
       await box.add(mark(777));

@@ -548,7 +548,8 @@ void main() {
 
     await tester.runAsync(() => filter.update({'enabled': false}));
     await tester.pumpAndSettle();
-    expect(find.byType(IconButton), findsNothing);
+    expect(find.byTooltip('标记为 AI 评论'), findsNothing);
+    expect(find.byTooltip('已标记为 AI 评论'), findsNothing);
     expect(find.text('12.3%'), findsNothing);
 
     await tester.runAsync(() async {

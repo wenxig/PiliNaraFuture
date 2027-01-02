@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/compact_action.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
 import 'package:pilinarafuture/features/replies/data/feedback.dart';
@@ -76,17 +77,16 @@ class _AiReplyFilterState extends State<AiReplyFilter> {
         filter.release(previous, _visible);
       }
       _review = review;
+      final key = (sample.oid, sample.id);
+      final acquitted = filter.isAcquitted(key);
       return ReplyFilterTransition(
-        key: ValueKey((sample.oid, sample.id)),
+        key: ValueKey(key),
         decision: review.decision,
-        acquitted: filter.isAcquitted((sample.oid, sample.id)),
+        acquitted: acquitted,
         child: _SampleScope(
           sample: sample,
-          acquitted: filter.isAcquitted((sample.oid, sample.id)),
-          review:
-              filter.textEnabled && !filter.isAcquitted((sample.oid, sample.id))
-              ? review
-              : null,
+          acquitted: acquitted,
+          review: filter.textEnabled && !acquitted ? review : null,
           child: widget.child,
         ),
       );
@@ -179,9 +179,9 @@ class _MarkAiReplyState extends State<MarkAiReply> {
     final key = (scope.sample.oid, scope.sample.id);
     if (key == _sampleKey) return;
     _sampleKey = key;
-    _marked = null;
+    _marked = ReplyFeedback.cachedMark(scope.sample);
     _saving = false;
-    unawaited(_loadMarked(scope.sample, key));
+    if (_marked == null) unawaited(_loadMarked(scope.sample, key));
   }
 
   Future<void> _loadMarked(ReplySample sample, (String, String) key) async {
@@ -236,13 +236,15 @@ class _MarkAiReplyState extends State<MarkAiReply> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(
+        CompactAction.icon(
           tooltip: _marked == true
               ? tr('common.widgets.ai_reply_filter.tooltip_b28d44e5')
               : tr('common.widgets.ai_reply_filter.tooltip_a5481bf4'),
-          visualDensity: VisualDensity.compact,
           iconSize: 17,
-          icon: _saving
+          onPressed: _saving || _marked != false
+              ? null
+              : () => _mark(context, scope),
+          child: _saving
               ? const SizedBox.square(
                   dimension: 17,
                   child: CircularProgressIndicator(strokeWidth: 2),
@@ -253,9 +255,6 @@ class _MarkAiReplyState extends State<MarkAiReply> {
                       ? ColorScheme.of(context).primary
                       : null,
                 ),
-          onPressed: _saving || _marked != false
-              ? null
-              : () => _mark(context, scope),
         ),
         _RateLabel(key: ObjectKey(scope.review), review: scope.review!),
       ],

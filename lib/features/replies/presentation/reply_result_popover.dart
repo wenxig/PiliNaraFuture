@@ -23,7 +23,8 @@ class ReplyResultPopover extends StatefulWidget {
 class _ReplyResultPopoverState extends State<ReplyResultPopover>
     with SingleTickerProviderStateMixin {
   final _menu = MenuController();
-  late final _progress = AnimationController(
+  AnimationController? _controller;
+  AnimationController get _progress => _controller ??= AnimationController(
     vsync: this,
     duration: AppMotion.standard,
     reverseDuration: AppMotion.press,
@@ -32,7 +33,7 @@ class _ReplyResultPopoverState extends State<ReplyResultPopover>
 
   @override
   void dispose() {
-    _progress.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
