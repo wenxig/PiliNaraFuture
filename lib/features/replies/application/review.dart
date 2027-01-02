@@ -12,7 +12,7 @@ final class ReviewModels {
   ReviewModels({
     required this.versions,
     required this.supported,
-    required this.fast,
+    required this.text,
     required this.image,
   });
 
@@ -24,13 +24,7 @@ final class ReviewModels {
   late final Map<String, String> labels = Map.unmodifiable({
     for (final entry in versions.entries) entry.key.name: entry.value,
   });
-  final Future<Decisions> Function(
-    Visibility visible, {
-    String? text,
-    String? username,
-    String? sender,
-  })
-  fast;
+  final Future<Json> Function(String input, Visibility visible) text;
   final Future<Json> Function(ReplySample sample, Visibility visible) image;
 }
 
@@ -94,41 +88,7 @@ final class ReviewRun {
       _publish(.text, {'skipped': ReviewStage.text.missing});
       return;
     }
-    final results = await models.fast(
-      visible,
-      text: _input,
-      sender: sample.username,
-    );
-    _publishText(results[ReviewStage.text.name]!);
-  }
-
-  Future<bool> _username({bool includeText = false}) async {
-    final username = sample.username;
-    if (username.trim().isEmpty || !models.installed(.username)) {
-      _publish(.username, {
-        'skipped': username.trim().isEmpty
-            ? '用户名为空'
-            : ReviewStage.username.missing,
-      });
-      if (includeText) await _startText();
-      return false;
-    }
-    final withText = includeText && models.installed(.text);
-    final results = await models.fast(
-      visible,
-      username: username,
-      text: withText ? _input : null,
-      sender: withText ? username : null,
-    );
-    final name = results[ReviewStage.username.name]!;
-    if (withText) {
-      _decisions[ReviewStage.username.name] = name;
-      _publishText(results[ReviewStage.text.name]!);
-    } else {
-      _publish(.username, name);
-      if (includeText) await _startText();
-    }
-    return name['label'] == 'avatar_match';
+    _publishText(await models.text(_input, visible));
   }
 
   Future<double?> _avatar() async {
@@ -228,39 +188,24 @@ final class ReviewRun {
       return (false, reason);
     }
     if (!active()) return (false, '评论已离开');
-    final senderFirst = policy.preset == ReviewPreset.senderFirst;
-    if (senderFirst) {
-      // The label always needs text, even when the sender is positive.
-      final (nameMatched, score) = await (
-        _username(includeText: true),
-        _avatar(),
-      ).wait;
-      if (score != null && score > (nameMatched ? 50 : 70)) {
-        return (true, '发送者模型判定匹配');
-      }
-    }
     for (final stage in policy.stages) {
       if (!active()) return (false, '评论已离开');
-      if (senderFirst && stage != ReviewStage.text) continue;
       switch (stage) {
         case .text:
-          if (!senderFirst) await _startText();
+          await _startText();
           final score = _confidence;
           if (score == null) continue;
-          if (score > policy.high) {
-            _skipRemaining('正文置信度已超过直接过滤阈值');
-            return (true, '正文置信度超过过滤阈值');
+          if (score >= policy.high) {
+            _skipRemaining('正文置信度已达到直接过滤阈值');
+            return (true, '正文置信度达到过滤阈值');
           }
-          reason = '正文置信度未超过过滤阈值';
+          reason = '正文置信度未达到过滤阈值';
           if (policy.preset == ReviewPreset.textFirst && score <= policy.low) {
             return (false, reason);
           }
-        case .username:
-          if (await _username()) return (true, '用户名模型判定匹配');
-          if (models.installed(.username)) reason = '用户名模型未判定匹配';
         case .image:
           // Text may run in parallel but its threshold applies only at its
-          // configured position, after a higher-priority sender decision.
+          // configured position, after a higher-priority avatar decision.
           if (policy.stages.contains(ReviewStage.text)) unawaited(_startText());
           final score = await _avatar();
           if (score != null) {

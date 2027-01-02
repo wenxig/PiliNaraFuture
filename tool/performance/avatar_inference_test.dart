@@ -76,7 +76,6 @@ void main() {
       final detector = LocalDetector(
         .image,
         model.graph,
-        sidecar: model.sidecar,
       );
       addTearDown(detector.close);
       if (Platform.environment['PILI_AVATAR_SAMPLE_ZIP'] case final path?) {

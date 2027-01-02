@@ -21,7 +21,7 @@ void main() {
   });
   tearDown(() => dir.delete(recursive: true));
   final image = bundledCatalog[ReviewStage.image]!;
-  final locations = modelLocations(image, image.sidecar!);
+  final locations = modelLocations(image, image.graph);
   Response<ResponseBody> body(Uri url) => Response<ResponseBody>(
     requestOptions: RequestOptions(path: url.toString()),
     data: ResponseBody.fromBytes([3, 4], 200),
@@ -65,7 +65,7 @@ void main() {
         }),
         throwsA(
           isA<ModelRateLimit>()
-              .having((e) => e.host, 'host', 'api.github.com')
+              .having((e) => e.host, 'host', 'github.com')
               .having((e) => e.delay, 'delay', const Duration(seconds: 312)),
         ),
       );
@@ -84,42 +84,12 @@ void main() {
     },
   );
 
-  test('only the pinned legacy classifier can use the repository fallback', () {
-    final head = image.sidecar!;
-    for (final blob in [
-      ModelBlob(head.asset, head.size + 1, head.sha256),
-      ModelBlob(ModelAsset.imageHead, head.size, head.sha256),
-      ModelBlob(head.asset, head.size, '0' * 64),
-      image.graph,
-    ]) {
-      final source = modelLocations(image, blob).single;
-      expect(source.uri.host, 'github.com');
-      expect(source.accept, isNull);
-    }
+  test('ZIP URLs use the fixed repository and exact release file', () {
+    expect(
+      locations.single.uri.toString(),
+      'https://github.com/wenxig/anti-deepseek/releases/download/v2.0.0/anti-deepseek-v2.0.0-image.zip',
+    );
   });
-
-  test(
-    'one raw fallback for the same classifier after a request failure',
-    () async {
-      final calls = <ModelLocation>[];
-      final result = await requestModelBody(locations, cancel, (
-        location,
-      ) async {
-        calls.add(location);
-        if (calls.length == 1) throw offline();
-        return body(location.uri);
-      });
-      expect(calls, locations);
-      expect(result.realUri, locations.last.uri);
-      calls.clear();
-      await requestModelBody(locations, cancel, (location) async {
-        calls.add(location);
-        return body(location.uri);
-      });
-      expect(calls, [locations.first]);
-    },
-  );
-
   test('cancellation and insecure responses cannot fall through to a second request', () async {
     var attempts = 0;
     await expectLater(

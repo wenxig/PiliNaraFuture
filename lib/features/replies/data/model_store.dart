@@ -14,8 +14,7 @@ typedef SavedDownload = ({
   Set<ModelAsset> complete,
 });
 
-/// Immutable files plus an atomic pointer per stage. A cancelled or failed
-/// update can never turn a valid graph and its companion into a mixed pair.
+/// Immutable ZIPs with one atomic active pointer per stage.
 final class ModelStore {
   ModelStore(Directory root) : this.lazy(() => root);
   ModelStore.lazy(this._directory);
@@ -28,19 +27,12 @@ final class ModelStore {
       File(path.join(_dir(stage).path, 'active.json'));
   File _pending(ReviewStage stage) =>
       File(path.join(_dir(stage).path, 'pending.json'));
-  File get _legacy =>
-      File(path.join(root.path, 'v1.0.0', legacyEncoder.asset.filename));
   File _file(ReviewStage stage, ModelBlob blob) =>
-      stage == ReviewStage.image && blob.sha256 == legacyEncoder.sha256
-      ? _legacy
-      : File(path.join(_dir(stage).path, blob.sha256));
+      File(path.join(_dir(stage).path, blob.sha256));
 
   InstalledModel locate(ModelPackage package) => (
     package: package,
     graph: _file(package.stage, package.graph).path,
-    sidecar: package.sidecar == null
-        ? null
-        : _file(package.stage, package.sidecar!).path,
   );
 
   Future<bool> valid(ReviewStage stage, ModelBlob blob) =>
@@ -70,7 +62,13 @@ final class ModelStore {
     } on PathNotFoundException {
       return null;
     }
-    final active = ModelPackage.fromRelease(jsonDecode(data))[stage];
+    final record = jsonDecode(data);
+    if (record is Map &&
+        record['tag_name'] is String &&
+        (record['tag_name'] as String).startsWith('v1.')) {
+      return null;
+    }
+    final active = ModelPackage.fromRelease(record)[stage];
     if (active == null) throw const FormatException('Incorrect model kind');
     return active;
   }
@@ -150,15 +148,12 @@ final class ModelStore {
 
   Future<void> deactivate(ReviewStage stage) => _delete(_active(stage));
 
-  /// Touch only files this store owns. Keep a previously downloaded encoder
-  /// for the first upgrade even if no complete model has been activated yet.
   Future<void> prune(
     ReviewStage stage,
     InstalledModel? active, {
-    bool remove = false,
     ModelPackage? pending,
   }) async {
-    final keep = {active?.graph, active?.sidecar};
+    final keep = {active?.graph};
     if (pending != null) {
       keep.add(_pending(stage).path);
       for (final blob in pending.files) {
@@ -181,13 +176,6 @@ final class ModelStore {
       }
     } on PathNotFoundException {
       // This stage may never have been installed.
-    }
-    if (stage == ReviewStage.image) {
-      final part = File('${_legacy.path}.part');
-      if (!keep.contains(part.path)) await _delete(part);
-      if ((remove || active != null) && !keep.contains(_legacy.path)) {
-        await _delete(_legacy);
-      }
     }
   }
 

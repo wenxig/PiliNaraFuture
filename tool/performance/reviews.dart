@@ -13,7 +13,7 @@ import 'model_files.dart';
 
 export 'model_files.dart' show withReviewModels;
 
-/// Old releases always shipped the text/username models. For an equivalent
+/// Old releases always shipped the text model. For an equivalent
 /// profile run, opt in to copying just the pinned graphs into the sandbox.
 /// Without this flag the benchmark never reads application support files.
 String get fixtureVersion =>
@@ -24,7 +24,7 @@ Future<void> prepareReviewModels(Directory sandbox, {Directory? files}) async {
     Directory.fromUri(sandbox.uri.resolve('anti-deepseek/')),
   );
   final source = await pinnedModelFiles(files: files);
-  for (final stage in [ReviewStage.text, ReviewStage.username]) {
+  for (final stage in [ReviewStage.text]) {
     final pinned = bundledCatalog[stage]!;
     for (final blob in pinned.files) {
       await target.write(stage, blob, (part) async {
@@ -38,7 +38,7 @@ Future<void> prepareReviewModels(Directory sandbox, {Directory? files}) async {
   }
   final filter = ReplyFilter.instance;
   await filter.models.open();
-  if (!filter.textEnabled || filter.models.installed(.username) == null) {
+  if (!filter.textEnabled) {
     throw StateError('Incompatible review fixtures');
   }
 }
@@ -57,7 +57,7 @@ Future<void> prepareReviewModels(Directory sandbox, {Directory? files}) async {
   );
 }
 
-/// Exercise the ordinary sender-first path, including the native worker and
+/// Exercise the ordinary text-first path, including the native worker and
 /// isolate handoff. No avatars, remote lookups or real comment data.
 Future<void> profileReviewBatches() async {
   final filter = ReplyFilter.instance;
@@ -93,7 +93,6 @@ Future<void> profileReviewBatches() async {
               'origin': 'ai',
               'decisions': {
                 'text': {'score': final num score},
-                'username': {'label': String()},
               },
             }
             when score.isFinite) {
@@ -107,7 +106,7 @@ Future<void> profileReviewBatches() async {
     await appPerformance.stop();
     final report = appPerformance.report!;
     if (report.omittedSpans != 0 ||
-        report.operations[Operation.commentSender]?.duration.count != size ||
+        report.operations[Operation.commentText]?.duration.count != size ||
         report.operations[Operation.commentFilter]?.duration.count != size) {
       throw StateError('Missing inference samples');
     }

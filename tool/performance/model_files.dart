@@ -24,7 +24,7 @@ Future<Map<ModelBlob, File>> pinnedModelFiles({Directory? files}) async {
     final installed = store?.locate(package);
     for (final blob in package.files) {
       result[blob] = files == null
-          ? File(blob == package.graph ? installed!.graph : installed!.sidecar!)
+          ? File(installed!.graph)
           : File.fromUri(files.uri.resolve(blob.asset.filename));
     }
   }

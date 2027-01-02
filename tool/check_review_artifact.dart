@@ -21,7 +21,9 @@ final _weightFiles = {for (final asset in ModelAsset.values) asset.filename};
 
 bool isReviewWeight(String name) {
   final leaf = path.posix.basename(name).toLowerCase();
-  return _weightFiles.contains(leaf) ||
+  return leaf == 'username-features.json' ||
+      (leaf.startsWith('anti-deepseek-v') && leaf.endsWith('.zip')) ||
+      _weightFiles.contains(leaf) ||
       const {
         '.onnx',
         '.ort',

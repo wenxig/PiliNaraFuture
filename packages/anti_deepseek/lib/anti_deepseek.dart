@@ -11,7 +11,6 @@ import 'package:ffi/ffi.dart';
     Pointer<Void>,
     Uint8,
     Pointer<Utf8>,
-    Pointer<Utf8>,
     Bool,
     Pointer<Pointer<Void>>,
   )
@@ -20,18 +19,16 @@ external int _open(
   Pointer<Void> runtime,
   int kind,
   Pointer<Utf8> graph,
-  Pointer<Utf8> sidecar,
   bool validate,
   Pointer<Pointer<Void>> result,
 );
 
-@Native<Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>)>(
+@Native<Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>)>(
   symbol: 'pili_review_predict',
 )
 external Pointer<Utf8> _predict(
   Pointer<Void> handle,
   Pointer<Utf8> input,
-  Pointer<Utf8> sender,
 );
 
 @Native<Void Function(Pointer<Utf8>)>(symbol: 'pili_review_free')
@@ -73,7 +70,6 @@ Future<bool> verifyReviewFile(String path, int size, String expected) async {
 
 enum ModelKind {
   text(1),
-  username(2),
   image(3);
 
   const ModelKind(this.value);
@@ -90,7 +86,6 @@ final class LocalDetector implements Finalizable {
   factory LocalDetector(
     ModelKind kind,
     String graph, {
-    String? sidecar,
     bool validate = false,
   }) => using((arena) {
     final out = arena<Pointer<Void>>();
@@ -98,7 +93,6 @@ final class LocalDetector implements Finalizable {
       ortApiBase(),
       kind.value,
       graph.toNativeUtf8(allocator: arena),
-      (sidecar ?? '').toNativeUtf8(allocator: arena),
       validate,
       out,
     );
@@ -112,21 +106,20 @@ final class LocalDetector implements Finalizable {
   static final _finalizer = NativeFinalizer(Native.addressOf(_close));
   Pointer<Void> _handle;
 
-  Map<String, dynamic> predict(String value, {String? sender}) =>
-      using((arena) {
-        if (_handle == nullptr) throw StateError('Closed detector');
-        Pointer<Utf8> input(String text) =>
-            text.replaceAll('\u0000', ' ').toNativeUtf8(allocator: arena);
-        final data = _predict(_handle, input(value), input(sender ?? ''));
-        if (data == nullptr) {
-          throw const FormatException('Invalid inference result');
-        }
-        try {
-          return jsonDecode(data.toDartString()) as Map<String, dynamic>;
-        } finally {
-          _free(data);
-        }
-      });
+  Map<String, dynamic> predict(String value) => using((arena) {
+    if (_handle == nullptr) throw StateError('Closed detector');
+    Pointer<Utf8> input(String text) =>
+        text.replaceAll('\u0000', ' ').toNativeUtf8(allocator: arena);
+    final data = _predict(_handle, input(value));
+    if (data == nullptr) {
+      throw const FormatException('Invalid inference result');
+    }
+    try {
+      return jsonDecode(data.toDartString()) as Map<String, dynamic>;
+    } finally {
+      _free(data);
+    }
+  });
 
   void close() {
     if (_handle == nullptr) return;

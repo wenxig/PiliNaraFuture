@@ -83,7 +83,6 @@ class _AiReplyLogPageState extends State<AiReplyLogPage> {
                   final entry = logs[index];
                   final comment = _comment(entry);
                   final text = comment['text']?.toString() ?? '';
-                  final username = comment['username']?.toString() ?? '';
                   final confidence = (entry['confidence'] as num?)
                       ?.toStringAsFixed(1);
                   final decisions = entry['decisions'] is Map
@@ -122,15 +121,6 @@ class _AiReplyLogPageState extends State<AiReplyLogPage> {
                               ],
                             ),
                           ),
-                          if (username.isNotEmpty) ...[
-                            const SizedBox(height: 10),
-                            Text(
-                              tr(
-                                'pages.setting.pages.ai_reply_log.text_16556ff1',
-                                [username],
-                              ),
-                            ),
-                          ],
                           const SizedBox(height: 8),
                           SelectableText(
                             text.isEmpty

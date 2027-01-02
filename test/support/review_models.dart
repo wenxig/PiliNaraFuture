@@ -9,8 +9,11 @@ import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 
 /// The old app's test library embedded its own training weights. Keep the
 /// same release assertions using a test-only cache, never a Flutter asset.
-Future<InstalledModel> releaseFixture(ReviewStage stage) async {
-  final package = bundledCatalog[stage]!;
+Future<InstalledModel> releaseFixture(
+  ReviewStage stage, {
+  ModelAsset? tier,
+}) async {
+  final package = tier == null ? bundledCatalog[stage]! : modelBundles[tier]!;
   final cache = Directory(
     Platform.environment['PILI_MODEL_TEST_DIR'] ??
         '.dart_tool/pili-model-test/${package.tag}',
@@ -66,7 +69,6 @@ Future<InstalledModel> releaseFixture(ReviewStage stage) async {
   return (
     package: package,
     graph: await weight(package.graph),
-    sidecar: package.sidecar == null ? null : await weight(package.sidecar!),
   );
 }
 
@@ -77,10 +79,10 @@ Future<Map<ReviewStage, InstalledModel>> installReviewFixtures(
     Directory.fromUri(root.uri.resolve('anti-deepseek/')),
   );
   final fixtures = <ReviewStage, InstalledModel>{};
-  for (final stage in [ReviewStage.text, ReviewStage.username]) {
-    final model = await releaseFixture(stage);
+  for (final stage in [ReviewStage.text]) {
+    final model = await releaseFixture(stage, tier: .linearLow);
     for (final blob in model.package.files) {
-      final path = blob == model.package.graph ? model.graph : model.sidecar!;
+      final path = model.graph;
       await store.write(stage, blob, (part) => File(path).copy(part.path));
     }
     await store.activate(model.package);

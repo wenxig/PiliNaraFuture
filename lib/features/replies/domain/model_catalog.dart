@@ -4,20 +4,20 @@ import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 
 /// File names come from this allowlist, never from a release or backup.
 enum ModelAsset {
-  named('compact-username.onnx'),
-  compact('compact.onnx'),
-  personas('text-personas.onnx'),
-  sequence('sequence.onnx'),
-  names('username-tree.onnx'),
-  features('username-features.json'),
-  encoder('image-clip-encoder.onnx'),
-  classifier('classifier.npz'),
-  imageHead('image-classifier.npz');
+  linearLow('linear-low'),
+  linearMedium('linear-medium'),
+  linearHigh('linear-high'),
+  neuralLite('neural-lite'),
+  neuralLow('neural-low'),
+  neuralMedium('neural-medium'),
+  neuralHigh('neural-high'),
+  image('image');
 
-  const ModelAsset(this.filename);
-  final String filename;
-  bool get sidecar =>
-      this == features || this == classifier || this == imageHead;
+  const ModelAsset(this.tier);
+  final String tier;
+  String filenameFor(String tag) => 'anti-deepseek-$tag-$tier.zip';
+  String get filename => filenameFor('v2.0.0');
+  ReviewStage get stage => this == image ? ReviewStage.image : ReviewStage.text;
 }
 
 final class ModelBlob {
@@ -26,27 +26,22 @@ final class ModelBlob {
   final int size;
   final String sha256;
 
-  bool get isLegacyClassifier =>
-      asset == _head.asset && size == _head.size && sha256 == _head.sha256;
-
-  Map<String, Object> toJson() => {
-    'name': asset.filename,
+  Map<String, Object> toJson([String tag = 'v2.0.0']) => {
+    'name': asset.filenameFor(tag),
     'size': size,
     'digest': 'sha256:$sha256',
   };
   static final _digest = RegExp(r'^sha256:([a-f0-9]{64})$');
 
-  static ModelBlob? parse(Object? entry) {
+  static ModelBlob? parse(Object? entry, String tag) {
     if (entry case {'name': final String name}) {
       final asset = ModelAsset.values.firstWhereOrNull(
-        (a) => a.filename == name,
+        (a) => a.filenameFor(tag) == name,
       );
       if (asset == null) return null;
       if (entry case {'size': final int size, 'digest': final String hash}) {
         final digest = _digest.firstMatch(hash)?[1];
-        if (digest != null &&
-            size > 0 &&
-            size <= (asset.sidecar ? 4 : 512) * 1024 * 1024) {
+        if (digest != null && size > 0 && size <= 1536 * 1024 * 1024) {
           return ModelBlob(asset, size, digest);
         }
       }
@@ -57,51 +52,94 @@ final class ModelBlob {
 }
 
 // Only descriptors are shipped, never the weights or a preloaded engine.
-const _head = ModelBlob(
-  ModelAsset.classifier,
-  14514,
-  '3ef6e8779899b1087cd05f731a98daf4484b9de5fe442ee99bacf2e58c69fc22',
-);
-const legacyEncoder = ModelBlob(
-  ModelAsset.encoder,
-  89117001,
-  '583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299',
-);
-const bundledCatalog = <ReviewStage, ModelPackage>{
-  .text: ModelPackage._(
+const modelBundles = <ModelAsset, ModelPackage>{
+  .linearLow: ModelPackage._(
     .text,
-    'v1.3.0',
+    'v2.0.0',
     ModelBlob(
-      .personas,
-      4709958,
-      'fe3c48da94eb6fae0631d4330bcc51f05b0b108e4572fdffffc673776b27fb94',
+      .linearLow,
+      814302,
+      '24a44ea1ac076b38956f926f1e64f3dde1cb73316587f128670b5e269fe5768d',
     ),
   ),
-  .username: ModelPackage._(
-    .username,
-    'v1.3.0',
+  .linearMedium: ModelPackage._(
+    .text,
+    'v2.0.0',
     ModelBlob(
-      .names,
-      1661,
-      'ce607b9d00c92ca8bdf452ae898fea27556dca963eec85e50716e8f84507dd4a',
-    ),
-    ModelBlob(
-      .features,
-      162,
-      'd6d39a34635986edcad8f127e0750f31d638f4242dbb6748bc6b372d2889a45b',
+      .linearMedium,
+      3498544,
+      'e38e1a74160f2d504adeb27ae8175bd5c3f48e8bfeafcdc01e7eefca83d46ef5',
     ),
   ),
-  .image: ModelPackage._(.image, 'v1.3.0', legacyEncoder, _head),
+  .linearHigh: ModelPackage._(
+    .text,
+    'v2.0.0',
+    ModelBlob(
+      .linearHigh,
+      9335983,
+      'f38e4f921f4e964cc1f2d651ce3d6f55c26d297b92c13b3f904ebf7926fe3462',
+    ),
+  ),
+  .neuralLite: ModelPackage._(
+    .text,
+    'v2.0.0',
+    ModelBlob(
+      .neuralLite,
+      42252822,
+      '04afdb79c79c3876b674d9684db39edc7dc3ca560fd82797a2852e74f748e500',
+    ),
+  ),
+  .neuralLow: ModelPackage._(
+    .text,
+    'v2.0.0',
+    ModelBlob(
+      .neuralLow,
+      89571968,
+      'd6135a470ef21038dbe2c014ef4c43465c781482f150501e978d86ed6adaefff',
+    ),
+  ),
+  .neuralMedium: ModelPackage._(
+    .text,
+    'v2.0.0',
+    ModelBlob(
+      .neuralMedium,
+      381063867,
+      '5895ece0e306761014375208200c2fe4444923ccde25f22467c624ff7fb583a9',
+    ),
+  ),
+  .neuralHigh: ModelPackage._(
+    .text,
+    'v2.0.0',
+    ModelBlob(
+      .neuralHigh,
+      1213122879,
+      '0f0e727b13e2e4244daffdc4631c22ff43579d63652aaf4d3a7b2acb72715233',
+    ),
+  ),
+  .image: ModelPackage._(
+    .image,
+    'v2.0.0',
+    ModelBlob(
+      .image,
+      70936597,
+      '2131c327fd31e8f3489921b76250cb1c3672f5d51541c9d45dd3bd0bd428c238',
+    ),
+  ),
 };
+final bundledCatalog = Map<ReviewStage, ModelPackage>.unmodifiable({
+  ReviewStage.text: modelBundles[ModelAsset.neuralLow]!,
+  ReviewStage.image: modelBundles[ModelAsset.image]!,
+});
 
 final class ModelPackage {
-  const ModelPackage._(this.stage, this.tag, this.graph, [this.sidecar]);
+  const ModelPackage._(this.stage, this.tag, this.graph);
   final ReviewStage stage;
   final String tag;
   final ModelBlob graph;
-  final ModelBlob? sidecar;
-  int get bytes => graph.size + (sidecar?.size ?? 0);
-  List<ModelBlob> get files => [graph, ?sidecar];
+  String get label =>
+      stage == ReviewStage.text ? '$tag · ${graph.asset.tier}' : tag;
+  int get bytes => graph.size;
+  List<ModelBlob> get files => [graph];
 
   static final _stable = RegExp(
     r'^v?([0-9]{1,9})\.([0-9]{1,9})\.([0-9]{1,9})$',
@@ -120,11 +158,17 @@ final class ModelPackage {
   bool sameWeights(ModelPackage other) =>
       stage == other.stage &&
       graph.sha256 == other.graph.sha256 &&
-      graph.size == other.graph.size &&
-      sidecar?.sha256 == other.sidecar?.sha256 &&
-      sidecar?.size == other.sidecar?.size;
+      graph.size == other.graph.size;
 
   static Map<ReviewStage, ModelPackage> fromRelease(Object? data) {
+    final packs = parseBundles(data);
+    return {
+      for (final pack in packs.values) pack.stage: pack,
+      ReviewStage.text: ?packs[ModelAsset.neuralLow],
+    };
+  }
+
+  static Map<ModelAsset, ModelPackage> parseBundles(Object? data) {
     if (data case Map<String, dynamic> release) {
       final tag = release['tag_name'];
       final entries = release['assets'];
@@ -135,51 +179,19 @@ final class ModelPackage {
           release['prerelease'] != true) {
         final files = <ModelAsset, ModelBlob>{};
         for (final entry in entries) {
-          final blob = ModelBlob.parse(entry);
+          final blob = ModelBlob.parse(entry, tag);
           if (blob == null) continue;
           if (files.containsKey(blob.asset)) {
             throw const FormatException('Duplicate model');
           }
           files[blob.asset] = blob;
         }
-        final catalog = <ReviewStage, ModelPackage>{};
-        final text =
-            files[ModelAsset.named] ??
-            files[ModelAsset.compact] ??
-            files[ModelAsset.personas] ??
-            files[ModelAsset.sequence];
-        if (text != null) {
-          catalog[ReviewStage.text] = ModelPackage._(.text, tag, text);
+        if (files.isNotEmpty) {
+          return {
+            for (final blob in files.values)
+              blob.asset: ModelPackage._(blob.asset.stage, tag, blob),
+          };
         }
-        if ((files[ModelAsset.names], files[ModelAsset.features]) case (
-          final tree?,
-          final vocab?,
-        )) {
-          catalog[ReviewStage.username] = ModelPackage._(
-            .username,
-            tag,
-            tree,
-            vocab,
-          );
-        }
-        if (files[ModelAsset.encoder] case final encoder?) {
-          final head =
-              files[ModelAsset.imageHead] ??
-              files[ModelAsset.classifier] ??
-              (encoder.sha256 == legacyEncoder.sha256 &&
-                      encoder.size == legacyEncoder.size
-                  ? _head
-                  : null);
-          if (head != null) {
-            catalog[ReviewStage.image] = ModelPackage._(
-              .image,
-              tag,
-              encoder,
-              head,
-            );
-          }
-        }
-        if (catalog.isNotEmpty) return catalog;
       }
     }
     throw const FormatException('Unsupported model release');
@@ -187,12 +199,11 @@ final class ModelPackage {
 
   Map<String, Object> toJson() => {
     'tag_name': tag,
-    'assets': [for (final f in files) f.toJson()],
+    'assets': [for (final f in files) f.toJson(tag)],
   };
 }
 
 typedef InstalledModel = ({
   ModelPackage package,
   String graph,
-  String? sidecar,
 });

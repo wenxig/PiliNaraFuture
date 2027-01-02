@@ -50,7 +50,7 @@ abstract final class ReplyFeedback {
       jsonEncode({
         ...decision,
         'markedAt': DateTime.now().toUtc().toIso8601String(),
-        'comment': comment,
+        'comment': Map<String, dynamic>.of(comment)..remove('username'),
         'type': '错误屏蔽',
       }),
     );

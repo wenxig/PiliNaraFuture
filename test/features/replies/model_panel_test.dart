@@ -76,15 +76,14 @@ void main() {
     final context = tester.element(find.text('offer'));
     final selection = chooseReviewModels(context, library);
     await tester.pumpAndSettle();
-    expect(find.text('下载 4.5 MiB'), findsOneWidget);
+    expect(find.text('下载 40.3 MiB'), findsOneWidget);
     expect(
       tester
           .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
           .map((tile) => tile.value),
-      [true, true, false],
+      [true, false],
     );
     await tester.tap(find.text('正文模型'));
-    await tester.tap(find.text('用户名模型'));
     await tester.pumpAndSettle();
     expect(
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
@@ -92,7 +91,7 @@ void main() {
     );
     await tester.tap(find.text('头像模型'));
     await tester.pumpAndSettle();
-    expect(find.text('下载 85.0 MiB'), findsOneWidget);
+    expect(find.text('下载 67.7 MiB'), findsOneWidget);
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
     expect(await selection, {ReviewStage.image});
@@ -150,10 +149,9 @@ void main() {
       expect(library.checked, isFalse);
       final until = library.retryAt(null);
       expect(until, isNotNull);
-      expect(library.retryAt(.image), until);
+      expect(library.retryAt(.image), isNull);
       expect(library.retryAt(.text), isNull);
-      expect(library.retryAt(.username), isNull);
-      expect(find.textContaining('GitHub 暂时限制了请求'), findsNWidgets(2));
+      expect(find.textContaining('GitHub 暂时限制了请求'), findsOneWidget);
       expect(tester.takeException(), isNull);
       bool enabled(String label) =>
           tester
@@ -165,7 +163,7 @@ void main() {
               .onPressed !=
           null;
       expect(enabled('检查模型更新'), isFalse);
-      expect(enabled('下载头像模型'), isFalse);
+      expect(enabled('下载头像模型'), isTrue);
       expect(enabled('下载正文模型'), isTrue);
       source.catalogLimit = null;
       await library.refresh();
@@ -190,7 +188,7 @@ void main() {
     (tester) async {
       await size(tester, const Size(360, 800));
       await tester.pumpWidget(host(ReviewModelPanel(library: library)));
-      expect(find.textContaining('未下载 · v1.3.0'), findsNWidgets(3));
+      expect(find.textContaining('未下载 · v2.0.0'), findsNWidgets(2));
       expect(source.received, isEmpty);
       await tester.runAsync(() async {
         await tester.tap(find.byTooltip('检查模型更新'));
@@ -198,19 +196,19 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(library.checked, isTrue);
-      expect(find.textContaining('未下载 · v2.0.0'), findsNWidgets(2));
+      expect(find.textContaining('未下载 · v2.0.1'), findsNWidgets(2));
       await tester.runAsync(() => library.install(.text));
       await tester.pumpAndSettle();
-      expect(find.text('已安装 · v2.0.0 · 3 B'), findsOneWidget);
+      expect(find.text('已安装 · v2.0.1 · neural-lite · 3 B'), findsOneWidget);
       source.tag = 'v2.1.0';
-      source.files[ModelAsset.compact] = [9, 8, 7, 6];
+      source.files[ModelAsset.neuralLite] = [9, 8, 7, 6];
       await tester.runAsync(() async {
         await tester.tap(find.byTooltip('检查模型更新'));
         await _idle(library);
       });
       await tester.pumpAndSettle();
       expect(find.byTooltip('更新正文模型'), findsOneWidget);
-      expect(find.text('可更新至 v2.1.0 · 下载 4 B'), findsOneWidget);
+      expect(find.text('可更新至 v2.1.0 · neural-lite · 下载 4 B'), findsOneWidget);
       source.offline = true;
       await tester.runAsync(() => library.install(.text));
       await tester.pumpAndSettle();
@@ -220,7 +218,7 @@ void main() {
       expect(find.text('移除正文模型？'), findsOneWidget);
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
-      expect(library.installed(.text)?.package.tag, 'v2.0.0');
+      expect(library.installed(.text)?.package.tag, 'v2.0.1');
       await tester.runAsync(() => tester.tap(find.byTooltip('移除正文模型')));
       await tester.pumpAndSettle();
       await tester.runAsync(() => tester.tap(find.text('移除')));
@@ -290,7 +288,7 @@ void main() {
       task = startReviewDownloads(
         tester.element(find.byType(ReviewModelPanel)),
         library,
-        {ReviewStage.text, ReviewStage.username},
+        {ReviewStage.text, ReviewStage.image},
         () {},
       );
       await ready.future.timeout(const Duration(seconds: 5));
@@ -318,15 +316,15 @@ void main() {
     () async {
       addTearDown(loadChineseStrings);
       final image = bundledCatalog[ReviewStage.image]!;
-      final saved = image.graph.size;
+      final saved = image.bytes - 14514;
       expect(modelSize(saved), modelSize(image.bytes));
-      expect(pausedModelStatus(image, saved), '已暂停 · v1.3.0 · 还需下载 14.2 KiB');
+      expect(pausedModelStatus(image, saved), '已暂停 · v2.0.0 · 还需下载 14.2 KiB');
       expect(pausedModelStatus(image, image.bytes - 1), contains('还需下载 1 B'));
       expect(pausedModelStatus(image, image.bytes), contains('等待校验'));
       await loadAppStrings(const [englishLocale]);
       expect(
         pausedModelStatus(image, saved),
-        'Paused · v1.3.0 · 14.2 KiB left',
+        'Paused · v2.0.0 · 14.2 KiB left',
       );
       expect(
         pausedModelStatus(image, image.bytes),
@@ -357,7 +355,7 @@ void main() {
       await _idle(library);
     });
     await tester.pumpAndSettle();
-    expect(find.textContaining('已暂停 · v2.0.0'), findsOneWidget);
+    expect(find.textContaining('已暂停 · v2.0.1'), findsOneWidget);
     await tester.runAsync(() => tester.tap(find.byTooltip('清除正文模型下载进度')));
     await tester.pumpAndSettle();
     expect(find.text('清除正文模型下载进度？'), findsOneWidget);
@@ -380,7 +378,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(source.offsets, [0, 0, 1]);
-    expect(find.textContaining('已安装 · v2.0.0'), findsOneWidget);
+    expect(find.textContaining('已安装 · v2.0.1'), findsOneWidget);
     expect(find.textContaining('已暂停'), findsNothing);
   });
   for (final reduced in [false, true]) {

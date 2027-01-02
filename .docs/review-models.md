@@ -1,30 +1,26 @@
 # 评论模型的下载、更新与复核
 
-原生版的 [Rust 推理层](../packages/anti_deepseek/rust/src/lib.rs)随应用构建。它负责分词、输入张量、模型契约、阈值、图像预处理和输出校验，通过通用 ONNX Runtime 执行计算图。应用没有内置权重，安装和更新时只接收数据文件。Web 沿用普通规则。用户入口和关闭方式见[使用说明](../README.md)。
+在「设置 → 评论与消息 → AI 评论过滤」中选择正文档位，再点下载或更新。默认选择 neural-low。头像模型单独下载。旧版权重不兼容，升级后需重新下载。
 
 ## 运行时行为
 
-- 启动时，在首页可交互、平台支持、检测开启且未安装模型的情况下询问一次。可跳过、选取模型或稍后从设置管理。设置项支持独立下载、暂停、跨重启续传、放弃、检查更新和移除。
-- 下载只使用上游固定仓库与[允许的文件名](../lib/features/replies/domain/model_catalog.dart)。正文、用户名和头像可分别更新。候选版本须有合法稳定版本号、文件大小和 SHA-256。只从本地构造下载地址，下载不携带 B 站账号。续传要求响应区间和期望的文件结尾一致。收到完整响应会从头开始。
-- 本地恢复、文件复用和下载完成时，在后台工作线程调用 Rust 校验器。对同一份已打开的文件先查长度，再按 64 KiB 分块计算 SHA-256。文件缺失或内容不匹配时不能复用，其他读取错误交给存储错误处理。校验不启动推理会话。安装先在临时目录验长度和摘要，再试运行。通过后才切换版本。已有的图、辅助文件和未完成下载按引用清理。检测期间固定使用同一份版本快照，移除或切换时释放相应会话并更新界面。
-- 性能录制把本机恢复、更新检查、安装和清理分别计时。安装的子事件记录文件复用检查、下载、新文件校验、试运行与启用。文件通过复核才计一次缓存命中。主动暂停或取消不计下载失败。父事件已包含子事件用时。
-- 模型推理在本地进行。缺少文件、模型不兼容、图片抓取失败等情况按阶段处理，保留其余可用阶段。关键词、黑名单、带货等普通规则独立执行。评论时间基线只管 AI。未完成检测时，评论仍可阅读、点击和回复。
-- 头像与文字分开排队。原始评论、昵称、图片、地址、模型分数和登录信息不会进入性能录制。下方模型对照是独立的开发测试，使用的输入与应用内采集无关。
+常规屏蔽规则先执行。时间基线只跳过 AI 自动检测。默认跟随白名单和 UP 主保留规则，只展示保留评论的正文分数。昵称仅供常规名称关键词匹配和原评论展示，不参与模型推理，也不写入新的 AI 记录。
 
-旧版头像分类器的文件下载使用 [GitHub 仓库内容接口](https://docs.github.com/en/rest/repos/contents#get-repository-content)和固定提交。取回内容前遇到连接问题时，再尝试同一提交的原始文件地址。收到[明确的限流响应](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)时，暂停依赖该站点的操作，保留已有分片并显示当地可重试时间。优先参考服务器时间，若同时有等待时长与额度恢复时间则取较晚者。到期恢复操作按钮，不会自动重试。暂停期限保存在当前进程。取消、限流、摘要异常或不合法的响应不会触发地址切换。其他文件沿用发布页地址。已下载和总量按一位小数显示相同时，暂停项改为显示剩余字节量。全部收齐后会提示等待校验。
+默认采用正文先行。正文分数按模型输出与校准阈值之差做 sigmoid 映射，50% 表示达到模型判定线，不能解释为作者使用 AI 的概率。
+
+- 不高于 35% 时保留，达到 50% 时直接过滤。
+- 两者之间才检查已安装的头像模型，匹配度超过 70% 时过滤。只安装头像模型时可单独检测头像。
+- 纯正文跳过头像。激进预设降低直接过滤阈值，正文未命中时检查头像。自定义可调整正文与头像的优先顺序。
 
 ## 支持的模型
 
-截至本次验证，下载使用 [v1.3.0 发布文件](https://github.com/wenxig/anti-deepseek/releases/tag/v1.3.0)。头像分类头没有随该版单独发布，取自上游[固定提交的 classifier.npz](https://github.com/wenxig/anti-deepseek/blob/f91a463a9d8325f9560ae48da23bfb87a872b398/inference/image/classifier.npz)。复用旧编码器时同样校验摘要。实际版本及每份文件的长度与摘要见[清单](../lib/features/replies/domain/model_catalog.dart)。
+[上游 v2.0.0](https://github.com/wenxig/anti-deepseek/releases/tag/v2.0.0) 提供独立 ZIP。线性档位为 linear-low、linear-medium、linear-high，使用量化权重和 UTF-16 字符特征。神经网络档位为 neural-lite、neural-low、neural-medium、neural-high，使用 WordPiece 和 ONNX Runtime。image 包包含 CLIP 编码器和分类头。
 
-| 用途 | 权重 | 要求 |
-|---|---|---|
-| 正文 | compact-username.onnx 或 compact.onnx | WordPiece 元数据与校准参数完整。按去掉首尾空白后的原始码点数选择短评阈值。带昵称版只在声明支持时添加昵称 |
-| 正文兼容 | text-personas.onnx 或 sequence.onnx | 支持已发布的特征图与字符序列图。v1.3.0 默认使用前者 |
-| 独立昵称 | username-tree.onnx 和 username-features.json | 保留公开版两种标签和特征顺序 |
-| 头像 | image-clip-encoder.onnx 加配套分类头 | 整图和四个重叠裁剪区各编码一次，对最强响应做校准 |
+检查更新只获取版本信息。下载支持暂停和续传，按 ZIP 长度和 SHA-256 校验。[Rust 推理层](../packages/anti_deepseek/rust/src/lib.rs) 仅读取包内所需文件，不执行 Python。正文模型按解压后权重的 SHA-256 查找 `inference/text_thresholds.json`，长短评共用该档阈值。缺少校准或试运行失败时保留当前版本。切换档位成功后替换原正文包，头像包不变。
 
-带昵称的正文模型与独立的昵称分类器有不同用途。未知图、混合门控、缺少阈值或分词器的候选会被拒绝。新版本还没有正式发布，本地连续升级测试覆盖了两份候选数据，不能保证未来任意格式自动兼容。
+## 1.x 历史验证
+
+以下数据仅对应旧模型，不能用于估计新版延迟或准确率。
 
 ## Android 实际下载
 
@@ -76,14 +72,4 @@
 
 ## 复测
 
-按[测试说明](testing.md#评论模型与原生检查)准备本地权重。公开样本压缩包来自[项目清单](https://github.com/yyh-001/dsh-meme-packs/blob/main/catalog.json)，本地测试会核对固定的长度和 SHA-256，忽略数据库及其他非图片文件。样本和模型均不进入仓库。复跑当前版本可使用以下命令。
-
-```sh
-export PILI_MODEL_TEST_DIR=/path/to/v1.3.0
-export PILI_AVATAR_SAMPLE_ZIP=/path/to/deepseek-maojing-1.0.1.zip
-./tool/test.sh --no-pub tool/performance/avatar_inference_test.dart -r expanded
-```
-
-本机用 Flutter 测试引擎顺序复跑，公开表情与项目图片分别有 64 和 3 个阳性结果，最小阈值距离和原生对照一致。另用同一组 v1.3.0 权重跑了 481 条合成评论，并在八轮中对照分开与合并的昵称、正文任务，各轮返回结果一致。
-
-不传 `PILI_AVATAR_SAMPLE_ZIP` 时只读项目图片。该命令使用本机 Flutter 测试引擎，会输出 `PNF_AVATARS` 聚合统计。与上面的双引擎原生对照分开解读。原始评论与未发布权重不会随项目提供。正式发布后还需要复验上游清单、下载、试运行与热切换。
+按[测试说明](testing.md#评论模型与原生检查)准备本地 ZIP。可选的头像基准使用 `./tool/test.sh --no-pub tool/performance/avatar_inference_test.dart -r expanded`，设置 `PILI_AVATAR_SAMPLE_ZIP` 可另外传入样本压缩包。

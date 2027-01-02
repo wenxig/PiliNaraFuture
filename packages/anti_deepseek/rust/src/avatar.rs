@@ -9,7 +9,7 @@ use ndarray::{Array0, Array1, Array2};
 use ndarray_npy::NpzReader;
 use ort::{session::Session, value::TensorRef};
 use serde::Serialize;
-use std::{fs::File, path::Path};
+use std::{io::Cursor, path::Path};
 
 const N: usize = 224;
 const DIM: usize = 512;
@@ -57,8 +57,8 @@ fn load(path: &Path) -> Result<RgbImage> {
 }
 
 impl Avatar {
-    pub fn new(graph: Session, path: &Path) -> Result<Self> {
-        let mut data = NpzReader::new(File::open(path)?)?;
+    pub fn new(graph: Session, bytes: Vec<u8>) -> Result<Self> {
+        let mut data = NpzReader::new(Cursor::new(bytes))?;
         let anchors: Array2<f32> = data.by_name("anchors")?;
         let weights: Array1<f64> = data.by_name("weight")?;
         ensure!(

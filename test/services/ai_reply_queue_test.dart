@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/features/replies/application/prediction_queue.dart';
 import 'package:pilinarafuture/features/replies/data/worker.dart';
-import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 
 void main() {
@@ -95,35 +94,25 @@ void main() {
     },
   );
   test(
-    'combined stages retain partial success and retry only a failed stage',
+    'text retries a failed prediction once',
     () async {
       final queue = PredictionQueue();
-      final pending = <List<ReviewStage>>[];
+      var attempts = 0;
       appPerformance.start();
       addTearDown(appPerformance.clear);
-      final result = await queue.sender(() => true, (stages) async {
-        pending.add(stages);
-        if (stages.length == 2) {
-          return {
-            'username': {'label': 'avatar_match'},
-            'text': {'error': 'secret-error'},
-          };
-        }
-        return {
-          'text': {'score': 0.75},
-        };
-      });
-      expect(pending, [
-        [ReviewStage.username, ReviewStage.text],
-        [ReviewStage.text],
-      ]);
-      expect(result['username']?['label'], 'avatar_match');
-      expect(result['text']?['score'], 0.75);
+      final result = await queue.predict(
+        .text,
+        () => true,
+        () async => {
+          'text': attempts++ == 0 ? {'error': 'secret-error'} : {'score': 0.75},
+        },
+      );
+      expect(result['score'], 0.75);
       await appPerformance.stop();
       final report = appPerformance.report!;
       expect(report.spans.map((s) => (s.operation, s.outcome)), [
         (Operation.commentQueue, Outcome.success),
-        (Operation.commentSender, Outcome.failed),
+        (Operation.commentText, Outcome.failed),
         (Operation.commentText, Outcome.success),
       ]);
       expect(jsonEncode(report), isNot(contains('secret-error')));
@@ -237,10 +226,10 @@ void main() {
         return gate.future;
       }
 
-      final active = queue.predict(.username, () => true, run);
-      final queued = queue.sender(() => true, (_) => run());
+      final active = queue.predict(.text, () => true, run);
+      final queued = queue.predict(.text, () => true, run);
       queue.close();
-      expect((await queued)['text']?['skipped'], isNotNull);
+      expect((await queued)['skipped'], isNotNull);
       expect(
         (await queue.predict(.text, () => true, run))['skipped'],
         isNotNull,

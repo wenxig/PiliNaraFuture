@@ -14,13 +14,12 @@ final class _Session {
   final progress = <Json>[];
   final first = Completer<void>();
   bool active = true;
-  bool sender = false;
   double logit = 0;
   double image = .5;
   Completer<void>? delay;
 
   Future<Json> check({
-    ReviewPreset preset = ReviewPreset.senderFirst,
+    ReviewPreset preset = ReviewPreset.textFirst,
     bool manual = false,
     bool supported = true,
     List<ReviewStage> installed = ReviewStage.values,
@@ -31,21 +30,10 @@ final class _Session {
     final models = ReviewModels(
       versions: {for (final stage in installed) stage: 'test'},
       supported: supported,
-      fast: (visible, {username, text, sender}) async {
-        if (text != null) expect(sender, sample.username);
-        stages.add(
-          username == null
-              ? 'text'
-              : text == null
-              ? 'username'
-              : 'both',
-        );
-        if (text != null) messages.add(text);
-        return {
-          if (text != null) 'text': {'score': logit, 'threshold': 0},
-          if (username != null)
-            'username': {'label': this.sender ? 'avatar_match' : 'no'},
-        };
+      text: (input, visible) async {
+        stages.add('text');
+        messages.add(input);
+        return {'score': logit, 'threshold': 0};
       },
       image: (sample, visible) async {
         stages.add('image');
@@ -79,7 +67,7 @@ void main() {
       expect(pass['filtered'], isFalse);
       expect(pass.containsKey('origin'), isFalse);
       expect(pass['decisions']['text']['skipped'], ReviewStage.text.missing);
-      final textOnly = await s.check(preset: .textOnly, installed: [.username]);
+      final textOnly = await s.check(preset: .textOnly, installed: [.image]);
       expect(textOnly.containsKey('origin'), isFalse);
       final blocked = await s.check(installed: [], rule: .blocked);
       expect(blocked['origin'], 'rule');
@@ -96,17 +84,6 @@ void main() {
       expect(result['filtered'], isTrue);
       expect(text.stages, ['text']);
       expect(result['config']['modelVersions'], {'text': 'test'});
-      expect(
-        result['decisions']['username']['skipped'],
-        ReviewStage.username.missing,
-      );
-      final name = _Session()..sender = true;
-      final reply = await name.check(
-        preset: .aggressive,
-        installed: [.username],
-      );
-      expect(reply['filtered'], isTrue);
-      expect(name.stages, ['username']);
       final image = _Session()..image = .78;
       final avatar = await image.check(installed: [.image]);
       expect(avatar['filtered'], isTrue);
@@ -114,47 +91,22 @@ void main() {
     },
   );
 
-  test(
-    'sender-first uses strict 50/70 bounds and keeps the text result',
-    () async {
-      for (final (matched, score, filtered) in [
-        (true, .5, false),
-        (true, .501, true),
-        (false, .7, false),
-        (false, .701, true),
-      ]) {
-        final s = _Session()
-          ..sender = matched
-          ..image = score;
-        final decision = await s.check();
-        expect(s.stages, ['both', 'image']);
-        expect(s.messages, ['原文']);
-        expect(decision['confidence'], 50);
-        expect(decision['filtered'], filtered);
-        expect(decision['config']['modelVersion'], 'test');
-        expect(decision['config']['avatarInstalled'], true);
-      }
-    },
-  );
-
-  test('text and name short circuits avoid unused model calls', () async {
-    for (final high in [true, false]) {
-      final s = _Session()..logit = high ? 5 : 0;
-      final result = await s.check(preset: .textFirst);
-      expect(result['filtered'], high);
-      expect(s.stages, ['text']);
-      expect(
-        result['decisions'].keys,
-        unorderedEquals(['text', 'username', 'image']),
-      );
+  test('only borderline text requests an avatar and the calibrated cutoff is inclusive', () async {
+    for (final (logit, avatar, filtered) in [
+      (-2.0, false, false),
+      (-0.2, true, true),
+      (0.0, false, true),
+    ]) {
+      final session = _Session()
+        ..logit = logit
+        ..image = .8;
+      final decision = await session.check();
+      expect(session.stages, ['text', if (avatar) 'image']);
+      expect(session.messages, ['原文']);
+      expect(decision['filtered'], filtered);
+      expect(decision['decisions'], isNot(contains('username')));
     }
-    final s = _Session()..sender = true;
-    final result = await s.check(preset: .aggressive);
-    expect(result['filtered'], true);
-    expect(result['confidence'], isNull);
-    expect(s.stages, ['username']);
   });
-
   test(
     'starting text alongside an image does not reorder the custom decision',
     () async {
@@ -165,7 +117,7 @@ void main() {
       final pending = s.check(
         preset: .custom,
         values: {
-          'customRules': ['image', 'username', 'text'],
+          'customRules': ['image', 'text'],
         },
       );
       await s.first.future;
@@ -185,7 +137,7 @@ void main() {
     final pending = s.check(
       preset: .custom,
       values: {
-        'customRules': ['image', 'username', 'text'],
+        'customRules': ['image', 'text'],
       },
     );
     s.active = false;

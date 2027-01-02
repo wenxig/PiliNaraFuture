@@ -280,13 +280,6 @@ class _RateLabel extends StatelessWidget {
     if (decision['skipped'] case final String reason) {
       return replyReason(reason);
     }
-    if (stage == 'username') {
-      return switch (decision['label']) {
-        'avatar_match' => tr('common.widgets.ai_reply_filter.detail_fd047ccb'),
-        'control' => tr('common.widgets.ai_reply_filter.detail_1c6022b7'),
-        _ => tr('common.widgets.ai_reply_filter.detail_3389d3c0'),
-      };
-    }
     return _percent(decision['confidence']);
   }
 
@@ -305,7 +298,6 @@ class _RateLabel extends StatelessWidget {
               children: [
                 for (final (stage, title) in const [
                   ('text', 'reply.stage.text'),
-                  ('username', 'reply.stage.username'),
                   ('image', 'reply.stage.image'),
                 ])
                   Padding(

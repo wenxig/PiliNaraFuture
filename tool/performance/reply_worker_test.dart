@@ -8,53 +8,24 @@ import 'reviews.dart';
 
 /// Both variants execute the same pinned models from the test cache.
 void main() {
-  test('compare separate and combined sender-first worker calls', () async {
+  test('measure repeated text worker calls', () async {
     final files = {
-      for (final stage in [ReviewStage.text, ReviewStage.username])
+      for (final stage in [ReviewStage.text])
         stage: await releaseFixture(stage),
     };
     final worker = ReplyInferenceWorker();
     addTearDown(worker.close);
     final rows = List.generate(80, reviewInput);
-    final separate = <int>[], combined = <int>[];
-    for (var round = 0; round < 8; round++) {
-      final outputs = <List<Decisions>>[];
-      for (final batch in [round.isOdd, round.isEven]) {
-        final results = <Decisions>[];
-        final watch = Stopwatch()..start();
-        for (final (name, text) in rows) {
-          results.add(
-            batch
-                ? await worker.predict(
-                    models: files,
-                    sender: name,
-                    username: name,
-                    text: text,
-                  )
-                : {
-                    ...await worker.predict(
-                      models: files,
-                      sender: name,
-                      username: name,
-                    ),
-                    ...await worker.predict(
-                      models: files,
-                      sender: name,
-                      text: text,
-                    ),
-                  },
-          );
-        }
-        (batch ? combined : separate).add(watch.elapsedMicroseconds);
-        outputs.add(results);
+    final elapsed = <int>[];
+    for (var i = 0; i < 8; i++) {
+      final watch = Stopwatch()..start();
+      for (final (_, text) in rows) {
+        final result = await worker.predict(models: files, text: text);
+        expect(result['text']?['score'], isA<num>());
       }
-      for (final row in outputs.first) {
-        expect(row['username']?['label'], isA<String>());
-        expect(row['text']?['score'], isA<num>());
-      }
-      expect(outputs.first, outputs.last);
+      elapsed.add(watch.elapsedMicroseconds);
     }
     // ignore: avoid_print
-    print('SEPARATE $separate COMBINED $combined');
+    print('TEXT $elapsed');
   }, skip: !ReplyInferenceWorker.supported);
 }

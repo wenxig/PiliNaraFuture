@@ -14,17 +14,11 @@ export 'package:anti_deepseek/anti_deepseek.dart' show verifyReviewFile;
 // A queued call owns its exact model paths. The caller can replace an
 // installation before the worker starts without changing this request.
 // Keep catalog entries, checksums and unrelated stages off the isolate port.
-typedef _Files = ({String graph, String? sidecar});
-typedef _Input = ({String value, _Files? files});
+typedef _Input = ({String value, String? files});
 typedef _Request = ({
   _Input? text,
-  _Input? username,
-  String? sender,
   _Input? avatar,
 });
-
-_Files _files(InstalledModel model) =>
-    (graph: model.graph, sidecar: model.sidecar);
 
 class ReplyInferenceWorker {
   static final supported = const {
@@ -42,21 +36,19 @@ class ReplyInferenceWorker {
 
   static LocalDetector _open(
     ReviewStage stage,
-    _Files model, {
+    String model, {
     bool validate = false,
   }) => LocalDetector(
     switch (stage) {
       ReviewStage.text => ModelKind.text,
-      ReviewStage.username => ModelKind.username,
       ReviewStage.image => ModelKind.image,
     },
-    model.graph,
-    sidecar: model.sidecar,
+    model,
     validate: validate,
   );
 
   static Future<void> validate(InstalledModel model) => Isolate.run(
-    () => _open(model.package.stage, _files(model), validate: true).close(),
+    () => _open(model.package.stage, model.graph, validate: true).close(),
     debugName: 'model-validation',
   );
 
@@ -89,8 +81,6 @@ class ReplyInferenceWorker {
   Future<Decisions> predict({
     required Map<ReviewStage, InstalledModel> models,
     String? text,
-    String? username,
-    String? sender,
     String? avatar,
   }) {
     if (_closed) return Future.error(StateError('推理线程已关闭'));
@@ -100,15 +90,13 @@ class ReplyInferenceWorker {
       return (
         value: value,
         files: model != null && model.package.stage == stage
-            ? _files(model)
+            ? model.graph
             : null,
       );
     }
 
     final request = (
       text: input(.text, text),
-      username: input(.username, username),
-      sender: text == null ? null : sender,
       avatar: input(.image, avatar),
     );
     final result = _tail.then((_) => _send(request));
@@ -129,7 +117,7 @@ class ReplyInferenceWorker {
       }
       final result = await _worker!.request(
         request,
-        timeout: Duration(seconds: request.avatar == null ? 10 : 30),
+        timeout: Duration(seconds: request.avatar == null ? 120 : 30),
       );
       _idle = Timer(const Duration(seconds: 30), reset);
       return result;
@@ -143,7 +131,7 @@ class ReplyInferenceWorker {
   static Future<void> _serve(SendPort ready) async {
     final requests = ReceivePort();
     ready.send(requests.sendPort);
-    final sessions = <ReviewStage, (_Files, LocalDetector)>{};
+    final sessions = <ReviewStage, (String, LocalDetector)>{};
     try {
       await for (final message in requests) {
         if (message == null) break;
@@ -162,10 +150,7 @@ class ReplyInferenceWorker {
               sessions.remove(stage)?.$2.close();
               sessions[stage] = session = (model, _open(stage, model));
             }
-            results[stage.name] = session.$2.predict(
-              input.value,
-              sender: stage == ReviewStage.text ? request.sender : null,
-            );
+            results[stage.name] = session.$2.predict(input.value);
           } catch (_) {
             sessions.remove(stage)?.$2.close();
             results[stage.name] = {'error': '模型推理失败'};
@@ -173,7 +158,6 @@ class ReplyInferenceWorker {
         }
 
         evaluate(.text, request.text);
-        evaluate(.username, request.username);
         evaluate(.image, request.avatar);
         ready.send(results);
       }
