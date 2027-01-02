@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PiliNaraFuture · Android 真机性能</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--paper:#f8fafb;--panel:#fff;--line:#d5dfe3;--ink:#172b32;--muted:#495f68;--a:#8198ad;--b:#00786a;--c:#9261c8;--accent:#075e56;--wash:#d7f3eb}
+@media(prefers-color-scheme:dark){:root{--paper:#15191c;--panel:#1b2226;--line:#3a494e;--ink:#e7f2f5;--muted:#b6c8cf;--a:#95aabd;--b:#64d5bf;--c:#c79bfa;--accent:#a6f1dc;--wash:#14443e}}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:900px;margin:auto;padding:18px}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:center}
+h1,h2,p{margin:0}
+h1{font-size:19px;line-height:1.5}
+small,.explain,footer{color:var(--muted);font-size:12px}
+.totals{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0;gap:7px}
+.totals>div{background:var(--wash);padding:11px 13px;border-radius:14px;color:var(--accent)}
+.totals span{font-size:12px}
+.totals strong{font-size:clamp(16px,2.7vw,22px);display:block;letter-spacing:-.3px;white-space:nowrap;line-height:1.5}
+.totals em{font-size:11px;font-style:normal;font-weight:500;letter-spacing:0}
+nav{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+button{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:7px 12px;font:inherit;cursor:pointer;font-size:13px}
+button[aria-pressed=true]{color:var(--panel);background:var(--ink);border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+h2{font-size:16px;line-height:1.6}
+.legend{display:flex;gap:14px;margin:9px 0 7px;font-size:12px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+i{display:block;border-radius:3px}
+.legend i{width:11px;height:11px}
+.a{background:var(--a)}
+.b{background:var(--b)}
+.c{background:var(--c)}
+.row{display:grid;align-items:center;grid-template-columns:100px minmax(0,1fr) calc(70px * var(--n));gap:13px;border-top:1px solid var(--line);padding:7px 0;font-size:13px}
+.lines{display:grid;position:relative;gap:3px}
+.lines i{height:8px;min-width:1px}
+.mark{border-left:1px dashed var(--ink);position:absolute;top:-3px;bottom:-3px}
+.nums{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;text-align:right;font-size:12px}
+.nums b{font-weight:550}
+.nums b:nth-child(2){color:var(--accent)}
+.explain{margin-top:5px}
+footer{padding-top:12px}
+@media(max-width:550px){
+ main{padding:10px}
+ .totals{gap:4px;margin:10px 0}
+ .totals>div{padding:8px;border-radius:10px}
+ .totals span,.totals em{font-size:10px}
+ .totals strong{font-size:16px;white-space:normal}
+ .totals em{display:block}
+ nav{gap:4px}
+ button{padding:7px 10px;font-size:12px}
+ figure{padding:12px}
+ .row{grid-template-columns:1fr auto;gap:4px}
+ .nums{grid-column:2;grid-row:1;gap:10px}
+ .lines{grid-column:1/-1}
+ .lines i{height:6px}
+ .legend{gap:9px}
+}
+@media(max-width:335px){
+ .row{grid-template-columns:1fr}
+ .nums{grid-column:1;grid-row:2;text-align:left;gap:4px}
+ .totals{grid-template-columns:1fr}
+ .totals>div{display:flex;justify-content:space-between;align-items:center}
+ .totals em{display:inline}
+}
+@media(prefers-reduced-motion:no-preference){button{transition:background .16s ease,color .16s ease}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Android 真机性能</h1><small>OnePlus PYN110 · Android 17 · 2027 年 1 月 2 日</small></header>
+<div class="totals">
+  <div><span>窗口显示 P50</span><strong>809 <em>ms · 原版 937</em></strong></div>
+  <div><span>滚动超预算帧</span><strong>1.67% <em>早期 4.95%</em></strong></div>
+  <div><span>5,000 条回拖 P50</span><strong>32.96 <em>ms · 早期 365.23</em></strong></div>
+</div>
+<nav aria-label="测量项目"></nav>
+<figure aria-labelledby="caption">
+  <figcaption aria-live="polite"><h2 id="caption"></h2></figcaption>
+  <div class="legend"></div>
+  <div id="rows"></div>
+  <p class="explain"></p>
+</figure>
+<footer>Flutter 3.50.2 Profile。以 UI 或光栅超过 8.33 毫秒为超时。120 Hz 为预算参考，系统抽样 90 Hz，未直接测量屏幕丢帧。各项对照基线不同，手机复测早于最后一批代码。</footer>
+</main>
+<script>
+const panels = [
+  {
+    "label": "滚动超时",
+    "caption": "推荐和楼中楼仍超过 1% 目标",
+    "description": "7 组滚动的超时帧数从 913 / 18,455 帧降至 308 / 18,456 帧。竖线为 1% 目标。",
+    "legend": [
+      "早期基线",
+      "手机复测"
+    ],
+    "unit": "%",
+    "rows": [
+      [
+        "推荐 · 开录制",
+        11.9833,
+        4.1714
+      ],
+      [
+        "推荐 · 关录制",
+        12.2867,
+        4.8919
+      ],
+      [
+        "一级评论",
+        4.5144,
+        0.4552
+      ],
+      [
+        "楼中楼",
+        5.391,
+        1.6319
+      ],
+      [
+        "设置搜索",
+        0.3034,
+        0.3792
+      ],
+      [
+        "直播聊天",
+        0.0379,
+        0.0758
+      ],
+      [
+        "动态骨架",
+        0.1138,
+        0.0758
+      ]
+    ],
+    "mark": 1
+  },
+  {
+    "label": "UI 耗时",
+    "caption": "推荐与一级评论的 UI P95 均缩短超过 2.5 毫秒",
+    "description": "每组取 9 轮各自 P95 的中位数。竖线是 120 Hz 下单阶段 8.33 毫秒的预算。",
+    "legend": [
+      "早期基线",
+      "手机复测"
+    ],
+    "unit": " ms",
+    "rows": [
+      [
+        "推荐 · 开录制",
+        10.441,
+        7.847
+      ],
+      [
+        "推荐 · 关录制",
+        10.717,
+        7.953
+      ],
+      [
+        "一级评论",
+        8.309,
+        5.569
+      ],
+      [
+        "楼中楼",
+        8.486,
+        6.599
+      ],
+      [
+        "设置搜索",
+        5.877,
+        5.75
+      ],
+      [
+        "直播聊天",
+        3.168,
+        2.949
+      ],
+      [
+        "动态骨架",
+        4.837,
+        4.623
+      ]
+    ],
+    "mark": 8.333333333333334
+  },
+  {
+    "label": "光栅耗时",
+    "caption": "七组场景的光栅 P95 都有上升",
+    "description": "光栅绘制的尾部耗时增加。竖线是 120 Hz 下单阶段 8.33 毫秒的预算。",
+    "legend": [
+      "早期基线",
+      "手机复测"
+    ],
+    "unit": " ms",
+    "rows": [
+      [
+        "推荐 · 开录制",
+        6.024,
+        6.452
+      ],
+      [
+        "推荐 · 关录制",
+        6.308,
+        6.516
+      ],
+      [
+        "一级评论",
+        5.647,
+        6.145
+      ],
+      [
+        "楼中楼",
+        5.798,
+        6.453
+      ],
+      [
+        "设置搜索",
+        5.774,
+        6.053
+      ],
+      [
+        "直播聊天",
+        6.288,
+        6.56
+      ],
+      [
+        "动态骨架",
+        6.584,
+        6.745
+      ]
+    ],
+    "mark": 8.333333333333334
+  },
+  {
+    "label": "弹幕回拖",
+    "caption": "5,000 条真实弹幕回拖至画齐缩短约 91%",
+    "description": "从提交跳转到新位置弹幕画齐的那一帧结束，取三次中位数。三组都回到已有数据的位置。",
+    "legend": [
+      "早期基线",
+      "到点交付",
+      "提前 3.5 秒"
+    ],
+    "unit": " ms",
+    "rows": [
+      [
+        "真实 1,000",
+        25.553,
+        24.595,
+        25.332
+      ],
+      [
+        "真实 2,500",
+        27.217,
+        28.836,
+        30.97
+      ],
+      [
+        "合成 5,000",
+        68.416,
+        30.528,
+        30.618
+      ],
+      [
+        "真实 5,000",
+        365.232,
+        32.964,
+        32.114
+      ]
+    ]
+  },
+  {
+    "label": "首帧",
+    "caption": "本地视频首帧没有一致改善",
+    "description": "从打开离线视频到首个视频输出，取三次中位数。弹幕第 30 秒才入屏，不含网络时延。",
+    "legend": [
+      "早期基线",
+      "到点交付",
+      "提前 3.5 秒"
+    ],
+    "unit": " ms",
+    "rows": [
+      [
+        "真实 1,000",
+        245.71,
+        206.603,
+        230.821
+      ],
+      [
+        "真实 2,500",
+        184.181,
+        196.986,
+        236.224
+      ],
+      [
+        "合成 5,000",
+        185.789,
+        166.629,
+        225.494
+      ],
+      [
+        "真实 5,000",
+        162.726,
+        168.01,
+        183.063
+      ]
+    ]
+  },
+  {
+    "label": "连续换片",
+    "caption": "准备阶段改善，回拖阶段仍有回退",
+    "description": "两组各 120 段。四阶段合计是按帧数加权的结果。竖线为 1% 目标。",
+    "legend": [
+      "首次长测",
+      "长测复测"
+    ],
+    "unit": "%",
+    "rows": [
+      [
+        "准备",
+        5.1456,
+        2.6227
+      ],
+      [
+        "入屏",
+        1.191,
+        1.7568
+      ],
+      [
+        "稳定",
+        0.1439,
+        0.7289
+      ],
+      [
+        "回拖",
+        0.622,
+        1.1859
+      ],
+      [
+        "四阶段合计",
+        2.1214,
+        1.6396
+      ]
+    ],
+    "mark": 1
+  }
+];
+const nav = document.querySelector("nav");
+const chart = document.getElementById("rows");
+function render(index) {
+  const panel = panels[index];
+  const colors = ["a","b","c"];
+  const max = Math.max(panel.mark || 0, ...panel.rows.flatMap(row => row.slice(1))) * 1.03;
+  Array.from(nav.children).forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+  document.getElementById("caption").textContent = panel.caption;
+  document.querySelector(".explain").textContent = panel.description;
+  document.querySelector(".legend").innerHTML = panel.legend.map((name,i) =>
+    '<span><i class="' + colors[i] + '"></i>' + name + '</span>').join("");
+  chart.style.setProperty("--n", panel.legend.length);
+  chart.innerHTML = panel.rows.map(([name, ...values]) => {
+    const labels = values.map(value => value.toFixed(2) + panel.unit);
+    const lines = values.map((value,i) =>
+      '<i class="' + colors[i] + '" style="width:' + 100*value/max + '%" title="' + panel.legend[i] + ' ' + labels[i] + '"></i>').join("");
+    const mark = panel.mark ? '<span class="mark" style="left:' + 100*panel.mark/max + '%"></span>' : "";
+    const nums = labels.map((text,i) => '<b aria-label="' + panel.legend[i] + ' ' + text + '">' + text + '</b>').join("");
+    return '<div class="row"><span>' + name + '</span><div aria-hidden="true" class="lines">' + lines + mark + '</div><div class="nums">' + nums + '</div></div>';
+  }).join("");
+}
+panels.forEach((panel,index) => {
+  const button = document.createElement("button");
+  button.textContent = panel.label;
+  button.addEventListener("click", () => render(index));
+  nav.append(button);
+});
+render(0);
+</script>
+</body>
+</html>
