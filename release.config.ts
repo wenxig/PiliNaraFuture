@@ -10,7 +10,6 @@ const { writer } = angular() as {
 const groupOrder = ['Features', 'Bug Fixes', 'Performance Improvements', 'Code Refactoring']
 
 function transformNote(commit: { type: string }, context: unknown) {
-  if (commit.type === 'pref') return writer.transform({ ...commit, type: 'perf' }, context)
   if (commit.type !== 'refactor') return writer.transform(commit, context)
   // Reuse Angular's formatting without dropping non-breaking refactors.
   const entry = writer.transform({ ...commit, type: 'feat' }, context)
