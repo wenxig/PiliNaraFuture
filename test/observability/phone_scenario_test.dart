@@ -39,6 +39,8 @@ void main() {
         settleEvery: 5,
       ));
       expect(PhoneScenario.verify.video, isNull);
+      expect(PhoneScenario.scrub.video, isNull);
+      expect(PhoneScenario.scroll.video, isNull);
     },
   );
   test('missing, unknown or oversized choices never start video', () async {

@@ -16,13 +16,11 @@ import 'package:pilinarafuture/features/danmaku/rendering/scene.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/observability/performance.dart' as perf;
-import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/hwdec_type.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/output.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show PlaybackCommands;
 
 import 'performance/video_corpus.dart';
+import 'performance/video_output.dart';
 import 'performance/video_workload.dart';
 import 'performance/window.dart';
 
@@ -291,24 +289,9 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
       ];
     }
     _step = 'create';
-    if (Platform.isAndroid) {
-      // Match the native player's Android defaults. The emulator's codec
-      // can fail to deliver a frame. Compare both builds in the same mode.
-      player = await Player.create(
-        configuration: videoPlayerConfiguration(
-          videoSync: 'display-resample',
-          autosync: '30',
-          androidAudioOutput: AudioOutput.defaultValue,
-        ),
-      );
-      video = await attachVideoOutput(
-        player,
-        decoder: _software ? null : HwDecType.kHwdec,
-      );
-    } else {
-      player = await Player.create();
-      video = await VideoController.create(player);
-    }
+    final output = await createBenchmarkOutput(software: _software);
+    player = output.$1;
+    video = output.$2;
     setState(() {});
     _step = 'open';
     await player.setVolume(0);

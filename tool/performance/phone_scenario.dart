@@ -9,6 +9,8 @@ enum PhoneScenario {
   early((rounds: 1, leadMs: 3500, settleEvery: 0)),
   cycle((rounds: 5, leadMs: 3500, settleEvery: 5)),
   soak((rounds: 30, leadMs: 3500, settleEvery: 5)),
+  scrub(null),
+  scroll(null),
   verify(null);
 
   const PhoneScenario(this.video);

@@ -170,6 +170,10 @@ printf '%s' cold | adb shell -T run-as io.github.wenxig.pilinarafuture.measure.a
 
 每次任务都在新进程中启动。此处使用 Dart 的 `Directory.systemTemp`。固定的 Flutter 3.50.2 在 Android 上优先使用应用的 `code_cache`，获取失败时才回退到 `cache`。选择文件、完整滚动和模型校验结果都保存在这一目录。测试入口读取并删除私有缓存中的选择文件，缺失、超长、链接或未知任务都会被拒绝。`cold` 连测四档，`early` 每档提前 3.5 秒预排，`cycle` 和 `soak` 分别重复预排组 5 轮和 30 轮，每 5 轮等资源释放后再取样。`verify` 单独测模型文件校验，输出 5 条 `PNF_VERIFY` 和结束标记 `PNF_VERIFY_DONE`，私有缓存另存 `pnf-verify-进程号.json`。视频任务不需要模型。这个入口只允许 Android Profile 构建，不会加载账号或修改系统设置。
 
+同一独立包用 `scroll` 可以复测滚动与模型。构建时加上与滚动对照相同的 `--dart-define=BENCH_THREADS=true`。用 `scrub` 可以交互检查进度条。入口使用正式版的 `PlaybackTrack`、`PlPlayerController` 和 `PlDanmaku`，只加载本地视频和合成标记。第 14 至 26 秒之间，红色向左、绿色向右、蓝色固定。暂停、前拖、回拖、切换普通或全弹幕，再在播放时重复。选择「下次拖动取消」后，按住拖动超过 260 毫秒，测试入口让 Flutter 取消当前手指。单独检查系统取消仍需外部中断。结束时点击「结束测试」。
+
+测试每次输出一条 `PNF_PLAYER`，含拖动方向变化、预览次数、当前帧计时、跳转次数和 600 毫秒后的播放器位置。暂停时要核对松手后位置和弹幕，取消时不能向播放器提交跳转。位置是固定片段内的相对毫秒，不记录触摸坐标。完整运行还有一条 `PNF_PLAYER_DONE`，数目应和操作一致。手势检查与压力计时分别统计。
+
 `fixture` 为 2 的每条结果附带 `phaseOrder`，与报告中的帧逐项对应。`p` 为数据预热，`c` 为入场，`s` 为持续播放，`r` 为回退后恢复，`-` 为其他阶段。缺少任一测量阶段、跳转偏离目标达到 700 毫秒、时序或操作记录被截断、每次绘制的 ID 数不完整时，保留诊断数据并标出 `complete: false`。移动端还原程序会返回非零退出码。统计前必须确认样本数、硬件与刷新率一致，并逐条检查 `complete`。
 
 可以传入多个桌面 JSON、还原的 JSON 数组、单进程的移动端测试日志，或对应的 gzip 压缩文件。每批只汇总同一个版本、渲染后端、设备和输入目录，换条件后换新命令。文件名不得重复。平台、测试入口、显示倍率、窗口、刷新率、视频宽度、提前量和换片间隔必须一致。工具不从报告推断系统负载、素材内容、应用版本或实际渲染后端，需另行核对。以下命令使用应用内的帧预算规则与分位数算法，逐段检查报告，按样本类型合并原始帧重算均值、P50、P95、P99 和最大值。`perRun` 保留输入顺序和每段峰值，内存趋势应按真实运行顺序查看。
@@ -178,7 +182,7 @@ printf '%s' cold | adb shell -T run-as io.github.wenxig.pilinarafuture.measure.a
 dart tool/performance/video_summary.dart build/measure/videos/atlas-*.json > build/measure/summary.json
 ```
 
-复测重构前的全弹幕时，在独立的 `9f8673444` 源码副本中覆盖这版 `tool/full_danmaku_benchmark.dart`，复制 `tool/performance/` 中的 `video_corpus.dart`、`video_workload.dart`、`video_log.dart` 和 `stage_video.dart`，以及主播放器的 `lib/plugin/pl_player/platform/output.dart` 和 `lib/platform/environment.dart`。在该副本执行 `git apply /绝对路径/replay-video.diff`。这份[适配差异](performance/before/replay-video.diff)只调整原版两个导入路径并移除旧实现不提供的绘制细分计数。按对应版本准备平台工程，确认它包含这些工具脚本再编译。
+复测重构前的全弹幕时，在独立的 `9f8673444` 源码副本中覆盖这版 `tool/full_danmaku_benchmark.dart`，复制 `tool/performance/` 中的 `video_corpus.dart`、`video_workload.dart`、`video_output.dart`、`video_log.dart` 和 `stage_video.dart`，以及主播放器的 `lib/plugin/pl_player/platform/output.dart` 和 `lib/platform/environment.dart`。在该副本执行 `git apply /绝对路径/replay-video.diff`。这份[适配差异](performance/before/replay-video.diff)只调整原版两个导入路径并移除旧实现不提供的绘制细分计数。按对应版本准备平台工程，确认它包含这些工具脚本再编译。
 
 ### 弹幕入屏与预热
 

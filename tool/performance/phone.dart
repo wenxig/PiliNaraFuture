@@ -4,9 +4,11 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import '../full_danmaku_benchmark.dart' as video;
+import '../full_danmaku_benchmark.dart' show runVideo;
 import 'model_verification.dart' as models;
+import 'phone_player.dart';
 import 'phone_scenario.dart';
+import 'scroll.dart' as scroll;
 
 Future<void> main() async {
   try {
@@ -14,8 +16,15 @@ Future<void> main() async {
       throw UnsupportedError('Expected an Android profile');
     }
     final selected = await PhoneScenario.consume(Directory.systemTemp);
-    if (selected == PhoneScenario.verify) return await models.main();
-    return await video.runVideo(schedule: selected.video!);
+    await switch (selected) {
+      PhoneScenario.verify => models.main(),
+      PhoneScenario.scrub => runScrubProfile(),
+      PhoneScenario.scroll => scroll.main(),
+      PhoneScenario.cold ||
+      PhoneScenario.early ||
+      PhoneScenario.cycle ||
+      PhoneScenario.soak => runVideo(schedule: selected.video!),
+    };
   } catch (error) {
     debugPrintSynchronously('PNF_FAILURE ${error.runtimeType}');
     await stdout.flush();
