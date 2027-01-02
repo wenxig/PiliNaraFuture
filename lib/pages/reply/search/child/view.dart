@@ -4,8 +4,8 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show SearchItem;
-import 'package:pilinarafuture/pages/video/reply_search_item/child/controller.dart';
-import 'package:pilinarafuture/pages/video/reply_search_item/child/widgets/item.dart';
+import 'package:pilinarafuture/pages/reply/search/child/controller.dart';
+import 'package:pilinarafuture/pages/reply/search/child/widgets/item.dart';
 import 'package:pilinarafuture/presentation/card_grid.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';

@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/features/search/presentation/tabbed_search.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_search_type.dart';
-import 'package:pilinarafuture/pages/video/reply_search_item/child/controller.dart';
-import 'package:pilinarafuture/pages/video/reply_search_item/child/view.dart';
+import 'package:pilinarafuture/pages/reply/search/child/controller.dart';
+import 'package:pilinarafuture/pages/reply/search/child/view.dart';
 
 class ReplySearchPage extends StatelessWidget {
   const ReplySearchPage({super.key, required this.type, required this.oid});

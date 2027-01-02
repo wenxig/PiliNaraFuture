@@ -9,15 +9,15 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/presentation/card.dart';
 import 'package:pilinarafuture/features/replies/presentation/filtered_replies.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:pilinarafuture/pages/reply/footer.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -144,7 +144,7 @@ class _MainReplyPageState extends State<MainReplyPage>
                     return buildFooter();
                   }
 
-                  return ReplyItemGrpc(
+                  return ReplyCard(
                     replyItem: response[index],
                     playback: controller.playback,
                     replyLevel: 1,

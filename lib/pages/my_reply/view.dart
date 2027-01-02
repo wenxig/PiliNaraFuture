@@ -13,11 +13,11 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/features/replies/application/rows.dart';
 import 'package:pilinarafuture/features/replies/data/archive.dart';
+import 'package:pilinarafuture/features/replies/presentation/card.dart';
 import 'package:pilinarafuture/features/replies/presentation/visibility.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
 import 'package:pilinarafuture/settings/replies.dart';
@@ -99,7 +99,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
                     gridDelegate: dynGridDelegate,
                     delegate: SliverChildBuilderDelegate(
                       childCount: _replies.length,
-                      (context, index) => ReplyItemGrpc(
+                      (context, index) => ReplyCard(
                         replyLevel: 0,
                         needDivider: false,
                         replyItem: _replies[index],

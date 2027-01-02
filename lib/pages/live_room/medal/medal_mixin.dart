@@ -6,11 +6,11 @@ import 'package:pilinarafuture/design/motion/publish_route.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/live/presentation/medal_settings.dart';
+import 'package:pilinarafuture/features/people/presentation/medal_badge.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/fans_medal/view.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/fans_medal/view.dart';
-import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 
 mixin LiveMedalMixin<T extends StatefulWidget> on State<T> {

@@ -18,15 +18,19 @@ import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/press_target.dart';
 import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/ballot.dart';
+import 'package:pilinarafuture/features/people/presentation/medal_badge.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
+import 'package:pilinarafuture/features/replies/application/preview_order.dart';
 import 'package:pilinarafuture/features/replies/application/translation.dart';
 import 'package:pilinarafuture/features/replies/application/tree.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/action_bar.dart';
 import 'package:pilinarafuture/features/replies/presentation/ai_reply_filter.dart';
 import 'package:pilinarafuture/features/replies/presentation/appearance.dart';
 import 'package:pilinarafuture/features/replies/presentation/body.dart';
 import 'package:pilinarafuture/features/replies/presentation/indent.dart';
+import 'package:pilinarafuture/features/replies/presentation/like_button.dart';
 import 'package:pilinarafuture/features/replies/presentation/menu.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/features/replies/presentation/poster.dart';
@@ -35,10 +39,6 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, ReplyControl, Content, ReplyControl_VoteOption;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/avatar_layers.dart';
-import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
-import 'package:pilinarafuture/pages/video/reply/preview_order.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_action_bar.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/zan_grpc.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
@@ -293,8 +293,8 @@ Widget _replySubReplyListLayout({
   return const (.fromLTRB(8, 4, 8, 4), null);
 }
 
-class ReplyItemGrpc extends StatelessWidget {
-  const ReplyItemGrpc({
+class ReplyCard extends StatelessWidget {
+  const ReplyCard({
     super.key,
     required this.replyItem,
     required this.replyLevel,
@@ -342,7 +342,7 @@ class ReplyItemGrpc extends StatelessWidget {
     item: item,
     share: share?.call() ?? const ReplyShare(),
     chain: thread ? getReplyChain?.call() : null,
-    row: (reply, divider) => ReplyItemGrpc(
+    row: (reply, divider) => ReplyCard(
       replyItem: reply,
       replyLevel: 0,
       upMid: upMid,
@@ -764,7 +764,7 @@ class ReplyItemGrpc extends StatelessWidget {
           ),
         ?dialogBtn,
       ],
-      rightButton: ZanButtonGrpc(replyItem: replyItem),
+      rightButton: ReplyLikeButton(replyItem: replyItem),
     );
   }
 
@@ -829,7 +829,7 @@ class ReplyItemGrpc extends StatelessWidget {
               ),
             ),
           ),
-          ZanButtonGrpc(replyItem: childReply, preview: true),
+          ReplyLikeButton(replyItem: childReply, preview: true),
         ],
       ),
     );

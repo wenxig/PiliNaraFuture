@@ -11,23 +11,23 @@ import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/tabs.dart';
+import 'package:pilinarafuture/design/sliver_viewport_minimum.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/numbers.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/card.dart';
 import 'package:pilinarafuture/features/replies/presentation/filtered_replies.dart';
 import 'package:pilinarafuture/features/replies/presentation/highlight.dart';
+import 'package:pilinarafuture/features/replies/presentation/vote_card.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
-import 'package:pilinarafuture/pages/article/widgets/sliver_list.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_item.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
+import 'package:pilinarafuture/pages/reply/footer.dart';
+import 'package:pilinarafuture/pages/reply/thread/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -208,9 +208,8 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           if (hasVote) {
             count++;
           }
-          return ArticleSliverList.builder(
+          final list = SliverList.builder(
             itemCount: count,
-            isArticle: isArticle,
             itemBuilder: (context, index) {
               if (hasVote) {
                 if (index == 0) {
@@ -226,6 +225,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
               }
             },
           );
+          return isArticle ? SliverViewportMinimum(sliver: list) : list;
         }
 
         final child = httpError(
@@ -249,7 +249,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
   }
 
   Widget buildReply(BuildContext context, int index, ReplyInfo item) {
-    return ReplyItemGrpc(
+    return ReplyCard(
       replyItem: item,
       replyLevel: 1,
       replyReply: (item, id) =>
@@ -286,7 +286,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
         (context) => ViewSafeArea(
           left: false,
           right: false,
-          child: VideoReplyReplyPanel(
+          child: ReplyThreadPanel(
             enableSlide: false,
             id: id,
             oid: replyItem.oid.toInt(),

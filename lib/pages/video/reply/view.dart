@@ -7,17 +7,17 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/presentation/card.dart';
 import 'package:pilinarafuture/features/replies/presentation/filtered_replies.dart';
 import 'package:pilinarafuture/features/replies/presentation/reveal.dart';
+import 'package:pilinarafuture/features/replies/presentation/sort_button.dart';
+import 'package:pilinarafuture/features/replies/presentation/vote_card.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_item.dart';
+import 'package:pilinarafuture/pages/reply/footer.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -219,7 +219,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                 return buildFooter();
               } else {
                 final item = response[index];
-                final child = ReplyItemGrpc(
+                final child = ReplyCard(
                   replyItem: item,
                   replyLevel: widget.replyLevel,
                   replyReply: controller.replyReply,

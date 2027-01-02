@@ -9,10 +9,10 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/motion/tabs.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/presentation/medal_badge.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart';
 import 'package:pilinarafuture/pages/live_room/contribution_rank/controller.dart';
-import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/presentation/results.dart';
 import 'package:pilinarafuture/router/navigation.dart';

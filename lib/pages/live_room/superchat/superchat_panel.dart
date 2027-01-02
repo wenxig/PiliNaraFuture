@@ -4,10 +4,10 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/design/debounced_input.dart';
+import 'package:pilinarafuture/features/live/presentation/superchat_card.dart';
 import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
 import 'package:pilinarafuture/models/common/super_chat_type.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
-import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
 
 class SuperChatPanel extends StatefulWidget {
   const SuperChatPanel({

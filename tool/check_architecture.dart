@@ -215,6 +215,7 @@ final class Architecture {
   Iterable<String> get violations sync* {
     yield* _modelViolations();
     yield* features.violations;
+    yield* pages.violations;
     if (graph.containsKey('main.dart') && detached.isNotEmpty) {
       final supported = _closure(supplemental);
       for (final path in detached) {

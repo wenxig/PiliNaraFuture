@@ -11,10 +11,10 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
-import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
-import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_mixin.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
+import 'package:pilinarafuture/pages/reply/controller.dart';
+import 'package:pilinarafuture/pages/reply/fold.dart';
+import 'package:pilinarafuture/pages/reply/thread/view.dart';
+import 'package:pilinarafuture/pages/reply/vote.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 
@@ -133,7 +133,7 @@ class VideoReplyController extends ReplyController<MainListReply>
     openThread(
       () => discussion.sheetKey.currentState?.showBottomSheet(
         constraints: const BoxConstraints(),
-        (context) => VideoReplyReplyPanel(
+        (context) => ReplyThreadPanel(
           id: id,
           oid: replyItem.oid.toInt(),
           rpid: replyItem.id,

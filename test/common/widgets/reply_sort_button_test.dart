@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
+
+import 'package:pilinarafuture/features/replies/presentation/sort_button.dart';
 
 void main() {
   testWidgets('窄屏大字号下排序按钮可换行，切换主题后仍可点击', (tester) async {

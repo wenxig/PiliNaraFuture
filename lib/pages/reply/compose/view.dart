@@ -29,7 +29,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart' show FilePicModel;
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
-import 'package:pilinarafuture/pages/video/reply_search_item/view.dart';
+import 'package:pilinarafuture/pages/reply/search/view.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -39,8 +39,8 @@ import 'package:pilinarafuture/utils/latex_to_unicode.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
-class ReplyPage extends RichTextComposer {
-  const ReplyPage({
+class ReplyComposerPage extends RichTextComposer {
+  const ReplyComposerPage({
     super.key,
     super.items,
     this.author,
@@ -70,10 +70,10 @@ class ReplyPage extends RichTextComposer {
   final MentionItem? mentionItem;
 
   @override
-  State<ReplyPage> createState() => _ReplyPageState();
+  State<ReplyComposerPage> createState() => _ReplyComposerPageState();
 }
 
-class _ReplyPageState extends RichTextComposerState<ReplyPage> {
+class _ReplyComposerPageState extends RichTextComposerState<ReplyComposerPage> {
   @override
   int get openingAuthor => widget.author ?? super.openingAuthor;
 

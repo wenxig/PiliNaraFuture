@@ -9,7 +9,7 @@ import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/metadata.dart';

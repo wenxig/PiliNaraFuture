@@ -8,7 +8,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show FoldCard, MainListReply, MixedCard, ReplyInfo;
-import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
+import 'package:pilinarafuture/pages/reply/controller.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 mixin BaseReplyFoldMixin<R> on ReplyController<R> {

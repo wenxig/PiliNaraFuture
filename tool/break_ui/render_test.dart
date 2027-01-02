@@ -25,6 +25,7 @@ import 'package:pilinarafuture/domain/loading_state.dart' as loading;
 import 'package:pilinarafuture/features/dynamics/presentation/mention_item.dart';
 import 'package:pilinarafuture/features/favorites/presentation/profile_card.dart';
 import 'package:pilinarafuture/features/people/presentation/follow_item.dart';
+import 'package:pilinarafuture/features/replies/presentation/action_bar.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart' show Session;
 import 'package:pilinarafuture/grpc/bilibili/dagw/component/avatar/v1.pb.dart'
     show Layer;
@@ -70,7 +71,6 @@ import 'package:pilinarafuture/pages/rcmd/grid_layout.dart';
 import 'package:pilinarafuture/pages/search_panel/article/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
 import 'package:pilinarafuture/pages/subscription/widgets/item.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_action_bar.dart';
 import 'package:pilinarafuture/pages/whisper/widgets/item.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/video_end_screen.dart';
 import 'package:pilinarafuture/presentation/multi_select.dart';

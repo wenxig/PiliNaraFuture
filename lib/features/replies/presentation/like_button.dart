@@ -18,8 +18,8 @@ import 'package:pilinarafuture/utils/num_utils.dart';
 
 final _replies = ItemActions<ReplyTarget, ReplyInfo>();
 
-class ZanButtonGrpc extends StatelessWidget {
-  const ZanButtonGrpc({
+class ReplyLikeButton extends StatelessWidget {
+  const ReplyLikeButton({
     super.key,
     required this.replyItem,
     this.preview = false,

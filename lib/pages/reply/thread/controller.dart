@@ -15,16 +15,16 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
+import 'package:pilinarafuture/pages/reply/controller.dart';
+import 'package:pilinarafuture/pages/reply/fold.dart';
 import 'package:pilinarafuture/settings/replies.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 
-class VideoReplyReplyController extends ReplyController<ThreadPage>
+class ReplyThreadController extends ReplyController<ThreadPage>
     with BaseReplyFoldMixin<ThreadPage> {
-  VideoReplyReplyController({
+  ReplyThreadController({
     required this.hasRoot,
     this.playback,
     required this.id,

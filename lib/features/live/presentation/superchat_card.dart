@@ -12,10 +12,10 @@ import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/menu/transition.dart';
 import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/design/png.dart';
+import 'package:pilinarafuture/features/people/presentation/medal_badge.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
-import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/platform/environment.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
@@ -26,8 +26,6 @@ import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/screenshot.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-
-part 'package:pilinarafuture/common/widgets/context_menu/live_menu_helper.dart';
 
 class SuperChatCard extends StatefulWidget {
   const SuperChatCard({
@@ -318,7 +316,7 @@ Widget _build({
       ),
       child: SelectionText(
         item.message,
-        contextMenuBuilder: scMenuBuilder,
+        contextMenuBuilder: _selectionMenu,
         style: style,
       ),
     );
@@ -383,4 +381,37 @@ Future<void> _screenShot(
   } catch (_) {
     SmartDialog.showToast(tr('people.saveFailed'));
   }
+}
+
+Widget _selectionMenu(BuildContext context, SelectableRegionState state) {
+  final buttonItems = state.contextMenuButtonItems;
+  if (state.isUncollapsed) {
+    buttonItems
+      ..insertOrAdd(
+        3,
+        ContextMenuButtonItem(
+          label: tr(
+            'common.widgets.context_menu.live_menu_helper.label_c20f7618',
+          ),
+          onPressed: () {
+            state.onMenuPressed((text) => nav.links.video(null, text));
+          },
+        ),
+      )
+      ..insertOrAdd(
+        4,
+        ContextMenuButtonItem(
+          label: tr(
+            'common.widgets.context_menu.live_menu_helper.label_44ce7ae9',
+          ),
+          onPressed: () {
+            state.onMenuPressed(nav.results);
+          },
+        ),
+      );
+  }
+  return AdaptiveTextSelectionToolbar.buttonItems(
+    buttonItems: buttonItems,
+    anchors: state.contextMenuAnchors,
+  );
 }

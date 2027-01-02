@@ -4,7 +4,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
+import 'package:pilinarafuture/pages/reply/thread/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
@@ -21,7 +21,7 @@ class ReplyThreadPage extends StatelessWidget {
     final source = input.uri;
     final linked = input.root == null;
     final body = ViewSafeArea(
-      child: VideoReplyReplyPanel(
+      child: ReplyThreadPanel(
         enableSlide: false,
         id: input.rpId,
         oid: input.oid,

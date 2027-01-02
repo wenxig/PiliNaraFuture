@@ -12,6 +12,7 @@ import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/features/live/domain/event.dart';
 import 'package:pilinarafuture/features/replies/application/filter.dart';
+import 'package:pilinarafuture/features/replies/presentation/card.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, Member, Content;
 import 'package:pilinarafuture/models/model_rec_video_item.dart';
@@ -20,7 +21,6 @@ import 'package:pilinarafuture/observability/report.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/chat_panel.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/settings/catalog_index.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
@@ -169,7 +169,7 @@ class ScrollFixture with DynMixin {
           controller: controller,
           itemCount: replies.length,
           itemBuilder: (_, i) =>
-              ReplyItemGrpc(replyItem: replies[i], replyLevel: 1),
+              ReplyCard(replyItem: replies[i], replyLevel: 1),
         );
       case Scene.settings:
         final fields = catalogEntries().toList();

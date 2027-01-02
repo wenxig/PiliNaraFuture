@@ -8,9 +8,9 @@ import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/features/replies/application/traversal.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
+import 'package:pilinarafuture/pages/reply/thread/controller.dart';
 
-final class _Page extends VideoReplyReplyController {
+final class _Page extends ReplyThreadController {
   _Page()
     : super(
         hasRoot: false,

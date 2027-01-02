@@ -5,6 +5,27 @@ import '../tool/contracts/motion.dart';
 
 void main() {
   test(
+    'independent page entry points must not depend on each other in a loop',
+    () {
+      final sources = {
+        'pages/video/intro.dart': "import '../reply/list.dart';",
+        'pages/reply/list.dart': '',
+        'pages/reply/compose.dart': "export '../video/targets.dart';",
+        'pages/video/targets.dart': '',
+      };
+      final graph = Architecture({
+        for (final e in sources.entries) e.key: Source(e.key, e.value),
+      });
+      expect(graph.cycles, isEmpty);
+      expect(graph.pages.cycles, [
+        ['reply', 'video'],
+      ]);
+      expect(graph.violations.single, contains('Module cycle in pages'));
+      expect(graph.report()['pageModules'], graph.pages.report());
+    },
+  );
+
+  test(
     'module cycles can cross unrelated files, helpers and conditional exports',
     () {
       final sources = {

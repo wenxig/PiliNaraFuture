@@ -24,7 +24,7 @@ import 'package:pilinarafuture/models/model_avatar.dart';
 import 'package:pilinarafuture/models_new/article/article_view/data.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
+import 'package:pilinarafuture/pages/reply/controller.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';

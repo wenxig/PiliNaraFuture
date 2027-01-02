@@ -5,7 +5,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show FoldCard;
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
+import 'package:pilinarafuture/pages/reply/fold.dart';
 
 mixin ReplyFooterMixin<T extends StatefulWidget, R> on State<T> {
   late EdgeInsets padding;

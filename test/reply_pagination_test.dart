@@ -13,10 +13,10 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo, DialogListReply;
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
+import 'package:pilinarafuture/pages/reply/footer.dart';
+import 'package:pilinarafuture/pages/reply/thread/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 
 class _Controller extends MainReplyController {
@@ -83,7 +83,7 @@ class _Changing extends VideoReplyController {
   );
 }
 
-class _Thread extends VideoReplyReplyController {
+class _Thread extends ReplyThreadController {
   _Thread()
     : super(
         hasRoot: true,

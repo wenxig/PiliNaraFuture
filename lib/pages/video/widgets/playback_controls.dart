@@ -9,8 +9,8 @@ import 'package:pilinarafuture/features/player/presentation/surface.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     as ugc;
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/end_screen.dart';
 import 'package:pilinarafuture/pages/video/widgets/export_clip.dart';

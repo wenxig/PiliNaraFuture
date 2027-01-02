@@ -20,7 +20,7 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
-import 'package:pilinarafuture/pages/video/reply_new/view.dart';
+import 'package:pilinarafuture/pages/reply/compose/view.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/settings/replies.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -254,7 +254,7 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
     final navigator = Navigator.of(context);
     final posted = await navigator.push(
       PublishRoute<ReplyInfo>(
-        pageBuilder: (_, _, _) => ReplyPage(
+        pageBuilder: (_, _, _) => ReplyComposerPage(
           author: author,
           hint: hint,
           oid: target,

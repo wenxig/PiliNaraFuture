@@ -14,13 +14,13 @@ import 'package:pilinarafuture/design/theme/context.dart';
 import 'package:pilinarafuture/features/danmaku/presentation/actions.dart';
 import 'package:pilinarafuture/features/live/domain/event.dart';
 import 'package:pilinarafuture/features/live/presentation/chat_list.dart';
+import 'package:pilinarafuture/features/live/presentation/superchat_card.dart';
+import 'package:pilinarafuture/features/people/presentation/medal_badge.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_danmaku/danmaku_msg.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/send_danmaku/open.dart';
-import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
-import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 

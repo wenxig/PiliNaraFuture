@@ -21,24 +21,24 @@ import 'package:pilinarafuture/features/replies/application/lists.dart';
 import 'package:pilinarafuture/features/replies/application/rows.dart';
 import 'package:pilinarafuture/features/replies/application/tree.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/card.dart';
 import 'package:pilinarafuture/features/replies/presentation/filtered_replies.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/features/replies/presentation/reveal.dart';
+import 'package:pilinarafuture/features/replies/presentation/sort_button.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
+import 'package:pilinarafuture/pages/reply/footer.dart';
+import 'package:pilinarafuture/pages/reply/thread/controller.dart';
 import 'package:pilinarafuture/presentation/load_view.dart';
 import 'package:pilinarafuture/presentation/refresh.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 
-class VideoReplyReplyPanel extends CommonSlidePage {
-  const VideoReplyReplyPanel({
+class ReplyThreadPanel extends CommonSlidePage {
+  const ReplyThreadPanel({
     super.key,
     super.enableSlide,
     this.id,
@@ -66,17 +66,17 @@ class VideoReplyReplyPanel extends CommonSlidePage {
   final Int64? upMid;
 
   @override
-  State<VideoReplyReplyPanel> createState() => _VideoReplyReplyPanelState();
+  State<ReplyThreadPanel> createState() => _ReplyThreadPanelState();
 }
 
-class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
+class _ReplyThreadPanelState extends State<ReplyThreadPanel>
     with
         TickerProviderStateMixin,
         CommonSlideMixin,
-        ReplyFooterMixin<VideoReplyReplyPanel, ThreadPage>,
+        ReplyFooterMixin<ReplyThreadPanel, ThreadPage>,
         ModelOwner {
   @override
-  late final VideoReplyReplyController controller;
+  late final ReplyThreadController controller;
   @override
   ColorScheme get colorScheme => theme.colorScheme;
   late final bool isDialogue = widget.dialog != null;
@@ -101,7 +101,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
   void initState() {
     super.initState();
     controller = own(
-      VideoReplyReplyController(
+      ReplyThreadController(
         hasRoot: widget.firstFloor != null,
         playback: widget.playback,
         id: widget.id,
@@ -238,7 +238,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
-          child: ReplyItemGrpc(
+          child: ReplyCard(
             replyItem: firstFloor,
             replyLevel: 2,
             needDivider: false,
@@ -461,7 +461,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
               }
 
               final node = leaving ? outgoing[slot - first] : tree[index];
-              final child = ReplyItemGrpc(
+              final child = ReplyCard(
                 replyItem: node.reply,
                 replyLevel: 2,
                 upMid: controller.upMid,
@@ -529,7 +529,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
   }
 
   Widget _replyItem(BuildContext context, ReplyInfo replyItem, int index) {
-    return ReplyItemGrpc(
+    return ReplyCard(
       replyItem: replyItem,
       replyLevel: isDialogue ? 3 : 2,
       onReply: (replyItem) =>
@@ -562,7 +562,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
   void _showDialogue(BuildContext context, ReplyInfo replyItem) {
     MiniScaffold.of(context).showBottomSheet(
       constraints: const BoxConstraints(),
-      (context) => VideoReplyReplyPanel(
+      (context) => ReplyThreadPanel(
         oid: replyItem.oid.toInt(),
         rpid: replyItem.root,
         dialog: replyItem.dialog.toInt(),

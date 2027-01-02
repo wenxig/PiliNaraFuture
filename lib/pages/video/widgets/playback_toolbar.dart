@@ -15,8 +15,8 @@ import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     as ugc;
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/controller.dart';
 import 'package:pilinarafuture/pages/video/send_danmaku/open.dart';
 import 'package:pilinarafuture/pages/video/widgets/subtitle_menu.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';

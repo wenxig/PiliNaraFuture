@@ -26,6 +26,7 @@ import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/press_target.dart';
+import 'package:pilinarafuture/design/sliver_viewport_minimum.dart';
 import 'package:pilinarafuture/design/style.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/post_actions.dart';
 import 'package:pilinarafuture/features/interactions/presentation/count_button.dart';
@@ -44,7 +45,6 @@ import 'package:pilinarafuture/pages/article/widgets/article_ops.dart';
 import 'package:pilinarafuture/pages/article/widgets/html_render.dart';
 import 'package:pilinarafuture/pages/article/widgets/opus_content.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
-import 'package:pilinarafuture/pages/article/widgets/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
@@ -858,11 +858,13 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
 
   @override
   Widget httpError({String? errMsg, VoidCallback? onReload}) {
-    return ArticleSliverToBoxAdapter(
-      child: HttpError(
-        isSliver: false,
-        errMsg: errMsg,
-        onReload: controller.onReload,
+    return SliverViewportMinimum(
+      sliver: SliverToBoxAdapter(
+        child: HttpError(
+          isSliver: false,
+          errMsg: errMsg,
+          onReload: controller.onReload,
+        ),
       ),
     );
   }
