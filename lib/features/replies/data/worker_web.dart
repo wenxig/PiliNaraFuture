@@ -2,6 +2,9 @@ import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/models_new/reply/sample.dart';
 
+Future<bool> verifyReviewFile(String path, int size, String expected) =>
+    Future.error(UnsupportedError('当前浏览器没有安装推理后端'));
+
 class ReplyInferenceWorker {
   static const supported = false;
 

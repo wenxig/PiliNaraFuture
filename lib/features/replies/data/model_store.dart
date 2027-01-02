@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
 
-import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as path;
 
+import 'package:pilinarafuture/features/replies/data/worker.dart'
+    show verifyReviewFile;
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 
@@ -55,18 +55,10 @@ final class ModelStore {
     }
   }
 
-  static Future<bool> verify(File file, ModelBlob blob) async {
-    try {
-      if (await file.length() != blob.size) return false;
-      final digest = await Isolate.run(() => _hash(file.path));
-      return digest == blob.sha256;
-    } on PathNotFoundException {
-      return false;
-    }
-  }
-
-  static Future<String> _hash(String filename) async =>
-      (await sha256.bind(File(filename).openRead()).first).toString();
+  // Keep the length check and the complete read on one file handle. Opening
+  // an inference session is deliberately a separate step after verification.
+  static Future<bool> verify(File file, ModelBlob blob) =>
+      verifyReviewFile(file.path, blob.size, blob.sha256);
 
   Future<ModelPackage?> _read(ReviewStage stage, File marker) async {
     final String data;

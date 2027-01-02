@@ -9,6 +9,8 @@ import 'package:pilinarafuture/features/replies/domain/review_policy.dart';
 import 'package:pilinarafuture/models_new/reply/sample.dart';
 import 'package:pilinarafuture/runtime/worker_channel.dart';
 
+export 'package:anti_deepseek/anti_deepseek.dart' show verifyReviewFile;
+
 typedef _Request = ({
   String? text,
   String? username,

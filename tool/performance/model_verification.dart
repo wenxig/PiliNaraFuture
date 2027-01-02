@@ -5,11 +5,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:anti_deepseek/anti_deepseek.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 
@@ -30,9 +30,6 @@ Future<bool> _original(File file, ModelBlob blob) async {
 
 Future<String> _hash(String filename) async =>
     (await sha256.bind(File(filename).openRead()).first).toString();
-
-Future<bool> _native(File file, ModelBlob blob) =>
-    verifyReviewFile(file.path, blob.size, blob.sha256);
 
 Future<void> main() async {
   try {
@@ -75,7 +72,7 @@ Future<Map<String, Object>> measureVerification(
 }) async {
   RangeError.checkValueInInterval(passes, 2, 24);
   if (passes.isOdd) throw ArgumentError('Use an even number of passes');
-  const methods = {'dart': _original, 'rust': _native};
+  const methods = {'dart': _original, 'rust': ModelStore.verify};
   for (final verify in methods.values) {
     if (!await verify(file, blob)) throw StateError('Invalid fixture');
   }

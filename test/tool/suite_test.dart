@@ -8,6 +8,8 @@ void main() {
   const database = 'test/services/danmaku/archive_test.dart';
   const native = 'test/native/library_test.dart';
   const filters = [
+    'test/features/replies/model_library_test.dart',
+    'test/features/replies/model_panel_test.dart',
     'test/services/ai_reply_filter_test.dart',
     'test/services/reply_acquittal_test.dart',
   ];

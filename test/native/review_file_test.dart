@@ -6,6 +6,7 @@ import 'package:anti_deepseek/anti_deepseek.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/features/replies/data/model_store.dart';
 import 'package:pilinarafuture/features/replies/domain/model_catalog.dart';
 
 import '../../tool/performance/model_verification.dart'
@@ -34,6 +35,31 @@ void main() {
       expect(await verifyReviewFile(file.path, n, digest), isFalse);
     }
   });
+
+  test(
+    'the store rejects incomplete or corrupted files, without loading a graph',
+    () async {
+      final payload = Uint8List(65543)..first = 8;
+      final blob = ModelBlob(
+        .features,
+        payload.length,
+        sha256.convert(payload).toString(),
+      );
+      Future<bool> check() => ModelStore.verify(file, blob);
+      expect(await check(), isFalse);
+      await file.writeAsBytes(payload);
+      expect(await check(), isTrue);
+      await file.writeAsBytes(payload.sublist(1));
+      expect(await check(), isFalse);
+      await file.writeAsBytes([...payload, 0]);
+      expect(await check(), isFalse);
+      payload.last = 1;
+      await file.writeAsBytes(payload);
+      expect(await check(), isFalse);
+      await file.delete();
+      expect(await check(), isFalse);
+    },
+  );
 
   test('absent or malformed input cannot match a legitimate prefix', () async {
     final bytes = utf8.encode('文件');
@@ -95,7 +121,7 @@ void main() {
             final path = File.fromUri(source.uri.resolve(blob.asset.filename))
                 .path;
             expect(
-              await verifyReviewFile(path, blob.size, blob.sha256),
+              await ModelStore.verify(File(path), blob),
               isTrue,
               reason: blob.asset.name,
             );
