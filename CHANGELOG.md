@@ -1,3 +1,11 @@
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
+# [2.6.0-next.3](https://github.com/wenxig/pilinarafuture/compare/2.6.0-next.2...2.6.0-next.3) (2027-01-02)
+
+### Bug Fixes
+
+* **replies:** 修复默认模型描述 ([a8e303f](https://github.com/wenxig/pilinarafuture/commit/a8e303f88610d8515a6712655824d08d77b55979))
+
 # [2.5.0](https://github.com/wenxig/pilinarafuture/compare/2.4.0...2.5.0) (2026-12-31)
 
 ### Bug Fixes
