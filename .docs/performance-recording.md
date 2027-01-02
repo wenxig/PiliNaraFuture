@@ -64,7 +64,7 @@ Android 从 `dart tool/build.dart android --prepare` 生成的工程中，以相
 dart tool/performance/compare.dart build/measure/before.json build/measure/after.json
 ```
 
-基准在 390 × 600 逻辑像素的区域内，用同一控制器以线性速度往返各 6,000 像素，每程 1.6 秒。所有数据在计时前构造。设置使用内存存储，评论模型使用独立临时目录，无需真实登录或连接 B 站。各组分别展示推荐双列卡片和占位封面、一级评论、设置搜索结果条目、直播聊天、动态瀑布流加载骨架。可复现的组件负载不包含联网、首批图片解码或真实用户手势。
+基准在最多 390 × 600 逻辑像素的区域内，用同一控制器以线性速度往返各 6,000 像素，每程 1.6 秒。所有数据在计时前构造。设置使用内存存储，评论模型使用独立临时目录，无需真实登录或连接 B 站。各组分别展示推荐双列卡片和占位封面、一级评论、设置搜索结果条目、直播聊天、动态瀑布流加载骨架。可复现的组件负载不包含联网、首批图片解码或真实用户手势。
 
 第二版基准（`fixture: 2`）在临时设置中关闭挂件补全。尝试创建 HTTP 客户端，或录制里出现 API、资源、gRPC 请求时，整轮失败。测量中禁止缺失帧时序。比较工具拒绝把第一版原始数据和第二版混合，也会拒绝缺少结束标记、场景不一致及帧数统计不符的日志。
 
@@ -87,7 +87,8 @@ ORG_GRADLE_PROJECT_piliBenchmark=after flutter build apk \
 ```
 
 - 仅在明确指定属性的 Profile 构建中，`before` 和 `after` 分别生成 `io.github.wenxig.pilinarafuture.measure.before` 和 `io.github.wenxig.pilinarafuture.measure.after`。这两个测试包使用调试签名、独立数据目录和不同的应用名。[测试清单](../android/app/src/benchmark/AndroidManifest.xml)移除外部链接入口和快捷方式。安装前核对 APK 中的实际包名、启动入口和 ABI。没有后缀的包会与正式安装冲突。
-- 旧版先应用相应的重放差异，再使用本版的 `android/app/build.gradle.kts`、`android/app/src/benchmark/AndroidManifest.xml` 和 `tool/performance/window.dart`，把上面命令的属性设为 `before`。两版保持同样的窗口、刷新率和滚动场景。自动测量期间只让前台测试窗口保持亮屏，进程退出后恢复系统行为。
+- 旧版先应用相应的重放差异。屏幕宽度在 320 至 390 逻辑像素之间时，滚动入口还要追加[窄屏适配差异](performance/before/replay-phone.diff)。再使用本版的 `android/app/build.gradle.kts`、`android/app/src/benchmark/AndroidManifest.xml` 和 `tool/performance/window.dart`，把上面命令的属性设为 `before`。两版保持同样的窗口、刷新率和滚动场景。自动测量期间只让前台测试窗口保持亮屏，进程退出后恢复系统行为。
+- 记录实际布局宽度和高度。同一组数据只能在相同尺寸下比较。可用宽度小于 320、高度小于 600 或采样过程中窗口尺寸改变时，测量会失败并退出。测试入口在 Android 应用自己的缓存目录保存本次进程完成的汇总数组，文件名为 `pnf-scroll-进程号.json`。若系统过滤日志，可从独立测试包中取出该次文件，核对时间、轮次和场景后再比较。
 - 需要与旧版评论检测对比时，新版先按下一节准备独立模型文件，并在命令中补上 `--dart-define=BENCH_MODELS=true`。不要为测试读取日常版的模型、账号或设置。场景不一致、模型缺失或时序不完整的结果不参与配对。
 - 手机只需连接到测试机。启动前记下时间，从该次进程日志中保存 `PNF_SCROLL`、`PNF_REVIEWS` 和 `PNF_DONE` 记录，检查最后一条的数量。不要清空系统日志或导出其他应用的日志。
 

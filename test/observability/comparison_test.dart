@@ -172,6 +172,14 @@ void main() {
     );
     expect(
       () => bench.compare(before, {
+        key: [
+          _run(1)..['viewport'] = [360, 600],
+        ],
+      }),
+      throwsFormatException,
+    );
+    expect(
+      () => bench.compare(before, {
         key: [_run(1, hz: 120)],
       }),
       throwsFormatException,

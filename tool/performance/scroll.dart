@@ -22,6 +22,8 @@ const _runs = int.fromEnvironment('BENCH_RUNS', defaultValue: 3);
 const _duration = Duration(milliseconds: 1600);
 const _distance = 6000.0;
 const _width = 390.0;
+final _viewport = GlobalKey();
+late final Size _measuredSize;
 const _height = 600.0;
 final _body = ValueNotifier<Widget>(const SizedBox.shrink());
 int _errors = 0;
@@ -39,6 +41,15 @@ Future<void> main() => HttpOverrides.runZoned(
 );
 
 Future<void> _run() async {
+  try {
+    await _runProfile();
+  } catch (e, s) {
+    debugPrintSynchronously('PNF_FAILURE $e\n$s');
+    exit(1);
+  }
+}
+
+Future<void> _runProfile() async {
   if (!kProfileMode) throw StateError('Use a profile build for measurements.');
   final binding = WidgetsFlutterBinding.ensureInitialized();
   await prepareBenchmarkWindow();
@@ -63,6 +74,7 @@ Future<void> _run() async {
       home: Scaffold(
         body: Center(
           child: SizedBox(
+            key: _viewport,
             width: _width,
             height: _height,
             child: ValueListenableBuilder(
@@ -75,52 +87,53 @@ Future<void> _run() async {
     ),
   );
   await binding.endOfFrame;
-  final view = binding.platformDispatcher.views.first;
-  final size = view.physicalSize / view.devicePixelRatio;
-  if (size.width < _width || size.height < _height) {
-    throw StateError('Benchmark viewport too small: $size');
+  _measuredSize = _viewport.currentContext!.size!;
+  if (_measuredSize.width < 320 || _measuredSize.height < _height) {
+    throw StateError('Benchmark viewport too small: $_measuredSize');
   }
+  debugPrintSynchronously('PNF_VIEWPORT $_measuredSize');
   final rows = <Map<String, Object?>>[];
-  try {
-    // One excluded warm-up for each widget tree. Reverse case order in even
-    // passes so a consistently warm device does not favor the same last case.
-    final workloads = [
-      for (final scene in ScrollFixture.cases)
-        if (_scene.isEmpty || scene.name == _scene) ...[
-          (scene, false),
-          if (_threads && scene == Scene.comments) (scene, true),
-        ],
-      if (_scene == 'bands' || _bands && _scene.isEmpty) (Scene.other, false),
-    ];
-    if (_runs <= 0 || workloads.isEmpty) throw ArgumentError('Empty profile');
-    for (var run = 0; run <= _runs; run++) {
-      final cases = run.isEven ? workloads.reversed : workloads;
-      for (final (scene, previews) in cases) {
-        final modes = (scene == Scene.home || scene == Scene.other) && run > 0
-            ? [run.isOdd, run.isEven]
-            : [true];
-        for (final enabled in modes) {
-          final row = await _measure(run, scene, enabled, previews);
-          if (run == 0) continue;
-          rows.add(row);
-          // Keep this aggregate line within Android logcat's record limit.
-          debugPrintSynchronously('PNF_SCROLL ${jsonEncode(row)}');
-        }
+  // One excluded warm-up for each widget tree. Reverse case order in even
+  // passes so a consistently warm device does not favor the same last case.
+  final workloads = [
+    for (final scene in ScrollFixture.cases)
+      if (_scene.isEmpty || scene.name == _scene) ...[
+        (scene, false),
+        if (_threads && scene == Scene.comments) (scene, true),
+      ],
+    if (_scene == 'bands' || _bands && _scene.isEmpty) (Scene.other, false),
+  ];
+  if (_runs <= 0 || workloads.isEmpty) throw ArgumentError('Empty profile');
+  for (var run = 0; run <= _runs; run++) {
+    final cases = run.isEven ? workloads.reversed : workloads;
+    for (final (scene, previews) in cases) {
+      final modes = (scene == Scene.home || scene == Scene.other) && run > 0
+          ? [run.isOdd, run.isEven]
+          : [true];
+      for (final enabled in modes) {
+        final row = await _measure(run, scene, enabled, previews);
+        if (run == 0) continue;
+        rows.add(row);
+        // Keep this aggregate line within Android logcat's record limit.
+        debugPrintSynchronously('PNF_SCROLL ${jsonEncode(row)}');
       }
     }
-    if (withReviewModels) await profileReviewBatches();
-    await closeFixtureStorage();
-    if (_networkAttempts != 0) throw StateError('Network access in profile');
-    if (_errors != 0) throw StateError('Unexpected Flutter errors: $_errors');
-    final out = Platform.environment['PNF_BENCH_OUTPUT'];
-    if (out != null) File(out).writeAsStringSync(jsonEncode(rows));
-    debugPrintSynchronously('PNF_DONE ${rows.length}');
-    await stdout.flush();
-    exit(0);
-  } catch (e, s) {
-    debugPrintSynchronously('PNF_FAILURE $e\n$s');
-    exit(1);
   }
+  if (withReviewModels) await profileReviewBatches();
+  await closeFixtureStorage();
+  if (_networkAttempts != 0) throw StateError('Network access in profile');
+  if (_errors != 0) throw StateError('Unexpected Flutter errors: $_errors');
+  final out = Platform.environment['PNF_BENCH_OUTPUT'];
+  if (out != null) File(out).writeAsStringSync(jsonEncode(rows));
+  if (Platform.isAndroid) {
+    // Some OEMs filter profile logs. Save only completed, sanitized rows in
+    // the benchmark's own app cache. A previous run cannot satisfy this pid.
+    final file = File('${Directory.systemTemp.path}/pnf-scroll-$pid.json');
+    await file.writeAsString(jsonEncode(rows), flush: true);
+  }
+  debugPrintSynchronously('PNF_DONE ${rows.length}');
+  await stdout.flush();
+  exit(0);
 }
 
 Future<Map<String, Object?>> _measure(
@@ -193,6 +206,9 @@ Future<Map<String, Object?>> _measure(
   if (_errors > 0 || stats.count == 0 || _networkAttempts != 0) {
     throw StateError('No valid samples for ${scene.name}');
   }
+  if (_viewport.currentContext?.size != _measuredSize) {
+    throw StateError('Benchmark viewport changed');
+  }
   final row = <String, Object?>{
     'pass': run,
     'scene': fixture.label,
@@ -202,7 +218,7 @@ Future<Map<String, Object?>> _measure(
     'profile': kProfileMode,
     'system': Platform.operatingSystem,
     'dpr': view.devicePixelRatio,
-    'viewport': [_width, _height],
+    'viewport': [_measuredSize.width, _measuredSize.height],
     'distance': 2 * _distance,
     'durationUs': elapsed.elapsedMicroseconds,
     'frames': stats,
