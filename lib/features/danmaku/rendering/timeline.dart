@@ -159,7 +159,8 @@ final class CueTimeline {
   /// their textures. Start at the first cue that has not appeared yet.
   void revisitUpcoming() => _ahead = _cursor;
 
-  bool get atStartOfQueue => _ahead == _cursor;
+  DanmakuCue? get queueHead =>
+      _ahead == _cursor && _cursor < _items.length ? _items[_cursor] : null;
 
   Iterable<LabelStyle> upcomingStyles(int horizon) sync* {
     for (var i = _cursor; i < _items.length; i++) {

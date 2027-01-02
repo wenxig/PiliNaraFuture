@@ -30,6 +30,7 @@ final class TextPreloader {
   final _watch = Stopwatch();
   List<LabelPage> _pages = const [];
   LabelPackingTask? _packing;
+  AtlasReclaim? _reclaim;
   int _next = 0, _bytes = 0;
   int? _first;
   int _lastStart = 0, _firstEnd = 0;
@@ -69,6 +70,7 @@ final class TextPreloader {
     _next = _bytes = 0;
     _pages = const [];
     _packing = null;
+    _reclaim = null;
     _order.clear();
     rows.clear();
     _labels.retire(_temporary);
@@ -79,14 +81,12 @@ final class TextPreloader {
     final dense = _dense || timeline.hasBurst(until);
     final horizon = dense ? until : ms + _leadMs;
     final upcoming = timeline.hasUpcoming(horizon);
-    // If visible content owns most of the atlas, defer a *new* burst.
-    // Do not advance the queue past it while waiting for the screen to clear.
-    final waitForSpace =
-        dense &&
-        _first == null &&
-        atlas.pageCount > 0 &&
-        !atlas.canPrefetch &&
-        timeline.active.isNotEmpty;
+    final head = dense && _first == null ? timeline.queueHead : null;
+    final idle = timeline.active.isEmpty;
+    if (!idle || _reclaim?.first != head) _reclaim = null;
+    final pressure = atlas.pageCount > 0 && !atlas.canPrefetch;
+    // Keep unprepared cues in the queue while waiting for visible pages.
+    final waitForSpace = pressure && dense && _first == null && !idle;
     if (_pages.isEmpty &&
         _packing == null &&
         (!upcoming || waitForSpace) &&
@@ -108,16 +108,20 @@ final class TextPreloader {
         return;
       }
       if (waitForSpace) return;
-      if (dense &&
-          _first == null &&
-          timeline.atStartOfQueue &&
-          !atlas.canPrefetch &&
-          timeline.active.isEmpty &&
-          atlas.pageCount > 0) {
-        // With no draw commands in use, prefer the next burst to expired
-        // textures. Preserve every page used by the upcoming labels, including
-        // page-local replicas. A seek back always replays the original cues.
-        atlas.retain(timeline.upcomingStyles(horizon), keepCopies: true);
+      if (head != null && idle && (pressure || _reclaim != null)) {
+        final task = _reclaim ??= AtlasReclaim(
+          atlas,
+          head,
+          timeline.upcomingStyles(horizon),
+        );
+        final budget = burstBudgetUs(
+          displayRefreshRate(PlatformDispatcher.instance),
+          idle: true,
+        );
+        if (!task.run(pause: () => _watch.elapsedMicroseconds >= budget)) {
+          return;
+        }
+        _reclaim = null;
       }
       final preload = atlas.canPrefetch;
       if (_dense || (preload && dense)) {
@@ -127,7 +131,7 @@ final class TextPreloader {
             ? 1200
             : burstBudgetUs(
                 displayRefreshRate(PlatformDispatcher.instance),
-                idle: timeline.active.isEmpty,
+                idle: idle,
               );
       }
       if (_packing == null) {

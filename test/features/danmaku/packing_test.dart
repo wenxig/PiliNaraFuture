@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/features/danmaku/rendering/atlas.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/labels.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/packing.dart';
 import 'package:pilinarafuture/features/danmaku/rendering/preloader.dart';
@@ -33,6 +34,36 @@ void main() {
   Paragraph paragraph() =>
       (ParagraphBuilder(ParagraphStyle())..addText('a')).build()
         ..layout(const ParagraphConstraints(width: 50));
+
+  test('a reclaim pass is resumable and keeps the remaining unique copy', () {
+    final atlas = TextAtlas(1, 0);
+    addTearDown(atlas.clear);
+    final labelsToDraw = List.generate(4, (i) => _style('row $i'));
+    for (final style in labelsToDraw) {
+      final rows = {style: row(style, 120, 25)};
+      final page = atlas.plan(rows, _order([style])).finish().pages.single;
+      expect(atlas.prime(page), isTrue);
+    }
+    final keep = labelsToDraw.last;
+    final first = DanmakuCue('1', 3500, 1, keep, null, 5000);
+    final reclaim = AtlasReclaim(atlas, first, [
+      ...List.filled(260, _style('missing')),
+      keep,
+    ]);
+    // Stop at each check. Scanning hasn't reached the protected page yet.
+    for (var i = 0; i < 2; i++) {
+      expect(reclaim.run(pause: () => true), isFalse);
+      expect(atlas.pageCount, 4);
+    }
+    for (var i = 3; i >= 1; i--) {
+      expect(reclaim.run(pause: () => true), isFalse);
+      expect(atlas.pageCount, i);
+      expect(atlas.contains(keep), isTrue);
+    }
+    expect(reclaim.run(pause: () => true), isTrue);
+    expect(atlas.contains(labelsToDraw.first), isFalse);
+    expect(atlas.contains(keep), isTrue);
+  });
 
   test('completed columns transfer ownership and release exactly once', () {
     final parts = List.generate(8, (_) => paragraph());

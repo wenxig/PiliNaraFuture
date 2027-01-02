@@ -87,7 +87,7 @@ final class FullDanmakuScene {
     _preloader.reset();
     _plan.clear();
     _labels.dispose();
-    _atlas.dispose();
+    _atlas.clear();
   }
 }
 

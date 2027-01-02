@@ -337,11 +337,13 @@ void main() {
     expect(paintFrame(scene, 3500), first.map((e) => e.idStr));
     expect(scene.atlasBytes, greaterThanOrEqualTo(budget ~/ 2));
     expect(paintFrame(scene, 20500), isEmpty);
-    expect(scene.renderingStats['pending'], isPositive);
+    // Initial ticks may still be scanning pages, before the first shape.
+    expect(paintFrame(scene, 3500), first.map((e) => e.idStr));
+    expect(paintFrame(scene, 20500), isEmpty);
     for (var i = 1; i < 500; i++) {
       expect(paintFrame(scene, 20500 + i), isEmpty);
       expect(scene.atlasBytes, lessThanOrEqualTo(budget));
-      if (scene.renderingStats['pending'] == 0) break;
+      if (scene.renderingStats['pending'] == 0 && i > 50) break;
     }
     expect(scene.renderingStats['pending'], 0);
     final bytes = scene.atlasBytes;
@@ -351,6 +353,52 @@ void main() {
     expect(paintFrame(scene, 3500), first.map((e) => e.idStr));
     expect(scene.atlasBytes, lessThanOrEqualTo(budget));
   });
+
+  test(
+    'shared text keeps its IDs without pinning every obsolete page',
+    () async {
+      const budget = 12 * 1024 * 1024;
+      final first = futureBurst();
+      final second = futureBurst();
+      for (final (i, item) in second.indexed) {
+        item
+          ..progress = 24000
+          ..idStr = i.toString().padLeft(6, '0');
+        if (i.isEven) item.content = 'new group at index $i';
+      }
+      final scene = FullDanmakuScene(
+        options,
+        atlasScale: 2,
+        atlasBudget: budget,
+      )..replace([...first, ...second]);
+      addTearDown(scene.dispose);
+      void prepareFirst() {
+        for (var i = 0; i < 250; i++) {
+          expect(paintFrame(scene, i), isEmpty);
+        }
+      }
+
+      prepareFirst();
+      final original = await pixels(scene, 5000, []);
+      expect(scene.renderingStats['replicas'], isPositive);
+      expect(scene.atlasBytes, greaterThanOrEqualTo(budget ~/ 2));
+      for (var i = 0; i < 250; i++) {
+        expect(paintFrame(scene, 20500 + i), isEmpty);
+      }
+      final before = scene.atlasBytes;
+      final seen = <String>[];
+      final frame = await pixels(scene, 25500, seen);
+      expect(scene.atlasBytes, before);
+      expect(scene.atlasBytes, lessThanOrEqualTo(budget));
+      expect(scene.renderingStats['replicas'], isPositive);
+      expect(seen, second.map((e) => e.idStr));
+      expect(await pixels(scene, 25500, []), frame);
+      prepareFirst();
+      final replayed = <String>[];
+      expect(await pixels(scene, 5000, replayed), original);
+      expect(replayed, first.map((e) => e.idStr));
+    },
+  );
 
   test('prepares an ordered burst one page at a time without early draws', () {
     final items = futureBurst();

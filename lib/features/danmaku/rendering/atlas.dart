@@ -60,27 +60,19 @@ final class TextAtlas {
     image.dispose();
   }
 
-  void retain(Iterable<LabelStyle> styles, {bool keepCopies = false}) {
+  void retain(Iterable<LabelStyle> styles) {
     if (_pages.isEmpty) return;
-    final keep = <Image>{};
-    for (final style in styles) {
-      final variants = _sprites[style];
-      if (variants == null) continue;
-      keep.add(variants.first.image);
-      if (keep.length == _pages.length) return;
-      if (keepCopies && variants.length > 1) {
-        for (var i = 1; i < variants.length; i++) {
-          keep.add(variants[i].image);
-        }
-        if (keep.length == _pages.length) return;
-      }
-    }
+    final keep = {
+      for (final style in styles)
+        if (_sprites[style] case final variants?) variants.first.image,
+    };
+    if (keep.isEmpty) return clear();
     for (final page in _pages.keys.toList()) {
       if (!keep.contains(page)) _evict(page);
     }
   }
 
-  void dispose() {
+  void clear() {
     for (final page in _pages.keys) {
       page.dispose();
     }
@@ -216,5 +208,48 @@ final class TextAtlas {
       ));
     }
     return image;
+  }
+}
+
+/// Reclaim space only between bursts. The preloader discards this task as
+/// soon as a seek, window change or new draw plan supersedes its input.
+/// No page is released until all upcoming styles have been inspected.
+final class AtlasReclaim {
+  AtlasReclaim(this._atlas, this.first, Iterable<LabelStyle> styles)
+    : _styles = styles.iterator;
+
+  final TextAtlas _atlas;
+  final DanmakuCue first;
+  final Iterator<LabelStyle> _styles;
+  final _keep = <Image>{};
+  bool _missing = false;
+  List<Image>? _discard;
+
+  bool run({required bool Function() pause}) {
+    if (_discard == null) {
+      var count = 0;
+      while (_styles.moveNext()) {
+        final variants = _atlas._sprites[_styles.current];
+        if (variants == null) {
+          _missing = true;
+        } else if (variants.length == 1) {
+          // A common label may have a replica on every expired page.
+          // Only a unique copy pins its page when new text needs room.
+          // Missing replicas are planned again in the new cue order.
+          _keep.add(variants.single.image);
+        }
+        if (++count % 128 == 0 && pause()) return false;
+      }
+      if (!_missing) return true;
+      _discard = _atlas._pages.keys
+          .where((page) => !_keep.contains(page))
+          .toList();
+    }
+    final pages = _discard!;
+    while (pages.isNotEmpty) {
+      _atlas._evict(pages.removeLast());
+      if (pause()) return false;
+    }
+    return true;
   }
 }
