@@ -1,80 +1,50 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/design/motion/disclosure.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/player/presentation/loudness_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/playback/audio_filters.dart';
+import 'package:pilinarafuture/playback/loudness.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/settings/sound.dart';
 
 class LoudnessSettingPage extends StatefulWidget {
-  const LoudnessSettingPage({super.key});
+  const LoudnessSettingPage({required this.settings, this.active, super.key});
+  final Settings settings;
+  final AudioFilters? Function()? active;
 
   @override
   State<LoudnessSettingPage> createState() => _LoudnessSettingPageState();
 }
 
 class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
-  late String _mode;
-  late String _lastEnabledMode;
-  late String _fallbackMode;
-  late double _targetLufs;
-  late double _strength;
-  late bool _showPlayerBtn;
+  late final _controls = LoudnessControl(
+    widget.settings,
+    onFilters: () => widget.active?.call()?.loudness.refresh(),
+  );
 
   @override
-  void initState() {
-    super.initState();
-    _reloadFromPref();
+  void dispose() {
+    _controls.close();
+    super.dispose();
   }
 
-  void _reloadFromPref() {
-    _mode = prefs.audioNormalization;
-    _lastEnabledMode = prefs.lastEnabledAudioNormalization;
-    _fallbackMode = prefs.fallbackNormalization;
-    _targetLufs = prefs.loudnessTarget.toDouble();
-    _strength = prefs.loudnessStrength.toDouble();
-    _showPlayerBtn = prefs.showPlayerLoudnessBtn;
-  }
-
-  bool get _isEnabled => AudioNormalization.isEnabledConfig(_mode);
-
-  String get _activeOrLastMode => _isEnabled ? _mode : _lastEnabledMode;
-
-  bool get _usesLoudnorm =>
-      _activeOrLastMode == AudioNormalization.loudnormCode ||
-      AudioNormalization.loudnormRegExp.hasMatch(_activeOrLastMode);
-
-  void _syncVideo() {
-    PlPlayerController.instance?.syncAudioNormalizationFromPref();
-  }
-
-  void _toggleEnabled(bool enabled) {
-    setState(() {
-      if (enabled) {
-        _mode = AudioNormalization.isEnabledConfig(_lastEnabledMode)
-            ? _lastEnabledMode
-            : AudioNormalization.bewlyCode;
-        _lastEnabledMode = _mode;
-      } else {
-        if (_isEnabled) {
-          _lastEnabledMode = _mode;
-        }
-        _mode = AudioNormalization.disableCode;
-      }
-    });
-    prefs.writeChanged([
-      K.audioNormalization.to(_mode),
-      K.lastEnabledAudioNormalization.to(_lastEnabledMode),
-    ]);
-    _syncVideo();
-  }
+  bool _isCustom(String mode) => !const {
+    AudioNormalization.disableCode,
+    AudioNormalization.bewlyCode,
+    AudioNormalization.dynaudnormCode,
+    AudioNormalization.loudnormCode,
+    AudioNormalization.customCode,
+  }.contains(mode);
 
   Future<void> _selectMode({bool isFallback = false}) async {
-    final current = isFallback ? _fallbackMode : _activeOrLastMode;
+    final current = isFallback
+        ? _controls.filters.fallback
+        : _controls.preferred;
     final options = <(String, String)>[
       if (isFallback)
         (AudioNormalization.disableCode, AudioNormalization.disable.title),
@@ -82,12 +52,7 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
       (AudioNormalization.dynaudnormCode, AudioNormalization.dynaudnorm.title),
       if (!isFallback)
         (AudioNormalization.loudnormCode, AudioNormalization.loudnorm.title),
-      if (current != AudioNormalization.disableCode &&
-          current != AudioNormalization.bewlyCode &&
-          current != AudioNormalization.dynaudnormCode &&
-          current != AudioNormalization.loudnormCode &&
-          current != AudioNormalization.customCode)
-        (current, tr('loudness.custom', [current])),
+      if (_isCustom(current)) (current, tr('loudness.custom', [current])),
       (AudioNormalization.customCode, AudioNormalization.custom.title),
     ];
 
@@ -106,47 +71,19 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
     if (res == null || !mounted) return;
 
     if (res == AudioNormalization.customCode) {
-      final initialCustom =
-          (current != AudioNormalization.disableCode &&
-              current != AudioNormalization.bewlyCode &&
-              current != AudioNormalization.dynaudnormCode &&
-              current != AudioNormalization.loudnormCode &&
-              current != AudioNormalization.customCode)
-          ? current
-          : '';
+      final initialCustom = _isCustom(current) ? current : '';
       final customParam = await _promptCustomParam(initialValue: initialCustom);
       if (customParam == null || !mounted) return;
       final trimmed = customParam.trim();
       if (trimmed.isEmpty) return;
-      _applySelectedMode(trimmed, isFallback: isFallback);
+      _controls.select(trimmed, fallback: isFallback);
     } else {
-      _applySelectedMode(res, isFallback: isFallback);
+      _controls.select(res, fallback: isFallback);
     }
-  }
-
-  void _applySelectedMode(String selected, {required bool isFallback}) {
-    if (isFallback) {
-      setState(() => _fallbackMode = selected);
-      prefs.write(K.fallbackNormalization.to(selected));
-      _syncVideo();
-      return;
-    }
-
-    setState(() {
-      _mode = selected;
-      if (AudioNormalization.isEnabledConfig(selected)) {
-        _lastEnabledMode = selected;
-      }
-    });
-    prefs.write(K.audioNormalization.to(_mode));
-    if (AudioNormalization.isEnabledConfig(selected)) {
-      prefs.write(K.lastEnabledAudioNormalization.to(_lastEnabledMode));
-    }
-    _syncVideo();
   }
 
   Future<String?> _promptCustomParam({String initialValue = ''}) {
-    final textController = TextEditingController(text: initialValue);
+    var input = initialValue;
     return showAppDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -157,8 +94,9 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
           spacing: 12,
           children: [
             Text(tr('pages.setting.pages.loudness_setting.text_b1bcc57a')),
-            TextField(
-              controller: textController,
+            TextFormField(
+              initialValue: initialValue,
+              onChanged: (value) => input = value,
               autofocus: true,
               decoration: InputDecoration(
                 hintText: tr(
@@ -177,7 +115,7 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
             ),
           ),
           TextButton(
-            onPressed: () => finishRoute(context, textController.text),
+            onPressed: () => finishRoute(context, input),
             child: Text(
               tr('pages.setting.pages.loudness_setting.text_fac2a67a'),
             ),
@@ -185,70 +123,6 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
         ],
       ),
     );
-  }
-
-  void _onTargetChanged(double value) {
-    final rounded = value.round();
-    setState(() {
-      _targetLufs = value;
-      if (!_isEnabled || _mode != AudioNormalization.bewlyCode) {
-        _mode = AudioNormalization.bewlyCode;
-        _lastEnabledMode = AudioNormalization.bewlyCode;
-      }
-    });
-    PlPlayerController.instance?.setLoudnessTarget(rounded, persist: false);
-  }
-
-  void _onTargetChangeEnd(double value) {
-    final rounded = value.round();
-    prefs.writeChanged([
-      K.audioNormalization.to(_mode),
-      K.lastEnabledAudioNormalization.to(_lastEnabledMode),
-      K.loudnessTarget.to(rounded),
-    ]);
-    _syncVideo();
-  }
-
-  void _onStrengthChanged(double value) {
-    final rounded = value.round();
-    setState(() {
-      _strength = value;
-      if (!_isEnabled || _mode != AudioNormalization.bewlyCode) {
-        _mode = AudioNormalization.bewlyCode;
-        _lastEnabledMode = AudioNormalization.bewlyCode;
-      }
-    });
-    PlPlayerController.instance?.setLoudnessStrength(rounded, persist: false);
-  }
-
-  void _onStrengthChangeEnd(double value) {
-    final rounded = value.round();
-    prefs.writeChanged([
-      K.audioNormalization.to(_mode),
-      K.lastEnabledAudioNormalization.to(_lastEnabledMode),
-      K.loudnessStrength.to(rounded),
-    ]);
-    _syncVideo();
-  }
-
-  void _onShowBtnChanged(bool value) {
-    setState(() => _showPlayerBtn = value);
-    prefs.write(K.showPlayerLoudnessBtn.to(value));
-    PlPlayerController.instance?.setShowPlayerLoudnessBtn(value);
-  }
-
-  void _reset() {
-    final keys = <PreferenceKey<Object>>[
-      K.audioNormalization,
-      K.lastEnabledAudioNormalization,
-      K.fallbackNormalization,
-      K.loudnessTarget,
-      K.loudnessStrength,
-      K.showPlayerLoudnessBtn,
-    ];
-    prefs.resetAll(keys);
-    setState(_reloadFromPref);
-    _syncVideo();
   }
 
   String _modeSubtitle(String mode) => switch (mode) {
@@ -267,86 +141,61 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
   };
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isBewly = _activeOrLastMode == AudioNormalization.bewlyCode;
-    final activePlayer = PlPlayerController.instance;
-    final hasActiveVideo = activePlayer?.videoPlayerController != null;
+  Widget build(BuildContext context) => SignalBuilder(
+    builder: (context) {
+      final theme = Theme.of(context);
+      final current = _controls.preferred;
+      final filters = _controls.filters;
+      final isBewly = current == AudioNormalization.bewlyCode;
+      final activePlayer = widget.active?.call();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('pages.setting.pages.loudness_setting.text_5431dc7b')),
-        actions: [
-          TextButton(
-            onPressed: _reset,
-            child: Text(
-              tr('pages.setting.pages.loudness_setting.text_cb5d682b'),
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(tr('pages.setting.pages.loudness_setting.text_5431dc7b')),
+          actions: [
+            TextButton(
+              onPressed: () => _controls.reset(includeFallback: true),
+              child: Text(
+                tr('pages.setting.pages.loudness_setting.text_cb5d682b'),
+              ),
             ),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          SwitchListTile(
-            title: Text(
-              tr('pages.setting.pages.loudness_setting.text_8f7179f4'),
-            ),
-            subtitle: Text(
-              tr('pages.setting.pages.loudness_setting.text_53c6994b'),
-            ),
-            value: _isEnabled,
-            onChanged: _toggleEnabled,
-          ),
-          _SectionTitle(
-            tr('pages.setting.pages.loudness_setting.sectiontitle_692873dd'),
-            theme,
-          ),
-          ListTile(
-            title: Text(
-              tr('pages.setting.pages.loudness_setting.text_af94a914'),
-            ),
-            subtitle: Text(_modeSubtitle(_activeOrLastMode)),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 140),
-                  child: Text(
-                    AudioNormalization.getTitleFromConfig(_activeOrLastMode),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: theme.colorScheme.primary,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-                Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: theme.colorScheme.outline,
-                ),
-              ],
-            ),
-            onTap: _selectMode,
-          ),
-          if (_usesLoudnorm)
-            ListTile(
+          ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            SwitchListTile(
               title: Text(
-                tr('pages.setting.pages.loudness_setting.text_bffd9b6d'),
+                tr('pages.setting.pages.loudness_setting.text_8f7179f4'),
               ),
               subtitle: Text(
-                tr('pages.setting.pages.loudness_setting.text_b244f804'),
+                tr('pages.setting.pages.loudness_setting.text_53c6994b'),
               ),
+              value: _controls.enabled,
+              onChanged: _controls.toggle,
+            ),
+            _SectionTitle(
+              tr('pages.setting.pages.loudness_setting.sectiontitle_692873dd'),
+              theme,
+            ),
+            ListTile(
+              title: Text(
+                tr('pages.setting.pages.loudness_setting.text_af94a914'),
+              ),
+              subtitle: Text(_modeSubtitle(current)),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    AudioNormalization.getTitleFromConfig(_fallbackMode),
-                    style: TextStyle(
-                      color: theme.colorScheme.primary,
-                      fontSize: 14,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 140),
+                    child: Text(
+                      AudioNormalization.getTitleFromConfig(current),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
                   Icon(
@@ -356,135 +205,164 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
                   ),
                 ],
               ),
-              onTap: () => _selectMode(isFallback: true),
+              onTap: _selectMode,
             ),
-          if (isBewly) ...[
-            ListTile(
+            ListMorph(
+              open: _controls.usesLoudnorm,
+              child: ListTile(
+                title: Text(
+                  tr('pages.setting.pages.loudness_setting.text_bffd9b6d'),
+                ),
+                subtitle: Text(
+                  tr('pages.setting.pages.loudness_setting.text_b244f804'),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 140),
+                      child: Text(
+                        AudioNormalization.getTitleFromConfig(filters.fallback),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: theme.colorScheme.primary,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 20,
+                      color: theme.colorScheme.outline,
+                    ),
+                  ],
+                ),
+                onTap: () => _selectMode(isFallback: true),
+              ),
+            ),
+            ListMorph(
+              open: isBewly,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ListTile(
+                    title: Text(
+                      tr('pages.setting.pages.loudness_setting.text_8af0e5d3'),
+                    ),
+                    subtitle: Text(
+                      tr('pages.setting.pages.loudness_setting.text_6b738380', [
+                        filters.targetLufs,
+                      ]),
+                    ),
+                    trailing: Text(
+                      tr('pages.setting.pages.loudness_setting.text_5785ff87', [
+                        filters.targetLufs,
+                      ]),
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: LoudnessSlider(
+                      controls: _controls,
+                      parameter: .target,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(
+                      tr('pages.setting.pages.loudness_setting.text_173fdbdf'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.outline,
+                      ),
+                    ),
+                  ),
+                  ListTile(
+                    title: Text(
+                      tr('pages.setting.pages.loudness_setting.text_69b1d596'),
+                    ),
+                    subtitle: Text(
+                      tr('pages.setting.pages.loudness_setting.text_47be9f02', [
+                        filters.strength,
+                      ]),
+                    ),
+                    trailing: Text(
+                      '${filters.strength}%',
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: LoudnessSlider(
+                      controls: _controls,
+                      parameter: .strength,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(
+                      tr('pages.setting.pages.loudness_setting.text_dca592e6'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.outline,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _SectionTitle(
+              tr('pages.setting.pages.loudness_setting.sectiontitle_88b9b73f'),
+              theme,
+            ),
+            SwitchListTile(
               title: Text(
-                tr('pages.setting.pages.loudness_setting.text_8af0e5d3'),
+                tr('pages.setting.pages.loudness_setting.text_d349a376'),
               ),
               subtitle: Text(
-                tr('pages.setting.pages.loudness_setting.text_6b738380', [
-                  _targetLufs.round(),
-                ]),
+                tr('pages.setting.pages.loudness_setting.text_dcf2d356'),
               ),
-              trailing: Text(
-                tr('pages.setting.pages.loudness_setting.text_5785ff87', [
-                  _targetLufs.round(),
-                ]),
-                style: TextStyle(
-                  color: theme.colorScheme.primary,
-                  fontSize: 16,
-                ),
-              ),
+              value: _controls.showButton,
+              onChanged: _controls.show,
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Slider(
-                value: _targetLufs,
-                min: AudioNormalization.minTargetLufs.toDouble(),
-                max: AudioNormalization.maxTargetLufs.toDouble(),
-                divisions:
-                    AudioNormalization.maxTargetLufs -
-                    AudioNormalization.minTargetLufs,
-                label: '${_targetLufs.round()} LUFS',
-                onChanged: _onTargetChanged,
-                onChangeEnd: _onTargetChangeEnd,
+            if (activePlayer != null)
+              SignalBuilder(
+                builder: (_) {
+                  final summary = activePlayer.summary;
+                  return ListTile(
+                    title: Text(
+                      tr('pages.setting.pages.loudness_setting.text_f453a8fa'),
+                    ),
+                    subtitle: Text(summary.shortStatusText),
+                    leading: Icon(
+                      Icons.graphic_eq,
+                      color: summary.enabled
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.outline,
+                    ),
+                  );
+                },
               ),
-            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(
-                tr('pages.setting.pages.loudness_setting.text_173fdbdf'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.outline,
-                ),
-              ),
-            ),
-            ListTile(
-              title: Text(
-                tr('pages.setting.pages.loudness_setting.text_69b1d596'),
-              ),
-              subtitle: Text(
-                tr('pages.setting.pages.loudness_setting.text_47be9f02', [
-                  _strength.round(),
-                ]),
-              ),
-              trailing: Text(
-                '${_strength.round()}%',
-                style: TextStyle(
-                  color: theme.colorScheme.primary,
-                  fontSize: 16,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Slider(
-                value: _strength,
-                min: AudioNormalization.minStrength.toDouble(),
-                max: AudioNormalization.maxStrength.toDouble(),
-                divisions: 20,
-                label: '${_strength.round()}%',
-                onChanged: _onStrengthChanged,
-                onChangeEnd: _onStrengthChangeEnd,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                tr('pages.setting.pages.loudness_setting.text_dca592e6'),
+                tr('pages.setting.pages.loudness_setting.text_4822309b'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.outline,
                 ),
               ),
             ),
           ],
-          _SectionTitle(
-            tr('pages.setting.pages.loudness_setting.sectiontitle_88b9b73f'),
-            theme,
-          ),
-          SwitchListTile(
-            title: Text(
-              tr('pages.setting.pages.loudness_setting.text_d349a376'),
-            ),
-            subtitle: Text(
-              tr('pages.setting.pages.loudness_setting.text_dcf2d356'),
-            ),
-            value: _showPlayerBtn,
-            onChanged: _onShowBtnChanged,
-          ),
-          if (hasActiveVideo)
-            SignalBuilder(
-              builder: (_) {
-                final summary = activePlayer!.loudnessActiveSummary;
-                return ListTile(
-                  title: Text(
-                    tr('pages.setting.pages.loudness_setting.text_f453a8fa'),
-                  ),
-                  subtitle: Text(summary.shortStatusText),
-                  leading: Icon(
-                    Icons.graphic_eq,
-                    color: summary.enabled
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.outline,
-                  ),
-                );
-              },
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(
-              tr('pages.setting.pages.loudness_setting.text_4822309b'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.outline,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
+    },
+  );
 }
 
 class _SectionTitle extends StatelessWidget {

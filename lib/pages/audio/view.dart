@@ -395,7 +395,7 @@ class _AudioPageState extends State<AudioPage> with ModelOwner {
       case .volume:
         await showPlayerVolumeDialog(
           context,
-          onChanged: (v) => _controller.applyVolumeCapped(v / 100),
+          onChanged: (v) => _controller.sound.setVolume(v / 100),
         );
     }
   }

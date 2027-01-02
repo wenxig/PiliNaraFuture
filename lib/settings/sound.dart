@@ -53,23 +53,4 @@ extension SoundSettings on Settings {
     strength: loudnessStrength,
     fallback: fallbackNormalization,
   );
-
-  /// A multi-key edit produces one set of effective decoder filters, even
-  /// though the underlying box reports each changed key individually.
-  void Function() observeFilters(void Function(SoundFilters) apply) {
-    var last = filters;
-    void refresh() {
-      final next = filters;
-      if (next == last) return;
-      last = next;
-      apply(next);
-    }
-
-    return observe({
-      K.audioNormalization: refresh,
-      K.fallbackNormalization: refresh,
-      K.loudnessTarget: refresh,
-      K.loudnessStrength: refresh,
-    });
-  }
 }

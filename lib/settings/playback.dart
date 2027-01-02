@@ -29,21 +29,6 @@ extension PlaybackSettings on Settings {
 
   SkipType get pgcSkipType => choice(K.pgcSkipType, SkipType.skipOnce);
 
-  int _videoPictureParameter(StoredKey<int> key) =>
-      (stored(key) ?? 0).clamp(-100, 100);
-
-  int get videoBrightness => _videoPictureParameter(K.videoBrightness);
-
-  int get videoContrast => _videoPictureParameter(K.videoContrast);
-
-  int get videoSaturation => _videoPictureParameter(K.videoSaturation);
-
-  int get videoGamma => _videoPictureParameter(K.videoGamma);
-
-  int get videoHue => _videoPictureParameter(K.videoHue);
-
-  int get audioDelayMs => (stored(K.audioDelayMs) ?? 0).clamp(-1000, 1000);
-
   Map<String, String> initBuffer([double playbackSpeed = 1]) => _buffer(
     megabytes: read(K.bufferSize),
     seconds: read(K.bufferSec) * playbackSpeed,

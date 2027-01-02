@@ -33,9 +33,6 @@ import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/play_repeat.dart';
-import 'package:pilinarafuture/models/video/play/url.dart'
-    as http_model
-    show Volume;
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/main_reply/view.dart';
@@ -52,6 +49,7 @@ import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     show Player, PlayerConfiguration, PlaybackCommands;
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/settings/playback.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/sound.dart';
@@ -62,7 +60,7 @@ import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class AudioController extends ViewModel
-    with TripleMixin, FavMixin, SegmentPlaybackMixin, AudioNormalizationMixin {
+    with TripleMixin, FavMixin, SegmentPlaybackMixin {
   AudioController(
     AudioRequest request, {
     this.player,
@@ -107,28 +105,12 @@ class AudioController extends ViewModel
   final Future<Player> Function() _factory;
   final String? _initialAudio;
 
-  void Function()? _stopFilters;
-
-  http_model.Volume? _currentVolume;
-
-  void applyAudioNormalization() => _applyFilters(prefs.filters);
-
-  void _applyFilters(SoundFilters settings) {
-    final activePlayer = player;
-    if (activePlayer == null || disposed) return;
-    applyCombinedAudioFilters(
-      activePlayer,
-      config: settings.config,
-      targetLufs: settings.targetLufs,
-      strength: settings.strength,
-      volume: _currentVolume,
-      fallbackConfig: settings.fallback,
-    );
-  }
-
-  void applyVolumeCapped(double factor) {
-    setVolumeCapped(player, factor, reapplyFilters: applyAudioNormalization);
-  }
+  AudioFilters? _sound;
+  AudioFilters get sound => _sound ??= AudioFilters(
+    prefs,
+    decoder: () => disposed ? null : player,
+    onFailure: () => playbackDiagnostics.record(.other),
+  );
 
   Int64 get oid => queue.current.oid;
   List<Int64> get subId => queue.current.subId;
@@ -216,7 +198,7 @@ class AudioController extends ViewModel
       _lastVolume = null;
     }
     desktopVolume.value = volume;
-    setVolumeCapped(player, volume, reapplyFilters: applyAudioNormalization);
+    sound.setVolume(volume);
   }
 
   void syncVolume([_]) {
@@ -227,7 +209,6 @@ class AudioController extends ViewModel
   @override
   void initialize() {
     super.initialize();
-    _stopFilters = prefs.observeFilters(_applyFilters);
     claimPlayback(_mediaOwner);
     if (player case final attached?) {
       playing.value = attached.state.playing;
@@ -326,8 +307,9 @@ class AudioController extends ViewModel
 
   void _onReady(ListenSource source, {required bool changed}) {
     if (changed) _origin = null;
-    _currentVolume = source.volume;
-    applyAudioNormalization();
+    sound
+      ..source.value = source.volume
+      ..apply();
     final state = player!.state;
     position.value = state.position.inSeconds;
     duration.value = state.duration.inSeconds;
@@ -380,12 +362,11 @@ class AudioController extends ViewModel
     var installed = false;
     try {
       if (disposed) return;
-      await setVolumeCapped(
-        created,
+      await sound.setVolume(
         PlatformUtils.isDesktop
             ? desktopVolume.peek()
             : (prefs.read(K.enableAppVolume) ? 1.0 : prefs.playerVolume / 100),
-        reapplyFilters: applyAudioNormalization,
+        target: created,
       );
       if (disposed) return;
       if (speed.peek() != 1) await created.setRate(speed.peek());
@@ -683,8 +664,7 @@ class AudioController extends ViewModel
   @override
   void release() {
     _playback.close();
-    _stopFilters?.call();
-    _stopFilters = null;
+    _sound?.close();
     _origin = null;
     closeSegments();
     _stopStatusTimer();

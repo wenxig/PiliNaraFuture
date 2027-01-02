@@ -243,10 +243,8 @@ class PlayerFocus extends StatelessWidget {
         case LogicalKeyboardKey.keyM:
           if (hasPlayer) {
             final isMuted = !plPlayerController.isMuted;
-            plPlayerController.setVolumeCapped(
-              plPlayerController.videoPlayerController,
+            plPlayerController.sound.setVolume(
               isMuted ? 0 : plPlayerController.volume.value,
-              reapplyFilters: plPlayerController.applyAudioNormalization,
             );
             plPlayerController.isMuted = isMuted;
             SmartDialog.showToast(

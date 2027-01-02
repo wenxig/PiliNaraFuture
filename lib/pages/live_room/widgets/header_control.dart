@@ -390,12 +390,8 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                       ),
                       onTap: () => showPlayerVolumeDialog(
                         context,
-                        onChanged: (v) => plPlayerController.setVolumeCapped(
-                          player,
-                          v / 100,
-                          reapplyFilters:
-                              plPlayerController.applyAudioNormalization,
-                        ),
+                        onChanged: (v) =>
+                            plPlayerController.sound.setVolume(v / 100),
                       ),
                     ),
                 ],

@@ -22,6 +22,7 @@ import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/danmaku/presentation/list.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
+import 'package:pilinarafuture/features/player/presentation/adjustment_sheet.dart';
 import 'package:pilinarafuture/features/player/presentation/author_speed.dart';
 import 'package:pilinarafuture/features/player/presentation/header_status.dart';
 import 'package:pilinarafuture/features/player/presentation/player_info.dart';
@@ -281,12 +282,11 @@ class HeaderControlState extends State<HeaderControl>
                     SignalBuilder(
                       builder: (_) => ActionRowLineItem(
                         iconData: Icons.graphic_eq,
-                        onTap: plPlayerController.toggleLoudnessBalance,
+                        onTap: plPlayerController.sound.loudness.toggle,
                         text: tr(
                           'pages.video.widgets.header_control.text_a4ed5fb3',
                         ),
-                        selectStatus:
-                            plPlayerController.enableAudioNormalization,
+                        selectStatus: plPlayerController.sound.loudness.enabled,
                       ),
                     ),
                   ],
@@ -498,7 +498,7 @@ class HeaderControlState extends State<HeaderControl>
                 descStyle: subTitleStyle,
               ),
               if (PlatformUtils.isMobile)
-                if (plPlayerController.videoPlayerController case final player?)
+                if (plPlayerController.videoPlayerController != null)
                   Builder(
                     builder: (context) => ListTile(
                       dense: true,
@@ -509,19 +509,15 @@ class HeaderControlState extends State<HeaderControl>
                       subtitle: const PlayerVolumeLabel(subtitle: true),
                       onTap: () => showPlayerVolumeDialog(
                         context,
-                        onChanged: (v) => plPlayerController.setVolumeCapped(
-                          player,
-                          v / 100,
-                          reapplyFilters:
-                              plPlayerController.applyAudioNormalization,
-                        ),
+                        onChanged: (v) =>
+                            plPlayerController.sound.setVolume(v / 100),
                       ),
                     ),
                   ),
               if (plPlayerController.videoPlayerController != null)
                 SignalBuilder(
                   builder: (_) {
-                    final summary = plPlayerController.loudnessActiveSummary;
+                    final summary = plPlayerController.sound.summary;
                     return ListTile(
                       dense: true,
                       leading: const Icon(Icons.graphic_eq, size: 20),
@@ -1201,15 +1197,7 @@ class HeaderControlState extends State<HeaderControl>
 
         const EdgeInsets sliderPadding = .symmetric(vertical: 16);
 
-        final sliderTheme = SliderThemeData(
-          trackHeight: 10,
-          padding: const .symmetric(horizontal: 6),
-          trackShape: const MSliderTrackShape(),
-          thumbColor: theme.colorScheme.primary,
-          activeTrackColor: theme.colorScheme.primary,
-          inactiveTrackColor: theme.colorScheme.onInverseSurface,
-          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6.0),
-        );
+        final sliderTheme = playerSliderTheme(theme);
 
         final isPrimary = segment == 0;
 
@@ -1375,8 +1363,16 @@ class HeaderControlState extends State<HeaderControl>
                       [(fontScale * 100).toStringAsFixed(1)],
                     ),
                     reset: isPrimary
-                        ? resetBtn(theme, '100.0%', () => updateFontScale(1.0))
-                        : resetBtn(theme, '80.0%', () => updateFontScale(0.8)),
+                        ? resetPlayerValue(
+                            theme,
+                            '100.0%',
+                            () => updateFontScale(1.0),
+                          )
+                        : resetPlayerValue(
+                            theme,
+                            '80.0%',
+                            () => updateFontScale(0.8),
+                          ),
                     min: 0.5,
                     max: 2.5,
                     divisions: 200,
@@ -1390,12 +1386,12 @@ class HeaderControlState extends State<HeaderControl>
                       [(fontScaleFS * 100).toStringAsFixed(1)],
                     ),
                     reset: isPrimary
-                        ? resetBtn(
+                        ? resetPlayerValue(
                             theme,
                             '150.0%',
                             () => updateFontScaleFS(1.5),
                           )
-                        : resetBtn(
+                        : resetPlayerValue(
                             theme,
                             '120.0%',
                             () => updateFontScaleFS(1.2),
@@ -1412,7 +1408,11 @@ class HeaderControlState extends State<HeaderControl>
                       'pages.video.widgets.header_control.title_6df81751',
                       [fontWeight + 1],
                     ),
-                    reset: resetBtn(theme, 6, () => updateFontWeight(5)),
+                    reset: resetPlayerValue(
+                      theme,
+                      6,
+                      () => updateFontWeight(5),
+                    ),
                     min: 0,
                     max: 8,
                     divisions: 8,
@@ -1425,7 +1425,11 @@ class HeaderControlState extends State<HeaderControl>
                       'pages.video.widgets.header_control.title_a46d18a9',
                       [strokeWidth],
                     ),
-                    reset: resetBtn(theme, 2.0, () => updateStrokeWidth(2.0)),
+                    reset: resetPlayerValue(
+                      theme,
+                      2.0,
+                      () => updateStrokeWidth(2.0),
+                    ),
                     min: 0,
                     max: 5,
                     divisions: 10,
@@ -1439,7 +1443,7 @@ class HeaderControlState extends State<HeaderControl>
                         'pages.video.widgets.header_control.title_7e606a88',
                         [subtitlePaddingH],
                       ),
-                      reset: resetBtn(
+                      reset: resetPlayerValue(
                         theme,
                         24,
                         () => updateHorizontalPadding(24),
@@ -1456,7 +1460,11 @@ class HeaderControlState extends State<HeaderControl>
                         'pages.video.widgets.header_control.title_8cf69136',
                         [subtitlePaddingB],
                       ),
-                      reset: resetBtn(theme, 24, () => updateBottomPadding(24)),
+                      reset: resetPlayerValue(
+                        theme,
+                        24,
+                        () => updateBottomPadding(24),
+                      ),
                       min: 0,
                       max: 200,
                       divisions: 200,
@@ -1473,7 +1481,7 @@ class HeaderControlState extends State<HeaderControl>
                               .toStringAsFixed(1),
                         ],
                       ),
-                      reset: resetBtn(
+                      reset: resetPlayerValue(
                         theme,
                         4.0,
                         () => updateSecondarySpacing(4.0),
@@ -1491,7 +1499,11 @@ class HeaderControlState extends State<HeaderControl>
                       'pages.video.widgets.header_control.title_f914a322',
                       [(bgOpacity * 100).toStringAsFixed(1)],
                     ),
-                    reset: resetBtn(theme, '67%', () => updateOpacity(0.67)),
+                    reset: resetPlayerValue(
+                      theme,
+                      '67%',
+                      () => updateOpacity(0.67),
+                    ),
                     min: 0,
                     max: 1,
                     divisions: 100,
@@ -1777,11 +1789,10 @@ class HeaderControlState extends State<HeaderControl>
                 if (!isPortrait || isFullScreen || PlatformUtils.isDesktop) ...[
                   SignalBuilder(
                     builder: (_) {
-                      if (!plPlayerController.showPlayerLoudnessBtn.value) {
+                      if (!plPlayerController.sound.loudness.showButton) {
                         return const SizedBox.shrink();
                       }
-                      final enabled =
-                          plPlayerController.enableAudioNormalization;
+                      final enabled = plPlayerController.sound.loudness.enabled;
                       return SizedBox(
                         width: playerBtnWidth,
                         height: playerBtnHeight,

@@ -45,7 +45,6 @@ import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
-import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/models/common/dm_chart_source.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/video/play_repeat.dart';
@@ -66,6 +65,7 @@ import 'package:pilinarafuture/playback/listeners.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/mini_player.dart';
 import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/picture.dart';
 import 'package:pilinarafuture/playback/progress.dart';
 import 'package:pilinarafuture/playback/recovery.dart';
 import 'package:pilinarafuture/playback/resume.dart';
@@ -109,7 +109,7 @@ import 'package:pilinarafuture/utils/video_utils.dart';
 
 typedef PlayCallback = Future<void>? Function();
 
-class PlPlayerController with AudioNormalizationMixin {
+class PlPlayerController {
   late final blockConfig = SegmentPolicy(prefs);
   Player? _videoPlayerController;
   VideoController? _videoController;
@@ -686,32 +686,13 @@ class PlPlayerController with AudioNormalizationMixin {
 
   late final bool tempPlayerConf = prefs.read(K.tempPlayerConf);
 
-  static const int videoPictureParameterMin = -100;
-  static const int videoPictureParameterMax = 100;
-  static const int audioDelayMin = -1000;
-  static const int audioDelayMax = 1000;
-  static const int audioDelayStep = 10;
-  static const Duration _videoPictureSaveDelay = Duration(milliseconds: 300);
-
-  late final Signal<int> videoBrightness = signal(
-    (tempPlayerConf ? 0 : prefs.videoBrightness),
+  late final picture = PlaybackPicture(
+    prefs,
+    temporary: tempPlayerConf,
+    available: () => !backgroundAudio.audioOnly.peek(),
+    output: () => _videoPlayerController?.setProperty,
+    onFailure: () => playbackDiagnostics.record(.other),
   );
-  late final Signal<int> videoContrast = signal(
-    (tempPlayerConf ? 0 : prefs.videoContrast),
-  );
-  late final Signal<int> videoSaturation = signal(
-    (tempPlayerConf ? 0 : prefs.videoSaturation),
-  );
-  late final Signal<int> videoGamma = signal(
-    (tempPlayerConf ? 0 : prefs.videoGamma),
-  );
-  late final Signal<int> videoHue = signal(
-    (tempPlayerConf ? 0 : prefs.videoHue),
-  );
-  late final Signal<int> audioDelayMs = signal(
-    (tempPlayerConf ? 0 : prefs.audioDelayMs),
-  );
-  Timer? _videoPictureSaveTimer;
 
   late int? cacheVideoQa = PlatformUtils.isMobile || PlatformUtils.isLinux
       ? null
@@ -990,6 +971,7 @@ class PlPlayerController with AudioNormalizationMixin {
 
   void detachShorts() {
     _volume.close();
+    _sound?.close();
     _session.close();
     _bandwidth?.dispose();
     _bandwidth = null;
@@ -1014,11 +996,7 @@ class PlPlayerController with AudioNormalizationMixin {
     final level = prefs.desktopVolume;
     if (volume.peek().toPrecision(3) == level) return;
     if (!_volume.synchronize(level)) return;
-    setVolumeCapped(
-      _videoPlayerController,
-      level,
-      reapplyFilters: applyAudioNormalization,
-    );
+    sound.setVolume(level);
   }
 
   PlPlayerController._() {
@@ -1108,272 +1086,16 @@ class PlPlayerController with AudioNormalizationMixin {
       unawaited(setShader(defaultSuperResolutionType, _videoPlayerController!));
     }
 
-    resetAllVideoPictureParameters(persist: false);
+    picture.reset();
   }
 
-  int _normalizeVideoPictureParameter(num value) => value
-      .round()
-      .clamp(videoPictureParameterMin, videoPictureParameterMax)
-      .toInt();
-
-  Signal<int>? _videoPictureParameterState(String property) =>
-      switch (property) {
-        'brightness' => videoBrightness,
-        'contrast' => videoContrast,
-        'saturation' => videoSaturation,
-        'gamma' => videoGamma,
-        'hue' => videoHue,
-        _ => null,
-      };
-
-  void setVideoPictureParameter(String property, num value) {
-    final state = _videoPictureParameterState(property);
-    if (state == null) return;
-
-    final normalized = _normalizeVideoPictureParameter(value);
-    state.value = normalized;
-    _applyVideoPictureProperty(property, normalized);
-    _scheduleVideoPictureSettingsSave();
-  }
-
-  void resetVideoPictureParameter(String property) {
-    setVideoPictureParameter(property, 0);
-  }
-
-  void setAudioDelay(int value) {
-    audioDelayMs.value = value.clamp(audioDelayMin, audioDelayMax).toInt();
-    _applyAudioDelay();
-    _scheduleVideoPictureSettingsSave();
-  }
-
-  void resetAudioDelay() => setAudioDelay(0);
-
-  void _applyAudioDelay() {
-    final player = _videoPlayerController;
-    if (player == null || backgroundAudio.audioOnly.peek()) return;
-    try {
-      player.setProperty('audio-delay', (audioDelayMs.value / 1000).toString());
-    } catch (_) {}
-  }
-
-  void resetAllVideoPictureParameters({bool persist = true}) {
-    videoBrightness.value = 0;
-    videoContrast.value = 0;
-    videoSaturation.value = 0;
-    videoGamma.value = 0;
-    videoHue.value = 0;
-    audioDelayMs.value = 0;
-    applyVideoPictureParameters();
-    if (persist) {
-      _scheduleVideoPictureSettingsSave();
-    }
-  }
-
-  void _applyVideoPictureProperty(String property, int value) {
-    final player = _videoPlayerController;
-    if (player == null || backgroundAudio.audioOnly.peek()) return;
-    try {
-      player.setProperty(property, value.toString());
-    } catch (_) {}
-  }
-
-  void applyVideoPictureParameters([Player? target]) {
-    final player = target ?? _videoPlayerController;
-    if (player == null || backgroundAudio.audioOnly.peek()) return;
-    try {
-      player
-        ..setProperty('brightness', videoBrightness.value.toString())
-        ..setProperty('contrast', videoContrast.value.toString())
-        ..setProperty('saturation', videoSaturation.value.toString())
-        ..setProperty('gamma', videoGamma.value.toString())
-        ..setProperty('hue', videoHue.value.toString())
-        ..setProperty('audio-delay', (audioDelayMs.value / 1000).toString());
-    } catch (_) {}
-  }
-
-  void _scheduleVideoPictureSettingsSave() {
-    if (tempPlayerConf) return;
-    _videoPictureSaveTimer?.cancel();
-    _videoPictureSaveTimer = Timer(
-      _videoPictureSaveDelay,
-      persistVideoPictureSettings,
-    );
-  }
-
-  void persistVideoPictureSettings() {
-    _videoPictureSaveTimer?.cancel();
-    _videoPictureSaveTimer = null;
-    if (tempPlayerConf) return;
-    prefs.writeChanged([
-      K.videoBrightness.to(videoBrightness.value),
-      K.videoContrast.to(videoContrast.value),
-      K.videoSaturation.to(videoSaturation.value),
-      K.videoGamma.to(videoGamma.value),
-      K.videoHue.to(videoHue.value),
-      K.audioDelayMs.to(audioDelayMs.value),
-    ]);
-  }
-
-  static const Duration _loudnessSaveDelay = Duration(milliseconds: 250);
-  late final Signal<String> audioNormalizationMode = signal(
-    prefs.audioNormalization,
+  AudioFilters? _sound;
+  AudioFilters get sound => _sound ??= AudioFilters(
+    prefs,
+    decoder: () => _videoPlayerController,
+    live: () => isLive,
+    onFailure: () => playbackDiagnostics.record(.other),
   );
-  late final Signal<int> loudnessTarget = signal(prefs.loudnessTarget);
-  late final Signal<int> loudnessStrength = signal(prefs.loudnessStrength);
-  late final Signal<bool> showPlayerLoudnessBtn = signal(
-    prefs.showPlayerLoudnessBtn,
-  );
-  final Signal<Volume?> currentVolume = Signal<Volume?>(null);
-  Timer? _loudnessSaveTimer;
-
-  bool get enableAudioNormalization =>
-      AudioNormalization.isEnabledConfig(audioNormalizationMode.value);
-
-  LoudnessActiveSummary get loudnessActiveSummary =>
-      AudioNormalization.describeActiveState(
-        config: audioNormalizationMode.value,
-        targetLufs: loudnessTarget.value,
-        strength: loudnessStrength.value,
-        volume: currentVolume.value,
-        fallbackConfig: prefs.fallbackNormalization,
-        isLive: isLive,
-      );
-
-  /// 实时下发 mpv 音频滤镜（支持普通播放、后台播放、听视频、后台自动纯音频、画中画、缓存视频与直播）
-  void applyAudioNormalization([Player? target]) {
-    final player = target ?? _videoPlayerController;
-    if (player == null) return;
-    applyCombinedAudioFilters(
-      player,
-      config: audioNormalizationMode.value,
-      targetLufs: loudnessTarget.value,
-      strength: loudnessStrength.value,
-      volume: currentVolume.value,
-      fallbackConfig: prefs.fallbackNormalization,
-      isLive: isLive,
-    );
-  }
-
-  void toggleLoudnessBalance([bool? enable]) {
-    final nextEnabled = enable ?? !enableAudioNormalization;
-    if (nextEnabled) {
-      final mode = prefs.lastEnabledAudioNormalization;
-      audioNormalizationMode.value = mode;
-      prefs.writeChanged([
-        K.audioNormalization.to(mode),
-        K.lastEnabledAudioNormalization.to(mode),
-      ]);
-    } else {
-      if (enableAudioNormalization) {
-        prefs.write(
-          K.lastEnabledAudioNormalization.to(audioNormalizationMode.value),
-        );
-      }
-      audioNormalizationMode.value = AudioNormalization.disableCode;
-      prefs.write(K.audioNormalization.to(AudioNormalization.disableCode));
-    }
-    applyAudioNormalization();
-  }
-
-  void setAudioNormalizationMode(String mode) {
-    final normalized = mode.trim().isEmpty
-        ? AudioNormalization.disableCode
-        : mode.trim();
-    audioNormalizationMode.value = normalized;
-    prefs.writeChanged([
-      K.audioNormalization.to(normalized),
-      if (AudioNormalization.isEnabledConfig(normalized))
-        K.lastEnabledAudioNormalization.to(normalized),
-    ]);
-    applyAudioNormalization();
-  }
-
-  void setLoudnessTarget(num value, {bool persist = true}) {
-    final clamped = value
-        .round()
-        .clamp(
-          AudioNormalization.minTargetLufs,
-          AudioNormalization.maxTargetLufs,
-        )
-        .toInt();
-    loudnessTarget.value = clamped;
-    if (!enableAudioNormalization) {
-      audioNormalizationMode.value = AudioNormalization.bewlyCode;
-      prefs.writeChanged([
-        K.audioNormalization.to(AudioNormalization.bewlyCode),
-        K.lastEnabledAudioNormalization.to(AudioNormalization.bewlyCode),
-      ]);
-    }
-    applyAudioNormalization();
-    if (persist) {
-      _scheduleLoudnessSettingsSave();
-    }
-  }
-
-  void setLoudnessStrength(num value, {bool persist = true}) {
-    final clamped = value
-        .round()
-        .clamp(AudioNormalization.minStrength, AudioNormalization.maxStrength)
-        .toInt();
-    loudnessStrength.value = clamped;
-    if (!enableAudioNormalization) {
-      audioNormalizationMode.value = AudioNormalization.bewlyCode;
-      prefs.writeChanged([
-        K.audioNormalization.to(AudioNormalization.bewlyCode),
-        K.lastEnabledAudioNormalization.to(AudioNormalization.bewlyCode),
-      ]);
-    }
-    applyAudioNormalization();
-    if (persist) {
-      _scheduleLoudnessSettingsSave();
-    }
-  }
-
-  void resetLoudnessTarget() =>
-      setLoudnessTarget(AudioNormalization.defaultTargetLufs);
-
-  void resetLoudnessStrength() =>
-      setLoudnessStrength(AudioNormalization.defaultStrength);
-
-  void resetLoudnessSettings() {
-    audioNormalizationMode.value = AudioNormalization.bewlyCode;
-    loudnessTarget.value = AudioNormalization.defaultTargetLufs;
-    loudnessStrength.value = AudioNormalization.defaultStrength;
-    showPlayerLoudnessBtn.value = true;
-    persistLoudnessSettings();
-    applyAudioNormalization();
-  }
-
-  void setShowPlayerLoudnessBtn(bool show) {
-    showPlayerLoudnessBtn.value = show;
-    prefs.write(K.showPlayerLoudnessBtn.to(show));
-  }
-
-  void syncAudioNormalizationFromPref() {
-    audioNormalizationMode.value = prefs.audioNormalization;
-    loudnessTarget.value = prefs.loudnessTarget;
-    loudnessStrength.value = prefs.loudnessStrength;
-    showPlayerLoudnessBtn.value = prefs.showPlayerLoudnessBtn;
-    applyAudioNormalization();
-  }
-
-  void _scheduleLoudnessSettingsSave() {
-    _loudnessSaveTimer?.cancel();
-    _loudnessSaveTimer = Timer(_loudnessSaveDelay, persistLoudnessSettings);
-  }
-
-  void persistLoudnessSettings() {
-    _loudnessSaveTimer?.cancel();
-    _loudnessSaveTimer = null;
-    prefs.writeChanged([
-      K.audioNormalization.to(audioNormalizationMode.value),
-      if (enableAudioNormalization)
-        K.lastEnabledAudioNormalization.to(audioNormalizationMode.value),
-      K.loudnessTarget.to(loudnessTarget.value),
-      K.loudnessStrength.to(loudnessStrength.value),
-      K.showPlayerLoudnessBtn.to(showPlayerLoudnessBtn.value),
-    ]);
-  }
 
   bool get processing => _session.processing;
 
@@ -1594,12 +1316,11 @@ class PlPlayerController with AudioNormalizationMixin {
     var attached = false;
     try {
       if (_playerCount == 0) return null;
-      await setVolumeCapped(
-        player,
+      await sound.setVolume(
         PlatformUtils.isMobile && !prefs.read(K.enableAppVolume)
             ? prefs.playerVolume / 100
             : volume.value,
-        reapplyFilters: () => applyAudioNormalization(player),
+        target: player,
       );
 
       if (_playerCount == 0) return null;
@@ -1640,7 +1361,7 @@ class PlPlayerController with AudioNormalizationMixin {
     int? rotate,
     SourceLoad load,
   ) async {
-    currentVolume.value = volume;
+    sound.source.value = volume;
     isBuffering.value = false;
     position.value = seekTo?.inSeconds ?? 0;
     buffered.value = 0;
@@ -1711,8 +1432,8 @@ class PlPlayerController with AudioNormalizationMixin {
       }
       rethrow;
     }
-    applyVideoPictureParameters(player);
-    applyAudioNormalization(player);
+    picture.apply(player.setProperty);
+    sound.apply(player);
   }
 
   Future<void> refreshPlayer() => _reopenNetwork(manual: true);
@@ -2402,12 +2123,6 @@ class PlPlayerController with AudioNormalizationMixin {
     }
   }
 
-  Future<void>? _setDecoderVolume(double value) => setVolumeCapped(
-    _videoPlayerController,
-    value,
-    reapplyFilters: applyAudioNormalization,
-  );
-
   Future<void> setVolume(double value, {bool showIndicator = true}) async {
     if (_playerCount == 0) return;
     final app = PlatformUtils.isMobile && prefs.read(K.enableAppVolume);
@@ -2427,7 +2142,7 @@ class PlPlayerController with AudioNormalizationMixin {
     }
     try {
       if (!PlatformUtils.isMobile || app) {
-        await _setDecoderVolume(value);
+        await sound.setVolume(value);
       } else {
         unawaited(_showSystemVolume(false));
         await FlutterVolumeController.setVolume(value);
@@ -2449,11 +2164,11 @@ class PlPlayerController with AudioNormalizationMixin {
       prefs.write(K.appVolume.to(level.toPrecision(3)));
       volumeBoostUnlocked = prefs.read(K.enableVolumeBoost) && level > 1.0;
       unawaited(_showSystemVolume(true));
-      await _setDecoderVolume(level);
+      await sound.setVolume(level);
     } else {
       final previous = volume.peek();
       volumeBoostUnlocked = false;
-      await _setDecoderVolume(gain);
+      await sound.setVolume(gain);
       if (!current()) return;
       final hardware =
           _hardwareVolume ?? await FlutterVolumeController.getVolume() ?? 1.0;
@@ -2481,7 +2196,7 @@ class PlPlayerController with AudioNormalizationMixin {
     if (PlatformUtils.isMobile &&
         prefs.read(K.enableAppVolume) &&
         _volume.duck(begin)) {
-      await _setDecoderVolume(volume.peek());
+      await sound.setVolume(volume.peek());
     }
   }
 
@@ -2989,8 +2704,8 @@ class PlPlayerController with AudioNormalizationMixin {
         visible ? 'auto' : 'no',
       ),
       restoreSettings: () {
-        applyVideoPictureParameters(player);
-        applyAudioNormalization(player);
+        picture.apply(player.setProperty);
+        sound.apply(player);
       },
       reopen: (current) async {
         final opened = await _session.reopen((load) async {
@@ -3032,6 +2747,7 @@ class PlPlayerController with AudioNormalizationMixin {
     _speedLockArmed = false;
     speedLockHint.value = SpeedLockHint.none;
     _playerCount = 0;
+    _sound?.close();
     _session.close();
     _bandwidth?.dispose();
     _bandwidth = null;
@@ -3059,8 +2775,7 @@ class PlPlayerController with AudioNormalizationMixin {
       IOSPipHelper.dispose();
     }
     _timer?.cancel();
-    persistVideoPictureSettings();
-    persistLoudnessSettings();
+    picture.close();
     if (PlatformUtils.isDesktop && isAlwaysOnTop.value) {
       WindowController.instance.window?.isAlwaysOnTop = false;
     }
