@@ -7,6 +7,7 @@ import 'package:pilinarafuture/design/icons.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/slider_dialog.dart';
 import 'package:pilinarafuture/features/player/presentation/volume_setting.dart';
+import 'package:pilinarafuture/features/subtitles/application/appearance.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
@@ -25,6 +26,7 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/catalog_index.dart';
 import 'package:pilinarafuture/settings/chat_overlay.dart';
 import 'package:pilinarafuture/settings/controls.dart';
 import 'package:pilinarafuture/settings/playback.dart';
@@ -35,97 +37,14 @@ import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
 
 List<SettingsModel> get playSettings => [
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_70a8853b'),
-    key: K.subtitleFontScale,
-    read: () => prefs.read(K.subtitleFontScale),
-    min: 0.5,
-    max: 2.5,
-  ),
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_81e8114a'),
-    key: K.subtitleFontScaleFS,
-    read: () => prefs.read(K.subtitleFontScaleFS),
-    min: 0.5,
-    max: 2.5,
-  ),
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_27ca0441'),
-    key: K.subtitleFontWeight,
-    read: () => prefs.read(K.subtitleFontWeight),
-    min: 0,
-    max: 8,
-  ),
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_02dad1ca'),
-    key: K.subtitleStrokeWidth,
-    read: () => prefs.read(K.subtitleStrokeWidth),
-    min: 0,
-    max: 5,
-  ),
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_e35142ad'),
-    key: K.subtitleBgOpacity,
-    read: () => prefs.read(K.subtitleBgOpacity),
-    min: 0,
-    max: 1,
-  ),
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_21dc19a0'),
-    key: K.subtitlePaddingH,
-    read: () => prefs.read(K.subtitlePaddingH),
-    min: 0,
-    max: 100,
-  ),
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_c05cc1f2'),
-    key: K.subtitlePaddingB,
-    read: () => prefs.read(K.subtitlePaddingB),
-    min: 0,
-    max: 200,
-  ),
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_a46c46c1'),
-    key: K.subtitleSecondaryFontScale,
-    read: () => prefs.read(K.subtitleSecondaryFontScale),
-    min: 0.5,
-    max: 2.5,
-  ),
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_865cac1b'),
-    key: K.subtitleSecondaryFontScaleFS,
-    read: () => prefs.read(K.subtitleSecondaryFontScaleFS),
-    min: 0.5,
-    max: 2.5,
-  ),
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_b8ee7029'),
-    key: K.subtitleSecondaryFontWeight,
-    read: () => prefs.read(K.subtitleSecondaryFontWeight),
-    min: 0,
-    max: 8,
-  ),
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_e8e90fbb'),
-    key: K.subtitleSecondaryStrokeWidth,
-    read: () => prefs.read(K.subtitleSecondaryStrokeWidth),
-    min: 0,
-    max: 5,
-  ),
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_909e9b21'),
-    key: K.subtitleSecondaryBgOpacity,
-    read: () => prefs.read(K.subtitleSecondaryBgOpacity),
-    min: 0,
-    max: 1,
-  ),
-  sliderSetting(
-    title: tr('pages.setting.models.play_settings.title_ab6a81cd'),
-    key: K.subtitleSecondarySpacing,
-    read: () => prefs.read(K.subtitleSecondarySpacing),
-    min: 0,
-    max: 40,
-  ),
+  for (final field in SubtitleLane.allFields)
+    sliderSetting(
+      title: tr(findSettingNode(field.address)!.title),
+      key: field,
+      read: () => prefs.read(field),
+      min: field.min!.toDouble(),
+      max: field.max!.toDouble(),
+    ),
 
   NormalModel(
     onTap: (context, setState) => nav.open<void>(RouteId.playSpeedSet),

@@ -7,10 +7,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/ai_setting/controller.dart';
 import 'package:pilinarafuture/pages/setting/widgets/searchable_picker.dart';
-import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:pilinarafuture/settings/settings.dart';

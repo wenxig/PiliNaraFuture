@@ -215,6 +215,21 @@ sealed class NumericKey<T extends num> extends _ValueKey<T> {
   const NumericKey._(super.address, super.initial, this.min, this.max)
     : super._();
   final num? min, max;
+
+  /// Controls use the same domain and precision as persisted values.
+  int? get divisions {
+    if (min == null || max == null) return null;
+    return switch (this) {
+      IntKey() => (max! - min!).toInt(),
+      DoubleKey key => key.divisionsFor(min!, max!),
+    };
+  }
+
+  Change fromSlider(double value) => switch (this) {
+    IntKey key => key.to(value.round()),
+    DoubleKey key => key.to(value),
+  };
+
   bool valid(num v) =>
       v.isFinite && (min == null || v >= min!) && (max == null || v <= max!);
   Change _checked(num v) {
@@ -254,7 +269,7 @@ final class DoubleKey extends NumericKey<double> {
       : normalize(value).toStringAsFixed(precision!);
   @override
   double decode(Object? raw) =>
-      raw is num && raw.isFinite ? normalize(raw.toDouble()) : initial;
+      raw is num && valid(raw) ? normalize(raw.toDouble()) : initial;
   Change to(double value) {
     if (!valid(value)) throw ArgumentError(address);
     return _checked(normalize(value));

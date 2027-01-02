@@ -37,6 +37,7 @@ import 'package:pilinarafuture/features/player/domain/double_tap_type.dart';
 import 'package:pilinarafuture/features/player/domain/layout.dart';
 import 'package:pilinarafuture/features/player/domain/speed_lock_hint.dart';
 import 'package:pilinarafuture/features/segments/application/policy.dart';
+import 'package:pilinarafuture/features/subtitles/application/appearance.dart';
 import 'package:pilinarafuture/features/video/data/history.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
@@ -493,33 +494,12 @@ class PlPlayerController {
   late final showControlDuration = prefs.read(K.enableLongShowControl)
       ? const Duration(seconds: 30)
       : const Duration(seconds: 3);
-  // 字幕
-  late double subtitleFontScale = prefs.read(K.subtitleFontScale);
-  late double subtitleFontScaleFS = prefs.read(K.subtitleFontScaleFS);
-  late int subtitlePaddingH = prefs.read(K.subtitlePaddingH);
-  int? tmpSubtitlePaddingB;
-  late int subtitlePaddingB = prefs.read(K.subtitlePaddingB);
-  late double subtitleBgOpacity = prefs.read(K.subtitleBgOpacity);
   final bool showVipDanmaku = prefs.read(K.showVipDanmaku); // loop unswitching
-  late double subtitleStrokeWidth = prefs.read(K.subtitleStrokeWidth);
-  late int subtitleFontWeight = prefs.read(K.subtitleFontWeight);
-  // 副字幕(位置边距与主字幕共用)
-  late double subtitleSecondaryFontScale = prefs.read(
-    K.subtitleSecondaryFontScale,
+  SubtitleAppearance? _captions;
+  SubtitleAppearance get captions => _captions ??= SubtitleAppearance(
+    prefs,
+    onError: () => playbackDiagnostics.record(.other),
   );
-  late double subtitleSecondaryFontScaleFS = prefs.read(
-    K.subtitleSecondaryFontScaleFS,
-  );
-  late double subtitleSecondaryBgOpacity = prefs.read(
-    K.subtitleSecondaryBgOpacity,
-  );
-  late double subtitleSecondaryStrokeWidth = prefs.read(
-    K.subtitleSecondaryStrokeWidth,
-  );
-  late int subtitleSecondaryFontWeight = prefs.read(
-    K.subtitleSecondaryFontWeight,
-  );
-  late double subtitleSecondarySpacing = prefs.read(K.subtitleSecondarySpacing);
 
   // settings
   late final showFSActionItem = prefs.read(K.showFSActionItem);
@@ -531,7 +511,6 @@ class PlPlayerController {
   );
   late final enableSlideFS = prefs.read(K.enableSlideFS);
   late final enableScrollVolume = prefs.read(K.enableScrollVolume);
-  late final enableDragSubtitle = prefs.read(K.enableDragSubtitle);
   Duration get fastBackwardDuration =>
       Duration(seconds: prefs.doubleTapBackwardDuration);
   Duration get fastForwardDuration =>
@@ -594,93 +573,7 @@ class PlPlayerController {
   // 播放顺序相关
   late PlayRepeat playRepeat = prefs.read(K.playRepeat);
 
-  TextStyle _buildSubtitleStyle({
-    required double fontScale,
-    required double fontScaleFS,
-    required int fontWeight,
-    required double bgOpacity,
-  }) => TextStyle(
-    height: 1.5,
-    fontSize: 16 * (isFullScreen.value ? fontScaleFS : fontScale),
-    letterSpacing: 0.1,
-    wordSpacing: 0.1,
-    color: Colors.white,
-    fontWeight: FontWeight.values[fontWeight],
-    backgroundColor: bgOpacity == 0
-        ? null
-        : Colors.black.withValues(alpha: bgOpacity),
-  );
-
-  TextStyle get subTitleStyle => _buildSubtitleStyle(
-    fontScale: subtitleFontScale,
-    fontScaleFS: subtitleFontScaleFS,
-    fontWeight: subtitleFontWeight,
-    bgOpacity: subtitleBgOpacity,
-  );
-
-  TextStyle get subTitleSecondaryStyle => _buildSubtitleStyle(
-    fontScale: subtitleSecondaryFontScale,
-    fontScaleFS: subtitleSecondaryFontScaleFS,
-    fontWeight: subtitleSecondaryFontWeight,
-    bgOpacity: subtitleSecondaryBgOpacity,
-  );
-
-  late final Signal<SubtitleViewConfiguration> subtitleConfig = signal(
-    getSubConfig,
-  );
   VideoIdentity? _activeVideoContextKey;
-
-  SubtitleViewConfiguration get getSubConfig {
-    final subTitleStyle = this.subTitleStyle;
-    final secondaryStyle = subTitleSecondaryStyle;
-
-    // 无背景时用描边保证可读性,主副字幕各自独立
-    TextStyle? strokeOf(TextStyle base, double bgOpacity, double strokeWidth) =>
-        bgOpacity == 0
-        ? base.copyWith(
-            color: null,
-            background: null,
-            backgroundColor: null,
-            foreground: Paint()
-              ..color = Colors.black
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = strokeWidth,
-          )
-        : null;
-
-    return SubtitleViewConfiguration(
-      style: subTitleStyle,
-      strokeStyle: strokeOf(
-        subTitleStyle,
-        subtitleBgOpacity,
-        subtitleStrokeWidth,
-      ),
-      secondaryStyle: secondaryStyle,
-      secondaryStrokeStyle: strokeOf(
-        secondaryStyle,
-        subtitleSecondaryBgOpacity,
-        subtitleSecondaryStrokeWidth,
-      ),
-      spacing: subtitleSecondarySpacing,
-      padding: EdgeInsets.only(
-        left: subtitlePaddingH.toDouble(),
-        right: subtitlePaddingH.toDouble(),
-        bottom: subtitlePaddingB.toDouble(),
-      ),
-      textScaleFactor: 1,
-    );
-  }
-
-  void updateSubtitleStyle() {
-    subtitleConfig.value = getSubConfig;
-  }
-
-  void onUpdatePadding(EdgeInsets padding) {
-    tmpSubtitlePaddingB = null;
-    subtitlePaddingB = padding.bottom.round().clamp(0, 200);
-    updateSubtitleStyle();
-    putSubtitleSettings();
-  }
 
   static PlPlayerController? get instance => _instance;
 
@@ -851,6 +744,7 @@ class PlPlayerController {
   void detachShorts() {
     _volume.close();
     _sound?.close();
+    _captions?.close();
     _session.close();
     _bandwidth?.dispose();
     _bandwidth = null;
@@ -2419,8 +2313,7 @@ class PlPlayerController {
     bool isManualFS = true,
   }) {
     if (isDesktopPip) return Future.value();
-    final previous = isFullScreen.peek();
-    final result = _presentation.request(
+    return _presentation.request(
       status,
       manual: isManualFS,
       apply: () async {
@@ -2450,10 +2343,6 @@ class PlPlayerController {
         await Future.wait([?systemBars, ?rotation]);
       },
     );
-    if (previous != isFullScreen.peek()) {
-      updateSubtitleStyle();
-    }
-    return result;
   }
 
   void addPositionListener(ValueChanged<Duration> listener) {
@@ -2519,24 +2408,6 @@ class PlPlayerController {
   void setPlayRepeat(PlayRepeat type) {
     playRepeat = type;
     if (!tempPlayerConf) prefs.write(K.playRepeat.to(type));
-  }
-
-  void putSubtitleSettings() {
-    prefs.writeChanged([
-      K.subtitleFontScale.to(subtitleFontScale),
-      K.subtitleFontScaleFS.to(subtitleFontScaleFS),
-      K.subtitlePaddingH.to(subtitlePaddingH),
-      K.subtitlePaddingB.to(subtitlePaddingB),
-      K.subtitleBgOpacity.to(subtitleBgOpacity),
-      K.subtitleStrokeWidth.to(subtitleStrokeWidth),
-      K.subtitleFontWeight.to(subtitleFontWeight),
-      K.subtitleSecondaryFontScale.to(subtitleSecondaryFontScale),
-      K.subtitleSecondaryFontScaleFS.to(subtitleSecondaryFontScaleFS),
-      K.subtitleSecondaryBgOpacity.to(subtitleSecondaryBgOpacity),
-      K.subtitleSecondaryStrokeWidth.to(subtitleSecondaryStrokeWidth),
-      K.subtitleSecondaryFontWeight.to(subtitleSecondaryFontWeight),
-      K.subtitleSecondarySpacing.to(subtitleSecondarySpacing),
-    ]);
   }
 
   bool _isCloseAll = false;
@@ -2627,6 +2498,7 @@ class PlPlayerController {
     speedLockHint.value = SpeedLockHint.none;
     _playerCount = 0;
     _sound?.close();
+    _captions?.close();
     _session.close();
     _bandwidth?.dispose();
     _bandwidth = null;

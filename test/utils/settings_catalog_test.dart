@@ -126,9 +126,13 @@ void main() {
 
   test('precision applies to legacy reads and validated writes', () async {
     await localBoxes.setting.put('subtitleFontScale', 1.26);
-    expect(prefs.read(K.subtitleFontScale), 1.3);
+    expect(prefs.read(K.subtitleFontScale), 1.26);
+    expect(K.subtitleStrokeWidth.decode(1.26), 1.3);
+    expect(K.subtitleStrokeWidth.to(1.15).value, 1.2);
+    expect(K.subtitleBgOpacity.decode(1.07), K.subtitleBgOpacity.initial);
+    expect(K.subtitleFontScaleFS.decode(-1), K.subtitleFontScaleFS.initial);
     await prefs.write(K.subtitleFontScale.to(1.15));
-    expect(localBoxes.setting.get('subtitleFontScale'), 1.2);
+    expect(localBoxes.setting.get('subtitleFontScale'), 1.15);
     expect(() => K.subtitleFontScale.to(2.51), throwsArgumentError);
     expect(K.subtitleBgOpacity.to(0.67).value, 0.67);
     expect(K.articleLineHeight.to(1.55).value, 1.55);
@@ -136,24 +140,27 @@ void main() {
     expect(K.playSpeedDefault.to(1.25).value, 1.25);
   });
 
-  testWidgets('subtitle slider uses tenths for steps and preview', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: CatalogTile(node: findSettingNode('subtitleFontScale')!),
+  testWidgets(
+    'subtitle slider preserves player percent steps in preview and storage',
+    (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CatalogTile(node: findSettingNode('subtitleFontScale')!),
+          ),
         ),
-      ),
-    );
-    final slider = tester.widget<Slider>(find.byType(Slider));
-    expect(slider.divisions, 20);
-    expect(slider.label, '1.0');
-    slider.onChanged!(1.3000000000000003);
-    await tester.pump();
-    expect(tester.widget<Slider>(find.byType(Slider)).label, '1.3');
-    await tester.pumpWidget(const SizedBox());
-  });
+      );
+      final slider = tester.widget<Slider>(find.byType(Slider));
+      expect(slider.divisions, 200);
+      expect(slider.label, '1.00');
+      slider.onChanged!(1.3100000000000003);
+      await tester.pump();
+      expect(tester.widget<Slider>(find.byType(Slider)).label, '1.31');
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   test('typed domain storage preserves missing and explicit values', () async {
     expect(prefs.stored(K.quickFavId), isNull);

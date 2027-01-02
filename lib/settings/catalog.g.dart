@@ -220,13 +220,13 @@ abstract final class K {
   static const subtitlePaddingB = IntKey._('subtitlePaddingB', 24, 0.0, 200.0);
   static const subtitleBgOpacity = DoubleKey._('subtitleBgOpaticy', 0.67, 0.0, 1.0, 2);
   static const subtitleStrokeWidth = DoubleKey._('subtitleStrokeWidth', 2.0, 0.0, 5.0, 1);
-  static const subtitleFontScale = DoubleKey._('subtitleFontScale', 1.0, 0.5, 2.5, 1);
-  static const subtitleFontScaleFS = DoubleKey._('subtitleFontScaleFS', 1.5, 0.5, 2.5, 1);
+  static const subtitleFontScale = DoubleKey._('subtitleFontScale', 1.0, 0.5, 2.5, 2);
+  static const subtitleFontScaleFS = DoubleKey._('subtitleFontScaleFS', 1.5, 0.5, 2.5, 2);
   static const subtitleFontWeight = IntKey._('subtitleFontWeight', 5, 0.0, 8.0);
   static const subtitleSecondaryBgOpacity = DoubleKey._('subtitleSecondaryBgOpacity', 0.67, 0.0, 1.0, 2);
   static const subtitleSecondaryStrokeWidth = DoubleKey._('subtitleSecondaryStrokeWidth', 2.0, 0.0, 5.0, 1);
-  static const subtitleSecondaryFontScale = DoubleKey._('subtitleSecondaryFontScale', 0.8, 0.5, 2.5, 1);
-  static const subtitleSecondaryFontScaleFS = DoubleKey._('subtitleSecondaryFontScaleFS', 1.1, 0.5, 2.5, 1);
+  static const subtitleSecondaryFontScale = DoubleKey._('subtitleSecondaryFontScale', 0.8, 0.5, 2.5, 2);
+  static const subtitleSecondaryFontScaleFS = DoubleKey._('subtitleSecondaryFontScaleFS', 1.1, 0.5, 2.5, 2);
   static const subtitleSecondaryFontWeight = IntKey._('subtitleSecondaryFontWeight', 5, 0.0, 8.0);
   static const subtitleSecondarySpacing = DoubleKey._('subtitleSecondarySpacing', 4.0, 0.0, 40.0, 1);
   static const liveBufferSize = DoubleKey._('liveBufferSize', 0.0, null, null);

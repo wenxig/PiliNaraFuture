@@ -27,7 +27,12 @@ Widget resetPlayerValue(ThemeData theme, Object def, VoidCallback onPressed) {
 }
 
 class PlayerAdjustmentSheet extends StatelessWidget {
-  const PlayerAdjustmentSheet({required this.child, super.key});
+  const PlayerAdjustmentSheet({
+    required this.child,
+    this.ticks = false,
+    super.key,
+  });
+  final bool ticks;
   final Widget child;
 
   @override
@@ -42,7 +47,7 @@ class PlayerAdjustmentSheet extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: SliderTheme(
-            data: playerSliderTheme(theme, ticks: false),
+            data: playerSliderTheme(theme, ticks: ticks),
             child: child,
           ),
         ),

@@ -8,6 +8,7 @@ import 'package:pilinarafuture/design/motion/modal.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/motion/tokens.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
@@ -16,7 +17,6 @@ import 'package:pilinarafuture/pages/setting/models/style_settings.dart'
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
 import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/catalog_index.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -585,17 +585,9 @@ class _CatalogTileState extends State<CatalogTile> {
             value: prefs.read(key).toDouble(),
             min: key.min!.toDouble(),
             max: key.max!.toDouble(),
-            divisions: switch (key) {
-              IntKey k => (k.max! - k.min!).toInt(),
-              DoubleKey k => k.divisionsFor(k.min!, k.max!),
-            },
+            divisions: key.divisions,
             formatValue: key is DoubleKey ? key.format : null,
-            onCommit: (v) => run(
-              () => prefs.write(switch (key) {
-                IntKey k => k.to(v.round()),
-                DoubleKey k => k.to(v),
-              }),
-            ),
+            onCommit: (v) => run(() => prefs.write(key.fromSlider(v))),
           ),
         ],
       );

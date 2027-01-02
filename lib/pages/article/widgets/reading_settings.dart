@@ -9,9 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/design/color_picker.dart';
 import 'package:pilinarafuture/design/menu/popup.dart';
 import 'package:pilinarafuture/design/motion/modal.dart';
+import 'package:pilinarafuture/design/settings_slider.dart';
 import 'package:pilinarafuture/domain/rgb.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 

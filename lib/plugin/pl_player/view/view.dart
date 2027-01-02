@@ -36,6 +36,7 @@ import 'package:pilinarafuture/features/player/presentation/hints.dart';
 import 'package:pilinarafuture/features/player/presentation/progress_track.dart';
 import 'package:pilinarafuture/features/player/presentation/seek_hint.dart';
 import 'package:pilinarafuture/features/player/presentation/surface.dart';
+import 'package:pilinarafuture/features/subtitles/presentation/layer.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/platform/desktop/window_controller.dart';
 import 'package:pilinarafuture/platform/environment.dart';
@@ -210,33 +211,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       reduced: reduced,
     );
     PlayerControlTransition.setVisible(_sideController, val, reduced: reduced);
-
-    if (_video?.subtitlesActive == true) {
-      if (visible) {
-        _adjustSubPaddingIfNeeded();
-      } else {
-        _resetSubPaddingIfNeeded();
-      }
-    }
-  }
-
-  void _adjustSubPaddingIfNeeded() {
-    const int minPadding = 70;
-    if (plPlayerController.subtitlePaddingB < minPadding) {
-      plPlayerController
-        ..tmpSubtitlePaddingB = plPlayerController.subtitlePaddingB
-        ..subtitlePaddingB = minPadding
-        ..updateSubtitleStyle();
-    }
-  }
-
-  void _resetSubPaddingIfNeeded() {
-    if (plPlayerController.tmpSubtitlePaddingB != null) {
-      plPlayerController
-        ..subtitlePaddingB = plPlayerController.tmpSubtitlePaddingB!
-        ..updateSubtitleStyle()
-        ..tmpSubtitlePaddingB = null;
-    }
   }
 
   @override
@@ -356,7 +330,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _scaleGestureRecognizer.dispose();
     _brightnessTimer?.cancel();
     _brightnessListener?.cancel();
-    _resetSubPaddingIfNeeded();
     _controlsListener?.call();
     _layoutListener?.call();
     _animationController.dispose();
@@ -1279,15 +1252,15 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
         if (!isLive && !widget.isInAppPip)
           Positioned.fill(
-            child: IgnorePointer(
-              ignoring: !plPlayerController.enableDragSubtitle,
-              child: SignalBuilder(
-                builder: (_) => SubtitleView(
-                  controller: videoController,
-                  configuration: plPlayerController.subtitleConfig.value,
-                  enableDragSubtitle: plPlayerController.enableDragSubtitle,
-                  onUpdatePadding: plPlayerController.onUpdatePadding,
-                ),
+            child: SignalBuilder(
+              builder: (_) => SubtitleLayer(
+                video: videoController,
+                appearance: plPlayerController.captions,
+                fullscreen: plPlayerController.isFullScreen.value,
+                controls:
+                    video.subtitlesActive &&
+                    plPlayerController.showControls.value &&
+                    !plPlayerController.controlsLock.value,
               ),
             ),
           ),
