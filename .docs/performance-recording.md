@@ -337,7 +337,24 @@ dart tool/performance/video_summary.dart build/measure/videos/atlas-*.json > bui
 
 在同一个调试引擎中交替先运行旧版与新版，分别去掉首轮，保留其余七轮。每轮向下和向上各跳转 50 次，每次 120 逻辑像素，推进 16 ms 虚拟时间。计时取 100 次跳转和 pump 的实际主机耗时。详见[逐轮样本与版本](performance/home-grid.json)。不同轮次有波动，早期 JIT 编译也会影响计时。此处未计入联网、真实封面解码或设备显示，无法由此推算手机帧率。
 
-运行 `./tool/test.sh --no-pub tool/performance/home_grid_test.dart -r expanded` 可重测当前实现。复做对照时，在同一套夹具的 variants 中另传入 `e52e03008` 的 VideoCardV，沿用该版本的 NetworkImgLayer、VideoPopupMenu、Stat 和 Badge 文件，在查找首卡时按版本选择类型。两者共用相同的模型、视口、滚动与存储初始化。
+运行 `./tool/test.sh --no-pub tool/performance/home_grid_test.dart -r expanded` 可重测当前实现。复做对照时，在同一套夹具的 variants 中另传入 `e52e03008` 的 VideoCardV，沿用该版本的 NetworkImgLayer、VideoPopupMenu、Stat 和 Badge 文件，并给每个构造器提供对应的首卡类型。两者共用相同的模型、视口、滚动与存储初始化。
+
+### 复用网格宽度
+
+[真机滚动](performance/paired/scroll-final-phone.md)中推荐占 308 个超预算帧中的 239 个。随后让卡片直接使用网格给出的宽度，扣掉主题外边距后决定封面解码尺寸和标签宽度。横竖卡片的菜单共用一个固定槽位。每张卡片由 90 个元素和 43 个渲染对象降至 86 个和 40 个。在默认边距、零边距、非对称边距、两种宽度、双向文字、两种字号、有无标签组成的 48 组输入下，等待占位图解码后，2 倍采样像素完全一致。首次异步加载的占位图在同一版内也会不同。
+
+2027 年 1 月 2 日，Intel Mac，Flutter 3.50.2 测试引擎。360 × 600 视口，每组 16 对，先后顺序轮换，去掉前 4 对预热。每次往返 100 步，各组每版共计 1,200 步。往返均值和中位数按轮计算，单步 P95 和 P99 按合并样本的最近秩计算。以下均为毫秒。
+
+| 组别 | 实现 | 往返 P50 | 往返平均 | 单步 P50 | 单步 P95 | 单步 P99 | 单步最长 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 首组 | 原卡片 | 509.00 | 517.50 | 5.91 | 11.06 | 16.42 | 38.20 |
+| 首组 | 复用宽度 | 479.66 | 490.92 | 5.73 | 10.11 | 13.18 | 21.78 |
+| 复测 | 原卡片 | 509.94 | 533.78 | 6.14 | 11.33 | 16.53 | 32.04 |
+| 复测 | 复用宽度 | 505.24 | 548.61 | 5.89 | 11.99 | 21.27 | 134.63 |
+
+[逐步用时及预热样本](performance/paired/card-layout.json)按执行顺序记录。首组在固定视口下直接传入宽度 176，复测使用 `3778ae502` 的网格夹具在父布局统一计算宽度。两组新版分别在 10 对和 7 对中更快。第二组的新版平均与尾部耗时增加，保留了最长一次 134.63 毫秒的跳转，无法单独归因。此处可以确认卡片结构简化，不能断言手机上的高刷超时率已经达标。
+
+复测用 `./tool/test.sh --no-pub --concurrency=1 --dart-define=GRID_WIDTH=360 --dart-define=GRID_PASSES=16 tool/performance/home_grid_test.dart -r expanded`。做配对时在 variants 首位插入 `bee4c9765` 的卡片类型与构造函数，忽略传入宽度。旧卡片使用同期 VideoPopupMenu、CompactAction 和 PressFeedback，其他模块共用。
 
 ## 搜索规则隔离
 
